@@ -43,9 +43,7 @@ export const toComponentClassNames = (
     return cached
   }
 
-  const refNames = document.type === 'oas'
-    ? Object.keys(document.value.components?.schemas ?? {})
-    : Object.keys(document.value.registry.schemas)
+  const refNames = Object.keys(document.value.components?.schemas ?? {})
 
   const names = new Set(refNames.map((refName) => toModelName(context, fromModelKey(refName))))
 

@@ -1,22 +1,17 @@
 /**
  * Scalar / format → TypeScript type mapping for `gen-typescript`.
  *
- * The mapping is keyed on the `format` field of an `OasString`. Both the
- * OpenAPI side (where `format` is `'date-time'`, `'email'`, etc.) and the
- * GraphQL side (where the SKMTC GraphQL parser puts the scalar's name in
- * `format`, e.g. `'DateTime'`, `'JSON'`) flow through the same map.
+ * The mapping is keyed on the `format` field of an `OasString`, such as
+ * `'date-time'` or `'email'`.
  *
  * Defaults preserve historical OpenAPI behavior — every well-known
  * format-keyed string still resolves to `string`. Unknown format keys
- * (which is how custom GraphQL scalars arrive) resolve to `unknown` so
- * users get a type-checking nudge to configure the mapping rather than
- * silently emitting plain `string`.
+ * resolve to `unknown` so users get a type-checking nudge to configure
+ * the mapping rather than silently emitting plain `string`.
  *
  * The map is module-level mutable state. Code generators are typically
- * invoked once per process so this is safe; if you need parallel
- * generations with different scalar maps in-process, instantiate via
- * {@link toTypescriptEntry} which snapshots the configuration into the
- * projection.
+ * invoked once per process so this is safe; if you need generations with
+ * different scalar maps in one process, run them sequentially.
  */
 
 const defaults: Record<string, string> = {
@@ -34,8 +29,7 @@ const defaults: Record<string, string> = {
   'binary': 'string',
   'byte': 'string',
   'password': 'string',
-  // SKMTC GraphQL parser uses these for built-in scalars that map to
-  // string at the wire level.
+  // Not a format that OpenAPI defines; kept so `format: id` stays `string`.
   'id': 'string'
 }
 
@@ -49,8 +43,7 @@ let scalarMap: Record<string, string> = { ...defaults }
  * Look up the configured TS type for a given `format` key.
  *
  * Returns `undefined` if `format` is not provided. Returns `'unknown'`
- * for unrecognized format keys — the v1 fallback for unknown custom
- * GraphQL scalars (per the survey consensus around `unknown` over `any`).
+ * for unrecognized format keys (`unknown` rather than `any`).
  */
 export const getCustomScalar = (format: string | undefined): string | undefined => {
   if (format === undefined) return undefined
@@ -66,7 +59,7 @@ export const getCustomScalar = (format: string | undefined): string | undefined 
  * start fresh.
  *
  * @example
- * setCustomScalars({ DateTime: 'string', JSON: 'unknown', BigInt: 'bigint' })
+ * setCustomScalars({ 'date-time': 'Date', decimal: 'string' })
  */
 export const setCustomScalars = (
   scalars: Record<string, string>,

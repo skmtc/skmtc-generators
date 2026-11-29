@@ -17,12 +17,8 @@ export const typescriptProjections: readonly DeclaredProjection[] = [TsProjectio
 export type TypescriptEntryOptions = {
   /**
    * Map of `format` keys → emitted TypeScript type strings. Keys are
-   * matched against the `format` field on `OasString` schemas.
-   *
-   * For OpenAPI inputs, the `format` is the standard OpenAPI format
-   * (`'date-time'`, `'email'`, …). For GraphQL inputs (parsed via
-   * `toGqlDocument`), the `format` is the GraphQL scalar's name
-   * (`'DateTime'`, `'JSON'`, custom scalars).
+   * matched against the `format` field on `OasString` schemas, such as
+   * `'date-time'` or `'email'`.
    *
    * Entries supplied here are merged on top of the built-in defaults;
    * pass `replaceScalars: true` to ignore defaults entirely.

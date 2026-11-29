@@ -82,7 +82,7 @@ Deno.test('TsString - with format (should not affect output)', () => {
   assertEquals(tsString.toString(), 'string')
 })
 
-Deno.test('TsString - unknown format defaults to unknown (custom GraphQL scalar)', () => {
+Deno.test('TsString - unknown format defaults to unknown', () => {
   resetCustomScalars()
   const tsString = new TsString({
     context: toGenerateContext(),

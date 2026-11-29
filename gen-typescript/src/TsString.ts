@@ -47,7 +47,7 @@ const toContent = ({ enums, format }: Pick<TsString, 'enums' | 'format'>): strin
   }
 
   // Look up the scalar map for the given format. Built-in OpenAPI
-  // formats default to `string`; unknown formats (custom GraphQL
-  // scalars) default to `unknown` so the user notices and configures.
+  // formats default to `string`; unknown formats default to `unknown`
+  // so the user notices and configures.
   return typeof format === 'string' ? (getCustomScalar(format) ?? 'string') : 'string'
 }

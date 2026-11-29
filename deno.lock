@@ -1,10 +1,10 @@
 {
   "version": "5",
   "specifiers": {
-    "jsr:@skmtc/core@0.58.1": "0.58.1",
-    "jsr:@skmtc/core@~0.58.1": "0.58.1",
-    "jsr:@skmtc/lang-kotlin@0.11.52": "0.11.52",
-    "jsr:@skmtc/lang-typescript@0.15.18": "0.15.18",
+    "jsr:@skmtc/core@0.59.3": "0.59.3",
+    "jsr:@skmtc/core@~0.59.3": "0.59.3",
+    "jsr:@skmtc/lang-kotlin@0.11.61": "0.11.61",
+    "jsr:@skmtc/lang-typescript@0.16.3": "0.16.3",
     "jsr:@skmtc/lint-plugin@0.1.0": "0.1.0",
     "jsr:@std/assert@1": "1.0.19",
     "jsr:@std/assert@^1.0.10": "1.0.19",
@@ -19,11 +19,9 @@
     "jsr:@std/path@^1.1.2": "1.1.6",
     "jsr:@std/yaml@1": "1.3.0",
     "npm:@babel/helper-validator-identifier@7.22.20": "7.22.20",
-    "npm:@babel/helper-validator-identifier@7.27.1": "7.27.1",
     "npm:@types/babel__helper-validator-identifier@7.15.2": "7.15.2",
     "npm:@types/lodash-es@4.17.12": "4.17.12",
     "npm:arktype@2.2.3": "2.2.3",
-    "npm:graphql@^16.9.0": "16.15.0",
     "npm:lodash-es@4.17.21": "4.17.21",
     "npm:openapi-types@^12.1.3": "12.1.3",
     "npm:tiny-invariant@1.3.3": "1.3.3",
@@ -32,34 +30,29 @@
     "npm:valibot@1.5.0": "1.5.0_typescript@7.0.2"
   },
   "jsr": {
-    "@skmtc/core@0.58.1": {
-      "integrity": "c1c374ce9e2d43d237c2230986a9067eb97e5175642390f958690269dc94fb22",
+    "@skmtc/core@0.59.3": {
+      "integrity": "ec16b2406f289bfaa773c04139ebf72533b29476eb33ecd778c05ec405647015",
       "dependencies": [
         "jsr:@std/fmt@1",
         "jsr:@std/log",
         "jsr:@std/path@^1.0.9",
-        "npm:@types/lodash-es",
-        "npm:graphql",
-        "npm:lodash-es",
         "npm:openapi-types",
         "npm:tiny-invariant@1.3.3",
         "npm:valibot"
       ]
     },
-    "@skmtc/lang-kotlin@0.11.52": {
-      "integrity": "4785a4d504267de257bbbba42e4b46ebf2e506d787a518f74429c7d5d203e2f2",
+    "@skmtc/lang-kotlin@0.11.61": {
+      "integrity": "4a4693b6cfed957909f7ea0132366dcd52e309a27a139a20a6013e61a3701afd",
       "dependencies": [
-        "jsr:@skmtc/core@~0.58.1",
+        "jsr:@skmtc/core@~0.59.3",
         "jsr:@std/path@^1.0.9",
         "npm:tiny-invariant@1.3.3"
       ]
     },
-    "@skmtc/lang-typescript@0.15.18": {
-      "integrity": "4c8d649ab51c0e8daf89780d7909d5f15896fcd5213b710ac3ecb9cac04d19d5",
+    "@skmtc/lang-typescript@0.16.3": {
+      "integrity": "5a3cfb2f04b42ca5546735b910f0e5246c21ca719f406399e08077eeaa2c5558",
       "dependencies": [
-        "jsr:@skmtc/core@~0.58.1",
-        "npm:@babel/helper-validator-identifier@7.27.1",
-        "npm:@types/babel__helper-validator-identifier",
+        "jsr:@skmtc/core@~0.59.3",
         "npm:tiny-invariant@1.3.3"
       ]
     },
@@ -117,9 +110,6 @@
     },
     "@babel/helper-validator-identifier@7.22.20": {
       "integrity": "sha512-Y4OZ+ytlatR8AI+8KZfKuL5urKp7qey08ha31L8b3BwewJAoJamTzyvxPR/5D+KkdJCGPq/+8TukHBlY10FX9A=="
-    },
-    "@babel/helper-validator-identifier@7.27.1": {
-      "integrity": "sha512-D2hP9eA+Sqx1kBZgzxZh0y1trbuU+JoDkiEwqhQ36nodYqJwyEIhPSdMNd7lOm/4io72luTPWH20Yda0xOuUow=="
     },
     "@types/babel__helper-validator-identifier@7.15.2": {
       "integrity": "sha512-l3dkwCt890NFhMwPKXbxsWXC0Por0/+KaFIiQP1j38/vWSH2P3Tn6m+IuJHkx2SBI3VLFqincFe9JtBk2NFHOw=="
@@ -247,9 +237,6 @@
         "arkregex"
       ]
     },
-    "graphql@16.15.0": {
-      "integrity": "sha512-32kz9FecohDiC/tgcViwnRXM7HFBVTPiW7pHO+DikKOI5KjhU/jNULOReXsrFqt2WAYbE9xFXsTffJw6iTO8qw=="
-    },
     "lodash-es@4.17.21": {
       "integrity": "sha512-mKnC+QJ9pWVzv+C4/U3rRsHapFfHvQFoFB92e52xeyGMcX6/OlIl78je1u8vePzYZSkkogMPJ2yjxxsb89cxyw=="
     },
@@ -297,14 +284,13 @@
   },
   "workspace": {
     "dependencies": [
-      "jsr:@skmtc/core@0.58.1",
+      "jsr:@skmtc/core@0.59.3",
       "jsr:@std/assert@1",
       "jsr:@std/fmt@1",
       "jsr:@std/log@~0.224.6",
       "jsr:@std/path@^1.1.2",
       "jsr:@std/yaml@1",
       "npm:@types/lodash-es@4.17.12",
-      "npm:graphql@^16.9.0",
       "npm:lodash-es@4.17.21",
       "npm:openapi-types@^12.1.3",
       "npm:tiny-invariant@^1.3.3",
@@ -313,8 +299,8 @@
     "members": {
       "gen-arktype": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/lang-typescript@0.15.18",
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/lang-typescript@0.16.3",
           "jsr:@std/assert@1",
           "jsr:@std/log@~0.224.6",
           "jsr:@std/path@^1.1.2",
@@ -323,17 +309,17 @@
       },
       "gen-effect-http": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/gen-effect-schema@0.2.5",
-          "jsr:@skmtc/lang-typescript@0.15.18",
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/gen-effect-schema@0.2.6",
+          "jsr:@skmtc/lang-typescript@0.16.3",
           "jsr:@std/assert@^1.0.10"
         ]
       },
       "gen-effect-schema": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/gen-typescript@0.2.32",
-          "jsr:@skmtc/lang-typescript@0.15.18",
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/gen-typescript@0.2.33",
+          "jsr:@skmtc/lang-typescript@0.16.3",
           "jsr:@std/assert@^1.0.10",
           "jsr:@std/log@~0.224.6",
           "npm:valibot@1.5.0"
@@ -341,23 +327,23 @@
       },
       "gen-express": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/gen-typescript@0.2.32",
-          "jsr:@skmtc/gen-valibot@0.3.5",
-          "jsr:@skmtc/lang-typescript@0.15.18"
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/gen-typescript@0.2.33",
+          "jsr:@skmtc/gen-valibot@0.3.6",
+          "jsr:@skmtc/lang-typescript@0.16.3"
         ]
       },
       "gen-fetch-example": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/lang-typescript@0.15.18",
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/lang-typescript@0.16.3",
           "npm:valibot@1.5.0"
         ]
       },
       "gen-kotlin-jackson": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/lang-kotlin@0.11.52",
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/lang-kotlin@0.11.61",
           "jsr:@std/assert@^1.0.10",
           "jsr:@std/log@~0.224.6",
           "npm:valibot@1.5.0"
@@ -365,15 +351,15 @@
       },
       "gen-kotlin-spring": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/lang-kotlin@0.11.52",
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/lang-kotlin@0.11.61",
           "jsr:@std/assert@^1.0.10"
         ]
       },
       "gen-md-docs": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/lang-typescript@0.15.18",
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/lang-typescript@0.16.3",
           "jsr:@std/assert@1",
           "jsr:@std/log@~0.224.6",
           "jsr:@std/yaml@1",
@@ -382,71 +368,71 @@
       },
       "gen-msw": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/gen-typescript@0.2.32",
-          "jsr:@skmtc/lang-typescript@0.15.18"
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/gen-typescript@0.2.33",
+          "jsr:@skmtc/lang-typescript@0.16.3"
         ]
       },
       "gen-shadcn-form": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/gen-shadcn-select@0.3.35",
-          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.37",
-          "jsr:@skmtc/gen-typescript@0.2.32",
-          "jsr:@skmtc/gen-zod@0.6.5",
-          "jsr:@skmtc/lang-typescript@0.15.18"
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/gen-shadcn-select@0.3.36",
+          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.38",
+          "jsr:@skmtc/gen-typescript@0.2.33",
+          "jsr:@skmtc/gen-zod@0.6.6",
+          "jsr:@skmtc/lang-typescript@0.16.3"
         ]
       },
       "gen-shadcn-select": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.37",
-          "jsr:@skmtc/gen-typescript@0.2.32",
-          "jsr:@skmtc/gen-zod@0.6.5",
-          "jsr:@skmtc/lang-typescript@0.15.18"
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.38",
+          "jsr:@skmtc/gen-typescript@0.2.33",
+          "jsr:@skmtc/gen-zod@0.6.6",
+          "jsr:@skmtc/lang-typescript@0.16.3"
         ]
       },
       "gen-shadcn-table": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.37",
-          "jsr:@skmtc/gen-typescript@0.2.32",
-          "jsr:@skmtc/gen-zod@0.6.5",
-          "jsr:@skmtc/lang-typescript@0.15.18"
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.38",
+          "jsr:@skmtc/gen-typescript@0.2.33",
+          "jsr:@skmtc/gen-zod@0.6.6",
+          "jsr:@skmtc/lang-typescript@0.16.3"
         ]
       },
       "gen-supabase-hono": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/gen-typescript@0.2.32",
-          "jsr:@skmtc/gen-zod@0.6.5",
-          "jsr:@skmtc/lang-typescript@0.15.18"
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/gen-typescript@0.2.33",
+          "jsr:@skmtc/gen-zod@0.6.6",
+          "jsr:@skmtc/lang-typescript@0.16.3"
         ]
       },
       "gen-tanstack-query-fetch-zod": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/gen-typescript@0.2.32",
-          "jsr:@skmtc/gen-zod@0.6.5",
-          "jsr:@skmtc/lang-typescript@0.15.18",
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/gen-typescript@0.2.33",
+          "jsr:@skmtc/gen-zod@0.6.6",
+          "jsr:@skmtc/lang-typescript@0.16.3",
           "npm:@babel/helper-validator-identifier@7.22.20",
           "npm:@types/babel__helper-validator-identifier@7.15.2"
         ]
       },
       "gen-tanstack-query-supabase-zod": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/gen-typescript@0.2.32",
-          "jsr:@skmtc/gen-zod@0.6.5",
-          "jsr:@skmtc/lang-typescript@0.15.18",
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/gen-typescript@0.2.33",
+          "jsr:@skmtc/gen-zod@0.6.6",
+          "jsr:@skmtc/lang-typescript@0.16.3",
           "npm:@babel/helper-validator-identifier@7.22.20",
           "npm:@types/babel__helper-validator-identifier@7.15.2"
         ]
       },
       "gen-typescript": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/lang-typescript@0.15.18",
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/lang-typescript@0.16.3",
           "jsr:@std/assert@1",
           "jsr:@std/log@~0.224.6",
           "npm:valibot@1.5.0"
@@ -454,9 +440,9 @@
       },
       "gen-valibot": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/gen-typescript@0.2.32",
-          "jsr:@skmtc/lang-typescript@0.15.18",
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/gen-typescript@0.2.33",
+          "jsr:@skmtc/lang-typescript@0.16.3",
           "jsr:@std/assert@1",
           "jsr:@std/log@~0.224.6",
           "npm:valibot@1.5.0"
@@ -464,9 +450,9 @@
       },
       "gen-zod": {
         "dependencies": [
-          "jsr:@skmtc/core@0.58.1",
-          "jsr:@skmtc/gen-typescript@0.2.32",
-          "jsr:@skmtc/lang-typescript@0.15.18",
+          "jsr:@skmtc/core@0.59.3",
+          "jsr:@skmtc/gen-typescript@0.2.33",
+          "jsr:@skmtc/lang-typescript@0.16.3",
           "jsr:@std/assert@1",
           "jsr:@std/log@~0.224.6",
           "npm:valibot@1.5.0"
