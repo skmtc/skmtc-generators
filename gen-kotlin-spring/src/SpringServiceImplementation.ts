@@ -1,61 +1,62 @@
-import type { GenerateContextType } from '@skmtc/core'
-import { KtAnnotation, KtSnippet } from '@skmtc/lang-kotlin'
-import type { KtFunctionSignature } from '@skmtc/lang-kotlin'
-import { STEREOTYPE_PACKAGE } from './lib.ts'
+import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
+import { KtAnnotation, toKtOasOperationIndexBase } from '@skmtc/lang-kotlin'
+import {
+  toApiTag,
+  toServiceImplementationExportPath,
+  toServiceImplementationName,
+  toServiceName
+} from './apiFile.ts'
+import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import { isSpringMethod, STEREOTYPE_PACKAGE } from './lib.ts'
+import denoJson from '../deno.json' with { type: 'json' }
 
-type SpringServiceImplementationClassArgs = {
-  context: GenerateContextType
-  serviceName: string
-  destinationPath: string
-}
+const SpringServiceImplementationBase = toKtOasOperationIndexBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation }) => toServiceImplementationName(toApiTag(operation.tags)),
+  toIdentifierType: () => ({ type: 'class' }),
+  toExportPath: ({ operation, enrichments }) =>
+    toServiceImplementationExportPath(toApiTag(operation.tags), enrichments.generator.basePackage),
+  toEnrichmentSchema,
+  isSupported: ({ operation }) => isSpringMethod(operation.method)
+})
 
 /**
- * The accumulated body of one `@Service class Default<Tag>Service` — a
- * starting point for the hand-written half, generated so that a large
- * document's signatures do not have to be typed out by hand.
+ * One `@Service class Default<Tag>Service` — a starting point for the
+ * hand-written half, generated so that a large document's signatures do not
+ * have to be typed out by hand.
  *
  * Every method answers `501 NOT_IMPLEMENTED` through the generated
- * `ApiErrorHandler`, so the application starts and every endpoint
- * responds before any logic exists. It is a SCAFFOLD: run `skmtc eject`
- * on the file before writing logic into it, which renames it, records it
- * in `settings.ejected` and stops generators writing it. (A hand-edited
- * generated file is protected from overwrite by the CLI as well, but
- * ejecting is what makes the ownership explicit.)
+ * `ApiErrorHandler`, so the application starts and every endpoint responds
+ * before any logic exists. It is a SCAFFOLD: run `skmtc eject` on the file
+ * before writing logic into it, which renames it, records it in
+ * `settings.ejected` and stops generators writing it.
  *
- * The supertype clause renders inline in the value — lang-kotlin's
- * head+value model gives the value everything after `class <Name>`.
+ * An Index: each operation of the tag inserts its `override fun`.
  */
-export class SpringServiceImplementationClass extends KtSnippet {
+export class SpringServiceImplementationClass extends SpringServiceImplementationBase {
   annotations: KtAnnotation[]
   description: string
-  methods: KtFunctionSignature[] = []
-  private serviceName: string
+  serviceName: string
 
-  constructor({ context, serviceName, destinationPath }: SpringServiceImplementationClassArgs) {
-    super({ context })
+  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+    super(args)
 
-    this.serviceName = serviceName
+    this.serviceName = toServiceName(toApiTag(this.operation.tags))
     this.description =
-      `Scaffolded implementation of ${serviceName} — every method answers 501. ` +
+      `Scaffolded implementation of ${this.serviceName} — every method answers 501. ` +
       'Run `skmtc eject` on this file before replacing a body with real logic.'
 
     this.annotations = [
       new KtAnnotation({
-        context,
-        destinationPath,
+        context: this.context,
+        destinationPath: this.settings.exportPath,
         name: 'Service',
         packageName: STEREOTYPE_PACKAGE
       })
     ]
   }
 
-  add(method: KtFunctionSignature): void {
-    this.methods.push(method)
-  }
-
   override toString(): string {
-    const methods = this.methods.map(method => `${method}`).join('\n\n')
-
-    return ` : ${this.serviceName} {\n${methods}\n}`
+    return ` : ${this.serviceName} {\n${this.definitions.join('\n\n')}\n}`
   }
 }

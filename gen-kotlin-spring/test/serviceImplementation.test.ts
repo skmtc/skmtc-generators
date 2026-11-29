@@ -135,10 +135,10 @@ Deno.test('one scaffold per tag, byte-pinned', () => {
       'Run `skmtc eject` on this file before replacing a body with real logic. */\n' +
       '@Service\n' +
       'class DefaultUsersService : UsersService {\n' +
-      '    override fun getUsersId(id: String, verbose: Boolean?): User = ' +
+      'override fun getUsersId(id: String, verbose: Boolean?): User = ' +
       'throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "getUsersId is not implemented")\n' +
       '\n' +
-      '    override fun postUsers(body: CreateUserBody): User = ' +
+      'override fun postUsers(body: CreateUserBody): User = ' +
       'throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "postUsers is not implemented")\n' +
       '}\n'
   )
@@ -179,7 +179,7 @@ Deno.test('a no-content operation scaffolds without a return type', () => {
       'Run `skmtc eject` on this file before replacing a body with real logic. */\n' +
       '@Service\n' +
       'class DefaultHealthService : HealthService {\n' +
-      '    override fun headPing() = ' +
+      'override fun headPing() = ' +
       'throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "headPing is not implemented")\n' +
       '}\n'
   )

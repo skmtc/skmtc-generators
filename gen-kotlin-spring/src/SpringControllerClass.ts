@@ -1,35 +1,40 @@
-import type { GenerateContextType } from '@skmtc/core'
-import { KtAnnotation, KtParameterList, KtSnippet } from '@skmtc/lang-kotlin'
-import type { KtFunctionSignature } from '@skmtc/lang-kotlin'
-import { WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
+import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
+import { KtAnnotation, KtParameterList, toKtOasOperationIndexBase } from '@skmtc/lang-kotlin'
+import { toApiExportPath, toApiTag, toControllerName, toServiceName } from './apiFile.ts'
+import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import { isSpringMethod, WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
+import denoJson from '../deno.json' with { type: 'json' }
 
-type SpringControllerClassArgs = {
-  context: GenerateContextType
-  serviceName: string
-  destinationPath: string
-  /** The configured `routePrefix`, prefixed onto every route; empty for none. */
-  routePrefix: string
-}
+const SpringControllerClassBase = toKtOasOperationIndexBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation }) => toControllerName(toApiTag(operation.tags)),
+  toIdentifierType: () => ({ type: 'class' }),
+  toExportPath: ({ operation, enrichments }) =>
+    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage),
+  toEnrichmentSchema,
+  isSupported: ({ operation }) => isSpringMethod(operation.method)
+})
 
 /**
- * The accumulated body of one `@RestController class <Tag>Controller` —
- * ALL the web plumbing, complete delegating bodies. Class-level
- * annotations ride `KtAnnotated`; the injected-service primary
- * constructor and the braced body render HERE — the value owns
- * everything after the head (the retired `KtConstructed` protocol is
- * gone).
+ * One `@RestController class <Tag>Controller` — ALL the web plumbing,
+ * complete delegating bodies. Class-level annotations ride `KtAnnotated`;
+ * the injected-service primary constructor and the braced body render here.
+ *
+ * An Index: each operation of the tag inserts its delegating `fun`.
  */
-export class SpringControllerClass extends KtSnippet {
+export class SpringControllerClass extends SpringControllerClassBase {
   annotations: KtAnnotation[]
   constructorParameters: KtParameterList
-  methods: KtFunctionSignature[] = []
 
-  constructor({ context, serviceName, destinationPath, routePrefix }: SpringControllerClassArgs) {
-    super({ context })
+  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+    super(args)
+
+    const destinationPath = this.settings.exportPath
+    const { routePrefix } = this.settings.enrichments.generator
 
     this.annotations = [
       new KtAnnotation({
-        context,
+        context: this.context,
         destinationPath,
         name: 'RestController',
         packageName: WEB_BIND_ANNOTATION_PACKAGE
@@ -42,7 +47,7 @@ export class SpringControllerClass extends KtSnippet {
     if (routePrefix) {
       this.annotations.push(
         new KtAnnotation({
-          context,
+          context: this.context,
           destinationPath,
           name: 'RequestMapping',
           packageName: WEB_BIND_ANNOTATION_PACKAGE,
@@ -50,16 +55,13 @@ export class SpringControllerClass extends KtSnippet {
         })
       )
     }
+
     this.constructorParameters = new KtParameterList([
-      { name: 'service', type: serviceName, visibility: 'private' }
+      { name: 'service', type: toServiceName(toApiTag(this.operation.tags)), visibility: 'private' }
     ])
   }
 
-  add(method: KtFunctionSignature): void {
-    this.methods.push(method)
-  }
-
   override toString(): string {
-    return `${this.constructorParameters} {\n${this.methods.map(method => `${method}`).join('\n\n')}\n}`
+    return `${this.constructorParameters} {\n${this.definitions.join('\n\n')}\n}`
   }
 }
