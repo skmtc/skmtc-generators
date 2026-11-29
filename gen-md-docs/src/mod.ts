@@ -27,9 +27,11 @@ const catalogPath = '@/docs/index.json'
 export const mdDocsEntry = toOasOperationEntry<EnrichmentSchema>({
   id: denoJson.name,
   toEnrichmentSchema,
-  // No `projections`: the path of a document is an option that `transform`
-  // passes on the insert, so core cannot ask a projection for it before the
-  // run.
+  // The entries find their file through their contents page, so the plan
+  // knows which operations hold each page. The document is not listed: its
+  // path is an option that `transform` passes on the insert, so core cannot
+  // ask for it before the run, and the document's file stays to the end.
+  projections: [TopEntry, TagEntry],
   transform: ({ context, operation, variant }) => {
     const document = context.insertOperation({
       projection: OperationDoc,

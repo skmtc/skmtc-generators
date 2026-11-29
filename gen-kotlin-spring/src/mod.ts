@@ -34,9 +34,16 @@ import denoJson from '../deno.json' with { type: 'json' }
 export default toOasOperationEntry<EnrichmentSchema>({
   id: denoJson.name,
   toEnrichmentSchema,
-  // No projection of its own: the tag files are registered directly. The
-  // types of an operation come from gen-kotlin-jackson's router.
-  projections: kotlinJacksonProjections,
+  // Each method finds its file through its Index, so the plan knows which
+  // operations hold each tag file and releases it after the last one. The
+  // ApiError file is registered directly and stays to the end. The types of
+  // an operation come from gen-kotlin-jackson's router.
+  projections: [
+    SpringServiceMethod,
+    SpringControllerMethod,
+    SpringImplementationMethod,
+    ...kotlinJacksonProjections
+  ],
   isSupported({ operation }) {
     return isSpringMethod(operation.method)
   },

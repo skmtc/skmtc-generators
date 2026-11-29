@@ -57,7 +57,7 @@ export class SpringControllerClass extends SpringControllerClassBase {
     }
 
     this.constructorParameters = new KtParameterList([
-      { name: 'service', type: toServiceName(toApiTag(this.operation.tags)), visibility: 'private' }
+      { name: 'service', type: toServiceName(toApiTag(args.operation.tags)), visibility: 'private' }
     ])
   }
 

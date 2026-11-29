@@ -41,7 +41,7 @@ export class SpringServiceImplementationClass extends SpringServiceImplementatio
   constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
     super(args)
 
-    this.serviceName = toServiceName(toApiTag(this.operation.tags))
+    this.serviceName = toServiceName(toApiTag(args.operation.tags))
     this.description =
       `Scaffolded implementation of ${this.serviceName} — every method answers 501. ` +
       'Run `skmtc eject` on this file before replacing a body with real logic.'

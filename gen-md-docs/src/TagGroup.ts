@@ -30,7 +30,8 @@ export class TagGroup extends TagGroupBase {
   constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
     super(args)
 
-    const { context, operation, settings } = this
+    const { context, settings } = this
+    const { operation } = args
 
     this.tag = operation.tags?.[0] ?? settings.identifier.name
     // The tag's contents page as the engine places it, generated suffix included.
