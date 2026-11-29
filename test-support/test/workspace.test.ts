@@ -151,6 +151,15 @@ Deno.test('workspace - no generator source mentions rootRef', () => {
   assertEquals(offenders, [])
 })
 
+Deno.test('workspace - the root import map and the generator sources name no GraphQL', () => {
+  // Core 0.59.0 removed GraphQL input (skmtc/skmtc#520). No type check sees an
+  // unused import or a comment that still says the input is read.
+  const imports = Object.keys(root.imports ?? {}).filter(name => /graphql/i.test(name))
+  const sources = generatorSources.filter(({ text }) => /graphql|gql/i.test(text)).map(({ path }) => path)
+
+  assertEquals([...imports, ...sources], [])
+})
+
 type Mapping = Record<string, unknown>
 
 const isMapping = (value: unknown): value is Mapping =>

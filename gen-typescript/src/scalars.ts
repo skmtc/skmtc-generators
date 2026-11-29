@@ -9,9 +9,12 @@
  * resolve to `unknown` so users get a type-checking nudge to configure
  * the mapping rather than silently emitting plain `string`.
  *
- * The map is module-level mutable state. Code generators are typically
- * invoked once per process so this is safe; if you need generations with
- * different scalar maps in one process, run them sequentially.
+ * The map is module-level mutable state that every entry shares, and
+ * {@link toTypescriptEntry} writes its `scalars` to it when called. Code
+ * generators are typically invoked once per process so this is safe; if
+ * you need different scalar maps in one process, call
+ * {@link resetCustomScalars} and then {@link setCustomScalars} before each
+ * run, and do not overlap the runs.
  */
 
 const defaults: Record<string, string> = {
@@ -59,7 +62,7 @@ export const getCustomScalar = (format: string | undefined): string | undefined 
  * start fresh.
  *
  * @example
- * setCustomScalars({ 'date-time': 'Date', decimal: 'string' })
+ * setCustomScalars({ duration: 'string' })
  */
 export const setCustomScalars = (
   scalars: Record<string, string>,

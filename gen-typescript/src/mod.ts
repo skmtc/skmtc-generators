@@ -37,8 +37,9 @@ export type TypescriptEntryOptions = {
  *
  * Calling this function applies the scalar configuration globally for
  * the gen-typescript module — typical usage runs a single generation
- * pipeline per process, so this is fine. If you need parallel pipelines
- * with different scalar maps in-process, run them sequentially.
+ * pipeline per process, so this is fine. If you need different scalar
+ * maps in one process, call `resetCustomScalars()` and then
+ * `setCustomScalars()` before each run, and do not overlap the runs.
  */
 export const toTypescriptEntry = (options: TypescriptEntryOptions = {}) => {
   if (options.scalars !== undefined) {
