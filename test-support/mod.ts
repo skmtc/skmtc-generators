@@ -84,6 +84,33 @@ export const operationDocument: OpenAPIV3.Document = {
 }
 
 /**
+ * A `POST /users` with three header parameters: a name that is not an
+ * identifier name (`X-Request-Id`), a protected keyword (`default`) and a
+ * plain name.
+ */
+export const headerDocument: OpenAPIV3.Document = {
+  openapi: '3.0.0',
+  info: { title: 'Fixture API', version: '1.0.0' },
+  paths: {
+    '/users': {
+      post: {
+        parameters: ['X-Request-Id', 'default', 'authorization'].map(name => ({
+          name,
+          in: 'header',
+          required: true,
+          schema: { type: 'string' }
+        })),
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string' } } } } }
+        },
+        responses: { '201': { description: 'The created user' } }
+      }
+    }
+  }
+}
+
+/**
  * Three GET operations with an array in the response, of which only one lists
  * objects: a list of `$ref`s to an object (`/users`), a list of strings
  * (`/tags`), and one object that holds an array of strings (`/users/{id}`).

@@ -1,9 +1,9 @@
 {
   "name": "@skmtc/gen-shadcn-table",
-  "version": "0.3.37",
+  "version": "0.3.38",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.39",
+    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.40",
     "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.34",
     "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.7",
     "@skmtc/core": "jsr:@skmtc/core@0.60.0",
