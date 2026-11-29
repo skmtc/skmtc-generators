@@ -1,7 +1,5 @@
-// @deno-types="@types/babel__helper-validator-identifier"
-import { isIdentifierName } from '@babel/helper-validator-identifier'
-import { handleKey, List, FunctionParameter, toPathTemplate, type ListObject } from '@skmtc/lang-typescript'
-import { capitalize, camelCase, OasVoid, decapitalize } from '@skmtc/core'
+import { sanitizePropertyName, List, FunctionParameter, toPathTemplate, type ListObject } from '@skmtc/lang-typescript'
+import { capitalize, OasVoid, decapitalize } from '@skmtc/core'
 import type { OasOperationProjectionConstructorArgs, Stringable } from '@skmtc/core'
 import { TsProjection } from '@skmtc/gen-typescript'
 import { TanstackQueryBase } from './base.ts'
@@ -23,9 +21,7 @@ export class MutationFn extends TanstackQueryBase {
 
     const headerParams = operation.toParametersObject(['header'])
 
-    this.headerParams = List.fromKeys(headerParams.properties ?? {}).toObject(key => {
-      return isIdentifierName(key) ? key : List.toKeyValue(handleKey(key), camelCase(key))
-    })
+    this.headerParams = List.fromKeys(headerParams.properties ?? {}).toObject(sanitizePropertyName)
 
     const parametersObject = operation.toParametersObject()
 
