@@ -1,12 +1,12 @@
 {
   "name": "@skmtc/gen-supabase-hono",
-  "version": "0.2.37",
+  "version": "0.2.38",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.6",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.33",
-    "@skmtc/core": "jsr:@skmtc/core@0.59.3",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.16.3"
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.7",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.34",
+    "@skmtc/core": "jsr:@skmtc/core@0.60.0",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.17.0"
   },
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read",

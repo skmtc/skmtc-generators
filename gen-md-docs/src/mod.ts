@@ -5,6 +5,8 @@ import {
   type OasOperation
 } from '@skmtc/core'
 import { OperationDoc } from './snippets/OperationDoc.ts'
+import { TypeDefinition } from './snippets/TypeDefinition.ts'
+import { ObjectPage } from './snippets/ObjectPage.ts'
 import { toDocumentPath } from './paths.ts'
 import { Catalog, type Server } from './snippets/DocsContents.ts'
 import { TopEntry, TagEntry } from './ContentsEntry.ts'
@@ -27,11 +29,12 @@ const catalogPath = '@/docs/index.json'
 export const mdDocsEntry = toOasOperationEntry<EnrichmentSchema>({
   id: denoJson.name,
   toEnrichmentSchema,
-  // The entries find their file through their contents page, so the plan
-  // knows which operations hold each page. The document is not listed: its
-  // path is an option that `transform` passes on the insert, so core cannot
-  // ask for it before the run, and the document's file stays to the end.
-  projections: [TopEntry, TagEntry],
+  // Every projection the generator inserts. The contents entries find their
+  // file through their page, so the plan knows which operations hold each
+  // page. The document and its type sections take their path from an option
+  // that `transform` passes on the insert; core cannot ask for it before the
+  // run, so their files stay to the end.
+  projections: [OperationDoc, TypeDefinition, ObjectPage, TopEntry, TagEntry],
   transform: ({ context, operation, variant }) => {
     const document = context.insertOperation({
       projection: OperationDoc,
