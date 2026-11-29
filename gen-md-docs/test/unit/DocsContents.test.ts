@@ -135,3 +135,26 @@ Deno.test('Catalog - renders servers and a structured record per operation', () 
     )
   )
 })
+
+Deno.test('TagContents - two tags that share a folder share one page, named by the first', () => {
+  // `Pets` and `pets` both kebab-case to `pets`: one folder, so one page.
+  const artifacts = run({
+    '/a': { get: toOperation('A', ['Pets']) },
+    '/b': { get: toOperation('B', ['pets']) }
+  })
+
+  assertEquals(
+    artifacts['src/docs/pets/index.md'],
+    ['# Pets', '- [A](a-GET.md) — `GET` `/a`\n- [B](b-GET.md) — `GET` `/b`'].join('\n\n')
+  )
+  assertEquals(
+    artifacts['src/docs/index.md'],
+    [
+      '# Pet API',
+      '> Version 1.0.0.',
+      '## Operations',
+      '> Reference for 2 operations, grouped by tag.',
+      '- [Pets](pets/index.md) — 2 operations'
+    ].join('\n\n')
+  )
+})

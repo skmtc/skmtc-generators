@@ -7,7 +7,9 @@ import denoJson from '../deno.json' with { type: 'json' }
 
 const TagContentsBase = toMdOasOperationIndexBase<EnrichmentSchema>({
   id: denoJson.name,
-  toIdentifierName: ({ operation }) => operation.tags?.[0] ?? '',
+  // Named by the folder, as its file is, so two tags that share a folder
+  // (`Pets` and `pets`) share one page.
+  toIdentifierName: ({ operation }) => toTagFolder(operation),
   toIdentifierType: () => ({ type: 'document' }),
   toExportPath: ({ operation }) => `@/docs/${toTagFolder(operation)}/index.md`,
   toEnrichmentSchema
@@ -26,8 +28,9 @@ export class TagContents extends TagContentsBase {
   constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
     super(args)
 
-    const { context, settings } = this
-    const tagName = settings.identifier.name
+    const { context } = this
+    // The first tag to reach the folder names the page.
+    const tagName = args.operation.tags?.[0] ?? this.settings.identifier.name
     const document = context.document.type === 'oas' ? context.document.value : undefined
     const tag = document?.tags?.find(candidate => candidate.name === tagName)
 

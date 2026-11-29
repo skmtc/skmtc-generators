@@ -19,7 +19,7 @@ import { safeResolve } from '../safeResolve.ts'
 export type ContentsEntry = {
   /** Every tag on the operation (for the JSON catalog). */
   tags: string[]
-  /** The kebab folder of the primary tag, or '' when untagged — derived from the link. */
+  /** The kebab folder of the primary tag, or '' when untagged (`toTagFolder`). */
   tagFolder: string
   /** The operation document's file name (a link from within the tag folder). */
   file: string
