@@ -17,9 +17,7 @@ const generatorDirs = (root.workspace ?? [])
   .filter(dir => dir.startsWith('gen-'))
 
 /** The stock generators with no list, each with its reason. */
-const unlisted: Record<string, string> = {
-  'gen-md-docs': 'the path of a document is an option that transform passes on the insert'
-}
+const unlisted: Record<string, string> = {}
 
 /** The `projections` of a package's default export, its entry. */
 const toProjections = async (dir: string): Promise<unknown[]> => {

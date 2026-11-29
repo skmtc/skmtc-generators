@@ -22,9 +22,10 @@ Deno.test('MdFile - writes the document, then its sections under Referenced type
   file.addDefinition(toDefinition('GET /pets', 'document', '# List pets'))
 
   assertEquals(`${file}`, '# List pets\n\n## Referenced types\n\n### Category\n\n### Pet')
+  // Reads keep the order the sections arrived in; only the render sorts them.
   assertEquals(file.findDefinitions({ type: 'section' })?.map(definition => definition.identifier.name), [
-    'Category',
-    'Pet'
+    'Pet',
+    'Category'
   ])
 })
 
@@ -36,7 +37,12 @@ Deno.test('MdFile - orders sections ignoring case first, so a lower-case refName
     file.addDefinition(toDefinition(name, 'section', `### ${name}`))
   }
 
-  assertEquals(file.sections.values.map(section => section.identifier.name), ['apiKey', 'Pet', 'pet', 'Zone'])
+  file.addDefinition(toDefinition('GET /pets', 'document', '# List pets'))
+
+  assertEquals(
+    `${file}`,
+    '# List pets\n\n## Referenced types\n\n### apiKey\n\n### Pet\n\n### pet\n\n### Zone'
+  )
   // The engine looks a section up by its name, which is case-sensitive.
   assertEquals(file.findDefinitions({ name: 'pet' })?.map(definition => `${definition}`), ['### pet'])
   assertEquals(file.findDefinitions({ name: 'Missing' }), undefined)

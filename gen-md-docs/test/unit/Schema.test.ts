@@ -242,9 +242,9 @@ Deno.test('Schema - renders a $ref by name, linked to its definition in the same
   new DocumentSchema({ context, schema: body, documentPath: DOC })
   const file = context.getFile(DOC)
   assert(file instanceof MdFile)
-  assertEquals(file.sections.values.map(section => section.identifier.name), ['Node'])
+  assertEquals([...file.index.sections.keys()], ['Node'])
   assertEquals(
-    `${file.sections}`,
+    `${file.index.sections.get('Node')}`,
     '### <a id="type-Node"></a>Node\n\n`object`\n- **id** `string` required\n- **next** [`Node`](#type-Node)'
   )
 })

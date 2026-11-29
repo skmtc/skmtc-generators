@@ -17,7 +17,7 @@ export const markdown: Lang = {
   },
   toIdentifier: ({ name, type, typeName, exported }) => {
     if (!isMdEntityType(type)) {
-      throw new Error(`A Markdown identifier is a 'document' or a 'section', not '${type}'`)
+      throw new Error(`A Markdown identifier is a 'document', a 'section' or an 'entry', not '${type}'`)
     }
 
     return new MdIdentifier({ name, typeName, exported, type })

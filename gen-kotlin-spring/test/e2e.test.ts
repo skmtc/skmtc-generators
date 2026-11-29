@@ -92,21 +92,21 @@ const expectedUsersApi =
   'import org.springframework.web.bind.annotation.RestController\n' +
   '\n' +
   'interface UsersService {\n' +
-  '    fun getUsersId(id: String, verbose: Boolean? = null): User\n' +
+  'fun getUsersId(id: String, verbose: Boolean? = null): User\n' +
   '\n' +
-  '    fun postUsers(body: CreateUserBody): User\n' +
+  'fun postUsers(body: CreateUserBody): User\n' +
   '}\n' +
   '\n' +
   '@RestController\n' +
   'class UsersController(\n' +
   '    private val service: UsersService\n' +
   ') {\n' +
-  '    @GetMapping("/users/{id}")\n' +
-  '    fun getUsersId(@PathVariable("id") id: String, @RequestParam("verbose") verbose: Boolean?): User = service.getUsersId(id, verbose)\n' +
+  '@GetMapping("/users/{id}")\n' +
+  'fun getUsersId(@PathVariable("id") id: String, @RequestParam("verbose") verbose: Boolean?): User = service.getUsersId(id, verbose)\n' +
   '\n' +
-  '    @PostMapping("/users")\n' +
-  '    @ResponseStatus(HttpStatus.CREATED)\n' +
-  '    fun postUsers(@RequestBody body: CreateUserBody): User = service.postUsers(body)\n' +
+  '@PostMapping("/users")\n' +
+  '@ResponseStatus(HttpStatus.CREATED)\n' +
+  'fun postUsers(@RequestBody body: CreateUserBody): User = service.postUsers(body)\n' +
   '}\n'
 
 type RunFixtureArgs = {

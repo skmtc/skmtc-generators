@@ -167,21 +167,21 @@ Deno.test('UsersApi accumulates methods in document order — params, body, retu
       'import org.springframework.web.bind.annotation.RestController\n' +
       '\n' +
       'interface UsersService {\n' +
-      '    fun getUsersId(id: String, verbose: Boolean? = null): String\n' +
+      'fun getUsersId(id: String, verbose: Boolean? = null): String\n' +
       '\n' +
-      '    fun postUsers(body: CreateApiUsersBody)\n' +
+      'fun postUsers(body: CreateApiUsersBody)\n' +
       '}\n' +
       '\n' +
       '@RestController\n' +
       'class UsersController(\n' +
       '    private val service: UsersService\n' +
       ') {\n' +
-      '    @GetMapping("/users/{id}")\n' +
-      '    fun getUsersId(@PathVariable("id") id: String, @RequestParam("verbose") verbose: Boolean?): String = service.getUsersId(id, verbose)\n' +
+      '@GetMapping("/users/{id}")\n' +
+      'fun getUsersId(@PathVariable("id") id: String, @RequestParam("verbose") verbose: Boolean?): String = service.getUsersId(id, verbose)\n' +
       '\n' +
-      '    @PostMapping("/users")\n' +
-      '    @ResponseStatus(HttpStatus.CREATED)\n' +
-      '    fun postUsers(@RequestBody body: CreateApiUsersBody) = service.postUsers(body)\n' +
+      '@PostMapping("/users")\n' +
+      '@ResponseStatus(HttpStatus.CREATED)\n' +
+      'fun postUsers(@RequestBody body: CreateApiUsersBody) = service.postUsers(body)\n' +
       '}\n'
   )
 
@@ -211,20 +211,20 @@ Deno.test('non-mapping methods fall back to @RequestMapping; no-content response
       'import org.springframework.web.bind.annotation.RestController\n' +
       '\n' +
       'interface HealthService {\n' +
-      '    fun headPing()\n' +
+      'fun headPing()\n' +
       '\n' +
-      '    fun getStatus()\n' +
+      'fun getStatus()\n' +
       '}\n' +
       '\n' +
       '@RestController\n' +
       'class HealthController(\n' +
       '    private val service: HealthService\n' +
       ') {\n' +
-      '    @RequestMapping(method = [RequestMethod.HEAD], path = ["/ping"])\n' +
-      '    fun headPing() = service.headPing()\n' +
+      '@RequestMapping(method = [RequestMethod.HEAD], path = ["/ping"])\n' +
+      'fun headPing() = service.headPing()\n' +
       '\n' +
-      '    @GetMapping("/status")\n' +
-      '    fun getStatus() = service.getStatus()\n' +
+      '@GetMapping("/status")\n' +
+      'fun getStatus() = service.getStatus()\n' +
       '}\n'
   )
 })
@@ -240,15 +240,15 @@ Deno.test('untagged operations land in DefaultApi', () => {
       'import org.springframework.web.bind.annotation.RestController\n' +
       '\n' +
       'interface DefaultService {\n' +
-      '    fun getUntagged()\n' +
+      'fun getUntagged()\n' +
       '}\n' +
       '\n' +
       '@RestController\n' +
       'class DefaultController(\n' +
       '    private val service: DefaultService\n' +
       ') {\n' +
-      '    @GetMapping("/untagged")\n' +
-      '    fun getUntagged() = service.getUntagged()\n' +
+      '@GetMapping("/untagged")\n' +
+      'fun getUntagged() = service.getUntagged()\n' +
       '}\n'
   )
 })

@@ -96,9 +96,9 @@ export type GeneratorConfig = v.InferOutput<typeof generatorConfigSchema>
  * `subject` is the per-operation method rename; `generator` carries the
  * run-constant basePackage; `stack` is unused.
  *
- * `SpringApiMethod` reads the subject rename off the RAW enrichment
- * namespace (accumulator-style, no projection `ContentSettings`); the entry
- * transform reads `generator` via `toGeneratorEnrichment(context, …)`.
+ * Each method projection reads the subject rename from its
+ * `ContentSettings`; the entry transform reads `generator` via
+ * `toGeneratorEnrichment(context, …)`.
  */
 export const enrichmentSchema = v.object({
   subject: springOperationSchema,

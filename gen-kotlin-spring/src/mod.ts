@@ -1,8 +1,12 @@
 import { toGeneratorEnrichment, toOasOperationEntry } from '@skmtc/core'
 import { kotlinJacksonProjections } from '@skmtc/gen-kotlin-jackson'
 import { ensureApiErrorSupport } from './apiErrorSupport.ts'
-import { ensureTagApi } from './ensureTagApi.ts'
 import { isSpringMethod } from './lib.ts'
+import { toApiTag, toServiceImplementationName } from './apiFile.ts'
+import { assertImplementationNameFree } from './serviceNames.ts'
+import { SpringServiceMethod } from './SpringServiceMethod.ts'
+import { SpringControllerMethod } from './SpringControllerMethod.ts'
+import { SpringImplementationMethod } from './SpringImplementationMethod.ts'
 import { generatorConfigSchema, toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
@@ -30,20 +34,44 @@ import denoJson from '../deno.json' with { type: 'json' }
 export default toOasOperationEntry<EnrichmentSchema>({
   id: denoJson.name,
   toEnrichmentSchema,
-  // No projection of its own: the tag files are registered directly. The
-  // types of an operation come from gen-kotlin-jackson's router.
-  projections: kotlinJacksonProjections,
+  // Each method finds its file through its Index, so the plan knows which
+  // operations hold each tag file and releases it after the last one. The
+  // ApiError file is registered directly and stays to the end. The types of
+  // an operation come from gen-kotlin-jackson's router.
+  projections: [
+    SpringServiceMethod,
+    SpringControllerMethod,
+    SpringImplementationMethod,
+    ...kotlinJacksonProjections
+  ],
   isSupported({ operation }) {
     return isSpringMethod(operation.method)
   },
   transform({ context, operation }) {
     const config = toGeneratorEnrichment(context, denoJson.name, generatorConfigSchema)
 
-    // Once per run (the error channel) and once per tag (its declarations) —
-    // both deduplicated by the cache, so every operation asks for them and
-    // only the first creates them.
+    // Once per run (the error channel), deduplicated by the cache.
     ensureApiErrorSupport(context, config.basePackage)
 
-    ensureTagApi({ context, operation, config }).add(operation)
+    // Each method names the Index it belongs in. The engine creates the
+    // tag's interface, controller and scaffold on the first operation of
+    // the tag and reuses them for the rest.
+    context.insertOperation({ projection: SpringServiceMethod, operation })
+    context.insertOperation({ projection: SpringControllerMethod, operation })
+
+    if (config.emitServiceImplementations) {
+      const tag = toApiTag(operation.tags)
+
+      // Checked before the scaffold's first import registers: a registration
+      // alone emits the file, so a later throw would leave an import-only
+      // shell behind.
+      assertImplementationNameFree({
+        context,
+        implementationName: toServiceImplementationName(tag),
+        tag
+      })
+
+      context.insertOperation({ projection: SpringImplementationMethod, operation })
+    }
   }
 })

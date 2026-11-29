@@ -67,7 +67,10 @@ const documentObject: OpenAPIV3.Document = {
   }
 }
 
-const runFixture = (emitServiceImplementations: boolean) => {
+const runFixture = (
+  emitServiceImplementations: boolean,
+  onArtifact?: (path: string, content: string) => void
+) => {
   return toArtifacts({
     traceId: 'gen-kotlin-spring-implementations',
     spanId: `${emitServiceImplementations}`,
@@ -89,7 +92,28 @@ const runFixture = (emitServiceImplementations: boolean) => {
       '@skmtc/gen-kotlin-spring': springEntry,
       // @ts-expect-error - entry vs the generic config map (the known variance gap)
       '@skmtc/gen-kotlin-jackson': kotlinEntry
+    }),
+    onArtifact
+  })
+}
+
+for (const emitServiceImplementations of [false, true]) {
+  Deno.test(`a run file by file gives the same files as a run to the end (scaffolds ${emitServiceImplementations ? 'on' : 'off'})`, () => {
+    // The tag files are Indexes, so the file plan knows which operations
+    // hold each one and gives it out after the last of them.
+    const streamed: Record<string, string> = {}
+
+    runFixture(emitServiceImplementations, (path, content) => {
+      streamed[path] = content
     })
+
+    const { artifacts } = runFixture(emitServiceImplementations)
+
+    assertEquals(Object.keys(streamed).toSorted(), Object.keys(artifacts).toSorted())
+
+    for (const [path, content] of Object.entries(artifacts)) {
+      assertEquals(streamed[path], content, path)
+    }
   })
 }
 
@@ -135,10 +159,10 @@ Deno.test('one scaffold per tag, byte-pinned', () => {
       'Run `skmtc eject` on this file before replacing a body with real logic. */\n' +
       '@Service\n' +
       'class DefaultUsersService : UsersService {\n' +
-      '    override fun getUsersId(id: String, verbose: Boolean?): User = ' +
+      'override fun getUsersId(id: String, verbose: Boolean?): User = ' +
       'throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "getUsersId is not implemented")\n' +
       '\n' +
-      '    override fun postUsers(body: CreateUserBody): User = ' +
+      'override fun postUsers(body: CreateUserBody): User = ' +
       'throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "postUsers is not implemented")\n' +
       '}\n'
   )
@@ -179,7 +203,7 @@ Deno.test('a no-content operation scaffolds without a return type', () => {
       'Run `skmtc eject` on this file before replacing a body with real logic. */\n' +
       '@Service\n' +
       'class DefaultHealthService : HealthService {\n' +
-      '    override fun headPing() = ' +
+      'override fun headPing() = ' +
       'throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "headPing is not implemented")\n' +
       '}\n'
   )

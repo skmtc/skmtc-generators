@@ -290,8 +290,8 @@ export const kitchenSinkDocument: OpenAPIV3.Document = {
   }
 }
 
-/** Run the generator over the kitchen-sink document. */
-export const runKitchenSink = () =>
+/** Run the generator over the kitchen-sink document; with `onArtifact`, file by file as each is complete. */
+export const runKitchenSink = (onArtifact?: (path: string, content: string) => void) =>
   toArtifacts({
     traceId: 'kitchen-sink',
     spanId: 'run',
@@ -305,5 +305,6 @@ export const runKitchenSink = () =>
     toGeneratorConfigMap: () => ({
       // @ts-expect-error - factory-emitted transform is monomorphic over Acc
       '@skmtc/gen-md-docs': mdDocsEntry
-    })
+    }),
+    onArtifact
   })

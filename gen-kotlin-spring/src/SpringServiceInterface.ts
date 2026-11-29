@@ -1,30 +1,28 @@
-import type { GenerateContextType } from '@skmtc/core'
-import { KtSnippet } from '@skmtc/lang-kotlin'
-import type { KtFunctionSignature } from '@skmtc/lang-kotlin'
+import { toKtOasOperationIndexBase } from '@skmtc/lang-kotlin'
+import { toApiExportPath, toApiTag, toServiceName } from './apiFile.ts'
+import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import { isSpringMethod } from './lib.ts'
+import denoJson from '../deno.json' with { type: 'json' }
 
-type SpringServiceInterfaceArgs = {
-  context: GenerateContextType
-}
+const SpringServiceInterfaceBase = toKtOasOperationIndexBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation }) => toServiceName(toApiTag(operation.tags)),
+  toIdentifierType: () => ({ type: 'interface' }),
+  toExportPath: ({ operation, enrichments }) =>
+    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage),
+  toEnrichmentSchema,
+  isSupported: ({ operation }) => isSpringMethod(operation.method)
+})
 
 /**
- * The accumulated body of one `<Tag>Service` interface — the seam the
- * consumer implements as a Spring bean. Abstract signatures only, no
- * annotations, no Spring imports. The VALUE renders everything after
- * the declaration head (lang-kotlin's head+value model), so the braces
- * are this class's to emit.
+ * One `<Tag>Service` interface — the seam the consumer implements as a
+ * Spring bean. Abstract signatures only, no annotations, no Spring imports.
+ *
+ * An Index: each operation of the tag inserts its `fun` into it, and the
+ * engine creates the interface on the first one.
  */
-export class SpringServiceInterface extends KtSnippet {
-  methods: KtFunctionSignature[] = []
-
-  constructor({ context }: SpringServiceInterfaceArgs) {
-    super({ context })
-  }
-
-  add(method: KtFunctionSignature): void {
-    this.methods.push(method)
-  }
-
+export class SpringServiceInterface extends SpringServiceInterfaceBase {
   override toString(): string {
-    return ` {\n${this.methods.map(method => `${method}`).join('\n\n')}\n}`
+    return ` {\n${this.definitions.join('\n\n')}\n}`
   }
 }
