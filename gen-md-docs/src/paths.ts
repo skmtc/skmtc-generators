@@ -81,7 +81,7 @@ const toPathName = (path: string): string =>
     .join('-')
 
 /** Kebab-case for a tag folder: case boundaries and non-alphanumerics, lower-cased. */
-const toKebabCase = (input: string): string =>
+export const toKebabCase = (input: string): string =>
   input
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     .replace(/[^a-zA-Z0-9]+/g, '-')

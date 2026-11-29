@@ -1,6 +1,5 @@
 import { CodeFileBase } from '@skmtc/core'
 import type { DefinitionBase, ImportBase, ReExportBase } from '@skmtc/core'
-import { List } from '@skmtc/lang-typescript'
 import { MdFileIndex } from './MdFileIndex.ts'
 
 type MdFileArgs = {
@@ -53,7 +52,7 @@ export class MdFile extends CodeFileBase {
     )
 
     return sorted.length > 0
-      ? `${document}\n\n## Referenced types\n\n${new List(sorted, { separator: '\n\n' })}`
+      ? `${document}\n\n## Referenced types\n\n${sorted.join('\n\n')}`
       : `${document}`
   }
 }

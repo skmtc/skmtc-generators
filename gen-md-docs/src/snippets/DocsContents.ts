@@ -1,5 +1,7 @@
 import {
+  isIndex,
   SnippetBase,
+  type DefinitionBase,
   type GenerateContextType,
   type OasSecurityScheme,
   type OasRef
@@ -14,7 +16,7 @@ import { toSchemeDetail, type SchemeDetail } from './SecuritySchemes.ts'
 import { UnresolvedMarker } from './Unresolved.ts'
 import { safeResolve } from '../safeResolve.ts'
 
-export type IndexEntry = {
+export type ContentsEntry = {
   /** Every tag on the operation (for the JSON catalog). */
   tags: string[]
   /** The kebab folder of the primary tag, or '' when untagged — derived from the link. */
@@ -36,7 +38,7 @@ export type Server = {
 
 type SecuritySchemes = Record<string, OasSecurityScheme | OasRef<'securityScheme'>> | undefined
 
-type TopIndexArgs = {
+type TopHeaderArgs = {
   context: GenerateContextType
   title: string
   version: string | undefined
@@ -46,65 +48,33 @@ type TopIndexArgs = {
   securitySchemes: SecuritySchemes
 }
 
-/** One block of a {@link TopIndex}. */
-type TopIndexBlock =
-  | Heading
-  | VersionNote
-  | Description
-  | ExternalDocs
-  | ServersSection
-  | AuthSection
-  | OperationsSection
-  | OtherOperations
+/** One block of a {@link TopHeader}. */
+type TopHeaderBlock = Heading | VersionNote | Description | ExternalDocs | ServersSection | AuthSection
 
 /**
- * The top-level discovery entry-point (`docs/index.md`) — the API's version and
- * description, its servers and authentication, and a lightweight tag directory
- * an agent reads first, then follows a tag to its per-tag index. Untagged
- * operations are listed directly, under `## Other`.
- *
- * An accumulator: the transform adds each operation's {@link IndexEntry}.
+ * The head of the top-level contents page (`docs/index.md`): the API's
+ * title, version and description, its servers and its authentication. The
+ * `TopContents` Index writes the operations below it.
  */
-export class TopIndex extends SnippetBase {
-  blocks: List<TopIndexBlock[], '\n\n', 'none'>
-  operations: OperationsSection
-  /** The untagged operations; written after the first one is added. */
-  other: OtherOperations | undefined
+export class TopHeader extends SnippetBase {
+  blocks: List<TopHeaderBlock[], '\n\n', 'none'>
 
-  constructor({ context, title, version, description, servers, externalDocs, securitySchemes }: TopIndexArgs) {
+  constructor({ context, title, version, description, servers, externalDocs, securitySchemes }: TopHeaderArgs) {
     super({ context })
 
     const schemes = Object.entries(securitySchemes ?? {})
 
-    this.operations = new OperationsSection({ context })
-    this.other = undefined
-    this.blocks = new List<TopIndexBlock[], '\n\n', 'none'>(
+    this.blocks = new List<TopHeaderBlock[], '\n\n', 'none'>(
       [
         new Heading({ context, level: 1, text: title }),
         version !== undefined ? new VersionNote({ context, version }) : undefined,
         description ? new Description({ context, description }) : undefined,
         externalDocs !== undefined ? new ExternalDocs({ context, externalDocs }) : undefined,
         servers.length > 0 ? new ServersSection({ context, servers }) : undefined,
-        schemes.length > 0 ? new AuthSection({ context, schemes }) : undefined,
-        this.operations
+        schemes.length > 0 ? new AuthSection({ context, schemes }) : undefined
       ],
       { separator: '\n\n' }
     )
-  }
-
-  add(entry: IndexEntry): void {
-    this.operations.add(entry)
-
-    if (entry.tagFolder !== '') {
-      return
-    }
-
-    if (this.other === undefined) {
-      this.other = new OtherOperations({ context: this.context })
-      this.blocks.values.push(this.other)
-    }
-
-    this.other.add(entry)
   }
 
   override toString(): string {
@@ -112,7 +82,7 @@ export class TopIndex extends SnippetBase {
   }
 }
 
-type TagIndexArgs = {
+type TagHeaderArgs = {
   context: GenerateContextType
   tag: string
   description: string | undefined
@@ -120,20 +90,16 @@ type TagIndexArgs = {
 }
 
 /**
- * A per-tag index (`docs/<tag>/index.md`) — its description and its
- * operations, linked within the folder.
- *
- * An accumulator: the transform adds each tagged operation's {@link IndexEntry}.
+ * The head of a per-tag contents page (`docs/<tag>/index.md`): the tag and
+ * its description. The `TagContents` Index writes the operations below it.
  */
-export class TagIndex extends SnippetBase {
-  blocks: List<(Heading | Description | ExternalDocs | List<OperationLink[], '\n', 'none'>)[], '\n\n', 'none'>
-  links: List<OperationLink[], '\n', 'none'>
+export class TagHeader extends SnippetBase {
+  blocks: List<(Heading | Description | ExternalDocs)[], '\n\n', 'none'>
 
-  constructor({ context, tag, description, externalDocs }: TagIndexArgs) {
+  constructor({ context, tag, description, externalDocs }: TagHeaderArgs) {
     super({ context })
 
-    this.links = new List<OperationLink[], '\n', 'none'>([], { separator: '\n' })
-    this.blocks = new List<(Heading | Description | ExternalDocs | List<OperationLink[], '\n', 'none'>)[], '\n\n', 'none'>(
+    this.blocks = new List<(Heading | Description | ExternalDocs)[], '\n\n', 'none'>(
       [
         new Heading({ context, level: 1, text: tag }),
         description ? new Description({ context, description }) : undefined,
@@ -141,14 +107,6 @@ export class TagIndex extends SnippetBase {
       ],
       { separator: '\n\n' }
     )
-  }
-
-  add(entry: IndexEntry): void {
-    if (this.links.values.length === 0) {
-      this.blocks.values.push(this.links)
-    }
-
-    this.links.values.push(new OperationLink({ context: this.context, entry, href: entry.file }))
   }
 
   override toString(): string {
@@ -169,7 +127,7 @@ type CatalogArgs = {
 export class Catalog extends SnippetBase {
   title: string
   servers: Server[]
-  entries: IndexEntry[]
+  entries: ContentsEntry[]
 
   constructor({ context, title, servers }: CatalogArgs) {
     super({ context })
@@ -179,7 +137,7 @@ export class Catalog extends SnippetBase {
     this.entries = []
   }
 
-  add(entry: IndexEntry): void {
+  add(entry: ContentsEntry): void {
     this.entries.push(entry)
   }
 
@@ -207,7 +165,7 @@ type VersionNoteArgs = {
 }
 
 /** The API's version, as a note: `> Version 1.0.0.`. */
-class VersionNote extends SnippetBase {
+export class VersionNote extends SnippetBase {
   version: string
 
   constructor({ context, version }: VersionNoteArgs) {
@@ -223,81 +181,30 @@ class VersionNote extends SnippetBase {
 
 type OperationCountArgs = {
   context: GenerateContextType
-  /** The entries counted: the same array its owner grows, so the count follows it. */
-  entries: readonly IndexEntry[]
-}
-
-/** How many operations an index lists: `1 operation`, `3 operations`. */
-class OperationCount extends SnippetBase {
-  entries: readonly IndexEntry[]
-
-  constructor({ context, entries }: OperationCountArgs) {
-    super({ context })
-
-    this.entries = entries
-  }
-
-  override toString(): string {
-    return this.entries.length === 1 ? '1 operation' : `${this.entries.length} operations`
-  }
-}
-
-type OperationsSectionArgs = {
-  context: GenerateContextType
+  /** The definitions of an Index: the same array the Index grows, so the count follows it. */
+  definitions: readonly DefinitionBase[]
 }
 
 /**
- * `## Operations`: how many operations the reference covers, then a link to
- * each tag's index with its count, in tag order. The tag list is written once
- * the first tagged operation is added.
+ * How many operations a contents page lists: `1 operation`, `3 operations`.
+ * An entry counts once; a group in the page counts its entries.
  */
-class OperationsSection extends SnippetBase {
-  entries: IndexEntry[]
-  groups: List<TagGroup[], '\n', 'none'>
-  blocks: List<(Heading | ReferenceNote | List<TagGroup[], '\n', 'none'>)[], '\n\n', 'none'>
+export class OperationCount extends SnippetBase {
+  definitions: readonly DefinitionBase[]
 
-  constructor({ context }: OperationsSectionArgs) {
+  constructor({ context, definitions }: OperationCountArgs) {
     super({ context })
 
-    this.entries = []
-    this.groups = new List<TagGroup[], '\n', 'none'>([], { separator: '\n' })
-    this.blocks = new List<(Heading | ReferenceNote | List<TagGroup[], '\n', 'none'>)[], '\n\n', 'none'>(
-      [
-        new Heading({ context, level: 2, text: 'Operations' }),
-        new ReferenceNote({ context, count: new OperationCount({ context, entries: this.entries }) })
-      ],
-      { separator: '\n\n' }
-    )
-  }
-
-  add(entry: IndexEntry): void {
-    this.entries.push(entry)
-
-    if (entry.tagFolder === '') {
-      return
-    }
-
-    const existing = this.groups.values.find(group => group.folder === entry.tagFolder)
-
-    if (existing !== undefined) {
-      existing.add(entry)
-
-      return
-    }
-
-    const group = new TagGroup({ context: this.context, folder: entry.tagFolder, tag: entry.tags[0] ?? entry.tagFolder })
-    const index = this.groups.values.findIndex(other => other.tag.localeCompare(group.tag) > 0)
-
-    if (this.groups.values.length === 0) {
-      this.blocks.values.push(this.groups)
-    }
-
-    this.groups.values.splice(index === -1 ? this.groups.values.length : index, 0, group)
-    group.add(entry)
+    this.definitions = definitions
   }
 
   override toString(): string {
-    return `${this.blocks}`
+    const count = this.definitions.reduce(
+      (sum, { value }) => sum + (isIndex(value) ? (value.findDefinitions()?.length ?? 0) : 1),
+      0
+    )
+
+    return count === 1 ? '1 operation' : `${count} operations`
   }
 }
 
@@ -307,7 +214,7 @@ type ReferenceNoteArgs = {
 }
 
 /** How many operations the reference covers: `> Reference for 3 operations, grouped by tag.`. */
-class ReferenceNote extends SnippetBase {
+export class ReferenceNote extends SnippetBase {
   count: OperationCount
 
   constructor({ context, count }: ReferenceNoteArgs) {
@@ -321,71 +228,15 @@ class ReferenceNote extends SnippetBase {
   }
 }
 
-type TagGroupArgs = {
-  context: GenerateContextType
-  folder: string
-  tag: string
-}
-
-/** One tag's line in the top index, with its count: `- [pets](pets/index.md) — 3 operations`. */
-class TagGroup extends SnippetBase {
-  folder: string
-  tag: string
-  entries: IndexEntry[]
-  count: OperationCount
-
-  constructor({ context, folder, tag }: TagGroupArgs) {
-    super({ context })
-
-    this.folder = folder
-    this.tag = tag
-    this.entries = []
-    this.count = new OperationCount({ context, entries: this.entries })
-  }
-
-  add(entry: IndexEntry): void {
-    this.entries.push(entry)
-  }
-
-  override toString(): string {
-    return `- [${this.tag}](${this.folder}/index.md) — ${this.count}`
-  }
-}
-
-type OtherOperationsArgs = {
-  context: GenerateContextType
-}
-
-/** `## Other`: the untagged operations, each linked from the docs root. */
-class OtherOperations extends SnippetBase {
-  heading: Heading
-  links: List<OperationLink[], '\n', 'none'>
-
-  constructor({ context }: OtherOperationsArgs) {
-    super({ context })
-
-    this.heading = new Heading({ context, level: 2, text: 'Other' })
-    this.links = new List<OperationLink[], '\n', 'none'>([], { separator: '\n' })
-  }
-
-  add(entry: IndexEntry): void {
-    this.links.values.push(new OperationLink({ context: this.context, entry, href: entry.link }))
-  }
-
-  override toString(): string {
-    return `${this.heading}\n\n${this.links}`
-  }
-}
-
 type OperationLinkArgs = {
   context: GenerateContextType
-  entry: IndexEntry
+  entry: ContentsEntry
   /** Where the link points: the file within a tag folder, or the path from the docs root. */
   href: string
 }
 
 /** One operation's line in an index: ``- [Get pet](pets-id-GET.md) — `GET` `/pets/{id}` ``. */
-class OperationLink extends SnippetBase {
+export class OperationLink extends SnippetBase {
   title: string
   href: string
   method: InlineCode

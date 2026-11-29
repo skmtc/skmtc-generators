@@ -1,0 +1,45 @@
+import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
+import { toMdOasOperationIndexBase } from './lang/toMdOasOperationIndexBase.ts'
+import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import { TagHeader } from './snippets/DocsContents.ts'
+import { toTagFolder } from './toContentsEntry.ts'
+import denoJson from '../deno.json' with { type: 'json' }
+
+const TagContentsBase = toMdOasOperationIndexBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation }) => operation.tags?.[0] ?? '',
+  toIdentifierType: () => ({ type: 'document' }),
+  toExportPath: ({ operation }) => `@/docs/${toTagFolder(operation)}/index.md`,
+  toEnrichmentSchema
+})
+
+/**
+ * A tag's contents page (`docs/<tag>/index.md`) — its description and its
+ * operations, linked within the folder.
+ *
+ * An Index: each operation of the tag adds a `TagEntry`, which renders its
+ * link.
+ */
+export class TagContents extends TagContentsBase {
+  header: TagHeader
+
+  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+    super(args)
+
+    const { context, settings } = this
+    const tagName = settings.identifier.name
+    const document = context.document.type === 'oas' ? context.document.value : undefined
+    const tag = document?.tags?.find(candidate => candidate.name === tagName)
+
+    this.header = new TagHeader({
+      context,
+      tag: tagName,
+      description: tag?.description,
+      externalDocs: tag?.externalDocs
+    })
+  }
+
+  override toString(): string {
+    return `${this.header}\n\n${this.definitions.join('\n')}`
+  }
+}
