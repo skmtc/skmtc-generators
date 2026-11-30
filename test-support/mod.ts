@@ -170,6 +170,45 @@ export const headTraceDocument: OpenAPIV3.Document = {
   }
 }
 
+const toStringParameter = (name: string, location: 'path' | 'query'): OpenAPIV3.ParameterObject => ({
+  name,
+  in: location,
+  required: location === 'path',
+  schema: { type: 'string' }
+})
+
+const toStringResponse = (): OpenAPIV3.ResponsesObject => ({
+  '200': { description: 'A string', content: { 'application/json': { schema: { type: 'string' } } } }
+})
+
+/**
+ * Parameter names that cannot be variables: `enterprise-team` and `actor.ip`
+ * are not identifiers, and `export` is reserved. The second operation has only
+ * names that can be variables.
+ */
+export const parameterNamesDocument: OpenAPIV3.Document = {
+  openapi: '3.0.0',
+  info: { title: 'Fixture API', version: '1.0.0' },
+  paths: {
+    '/teams/{enterprise-team}': {
+      get: {
+        parameters: [
+          toStringParameter('enterprise-team', 'path'),
+          toStringParameter('actor.ip', 'query'),
+          toStringParameter('export', 'query')
+        ],
+        responses: toStringResponse()
+      }
+    },
+    '/teams/{team_id}/members': {
+      get: {
+        parameters: [toStringParameter('team_id', 'path'), toStringParameter('pageSize', 'query')],
+        responses: toStringResponse()
+      }
+    }
+  }
+}
+
 /** A 3.2 document with one `query` operation and nothing else. */
 export const queryDocument: OpenAPIV3.Document = toDocumentObject(
   {
@@ -354,6 +393,22 @@ export const runE2eFixture = ({
     // @ts-expect-error - the map is generic over the enrichment type; one entry is not
     toGeneratorConfigMap: () => ({ [id]: entry, ...Object.fromEntries(peers.map(peer => [peer.id, peer])) })
   })
+
+const toDataUrl = (source: string): string => `data:application/typescript,${encodeURIComponent(source)}`
+
+/**
+ * A URL that `import()` loads one generated file from, with the source in
+ * `modules` in place of each module that the file imports. The import parses
+ * the whole file, so it fails when the file is not valid TypeScript. It needs
+ * no permissions, and it does not check types.
+ */
+export const toGeneratedUrl = (source: string, modules: Record<string, string>): string =>
+  toDataUrl(
+    Object.entries(modules).reduce(
+      (acc, [name, module]) => acc.replace(`from '${name}'`, `from "${toDataUrl(module)}"`),
+      source
+    )
+  )
 
 /**
  * Every `ResultType` leaf in a manifest's results tree — the VALUES

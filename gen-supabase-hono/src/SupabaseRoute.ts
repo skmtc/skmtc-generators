@@ -1,6 +1,7 @@
 import { camelCase, decapitalize } from '@skmtc/core'
 import type { GenerateContextType, OasOperation } from '@skmtc/core'
 import { TsSnippet, toPathParams, toStringLiteral, List, type ListObject } from '@skmtc/lang-typescript'
+import { ParamEntry } from './ParamEntry.ts'
 import { RequestBody } from './RequestBody.ts'
 import { Response } from './Response.ts'
 import { ResponseVoid } from './ResponseVoid.ts'
@@ -14,8 +15,8 @@ type SupabaseRouteArgs = {
 
 export class SupabaseRoute extends TsSnippet {
   operation: OasOperation
-  pathParams: ListObject<string>
-  queryParams: ListObject<string>
+  pathParams: ListObject<ParamEntry>
+  queryParams: ListObject<ParamEntry>
   requestBody: RequestBody
   response: Response | ResponseVoid
   withBearerAuth: boolean
@@ -31,8 +32,8 @@ export class SupabaseRoute extends TsSnippet {
 
     const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
 
-    const pathParams = operation.toParams(['path']).map(({ name }) => name)
-    const queryParams = operation.toParams(['query']).map(({ name }) => name)
+    const pathParams = operation.toParams(['path']).map(({ name }) => new ParamEntry({ context, name }))
+    const queryParams = operation.toParams(['query']).map(({ name }) => new ParamEntry({ context, name }))
 
     this.pathParams = List.toObject(pathParams)
     this.queryParams = List.toObject(queryParams)

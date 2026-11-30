@@ -4,8 +4,15 @@
  * `join` spelled `@/types/x.ts` as `@\types\x.ts` on Windows), so they are
  * pinned here and run on both the Linux and the Windows runner.
  */
-import { assertEquals } from '@std/assert'
-import { assertNoResultErrors, operationDocument, queryDocument, runE2eFixture } from '@skmtc/test-support'
+import { assertEquals, assertStringIncludes } from '@std/assert'
+import {
+  assertNoResultErrors,
+  operationDocument,
+  parameterNamesDocument,
+  queryDocument,
+  runE2eFixture,
+  toGeneratedUrl
+} from '@skmtc/test-support'
 import { peers } from './helpers/peers.ts'
 import { expressEntry } from '../src/mod.ts'
 
@@ -45,4 +52,71 @@ Deno.test('e2e - a 3.2 query operation gives no artifact and no error', () => {
   assertEquals(Object.keys(artifacts), [])
   assertEquals(manifest.parseIssues.filter(issue => issue.level === 'error'), [])
   assertNoResultErrors(manifest)
+})
+
+/** What a handler reads from `req`, and what it calls on `res`. */
+type Handler = (
+  req: { params: Record<string, string>; query: Record<string, string> },
+  res: { json: (body: unknown) => void },
+  next: (error: unknown) => void
+) => Promise<void>
+
+type RoutesModule = { app: { handlers: Record<string, Handler> } }
+
+const toParameterNamesRoutes = (): string => {
+  const { artifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-express',
+    entry: expressEntry,
+    document: parameterNamesDocument
+  })
+
+  assertNoResultErrors(manifest)
+
+  return artifacts['src/teams/routes.generated.ts']
+}
+
+Deno.test('e2e - parameter names that cannot be variables parse, and the service gets their document names', async () => {
+  const routes = toParameterNamesRoutes()
+
+  // Each service returns its arguments, so the response is what the service got.
+  const { app }: RoutesModule = await import(
+    toGeneratedUrl(routes, {
+      express: `export const Router = () => {
+        const handlers = {}
+        return { handlers, get: (path, handler) => { handlers[path] = handler } }
+      }`,
+      '@/teams/services.ts': `const service = args => async () => args
+      export { service as getTeamsEnterpriseTeamService, service as getTeamsTeamIdMembersService }`
+    })
+  )
+
+  const bodies: unknown[] = []
+
+  await app.handlers['/teams/:enterpriseTeam'](
+    { params: { enterpriseTeam: 'core' }, query: { 'actor.ip': '127.0.0.1', export: 'csv' } },
+    { json: body => bodies.push(body) },
+    error => {
+      throw error
+    }
+  )
+
+  assertEquals(bodies, [{ params: { 'enterprise-team': 'core', 'actor.ip': '127.0.0.1', export: 'csv' } }])
+
+  assertStringIncludes(routes, `app.get('/teams/:enterpriseTeam', `)
+  assertStringIncludes(routes, 'const {enterpriseTeam} = req.params\n')
+  assertStringIncludes(routes, `const {'actor.ip': actorIp, export: exportValue} = req.query\n`)
+  assertStringIncludes(
+    routes,
+    `params: {'enterprise-team': enterpriseTeam, 'actor.ip': actorIp, export: exportValue}}`
+  )
+})
+
+Deno.test('e2e - a parameter name that can be a variable renders alone', () => {
+  const routes = toParameterNamesRoutes()
+
+  assertStringIncludes(routes, `app.get('/teams/:team_id/members', `)
+  assertStringIncludes(routes, 'const {team_id} = req.params\n')
+  assertStringIncludes(routes, 'const {pageSize} = req.query\n')
+  assertStringIncludes(routes, 'params: {team_id, pageSize}}')
 })

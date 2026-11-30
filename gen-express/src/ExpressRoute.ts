@@ -1,6 +1,14 @@
 import { camelCase, decapitalize } from '@skmtc/core'
 import type { GenerateContextType, OasOperation } from '@skmtc/core'
-import { TsSnippet, toPathParams, toStringLiteral, List, type ListObject } from '@skmtc/lang-typescript'
+import {
+  TsSnippet,
+  toParameterVariable,
+  toPathParams,
+  toStringLiteral,
+  List,
+  type ListObject
+} from '@skmtc/lang-typescript'
+import { ParamEntry } from './ParamEntry.ts'
 import { RequestBody } from './RequestBody.ts'
 import { Response } from './Response.ts'
 import { ResponseVoid } from './ResponseVoid.ts'
@@ -15,7 +23,7 @@ type ExpressRouteArgs = {
 export class ExpressRoute extends TsSnippet {
   operation: OasOperation
   pathParams: ListObject<string>
-  queryParams: ListObject<string>
+  queryParams: ListObject<ParamEntry>
   requestBody: RequestBody
   response: Response | ResponseVoid
   withAuth: boolean
@@ -30,10 +38,11 @@ export class ExpressRoute extends TsSnippet {
     this.serviceName = decapitalize(`${operation.method}${pathName}Service`)
 
     // Extract parameters
-    const pathParams = operation.toParams(['path']).map(({ name }) => name)
-    const queryParams = operation.toParams(['query']).map(({ name }) => name)
+    const pathParams = operation.toParams(['path']).map(({ name }) => new ParamEntry({ context, name }))
+    const queryParams = operation.toParams(['query']).map(({ name }) => new ParamEntry({ context, name }))
 
-    this.pathParams = List.toObject(pathParams)
+    // The route names each path parameter by its variable, so `req.params` does too
+    this.pathParams = List.toObject(pathParams.map(({ variable }) => variable))
     this.queryParams = List.toObject(queryParams)
 
     const combinedParams = List.toObject(pathParams.concat(queryParams))
@@ -99,7 +108,10 @@ export class ExpressRoute extends TsSnippet {
   override toString(): string {
     const { method, path } = this.operation
 
-    return `app.${method}(${toStringLiteral(toPathParams(path))}, ${
+    // An Express route parameter must be an identifier
+    const routePath = path.replaceAll(/(?<={)[^}]+(?=})/g, name => toParameterVariable(name))
+
+    return `app.${method}(${toStringLiteral(toPathParams(routePath))}, ${
       this.withAuth ? 'authMiddleware,' : ''
     } async (req: Request, res: Response, next: NextFunction) => {
   try {
