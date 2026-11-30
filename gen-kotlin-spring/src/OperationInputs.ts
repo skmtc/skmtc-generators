@@ -32,8 +32,7 @@ export class ParameterInput {
     this.wireName = parameter.name
     this.binding = binding
     this.schema = parameter.toSchema()
-    // A path parameter is always required, whatever the document says.
-    this.required = parameter.location === 'path' || (parameter.required ?? false)
+    this.required = parameter.required ?? false
   }
 }
 
