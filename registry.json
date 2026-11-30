@@ -761,6 +761,102 @@
       ]
     },
     {
+      "name": "gen-httpx-pydantic",
+      "type": "registry:item",
+      "title": "@skmtc/gen-httpx-pydantic",
+      "registryDependencies": [
+        "@skmtc/gen-pydantic@0.1.0"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-httpx-pydantic",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-httpx-pydantic/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/deno.json"
+        },
+        {
+          "path": "gen-httpx-pydantic/README.md",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/README.md"
+        },
+        {
+          "path": "gen-httpx-pydantic/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/mod.ts"
+        },
+        {
+          "path": "gen-httpx-pydantic/src/ApiClass.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/src/ApiClass.ts"
+        },
+        {
+          "path": "gen-httpx-pydantic/src/Client.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/src/Client.ts"
+        },
+        {
+          "path": "gen-httpx-pydantic/src/ClientMethod.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/src/ClientMethod.ts"
+        },
+        {
+          "path": "gen-httpx-pydantic/src/MethodParameter.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/src/MethodParameter.ts"
+        },
+        {
+          "path": "gen-httpx-pydantic/src/OperationParameters.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/src/OperationParameters.ts"
+        },
+        {
+          "path": "gen-httpx-pydantic/src/RequestCall.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/src/RequestCall.ts"
+        },
+        {
+          "path": "gen-httpx-pydantic/src/Resource.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/src/Resource.ts"
+        },
+        {
+          "path": "gen-httpx-pydantic/src/ResourceAccessor.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/src/ResourceAccessor.ts"
+        },
+        {
+          "path": "gen-httpx-pydantic/src/ResourceMethod.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/src/ResourceMethod.ts"
+        },
+        {
+          "path": "gen-httpx-pydantic/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/src/base.ts"
+        },
+        {
+          "path": "gen-httpx-pydantic/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/src/enrichments.ts"
+        },
+        {
+          "path": "gen-httpx-pydantic/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/src/mod.ts"
+        }
+      ]
+    },
+    {
       "name": "gen-md-docs",
       "type": "registry:item",
       "title": "@skmtc/gen-md-docs",
@@ -1143,6 +1239,115 @@
           "path": "gen-msw/src/mod.ts",
           "type": "registry:file",
           "target": "~/gen-msw/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-pydantic",
+      "type": "registry:item",
+      "title": "@skmtc/gen-pydantic",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-pydantic",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-pydantic/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/deno.json"
+        },
+        {
+          "path": "gen-pydantic/README.md",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/README.md"
+        },
+        {
+          "path": "gen-pydantic/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/mod.ts"
+        },
+        {
+          "path": "gen-pydantic/src/Pydantic.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/Pydantic.ts"
+        },
+        {
+          "path": "gen-pydantic/src/PydanticArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/PydanticArray.ts"
+        },
+        {
+          "path": "gen-pydantic/src/PydanticExtraFields.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/PydanticExtraFields.ts"
+        },
+        {
+          "path": "gen-pydantic/src/PydanticField.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/PydanticField.ts"
+        },
+        {
+          "path": "gen-pydantic/src/PydanticModel.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/PydanticModel.ts"
+        },
+        {
+          "path": "gen-pydantic/src/PydanticObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/PydanticObject.ts"
+        },
+        {
+          "path": "gen-pydantic/src/PydanticProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/PydanticProjection.ts"
+        },
+        {
+          "path": "gen-pydantic/src/PydanticRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/PydanticRef.ts"
+        },
+        {
+          "path": "gen-pydantic/src/PydanticScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/PydanticScalars.ts"
+        },
+        {
+          "path": "gen-pydantic/src/PydanticString.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/PydanticString.ts"
+        },
+        {
+          "path": "gen-pydantic/src/PydanticUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/PydanticUnion.ts"
+        },
+        {
+          "path": "gen-pydantic/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/base.ts"
+        },
+        {
+          "path": "gen-pydantic/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/enrichments.ts"
+        },
+        {
+          "path": "gen-pydantic/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/mod.ts"
+        },
+        {
+          "path": "gen-pydantic/src/modifiers.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/modifiers.ts"
         }
       ]
     },
