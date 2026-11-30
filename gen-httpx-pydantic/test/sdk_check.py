@@ -14,6 +14,7 @@ import httpx
 
 sys.path.insert(0, sys.argv[1])
 
+from petstore._base_client import APIResponseValidationError  # noqa: E402
 from petstore.client import AsyncClient, Client  # noqa: E402
 from petstore.types.new_pet import NewPet  # noqa: E402
 from petstore.types.pet import Pet  # noqa: E402
@@ -31,6 +32,10 @@ def handler(request: httpx.Request) -> httpx.Response:
 
     if request.url.path == "/pets" and request.method == "GET":
         return httpx.Response(200, json=[PET])
+
+    if request.url.path == "/pets/404":
+        # The document says that a pet has a name. This answer has none.
+        return httpx.Response(200, json={"id": 404})
 
     if request.url.path == "/store/inventory":
         return httpx.Response(200, json={"total": 3, "byStatus": {"sold": 1}})
@@ -64,6 +69,15 @@ def check_sync() -> None:
 
     inventory = client.store.get_api_store_inventory()
     assert inventory.total == 3 and inventory.by_status == {"sold": 1}
+
+    # An answer that the document does not allow names the place and the fix.
+    try:
+        client.pets.get_api_pets_pet_id(404)
+    except APIResponseValidationError as error:
+        assert "does not match the OpenAPI document" in str(error) and "`name`: Field required" in str(error), error
+        assert error.errors[0]["loc"] == ("name",) and error.response.status_code == 200
+    else:
+        raise AssertionError("an answer with no name passed")
 
     # One resource object for each client.
     assert client.pets is client.pets

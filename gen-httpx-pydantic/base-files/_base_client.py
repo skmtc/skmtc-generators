@@ -11,7 +11,7 @@ from typing import Any, Mapping
 from urllib.parse import quote
 
 import httpx
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 
 class APIStatusError(Exception):
@@ -21,6 +21,27 @@ class APIStatusError(Exception):
         super().__init__(f"{response.request.method} {response.request.url} returned {response.status_code}")
         self.response = response
         self.status_code = response.status_code
+
+
+class APIResponseValidationError(Exception):
+    """The API answered with a body that does not match the OpenAPI document.
+
+    The models are generated from the document, so the fault is in the
+    document or in the API. `errors` has each place where they differ.
+    """
+
+    def __init__(self, response: httpx.Response, error: ValidationError) -> None:
+        self.response = response
+        self.errors = error.errors()
+
+        first = self.errors[0]
+        place = ".".join(str(part) for part in first["loc"])
+
+        super().__init__(
+            f"The response of {response.request.method} {response.request.url} does not match the "
+            f"OpenAPI document in {len(self.errors)} place(s). The first is `{place}`: {first['msg']}. "
+            "Correct the document, or apply an overlay to it, then generate the client again."
+        )
 
 
 def _to_url(path: str, path_params: Mapping[str, object] | None) -> str:
@@ -54,7 +75,10 @@ def _to_result(response: httpx.Response, cast_to: Any) -> Any:
     if cast_to is None:
         return None
 
-    return TypeAdapter(cast_to).validate_python(response.json())
+    try:
+        return TypeAdapter(cast_to).validate_python(response.json())
+    except ValidationError as error:
+        raise APIResponseValidationError(response, error) from error
 
 
 class SyncAPIClient:

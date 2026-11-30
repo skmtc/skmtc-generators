@@ -52,6 +52,20 @@ installs with it.
 4. Add an empty `__init__.py` to the package and to `types/` and
    `resources/`.
 
+## Errors
+
+The base client in `base-files/_base_client.py` raises two errors:
+
+| Error | When |
+|---|---|
+| `APIStatusError` | The API answers with a 4xx or 5xx status |
+| `APIResponseValidationError` | The API answers with a body that does not match the document |
+
+The client validates each response against the model of the document.
+When an API does not follow its own document, the message names the
+first place where they differ, and `errors` has each place. Correct the
+document, or apply an overlay to it, then generate the client again.
+
 ## Limits
 
 - The methods are `get`, `post`, `put`, `patch` and `delete`.
