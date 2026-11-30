@@ -1,0 +1,60 @@
+import { toModelGeneratorKey, toModelRef } from '@skmtc/core'
+import { PySnippet } from '@skmtc/lang-python'
+import type { GenerateContextType, Modifiers, OasRef } from '@skmtc/core'
+import { applyModifiers } from './modifiers.ts'
+import { PydanticProjection } from './PydanticProjection.ts'
+import { pydanticEntry } from './mod.ts'
+
+type PydanticRefArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  modifiers: Modifiers
+  ref: OasRef<'schema'>
+}
+
+export class PydanticRef extends PySnippet {
+  type = 'ref' as const
+  modifiers: Modifiers
+  name: string
+
+  constructor({ context, ref, destinationPath, modifiers }: PydanticRefArgs) {
+    super({
+      context,
+      generatorKey: toModelGeneratorKey({
+        generatorId: pydanticEntry.id,
+        ref,
+        variant: 'main',
+      }),
+      stackTrail: ref.stackTrail.clone(),
+    })
+
+    // A cache hit reuses the model, a miss builds it, and the engine
+    // writes the import. A reference back to a model that is being built
+    // comes out `suspended`; any other reference inside a cycle comes out
+    // `inCycle`.
+    const modelRef = toModelRef({
+      context,
+      ref,
+      destinationPath,
+      projection: PydanticProjection,
+      variant: 'main',
+    })
+
+    this.name = modelRef.settings.identifier.name
+    this.modifiers = modifiers
+
+    // Two modules of a cycle cannot import each other in their headers.
+    // Any model of the cycle can be the first one loaded, so each
+    // reference inside it imports below the definitions.
+    if (modelRef.suspended || modelRef.inCycle) {
+      this.register({
+        deferredImports: { [modelRef.settings.exportPath]: [this.name] },
+        destinationPath,
+      })
+    }
+  }
+
+  override toString(): string {
+    return applyModifiers(this.name, this.modifiers)
+  }
+}

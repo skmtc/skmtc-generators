@@ -1,0 +1,157 @@
+import { isEmpty } from '@skmtc/core'
+import { createClass, PySnippet, PySubscript } from '@skmtc/lang-python'
+import type {
+  GenerateContextType,
+  GeneratorKey,
+  Modifiers,
+  OasObject,
+  OasRef,
+  OasSchema,
+  TypeSystemValue,
+} from '@skmtc/core'
+import { isModelSchema, toInlineModelName } from './base.ts'
+import { toPydanticType } from './Pydantic.ts'
+import { applyModifiers } from './modifiers.ts'
+import { PydanticModel } from './PydanticModel.ts'
+import { PydanticUnknown } from './PydanticScalars.ts'
+
+type PydanticObjectArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  objectSchema: OasObject
+  modifiers: Modifiers
+  generatorKey: GeneratorKey
+}
+
+/**
+ * An object where a type is written: in a field, in a list, in a union.
+ *
+ * An object schema has four forms. With properties it is a class, which a
+ * type position can only name: `InlineModel` declares the class beside
+ * the definition that uses it. With `additionalProperties` only it is
+ * `dict[str, T]`. With neither it is `dict[str, object]`.
+ */
+export class PydanticObject extends PySnippet {
+  type = 'object' as const
+  objectProperties: InlineModel | null
+  recordProperties: PydanticDict | null
+  modifiers: Modifiers
+
+  constructor(
+    { context, generatorKey, destinationPath, objectSchema, modifiers }:
+      PydanticObjectArgs,
+  ) {
+    super({
+      context,
+      generatorKey,
+      stackTrail: objectSchema.stackTrail.clone(),
+    })
+
+    this.modifiers = modifiers
+
+    const { additionalProperties } = objectSchema
+    const hasProperties = isModelSchema(objectSchema)
+
+    this.objectProperties = hasProperties
+      ? new InlineModel({ context, generatorKey, destinationPath, objectSchema })
+      : null
+
+    // With properties, the class holds the additional properties too.
+    this.recordProperties = hasProperties
+      ? null
+      : new PydanticDict({
+        context,
+        generatorKey,
+        destinationPath,
+        schema: additionalProperties,
+      })
+  }
+
+  override toString(): string {
+    return applyModifiers(
+      this.objectProperties ?? this.recordProperties ?? 'object',
+      this.modifiers,
+    )
+  }
+}
+
+type InlineModelArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  objectSchema: OasObject
+  generatorKey: GeneratorKey
+}
+
+/**
+ * An inline object with properties: a class declared in the file that
+ * uses it, and its name. The name comes from where the schema is in the
+ * document, so each walk of one schema gives one class.
+ */
+class InlineModel extends PySnippet {
+  name: string
+  properties: Record<string, TypeSystemValue>
+
+  constructor(
+    { context, generatorKey, destinationPath, objectSchema }: InlineModelArgs,
+  ) {
+    super({ context, generatorKey })
+
+    this.name = toInlineModelName(objectSchema.stackTrail)
+
+    const model = new PydanticModel({
+      context,
+      generatorKey,
+      destinationPath,
+      objectSchema,
+    })
+
+    this.properties = model.properties
+
+    context.findDefinition({ name: this.name, exportPath: destinationPath }) ??
+      this.defineAndRegister({
+        identifier: createClass(this.name),
+        value: model,
+        destinationPath,
+      })
+  }
+
+  override toString(): string {
+    return this.name
+  }
+}
+
+type PydanticDictArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  schema: boolean | OasSchema | OasRef<'schema'> | undefined
+  generatorKey: GeneratorKey
+}
+
+/**
+ * A map with string keys: `dict[str, T]`. `additionalProperties: true`,
+ * an empty schema, and an object that names no properties at all give
+ * `dict[str, object]`.
+ */
+export class PydanticDict extends PySnippet {
+  value: TypeSystemValue
+  annotation: PySubscript
+
+  constructor(
+    { context, generatorKey, destinationPath, schema }: PydanticDictArgs,
+  ) {
+    super({ context, generatorKey })
+
+    this.value = typeof schema !== 'object' || isEmpty(schema)
+      ? new PydanticUnknown({ context, generatorKey })
+      : toPydanticType({ destinationPath, schema, required: true, context })
+
+    this.annotation = new PySubscript({
+      value: 'dict',
+      items: ['str', this.value],
+    })
+  }
+
+  override toString(): string {
+    return `${this.annotation}`
+  }
+}
