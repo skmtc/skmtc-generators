@@ -1554,7 +1554,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-typescript",
-          "version": "0.2.39",
+          "version": "0.2.40",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
