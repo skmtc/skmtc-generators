@@ -544,7 +544,6 @@ for (const zod of [ZOD_4_1, ZOD]) {
       }).artifacts;
 
       const tsArtifacts = runE2eFixture({
-        peers,
         id: "@skmtc/gen-typescript",
         entry: typescriptEntry,
         document: defaultDocument,
