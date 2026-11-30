@@ -4,7 +4,7 @@ import { ZodRef } from "./ZodRef.ts";
 import { ZodObject } from "./ZodObject.ts";
 import { ZodUnion } from "./ZodUnion.ts";
 import { ZodIntersection } from "./ZodIntersection.ts";
-import type { GenerateContextType, SchemaToValueFn, SchemaType } from '@skmtc/core'
+import type { GenerateContextType, SchemaType, TypeSystemArgs, TypeSystemOutput } from '@skmtc/core'
 import type { ZodModifiers } from "./applyModifiers.ts";
 import { generatorSchema } from "./enrichments.ts";
 import * as v from 'valibot'
@@ -44,6 +44,20 @@ const toDefaultValue = (context: GenerateContextType, schema: SchemaType): unkno
 };
 
 /**
+ * Core's `SchemaToValueFn`, with `coerce`.
+ *
+ * `coerce` is for a value that arrives as text: a query, path, header or
+ * cookie parameter, or a field of a URL-encoded form. With it a number is
+ * read from its text (`z.coerce.number()`), a boolean from `true` or `false`
+ * (`z.stringbool()`), and an array from one value as well as from several.
+ * It passes down the tree. A `$ref` stays a reference to its model, which
+ * does not coerce.
+ */
+export type ToZodValue = <Schema extends SchemaType>(
+  args: TypeSystemArgs<Schema> & { coerce?: boolean },
+) => TypeSystemOutput<Schema["type"]>;
+
+/**
  * Maps a parsed schema node to its Zod snippet. Fine-grained attribution
  * is captured via each snippet's super call, which snapshots the schema's
  * `stackTrail` (`stackTrail: schema.stackTrail.clone()`) — no
@@ -51,11 +65,12 @@ const toDefaultValue = (context: GenerateContextType, schema: SchemaType): unkno
  * including the ones that otherwise receive only decomposed parts
  * (`items` / `members` / `ref`) or nothing (`void` / `unknown`).
  */
-export const toZodValue: SchemaToValueFn = ({
+export const toZodValue: ToZodValue = ({
   schema: schemaNode,
   destinationPath,
   required,
   context,
+  coerce = false,
 }) => {
   // `schemaNode` arrives typed as the generic `Schema` parameter, and TypeScript
   // does not narrow a type parameter by discriminant. Widening it to the
@@ -91,6 +106,7 @@ export const toZodValue: SchemaToValueFn = ({
         items: schema.items,
         generatorKey,
         schema,
+        coerce,
       });
     case "object":
       return new ZodObject({
@@ -99,6 +115,7 @@ export const toZodValue: SchemaToValueFn = ({
         objectSchema: schema,
         modifiers,
         generatorKey,
+        coerce,
       });
     case "union":
       return new ZodUnion({
@@ -107,6 +124,7 @@ export const toZodValue: SchemaToValueFn = ({
         modifiers,
         generatorKey,
         schema,
+        coerce,
       });
     case "intersection":
       return new ZodIntersection({
@@ -115,6 +133,7 @@ export const toZodValue: SchemaToValueFn = ({
         modifiers,
         generatorKey,
         schema,
+        coerce,
         // An object with no properties and no `additionalProperties` key
         // constrains nothing: core makes one from a parent's `type: object`
         // beside a `oneOf` whose member closes a `$ref` cycle. Rendered, it is
@@ -137,6 +156,7 @@ export const toZodValue: SchemaToValueFn = ({
         schema,
         destinationPath,
         generatorKey,
+        coerce,
       });
     case "integer":
       return new ZodInteger({
@@ -145,6 +165,7 @@ export const toZodValue: SchemaToValueFn = ({
         modifiers,
         destinationPath,
         generatorKey,
+        coerce,
       });
     case "boolean":
       return new ZodBoolean({
@@ -153,6 +174,7 @@ export const toZodValue: SchemaToValueFn = ({
         schema,
         destinationPath,
         generatorKey,
+        coerce,
       });
     case "void":
       return new ZodVoid({ context, destinationPath, generatorKey });

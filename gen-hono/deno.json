@@ -4,7 +4,7 @@
   "license": "MIT",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.12",
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.13",
     "@skmtc/core": "jsr:@skmtc/core@0.63.4",
     "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
   },

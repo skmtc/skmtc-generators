@@ -9,6 +9,8 @@ type ZodIntegerArgs = {
   modifiers: ZodModifiers;
   destinationPath: string;
   generatorKey: GeneratorKey;
+  /** See `ToZodValue`. */
+  coerce?: boolean;
 };
 
 export class ZodInteger extends TsSnippet {
@@ -17,14 +19,17 @@ export class ZodInteger extends TsSnippet {
   format?: "int32" | "int64";
   enums?: number[] | (number | null)[];
   constraints: List<ZodConstraint[]>;
+  /** See `ToZodValue`. */
+  coerce: boolean;
   constructor(
-    { context, schema, modifiers, destinationPath, generatorKey }:
+    { context, schema, modifiers, destinationPath, generatorKey, coerce = false }:
       ZodIntegerArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() });
 
     this.format = schema.format;
     this.enums = schema.enums;
+    this.coerce = coerce;
     this.modifiers = modifiers;
 
     this.constraints = new List<ZodConstraint[]>([], {
@@ -84,7 +89,7 @@ export class ZodInteger extends TsSnippet {
         : `z.union([${enums.map((e) => `z.literal(${e})`).join(", ")}])`;
       return applyModifiers(content, this.modifiers);
     } else {
-      content = `z.number().int()`;
+      content = this.coerce ? `z.coerce.number().int()` : `z.number().int()`;
       return applyModifiers(`${content}${this.constraints}`, this.modifiers);
     }
   }

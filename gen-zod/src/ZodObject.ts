@@ -12,6 +12,8 @@ type ZodObjectProps = {
   objectSchema: OasObject;
   modifiers: ZodModifiers;
   generatorKey: GeneratorKey;
+  /** See `ToZodValue`. */
+  coerce?: boolean;
 };
 
 export class ZodObject extends TsSnippet {
@@ -35,6 +37,7 @@ export class ZodObject extends TsSnippet {
     destinationPath,
     objectSchema,
     modifiers,
+    coerce = false,
   }: ZodObjectProps) {
     super({ context, generatorKey, stackTrail: objectSchema.stackTrail.clone() });
 
@@ -50,6 +53,7 @@ export class ZodObject extends TsSnippet {
         generatorKey,
         destinationPath,
         schema: additionalProperties,
+        coerce,
       })
       : null;
 
@@ -61,6 +65,7 @@ export class ZodObject extends TsSnippet {
         properties,
         required, // 'required' here refers to the object's properties, not object itself,
         modifiers,
+        coerce,
       })
       : null;
 
@@ -105,6 +110,8 @@ type ZodObjectPropertiesArgs = {
   properties: Record<string, OasSchema | OasRef<"schema"> | CustomValue>;
   required: OasObject["required"];
   generatorKey: GeneratorKey;
+  /** See `ToZodValue`. */
+  coerce?: boolean;
 };
 
 class ZodObjectProperties extends TsSnippet {
@@ -117,6 +124,7 @@ class ZodObjectProperties extends TsSnippet {
     destinationPath,
     properties,
     required = [],
+    coerce = false,
   }: ZodObjectPropertiesArgs) {
     super({ context, generatorKey });
 
@@ -129,6 +137,7 @@ class ZodObjectProperties extends TsSnippet {
           schema: property,
           required: required?.includes(key),
           context,
+          coerce,
         });
 
         return [key, value];
@@ -160,6 +169,8 @@ type ZodRecordArgs = {
   destinationPath: string;
   schema: true | OasSchema | OasRef<"schema">;
   generatorKey: GeneratorKey;
+  /** See `ToZodValue`. */
+  coerce?: boolean;
 };
 
 class ZodRecord extends TsSnippet {
@@ -168,7 +179,7 @@ class ZodRecord extends TsSnippet {
   deferred: boolean;
 
   constructor(
-    { context, generatorKey, destinationPath, schema }: ZodRecordArgs,
+    { context, generatorKey, destinationPath, schema, coerce = false }: ZodRecordArgs,
   ) {
     super({ context, generatorKey });
 
@@ -180,6 +191,7 @@ class ZodRecord extends TsSnippet {
         schema,
         required: true,
         context,
+        coerce,
       });
     }
 

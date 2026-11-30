@@ -5,7 +5,7 @@
   "imports": {
     "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.45",
     "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.39",
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.12",
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.13",
     "@skmtc/core": "jsr:@skmtc/core@0.63.4",
     "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
   },

@@ -173,6 +173,9 @@ another status, does not compile.
   `params`, `query`, `headers` and `cookies`.
 - A JSON body is validated as `json`. An `application/x-www-form-urlencoded` body is validated as
   `form`. The handler gets it as `body`.
+- Hono gives parameters and form fields as text. Their schemas read a number from its text
+  (`z.coerce.number()`), a boolean from `true` or `false` (`z.stringbool()`), and an array from one
+  value or from several. The handler gets numbers, booleans and arrays.
 - A body under any other media type has no validator. The handler gets the stream of the request,
   unread, as `body`.
 - An operation that a `security` applies to runs `authorize` before its validators.
@@ -217,8 +220,8 @@ you want in `settings.include`. To do more, change the generator: the last colum
 
 | Your document has                                                            | What you get                                                          | What to do                                                                                                                          |
 | ---------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| A query, header, cookie or path parameter that is a number or a boolean      | The validator refuses each request. Hono gives parameters as strings  | Change the schema that gen-zod writes for a parameter to coerce (`z.coerce.number()`). `RouteInputs.ts`                             |
-| A query parameter that is an array                                           | A request with one value is refused. Hono gives one value as a string | As above                                                                                                                            |
+| A parameter whose schema is a `$ref` to a number or boolean model            | The validator refuses each request. The model does not read text      | Write the schema in the parameter, not as a `$ref`. Or coerce in the model with a clone of gen-zod                                  |
+| A parameter that is an enum of numbers                                       | The validator refuses each request. The literals do not read text     | Declare the enum as strings, or change `ZodInteger.ts` in a clone of gen-zod                                                        |
 | A response under `default` or a range (`4XX`)                                | No case. The handler cannot return it                                 | Throw Hono's `HTTPException` in the handler and answer in `app.onError`. Or add a case class. `RouteResponses.ts`, `RouteAction.ts` |
 | An operation with only `default` or range responses                          | No route. The manifest lists it as `notSupported`                     | Give the operation a status in the document, or change `isSupported`. `mod.ts`                                                      |
 | A status that Hono does not know, such as `529`                              | The route does not compile                                            | Skip the operation, or serve that status with `new Response(…)`. `JsonCase.ts`                                                      |

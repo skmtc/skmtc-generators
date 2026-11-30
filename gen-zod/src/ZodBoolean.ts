@@ -16,21 +16,26 @@ type ZodBooleanArgs = {
   schema: OasBoolean;
   destinationPath: string;
   generatorKey: GeneratorKey;
+  /** See `ToZodValue`. */
+  coerce?: boolean;
 };
 
 export class ZodBoolean extends TsSnippet {
   type = "boolean" as const;
   modifiers: ZodModifiers;
   enums?: boolean[] | (boolean | null)[];
+  /** See `ToZodValue`. */
+  coerce: boolean;
 
   constructor(
-    { context, modifiers, schema, destinationPath, generatorKey }:
+    { context, modifiers, schema, destinationPath, generatorKey, coerce = false }:
       ZodBooleanArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() });
 
     this.modifiers = modifiers;
     this.enums = schema.enums;
+    this.coerce = coerce;
 
     this.register({ imports: { zod: ["z"] }, destinationPath });
   }
@@ -52,6 +57,6 @@ export class ZodBoolean extends TsSnippet {
       return applyModifiers(content, this.modifiers);
     }
 
-    return applyModifiers(`z.boolean()`, this.modifiers);
+    return applyModifiers(this.coerce ? `z.stringbool()` : `z.boolean()`, this.modifiers);
   }
 }

@@ -81,6 +81,14 @@ export const updateApiUsersIdAvatar: UpdateApiUsersIdAvatarHandler = async ({ bo
 }
 `
 
+/** `@/routes/handlers/search.ts` */
+export const searchHandlers =
+  `import type { GetApiSearchHandler } from '@/routes/search/getApiSearchRoute.generated.ts'
+
+// The body is typed number, boolean and string[]: the query is passed as it is.
+export const getApiSearch: GetApiSearchHandler = ({ query }) => ({ status: 200, body: query })
+`
+
 /** `@/routes/handlers/sessions.ts` */
 export const sessionsHandlers =
   `import type { CreateApiSessionsHandler } from '@/routes/sessions/createApiSessionsRoute.generated.ts'
@@ -103,6 +111,10 @@ const expectations: [string, Request, number, string][] = [
   ['a query and a header reach the handler', new Request('http://x/users?search=ada', { headers: { 'x-request-id': 'r1' } }), 200, '[{"id":"r1","name":"ada"}]'],
   ['a missing required header is refused', new Request('http://x/users'), 400, '{"message":"invalid"}'],
   ['a literal path is not answered by the parameter path before it in the document', new Request('http://x/users/me'), 200, '{"id":"me","name":"Me"}'],
+  ['a number, a boolean and an array are read from the text of the query', new Request('http://x/search?limit=2&active=false&tags=a&tags=b'), 200, '{"limit":2,"active":false,"tags":["a","b"]}'],
+  ['an array parameter with one value is an array', new Request('http://x/search?limit=2&active=true&tags=a'), 200, '{"limit":2,"active":true,"tags":["a"]}'],
+  ['a number parameter keeps its constraints', new Request('http://x/search?limit=0&active=true&tags=a'), 400, '{"message":"invalid"}'],
+  ['text that is not a number is refused', new Request('http://x/search?limit=two&active=true&tags=a'), 400, '{"message":"invalid"}'],
   ['a declared failure is served with its status', new Request('http://x/users/u2'), 404, '{"message":"no such user"}'],
   ['a gated route refuses a caller with no token', new Request('http://x/users/u1', { method: 'DELETE' }), 401, '{"message":"unauthorized"}'],
   ['a gated route lets a caller with the token in', new Request('http://x/users/u1', { method: 'DELETE', headers: { authorization: 'Bearer secret' } }), 204, ''],

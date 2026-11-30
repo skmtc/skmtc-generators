@@ -11,6 +11,8 @@ type ZodUnionArgs = {
   schema: OasUnion;
   modifiers: ZodModifiers;
   generatorKey: GeneratorKey;
+  /** See `ToZodValue`. */
+  coerce?: boolean;
 };
 
 export class ZodUnion extends TsSnippet {
@@ -30,6 +32,7 @@ export class ZodUnion extends TsSnippet {
     destinationPath,
     modifiers,
     schema,
+    coerce = false,
   }: ZodUnionArgs) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() });
 
@@ -39,6 +42,7 @@ export class ZodUnion extends TsSnippet {
         schema: member,
         required: true,
         context,
+        coerce,
       });
     });
 

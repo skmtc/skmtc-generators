@@ -11,7 +11,7 @@ import { assertEquals } from '@std/assert'
 import { checkGenerated, runE2eFixture } from '@skmtc/test-support'
 import honoEntry from '../mod.ts'
 import { honoDocument } from './fixture.ts'
-import { consumer, deps, sessionsHandlers, usersHandlers } from './handwritten.ts'
+import { consumer, deps, searchHandlers, sessionsHandlers, usersHandlers } from './handwritten.ts'
 import { peers } from './peers.ts'
 
 Deno.test({
@@ -26,8 +26,8 @@ Deno.test({
     })
 
     // A failed run renders no files, and nothing then fails the check:
-    // eight routes, the app and three models.
-    assertEquals(Object.keys(artifacts).length, 12)
+    // nine routes, the app and three models.
+    assertEquals(Object.keys(artifacts).length, 13)
 
     assertEquals(
       await checkGenerated({
@@ -35,6 +35,7 @@ Deno.test({
           ...artifacts,
           'src/routes/deps.ts': deps,
           'src/routes/handlers/users.ts': usersHandlers,
+          'src/routes/handlers/search.ts': searchHandlers,
           'src/routes/handlers/sessions.ts': sessionsHandlers,
           'src/consumer.ts': consumer,
         },

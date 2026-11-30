@@ -23,6 +23,7 @@ Deno.test('e2e - one file for each operation, the app, and each model once', () 
 
   assertEquals(Object.keys(artifacts).toSorted(), [
     'src/routes/app.generated.ts',
+    'src/routes/search/getApiSearchRoute.generated.ts',
     'src/routes/sessions/createApiSessionsRoute.generated.ts',
     'src/routes/users/createApiUsersRoute.generated.ts',
     'src/routes/users/deleteApiUsersIdRoute.generated.ts',
@@ -43,6 +44,7 @@ Deno.test('e2e - the app mounts every route, chained, a literal segment before a
   assertStringIncludes(
     artifacts['src/routes/app.generated.ts'],
     `export const app = new Hono<AppEnv>()
+  .route('/', getApiSearchRoute)
   .route('/', createApiSessionsRoute)
   .route('/', getApiUsersRoute)
   .route('/', createApiUsersRoute)
@@ -104,6 +106,14 @@ Deno.test('e2e - parameters of each location have a validator and reach the hand
   assertStringIncludes(
     file,
     'export type GetApiUsersInput = { context: Context<AppEnv>, query: z.output<typeof getApiUsersQuery>, headers: z.output<typeof getApiUsersHeaders>, cookies: z.output<typeof getApiUsersCookies> };',
+  )
+})
+
+// The trap: Hono gives each parameter as text, so `z.number()` refuses every request.
+Deno.test('e2e - the schema of parameters reads numbers, booleans and arrays from text', () => {
+  assertStringIncludes(
+    route('search/getApiSearchRoute'),
+    'export const getApiSearchQuery = z.object({limit: z.coerce.number().int().gte(1), active: z.stringbool(), tags: z.preprocess((value) => Array.isArray(value) ? value : [value], z.array(z.string()))});',
   )
 })
 

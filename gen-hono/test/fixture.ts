@@ -142,6 +142,39 @@ export const honoDocument: OpenAPIV3.Document = {
         responses: { '204': { description: 'Stored' } },
       },
     },
+    // Parameters arrive as text: a number, a boolean and an array among them.
+    '/search': {
+      get: {
+        parameters: [
+          { name: 'limit', in: 'query', required: true, schema: { type: 'integer', minimum: 1 } },
+          { name: 'active', in: 'query', required: true, schema: { type: 'boolean' } },
+          {
+            name: 'tags',
+            in: 'query',
+            required: true,
+            schema: { type: 'array', items: { type: 'string' } },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'The query, as the handler got it',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['limit', 'active', 'tags'],
+                  properties: {
+                    limit: { type: 'integer' },
+                    active: { type: 'boolean' },
+                    tags: { type: 'array', items: { type: 'string' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
     '/sessions': {
       post: {
         requestBody: {

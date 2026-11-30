@@ -1,5 +1,12 @@
-import type { GenerateContextType, OasOperation, OasParameterLocation } from '@skmtc/core'
-import { ZodProjection } from '@skmtc/gen-zod'
+import type {
+  GenerateContextType,
+  OasOperation,
+  OasParameterLocation,
+  OasRef,
+  OasSchema,
+} from '@skmtc/core'
+import { toZodValue, ZodProjection } from '@skmtc/gen-zod'
+import { createVariable, defineAndRegister } from '@skmtc/lang-typescript'
 import { toInputSchemaName } from './base.ts'
 
 type RouteInputsArgs = {
@@ -19,6 +26,13 @@ export type ValidatedPart = {
   schemaName: string
 }
 
+/** A part of the request that arrives as text, before its schema is defined. */
+type TextPart = {
+  target: ValidationTarget
+  key: string
+  schema: OasSchema | OasRef<'schema'>
+}
+
 const parameterParts: { location: OasParameterLocation; target: ValidationTarget; key: string }[] =
   [
     { location: 'path', target: 'param', key: 'params' },
@@ -27,20 +41,18 @@ const parameterParts: { location: OasParameterLocation; target: ValidationTarget
     { location: 'cookie', target: 'cookie', key: 'cookies' },
   ]
 
-// In order of preference: a body that offers JSON is read as JSON.
-// `undefined` reads the JSON media type of the body. `multipart/form-data`
-// is not here: its parts can be files, which a schema of gen-zod refuses.
-const bodyParts: { target: ValidationTarget; mediaType: string | undefined }[] = [
-  { target: 'json', mediaType: undefined },
-  { target: 'form', mediaType: 'application/x-www-form-urlencoded' },
-]
-
 /**
  * What the document says a route reads from the request: the parameters of
  * each location that has any, and the body.
  *
- * A JSON or URL-encoded form body is validated. A body under any other media type has no
- * parser, so it is `streamed`: the handler gets its stream, unread.
+ * - Parameters and the fields of a URL-encoded form arrive as text. Their
+ *   schema is gen-zod's with `coerce`, which reads a number and a boolean
+ *   from text. It is defined in the route's file.
+ * - A JSON body is a model of gen-zod. A body that offers JSON is read as
+ *   JSON.
+ * - A body under any other media type has no parser, so it is `streamed`:
+ *   the handler gets its stream, unread. `multipart/form-data` is one of
+ *   them: its parts can be files, which a schema of gen-zod refuses.
  *
  * Each part is in three places of the output: the route's validators, the
  * handler's input type and the call of the handler. This class reads the
@@ -51,7 +63,14 @@ export class RouteInputs {
   streamed: boolean
 
   constructor({ context, operation, destinationPath }: RouteInputsArgs) {
-    const parameters = parameterParts
+    const json = operation.toRequestBody(({ schema }) => schema)
+
+    const form = operation.toRequestBody(
+      ({ schema }) => schema,
+      'application/x-www-form-urlencoded',
+    )
+
+    const parameters: TextPart[] = parameterParts
       .filter(({ location }) => operation.toParams([location]).length > 0)
       .map(({ location, target, key }) => ({
         target,
@@ -59,22 +78,33 @@ export class RouteInputs {
         schema: operation.toParametersObject([location]),
       }))
 
-    const bodies = bodyParts.flatMap(({ target, mediaType }) => {
-      const schema = operation.toRequestBody(({ schema }) => schema, mediaType)
+    const forms: TextPart[] = json === undefined && form !== undefined
+      ? [{ target: 'form', key: 'body', schema: form }]
+      : []
 
-      return schema === undefined ? [] : [{ target, key: 'body', schema }]
-    })
-
-    this.validated = [...parameters, ...bodies.slice(0, 1)].map(({ target, key, schema }) => ({
+    const text: ValidatedPart[] = [...parameters, ...forms].map(({ target, key, schema }) => ({
       target,
       key,
-      schemaName: context.insertNormalizedModel(ZodProjection, {
-        schema,
-        fallbackName: toInputSchemaName(operation, key),
+      schemaName: defineAndRegister(context, {
+        identifier: createVariable(toInputSchemaName(operation, key)),
+        value: toZodValue({ schema, required: true, destinationPath, context, coerce: true }),
         destinationPath,
       }).identifier.name,
     }))
 
-    this.streamed = bodies.length === 0 && operation.requestBody !== undefined
+    const body: ValidatedPart[] = json === undefined ? [] : [{
+      target: 'json',
+      key: 'body',
+      schemaName: context.insertNormalizedModel(ZodProjection, {
+        schema: json,
+        fallbackName: toInputSchemaName(operation, 'body'),
+        destinationPath,
+      }).identifier.name,
+    }]
+
+    this.validated = [...text, ...body]
+
+    this.streamed = json === undefined && form === undefined &&
+      operation.requestBody !== undefined
   }
 }
