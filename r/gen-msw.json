@@ -4,13 +4,13 @@
   "type": "registry:item",
   "title": "@skmtc/gen-msw",
   "registryDependencies": [
-    "@skmtc/gen-typescript@0.2.39"
+    "@skmtc/gen-typescript@0.2.40"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-msw",
-      "version": "0.2.39",
+      "version": "0.2.40",
       "imports": {
         "@skmtc/core": "jsr:@skmtc/core@0.63.4",
         "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
@@ -22,7 +22,7 @@
       "path": "gen-msw/deno.json",
       "type": "registry:file",
       "target": "~/gen-msw/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-msw\",\n  \"version\": \"0.2.39\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-msw\",\n  \"version\": \"0.2.40\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-msw/LICENSE",

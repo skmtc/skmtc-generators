@@ -170,13 +170,13 @@
       "type": "registry:item",
       "title": "@skmtc/gen-effect-http",
       "registryDependencies": [
-        "@skmtc/gen-effect-schema@0.2.12"
+        "@skmtc/gen-effect-schema@0.2.13"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-effect-http",
-          "version": "0.1.32",
+          "version": "0.1.33",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
@@ -410,7 +410,7 @@
       "type": "registry:item",
       "title": "@skmtc/gen-express",
       "registryDependencies": [
-        "@skmtc/gen-valibot@0.3.12"
+        "@skmtc/gen-valibot@0.3.13"
       ],
       "dependencies": [
         "tiny-invariant@^1.3.3"
@@ -418,7 +418,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-express",
-          "version": "0.2.41",
+          "version": "0.2.42",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
@@ -563,6 +563,200 @@
           "path": "gen-fetch-example/src/mod.ts",
           "type": "registry:file",
           "target": "~/gen-fetch-example/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-hono",
+      "type": "registry:item",
+      "title": "@skmtc/gen-hono",
+      "registryDependencies": [
+        "@skmtc/gen-zod@0.6.13"
+      ],
+      "dependencies": [
+        "tiny-invariant@^1.3.3"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-hono",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "tiny-invariant": "npm:tiny-invariant@^1.3.3"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-hono/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-hono/deno.json"
+        },
+        {
+          "path": "gen-hono/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-hono/LICENSE"
+        },
+        {
+          "path": "gen-hono/README.md",
+          "type": "registry:file",
+          "target": "~/gen-hono/README.md"
+        },
+        {
+          "path": "gen-hono/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/mod.ts"
+        },
+        {
+          "path": "gen-hono/src/Authorize.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/Authorize.ts"
+        },
+        {
+          "path": "gen-hono/src/EmptyCase.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/EmptyCase.ts"
+        },
+        {
+          "path": "gen-hono/src/EmptyFallback.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/EmptyFallback.ts"
+        },
+        {
+          "path": "gen-hono/src/EmptyMember.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/EmptyMember.ts"
+        },
+        {
+          "path": "gen-hono/src/HandlerInput.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/HandlerInput.ts"
+        },
+        {
+          "path": "gen-hono/src/HandlerResult.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/HandlerResult.ts"
+        },
+        {
+          "path": "gen-hono/src/HandlerType.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/HandlerType.ts"
+        },
+        {
+          "path": "gen-hono/src/HonoApp.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/HonoApp.ts"
+        },
+        {
+          "path": "gen-hono/src/HonoRoute.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/HonoRoute.ts"
+        },
+        {
+          "path": "gen-hono/src/JsonCase.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/JsonCase.ts"
+        },
+        {
+          "path": "gen-hono/src/JsonFallback.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/JsonFallback.ts"
+        },
+        {
+          "path": "gen-hono/src/JsonMember.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/JsonMember.ts"
+        },
+        {
+          "path": "gen-hono/src/Mount.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/Mount.ts"
+        },
+        {
+          "path": "gen-hono/src/OtherStatus.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/OtherStatus.ts"
+        },
+        {
+          "path": "gen-hono/src/RawCase.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/RawCase.ts"
+        },
+        {
+          "path": "gen-hono/src/RawMember.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/RawMember.ts"
+        },
+        {
+          "path": "gen-hono/src/Requirement.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/Requirement.ts"
+        },
+        {
+          "path": "gen-hono/src/RouteAction.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/RouteAction.ts"
+        },
+        {
+          "path": "gen-hono/src/RouteFallback.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/RouteFallback.ts"
+        },
+        {
+          "path": "gen-hono/src/RouteInputs.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/RouteInputs.ts"
+        },
+        {
+          "path": "gen-hono/src/RouteResponses.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/RouteResponses.ts"
+        },
+        {
+          "path": "gen-hono/src/StreamArgument.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/StreamArgument.ts"
+        },
+        {
+          "path": "gen-hono/src/StreamProperty.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/StreamProperty.ts"
+        },
+        {
+          "path": "gen-hono/src/ValidatedArgument.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/ValidatedArgument.ts"
+        },
+        {
+          "path": "gen-hono/src/ValidatedProperty.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/ValidatedProperty.ts"
+        },
+        {
+          "path": "gen-hono/src/Validator.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/Validator.ts"
+        },
+        {
+          "path": "gen-hono/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/base.ts"
+        },
+        {
+          "path": "gen-hono/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/enrichments.ts"
+        },
+        {
+          "path": "gen-hono/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/mod.ts"
+        },
+        {
+          "path": "gen-hono/src/status.ts",
+          "type": "registry:file",
+          "target": "~/gen-hono/src/status.ts"
         }
       ]
     },
@@ -891,13 +1085,13 @@
       "type": "registry:item",
       "title": "@skmtc/gen-msw",
       "registryDependencies": [
-        "@skmtc/gen-typescript@0.2.39"
+        "@skmtc/gen-typescript@0.2.40"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-msw",
-          "version": "0.2.39",
+          "version": "0.2.40",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
@@ -1700,7 +1894,7 @@
       "type": "registry:item",
       "title": "@skmtc/gen-valibot",
       "registryDependencies": [
-        "@skmtc/gen-typescript@0.2.39"
+        "@skmtc/gen-typescript@0.2.40"
       ],
       "dependencies": [
         "valibot@1.5.0"
@@ -1708,7 +1902,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-valibot",
-          "version": "0.3.12",
+          "version": "0.3.13",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
@@ -1864,7 +2058,7 @@
       "type": "registry:item",
       "title": "@skmtc/gen-zod",
       "registryDependencies": [
-        "@skmtc/gen-typescript@0.2.39"
+        "@skmtc/gen-typescript@0.2.40"
       ],
       "dependencies": [
         "valibot@1.5.0"
@@ -1872,7 +2066,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-zod",
-          "version": "0.6.12",
+          "version": "0.6.13",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
