@@ -289,6 +289,8 @@ Deno.test('workspace - only a retro-only push to main skips the test and publish
 
   assertEquals(toPathFilters(), {
     'publish.yml': { push: retrosOnly },
+    // A retro-only push changes no generator, so the registry has no change.
+    'registry.yml': { push: retrosOnly },
     'tests-coverage.yml': { push: retrosOnly }
   })
 })
