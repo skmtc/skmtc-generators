@@ -3,19 +3,27 @@ import { isPublished } from './release.ts'
 
 type Answer = { status: number; body: unknown }
 
-/** Runs `run` with `fetch` answering each registry lookup from `answers`, in order. */
-const withRegistry = async <Result>(answers: Answer[], run: () => Promise<Result>): Promise<Result> => {
+/**
+ * Runs `run` with `fetch` answering each registry lookup from `answers`, in
+ * order. `run` gets the list that the URL of each lookup is added to.
+ */
+const withRegistry = async <Result>(
+  answers: Answer[],
+  run: (urls: string[]) => Promise<Result>
+): Promise<Result> => {
   const original = globalThis.fetch
   const queue = [...answers]
+  const urls: string[] = []
 
-  globalThis.fetch = () => {
+  globalThis.fetch = input => {
+    urls.push(new Request(input).url)
     const answer = queue.shift() ?? { status: 500, body: {} }
 
     return Promise.resolve(new Response(JSON.stringify(answer.body), { status: answer.status }))
   }
 
   try {
-    return await run()
+    return await run(urls)
   } finally {
     globalThis.fetch = original
   }
@@ -41,7 +49,14 @@ Deno.test('isPublished - a version the registry lists a moment later was publish
       { status: 200, body: { versions: { '1.2.2': {} } } },
       { status: 200, body: { versions: { '1.2.2': {}, '1.2.3': {} } } }
     ],
-    () => isPublished(check)
+    async urls => {
+      const result = await isPublished(check)
+
+      // jsr.io caches an answer by its full URL, so each lookup needs a new one.
+      assertEquals(new Set(urls).size, 3)
+
+      return result
+    }
   )
 
   assertEquals(published, true)

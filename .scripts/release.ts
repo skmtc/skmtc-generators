@@ -229,9 +229,10 @@ type RegistryState =
 const registryState = async (
   jsrUrl: string,
   name: string,
-  version: string
+  version: string,
+  search = ''
 ): Promise<RegistryState> => {
-  const res = await fetch(`${jsrUrl}${name}/meta.json`)
+  const res = await fetch(`${jsrUrl}${name}/meta.json${search}`)
   if (res.status === 404) {
     await res.body?.cancel()
     return { state: 'unknown-package' }
@@ -267,7 +268,10 @@ export const isPublished = async ({
   pause = 3000
 }: IsPublishedArgs): Promise<boolean> => {
   for (const attempt of Array.from({ length: attempts }, (_, index) => index)) {
-    const state = await registryState(jsrUrl, name, version).catch(() => undefined)
+    // jsr.io's edge caches meta.json for 60 seconds, with the query string in
+    // the cache key. A new query string on each lookup avoids an old answer.
+    const search = `?t=${crypto.randomUUID()}`
+    const state = await registryState(jsrUrl, name, version, search).catch(() => undefined)
 
     if (state?.state === 'known' && state.hasVersion) {
       return true
