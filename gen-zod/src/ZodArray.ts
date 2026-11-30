@@ -12,6 +12,8 @@ type ZodArrayArgs = {
   schema?: OasSchema | OasRef<"schema">;
   modifiers: ZodModifiers;
   generatorKey: GeneratorKey;
+  /** See `ToZodValue`. */
+  coerce?: boolean;
 };
 
 export class ZodArray extends TsSnippet {
@@ -22,20 +24,24 @@ export class ZodArray extends TsSnippet {
   deferred: boolean;
   /** See `isCyclic`. */
   cyclic: boolean;
+  /** See `ToZodValue`. */
+  coerce: boolean;
 
   constructor(
-    { context, generatorKey, destinationPath, items, modifiers, schema }:
+    { context, generatorKey, destinationPath, items, modifiers, schema, coerce = false }:
       ZodArrayArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() });
 
     this.modifiers = modifiers;
+    this.coerce = coerce;
 
     this.items = toZodValue({
       destinationPath,
       schema: items,
       required: true,
       context,
+      coerce,
     });
 
     this.deferred = isDeferred(this.items);
@@ -45,6 +51,11 @@ export class ZodArray extends TsSnippet {
   }
 
   override toString(): string {
-    return applyModifiers(`z.array(${this.items})`, this.modifiers, this.cyclic);
+    // One value arrives as itself and several as an array, so one is put in an array.
+    const content = this.coerce
+      ? `z.preprocess((value) => Array.isArray(value) ? value : [value], z.array(${this.items}))`
+      : `z.array(${this.items})`;
+
+    return applyModifiers(content, this.modifiers, this.cyclic);
   }
 }

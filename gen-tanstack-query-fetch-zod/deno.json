@@ -1,10 +1,10 @@
 {
   "name": "@skmtc/gen-tanstack-query-fetch-zod",
-  "version": "0.2.45",
+  "version": "0.2.46",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.12",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.39",
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.13",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.40",
     "@skmtc/core": "jsr:@skmtc/core@0.63.4",
     "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
   },

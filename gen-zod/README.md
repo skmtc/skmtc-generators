@@ -641,3 +641,33 @@ change. When each key with a default is optional, the type is equal to
 (equal to `z.output`) is narrower than the generated type. A parsed value is
 assignable to the generated type, and `parse` accepts a value of the
 generated type.
+
+## Values that arrive as text
+
+A query, path, header or cookie parameter and a field of a URL-encoded form
+arrive as text. A generator that validates them calls gen-zod's router,
+`toZodValue`, with `coerce: true`:
+
+```ts
+import { toZodValue } from '@skmtc/gen-zod'
+
+const value = toZodValue({ schema, required: true, destinationPath, context, coerce: true })
+```
+
+| Schema | Without `coerce` | With `coerce` |
+|---|---|---|
+| `number` | `z.number()` | `z.coerce.number()` |
+| `integer` | `z.number().int()` | `z.coerce.number().int()` |
+| `boolean` | `z.boolean()` | `z.stringbool()` |
+| `array` | `z.array(…)` | `z.preprocess((value) => Array.isArray(value) ? value : [value], z.array(…))` |
+
+- A coerced number is in a `z.preprocess` that makes blank text absent.
+  `Number('')` is 0, so without it an empty parameter is read as 0. Blank
+  text is refused, and so is text that is not a number.
+- `coerce` passes down to the properties of an object, the items of an array
+  and the members of a union.
+- A `$ref` stays a reference to its model, and the model does not coerce.
+- An enum of numbers or booleans stays a set of literals, and does not coerce.
+- A model that `zodEntry` writes is never coerced. `coerce` is for the
+  generator that calls the router. [`@skmtc/gen-hono`](https://jsr.io/@skmtc/gen-hono)
+  is an example.
