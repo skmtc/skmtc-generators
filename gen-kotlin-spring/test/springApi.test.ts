@@ -397,6 +397,52 @@ Deno.test('Accept, Content-Type and Authorization headers are ignored, per the P
   assertEquals(api.includes('contentType'), false)
 })
 
+Deno.test('a query parameter gets a valid Kotlin name, and @RequestParam keeps its document name', () => {
+  const document: OpenAPIV3.Document = {
+    openapi: '3.0.0',
+    info: { title: 'parameter-names', version: '1.0.0' },
+    paths: {
+      '/things': {
+        get: {
+          tags: ['things'],
+          parameters: [
+            { name: 'by', in: 'query', schema: { type: 'string' } },
+            { name: '-', in: 'query', schema: { type: 'string' } }
+          ],
+          responses: { '204': { description: 'ok' } }
+        }
+      }
+    }
+  }
+
+  const { artifacts, manifest } = runFixture({ document })
+
+  assertNoResultErrors(manifest)
+  assertEquals(
+    artifacts['server/src/main/kotlin/com/example/spring/ThingsApi.generated.kt'],
+    'package com.example.spring\n' +
+      '\n' +
+      'import org.springframework.http.HttpStatus\n' +
+      'import org.springframework.web.bind.annotation.GetMapping\n' +
+      'import org.springframework.web.bind.annotation.RequestParam\n' +
+      'import org.springframework.web.bind.annotation.ResponseStatus\n' +
+      'import org.springframework.web.bind.annotation.RestController\n' +
+      '\n' +
+      'interface ThingsService {\n' +
+      'fun getThings(`by`: String? = null, `_`: String? = null)\n' +
+      '}\n' +
+      '\n' +
+      '@RestController\n' +
+      'class ThingsController(\n' +
+      '    private val service: ThingsService\n' +
+      ') {\n' +
+      '@GetMapping("/things")\n' +
+      '@ResponseStatus(HttpStatus.NO_CONTENT)\n' +
+      'fun getThings(@RequestParam("by") `by`: String?, @RequestParam("-") `_`: String?) = service.getThings(`by`, `_`)\n' +
+      '}\n'
+  )
+})
+
 Deno.test('a request body with no `required` is optional: nullable, and null by default in the service', () => {
   // `requestBody.required` is false when absent, and most documents leave
   // it out. A body rendered as required would refuse a request the document allows.

@@ -1,5 +1,6 @@
 import { camelCase } from '@skmtc/core'
-import { KtAnnotation, KtSnippet, sanitizePropertyName } from '@skmtc/lang-kotlin'
+import { KtAnnotation, KtSnippet, sanitize } from '@skmtc/lang-kotlin'
+import type { KtSanitizedName } from '@skmtc/lang-kotlin'
 import type {
   GenerateContextType,
   GeneratorKey,
@@ -15,7 +16,7 @@ type KotlinEnumEntriesArgs = {
 }
 
 type EnumEntry = {
-  name: string
+  name: KtSanitizedName
   annotations: KtAnnotation[]
 }
 
@@ -32,7 +33,7 @@ const toEnumEntryName = (value: string): string => {
 
   // `camelCase` strips non-alphanumerics, so a wire value made only of
   // them (or the empty string) leaves nothing to name.
-  return sanitizePropertyName(constantCase.length ? constantCase : 'EMPTY')
+  return constantCase.length ? constantCase : 'EMPTY'
 }
 
 /**
@@ -65,11 +66,11 @@ export class KotlinEnumEntries extends KtSnippet {
       // nullability fact about the property, not an entry to declare.
       .filter((value): value is string => value !== null)
       .map((value) => {
-        const name = toEnumEntryName(value)
+        const name = sanitize(toEnumEntryName(value), { type: 'identifier' })
 
         return {
           name,
-          annotations: name.replaceAll('`', '') === value ? [] : [
+          annotations: name.name === value ? [] : [
             new KtAnnotation({
               context,
               destinationPath,

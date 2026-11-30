@@ -5,7 +5,7 @@ import {
   KtAnnotation,
   KtParameterList,
   KtSnippet,
-  sanitizePropertyName,
+  sanitize,
 } from '@skmtc/lang-kotlin'
 import { toSynthesizedName } from './toSynthesizedName.ts'
 import { claimSynthesizedName } from './synthesizedNames.ts'
@@ -300,11 +300,11 @@ export class KotlinObjectProperties extends KtSnippet {
           nullable: 'nullable' in property ? property.nullable : undefined,
         }
 
-        const name = sanitizePropertyName(camelCase(key))
+        const name = sanitize(camelCase(key), { type: 'identifier' })
 
-        // A backticked hard keyword still EQUALS its wire key, so it needs
-        // no annotation — compare the unescaped form.
-        const annotations = name.replaceAll('`', '') === key ? [] : [
+        // A backticked keyword still EQUALS its wire key, so it needs no
+        // annotation — `name.name` is the name without backticks.
+        const annotations = name.name === key ? [] : [
           new KtAnnotation({
             context,
             destinationPath,
@@ -315,7 +315,7 @@ export class KotlinObjectProperties extends KtSnippet {
         ]
 
         return {
-          name,
+          name: name.toString(),
           // The SNIPPET, not `${snippet}` — passing the rendered string
           // would strand the imports it registered. It also already owns
           // the `?`, so `nullable` stays unset here.

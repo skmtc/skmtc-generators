@@ -9,7 +9,7 @@
 import { capitalize, camelCase, decapitalize } from '@skmtc/core'
 import type { OasOperation } from '@skmtc/core'
 import { toExportPathInPackage } from '@skmtc/gen-kotlin-jackson'
-import { sanitizePropertyName, toKtOasOperationIndexBase } from '@skmtc/lang-kotlin'
+import { sanitize, toKtOasOperationIndexBase } from '@skmtc/lang-kotlin'
 import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
@@ -21,7 +21,7 @@ import denoJson from '../deno.json' with { type: 'json' }
  * and query strings are lowercase by convention.
  */
 export const toParameterName = (name: string): string => {
-  return sanitizePropertyName(decapitalize(camelCase(name)))
+  return sanitize(decapitalize(camelCase(name)), { type: 'identifier' }).toString()
 }
 
 /**
