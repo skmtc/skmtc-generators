@@ -58,9 +58,10 @@ const fixture = {
       },
       Address: {
         type: 'object',
-        required: ['line1', 'city'],
+        required: ['line1', 'line2', 'city'],
         properties: {
           line1: { type: 'string' },
+          line2: { type: 'string', nullable: true },
           city: { type: 'string' },
           class: { type: 'string' },
         },
@@ -229,6 +230,14 @@ Deno.test('a keyword key gets a valid name and its alias', () => {
     artifacts['types/address.py'],
     'class_: str | None = Field(default=None, alias="class")',
   )
+})
+
+Deno.test('a required property that can be null has no default', () => {
+  const { artifacts } = generate()
+
+  // The trap: `| None` comes from two facts, absent and null. Only the
+  // absent one gives the field a default.
+  assertStringIncludes(artifacts['types/address.py'], '    line2: str | None\n')
 })
 
 Deno.test('an enum is a type alias of a Literal', () => {
