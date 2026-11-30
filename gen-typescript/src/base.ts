@@ -1,5 +1,5 @@
 import { capitalize, decapitalize, camelCase } from '@skmtc/core'
-import { sanitizeIdentifier, toTsModelProjectionBase } from '@skmtc/lang-typescript'
+import { sanitize, toTsModelProjectionBase } from '@skmtc/lang-typescript'
 import type { EnrichmentSchema } from './enrichments.ts'
 
 export const TypescriptBase = toTsModelProjectionBase<EnrichmentSchema>({
@@ -7,7 +7,7 @@ export const TypescriptBase = toTsModelProjectionBase<EnrichmentSchema>({
   // The model's `name` enrichment, or a name from `refName`. `ref.refPath` is
   // passed too and is not read by default.
   toIdentifierName({ ref, enrichments }): string {
-    return enrichments.subject?.name ?? sanitizeIdentifier(capitalize(camelCase(ref.refName)))
+    return enrichments.subject?.name ?? sanitize(capitalize(camelCase(ref.refName)), { type: 'type' }).name
   },
 
   toIdentifierType: () => ({ type: 'type' }),

@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { sanitizeIdentifier } from '@skmtc/lang-typescript'
+import { sanitize } from '@skmtc/lang-typescript'
 
 /**
  * Subject-scoped, at `skmtc.config.json#settings.enrichments[id][model][variant]`,
@@ -17,7 +17,7 @@ export const subjectSchema = v.optional(
       v.pipe(
         v.string(),
         v.check(
-          name => sanitizeIdentifier(name) === name,
+          name => sanitize(name, { type: 'type' }).name === name,
           issue => `gen-typescript: name '${issue.input}' is not a valid identifier`
         )
       )
