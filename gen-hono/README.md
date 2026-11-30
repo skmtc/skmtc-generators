@@ -6,7 +6,53 @@ For each operation it writes one route. The route checks the request against the
 handler that you write, and serves the response that the handler returns. The response is checked
 against the document too.
 
+**Skmtc is a framework, and this generator is a starting point.** It has sensible defaults for a
+common API. It does not try to handle each API. When your API needs something else, you clone the
+generator into your project and change its source: one small class for each part of the output. See
+[When your API does not fit](#when-your-api-does-not-fit) and
+[Change the generator](#change-the-generator).
+
 The generated code imports `hono`, `@hono/zod-validator` and `zod` 4.
+
+## Quick start
+
+1. Create a Skmtc project in your repository:
+
+   ```bash
+   skmtc init my-api ./src
+   ```
+
+2. Install the generator and the two generators it uses:
+
+   ```bash
+   skmtc install @skmtc/gen-hono @skmtc/gen-zod @skmtc/gen-typescript my-api
+   ```
+
+3. Generate the server from your OpenAPI document:
+
+   ```bash
+   skmtc generate my-api ./openapi.json
+   ```
+
+4. Add the packages that the generated code imports:
+
+   ```bash
+   npm install hono @hono/zod-validator zod
+   ```
+
+5. Write `src/routes/deps.ts` and one handler file for each resource. See
+   [What you write](#what-you-write). Your compiler lists each handler that is missing.
+
+6. Serve the app:
+
+   ```ts
+   import { app } from '@/routes/app.generated.ts'
+
+   export default app
+   ```
+
+Do not edit a `.generated.ts` file. The next `skmtc generate` writes it again. To change the output,
+change the generator.
 
 ## What it writes
 
@@ -92,12 +138,13 @@ export const invalid = (result: { success: boolean }, c: Context) =>
   result.success ? undefined : c.json({ message: 'invalid' }, 400)
 ```
 
-`authorize` gets the `security` of the operation as the document states it. A caller that satisfies
-one requirement is let in, and each scheme of that requirement must hold. Do not accept a scheme
-that you do not check. The requirement `{}` names no scheme, so each caller satisfies it.
+`authorize` gets the `security` that applies to the operation, as the document states it: the
+operation's own, or that of the document when the operation has none. A caller that satisfies one
+requirement is let in, and each scheme of that requirement must hold. Do not accept a scheme that
+you do not check. The requirement `{}` names no scheme, so each caller satisfies it.
 
-A route imports `authorize` only when its operation has `security`, and `invalid` only when it has a
-validator.
+A route imports `authorize` only when a `security` applies to its operation, and `invalid` only when
+it has a validator.
 
 ### `@/routes/handlers/<resource>.ts`
 
@@ -124,11 +171,11 @@ another status, does not compile.
 
 - Path, query, header and cookie parameters each have a `zValidator`. The handler gets them as
   `params`, `query`, `headers` and `cookies`.
-- A JSON body is validated as `json`. A `multipart/form-data` or `application/x-www-form-urlencoded`
-  body is validated as `form`. The handler gets it as `body`.
-- A body under any other media type has no parser. The handler gets the stream of the request,
+- A JSON body is validated as `json`. An `application/x-www-form-urlencoded` body is validated as
+  `form`. The handler gets it as `body`.
+- A body under any other media type has no validator. The handler gets the stream of the request,
   unread, as `body`.
-- An operation with `security` runs `authorize` before its validators.
+- An operation that a `security` applies to runs `authorize` before its validators.
 
 **Responses**
 
@@ -137,43 +184,94 @@ another status, does not compile.
   your `app.onError` gets.
 - A response with a body under another media type is served as the handler gives it (a string, an
   `ArrayBuffer` or a stream), under the media type of the document.
-- A response with no content is served with no body.
+- A response with no content is served with no body. So is a `204`, `205` or `304`, also when the
+  document gives it content.
 
 **The app**
 
-`app` chains each route, so it has the type of each route. Hono's RPC client reads it:
-`hc<typeof app>(url)`. Add your middleware to a Hono instance of your own, and mount `app` after it:
+- `app` chains each route, so it has the type of each route. Hono's RPC client reads it:
+  `hc<typeof app>(url)`.
+- Hono answers with the first route that matches. `app` mounts a path with a literal segment before
+  a path with a parameter in that position, so `/users/me` is not answered by `/users/{id}`.
+- Add your middleware to a Hono instance of your own, and mount `app` after it:
 
-```ts
-import { Hono } from 'hono'
-import { app } from '@/routes/app.generated.ts'
-import type { AppEnv } from '@/routes/deps.ts'
+  ```ts
+  import { Hono } from 'hono'
+  import { cors } from 'hono/cors'
+  import { app } from '@/routes/app.generated.ts'
+  import type { AppEnv } from '@/routes/deps.ts'
 
-export default new Hono<AppEnv>().use(cors()).route('/', app)
+  export default new Hono<AppEnv>().use(cors()).route('/', app)
+  ```
+
+The document does not state CORS, a limit on the size of a body, rate limits or request ids. They
+are yours to add, as middleware.
+
+## When your API does not fit
+
+These are the cases the defaults do not handle. Each row says what you get, and the smallest thing
+that solves it.
+
+To leave an operation out, name it in `skmtc.config.json#settings.skip`, or list only the operations
+you want in `settings.include`. To do more, change the generator: the last column names the file.
+
+| Your document has                                                            | What you get                                                          | What to do                                                                                                                          |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| A query, header, cookie or path parameter that is a number or a boolean      | The validator refuses each request. Hono gives parameters as strings  | Change the schema that gen-zod writes for a parameter to coerce (`z.coerce.number()`). `RouteInputs.ts`                             |
+| A query parameter that is an array                                           | A request with one value is refused. Hono gives one value as a string | As above                                                                                                                            |
+| A response under `default` or a range (`4XX`)                                | No case. The handler cannot return it                                 | Throw Hono's `HTTPException` in the handler and answer in `app.onError`. Or add a case class. `RouteResponses.ts`, `RouteAction.ts` |
+| An operation with only `default` or range responses                          | No route. The manifest lists it as `notSupported`                     | Give the operation a status in the document, or change `isSupported`. `mod.ts`                                                      |
+| A status that Hono does not know, such as `529`                              | The route does not compile                                            | Skip the operation, or serve that status with `new Response(…)`. `JsonCase.ts`                                                      |
+| Response headers                                                             | They are not in the result type                                       | Set them in the handler: `context.header('Retry-After', '30')`                                                                      |
+| A `multipart/form-data` body                                                 | It is not validated. The handler gets the stream                      | Read it in the handler: `await context.req.parseBody()`                                                                             |
+| A body that is not required                                                  | The route treats it as required                                       | `RouteInputs.ts`                                                                                                                    |
+| A JSON response under another media type, such as `application/problem+json` | It is served as `application/json`                                    | Pass the media type to `c.json`. `JsonCase.ts`                                                                                      |
+| A response under a media range, such as `*/*`                                | The range is sent as the `Content-Type`                               | Set the type in the handler, or leave the header out. `RawCase.ts`                                                                  |
+| `head` or `trace` operations                                                 | No route                                                              | Add the method, and a guard for `head`: Hono reads `HEAD` as `GET`. `mod.ts`, `HonoRoute.ts`                                        |
+| A path parameter that is part of a segment, such as `/files/{name}.{ext}`    | The validator refuses each request                                    | Skip the operation, or write that route by hand                                                                                     |
+| A model named `result`, `invalid` or `authorize`                             | A name in the route file is declared twice                            | Give the model another name with the `name` enrichment of gen-zod                                                                   |
+| Two operations that get one name, such as `/items` and `/items?`             | The run fails with `Registered definition mismatch`                   | Skip one of them, or correct the document                                                                                           |
+
+A document that is not correct is common. Skmtc reads what the author meant where it can, and
+`skmtc.config.json#settings.parse` changes how it reads. The generator does not repair a document.
+
+## Change the generator
+
+Clone the generator into your project. Skmtc then runs your copy:
+
+```bash
+skmtc clone my-api -g @skmtc/gen-hono
 ```
 
-## Limits
+Each part of the output has one class, and the class is the place to change that part:
 
-- `get`, `post`, `put`, `delete`, `patch` and `options` are supported.
-- A route answers with the statuses that its operation names. `default` and a range such as `4XX`
-  give no case. An operation that names no status gets no route.
-- Hono gives a query, header or cookie value as a string. A parameter with a number or boolean
-  schema thus fails its validator. Until gen-zod can coerce them, declare such parameters as
-  strings, or clone the generator.
-- Hono gives header names in lower case. A header parameter with upper case letters in its name does
-  not match.
-- Response headers are not in the result type.
+| To change                                                       | Edit                                                          |
+| --------------------------------------------------------------- | ------------------------------------------------------------- |
+| The folders, the file names and the names of handlers and types | `src/base.ts`                                                 |
+| The module that handlers or `deps` are read from                | `src/base.ts`                                                 |
+| Which operations get a route                                    | `isSupported` in `src/mod.ts`                                 |
+| Which parts of a request are validated, and as what             | `src/RouteInputs.ts`                                          |
+| Which responses a handler can return                            | `src/RouteResponses.ts`                                       |
+| The call of the validator, or the validation library            | `src/Validator.ts`                                            |
+| What the handler gets, and how the route calls it               | `src/RouteAction.ts`, `src/HandlerInput.ts`                   |
+| How a response is served, for example with no check of the body | `src/JsonCase.ts`, `src/RawCase.ts`, `src/EmptyCase.ts`       |
+| The type of a result                                            | `src/JsonMember.ts`, `src/RawMember.ts`, `src/EmptyMember.ts` |
+| How the routes are mounted, and their order                     | `src/HonoApp.ts`, `src/Mount.ts`                              |
+
+A class has a constructor, which stores the parts, and a `toString()`, which writes the code. To add
+a kind of response or a kind of body, add a class and one line where the others are built.
+
+The
+[`skmtc-generator` skill](https://github.com/skmtc/skmtc/tree/main/deno/docs/skills/skmtc-generator)
+has the rules for a generator. Give it to your coding agent before it changes one.
 
 ## Stack
 
 gen-hono inserts definitions of `@skmtc/gen-zod`, which inserts types of `@skmtc/gen-typescript`.
-Core needs both generators in the stack, so install them too:
+Core needs both generators in the stack. To write only the files that the routes use, name the other
+two in `skmtc.config.json#settings.skip`.
 
-```bash
-skmtc install @skmtc/gen-hono @skmtc/gen-zod @skmtc/gen-typescript <project name>
-```
-
-To generate only the routes, name the other two in `skmtc.config.json#settings.skip`.
+`get`, `post`, `put`, `delete`, `patch` and `options` operations are supported.
 
 ## License
 
