@@ -69,6 +69,11 @@ jobs:
       # version file that the branch has is never changed. Runs after a
       # failed release too, for the packages that were published before the
       # failure.
+      #
+      # When this step fails, the versions of this release get no file, and
+      # a later run cannot build them: the tree is gone with this runner.
+      # `skmtc clone` asks for a file by its exact version, and reads a
+      # version that has no file from JSR, so a clone still works.
       - name: Publish the released generators to the registry branch
         if: ${{ !cancelled() }}
         env:
@@ -82,9 +87,17 @@ jobs:
           fi
 
           # The full ref: `--heads origin registry` also matches feat/registry.
-          if git ls-remote --exit-code origin refs/heads/registry; then
+          # Exit 2 is "no such branch". Any other failure stops the step: a
+          # new branch must not be started because the network failed.
+          status=0
+          git ls-remote --exit-code origin refs/heads/registry || status=$?
+
+          if [ "$status" -eq 0 ]; then
             git fetch --depth 1 origin refs/heads/registry
             git worktree add --detach ../registry-branch FETCH_HEAD
+          elif [ "$status" -ne 2 ]; then
+            echo "git ls-remote failed with exit $status."
+            exit 1
           else
             git worktree add --detach ../registry-branch
             git -C ../registry-branch checkout --orphan registry

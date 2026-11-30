@@ -1,5 +1,12 @@
 import { assertEquals, assertThrows } from '@std/assert'
-import { toItem, toPackageKey, toReleased } from './build-registry.ts'
+import { isLower, toItem, toPackageKey, toReleased } from './build-registry.ts'
+
+Deno.test('isLower - compares versions by number, not as text', () => {
+  // As text, 0.10.0 is lower than 0.9.0.
+  assertEquals(isLower('0.9.0', '0.10.0'), true)
+  assertEquals(isLower('0.10.0', '0.9.0'), false)
+  assertEquals(isLower('0.6.10', '0.6.10'), false)
+})
 
 const fixture = {
   folder: 'gen-fixture',

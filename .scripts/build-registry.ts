@@ -95,6 +95,13 @@ const toVersion = (pin: string): string => pin.slice(pin.lastIndexOf('@') + 1)
 
 const EXACT_VERSION = /^\d+\.\d+\.\d+$/
 
+/** Whether `version` is lower than `other`, by major, minor and patch. */
+export const isLower = (version: string, other: string): boolean => {
+  const [left, right] = [version, other].map(each => each.split('.').map(part => Number.parseInt(part, 10)))
+  const index = left.findIndex((part, at) => part !== right[at])
+  return index !== -1 && left[index] < right[index]
+}
+
 type ToItemArgs = {
   /** The generator's folder name, such as `gen-zod`. */
   folder: string
@@ -415,26 +422,38 @@ if (import.meta.main) {
   const toBuild = members.filter(({ denoJson }) =>
     released === undefined ? denoJson.private !== true : released.has(String(denoJson.name))
   )
-  const built = await Promise.all(
-    toBuild.map(({ folder }) => buildItem({ repoPath, folder, rootImports, generators }))
-  )
+  // Each generator on its own: one that cannot be built must not stop the
+  // items of the others. The tree of a release is only in its runner, so an
+  // item that is not written now cannot be built later.
+  const failures: string[] = []
 
-  for (const item of built) {
-    const { id, version } = item.meta.skmtc
-    const publishedVersion = released?.get(id)
+  for (const { folder } of toBuild) {
+    try {
+      const item = await buildItem({ repoPath, folder, rootImports, generators })
+      const { id, version } = item.meta.skmtc
+      const publishedVersion = released?.get(id)
 
-    // The release wrote the version into deno.json before it published.
-    if (publishedVersion !== undefined && publishedVersion !== version) {
-      throw new Error(`The release published ${id}@${publishedVersion}, and its deno.json has ${version}.`)
+      // The release wrote the version into deno.json before it published.
+      if (publishedVersion !== undefined && publishedVersion !== version) {
+        throw new Error(`The release published ${id}@${publishedVersion}, and its deno.json has ${version}.`)
+      }
+
+      // A version file is written one time. A later run never changes it.
+      const versionPath = join(outPath, 'r', `${item.name}@${version}.json`)
+      const current = (await readItem(versionPath)) ?? item
+      await writeJson(versionPath, current)
+
+      // The newest version, also after a release of an older line.
+      const newestPath = join(outPath, 'r', `${item.name}.json`)
+      const newest = await readItem(newestPath)
+      if (newest === undefined || !isLower(version, newest.meta.skmtc.version)) {
+        await writeJson(newestPath, current)
+      }
+
+      console.log(`${id}@${version}: ${current.files.length} files`)
+    } catch (error) {
+      failures.push(`${folder}: ${error instanceof Error ? error.message : String(error)}`)
     }
-
-    // A version file is written one time. A later run never changes it.
-    const versionPath = join(outPath, 'r', `${item.name}@${version}.json`)
-    const current = (await readItem(versionPath)) ?? item
-
-    await writeJson(versionPath, current)
-    await writeJson(join(outPath, 'r', `${item.name}.json`), current)
-    console.log(`${id}@${version}: ${current.files.length} files`)
   }
 
   // The index names the current item of each generator that the folder has,
@@ -457,4 +476,9 @@ if (import.meta.main) {
         files: files.map(({ content: _content, ...file }) => file)
       }))
   })
+
+  if (failures.length > 0) {
+    console.error(`No item was built for:\n  ${failures.join('\n  ')}`)
+    Deno.exit(1)
+  }
 }
