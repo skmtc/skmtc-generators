@@ -4,12 +4,10 @@
  * `join` spelled `@/types/x.ts` as `@\types\x.ts` on Windows), so they are
  * pinned here and run on both the Linux and the Windows runner.
  */
-import { assert, assertEquals, assertStringIncludes } from '@std/assert'
-import { assertNoResultErrors, headerDocument, listDocument, operationDocument, runE2eFixture } from '@skmtc/test-support'
+import { assertEquals, assertStringIncludes } from '@std/assert'
+import { assertNoResultErrors, listDocument, operationDocument, runE2eFixture } from '@skmtc/test-support'
 import { peers } from './helpers/peers.ts'
 import { tanstackQueryEntry } from '../src/mod.ts'
-import { MutationEndpoint } from '../src/MutationEndpoint.ts'
-import { TanstackQuery } from '../src/TanstackQuery.ts'
 
 const { artifacts } = runE2eFixture({
   peers,
@@ -34,26 +32,37 @@ Deno.test('e2e - generated imports name workspace paths with forward slashes', (
   )
 })
 
-// No `toString()` reads `headerParams`, so the test reads the field.
-Deno.test('e2e - a header key that cannot name its own variable gets a rename pair', () => {
-  const headerKeys: string[] = []
+Deno.test('e2e - a mutation with a renamed parameter and no response content gets a void response', () => {
+  const post = operationDocument.paths['/users']?.post
 
-  const { manifest } = runE2eFixture({
+  if (!post) {
+    throw new Error('operationDocument has no POST /users')
+  }
+
+  const { artifacts: voidArtifacts, manifest } = runE2eFixture({
     peers,
     id: '@skmtc/gen-tanstack-query-supabase-zod',
-    entry: {
-      ...tanstackQueryEntry,
-      transform: ({ context, operation }: Parameters<typeof tanstackQueryEntry.transform>[0]) => {
-        const { client } = context.insertOperation({ projection: TanstackQuery, operation }).toValue()
-        assert(client instanceof MutationEndpoint)
-        headerKeys.push(String(client.mutationFn.headerParams))
+    entry: tanstackQueryEntry,
+    document: {
+      ...operationDocument,
+      paths: {
+        '/users': {
+          post: {
+            ...post,
+            parameters: [{ name: 'X-Request-Id', in: 'header', required: true, schema: { type: 'string' } }],
+            responses: { '204': { description: 'No content' } }
+          }
+        }
       }
-    },
-    document: headerDocument
+    }
   })
 
+  const hook = voidArtifacts['src/services/useCreateApiUsers.generated.ts']
+
   assertNoResultErrors(manifest)
-  assertEquals(headerKeys, ["{'X-Request-Id': XRequestId, default: defaultValue, authorization}"])
+  assertStringIncludes(hook, 'export const useCreateApiUsersResponse = z.void();')
+  assertStringIncludes(hook, 'export type UseCreateApiUsersResponse = void;')
+  assertStringIncludes(hook, "async ({'X-Request-Id': XRequestId, body}: UseCreateApiUsersArgs) =>")
 })
 
 // #121: only a list of objects is paginated. A list of strings, or an object

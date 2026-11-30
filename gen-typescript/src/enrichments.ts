@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { sanitizeIdentifier } from '@skmtc/lang-typescript'
+import { sanitize } from '@skmtc/lang-typescript'
 
 /**
  * Subject-scoped, at `skmtc.config.json#settings.enrichments[id][model][variant]`,
@@ -9,7 +9,8 @@ import { sanitizeIdentifier } from '@skmtc/lang-typescript'
  *
  * - `name`: the model's identifier, in place of the one made from `refName`.
  *   Two models whose default names are the same fail the run with
- *   `Registered definition mismatch`; name one of them here.
+ *   `Registered definition mismatch`; name one of them here. A reserved word
+ *   such as `class`, or a built-in type name such as `string`, fails the run.
  */
 export const subjectSchema = v.optional(
   v.object({
@@ -17,7 +18,7 @@ export const subjectSchema = v.optional(
       v.pipe(
         v.string(),
         v.check(
-          name => sanitizeIdentifier(name) === name,
+          name => sanitize(name, { type: 'type' }).name === name,
           issue => `gen-typescript: name '${issue.input}' is not a valid identifier`
         )
       )
