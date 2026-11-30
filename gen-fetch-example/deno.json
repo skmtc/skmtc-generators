@@ -1,11 +1,11 @@
 {
   "name": "@skmtc/gen-fetch-example",
-  "version": "0.1.29",
+  "version": "0.1.30",
   "license": "MIT",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/core": "jsr:@skmtc/core@0.63.0",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.18.1",
+    "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
     "valibot": "npm:valibot@1.5.0"
   },
   "tasks": {
