@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from '@std/assert'
-import { toItem, toPackageKey } from './build-registry.ts'
+import { toItem, toPackageKey, toReleased } from './build-registry.ts'
 
 const fixture = {
   folder: 'gen-fixture',
@@ -32,8 +32,71 @@ const fixture = {
     'mod.ts': `export { Query } from './src/Query.ts'\n`,
     'src/Query.ts': 'export class Query {}\n',
     'README.md': '# gen-fixture\n'
+  },
+  generators: {
+    '@skmtc/gen-fixture': { isPrivate: false },
+    '@skmtc/gen-zod': { isPrivate: false }
   }
 }
+
+/** The fixture with one more import in `src/Query.ts`. */
+const withImport = (specifier: string) => ({
+  ...fixture,
+  modules: [...fixture.modules, { path: 'src/More.ts', imports: [specifier] }],
+  contents: { ...fixture.contents, 'src/More.ts': 'export {}\n' }
+})
+
+Deno.test('toItem - a subpath that is pinned by itself keeps its own key', () => {
+  // Deno resolves the import from this entry, and no deno.json has `@std/fmt`.
+  const item = toItem({
+    ...withImport('@std/fmt/colors'),
+    rootImports: { ...fixture.rootImports, '@std/fmt/colors': 'jsr:@std/fmt@^1.0.0/colors' }
+  })
+
+  assertEquals(item.meta.skmtc.imports['@std/fmt/colors'], 'jsr:@std/fmt@^1.0.0/colors')
+})
+
+Deno.test('toItem - a specifier with a scheme needs no pin', () => {
+  // A builtin, or a package written inline with its version.
+  const imports = (specifier: string) => toItem(withImport(specifier)).meta.skmtc.imports
+
+  assertEquals(imports('node:path'), toItem(fixture).meta.skmtc.imports)
+  assertEquals(imports('npm:zod@4.0.0'), toItem(fixture).meta.skmtc.imports)
+})
+
+Deno.test('toItem - a package of another scope whose name starts with gen- is a package', () => {
+  const item = toItem({
+    ...withImport('@acme/gen-utils'),
+    rootImports: { ...fixture.rootImports, '@acme/gen-utils': 'npm:@acme/gen-utils@^1.0.0' }
+  })
+
+  assertEquals(item.meta.skmtc.imports['@acme/gen-utils'], 'npm:@acme/gen-utils@^1.0.0')
+  assertEquals(item.registryDependencies, ['@skmtc/gen-zod@0.6.8'])
+})
+
+Deno.test('toItem - an import of a private generator stops the build', () => {
+  // A private generator has no registry item for the dependency to name.
+  assertThrows(
+    () => toItem({ ...fixture, generators: { ...fixture.generators, '@skmtc/gen-zod': { isPrivate: true } } }),
+    Error,
+    '@skmtc/gen-fixture imports @skmtc/gen-zod, which is private and has no registry item.'
+  )
+})
+
+Deno.test('toItem - the folder must have the name of the package', () => {
+  // skmtc clone writes the item into ./<package>, and reads r/<package>@<version>.json.
+  assertThrows(() => toItem({ ...fixture, folder: 'fixture' }), Error, 'The folder fixture holds @skmtc/gen-fixture')
+})
+
+Deno.test('toReleased - reads the list that release.ts writes', () => {
+  assertEquals(
+    toReleased({ text: '@skmtc/gen-typescript@0.2.38\n@skmtc/gen-zod@0.6.11\n' }),
+    new Map([
+      ['@skmtc/gen-typescript', '0.2.38'],
+      ['@skmtc/gen-zod', '0.6.11']
+    ])
+  )
+})
 
 Deno.test('toPackageKey - a subpath belongs to its package', () => {
   assertEquals(toPackageKey('@std/path/join'), '@std/path')

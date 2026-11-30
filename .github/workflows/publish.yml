@@ -37,7 +37,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      # write: the registry step pushes to the `registry` branch.
+      contents: write
       id-token: write
     env:
       # Target public jsr.io — the release script queries and publishes
@@ -53,4 +54,54 @@ jobs:
           deno-version: v2.x
 
       - name: Release via cascade to jsr.io
+        env:
+          # The release lists each package it publishes here, one on each line.
+          RELEASED_FILE: ${{ runner.temp }}/released.txt
         run: deno task release
+
+      # The generator registry that `skmtc clone` reads: one JSON file for
+      # each published version, on the `registry` branch, served at
+      #   https://raw.githubusercontent.com/skmtc/skmtc-generators/registry/r/<name>@<version>.json
+      #
+      # Built here and not from main: the release above bumps dependents in
+      # this runner and commits nothing, so only this tree has the source of
+      # each version it published. Only those versions are built, and a
+      # version file that the branch has is never changed. Runs after a
+      # failed release too, for the packages that were published before the
+      # failure.
+      - name: Publish the released generators to the registry branch
+        if: ${{ !cancelled() }}
+        env:
+          RELEASED_FILE: ${{ runner.temp }}/released.txt
+        run: |
+          set -euo pipefail
+
+          if [ ! -s "$RELEASED_FILE" ]; then
+            echo "Nothing was released, so the registry has no change."
+            exit 0
+          fi
+
+          # The full ref: `--heads origin registry` also matches feat/registry.
+          if git ls-remote --exit-code origin refs/heads/registry; then
+            git fetch --depth 1 origin refs/heads/registry
+            git worktree add --detach ../registry-branch FETCH_HEAD
+          else
+            git worktree add --detach ../registry-branch
+            git -C ../registry-branch checkout --orphan registry
+            git -C ../registry-branch rm -rf --quiet .
+          fi
+
+          deno task registry ../registry-branch --released "$RELEASED_FILE"
+
+          cd ../registry-branch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+
+          if git diff --cached --quiet; then
+            echo "The registry has no change."
+            exit 0
+          fi
+
+          git commit --quiet -m "Registry for ${GITHUB_SHA}"
+          git push origin HEAD:refs/heads/registry

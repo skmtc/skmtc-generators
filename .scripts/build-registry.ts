@@ -13,10 +13,19 @@
  *   r/<name>@<version>.json  the same item, for a clone of that version
  *   registry.json            the index, with no file contents
  *
+ * An item must hold the source that JSR has for that version. So the
+ * Publish workflow builds the registry, after `release.ts` and from the
+ * same files: `--released <file>` names the file in which the release
+ * listed what it published, and only those generators are built. The
+ * release bumps the dependents of a package in the runner and commits
+ * nothing, so main does not have every version that JSR has.
+ *
  * A `r/<name>@<version>.json` that the folder already has stays as it is,
- * and `r/<name>.json` is then a copy of it. The Registry workflow builds
- * into a checkout of the `registry` branch, so the source of a published
- * version never changes.
+ * and `r/<name>.json` is then a copy of it. The workflow builds into a
+ * checkout of the `registry` branch, so a published version never changes.
+ *
+ * With no `--released`, each public generator is built. The Registry
+ * workflow does this on a pull request, into a new folder, as a check.
  *
  * The packages come from the module graph that `deno info` resolves, and
  * not from the generator's `deno.json`: a generator can import a name that
@@ -30,7 +39,7 @@ const REGISTRY_SCHEMA = 'https://ui.shadcn.com/schema/registry.json'
 const HOMEPAGE = 'https://github.com/skmtc/skmtc-generators'
 
 /** Files that ship beside the source when the generator has them. */
-const EXTRA_FILES = ['README.md', 'LICENSE']
+const EXTRA_FILES = ['README.md', 'LICENSE', 'LICENSE.md']
 
 /** `deno.json` fields that only the repository uses. */
 const REPO_ONLY_FIELDS = ['imports', 'publish', 'tasks']
@@ -79,7 +88,8 @@ export const toPackageKey = (specifier: string): string => {
 
 const isRelative = (specifier: string): boolean => specifier.startsWith('.') || specifier.startsWith('/')
 
-const isGenerator = (key: string): boolean => (key.split('/')[1] ?? '').startsWith('gen-')
+/** `node:path`, `npm:zod@4`, `https://…`: a specifier that needs no import-map entry. */
+const hasScheme = (specifier: string): boolean => /^[a-z][a-z0-9+.-]*:/i.test(specifier)
 
 const toVersion = (pin: string): string => pin.slice(pin.lastIndexOf('@') + 1)
 
@@ -97,15 +107,45 @@ type ToItemArgs = {
   modules: GraphModule[]
   /** File contents by path from the generator's folder. */
   contents: Record<string, string>
+  /**
+   * The generators of this workspace, by package name. Only these are
+   * registry dependencies: another package whose name starts with `gen-`
+   * is a package like any other.
+   */
+  generators: Record<string, { isPrivate: boolean }>
 }
 
 /** The registry item for one generator. Throws when an import has no pin. */
-export const toItem = ({ folder, denoJson, ownImports, rootImports, modules, contents }: ToItemArgs): RegistryItem => {
+export const toItem = ({
+  folder,
+  denoJson,
+  ownImports,
+  rootImports,
+  modules,
+  contents,
+  generators
+}: ToItemArgs): RegistryItem => {
   const id = String(denoJson.name)
   const version = String(denoJson.version)
+  const isGenerator = (key: string): boolean => key in generators
+
+  // `skmtc clone` writes the item into the folder named after the package.
+  if (!id.endsWith(`/${folder}`)) {
+    throw new Error(`The folder ${folder} holds ${id}: the folder must have the name of the package.`)
+  }
+
+  // The package's key when a deno.json pins it. If not, the specifier as
+  // written, for a subpath that is pinned by itself (`@std/fmt/colors`).
+  const isPinned = (key: string): boolean => key in ownImports || key in rootImports
+  const toKey = (specifier: string): string => {
+    const packageKey = toPackageKey(specifier)
+    return isPinned(packageKey) || !isPinned(specifier) ? packageKey : specifier
+  }
 
   const keys = Array.from(
-    new Set(modules.flatMap(({ imports }) => imports.filter(item => !isRelative(item)).map(toPackageKey)))
+    new Set(
+      modules.flatMap(({ imports }) => imports.filter(item => !isRelative(item) && !hasScheme(item)).map(toKey))
+    )
   )
     .filter(key => key !== id)
     .sort()
@@ -115,6 +155,12 @@ export const toItem = ({ folder, denoJson, ownImports, rootImports, modules, con
 
   if (missing.length > 0) {
     throw new Error(`${id} imports ${missing.join(', ')}, which no deno.json pins.`)
+  }
+
+  const privateGenerators = keys.filter(key => generators[key]?.isPrivate === true)
+
+  if (privateGenerators.length > 0) {
+    throw new Error(`${id} imports ${privateGenerators.join(', ')}, which is private and has no registry item.`)
   }
 
   // The item of an imported generator is found by its exact version.
@@ -263,16 +309,13 @@ type BuildItemArgs = {
   repoPath: string
   folder: string
   rootImports: Record<string, string>
+  generators: Record<string, { isPrivate: boolean }>
 }
 
-/** The item for the generator in `folder`, or `undefined` when it is private. */
-const buildItem = async ({ repoPath, folder, rootImports }: BuildItemArgs): Promise<RegistryItem | undefined> => {
+/** The item for the generator in `folder`. */
+const buildItem = async ({ repoPath, folder, rootImports, generators }: BuildItemArgs): Promise<RegistryItem> => {
   const generatorPath = join(repoPath, folder)
   const denoJson = await readJson(join(generatorPath, 'deno.json'))
-
-  if (denoJson.private === true) {
-    return undefined
-  }
 
   const modules = await readModules(generatorPath)
   const paths = [...modules.map(({ path }) => path), ...EXTRA_FILES]
@@ -286,9 +329,55 @@ const buildItem = async ({ repoPath, folder, rootImports }: BuildItemArgs): Prom
     ownImports: toImports(denoJson),
     rootImports,
     modules,
-    contents: Object.fromEntries(read.flatMap(({ path, content }) => (content === undefined ? [] : [[path, content]])))
+    contents: Object.fromEntries(read.flatMap(({ path, content }) => (content === undefined ? [] : [[path, content]]))),
+    generators
   })
 }
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isRegistryItem = (value: unknown): value is RegistryItem =>
+  isRecord(value) &&
+  typeof value.name === 'string' &&
+  Array.isArray(value.files) &&
+  Array.isArray(value.registryDependencies) &&
+  isRecord(value.meta) &&
+  isRecord(value.meta.skmtc) &&
+  typeof value.meta.skmtc.id === 'string' &&
+  typeof value.meta.skmtc.version === 'string'
+
+/** An item file of the output folder. `undefined` when there is none. */
+const readItem = async (path: string): Promise<RegistryItem | undefined> => {
+  const text = await readIfPresent(path)
+
+  if (text === undefined) {
+    return undefined
+  }
+
+  const parsed: unknown = JSON.parse(text)
+
+  if (!isRegistryItem(parsed)) {
+    throw new Error(`${path} is not a registry item of this format.`)
+  }
+
+  return parsed
+}
+
+type ToReleasedArgs = {
+  /** The text of the file that `release.ts` writes: one `@scope/name@version` on each line. */
+  text: string
+}
+
+/** Package name → the version that the release published. */
+export const toReleased = ({ text }: ToReleasedArgs): Map<string, string> =>
+  new Map(
+    text
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line !== '')
+      .map((line): [string, string] => [line.slice(0, line.lastIndexOf('@')), line.slice(line.lastIndexOf('@') + 1)])
+  )
 
 const writeJson = async (path: string, value: unknown) => {
   await Deno.mkdir(dirname(path), { recursive: true })
@@ -297,46 +386,75 @@ const writeJson = async (path: string, value: unknown) => {
 
 if (import.meta.main) {
   const repoPath = join(dirname(fromFileUrl(import.meta.url)), '..')
-  const outPath = resolve(Deno.args[0] ?? 'registry')
+  const releasedAt = Deno.args.indexOf('--released')
+  const releasedPath = releasedAt === -1 ? undefined : Deno.args[releasedAt + 1]
+  const [outArg] = Deno.args.filter(
+    (arg, index) => !arg.startsWith('--') && (releasedAt === -1 || index !== releasedAt + 1)
+  )
+  const outPath = resolve(outArg ?? 'registry')
+
+  if (releasedAt !== -1 && releasedPath === undefined) {
+    throw new Error('--released needs the path of the file that release.ts wrote.')
+  }
+
   const root = await readJson(join(repoPath, 'deno.json'))
   const rootImports = toImports(root)
   const workspace = Array.isArray(root.workspace) ? root.workspace.map(String) : []
   const folders = workspace.map(path => path.replace(/^\.\//, '')).filter(folder => folder.startsWith('gen-'))
+  const members = await Promise.all(
+    folders.map(async folder => ({ folder, denoJson: await readJson(join(repoPath, folder, 'deno.json')) }))
+  )
+  const generators = Object.fromEntries(
+    members.map(({ denoJson }) => [String(denoJson.name), { isPrivate: denoJson.private === true }])
+  )
+  const released =
+    releasedPath === undefined ? undefined : toReleased({ text: await Deno.readTextFile(releasedPath) })
 
-  const built = await Promise.all(folders.map(folder => buildItem({ repoPath, folder, rootImports })))
-  const fromSource = built
-    .flatMap(item => (item === undefined ? [] : [item]))
-    .sort((a, b) => a.name.localeCompare(b.name))
+  // With --released: only the generators that this release published. If
+  // not, each public generator, as a check that every item can be built.
+  const toBuild = members.filter(({ denoJson }) =>
+    released === undefined ? denoJson.private !== true : released.has(String(denoJson.name))
+  )
+  const built = await Promise.all(
+    toBuild.map(({ folder }) => buildItem({ repoPath, folder, rootImports, generators }))
+  )
 
-  // A version that the output folder already has is never built again: main
-  // can change a generator's source with no new version, and two clones of
-  // one version must get the same source.
-  const items: RegistryItem[] = []
+  for (const item of built) {
+    const { id, version } = item.meta.skmtc
+    const publishedVersion = released?.get(id)
 
-  for (const item of fromSource) {
-    const versionPath = join(outPath, 'r', `${item.name}@${item.meta.skmtc.version}.json`)
-    const published = await readIfPresent(versionPath)
-
-    if (published === undefined) {
-      await writeJson(versionPath, item)
+    // The release wrote the version into deno.json before it published.
+    if (publishedVersion !== undefined && publishedVersion !== version) {
+      throw new Error(`The release published ${id}@${publishedVersion}, and its deno.json has ${version}.`)
     }
 
-    const current: RegistryItem = published === undefined ? item : JSON.parse(published)
+    // A version file is written one time. A later run never changes it.
+    const versionPath = join(outPath, 'r', `${item.name}@${version}.json`)
+    const current = (await readItem(versionPath)) ?? item
+
+    await writeJson(versionPath, current)
     await writeJson(join(outPath, 'r', `${item.name}.json`), current)
-    items.push(current)
+    console.log(`${id}@${version}: ${current.files.length} files`)
   }
+
+  // The index names the current item of each generator that the folder has,
+  // also the ones that this run did not build.
+  const names: string[] = []
+  await Deno.mkdir(join(outPath, 'r'), { recursive: true })
+  for await (const entry of Deno.readDir(join(outPath, 'r'))) {
+    if (entry.isFile && entry.name.endsWith('.json') && !entry.name.includes('@')) names.push(entry.name)
+  }
+  const items = await Promise.all(names.sort().map(name => readItem(join(outPath, 'r', name))))
 
   await writeJson(join(outPath, 'registry.json'), {
     $schema: REGISTRY_SCHEMA,
     name: 'skmtc',
     homepage: HOMEPAGE,
-    items: items.map(({ $schema: _schema, files, ...item }) => ({
-      ...item,
-      files: files.map(({ content: _content, ...file }) => file)
-    }))
+    items: items
+      .flatMap(item => (item === undefined ? [] : [item]))
+      .map(({ $schema: _schema, files, ...item }) => ({
+        ...item,
+        files: files.map(({ content: _content, ...file }) => file)
+      }))
   })
-
-  for (const { title, meta, files, registryDependencies } of items) {
-    console.log(`${title}@${meta.skmtc.version}: ${files.length} files, needs ${registryDependencies.join(', ') || 'no generator'}`)
-  }
 }

@@ -1,37 +1,20 @@
-# Build the generator registry and publish it to the `registry` branch.
+# Check that the generator registry can be built.
 #
-# `skmtc clone` reads one JSON file for each generator, in the format of a
-# shadcn registry item. `.scripts/build-registry.ts` builds them from the
-# source on main. GitHub serves the branch as plain files:
+# `skmtc clone` reads one JSON file for each version of a generator, in the
+# format of a shadcn registry item. `.scripts/build-registry.ts` builds them.
 #
-#   https://raw.githubusercontent.com/skmtc/skmtc-generators/registry/r/<name>.json
-#   https://raw.githubusercontent.com/skmtc/skmtc-generators/registry/r/<name>@<version>.json
+# This workflow only checks: on a pull request it builds an item for each
+# public generator and publishes nothing, so an import that no deno.json
+# pins fails before the merge. It has no write permission.
 #
-# A pull request runs only the `build` job, which has no write permission.
-# It builds the registry and publishes nothing, so an import that no
-# deno.json pins fails before the merge.
-#
-# The `publish` job builds into a checkout of the `registry` branch. The
-# script never builds a version that the branch already has, so the source
-# of a published version stays as it was when the version first reached
-# main. A build adds files and replaces `r/<name>.json`; it deletes none.
-#
-# GitHub keeps one waiting run for each concurrency group. When three merges
-# come close together, the middle run does not start, and a version that only
-# that commit had gets no file. `skmtc clone` then reads that version from JSR.
+# The Publish workflow publishes the registry (`publish.yml`), after the
+# release and from the same files, so an item holds the source that JSR has.
 
 name: Registry
 
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["retros/**"]
   pull_request:
   workflow_dispatch:
-
-concurrency:
-  group: registry-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -52,51 +35,3 @@ jobs:
 
       - name: Build the registry
         run: deno task registry
-
-  publish:
-    needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Clone repository
-        uses: actions/checkout@v4
-
-      - name: Install Deno
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-
-      - name: Check out the registry branch
-        run: |
-          set -euo pipefail
-
-          # The full ref: `--heads origin registry` also matches feat/registry.
-          if git ls-remote --exit-code origin refs/heads/registry; then
-            git fetch --depth 1 origin refs/heads/registry
-            git worktree add --detach ../registry-branch FETCH_HEAD
-          else
-            git worktree add --detach ../registry-branch
-            git -C ../registry-branch checkout --orphan registry
-            git -C ../registry-branch rm -rf --quiet .
-          fi
-
-      - name: Build the registry into the branch
-        run: deno task registry ../registry-branch
-
-      - name: Publish
-        working-directory: ../registry-branch
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add --all
-
-          if git diff --cached --quiet; then
-            echo "The registry has no change."
-            exit 0
-          fi
-
-          git commit --quiet -m "Registry for ${GITHUB_SHA}"
-          git push origin HEAD:refs/heads/registry
