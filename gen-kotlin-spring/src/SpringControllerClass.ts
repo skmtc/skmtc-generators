@@ -1,17 +1,8 @@
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
-import { KtAnnotation, KtParameterList, toKtOasOperationIndexBase } from '@skmtc/lang-kotlin'
-import { toApiExportPath, toApiTag, toControllerName, toServiceName } from './apiFile.ts'
+import { KtAnnotation, KtParameterList } from '@skmtc/lang-kotlin'
+import { SpringControllerClassBase, toApiTag, toServiceName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
-import denoJson from '../deno.json' with { type: 'json' }
-
-const SpringControllerClassBase = toKtOasOperationIndexBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: ({ operation }) => toControllerName(toApiTag(operation.tags)),
-  toIdentifierType: () => ({ type: 'class' }),
-  toExportPath: ({ operation, enrichments }) =>
-    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage)
-})
 
 /**
  * One `@RestController class <Tag>Controller` — ALL the web plumbing,

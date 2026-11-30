@@ -1,16 +1,10 @@
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
-import { KtFunctionValue, toKtOasOperationProjectionBase } from '@skmtc/lang-kotlin'
+import { KtFunctionValue } from '@skmtc/lang-kotlin'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { toDescription, toMethodName, toOperationParameters, toReturnType } from './operationParts.ts'
-import { SpringServiceInterface } from './SpringServiceInterface.ts'
-import denoJson from '../deno.json' with { type: 'json' }
-
-const SpringServiceMethodBase = toKtOasOperationProjectionBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: ({ operation, enrichments }) => toMethodName(operation, enrichments),
-  toIdentifierType: () => ({ type: 'fun' }),
-  toIndex: () => SpringServiceInterface
-})
+import { SpringServiceMethodBase } from './methodBase.ts'
+import { OperationInputs } from './OperationInputs.ts'
+import { toDescription, toReturnType } from './operationParts.ts'
+import { ServiceParameter } from './ServiceParameter.ts'
 
 /**
  * One abstract `fun` on the `<Tag>Service` interface: the operation's
@@ -29,12 +23,9 @@ export class SpringServiceMethod extends SpringServiceMethodBase {
 
     this.description = toDescription(operation)
     this.signature = new KtFunctionValue({
-      parameters: toOperationParameters({ context, operation, destinationPath, withBindings: false })
-        .map(({ name, type, optional }) => ({
-          name,
-          type,
-          defaultValue: optional ? 'null' : undefined
-        })),
+      parameters: new OperationInputs(operation).items.map(input => {
+        return new ServiceParameter({ context, destinationPath, input })
+      }),
       returnType: toReturnType({ context, operation, destinationPath })
     })
   }

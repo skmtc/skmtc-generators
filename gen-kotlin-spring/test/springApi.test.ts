@@ -397,6 +397,32 @@ Deno.test('Accept, Content-Type and Authorization headers are ignored, per the P
   assertEquals(api.includes('contentType'), false)
 })
 
+Deno.test('a request body with no `required` is optional: nullable, and null by default in the service', () => {
+  // `requestBody.required` is false when absent, and most documents leave
+  // it out. A body rendered as required would refuse a request the document allows.
+  const document: OpenAPIV3.Document = {
+    openapi: '3.0.0',
+    info: { title: 'optional-body', version: '1.0.0' },
+    paths: {
+      '/things': {
+        post: {
+          tags: ['things'],
+          requestBody: {
+            content: { 'application/json': { schema: { type: 'string' } } }
+          },
+          responses: { '204': { description: 'ok' } }
+        }
+      }
+    }
+  }
+
+  const { artifacts } = runFixture({ document })
+  const api = artifacts['server/src/main/kotlin/com/example/spring/ThingsApi.generated.kt']
+
+  assertStringIncludes(api, 'fun postThings(body: String? = null)')
+  assertStringIncludes(api, 'fun postThings(@RequestBody body: String?) = service.postThings(body)')
+})
+
 Deno.test('routePrefix becomes a class-level mapping, stated once per controller', () => {
   const { artifacts } = runFixture({
     springEnrichment: { _generator: { basePackage: 'com.example.spring', routePrefix: '/v2' } }

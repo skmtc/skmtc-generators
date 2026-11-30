@@ -1,17 +1,11 @@
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
-import { KtFunctionValue, toKtOasOperationProjectionBase } from '@skmtc/lang-kotlin'
+import { KtFunctionValue } from '@skmtc/lang-kotlin'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { HTTP_PACKAGE, WEB_SERVER_PACKAGE } from './lib.ts'
-import { toMethodName, toOperationParameters, toReturnType } from './operationParts.ts'
-import { SpringServiceImplementationClass } from './SpringServiceImplementation.ts'
-import denoJson from '../deno.json' with { type: 'json' }
-
-const SpringImplementationMethodBase = toKtOasOperationProjectionBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: ({ operation, enrichments }) => toMethodName(operation, enrichments),
-  toIdentifierType: () => ({ type: 'override-fun' }),
-  toIndex: () => SpringServiceImplementationClass
-})
+import { InputParameter } from './InputParameter.ts'
+import { SpringImplementationMethodBase } from './methodBase.ts'
+import { OperationInputs } from './OperationInputs.ts'
+import { toReturnType } from './operationParts.ts'
 
 /**
  * One `override fun` on the `Default<Tag>Service` scaffold. It repeats
@@ -28,8 +22,9 @@ export class SpringImplementationMethod extends SpringImplementationMethodBase {
     const name = this.settings.identifier.name
 
     this.signature = new KtFunctionValue({
-      parameters: toOperationParameters({ context, operation, destinationPath, withBindings: false })
-        .map(({ name, type }) => ({ name, type })),
+      parameters: new OperationInputs(operation).items.map(input => {
+        return new InputParameter({ context, destinationPath, input })
+      }),
       returnType: toReturnType({ context, operation, destinationPath }),
       body: `throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "${name} is not implemented")`
     })

@@ -1,22 +1,8 @@
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
-import { KtAnnotation, toKtOasOperationIndexBase } from '@skmtc/lang-kotlin'
-import {
-  toApiTag,
-  toServiceImplementationExportPath,
-  toServiceImplementationName,
-  toServiceName
-} from './apiFile.ts'
+import { KtAnnotation } from '@skmtc/lang-kotlin'
+import { SpringServiceImplementationBase, toApiTag, toServiceName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { STEREOTYPE_PACKAGE } from './lib.ts'
-import denoJson from '../deno.json' with { type: 'json' }
-
-const SpringServiceImplementationBase = toKtOasOperationIndexBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: ({ operation }) => toServiceImplementationName(toApiTag(operation.tags)),
-  toIdentifierType: () => ({ type: 'class' }),
-  toExportPath: ({ operation, enrichments }) =>
-    toServiceImplementationExportPath(toApiTag(operation.tags), enrichments.generator.basePackage)
-})
 
 /**
  * One `@Service class Default<Tag>Service` — a starting point for the
