@@ -32,6 +32,39 @@ Deno.test('e2e - generated imports name workspace paths with forward slashes', (
   )
 })
 
+Deno.test('e2e - a mutation with a renamed parameter and no response content gets a void response', () => {
+  const post = operationDocument.paths['/users']?.post
+
+  if (!post) {
+    throw new Error('operationDocument has no POST /users')
+  }
+
+  const { artifacts: voidArtifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-tanstack-query-supabase-zod',
+    entry: tanstackQueryEntry,
+    document: {
+      ...operationDocument,
+      paths: {
+        '/users': {
+          post: {
+            ...post,
+            parameters: [{ name: 'X-Request-Id', in: 'header', required: true, schema: { type: 'string' } }],
+            responses: { '204': { description: 'No content' } }
+          }
+        }
+      }
+    }
+  })
+
+  const hook = voidArtifacts['src/services/useCreateApiUsers.generated.ts']
+
+  assertNoResultErrors(manifest)
+  assertStringIncludes(hook, 'export const useCreateApiUsersResponse = z.void();')
+  assertStringIncludes(hook, 'export type UseCreateApiUsersResponse = void;')
+  assertStringIncludes(hook, "async ({'X-Request-Id': XRequestId, body}: UseCreateApiUsersArgs) =>")
+})
+
 // #121: only a list of objects is paginated. A list of strings, or an object
 // with an array of strings, gets a plain query.
 Deno.test('e2e - an operation whose list items are not objects renders a plain query', () => {

@@ -5,7 +5,7 @@
  * pinned here and run on both the Linux and the Windows runner.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { operationDocument, runE2eFixture } from '@skmtc/test-support'
+import { assertNoResultErrors, operationDocument, runE2eFixture } from '@skmtc/test-support'
 import { peers } from './helpers/peers.ts'
 import { tanstackQueryEntry } from '../src/mod.ts'
 
@@ -30,6 +30,39 @@ Deno.test('e2e - generated imports name workspace paths with forward slashes', (
     artifacts['src/services/useGetApiUsers.generated.ts'],
     `import {user} from '@/types/user.generated.ts'\n`
   )
+})
+
+Deno.test('e2e - a mutation with a renamed parameter and no response content gets a void response', () => {
+  const post = operationDocument.paths['/users']?.post
+
+  if (!post) {
+    throw new Error('operationDocument has no POST /users')
+  }
+
+  const { artifacts: voidArtifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-tanstack-query-fetch-zod',
+    entry: tanstackQueryEntry,
+    document: {
+      ...operationDocument,
+      paths: {
+        '/users': {
+          post: {
+            ...post,
+            parameters: [{ name: 'X-Request-Id', in: 'header', required: true, schema: { type: 'string' } }],
+            responses: { '204': { description: 'No content' } }
+          }
+        }
+      }
+    }
+  })
+
+  const hook = voidArtifacts['src/services/useCreateApiUsers.generated.ts']
+
+  assertNoResultErrors(manifest)
+  assertStringIncludes(hook, 'export const useCreateApiUsersResponse = z.void();')
+  assertStringIncludes(hook, 'export type UseCreateApiUsersResponse = void;')
+  assertStringIncludes(hook, "async ({'X-Request-Id': XRequestId, body}: UseCreateApiUsersArgs) =>")
 })
 
 // The trap: a tag written into quotes by hand ends the string at its own
