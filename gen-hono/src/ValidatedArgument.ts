@@ -1,6 +1,6 @@
 import { SnippetBase } from '@skmtc/core'
 import type { GenerateContextType } from '@skmtc/core'
-import type { ValidationTarget } from './ValidatedInput.ts'
+import type { ValidationTarget } from './RouteInputs.ts'
 
 type ValidatedArgumentArgs = {
   context: GenerateContextType

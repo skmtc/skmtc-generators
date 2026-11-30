@@ -1,15 +1,11 @@
-import type { GenerateContextType, OasRef, OasSchema } from '@skmtc/core'
-import { ZodProjection } from '@skmtc/gen-zod'
-import { TsSnippet } from '@skmtc/lang-typescript'
-import { JsonMember } from './JsonMember.ts'
+import { SnippetBase } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core'
 
 type JsonCaseArgs = {
   context: GenerateContextType
-  destinationPath: string
   status: string
-  schema: OasSchema | OasRef<'schema'>
-  /** The name of the schema when the document gives it none. */
-  fallbackName: string
+  /** The gen-zod schema of the body of this status. */
+  schemaName: string
 }
 
 /**
@@ -18,28 +14,15 @@ type JsonCaseArgs = {
  * does not leave the server, and a body the document does not allow throws
  * a `ZodError` that reaches `app.onError`.
  */
-export class JsonCase extends TsSnippet {
+export class JsonCase extends SnippetBase {
   status: string
   schemaName: string
-  member: JsonMember
 
-  constructor({ context, destinationPath, status, schema, fallbackName }: JsonCaseArgs) {
+  constructor({ context, status, schemaName }: JsonCaseArgs) {
     super({ context })
 
     this.status = status
-
-    this.schemaName = context.insertNormalizedModel(ZodProjection, {
-      schema,
-      fallbackName,
-      destinationPath,
-    }).identifier.name
-
-    this.member = new JsonMember({
-      context,
-      destinationPath,
-      status,
-      schemaName: this.schemaName,
-    })
+    this.schemaName = schemaName
   }
 
   override toString(): string {

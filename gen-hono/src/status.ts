@@ -4,3 +4,7 @@
  * answer with by itself, and get no route arm.
  */
 export const isExactStatus = (code: string): boolean => /^[1-5]\d{2}$/.test(code)
+
+/** A status that HTTP gives no body, the ones Hono's `c.json` and `c.body` refuse a body for. */
+export const isContentlessStatus = (code: string): boolean =>
+  ['101', '204', '205', '304'].includes(code)

@@ -26,7 +26,7 @@ import { HonoApp } from './HonoApp.ts'
 import { RouteAction } from './RouteAction.ts'
 import { RouteInputs } from './RouteInputs.ts'
 import { RouteResponses } from './RouteResponses.ts'
-import type { Validator } from './Validator.ts'
+import { Validator } from './Validator.ts'
 
 /**
  * One operation as a Hono instance with one route:
@@ -39,8 +39,8 @@ import type { Validator } from './Validator.ts'
  * The file also holds the schemas of the request and of each response, and
  * the three types the hand-written handler is declared with: `…Input`,
  * `…Result` and `…Handler`. The route reads the schemas when its module
- * loads, so they are inserted here, in the constructor, and the file defines
- * them before the route.
+ * loads, so they are inserted here, in the constructor (`RouteInputs` and
+ * `RouteResponses` do it), and the file defines them before the route.
  */
 export class HonoRoute extends HonoBase {
   method: Method
@@ -59,32 +59,32 @@ export class HonoRoute extends HonoBase {
     const inputs = new RouteInputs({ context, operation, destinationPath })
     const responses = new RouteResponses({ context, operation, destinationPath })
 
+    // An operation with no `security` of its own has the document's.
+    // `security: []` on the operation removes it.
+    const requirements = operation.security ?? context.document.value.security ?? []
+
     this.handlers = new List(
       [
-        (operation.security ?? []).length > 0
-          ? new Authorize({ context, operation, destinationPath })
+        requirements.length > 0
+          ? new Authorize({ context, destinationPath, requirements })
           : undefined,
-        ...inputs.validators,
-        new RouteAction({
-          context,
-          operation,
-          destinationPath,
-          arguments: inputs.arguments,
-          cases: responses.cases,
-        }),
+        ...inputs.validated.map(({ target, schemaName }) =>
+          new Validator({ context, destinationPath, target, schemaName })
+        ),
+        new RouteAction({ context, operation, destinationPath, inputs, responses }),
       ],
       { separator: ', ' },
     )
 
     defineAndRegister(context, {
       identifier: createType(toInputName(operation)),
-      value: new HandlerInput({ context, destinationPath, properties: inputs.properties }),
+      value: new HandlerInput({ context, destinationPath, inputs }),
       destinationPath,
     })
 
     defineAndRegister(context, {
       identifier: createType(toResultName(operation)),
-      value: new HandlerResult({ context, members: responses.members }),
+      value: new HandlerResult({ context, destinationPath, responses }),
       destinationPath,
     })
 
@@ -110,7 +110,11 @@ export class HonoRoute extends HonoBase {
 
     invariant(app.value instanceof HonoApp, 'app must be an instance of HonoApp')
 
-    app.value.mount({ routeName: settings.identifier.name, routePath: destinationPath })
+    app.value.mount({
+      routeName: settings.identifier.name,
+      routePath: destinationPath,
+      path: operation.path,
+    })
   }
 
   override toString(): string {

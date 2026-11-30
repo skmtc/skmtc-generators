@@ -1,7 +1,6 @@
 import { SnippetBase } from '@skmtc/core'
 import type { GenerateContextType } from '@skmtc/core'
 import { toStringLiteral } from '@skmtc/lang-typescript'
-import { RawMember } from './RawMember.ts'
 
 type RawCaseArgs = {
   context: GenerateContextType
@@ -18,14 +17,12 @@ type RawCaseArgs = {
 export class RawCase extends SnippetBase {
   status: string
   contentType: string
-  member: RawMember
 
   constructor({ context, status, contentType }: RawCaseArgs) {
     super({ context })
 
     this.status = status
     this.contentType = contentType
-    this.member = new RawMember({ context, status })
   }
 
   override toString(): string {

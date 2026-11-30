@@ -1,5 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core'
-import { List, type ListLines, TsSnippet } from '@skmtc/lang-typescript'
+import { List, TsSnippet } from '@skmtc/lang-typescript'
 import { APP_PATH, DEPS_PATH } from './base.ts'
 import { Mount, type MountArgs } from './Mount.ts'
 
@@ -14,14 +14,18 @@ type HonoAppArgs = {
  *
  * The mounts are chained, so the app carries the type of every route, and
  * `hc<typeof app>` (Hono's RPC client) reads it.
+ *
+ * Hono answers with the first route that matches, and OpenAPI says a path
+ * with a literal segment matches before one with a parameter there. So the
+ * mounts are sorted: `/users/me` comes before `/users/{id}`.
  */
 export class HonoApp extends TsSnippet {
-  mounts: ListLines<Mount>
+  mounts: Mount[]
 
   constructor({ context }: HonoAppArgs) {
     super({ context })
 
-    this.mounts = List.toLines([])
+    this.mounts = []
 
     this.register({
       imports: {
@@ -32,12 +36,16 @@ export class HonoApp extends TsSnippet {
     })
   }
 
-  mount({ routeName, routePath }: Omit<MountArgs, 'context'>): void {
-    this.mounts.values.push(new Mount({ context: this.context, routeName, routePath }))
+  mount({ routeName, routePath, path }: Omit<MountArgs, 'context'>): void {
+    this.mounts.push(new Mount({ context: this.context, routeName, routePath, path }))
   }
 
   override toString(): string {
+    const sorted = this.mounts.toSorted((a, b) =>
+      a.order < b.order ? -1 : Number(a.order > b.order)
+    )
+
     return `new Hono<AppEnv>()
-${this.mounts}`
+${List.toLines(sorted)}`
   }
 }

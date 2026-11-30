@@ -1,12 +1,14 @@
-import type { GenerateContextType, Stringable } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core'
 import { List, TsSnippet } from '@skmtc/lang-typescript'
 import { DEPS_PATH } from './base.ts'
+import type { RouteInputs } from './RouteInputs.ts'
+import { StreamProperty } from './StreamProperty.ts'
+import { ValidatedProperty } from './ValidatedProperty.ts'
 
 type HandlerInputArgs = {
   context: GenerateContextType
   destinationPath: string
-  /** The parts of the request the handler gets, after `context`. */
-  properties: Stringable[]
+  inputs: RouteInputs
 }
 
 /**
@@ -16,12 +18,20 @@ type HandlerInputArgs = {
  * checked before the handler runs.
  */
 export class HandlerInput extends TsSnippet {
-  properties: List<Stringable[], ', '>
+  properties: List<(ValidatedProperty | StreamProperty)[], ', '>
 
-  constructor({ context, destinationPath, properties }: HandlerInputArgs) {
+  constructor({ context, destinationPath, inputs }: HandlerInputArgs) {
     super({ context })
 
-    this.properties = new List(properties, { separator: ', ' })
+    this.properties = new List(
+      [
+        ...inputs.validated.map(({ key, schemaName }) =>
+          new ValidatedProperty({ context, destinationPath, key, schemaName })
+        ),
+        inputs.streamed ? new StreamProperty({ context }) : undefined,
+      ],
+      { separator: ', ' },
+    )
 
     this.register({
       imports: {

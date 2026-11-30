@@ -35,6 +35,7 @@ export const usersHandlers =
   `import type { GetApiUsersHandler } from '@/routes/users/getApiUsersRoute.generated.ts'
 import type { CreateApiUsersHandler } from '@/routes/users/createApiUsersRoute.generated.ts'
 import type { GetApiUsersIdHandler } from '@/routes/users/getApiUsersIdRoute.generated.ts'
+import type { GetApiUsersMeHandler } from '@/routes/users/getApiUsersMeRoute.generated.ts'
 import type { DeleteApiUsersIdHandler } from '@/routes/users/deleteApiUsersIdRoute.generated.ts'
 import type { GetApiUsersIdAvatarHandler } from '@/routes/users/getApiUsersIdAvatarRoute.generated.ts'
 import type { UpdateApiUsersIdAvatarHandler } from '@/routes/users/updateApiUsersIdAvatarRoute.generated.ts'
@@ -44,16 +45,27 @@ export const getApiUsers: GetApiUsersHandler = ({ query, headers }) => ({
   body: [{ id: headers['x-request-id'], name: query.search ?? 'everyone' }]
 })
 
+// \`secret\` is not in the document, so the route must not serve it.
+const withSecret = (name: string): { id: string; name: string } => {
+  const stored = { id: 'u1', name, secret: 'hash' }
+
+  return stored
+}
+
 export const createApiUsers: CreateApiUsersHandler = ({ body }) =>
   body.name === 'taken'
     ? { status: 422, body: { message: 'taken' } }
-    // \`secret\` is not in the document, so the route must not serve it.
-    : { status: 201, body: { id: 'u1', name: body.name, secret: 'hash' } as { id: string; name: string } }
+    : { status: 201, body: withSecret(body.name) }
 
 export const getApiUsersId: GetApiUsersIdHandler = ({ params }) =>
   params.id === 'u1'
     ? { status: 200, body: { id: 'u1', name: 'Ada' } }
     : { status: 404, body: { message: 'no such user' } }
+
+export const getApiUsersMe: GetApiUsersMeHandler = () => ({
+  status: 200,
+  body: { id: 'me', name: 'Me' }
+})
 
 export const deleteApiUsersId: DeleteApiUsersIdHandler = () => ({ status: 204 })
 
@@ -90,6 +102,7 @@ import { app } from '@/routes/app.generated.ts'
 const expectations: [string, Request, number, string][] = [
   ['a query and a header reach the handler', new Request('http://x/users?search=ada', { headers: { 'x-request-id': 'r1' } }), 200, '[{"id":"r1","name":"ada"}]'],
   ['a missing required header is refused', new Request('http://x/users'), 400, '{"message":"invalid"}'],
+  ['a literal path is not answered by the parameter path before it in the document', new Request('http://x/users/me'), 200, '{"id":"me","name":"Me"}'],
   ['a declared failure is served with its status', new Request('http://x/users/u2'), 404, '{"message":"no such user"}'],
   ['a gated route refuses a caller with no token', new Request('http://x/users/u1', { method: 'DELETE' }), 401, '{"message":"unauthorized"}'],
   ['a gated route lets a caller with the token in', new Request('http://x/users/u1', { method: 'DELETE', headers: { authorization: 'Bearer secret' } }), 204, ''],

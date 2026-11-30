@@ -3,7 +3,7 @@ import { zodProjections } from '@skmtc/gen-zod'
 import denoJson from '../deno.json' with { type: 'json' }
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { HonoRoute } from './HonoRoute.ts'
-import { isExactStatus } from './isExactStatus.ts'
+import { isExactStatus } from './status.ts'
 
 /** The methods Hono has a route method for. */
 const honoMethods: readonly Method[] = ['get', 'post', 'put', 'delete', 'patch', 'options']

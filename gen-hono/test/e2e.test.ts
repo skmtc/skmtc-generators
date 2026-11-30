@@ -6,7 +6,7 @@
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { assertNoResultErrors, queryDocument, runE2eFixture } from '@skmtc/test-support'
 import honoEntry from '../mod.ts'
-import { honoDocument } from './fixture.ts'
+import { edgeDocument, honoDocument } from './fixture.ts'
 import { peers } from './peers.ts'
 
 const { artifacts, manifest } = runE2eFixture({
@@ -28,6 +28,7 @@ Deno.test('e2e - one file for each operation, the app, and each model once', () 
     'src/routes/users/deleteApiUsersIdRoute.generated.ts',
     'src/routes/users/getApiUsersIdAvatarRoute.generated.ts',
     'src/routes/users/getApiUsersIdRoute.generated.ts',
+    'src/routes/users/getApiUsersMeRoute.generated.ts',
     'src/routes/users/getApiUsersRoute.generated.ts',
     'src/routes/users/updateApiUsersIdAvatarRoute.generated.ts',
     'src/types/newUser.generated.ts',
@@ -36,17 +37,20 @@ Deno.test('e2e - one file for each operation, the app, and each model once', () 
   ])
 })
 
-Deno.test('e2e - the app mounts every route, chained', () => {
+// The trap: Hono answers with the first route that matches, so `/users/me`
+// after `/users/{id}`, as the document has them, is never reached.
+Deno.test('e2e - the app mounts every route, chained, a literal segment before a parameter', () => {
   assertStringIncludes(
     artifacts['src/routes/app.generated.ts'],
     `export const app = new Hono<AppEnv>()
+  .route('/', createApiSessionsRoute)
   .route('/', getApiUsersRoute)
   .route('/', createApiUsersRoute)
+  .route('/', getApiUsersMeRoute)
   .route('/', getApiUsersIdRoute)
   .route('/', deleteApiUsersIdRoute)
   .route('/', getApiUsersIdAvatarRoute)
-  .route('/', updateApiUsersIdAvatarRoute)
-  .route('/', createApiSessionsRoute);`,
+  .route('/', updateApiUsersIdAvatarRoute);`,
   )
 })
 
@@ -54,8 +58,8 @@ Deno.test('e2e - a route imports its handler, the hand-written deps and each mod
   const header = route('users/createApiUsersRoute').split('\n\n')[0]
 
   assertEquals(header.split('\n').toSorted(), [
+    "import {authorize, invalid, type AppEnv} from '@/routes/deps.ts'",
     "import {createApiUsers} from '@/routes/handlers/users.ts'",
-    "import {invalid, authorize, type AppEnv} from '@/routes/deps.ts'",
     "import {newUser} from '@/types/newUser.generated.ts'",
     "import {problem} from '@/types/problem.generated.ts'",
     "import {type Context, Hono} from 'hono'",
@@ -181,6 +185,43 @@ Deno.test('e2e - an operation that names no status has no route and no error', (
   assertEquals(Object.keys(artifacts).filter((path) => path.includes('Health')), [])
   assertEquals(artifacts['src/routes/app.generated.ts'].includes('Health'), false)
   assertNoResultErrors(manifest)
+})
+
+const edge = runE2eFixture({
+  peers,
+  id: '@skmtc/gen-hono',
+  entry: honoEntry,
+  document: edgeDocument,
+}).artifacts
+
+// The trap: core leaves `operation.security` undefined when the operation
+// inherits the document's, so a route that reads only its own is open.
+Deno.test('e2e - an operation with no security of its own has the gate of the document', () => {
+  assertStringIncludes(
+    edge['src/routes/reports/getApiReportsRoute.generated.ts'],
+    `.get('/reports', authorize([{"bearerAuth":[]}]), async (c) => {`,
+  )
+})
+
+Deno.test('e2e - `security: []` on an operation removes the gate of the document', () => {
+  assertEquals(
+    edge['src/routes/status/getApiStatusRoute.generated.ts'].includes('authorize'),
+    false,
+  )
+})
+
+Deno.test('e2e - a 204 that the document gives a body is served with none', () => {
+  const file = edge['src/routes/reports/deleteApiReportsRoute.generated.ts']
+
+  assertStringIncludes(file, 'export type DeleteApiReportsResult = { status: 204 };')
+  assertStringIncludes(file, 'return c.body(null, 204)')
+})
+
+Deno.test('e2e - a multipart body is not validated: the handler gets its stream', () => {
+  const file = edge['src/routes/uploads/createApiUploadsRoute.generated.ts']
+
+  assertEquals(file.includes('zValidator'), false)
+  assertStringIncludes(file, 'body: c.req.raw.body')
 })
 
 Deno.test('e2e - a 3.2 query operation gives no artifact and no error', () => {

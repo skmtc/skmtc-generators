@@ -1,12 +1,13 @@
-import type { GenerateContextType, OasOperation } from '@skmtc/core'
+import type { GenerateContextType, OasSecurityRequirement } from '@skmtc/core'
 import { List, type ListArray, TsSnippet } from '@skmtc/lang-typescript'
 import { DEPS_PATH } from './base.ts'
 import { Requirement } from './Requirement.ts'
 
 type AuthorizeArgs = {
   context: GenerateContextType
-  operation: OasOperation
   destinationPath: string
+  /** The security requirements that apply to the operation. */
+  requirements: OasSecurityRequirement[]
 }
 
 /**
@@ -22,13 +23,11 @@ type AuthorizeArgs = {
 export class Authorize extends TsSnippet {
   requirements: ListArray<Requirement>
 
-  constructor({ context, operation, destinationPath }: AuthorizeArgs) {
+  constructor({ context, destinationPath, requirements }: AuthorizeArgs) {
     super({ context })
 
     this.requirements = List.toArray(
-      (operation.security ?? []).map(({ requirement }) =>
-        new Requirement({ context, requirement })
-      ),
+      requirements.map(({ requirement }) => new Requirement({ context, requirement })),
     )
 
     this.register({ imports: { [DEPS_PATH]: ['authorize'] }, destinationPath })

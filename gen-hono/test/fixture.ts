@@ -1,6 +1,50 @@
 import type { OpenAPIV3 } from 'openapi-types'
 
 /**
+ * What a document says that a route must read with care: `security` at the
+ * root, an operation that removes it, a `204` that the document gives a
+ * body, and a multipart body with a file.
+ */
+export const edgeDocument: OpenAPIV3.Document = {
+  openapi: '3.0.3',
+  info: { title: 'Hono edge fixture', version: '1.0.0' },
+  security: [{ bearerAuth: [] }],
+  paths: {
+    '/reports': {
+      get: { responses: { '204': { description: 'Gated by the root security' } } },
+      delete: {
+        responses: {
+          '204': {
+            description: 'A 204 with a body',
+            content: { 'application/json': { schema: { type: 'object' } } },
+          },
+        },
+      },
+    },
+    '/status': {
+      get: { security: [], responses: { '204': { description: 'Open to every caller' } } },
+    },
+    '/uploads': {
+      post: {
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                properties: { file: { type: 'string', format: 'binary' } },
+              },
+            },
+          },
+        },
+        responses: { '204': { description: 'Stored' } },
+      },
+    },
+  },
+  components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } } },
+}
+
+/**
  * A small API with one of each thing a route can declare: parameters in the
  * path, the query, a header and a cookie, a JSON body, a form body, a body no
  * validator parses, security requirements, and responses with a JSON body,
@@ -67,6 +111,17 @@ export const honoDocument: OpenAPIV3.Document = {
       delete: {
         security: [{ bearerAuth: [] }],
         responses: { '204': { description: 'Gone' } },
+      },
+    },
+    // After `/users/{id}` in the document. The app must still match it first.
+    '/users/me': {
+      get: {
+        responses: {
+          '200': {
+            description: 'The caller',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/User' } } },
+          },
+        },
       },
     },
     '/users/{id}/avatar': {

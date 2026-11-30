@@ -1,7 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { DEPS_PATH } from './base.ts'
-import type { ValidationTarget } from './ValidatedInput.ts'
+import type { ValidationTarget } from './RouteInputs.ts'
 
 type ValidatorArgs = {
   context: GenerateContextType

@@ -1,9 +1,7 @@
 import type { GenerateContextType, OasOperation } from '@skmtc/core'
+import { ZodProjection } from '@skmtc/gen-zod'
 import { toResponseSchemaName } from './base.ts'
-import { EmptyCase } from './EmptyCase.ts'
-import { isExactStatus } from './isExactStatus.ts'
-import { JsonCase } from './JsonCase.ts'
-import { RawCase } from './RawCase.ts'
+import { isContentlessStatus, isExactStatus } from './status.ts'
 
 type RouteResponsesArgs = {
   context: GenerateContextType
@@ -11,50 +9,61 @@ type RouteResponsesArgs = {
   destinationPath: string
 }
 
-type ResponseCase = JsonCase | RawCase | EmptyCase
+/** A response with a JSON body, and the gen-zod schema of that body. */
+export type JsonResponse = { status: string; schemaName: string }
+
+/** A response with a body that is not JSON, and the media type of that body. */
+export type RawResponse = { status: string; contentType: string }
+
+/** A response with no body. */
+export type EmptyResponse = { status: string }
 
 /**
- * What a route may answer with: one case for each status the operation
- * names, failures as well as successes.
+ * What the document says an operation answers with: each status it names,
+ * failures as well as successes, by the kind of its body.
  *
- * - A response with a JSON body is checked against its schema and served as
- *   JSON.
- * - A response with a body under another media type is served as the handler
- *   gives it.
- * - A response with no content is served with no body.
+ * A status that carries no body (`204`, `304`) is an empty response, also
+ * when the document gives it content: HTTP has no body for it.
  *
  * Each response is in two places of the output, the route's `switch` and the
- * handler's result type, so this class reads the operation once and holds
- * both lists.
+ * handler's result type. This class reads the operation once for both. It
+ * renders nothing.
  */
 export class RouteResponses {
-  cases: ResponseCase[]
-  members: ResponseCase['member'][]
+  json: JsonResponse[]
+  raw: RawResponse[]
+  empty: EmptyResponse[]
 
   constructor({ context, operation, destinationPath }: RouteResponsesArgs) {
-    this.cases = Object.entries(operation.responses)
+    const responses = Object.entries(operation.responses)
       .filter(([status]) => isExactStatus(status))
-      .map(([status, response]): ResponseCase => {
-        const { content } = response.resolve()
-        const schema = response.resolve().toSchema()
+      .map(([status, response]) => {
+        const body = isContentlessStatus(status) ? undefined : response.resolve()
 
-        if (schema !== undefined) {
-          return new JsonCase({
-            context,
-            destinationPath,
-            status,
-            schema,
-            fallbackName: toResponseSchemaName(operation, status),
-          })
+        return {
+          status,
+          schema: body?.toSchema(),
+          contentType: Object.keys(body?.content ?? {}).at(0),
         }
-
-        const [contentType] = Object.keys(content ?? {})
-
-        return contentType === undefined
-          ? new EmptyCase({ context, status })
-          : new RawCase({ context, status, contentType })
       })
 
-    this.members = this.cases.map(({ member }) => member)
+    this.json = responses.flatMap(({ status, schema }) =>
+      schema === undefined ? [] : [{
+        status,
+        schemaName: context.insertNormalizedModel(ZodProjection, {
+          schema,
+          fallbackName: toResponseSchemaName(operation, status),
+          destinationPath,
+        }).identifier.name,
+      }]
+    )
+
+    this.raw = responses.flatMap(({ status, schema, contentType }) =>
+      schema === undefined && contentType !== undefined ? [{ status, contentType }] : []
+    )
+
+    this.empty = responses.flatMap(({ status, contentType }) =>
+      contentType === undefined ? [{ status }] : []
+    )
   }
 }

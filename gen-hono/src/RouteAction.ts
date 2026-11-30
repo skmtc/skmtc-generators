@@ -1,15 +1,20 @@
-import type { GenerateContextType, OasOperation, Stringable } from '@skmtc/core'
+import type { GenerateContextType, OasOperation } from '@skmtc/core'
 import { List, type ListLines, TsSnippet } from '@skmtc/lang-typescript'
 import { toHandlerName, toHandlersPath } from './base.ts'
+import { EmptyCase } from './EmptyCase.ts'
+import { JsonCase } from './JsonCase.ts'
+import { RawCase } from './RawCase.ts'
+import type { RouteInputs } from './RouteInputs.ts'
+import type { RouteResponses } from './RouteResponses.ts'
+import { StreamArgument } from './StreamArgument.ts'
+import { ValidatedArgument } from './ValidatedArgument.ts'
 
 type RouteActionArgs = {
   context: GenerateContextType
   operation: OasOperation
   destinationPath: string
-  /** The parts of the request the handler gets, after `context`. */
-  arguments: Stringable[]
-  /** One case for each status the handler may answer with. */
-  cases: Stringable[]
+  inputs: RouteInputs
+  responses: RouteResponses
 }
 
 /**
@@ -23,15 +28,33 @@ type RouteActionArgs = {
  */
 export class RouteAction extends TsSnippet {
   handlerName: string
-  arguments: List<Stringable[], ', '>
-  cases: ListLines<Stringable>
+  arguments: List<(ValidatedArgument | StreamArgument)[], ', '>
+  cases: ListLines<JsonCase | RawCase | EmptyCase>
 
-  constructor({ context, operation, destinationPath, arguments: inputs, cases }: RouteActionArgs) {
+  constructor({ context, operation, destinationPath, inputs, responses }: RouteActionArgs) {
     super({ context })
 
     this.handlerName = toHandlerName(operation)
-    this.arguments = new List(inputs, { separator: ', ' })
-    this.cases = List.toLines(cases)
+
+    this.arguments = new List(
+      [
+        ...inputs.validated.map(({ key, target }) =>
+          new ValidatedArgument({ context, key, target })
+        ),
+        inputs.streamed ? new StreamArgument({ context }) : undefined,
+      ],
+      { separator: ', ' },
+    )
+
+    this.cases = List.toLines([
+      ...responses.json.map(({ status, schemaName }) =>
+        new JsonCase({ context, status, schemaName })
+      ),
+      ...responses.raw.map(({ status, contentType }) =>
+        new RawCase({ context, status, contentType })
+      ),
+      ...responses.empty.map(({ status }) => new EmptyCase({ context, status })),
+    ])
 
     this.register({
       imports: { [toHandlersPath(operation)]: [this.handlerName] },
