@@ -316,6 +316,13 @@
           "npm:valibot@1.5.0"
         ]
       },
+      "gen-hono": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.63.4",
+          "jsr:@skmtc/gen-zod@0.6.12",
+          "jsr:@skmtc/lang-typescript@0.19.1"
+        ]
+      },
       "gen-kotlin-jackson": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",

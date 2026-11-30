@@ -1,0 +1,196 @@
+/**
+ * A full Parse → Generate → Render run over the fixture. These tests pin the
+ * text of each part of a route. `typecheck.test.ts` is what shows that the
+ * text compiles and serves.
+ */
+import { assertEquals, assertStringIncludes } from '@std/assert'
+import { assertNoResultErrors, queryDocument, runE2eFixture } from '@skmtc/test-support'
+import honoEntry from '../mod.ts'
+import { honoDocument } from './fixture.ts'
+import { peers } from './peers.ts'
+
+const { artifacts, manifest } = runE2eFixture({
+  peers,
+  id: '@skmtc/gen-hono',
+  entry: honoEntry,
+  document: honoDocument,
+})
+
+const route = (name: string): string => artifacts[`src/routes/${name}.generated.ts`]
+
+Deno.test('e2e - one file for each operation, the app, and each model once', () => {
+  assertNoResultErrors(manifest)
+
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'src/routes/app.generated.ts',
+    'src/routes/sessions/createApiSessionsRoute.generated.ts',
+    'src/routes/users/createApiUsersRoute.generated.ts',
+    'src/routes/users/deleteApiUsersIdRoute.generated.ts',
+    'src/routes/users/getApiUsersIdAvatarRoute.generated.ts',
+    'src/routes/users/getApiUsersIdRoute.generated.ts',
+    'src/routes/users/getApiUsersRoute.generated.ts',
+    'src/routes/users/updateApiUsersIdAvatarRoute.generated.ts',
+    'src/types/newUser.generated.ts',
+    'src/types/problem.generated.ts',
+    'src/types/user.generated.ts',
+  ])
+})
+
+Deno.test('e2e - the app mounts every route, chained', () => {
+  assertStringIncludes(
+    artifacts['src/routes/app.generated.ts'],
+    `export const app = new Hono<AppEnv>()
+  .route('/', getApiUsersRoute)
+  .route('/', createApiUsersRoute)
+  .route('/', getApiUsersIdRoute)
+  .route('/', deleteApiUsersIdRoute)
+  .route('/', getApiUsersIdAvatarRoute)
+  .route('/', updateApiUsersIdAvatarRoute)
+  .route('/', createApiSessionsRoute);`,
+  )
+})
+
+Deno.test('e2e - a route imports its handler, the hand-written deps and each model it names', () => {
+  const header = route('users/createApiUsersRoute').split('\n\n')[0]
+
+  assertEquals(header.split('\n').toSorted(), [
+    "import {createApiUsers} from '@/routes/handlers/users.ts'",
+    "import {invalid, authorize, type AppEnv} from '@/routes/deps.ts'",
+    "import {newUser} from '@/types/newUser.generated.ts'",
+    "import {problem} from '@/types/problem.generated.ts'",
+    "import {type Context, Hono} from 'hono'",
+    "import {user} from '@/types/user.generated.ts'",
+    "import {zValidator} from '@hono/zod-validator'",
+    "import {z} from 'zod'",
+  ])
+})
+
+// The trap: the route reads its schemas when the module loads, so a schema
+// defined after the route is a ReferenceError at startup, not a type error.
+Deno.test('e2e - the schemas of a route are defined before the route', () => {
+  const file = route('users/getApiUsersRoute')
+
+  const schemas = [
+    'export const getApiUsersQuery = ',
+    'export const getApiUsersHeaders = ',
+    'export const getApiUsersCookies = ',
+    'export const getApiUsersResponse200 = ',
+  ]
+
+  for (const schema of schemas) {
+    assertEquals(
+      file.indexOf(schema) < file.indexOf('export const getApiUsersRoute = '),
+      true,
+      schema,
+    )
+  }
+})
+
+Deno.test('e2e - parameters of each location have a validator and reach the handler', () => {
+  const file = route('users/getApiUsersRoute')
+
+  assertStringIncludes(
+    file,
+    "new Hono<AppEnv>().get('/users', zValidator('query', getApiUsersQuery, invalid), zValidator('header', getApiUsersHeaders, invalid), zValidator('cookie', getApiUsersCookies, invalid), async (c) => {",
+  )
+  assertStringIncludes(
+    file,
+    "await getApiUsers({ context: c, query: c.req.valid('query'), headers: c.req.valid('header'), cookies: c.req.valid('cookie') })",
+  )
+  assertStringIncludes(
+    file,
+    'export type GetApiUsersInput = { context: Context<AppEnv>, query: z.output<typeof getApiUsersQuery>, headers: z.output<typeof getApiUsersHeaders>, cookies: z.output<typeof getApiUsersCookies> };',
+  )
+})
+
+Deno.test('e2e - the security requirements go to authorize as the document states them', () => {
+  assertStringIncludes(
+    route('users/createApiUsersRoute'),
+    `.post('/users', authorize([{"bearerAuth":[]}, {"oauth":["users:write"]}]), zValidator('json', newUser, invalid), async (c) => {`,
+  )
+})
+
+Deno.test('e2e - an operation with no security has no gate', () => {
+  assertEquals(route('users/getApiUsersIdRoute').includes('authorize'), false)
+})
+
+Deno.test('e2e - each named status is a member of the result and a case of the switch', () => {
+  const file = route('users/getApiUsersIdRoute')
+
+  assertStringIncludes(
+    file,
+    'export type GetApiUsersIdResult = { status: 200; body: z.input<typeof user> } | { status: 404; body: z.input<typeof problem> };',
+  )
+  assertStringIncludes(file, 'return c.json(user.parse(result.body), 200)')
+  assertStringIncludes(file, 'return c.json(problem.parse(result.body), 404)')
+  assertStringIncludes(
+    file,
+    'export type GetApiUsersIdHandler = (input: GetApiUsersIdInput) => GetApiUsersIdResult | Promise<GetApiUsersIdResult>;',
+  )
+})
+
+Deno.test('e2e - `default` names no status, so it is no member and no case', () => {
+  const file = route('users/createApiUsersRoute')
+
+  assertStringIncludes(
+    file,
+    'export type CreateApiUsersResult = { status: 201; body: z.input<typeof user> } | { status: 422; body: z.input<typeof problem> };',
+  )
+  assertEquals(file.includes('default'), false)
+})
+
+Deno.test('e2e - a response with no content is served with no body', () => {
+  const file = route('users/deleteApiUsersIdRoute')
+
+  assertStringIncludes(file, 'export type DeleteApiUsersIdResult = { status: 204 };')
+  assertStringIncludes(file, 'return c.body(null, 204)')
+})
+
+Deno.test('e2e - a response that is not JSON is served unread, under its media type', () => {
+  const file = route('users/getApiUsersIdAvatarRoute')
+
+  assertStringIncludes(
+    file,
+    'export type GetApiUsersIdAvatarResult = { status: 200; body: string | ArrayBuffer | ReadableStream<Uint8Array> };',
+  )
+  assertStringIncludes(file, "return c.body(result.body, 200, { 'Content-Type': 'image/png' })")
+})
+
+Deno.test('e2e - a body no validator parses reaches the handler as its stream', () => {
+  const file = route('users/updateApiUsersIdAvatarRoute')
+
+  assertStringIncludes(
+    file,
+    "await updateApiUsersIdAvatar({ context: c, params: c.req.valid('param'), body: c.req.raw.body })",
+  )
+  assertStringIncludes(
+    file,
+    'params: z.output<typeof updateApiUsersIdAvatarParams>, body: ReadableStream<Uint8Array> | null };',
+  )
+  assertEquals(file.includes("zValidator('json'"), false)
+})
+
+Deno.test('e2e - a form body is validated as a form', () => {
+  const file = route('sessions/createApiSessionsRoute')
+
+  assertStringIncludes(file, "zValidator('form', createApiSessionsBody, invalid)")
+  assertStringIncludes(file, "body: c.req.valid('form')")
+})
+
+Deno.test('e2e - an operation that names no status has no route and no error', () => {
+  assertEquals(Object.keys(artifacts).filter((path) => path.includes('Health')), [])
+  assertEquals(artifacts['src/routes/app.generated.ts'].includes('Health'), false)
+  assertNoResultErrors(manifest)
+})
+
+Deno.test('e2e - a 3.2 query operation gives no artifact and no error', () => {
+  const { artifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-hono',
+    entry: honoEntry,
+    document: queryDocument,
+  })
+
+  assertEquals(Object.keys(artifacts), [])
+  assertNoResultErrors(manifest)
+})

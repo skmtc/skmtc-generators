@@ -1,0 +1,45 @@
+{
+  "name": "@skmtc/gen-hono",
+  "version": "0.1.0",
+  "license": "MIT",
+  "exports": "./mod.ts",
+  "imports": {
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.12",
+    "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
+  },
+  "tasks": {
+    "test": "deno test --allow-env --allow-sys --allow-read",
+    "test:typecheck": "TYPECHECK=1 deno test --allow-env --allow-sys --allow-read --allow-write --allow-run=deno --allow-net test/typecheck.test.ts",
+    "test:coverage": "deno test --allow-env --allow-sys --allow-read --coverage=coverage",
+    "coverage:report": "deno coverage coverage --lcov --output=coverage.lcov --include='/gen-hono/'",
+    "coverage:html": "deno coverage coverage --html",
+    "coverage:check": "deno coverage coverage --detailed",
+    "publish": "deno publish --allow-slow-types --allow-dirty"
+  },
+  "fmt": {
+    "semiColons": false,
+    "singleQuote": true,
+    "lineWidth": 100
+  },
+  "lint": {
+    "plugins": [
+      "jsr:@skmtc/lint-plugin@0.1.0"
+    ],
+    "rules": {
+      "exclude": [
+        "no-slow-types"
+      ]
+    }
+  },
+  "publish": {
+    "exclude": [
+      "**/*.test.ts",
+      "test/",
+      "deno.lock",
+      "**/CLAUDE.md",
+      "coverage/",
+      "coverage.lcov"
+    ]
+  }
+}
