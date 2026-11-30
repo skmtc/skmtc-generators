@@ -418,7 +418,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-express",
-          "version": "0.2.40",
+          "version": "0.2.41",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
@@ -456,6 +456,11 @@
           "path": "gen-express/src/ExpressRoute.ts",
           "type": "registry:file",
           "target": "~/gen-express/src/ExpressRoute.ts"
+        },
+        {
+          "path": "gen-express/src/ParamEntry.ts",
+          "type": "registry:file",
+          "target": "~/gen-express/src/ParamEntry.ts"
         },
         {
           "path": "gen-express/src/RequestBody.ts",
@@ -1257,7 +1262,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-supabase-hono",
-          "version": "0.2.43",
+          "version": "0.2.44",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
@@ -1285,6 +1290,11 @@
           "path": "gen-supabase-hono/mod.ts",
           "type": "registry:file",
           "target": "~/gen-supabase-hono/mod.ts"
+        },
+        {
+          "path": "gen-supabase-hono/src/ParamEntry.ts",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/src/ParamEntry.ts"
         },
         {
           "path": "gen-supabase-hono/src/RequestBody.ts",
