@@ -23,7 +23,7 @@ const withRegistry = async <Result>(answers: Answer[], run: () => Promise<Result
 
 const check = { jsrUrl: 'https://registry.test/', name: '@skmtc/gen-x', version: '1.2.3', pause: 0 }
 
-// The trap: jsr.io answered `deno publish` with a 500 for a version it had
+// The trap: jsr.io answered `deno publish` with a 500 for a version that it
 // published, the release stopped, and the packages after it were left out.
 Deno.test('isPublished - a version the registry lists was published', async () => {
   const published = await withRegistry(

@@ -360,11 +360,11 @@ export const release = async (): Promise<void> => {
       stdout: 'inherit',
       stderr: 'inherit'
     }).output()
-    // `deno publish` uploads the package and then asks the registry for the
-    // status of the publish. jsr.io sometimes answers that question with a
-    // 500 for a version it did publish, and `deno publish` then exits 1. So
-    // a failed publish is checked against the registry: a version that is
-    // there was published, and the release goes on.
+    // jsr.io sometimes answers `deno publish` with a 500 for a version that
+    // it does publish, and `deno publish` then exits 1. The 500 can be the
+    // answer to the upload or to the status check after it, and the version
+    // can appear after the exit. So a failed publish is checked against the
+    // registry: when the version is there, the release goes on.
     if (!result.success && !(await isPublished({ jsrUrl, name: pkg.name, version: planned.version }))) {
       throw new Error(
         `Publish failed for ${pkg.name}@${planned.version} (exit ${result.code}). ` +
