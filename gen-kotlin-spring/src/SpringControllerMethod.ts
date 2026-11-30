@@ -1,26 +1,11 @@
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
-import { KtAnnotation, KtFunctionValue, toKtOasOperationProjectionBase } from '@skmtc/lang-kotlin'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import { KtAnnotation, KtFunctionValue } from '@skmtc/lang-kotlin'
+import type { EnrichmentSchema } from './enrichments.ts'
 import { HTTP_PACKAGE, isSpringMethod, WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
 import { ControllerParameter } from './ControllerParameter.ts'
+import { SpringControllerMethodBase } from './methodBase.ts'
 import { OperationInputs } from './OperationInputs.ts'
-import {
-  toMappingAnnotation,
-  toMethodName,
-  toResponseStatusName,
-  toReturnType
-} from './operationParts.ts'
-import { SpringControllerClass } from './SpringControllerClass.ts'
-import denoJson from '../deno.json' with { type: 'json' }
-
-const SpringControllerMethodBase = toKtOasOperationProjectionBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: ({ operation, enrichments }) => toMethodName(operation, enrichments),
-  toIdentifierType: () => ({ type: 'fun' }),
-  toIndex: () => SpringControllerClass,
-  toEnrichmentSchema,
-  isSupported: ({ operation }) => isSpringMethod(operation.method)
-})
+import { toMappingAnnotation, toResponseStatusName, toReturnType } from './operationParts.ts'
 
 /**
  * One delegating `fun` on the `<Tag>Controller`: the mapping annotation, the

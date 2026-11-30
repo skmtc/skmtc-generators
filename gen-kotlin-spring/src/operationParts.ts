@@ -1,9 +1,7 @@
-import { capitalize, camelCase } from '@skmtc/core'
 import type { GenerateContextType, OasOperation, Stringable } from '@skmtc/core'
 import { KtAnnotation, register } from '@skmtc/lang-kotlin'
 import { toKotlinValue } from '@skmtc/gen-kotlin-jackson'
 import { type SpringMethod, WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
 
 type ToReturnTypeArgs = {
   context: GenerateContextType
@@ -97,16 +95,6 @@ export const toResponseStatusName = (code: string | undefined): string | undefin
     default:
       return undefined
   }
-}
-
-/**
- * The method name the service, the controller and the scaffold share: the
- * consumer's `serviceMethodName` rename, else `<method><Path>`. One function,
- * so the declaration and the delegation call stay in lockstep.
- */
-export const toMethodName = (operation: OasOperation, enrichments: EnrichmentSchema): string => {
-  return enrichments.subject?.serviceMethodName ??
-    `${operation.method}${capitalize(camelCase(operation.path))}`
 }
 
 /** The KDoc line: the operation's summary, else its description. */

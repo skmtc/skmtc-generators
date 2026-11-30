@@ -1,5 +1,5 @@
 import type { OasOperation, OasParameter, OasRef, OasSchema } from '@skmtc/core'
-import { toParameterName } from './apiFile.ts'
+import { toParameterName } from './base.ts'
 
 /** The Spring annotation that binds an input to a controller parameter. */
 export type BindingName = 'PathVariable' | 'RequestParam' | 'RequestHeader' | 'RequestBody'

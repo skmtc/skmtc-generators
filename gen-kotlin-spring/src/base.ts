@@ -1,6 +1,17 @@
+/**
+ * Identity: every name and every export path of the generator, and the bases
+ * of its three Indexes. No other file builds a name or a path.
+ *
+ * The bases of the three methods are in `methodBase.ts`. A method's base
+ * names its Index class, and an Index class extends a base from this file,
+ * so one file for all six would import itself.
+ */
 import { capitalize, camelCase, decapitalize } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core'
 import { toExportPathInPackage } from '@skmtc/gen-kotlin-jackson'
-import { sanitizePropertyName } from '@skmtc/lang-kotlin'
+import { sanitizePropertyName, toKtOasOperationIndexBase } from '@skmtc/lang-kotlin'
+import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import denoJson from '../deno.json' with { type: 'json' }
 
 /**
  * A wire parameter name as a Kotlin one: `Api-Version` → `apiVersion`.
@@ -64,3 +75,43 @@ export const toApiExportPath = (tag: string, basePackage: string): string => {
 export const toServiceImplementationExportPath = (tag: string, basePackage: string): string => {
   return toExportPathInPackage(basePackage, toServiceImplementationName(tag))
 }
+
+/**
+ * The method name the service, the controller and the scaffold share: the
+ * consumer's `serviceMethodName` rename, else `<method><Path>`. One function,
+ * so the declaration and the delegation call stay in lockstep.
+ */
+export const toMethodName = (operation: OasOperation, enrichments: EnrichmentSchema): string => {
+  return enrichments.subject?.serviceMethodName ??
+    `${operation.method}${capitalize(camelCase(operation.path))}`
+}
+
+/** The base of `interface <Tag>Service`, in the tag's file. */
+export const SpringServiceInterfaceBase = toKtOasOperationIndexBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation }) => toServiceName(toApiTag(operation.tags)),
+  toIdentifierType: () => ({ type: 'interface' }),
+  toExportPath: ({ operation, enrichments }) =>
+    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage),
+  toEnrichmentSchema
+})
+
+/** The base of `class <Tag>Controller`, in the tag's file. */
+export const SpringControllerClassBase = toKtOasOperationIndexBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation }) => toControllerName(toApiTag(operation.tags)),
+  toIdentifierType: () => ({ type: 'class' }),
+  toExportPath: ({ operation, enrichments }) =>
+    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage),
+  toEnrichmentSchema
+})
+
+/** The base of `class Default<Tag>Service`, the scaffold, in its own file. */
+export const SpringServiceImplementationBase = toKtOasOperationIndexBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation }) => toServiceImplementationName(toApiTag(operation.tags)),
+  toIdentifierType: () => ({ type: 'class' }),
+  toExportPath: ({ operation, enrichments }) =>
+    toServiceImplementationExportPath(toApiTag(operation.tags), enrichments.generator.basePackage),
+  toEnrichmentSchema
+})

@@ -1,5 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core'
-import { toApiTag, toServiceName } from './apiFile.ts'
+import { toApiTag, toServiceName } from './base.ts'
 import { isSpringMethod } from './lib.ts'
 
 /**
