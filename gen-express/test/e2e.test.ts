@@ -63,7 +63,7 @@ type Handler = (
 
 type RoutesModule = { app: { handlers: Record<string, Handler> } }
 
-const toParameterNamesRoutes = (): string => {
+Deno.test('e2e - parameter names that cannot be variables parse, and the service gets their document names', async () => {
   const { artifacts, manifest } = runE2eFixture({
     peers,
     id: '@skmtc/gen-express',
@@ -73,11 +73,7 @@ const toParameterNamesRoutes = (): string => {
 
   assertNoResultErrors(manifest)
 
-  return artifacts['src/teams/routes.generated.ts']
-}
-
-Deno.test('e2e - parameter names that cannot be variables parse, and the service gets their document names', async () => {
-  const routes = toParameterNamesRoutes()
+  const routes = artifacts['src/teams/routes.generated.ts']
 
   // Each service returns its arguments, so the response is what the service got.
   const { app }: RoutesModule = await import(
@@ -110,11 +106,8 @@ Deno.test('e2e - parameter names that cannot be variables parse, and the service
     routes,
     `params: {'enterprise-team': enterpriseTeam, 'actor.ip': actorIp, export: exportValue}}`
   )
-})
 
-Deno.test('e2e - a parameter name that can be a variable renders alone', () => {
-  const routes = toParameterNamesRoutes()
-
+  // A name that can be a variable renders alone.
   assertStringIncludes(routes, `app.get('/teams/:team_id/members', `)
   assertStringIncludes(routes, 'const {team_id} = req.params\n')
   assertStringIncludes(routes, 'const {pageSize} = req.query\n')

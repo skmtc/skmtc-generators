@@ -108,7 +108,7 @@ export class ExpressRoute extends TsSnippet {
   override toString(): string {
     const { method, path } = this.operation
 
-    // An Express route parameter must be an identifier
+    // Express ends a route parameter's name at a character such as `-`
     const routePath = path.replaceAll(/(?<={)[^}]+(?=})/g, name => toParameterVariable(name))
 
     return `app.${method}(${toStringLiteral(toPathParams(routePath))}, ${

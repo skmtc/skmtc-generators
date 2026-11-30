@@ -72,7 +72,7 @@ type Handler = (c: {
 
 type ApiModule = { app: { handlers: Record<string, Handler> } }
 
-const toParameterNamesApi = (): string => {
+Deno.test('e2e - parameter names that cannot be variables parse, and the service gets their document names', async () => {
   const { artifacts, manifest } = runE2eFixture({
     peers,
     id: '@skmtc/gen-supabase-hono',
@@ -82,11 +82,7 @@ const toParameterNamesApi = (): string => {
 
   assertNoResultErrors(manifest)
 
-  return artifacts['src/teams/api.generated.ts']
-}
-
-Deno.test('e2e - parameter names that cannot be variables parse, and the service gets their document names', async () => {
-  const api = toParameterNamesApi()
+  const api = artifacts['src/teams/api.generated.ts']
 
   // Each service returns its arguments, so the response is what the service got.
   const { app }: ApiModule = await import(
@@ -127,11 +123,8 @@ Deno.test('e2e - parameter names that cannot be variables parse, and the service
     api,
     `params: {'enterprise-team': enterpriseTeam, 'actor.ip': actorIp, export: exportValue}}`
   )
-})
 
-Deno.test('e2e - a parameter name that can be a variable renders alone', () => {
-  const api = toParameterNamesApi()
-
+  // A name that can be a variable renders alone.
   assertStringIncludes(api, `app.get('/teams/:team_id/members', `)
   assertStringIncludes(api, 'const {team_id} = c.req.param()\n')
   assertStringIncludes(api, 'const {pageSize} = c.req.query()\n')
