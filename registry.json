@@ -1,0 +1,2012 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "skmtc",
+  "homepage": "https://github.com/skmtc/skmtc-generators",
+  "items": [
+    {
+      "name": "gen-arktype",
+      "type": "registry:item",
+      "title": "@skmtc/gen-arktype",
+      "registryDependencies": [],
+      "dependencies": [
+        "valibot@1.5.0"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-arktype",
+          "version": "0.3.10",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "valibot": "npm:valibot@1.5.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-arktype/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-arktype/deno.json"
+        },
+        {
+          "path": "gen-arktype/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-arktype/LICENSE"
+        },
+        {
+          "path": "gen-arktype/README.md",
+          "type": "registry:file",
+          "target": "~/gen-arktype/README.md"
+        },
+        {
+          "path": "gen-arktype/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/mod.ts"
+        },
+        {
+          "path": "gen-arktype/src/Arktype.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/Arktype.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeArray.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeBoolean.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeBoolean.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeCustom.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeCustom.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeInteger.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeInteger.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeIntersection.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeIntersection.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeNull.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeNull.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeNumber.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeNumber.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeObject.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeProjection.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeRef.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeString.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeString.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeStringBounds.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeStringBounds.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeUnion.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeUnknown.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeUnknown.ts"
+        },
+        {
+          "path": "gen-arktype/src/ArktypeVoid.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/ArktypeVoid.ts"
+        },
+        {
+          "path": "gen-arktype/src/applyModifiers.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/applyModifiers.ts"
+        },
+        {
+          "path": "gen-arktype/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/base.ts"
+        },
+        {
+          "path": "gen-arktype/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/enrichments.ts"
+        },
+        {
+          "path": "gen-arktype/src/formats.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/formats.ts"
+        },
+        {
+          "path": "gen-arktype/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/mod.ts"
+        },
+        {
+          "path": "gen-arktype/src/toAtomicSyntax.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/toAtomicSyntax.ts"
+        },
+        {
+          "path": "gen-arktype/src/withNullable.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/withNullable.ts"
+        },
+        {
+          "path": "gen-arktype/src/withOptional.ts",
+          "type": "registry:file",
+          "target": "~/gen-arktype/src/withOptional.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-effect-http",
+      "type": "registry:item",
+      "title": "@skmtc/gen-effect-http",
+      "registryDependencies": [
+        "@skmtc/gen-effect-schema@0.2.11"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-effect-http",
+          "version": "0.1.31",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-effect-http/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/deno.json"
+        },
+        {
+          "path": "gen-effect-http/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/LICENSE"
+        },
+        {
+          "path": "gen-effect-http/README.md",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/README.md"
+        },
+        {
+          "path": "gen-effect-http/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/mod.ts"
+        },
+        {
+          "path": "gen-effect-http/src/BodyStep.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/BodyStep.ts"
+        },
+        {
+          "path": "gen-effect-http/src/EffectEndpoint.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/EffectEndpoint.ts"
+        },
+        {
+          "path": "gen-effect-http/src/EffectRequest.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/EffectRequest.ts"
+        },
+        {
+          "path": "gen-effect-http/src/HeaderEntry.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/HeaderEntry.ts"
+        },
+        {
+          "path": "gen-effect-http/src/HeadersStep.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/HeadersStep.ts"
+        },
+        {
+          "path": "gen-effect-http/src/QueryEntry.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/QueryEntry.ts"
+        },
+        {
+          "path": "gen-effect-http/src/ResponseRead.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/ResponseRead.ts"
+        },
+        {
+          "path": "gen-effect-http/src/ResponseVoid.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/ResponseVoid.ts"
+        },
+        {
+          "path": "gen-effect-http/src/TypedParameter.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/TypedParameter.ts"
+        },
+        {
+          "path": "gen-effect-http/src/UrlParamsStep.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/UrlParamsStep.ts"
+        },
+        {
+          "path": "gen-effect-http/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/base.ts"
+        },
+        {
+          "path": "gen-effect-http/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/enrichments.ts"
+        },
+        {
+          "path": "gen-effect-http/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-http/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-effect-schema",
+      "type": "registry:item",
+      "title": "@skmtc/gen-effect-schema",
+      "registryDependencies": [
+        "@skmtc/gen-typescript@0.2.38"
+      ],
+      "dependencies": [
+        "valibot@1.5.0"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-effect-schema",
+          "version": "0.2.11",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "valibot": "npm:valibot@1.5.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-effect-schema/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/deno.json"
+        },
+        {
+          "path": "gen-effect-schema/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/LICENSE"
+        },
+        {
+          "path": "gen-effect-schema/README.md",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/README.md"
+        },
+        {
+          "path": "gen-effect-schema/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/mod.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/Effect.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/Effect.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/EffectArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/EffectArray.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/EffectChecks.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/EffectChecks.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/EffectObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/EffectObject.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/EffectProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/EffectProjection.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/EffectRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/EffectRef.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/EffectScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/EffectScalars.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/EffectString.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/EffectString.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/EffectUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/EffectUnion.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/base.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/coercion.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/coercion.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/enrichments.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/formats.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/formats.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/lib.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/lib.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/literals.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/literals.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/mod.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/modifiers.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/modifiers.ts"
+        },
+        {
+          "path": "gen-effect-schema/src/options.ts",
+          "type": "registry:file",
+          "target": "~/gen-effect-schema/src/options.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-express",
+      "type": "registry:item",
+      "title": "@skmtc/gen-express",
+      "registryDependencies": [
+        "@skmtc/gen-valibot@0.3.11"
+      ],
+      "dependencies": [
+        "tiny-invariant@^1.3.3"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-express",
+          "version": "0.2.39",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "tiny-invariant": "npm:tiny-invariant@^1.3.3"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-express/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-express/deno.json"
+        },
+        {
+          "path": "gen-express/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-express/LICENSE"
+        },
+        {
+          "path": "gen-express/README.md",
+          "type": "registry:file",
+          "target": "~/gen-express/README.md"
+        },
+        {
+          "path": "gen-express/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-express/mod.ts"
+        },
+        {
+          "path": "gen-express/src/ExpressApp.ts",
+          "type": "registry:file",
+          "target": "~/gen-express/src/ExpressApp.ts"
+        },
+        {
+          "path": "gen-express/src/ExpressRoute.ts",
+          "type": "registry:file",
+          "target": "~/gen-express/src/ExpressRoute.ts"
+        },
+        {
+          "path": "gen-express/src/RequestBody.ts",
+          "type": "registry:file",
+          "target": "~/gen-express/src/RequestBody.ts"
+        },
+        {
+          "path": "gen-express/src/Response.ts",
+          "type": "registry:file",
+          "target": "~/gen-express/src/Response.ts"
+        },
+        {
+          "path": "gen-express/src/ResponseVoid.ts",
+          "type": "registry:file",
+          "target": "~/gen-express/src/ResponseVoid.ts"
+        },
+        {
+          "path": "gen-express/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-express/src/base.ts"
+        },
+        {
+          "path": "gen-express/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-express/src/enrichments.ts"
+        },
+        {
+          "path": "gen-express/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-express/src/mod.ts"
+        },
+        {
+          "path": "gen-express/src/toFirstSegment.ts",
+          "type": "registry:file",
+          "target": "~/gen-express/src/toFirstSegment.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-fetch-example",
+      "type": "registry:item",
+      "title": "@skmtc/gen-fetch-example",
+      "registryDependencies": [],
+      "dependencies": [
+        "valibot@1.5.0"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-fetch-example",
+          "version": "0.1.30",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "valibot": "npm:valibot@1.5.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-fetch-example/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-fetch-example/deno.json"
+        },
+        {
+          "path": "gen-fetch-example/LICENSE.md",
+          "type": "registry:file",
+          "target": "~/gen-fetch-example/LICENSE.md"
+        },
+        {
+          "path": "gen-fetch-example/README.md",
+          "type": "registry:file",
+          "target": "~/gen-fetch-example/README.md"
+        },
+        {
+          "path": "gen-fetch-example/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-fetch-example/mod.ts"
+        },
+        {
+          "path": "gen-fetch-example/src/FetchFn.ts",
+          "type": "registry:file",
+          "target": "~/gen-fetch-example/src/FetchFn.ts"
+        },
+        {
+          "path": "gen-fetch-example/src/PostFn.ts",
+          "type": "registry:file",
+          "target": "~/gen-fetch-example/src/PostFn.ts"
+        },
+        {
+          "path": "gen-fetch-example/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-fetch-example/src/base.ts"
+        },
+        {
+          "path": "gen-fetch-example/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-fetch-example/src/enrichments.ts"
+        },
+        {
+          "path": "gen-fetch-example/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-fetch-example/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-md-docs",
+      "type": "registry:item",
+      "title": "@skmtc/gen-md-docs",
+      "registryDependencies": [
+        "@skmtc/gen-md-types@0.1.2"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-md-docs",
+          "version": "0.4.2",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-md-docs/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/deno.json"
+        },
+        {
+          "path": "gen-md-docs/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/mod.ts"
+        },
+        {
+          "path": "gen-md-docs/src/ContentsEntry.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/ContentsEntry.ts"
+        },
+        {
+          "path": "gen-md-docs/src/TagContents.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/TagContents.ts"
+        },
+        {
+          "path": "gen-md-docs/src/TagGroup.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/TagGroup.ts"
+        },
+        {
+          "path": "gen-md-docs/src/TopContents.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/TopContents.ts"
+        },
+        {
+          "path": "gen-md-docs/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/base.ts"
+        },
+        {
+          "path": "gen-md-docs/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/enrichments.ts"
+        },
+        {
+          "path": "gen-md-docs/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/mod.ts"
+        },
+        {
+          "path": "gen-md-docs/src/paths.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/paths.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/Bullet.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/Bullet.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/DocsContents.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/DocsContents.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/Example.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/Example.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/Frontmatter.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/Frontmatter.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/MediaTypes.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/MediaTypes.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/OperationDoc.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/OperationDoc.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/Parameters.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/Parameters.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/PathMethod.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/PathMethod.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/Responses.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/Responses.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/Section.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/Section.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/Security.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/Security.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/SecuritySchemes.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/SecuritySchemes.ts"
+        },
+        {
+          "path": "gen-md-docs/src/snippets/Summary.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/snippets/Summary.ts"
+        },
+        {
+          "path": "gen-md-docs/src/toContent.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/toContent.ts"
+        },
+        {
+          "path": "gen-md-docs/src/toContentsEntry.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/toContentsEntry.ts"
+        },
+        {
+          "path": "gen-md-docs/src/toExample.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-docs/src/toExample.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-md-types",
+      "type": "registry:item",
+      "title": "@skmtc/gen-md-types",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-md-types",
+          "version": "0.1.2",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-md-types/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-md-types/deno.json"
+        },
+        {
+          "path": "gen-md-types/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/mod.ts"
+        },
+        {
+          "path": "gen-md-types/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/base.ts"
+        },
+        {
+          "path": "gen-md-types/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/enrichments.ts"
+        },
+        {
+          "path": "gen-md-types/src/expandable.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/expandable.ts"
+        },
+        {
+          "path": "gen-md-types/src/lang/MdDefinition.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/lang/MdDefinition.ts"
+        },
+        {
+          "path": "gen-md-types/src/lang/MdFile.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/lang/MdFile.ts"
+        },
+        {
+          "path": "gen-md-types/src/lang/MdFileIndex.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/lang/MdFileIndex.ts"
+        },
+        {
+          "path": "gen-md-types/src/lang/MdIdentifier.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/lang/MdIdentifier.ts"
+        },
+        {
+          "path": "gen-md-types/src/lang/MdSnippet.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/lang/MdSnippet.ts"
+        },
+        {
+          "path": "gen-md-types/src/lang/markdown.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/lang/markdown.ts"
+        },
+        {
+          "path": "gen-md-types/src/lang/toMdOasOperationIndexBase.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/lang/toMdOasOperationIndexBase.ts"
+        },
+        {
+          "path": "gen-md-types/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/mod.ts"
+        },
+        {
+          "path": "gen-md-types/src/safeResolve.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/safeResolve.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/ComponentName.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/ComponentName.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/Constraints.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/Constraints.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/Description.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/Description.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/DocumentSchema.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/DocumentSchema.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/Enums.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/Enums.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/ExternalDocs.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/ExternalDocs.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/Heading.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/Heading.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/InlineCode.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/InlineCode.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/Name.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/Name.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/ObjectPage.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/ObjectPage.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/PageLink.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/PageLink.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/Schema.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/Schema.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/TypeDefinition.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/TypeDefinition.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/TypeInfo.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/TypeInfo.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/Unresolved.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/Unresolved.ts"
+        },
+        {
+          "path": "gen-md-types/src/snippets/Yaml.ts",
+          "type": "registry:file",
+          "target": "~/gen-md-types/src/snippets/Yaml.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-msw",
+      "type": "registry:item",
+      "title": "@skmtc/gen-msw",
+      "registryDependencies": [
+        "@skmtc/gen-typescript@0.2.38"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-msw",
+          "version": "0.2.38",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-msw/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-msw/deno.json"
+        },
+        {
+          "path": "gen-msw/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-msw/LICENSE"
+        },
+        {
+          "path": "gen-msw/README.md",
+          "type": "registry:file",
+          "target": "~/gen-msw/README.md"
+        },
+        {
+          "path": "gen-msw/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-msw/mod.ts"
+        },
+        {
+          "path": "gen-msw/src/MockRoute.ts",
+          "type": "registry:file",
+          "target": "~/gen-msw/src/MockRoute.ts"
+        },
+        {
+          "path": "gen-msw/src/MockRoutesList.ts",
+          "type": "registry:file",
+          "target": "~/gen-msw/src/MockRoutesList.ts"
+        },
+        {
+          "path": "gen-msw/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-msw/src/base.ts"
+        },
+        {
+          "path": "gen-msw/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-msw/src/enrichments.ts"
+        },
+        {
+          "path": "gen-msw/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-msw/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-shadcn-form",
+      "type": "registry:item",
+      "title": "@skmtc/gen-shadcn-form",
+      "registryDependencies": [
+        "@skmtc/gen-tanstack-query-supabase-zod@0.2.44",
+        "@skmtc/gen-typescript@0.2.38",
+        "@skmtc/gen-zod@0.6.11"
+      ],
+      "dependencies": [
+        "tiny-invariant@^1.3.3",
+        "valibot@1.5.0"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-shadcn-form",
+          "version": "0.3.42",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "tiny-invariant": "npm:tiny-invariant@^1.3.3",
+            "valibot": "npm:valibot@1.5.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-shadcn-form/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/deno.json"
+        },
+        {
+          "path": "gen-shadcn-form/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/LICENSE"
+        },
+        {
+          "path": "gen-shadcn-form/README.md",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/README.md"
+        },
+        {
+          "path": "gen-shadcn-form/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/mod.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/FormFields.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/FormFields.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/FormLabel.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/FormLabel.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/ShadcnForm.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/ShadcnForm.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/base.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/enrichments.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/fields/CheckboxInput.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/fields/CheckboxInput.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/fields/CustomInput.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/fields/CustomInput.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/fields/IntegerInput.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/fields/IntegerInput.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/fields/NumberInput.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/fields/NumberInput.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/fields/ObjectInput.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/fields/ObjectInput.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/fields/SelectInput.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/fields/SelectInput.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/fields/StringInput.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/fields/StringInput.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/fields/Table.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/fields/Table.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/mod.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/openModels.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/openModels.ts"
+        },
+        {
+          "path": "gen-shadcn-form/src/schemaToField.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-form/src/schemaToField.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-shadcn-select",
+      "type": "registry:item",
+      "title": "@skmtc/gen-shadcn-select",
+      "registryDependencies": [
+        "@skmtc/gen-tanstack-query-supabase-zod@0.2.44",
+        "@skmtc/gen-typescript@0.2.38"
+      ],
+      "dependencies": [
+        "tiny-invariant@^1.3.3",
+        "valibot@1.5.0"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-shadcn-select",
+          "version": "0.3.42",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "tiny-invariant": "npm:tiny-invariant@^1.3.3",
+            "valibot": "npm:valibot@1.5.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-shadcn-select/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-select/deno.json"
+        },
+        {
+          "path": "gen-shadcn-select/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-select/LICENSE"
+        },
+        {
+          "path": "gen-shadcn-select/README.md",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-select/README.md"
+        },
+        {
+          "path": "gen-shadcn-select/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-select/mod.ts"
+        },
+        {
+          "path": "gen-shadcn-select/src/InputOption.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-select/src/InputOption.ts"
+        },
+        {
+          "path": "gen-shadcn-select/src/PathParams.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-select/src/PathParams.ts"
+        },
+        {
+          "path": "gen-shadcn-select/src/ShadcnSelectField.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-select/src/ShadcnSelectField.ts"
+        },
+        {
+          "path": "gen-shadcn-select/src/ShadcnSelectInput.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-select/src/ShadcnSelectInput.ts"
+        },
+        {
+          "path": "gen-shadcn-select/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-select/src/base.ts"
+        },
+        {
+          "path": "gen-shadcn-select/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-select/src/enrichments.ts"
+        },
+        {
+          "path": "gen-shadcn-select/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-select/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-shadcn-table",
+      "type": "registry:item",
+      "title": "@skmtc/gen-shadcn-table",
+      "registryDependencies": [
+        "@skmtc/gen-tanstack-query-supabase-zod@0.2.44",
+        "@skmtc/gen-typescript@0.2.38"
+      ],
+      "dependencies": [
+        "tiny-invariant@^1.3.3",
+        "valibot@1.5.0"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-shadcn-table",
+          "version": "0.3.42",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "tiny-invariant": "npm:tiny-invariant@^1.3.3",
+            "valibot": "npm:valibot@1.5.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-shadcn-table/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-table/deno.json"
+        },
+        {
+          "path": "gen-shadcn-table/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-table/LICENSE"
+        },
+        {
+          "path": "gen-shadcn-table/README.md",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-table/README.md"
+        },
+        {
+          "path": "gen-shadcn-table/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-table/mod.ts"
+        },
+        {
+          "path": "gen-shadcn-table/src/Column.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-table/src/Column.ts"
+        },
+        {
+          "path": "gen-shadcn-table/src/PathParams.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-table/src/PathParams.ts"
+        },
+        {
+          "path": "gen-shadcn-table/src/ShadcnTable.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-table/src/ShadcnTable.ts"
+        },
+        {
+          "path": "gen-shadcn-table/src/TableColumn.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-table/src/TableColumn.ts"
+        },
+        {
+          "path": "gen-shadcn-table/src/TanstackColumns.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-table/src/TanstackColumns.ts"
+        },
+        {
+          "path": "gen-shadcn-table/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-table/src/base.ts"
+        },
+        {
+          "path": "gen-shadcn-table/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-table/src/enrichments.ts"
+        },
+        {
+          "path": "gen-shadcn-table/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-shadcn-table/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-supabase-hono",
+      "type": "registry:item",
+      "title": "@skmtc/gen-supabase-hono",
+      "registryDependencies": [
+        "@skmtc/gen-zod@0.6.11"
+      ],
+      "dependencies": [
+        "tiny-invariant@^1.3.3"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-supabase-hono",
+          "version": "0.2.42",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "tiny-invariant": "npm:tiny-invariant@^1.3.3"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-supabase-hono/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/deno.json"
+        },
+        {
+          "path": "gen-supabase-hono/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/LICENSE"
+        },
+        {
+          "path": "gen-supabase-hono/README.md",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/README.md"
+        },
+        {
+          "path": "gen-supabase-hono/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/mod.ts"
+        },
+        {
+          "path": "gen-supabase-hono/src/RequestBody.ts",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/src/RequestBody.ts"
+        },
+        {
+          "path": "gen-supabase-hono/src/Response.ts",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/src/Response.ts"
+        },
+        {
+          "path": "gen-supabase-hono/src/ResponseVoid.ts",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/src/ResponseVoid.ts"
+        },
+        {
+          "path": "gen-supabase-hono/src/SupabaseHono.ts",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/src/SupabaseHono.ts"
+        },
+        {
+          "path": "gen-supabase-hono/src/SupabaseRoute.ts",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/src/SupabaseRoute.ts"
+        },
+        {
+          "path": "gen-supabase-hono/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/src/base.ts"
+        },
+        {
+          "path": "gen-supabase-hono/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/src/enrichments.ts"
+        },
+        {
+          "path": "gen-supabase-hono/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/src/mod.ts"
+        },
+        {
+          "path": "gen-supabase-hono/src/toFirstSegment.ts",
+          "type": "registry:file",
+          "target": "~/gen-supabase-hono/src/toFirstSegment.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-tanstack-query-fetch-zod",
+      "type": "registry:item",
+      "title": "@skmtc/gen-tanstack-query-fetch-zod",
+      "registryDependencies": [
+        "@skmtc/gen-typescript@0.2.38",
+        "@skmtc/gen-zod@0.6.11"
+      ],
+      "dependencies": [
+        "tiny-invariant@^1.3.3"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-tanstack-query-fetch-zod",
+          "version": "0.2.44",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "tiny-invariant": "npm:tiny-invariant@^1.3.3"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-tanstack-query-fetch-zod/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/deno.json"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/LICENSE"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/README.md",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/README.md"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/mod.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/MutationEndpoint.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/MutationEndpoint.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/MutationFn.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/MutationFn.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/PaginatedQueryEndpoint.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/PaginatedQueryEndpoint.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/PaginatedQueryFn.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/PaginatedQueryFn.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/QueryEndpoint.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/QueryEndpoint.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/QueryFn.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/QueryFn.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/TanstackQuery.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/TanstackQuery.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/base.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/enrichments.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/listFns.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/listFns.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-tanstack-query-supabase-zod",
+      "type": "registry:item",
+      "title": "@skmtc/gen-tanstack-query-supabase-zod",
+      "registryDependencies": [
+        "@skmtc/gen-typescript@0.2.38",
+        "@skmtc/gen-zod@0.6.11"
+      ],
+      "dependencies": [
+        "tiny-invariant@^1.3.3"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-tanstack-query-supabase-zod",
+          "version": "0.2.44",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "tiny-invariant": "npm:tiny-invariant@^1.3.3"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-tanstack-query-supabase-zod/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/deno.json"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/LICENSE"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/README.md",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/README.md"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/mod.ts"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/src/MutationEndpoint.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/src/MutationEndpoint.ts"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/src/MutationFn.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/src/MutationFn.ts"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/src/PaginatedQueryEndpoint.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/src/PaginatedQueryEndpoint.ts"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/src/PaginatedQueryFn.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/src/PaginatedQueryFn.ts"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/src/QueryEndpoint.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/src/QueryEndpoint.ts"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/src/QueryFn.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/src/QueryFn.ts"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/src/TanstackQuery.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/src/TanstackQuery.ts"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/src/base.ts"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/src/enrichments.ts"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/src/listFns.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/src/listFns.ts"
+        },
+        {
+          "path": "gen-tanstack-query-supabase-zod/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-supabase-zod/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-typescript",
+      "type": "registry:item",
+      "title": "@skmtc/gen-typescript",
+      "registryDependencies": [],
+      "dependencies": [
+        "valibot@1.5.0"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-typescript",
+          "version": "0.2.38",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "valibot": "npm:valibot@1.5.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-typescript/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-typescript/deno.json"
+        },
+        {
+          "path": "gen-typescript/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-typescript/LICENSE"
+        },
+        {
+          "path": "gen-typescript/README.md",
+          "type": "registry:file",
+          "target": "~/gen-typescript/README.md"
+        },
+        {
+          "path": "gen-typescript/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/mod.ts"
+        },
+        {
+          "path": "gen-typescript/src/Ts.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/Ts.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsArray.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsBoolean.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsBoolean.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsInteger.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsInteger.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsIntersection.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsIntersection.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsNever.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsNever.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsNull.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsNull.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsNumber.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsNumber.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsObject.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsProjection.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsRef.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsString.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsString.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsUnion.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsUnknown.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsUnknown.ts"
+        },
+        {
+          "path": "gen-typescript/src/TsVoid.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/TsVoid.ts"
+        },
+        {
+          "path": "gen-typescript/src/applyModifiers.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/applyModifiers.ts"
+        },
+        {
+          "path": "gen-typescript/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/base.ts"
+        },
+        {
+          "path": "gen-typescript/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/enrichments.ts"
+        },
+        {
+          "path": "gen-typescript/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/mod.ts"
+        },
+        {
+          "path": "gen-typescript/src/scalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/scalars.ts"
+        },
+        {
+          "path": "gen-typescript/src/withNullable.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/withNullable.ts"
+        },
+        {
+          "path": "gen-typescript/src/withOptional.ts",
+          "type": "registry:file",
+          "target": "~/gen-typescript/src/withOptional.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-valibot",
+      "type": "registry:item",
+      "title": "@skmtc/gen-valibot",
+      "registryDependencies": [
+        "@skmtc/gen-typescript@0.2.38"
+      ],
+      "dependencies": [
+        "valibot@1.5.0"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-valibot",
+          "version": "0.3.11",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "valibot": "npm:valibot@1.5.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-valibot/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-valibot/deno.json"
+        },
+        {
+          "path": "gen-valibot/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-valibot/LICENSE"
+        },
+        {
+          "path": "gen-valibot/README.md",
+          "type": "registry:file",
+          "target": "~/gen-valibot/README.md"
+        },
+        {
+          "path": "gen-valibot/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/mod.ts"
+        },
+        {
+          "path": "gen-valibot/src/Valibot.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/Valibot.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotArray.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotBoolean.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotBoolean.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotInteger.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotInteger.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotIntersection.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotIntersection.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotNull.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotNull.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotNumber.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotNumber.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotObject.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotPipe.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotPipe.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotProjection.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotRef.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotString.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotString.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotUnion.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotUnknown.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotUnknown.ts"
+        },
+        {
+          "path": "gen-valibot/src/ValibotVoid.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/ValibotVoid.ts"
+        },
+        {
+          "path": "gen-valibot/src/applyModifiers.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/applyModifiers.ts"
+        },
+        {
+          "path": "gen-valibot/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/base.ts"
+        },
+        {
+          "path": "gen-valibot/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/enrichments.ts"
+        },
+        {
+          "path": "gen-valibot/src/formats.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/formats.ts"
+        },
+        {
+          "path": "gen-valibot/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/mod.ts"
+        },
+        {
+          "path": "gen-valibot/src/numberEnum.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/numberEnum.ts"
+        },
+        {
+          "path": "gen-valibot/src/variant.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/variant.ts"
+        },
+        {
+          "path": "gen-valibot/src/withNullable.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/withNullable.ts"
+        },
+        {
+          "path": "gen-valibot/src/withOptional.ts",
+          "type": "registry:file",
+          "target": "~/gen-valibot/src/withOptional.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-zod",
+      "type": "registry:item",
+      "title": "@skmtc/gen-zod",
+      "registryDependencies": [
+        "@skmtc/gen-typescript@0.2.38"
+      ],
+      "dependencies": [
+        "valibot@1.5.0"
+      ],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-zod",
+          "version": "0.6.11",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+            "valibot": "npm:valibot@1.5.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-zod/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-zod/deno.json"
+        },
+        {
+          "path": "gen-zod/LICENSE",
+          "type": "registry:file",
+          "target": "~/gen-zod/LICENSE"
+        },
+        {
+          "path": "gen-zod/README.md",
+          "type": "registry:file",
+          "target": "~/gen-zod/README.md"
+        },
+        {
+          "path": "gen-zod/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/mod.ts"
+        },
+        {
+          "path": "gen-zod/src/Zod.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/Zod.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodArray.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodBoolean.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodBoolean.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodConstraints.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodConstraints.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodInteger.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodInteger.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodIntersection.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodIntersection.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodNumber.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodNumber.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodObject.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodProjection.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodRef.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodString.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodString.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodUnion.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodUnknown.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodUnknown.ts"
+        },
+        {
+          "path": "gen-zod/src/ZodVoid.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/ZodVoid.ts"
+        },
+        {
+          "path": "gen-zod/src/applyModifiers.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/applyModifiers.ts"
+        },
+        {
+          "path": "gen-zod/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/base.ts"
+        },
+        {
+          "path": "gen-zod/src/deferred.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/deferred.ts"
+        },
+        {
+          "path": "gen-zod/src/discriminated.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/discriminated.ts"
+        },
+        {
+          "path": "gen-zod/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/enrichments.ts"
+        },
+        {
+          "path": "gen-zod/src/formats.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/formats.ts"
+        },
+        {
+          "path": "gen-zod/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/mod.ts"
+        },
+        {
+          "path": "gen-zod/src/withNullable.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/withNullable.ts"
+        },
+        {
+          "path": "gen-zod/src/withOptional.ts",
+          "type": "registry:file",
+          "target": "~/gen-zod/src/withOptional.ts"
+        }
+      ]
+    }
+  ]
+}
