@@ -53,8 +53,7 @@ const TagEntryBase = toOasOperationProjectionBase<EnrichmentSchema, IdentifierTy
     toIdentifierName: toEntryName,
     toIdentifierType: (): IdentifierType => ({ type: 'entry' }),
     toIndex: () => TagContents,
-    toEnrichmentSchema,
-    isSupported: ({ operation }) => toTagFolder(operation) !== ''
+    toEnrichmentSchema
   }
 )
 
