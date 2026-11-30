@@ -15,6 +15,10 @@
 # script never builds a version that the branch already has, so the source
 # of a published version stays as it was when the version first reached
 # main. A build adds files and replaces `r/<name>.json`; it deletes none.
+#
+# GitHub keeps one waiting run for each concurrency group. When three merges
+# come close together, the middle run does not start, and a version that only
+# that commit had gets no file. `skmtc clone` then reads that version from JSR.
 
 name: Registry
 
@@ -68,8 +72,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          if git ls-remote --exit-code --heads origin registry; then
-            git fetch origin registry
+          # The full ref: `--heads origin registry` also matches feat/registry.
+          if git ls-remote --exit-code origin refs/heads/registry; then
+            git fetch --depth 1 origin refs/heads/registry
             git worktree add --detach ../registry-branch FETCH_HEAD
           else
             git worktree add --detach ../registry-branch
