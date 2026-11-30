@@ -1,14 +1,15 @@
 import { SnippetBase } from '@skmtc/core'
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType, Stringable } from '@skmtc/core'
 
 type EmptyMemberArgs = {
   context: GenerateContextType
-  status: string
+  /** A status, or `OtherStatus` for the `default` response. */
+  status: Stringable
 }
 
 /** `{ status: 204 }`: a response with no body, in the handler's result type. */
 export class EmptyMember extends SnippetBase {
-  status: string
+  status: Stringable
 
   constructor({ context, status }: EmptyMemberArgs) {
     super({ context })

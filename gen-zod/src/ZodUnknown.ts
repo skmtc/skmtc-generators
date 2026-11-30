@@ -1,5 +1,6 @@
 import type { GenerateContextType, GeneratorKey, OasRef, OasSchema } from '@skmtc/core'
 import { TsSnippet } from "@skmtc/lang-typescript";
+import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
 
 type ConstructorArgs = {
   context: GenerateContextType;
@@ -11,18 +12,30 @@ type ConstructorArgs = {
    * with no originating node, in which case the pointer is inherited.
    */
   schema?: OasSchema | OasRef<"schema">;
+  /**
+   * Zod 4 requires the key of a `z.unknown()` property to be present, so an
+   * optional property needs `.optional()` like any other. Without modifiers
+   * the value is required: a record's value, for example.
+   */
+  modifiers?: ZodModifiers;
 };
 
 export class ZodUnknown extends TsSnippet {
   type = "unknown" as const;
+  modifiers: ZodModifiers;
 
-  constructor({ context, destinationPath, generatorKey, schema }: ConstructorArgs) {
+  constructor(
+    { context, destinationPath, generatorKey, schema, modifiers = { required: true } }:
+      ConstructorArgs,
+  ) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() });
+
+    this.modifiers = modifiers;
 
     this.register({ imports: { zod: ["z"] }, destinationPath });
   }
 
   override toString(): string {
-    return `z.unknown()`;
+    return applyModifiers(`z.unknown()`, this.modifiers);
   }
 }

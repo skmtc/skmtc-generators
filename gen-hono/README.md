@@ -162,8 +162,24 @@ export const getApiUsersId: GetApiUsersIdHandler = async ({ context, params }) =
 }
 ```
 
-A handler returns a status and its body. A status that the operation does not name, or the body of
+A handler returns a status and its body. A status that the operation does not allow, or the body of
 another status, does not compile.
+
+Hono gives a parameter with a `default` as absent when the request does not have it. To get the
+default in the handler, set `applyDefaults` of gen-zod in `skmtc.config.json`:
+
+```jsonc
+{
+  "settings": {
+    "enrichments": {
+      "@skmtc/gen-zod": { "_generator": { "applyDefaults": true } }
+    }
+  }
+}
+```
+
+A `limit` with `default: 20` is then `z.coerce.number().int().default(20)`, and the handler gets
+`20`.
 
 ## What a route does
 
@@ -189,6 +205,9 @@ another status, does not compile.
   `ArrayBuffer` or a stream), under the media type of the document.
 - A response with no content is served with no body. So is a `204`, `205` or `304`, also when the
   document gives it content.
+- The `default` response is for each status that the operation does not name. A handler returns it
+  with the status it wants, for example `{ status: 503, body: { message: 'try later' } }`. A status
+  that the operation names has to have the body of that status.
 
 **The app**
 
@@ -218,22 +237,22 @@ that solves it.
 To leave an operation out, name it in `skmtc.config.json#settings.skip`, or list only the operations
 you want in `settings.include`. To do more, change the generator: the last column names the file.
 
-| Your document has                                                            | What you get                                                          | What to do                                                                                                                          |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| A parameter whose schema is a `$ref` to a number or boolean model            | The validator refuses each request. The model does not read text      | Write the schema in the parameter, not as a `$ref`. Or coerce in the model with a clone of gen-zod                                  |
-| A parameter that is an enum of numbers                                       | The validator refuses each request. The literals do not read text     | Declare the enum as strings, or change `ZodInteger.ts` in a clone of gen-zod                                                        |
-| A response under `default` or a range (`4XX`)                                | No case. The handler cannot return it                                 | Throw Hono's `HTTPException` in the handler and answer in `app.onError`. Or add a case class. `RouteResponses.ts`, `RouteAction.ts` |
-| An operation with only `default` or range responses                          | No route. The manifest lists it as `notSupported`                     | Give the operation a status in the document, or change `isSupported`. `mod.ts`                                                      |
-| A status that Hono does not know, such as `529`                              | The route does not compile                                            | Skip the operation, or serve that status with `new Response(…)`. `JsonCase.ts`                                                      |
-| Response headers                                                             | They are not in the result type                                       | Set them in the handler: `context.header('Retry-After', '30')`                                                                      |
-| A `multipart/form-data` body                                                 | It is not validated. The handler gets the stream                      | Read it in the handler: `await context.req.parseBody()`                                                                             |
-| A body that is not required                                                  | The route treats it as required                                       | `RouteInputs.ts`                                                                                                                    |
-| A JSON response under another media type, such as `application/problem+json` | It is served as `application/json`                                    | Pass the media type to `c.json`. `JsonCase.ts`                                                                                      |
-| A response under a media range, such as `*/*`                                | The range is sent as the `Content-Type`                               | Set the type in the handler, or leave the header out. `RawCase.ts`                                                                  |
-| `head` or `trace` operations                                                 | No route                                                              | Add the method, and a guard for `head`: Hono reads `HEAD` as `GET`. `mod.ts`, `HonoRoute.ts`                                        |
-| A path parameter that is part of a segment, such as `/files/{name}.{ext}`    | The validator refuses each request                                    | Skip the operation, or write that route by hand                                                                                     |
-| A model named `result`, `invalid` or `authorize`                             | A name in the route file is declared twice                            | Give the model another name with the `name` enrichment of gen-zod                                                                   |
-| Two operations that get one name, such as `/items` and `/items?`             | The run fails with `Registered definition mismatch`                   | Skip one of them, or correct the document                                                                                           |
+| Your document has                                                             | What you get                                                      | What to do                                                                                                                     |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| A parameter whose schema is a `$ref` to a number or boolean model             | The validator refuses each request. The model does not read text  | Write the schema in the parameter, not as a `$ref`. Or coerce in the model with a clone of gen-zod                             |
+| A parameter that is an enum of numbers                                        | The validator refuses each request. The literals do not read text | Declare the enum as strings, or change `ZodInteger.ts` in a clone of gen-zod                                                   |
+| A response under a range (`4XX`), or a `default` with a body that is not JSON | No case. The handler cannot return it                             | Throw Hono's `HTTPException` in the handler and answer in `app.onError`. Or add a class. `RouteResponses.ts`, `RouteAction.ts` |
+| An operation with only `default` or range responses                           | No route. The manifest lists it as `notSupported`                 | Give the operation a status in the document, or change `isSupported`. `mod.ts`                                                 |
+| A status that Hono does not know, such as `529`                               | The route does not compile                                        | Skip the operation, or serve that status with `new Response(…)`. `JsonCase.ts`                                                 |
+| Response headers                                                              | They are not in the result type                                   | Set them in the handler: `context.header('Retry-After', '30')`                                                                 |
+| A `multipart/form-data` body                                                  | It is not validated. The handler gets the stream                  | Read it in the handler: `await context.req.parseBody()`                                                                        |
+| A body that is not required                                                   | The route treats it as required                                   | `RouteInputs.ts`                                                                                                               |
+| A JSON response under another media type, such as `application/problem+json`  | It is served as `application/json`                                | Pass the media type to `c.json`. `JsonCase.ts`                                                                                 |
+| A response under a media range, such as `*/*`                                 | The range is sent as the `Content-Type`                           | Set the type in the handler, or leave the header out. `RawCase.ts`                                                             |
+| `head` or `trace` operations                                                  | No route                                                          | Add the method, and a guard for `head`: Hono reads `HEAD` as `GET`. `mod.ts`, `HonoRoute.ts`                                   |
+| A path parameter that is part of a segment, such as `/files/{name}.{ext}`     | The validator refuses each request                                | Skip the operation, or write that route by hand                                                                                |
+| A model named `result`, `invalid` or `authorize`                              | A name in the route file is declared twice                        | Give the model another name with the `name` enrichment of gen-zod                                                              |
+| Two operations that get one name, such as `/items` and `/items?`              | The run fails with `Registered definition mismatch`               | Skip one of them, or correct the document                                                                                      |
 
 A document that is not correct is common. Skmtc reads what the author meant where it can, and
 `skmtc.config.json#settings.parse` changes how it reads. The generator does not repair a document.

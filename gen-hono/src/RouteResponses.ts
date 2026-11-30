@@ -25,6 +25,8 @@ export type EmptyResponse = { status: string }
  * A status that carries no body (`204`, `304`) is an empty response, also
  * when the document gives it content: HTTP has no body for it.
  *
+ * The `default` response is read by `RouteFallback`.
+ *
  * Each response is in two places of the output, the route's `switch` and the
  * handler's result type. This class reads the operation once for both. It
  * renders nothing.

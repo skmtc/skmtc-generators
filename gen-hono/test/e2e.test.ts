@@ -60,6 +60,7 @@ Deno.test('e2e - a route imports its handler, the hand-written deps and each mod
   const header = route('users/createApiUsersRoute').split('\n\n')[0]
 
   assertEquals(header.split('\n').toSorted(), [
+    "import type {ContentfulStatusCode} from 'hono/utils/http-status'",
     "import {authorize, invalid, type AppEnv} from '@/routes/deps.ts'",
     "import {createApiUsers} from '@/routes/handlers/users.ts'",
     "import {newUser} from '@/types/newUser.generated.ts'",
@@ -143,14 +144,38 @@ Deno.test('e2e - each named status is a member of the result and a case of the s
   )
 })
 
-Deno.test('e2e - `default` names no status, so it is no member and no case', () => {
+// The trap: with `status: number` on the `default` member, TypeScript cannot
+// tell it from the member of `201`, and a handler can return `201` with the
+// body of an error.
+Deno.test('e2e - `default` is a member for each status the operation does not name, served after the switch', () => {
   const file = route('users/createApiUsersRoute')
 
   assertStringIncludes(
     file,
-    'export type CreateApiUsersResult = { status: 201; body: z.input<typeof user> } | { status: 422; body: z.input<typeof problem> };',
+    'export type CreateApiUsersResult = { status: 201; body: z.input<typeof user> } | { status: 422; body: z.input<typeof problem> } | { status: Exclude<ContentfulStatusCode, 201 | 422>; body: z.input<typeof problem> };',
   )
-  assertEquals(file.includes('default'), false)
+  assertStringIncludes(
+    file,
+    `        return c.json(problem.parse(result.body), 422)
+      }
+
+      return c.json(problem.parse(result.body), result.status)`,
+  )
+})
+
+Deno.test('e2e - a `default` with no content is served with its status and no body', () => {
+  const file = edge['src/routes/status/getApiStatusRoute.generated.ts']
+
+  assertStringIncludes(
+    file,
+    'export type GetApiStatusResult = { status: 204 } | { status: Exclude<StatusCode, 204> };',
+  )
+  assertStringIncludes(file, 'return c.body(null, result.status)')
+})
+
+Deno.test('e2e - an operation with no `default` has nothing after the switch', () => {
+  assertEquals(route('users/getApiUsersIdRoute').includes('result.status)'), true)
+  assertEquals(route('users/getApiUsersIdRoute').includes(', result.status)'), false)
 })
 
 Deno.test('e2e - a response with no content is served with no body', () => {

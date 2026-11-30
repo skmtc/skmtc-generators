@@ -53,7 +53,10 @@ const withSecret = (name: string): { id: string; name: string } => {
 }
 
 export const createApiUsers: CreateApiUsersHandler = ({ body }) =>
-  body.name === 'taken'
+  body.name === 'boom'
+    // No response of the operation names 503: it is the \`default\` response.
+    ? { status: 503, body: { message: 'try later' } }
+    : body.name === 'taken'
     ? { status: 422, body: { message: 'taken' } }
     : { status: 201, body: withSecret(body.name) }
 
@@ -120,6 +123,7 @@ const expectations: [string, Request, number, string][] = [
   ['a gated route lets a caller with the token in', new Request('http://x/users/u1', { method: 'DELETE', headers: { authorization: 'Bearer secret' } }), 204, ''],
   ['a body the document refuses does not reach the handler', new Request('http://x/users', { method: 'POST', headers: { authorization: 'Bearer secret', 'content-type': 'application/json' }, body: '{}' }), 400, '{"message":"invalid"}'],
   ['a key the document does not declare is not served', new Request('http://x/users', { method: 'POST', headers: { authorization: 'Bearer secret', 'content-type': 'application/json' }, body: '{"name":"Ada"}' }), 201, '{"id":"u1","name":"Ada"}'],
+  ['a status the operation does not name is served as its default response', new Request('http://x/users', { method: 'POST', headers: { authorization: 'Bearer secret', 'content-type': 'application/json' }, body: '{"name":"boom"}' }), 503, '{"message":"try later"}'],
   ['a form body is validated and a text body served', new Request('http://x/sessions', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=a%40b.c&password=p' }), 200, 'token-for-a@b.c'],
   ['a stream body reaches the handler unread', new Request('http://x/users/u1/avatar', { method: 'PUT', headers: { 'content-type': 'image/png' }, body: new Uint8Array([1]) }), 204, ''],
 ]

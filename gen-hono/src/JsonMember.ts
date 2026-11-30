@@ -1,10 +1,11 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType, Stringable } from '@skmtc/core'
 import { TsSnippet } from '@skmtc/lang-typescript'
 
 type JsonMemberArgs = {
   context: GenerateContextType
   destinationPath: string
-  status: string
+  /** A status, or `OtherStatus` for the `default` response. */
+  status: Stringable
   schemaName: string
 }
 
@@ -14,7 +15,7 @@ type JsonMemberArgs = {
  * because the route parses it before it is served.
  */
 export class JsonMember extends TsSnippet {
-  status: string
+  status: Stringable
   schemaName: string
 
   constructor({ context, destinationPath, status, schemaName }: JsonMemberArgs) {

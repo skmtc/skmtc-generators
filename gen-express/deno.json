@@ -4,7 +4,7 @@
   "exports": "./mod.ts",
   "imports": {
     "@skmtc/gen-valibot": "jsr:@skmtc/gen-valibot@0.3.12",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.39",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.40",
     "@skmtc/core": "jsr:@skmtc/core@0.63.4",
     "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
   },

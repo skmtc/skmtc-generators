@@ -24,6 +24,7 @@ import { HandlerResult } from './HandlerResult.ts'
 import { HandlerType } from './HandlerType.ts'
 import { HonoApp } from './HonoApp.ts'
 import { RouteAction } from './RouteAction.ts'
+import { RouteFallback } from './RouteFallback.ts'
 import { RouteInputs } from './RouteInputs.ts'
 import { RouteResponses } from './RouteResponses.ts'
 import { Validator } from './Validator.ts'
@@ -39,8 +40,8 @@ import { Validator } from './Validator.ts'
  * The file also holds the schemas of the request and of each response, and
  * the three types the hand-written handler is declared with: `…Input`,
  * `…Result` and `…Handler`. The route reads the schemas when its module
- * loads, so they are inserted here, in the constructor (`RouteInputs` and
- * `RouteResponses` do it), and the file defines them before the route.
+ * loads, so they are inserted here, in the constructor (`RouteInputs`,
+ * `RouteResponses` and `RouteFallback` do it), and the file defines them before the route.
  */
 export class HonoRoute extends HonoBase {
   method: Method
@@ -58,6 +59,7 @@ export class HonoRoute extends HonoBase {
     const destinationPath = settings.exportPath
     const inputs = new RouteInputs({ context, operation, destinationPath })
     const responses = new RouteResponses({ context, operation, destinationPath })
+    const fallback = new RouteFallback({ context, operation, destinationPath })
 
     // An operation with no `security` of its own has the document's.
     // `security: []` on the operation removes it.
@@ -71,7 +73,7 @@ export class HonoRoute extends HonoBase {
         ...inputs.validated.map(({ target, schemaName }) =>
           new Validator({ context, destinationPath, target, schemaName })
         ),
-        new RouteAction({ context, operation, destinationPath, inputs, responses }),
+        new RouteAction({ context, operation, destinationPath, inputs, responses, fallback }),
       ],
       { separator: ', ' },
     )
@@ -84,7 +86,7 @@ export class HonoRoute extends HonoBase {
 
     defineAndRegister(context, {
       identifier: createType(toResultName(operation)),
-      value: new HandlerResult({ context, destinationPath, responses }),
+      value: new HandlerResult({ context, destinationPath, responses, fallback }),
       destinationPath,
     })
 

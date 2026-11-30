@@ -187,7 +187,7 @@ export const toZodValue: ToZodValue = ({
         generatorKey,
       });
     case "unknown":
-      return new ZodUnknown({ context, destinationPath, generatorKey, schema });
+      return new ZodUnknown({ context, destinationPath, generatorKey, schema, modifiers });
     default: {
       // Exhaustiveness check - if SchemaType is properly defined, this should never happen
       const _exhaustive: never = schema;

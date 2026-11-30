@@ -2,9 +2,12 @@ import type { GenerateContextType, OasOperation } from '@skmtc/core'
 import { List, type ListLines, TsSnippet } from '@skmtc/lang-typescript'
 import { toHandlerName, toHandlersPath } from './base.ts'
 import { EmptyCase } from './EmptyCase.ts'
+import { EmptyFallback } from './EmptyFallback.ts'
 import { JsonCase } from './JsonCase.ts'
+import { JsonFallback } from './JsonFallback.ts'
 import { RawCase } from './RawCase.ts'
 import type { RouteInputs } from './RouteInputs.ts'
+import type { RouteFallback } from './RouteFallback.ts'
 import type { RouteResponses } from './RouteResponses.ts'
 import { StreamArgument } from './StreamArgument.ts'
 import { ValidatedArgument } from './ValidatedArgument.ts'
@@ -15,6 +18,7 @@ type RouteActionArgs = {
   destinationPath: string
   inputs: RouteInputs
   responses: RouteResponses
+  fallback: RouteFallback
 }
 
 /**
@@ -30,8 +34,12 @@ export class RouteAction extends TsSnippet {
   handlerName: string
   arguments: List<(ValidatedArgument | StreamArgument)[], ', '>
   cases: ListLines<JsonCase | RawCase | EmptyCase>
+  /** The `default` response, served after the `switch`: one item or none. */
+  fallback: ListLines<JsonFallback | EmptyFallback>
 
-  constructor({ context, operation, destinationPath, inputs, responses }: RouteActionArgs) {
+  constructor(
+    { context, operation, destinationPath, inputs, responses, fallback }: RouteActionArgs,
+  ) {
     super({ context })
 
     this.handlerName = toHandlerName(operation)
@@ -56,6 +64,11 @@ export class RouteAction extends TsSnippet {
       ...responses.empty.map(({ status }) => new EmptyCase({ context, status })),
     ])
 
+    this.fallback = List.toLines([
+      ...fallback.json.map(({ schemaName }) => new JsonFallback({ context, schemaName })),
+      ...fallback.empty.map(() => new EmptyFallback({ context })),
+    ])
+
     this.register({
       imports: { [toHandlersPath(operation)]: [this.handlerName] },
       destinationPath,
@@ -69,6 +82,8 @@ export class RouteAction extends TsSnippet {
       switch (result.status) {
         ${this.cases}
       }
+
+      ${this.fallback}
     }`
   }
 }

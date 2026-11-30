@@ -1,4 +1,4 @@
-import type { GenerateContextType, GeneratorKey, OasRef, OasSchema } from '@skmtc/core'
+import type { GenerateContextType, GeneratorKey, Modifiers, OasRef, OasSchema } from '@skmtc/core'
 import { TsSnippet } from '@skmtc/lang-typescript'
 
 type ConstructorArgs = {
@@ -10,13 +10,21 @@ type ConstructorArgs = {
    * which case the pointer is inherited.
    */
   schema?: OasSchema | OasRef<'schema'>
+  /**
+   * `TsObject` reads `required` to write the `?` of a key. Without modifiers
+   * the value is required: a record's value, for example.
+   */
+  modifiers?: Modifiers
 }
 
 export class TsUnknown extends TsSnippet {
   type = 'unknown' as const
+  modifiers: Modifiers
 
-  constructor({ context, generatorKey, schema }: ConstructorArgs) {
+  constructor({ context, generatorKey, schema, modifiers = { required: true } }: ConstructorArgs) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+
+    this.modifiers = modifiers
   }
 
   override toString(): string {

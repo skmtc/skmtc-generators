@@ -3,7 +3,7 @@ import type { OpenAPIV3 } from 'openapi-types'
 /**
  * What a document says that a route must read with care: `security` at the
  * root, an operation that removes it, a `204` that the document gives a
- * body, and a multipart body with a file.
+ * body, a `default` with no content, and a multipart body with a file.
  */
 export const edgeDocument: OpenAPIV3.Document = {
   openapi: '3.0.3',
@@ -22,7 +22,13 @@ export const edgeDocument: OpenAPIV3.Document = {
       },
     },
     '/status': {
-      get: { security: [], responses: { '204': { description: 'Open to every caller' } } },
+      get: {
+        security: [],
+        responses: {
+          '204': { description: 'Open to every caller' },
+          default: { description: 'Any failure, with no body' },
+        },
+      },
     },
     '/uploads': {
       post: {
