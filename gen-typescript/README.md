@@ -585,5 +585,8 @@ models whose names come out the same, such as `pet` and `Pet`, or refs to
 }
 ```
 
+A `name` must be a valid name for a TypeScript type. A reserved word such as
+`class`, or a built-in type name such as `string`, fails the run.
+
 Write a pointer with no percent escapes: `#/paths/~1x~1{id}/…`, also when the
 `$ref` in the document has `%7Bid%7D`.

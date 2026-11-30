@@ -9,7 +9,8 @@ import { sanitize } from '@skmtc/lang-typescript'
  *
  * - `name`: the model's identifier, in place of the one made from `refName`.
  *   Two models whose default names are the same fail the run with
- *   `Registered definition mismatch`; name one of them here.
+ *   `Registered definition mismatch`; name one of them here. A reserved word
+ *   such as `class`, or a built-in type name such as `string`, fails the run.
  */
 export const subjectSchema = v.optional(
   v.object({

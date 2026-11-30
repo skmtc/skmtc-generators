@@ -314,7 +314,10 @@ type RunE2eFixtureArgs = {
   id: string
   entry: GeneratorEntry
   document: OpenAPIV3.Document
-  /** The generator's own enrichments, by path, method and variant. */
+  /**
+   * The generator's own enrichments: by path, method and variant for an
+   * operation, or by model and variant for a model.
+   */
   enrichments?: NonNullable<NonNullable<ToArtifactsArgs['settings']>['enrichments']>[string]
   /** How the document is parsed (`skmtc.config.json` `settings.parse`). */
   system?: SystemSettings
