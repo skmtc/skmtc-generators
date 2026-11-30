@@ -1,6 +1,6 @@
-import { sanitizePropertyName, List, FunctionParameter, toPathTemplate, type ListObject } from '@skmtc/lang-typescript'
+import { FunctionParameter, toPathTemplate } from '@skmtc/lang-typescript'
 import { capitalize, OasVoid, decapitalize } from '@skmtc/core'
-import type { OasOperationProjectionConstructorArgs, Stringable } from '@skmtc/core'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
 import { TsProjection } from '@skmtc/gen-typescript'
 import { TanstackQueryBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -10,18 +10,10 @@ export class MutationFn extends TanstackQueryBase {
   parameter: FunctionParameter
   zodResponseName: string
   tsResponseName: string
-  queryParamArgs: ListObject<string>
-  headerParams: ListObject<Stringable>
   tsArgsName: string
 
   constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
     super({ context, operation, settings })
-
-    this.queryParamArgs = List.toObject(operation.toParams(['query']).map(({ name }) => name))
-
-    const headerParams = operation.toParametersObject(['header'])
-
-    this.headerParams = List.fromKeys(headerParams.properties ?? {}).toObject(sanitizePropertyName)
 
     const parametersObject = operation.toParametersObject()
 

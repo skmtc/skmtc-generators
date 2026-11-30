@@ -1,4 +1,4 @@
-import { FunctionParameter, List, toPathTemplate, type ListObject } from '@skmtc/lang-typescript'
+import { FunctionParameter, toPathTemplate } from '@skmtc/lang-typescript'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
 import { capitalize, decapitalize, OasVoid } from '@skmtc/core'
 import { TsProjection } from '@skmtc/gen-typescript'
@@ -9,12 +9,9 @@ import { ZodProjection } from '@skmtc/gen-zod'
 export class PaginatedQueryFn extends TanstackQueryBase {
   parameter: FunctionParameter
   zodResponseName: string
-  queryParamArgs: ListObject<string>
 
   constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
     super({ context, operation, settings })
-
-    this.queryParamArgs = List.toObject(operation.toParams(['query']).map(({ name }) => name))
 
     const zodResponse = this.insertNormalizedModel(ZodProjection, {
       schema: operation.toSuccessResponse()?.resolve().toSchema() ?? OasVoid.empty(),
