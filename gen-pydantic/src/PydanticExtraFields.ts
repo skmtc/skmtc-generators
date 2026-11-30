@@ -10,7 +10,7 @@ import { PydanticDict } from './PydanticObject.ts'
 type PydanticExtraFieldsArgs = {
   context: GenerateContextType
   destinationPath: string
-  schema: OasSchema | OasRef<'schema'>
+  schema: true | OasSchema | OasRef<'schema'>
   generatorKey: GeneratorKey
 }
 

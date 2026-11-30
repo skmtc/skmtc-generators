@@ -1,4 +1,3 @@
-import { isEmpty } from '@skmtc/core'
 import { PyClassValue, PySnippet } from '@skmtc/lang-python'
 import type {
   GenerateContextType,
@@ -64,17 +63,14 @@ export class PydanticModel extends PySnippet {
       this.fields.map((field) => [field.key, field.type]),
     )
 
-    // Only a schema gives the extra fields a type. With `true`, an empty
-    // schema or no keyword, the base model keeps them as they are.
-    this.extraFields = typeof additionalProperties !== 'object' ||
-        isEmpty(additionalProperties)
-      ? undefined
-      : new PydanticExtraFields({
+    this.extraFields = additionalProperties
+      ? new PydanticExtraFields({
         context,
         generatorKey,
         destinationPath,
         schema: additionalProperties,
       })
+      : undefined
 
     this.value = new PyClassValue({
       bases: ['BaseModel'],

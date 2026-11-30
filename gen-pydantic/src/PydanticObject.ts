@@ -15,6 +15,9 @@ import { applyModifiers } from './modifiers.ts'
 import { PydanticModel } from './PydanticModel.ts'
 import { PydanticUnknown } from './PydanticScalars.ts'
 
+/** An object that names no property and no record. */
+const EMPTY_OBJECT = 'dict[str, object]'
+
 type PydanticObjectArgs = {
   context: GenerateContextType
   destinationPath: string
@@ -57,19 +60,19 @@ export class PydanticObject extends PySnippet {
       : null
 
     // With properties, the class holds the additional properties too.
-    this.recordProperties = hasProperties
-      ? null
-      : new PydanticDict({
+    this.recordProperties = !hasProperties && additionalProperties
+      ? new PydanticDict({
         context,
         generatorKey,
         destinationPath,
         schema: additionalProperties,
       })
+      : null
   }
 
   override toString(): string {
     return applyModifiers(
-      this.objectProperties ?? this.recordProperties ?? 'object',
+      this.objectProperties ?? this.recordProperties ?? EMPTY_OBJECT,
       this.modifiers,
     )
   }
@@ -107,21 +110,21 @@ export class PydanticDeclaredObject extends PySnippet {
       ? new PydanticModel({ context, generatorKey, destinationPath, objectSchema })
       : null
 
-    this.recordProperties = hasProperties
-      ? null
-      : new PydanticDict({
+    this.recordProperties = !hasProperties && additionalProperties
+      ? new PydanticDict({
         context,
         generatorKey,
         destinationPath,
         schema: additionalProperties,
       })
+      : null
   }
 
   override toString(): string {
     // A class has no modifiers: `null` is a fact of where it is used.
     return `${
       this.objectProperties ??
-        applyModifiers(this.recordProperties ?? 'object', this.modifiers)
+        applyModifiers(this.recordProperties ?? EMPTY_OBJECT, this.modifiers)
     }`
   }
 }
@@ -174,13 +177,13 @@ class InlineModel extends PySnippet {
 type PydanticDictArgs = {
   context: GenerateContextType
   destinationPath: string
-  schema: boolean | OasSchema | OasRef<'schema'> | undefined
+  schema: true | OasSchema | OasRef<'schema'>
   generatorKey: GeneratorKey
 }
 
 /**
- * A map with string keys: `dict[str, T]`. `additionalProperties: true`,
- * an empty schema, and an object that names no properties at all give
+ * A map with string keys: `dict[str, T]`. `additionalProperties: true`
+ * and an empty schema say nothing about the values, and give
  * `dict[str, object]`.
  */
 export class PydanticDict extends PySnippet {
@@ -192,7 +195,7 @@ export class PydanticDict extends PySnippet {
   ) {
     super({ context, generatorKey })
 
-    this.value = typeof schema !== 'object' || isEmpty(schema)
+    this.value = schema === true || isEmpty(schema)
       ? new PydanticUnknown({ context, generatorKey })
       : toPydanticType({ destinationPath, schema, required: true, context })
 
