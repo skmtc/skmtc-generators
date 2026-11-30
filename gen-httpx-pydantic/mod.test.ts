@@ -1,0 +1,164 @@
+/**
+ * Engine gate: the pet store runs through the real pipeline with both
+ * generators. It covers path, query and header parameters, a `$ref` body,
+ * a `$ref` and an inline response, an operation with no response body,
+ * and two resources.
+ *
+ * `test/sdk_check.py` calls this same output against a fake server.
+ */
+import { assertEquals, assertStringIncludes } from '@std/assert'
+import { generate } from './test/generate.ts'
+import { petstore } from './test/petstore.ts'
+
+Deno.test('one module for each resource, one for the clients, and the models', () => {
+  const { artifacts, manifest } = generate(petstore)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'client.py',
+    'resources/pets.py',
+    'resources/store.py',
+    'types/new_pet.py',
+    'types/pet.py',
+    'types/pet_status.py',
+  ])
+})
+
+Deno.test('a resource imports each model it names, once', () => {
+  const { artifacts } = generate(petstore)
+
+  // The header is the first thing to check: a missing import means a
+  // string swallowed a snippet. Pet is named in eight places.
+  assertStringIncludes(
+    artifacts['resources/pets.py'],
+    `from __future__ import annotations
+
+from .._resource import AsyncAPIResource, SyncAPIResource
+from ..types.new_pet import NewPet
+from ..types.pet import Pet
+from ..types.pet_status import PetStatus
+
+
+class Pets(SyncAPIResource):
+    """Everything about your pets."""
+`,
+  )
+})
+
+Deno.test('a method takes path parameters by position and the others by name', () => {
+  const { artifacts } = generate(petstore)
+
+  const pets = artifacts['resources/pets.py']
+
+  assertStringIncludes(
+    pets,
+    `    def get_api_pets(self, *, limit: int | None = None, status: PetStatus | None = None, x_request_id: str | None = None) -> list[Pet]:
+        """List the pets."""
+        return self._client.request("get", "/pets", query={"limit": limit, "status": status}, headers={"X-Request-Id": x_request_id}, cast_to=list[Pet])
+`,
+  )
+  assertStringIncludes(
+    pets,
+    `    def get_api_pets_pet_id(self, pet_id: int) -> Pet:
+        """Find a pet by its id."""
+        return self._client.request("get", "/pets/{petId}", path_params={"petId": pet_id}, cast_to=Pet)
+`,
+  )
+})
+
+Deno.test('a body is a required parameter by name', () => {
+  const { artifacts } = generate(petstore)
+
+  assertStringIncludes(
+    artifacts['resources/pets.py'],
+    `    def create_api_pets(self, *, body: NewPet) -> Pet:
+        """Add a pet."""
+        return self._client.request("post", "/pets", body=body, cast_to=Pet)
+`,
+  )
+})
+
+Deno.test('an operation with no response body returns None', () => {
+  const { artifacts } = generate(petstore)
+
+  assertStringIncludes(
+    artifacts['resources/pets.py'],
+    `    def delete_api_pets_pet_id(self, pet_id: int) -> None:
+        return self._client.request("delete", "/pets/{petId}", path_params={"petId": pet_id}, cast_to=None)
+`,
+  )
+})
+
+Deno.test('the async class has the same methods as async def with await', () => {
+  const { artifacts } = generate(petstore)
+
+  assertStringIncludes(
+    artifacts['resources/pets.py'],
+    `class AsyncPets(AsyncAPIResource):
+    """Everything about your pets."""
+
+    async def get_api_pets(self, *, limit: int | None = None, status: PetStatus | None = None, x_request_id: str | None = None) -> list[Pet]:
+        """List the pets."""
+        return await self._client.request("get", "/pets", query=`,
+  )
+})
+
+Deno.test('an inline response is a class in the module of its resource', () => {
+  const { artifacts } = generate(petstore)
+
+  const store = artifacts['resources/store.py']
+
+  assertStringIncludes(
+    store,
+    `class StoreInventoryGetResponse200(BaseModel):
+    total: int
+
+    by_status: dict[str, int] | None = Field(default=None, alias="byStatus")
+`,
+  )
+  assertStringIncludes(
+    store,
+    'def get_api_store_inventory(self) -> StoreInventoryGetResponse200:',
+  )
+  // Both flavors name it, and it is declared once.
+  assertEquals(store.match(/class StoreInventoryGetResponse200/g)?.length, 1)
+})
+
+Deno.test('each client has one accessor for each resource', () => {
+  const { artifacts } = generate(petstore)
+
+  // The trap: four operations share the `pets` resource. Each one adds to
+  // the client, and the accessor must be there once.
+  assertEquals(
+    artifacts['client.py'],
+    `from __future__ import annotations
+
+from functools import cached_property
+
+from ._base_client import AsyncAPIClient, SyncAPIClient
+from .resources.pets import AsyncPets, Pets
+from .resources.store import AsyncStore, Store
+
+
+class Client(SyncAPIClient):
+    @cached_property
+    def pets(self) -> Pets:
+        return Pets(self)
+
+    @cached_property
+    def store(self) -> Store:
+        return Store(self)
+
+
+class AsyncClient(AsyncAPIClient):
+    @cached_property
+    def pets(self) -> AsyncPets:
+        return AsyncPets(self)
+
+    @cached_property
+    def store(self) -> AsyncStore:
+        return AsyncStore(self)
+`,
+  )
+})

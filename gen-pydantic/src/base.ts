@@ -30,6 +30,9 @@ export const BASE_MODEL_PATH = '@/_models.py'
 export const isModelSchema = (
   schema: OasSchema | OasRef<'schema'>,
 ): schema is OasObject =>
+  // The kind of a declaration is decided before the router runs, so this
+  // one test of the schema type is outside it.
+  // deno-lint-ignore skmtc/single-dispatch
   schema.type === 'object' && !isEmpty(schema.properties ?? {})
 
 /**

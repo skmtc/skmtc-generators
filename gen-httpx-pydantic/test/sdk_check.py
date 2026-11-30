@@ -1,0 +1,83 @@
+"""Calls the generated pet store SDK against a fake server.
+
+Run it with the folder that holds the `petstore` package on the path:
+    python sdk_check.py <folder>
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+
+import httpx
+
+sys.path.insert(0, sys.argv[1])
+
+from petstore.client import AsyncClient, Client  # noqa: E402
+from petstore.types.new_pet import NewPet  # noqa: E402
+from petstore.types.pet import Pet  # noqa: E402
+
+PET = {"id": 7, "name": "Rex", "status": "sold", "ownerName": "Ada", "bornAt": "2026-01-02T03:04:05Z"}
+
+seen: list[httpx.Request] = []
+
+
+def handler(request: httpx.Request) -> httpx.Response:
+    seen.append(request)
+
+    if request.method == "DELETE":
+        return httpx.Response(204)
+
+    if request.url.path == "/pets" and request.method == "GET":
+        return httpx.Response(200, json=[PET])
+
+    if request.url.path == "/store/inventory":
+        return httpx.Response(200, json={"total": 3, "byStatus": {"sold": 1}})
+
+    return httpx.Response(200, json=PET)
+
+
+def check_sync() -> None:
+    http = httpx.Client(base_url="https://api.test", transport=httpx.MockTransport(handler))
+    client = Client(base_url="https://api.test", http_client=http)
+
+    pets = client.pets.get_api_pets(limit=5, status="sold", x_request_id="abc")
+    assert pets == [Pet.model_validate(PET)], pets
+    assert pets[0].owner_name == "Ada" and pets[0].born_at is not None and pets[0].born_at.year == 2026
+    assert seen[-1].url.params["limit"] == "5" and seen[-1].url.params["status"] == "sold"
+    assert seen[-1].headers["X-Request-Id"] == "abc"
+
+    # An absent optional parameter is not sent.
+    client.pets.get_api_pets()
+    assert "limit" not in seen[-1].url.params and "x-request-id" not in seen[-1].headers
+
+    created = client.pets.create_api_pets(body=NewPet(name="Rex", owner_name="Ada"))
+    assert created.id == 7
+    # The body goes out with the keys of the wire, and without the unset field.
+    assert json.loads(seen[-1].content) == {"name": "Rex", "ownerName": "Ada"}
+
+    assert client.pets.get_api_pets_pet_id(7).name == "Rex"
+    assert seen[-1].url.path == "/pets/7"
+
+    assert client.pets.delete_api_pets_pet_id(7) is None
+
+    inventory = client.store.get_api_store_inventory()
+    assert inventory.total == 3 and inventory.by_status == {"sold": 1}
+
+    # One resource object for each client.
+    assert client.pets is client.pets
+
+
+async def check_async() -> None:
+    http = httpx.AsyncClient(base_url="https://api.test", transport=httpx.MockTransport(handler))
+    client = AsyncClient(base_url="https://api.test", http_client=http)
+
+    pet = await client.pets.get_api_pets_pet_id(7)
+    assert pet.status == "sold"
+    assert await client.pets.delete_api_pets_pet_id(7) is None
+
+
+check_sync()
+asyncio.run(check_async())
+print("ok")
