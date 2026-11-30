@@ -15,3 +15,6 @@ cov_profile
 
 notes/*
 tmp-github-docs
+
+# Output of `deno task registry`
+/registry

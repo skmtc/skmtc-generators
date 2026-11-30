@@ -1,0 +1,37 @@
+# Check that the generator registry can be built.
+#
+# `skmtc clone` reads one JSON file for each version of a generator, in the
+# format of a shadcn registry item. `.scripts/build-registry.ts` builds them.
+#
+# This workflow only checks: on a pull request it builds an item for each
+# public generator and publishes nothing, so an import that no deno.json
+# pins fails before the merge. It has no write permission.
+#
+# The Publish workflow publishes the registry (`publish.yml`), after the
+# release and from the same files, so an item holds the source that JSR has.
+
+name: Registry
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v4
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Test the build script
+        run: deno test --allow-read .scripts/build-registry.test.ts
+
+      - name: Build the registry
+        run: deno task registry

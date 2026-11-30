@@ -331,6 +331,18 @@ export const release = async (): Promise<void> => {
           `and re-run; the registry check will skip what is already up.`
       )
     }
+
+    // One line for each package as it is published, so a release that
+    // fails later still lists the ones before it. `build-registry.ts`
+    // builds the registry items of exactly these versions.
+    // A failed write must not stop the release: the packages after this one
+    // are still to publish.
+    const releasedFile = Deno.env.get('RELEASED_FILE')
+    if (releasedFile) {
+      await Deno.writeTextFile(releasedFile, `${pkg.name}@${planned.version}\n`, { append: true }).catch(
+        error => console.error(`Could not write ${releasedFile}: ${error}`)
+      )
+    }
   }
 
   console.log(
