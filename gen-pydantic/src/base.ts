@@ -22,12 +22,38 @@ export const MODELS_ROOT = '@/types'
 export const BASE_MODEL_PATH = '@/_models.py'
 
 /**
+ * The names that pydantic's `BaseModel` has as methods. A field of one of
+ * these names would replace the method.
+ */
+const baseModelMethods: ReadonlySet<string> = new Set([
+  'construct',
+  'copy',
+  'dict',
+  'from_orm',
+  'json',
+  'parse_file',
+  'parse_obj',
+  'parse_raw',
+  'schema',
+  'schema_json',
+  'update_forward_refs',
+  'validate',
+])
+
+/**
  * The attribute name of a property: `snake_case`, and a valid Python
  * identifier. pydantic reads a leading underscore as a private attribute,
- * so a name that would start with one starts with `field_`.
+ * so a name that would start with one starts with `field_`. A name that
+ * pydantic uses itself (a method of `BaseModel`, and all of `model_…`)
+ * gets a trailing underscore.
  */
-export const toFieldName = (key: string): string =>
-  sanitizeIdentifier(snakeCase(key)).replace(/^_+/, 'field_')
+export const toFieldName = (key: string): string => {
+  const name = sanitizeIdentifier(snakeCase(key)).replace(/^_+/, 'field_')
+
+  return baseModelMethods.has(name) || name.startsWith('model_')
+    ? `${name}_`
+    : name
+}
 
 /**
  * What each frame of a schema's pointer adds to the name of an inline

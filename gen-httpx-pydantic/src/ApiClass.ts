@@ -17,7 +17,7 @@ type ApiClassArgs = {
  * hand-written base, and one member for each operation or resource.
  *
  * ```python
- * class Pets(SyncAPIResource):
+ * class PetsResource(SyncAPIResource):
  *     """Everything about your pets."""
  *
  *     def get_api_pets(self) -> list[Pet]: ...

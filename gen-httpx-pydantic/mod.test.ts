@@ -40,7 +40,7 @@ from ..types.pet import Pet
 from ..types.pet_status import PetStatus
 
 
-class Pets(SyncAPIResource):
+class PetsResource(SyncAPIResource):
     """Everything about your pets."""
 `,
   )
@@ -95,7 +95,7 @@ Deno.test('the async class has the same methods as async def with await', () => 
 
   assertStringIncludes(
     artifacts['resources/pets.py'],
-    `class AsyncPets(AsyncAPIResource):
+    `class AsyncPetsResource(AsyncAPIResource):
     """Everything about your pets."""
 
     async def get_api_pets(self, *, limit: int | None = None, status: PetStatus | None = None, x_request_id: str | None = None) -> list[Pet]:
@@ -137,28 +137,28 @@ Deno.test('each client has one accessor for each resource', () => {
 from functools import cached_property
 
 from ._base_client import AsyncAPIClient, SyncAPIClient
-from .resources.pets import AsyncPets, Pets
-from .resources.store import AsyncStore, Store
+from .resources.pets import AsyncPetsResource, PetsResource
+from .resources.store import AsyncStoreResource, StoreResource
 
 
 class Client(SyncAPIClient):
     @cached_property
-    def pets(self) -> Pets:
-        return Pets(self)
+    def pets(self) -> PetsResource:
+        return PetsResource(self)
 
     @cached_property
-    def store(self) -> Store:
-        return Store(self)
+    def store(self) -> StoreResource:
+        return StoreResource(self)
 
 
 class AsyncClient(AsyncAPIClient):
     @cached_property
-    def pets(self) -> AsyncPets:
-        return AsyncPets(self)
+    def pets(self) -> AsyncPetsResource:
+        return AsyncPetsResource(self)
 
     @cached_property
-    def store(self) -> AsyncStore:
-        return AsyncStore(self)
+    def store(self) -> AsyncStoreResource:
+        return AsyncStoreResource(self)
 `,
   )
 })

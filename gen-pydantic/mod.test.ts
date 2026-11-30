@@ -252,7 +252,7 @@ Deno.test('additionalProperties alone is a dict, and beside properties the type 
   assertStringIncludes(artifacts['types/metadata.py'], 'type Metadata = dict[str, str]')
   assertStringIncludes(
     artifacts['types/order_item.py'],
-    '__pydantic_extra__: dict[str, int] = Field(init=False)',
+    '__pydantic_extra__: dict[str, int] = Field(init=False)  # pyright: ignore[reportIncompatibleVariableOverride]',
   )
 })
 

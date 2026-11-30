@@ -10,7 +10,7 @@ import { PydanticDict } from './PydanticObject.ts'
 type PydanticExtraFieldsArgs = {
   context: GenerateContextType
   destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
+  schema: OasSchema | OasRef<'schema'>
   generatorKey: GeneratorKey
 }
 
@@ -21,6 +21,10 @@ type PydanticExtraFieldsArgs = {
  * ```python
  * __pydantic_extra__: dict[str, int] = Field(init=False)
  * ```
+ *
+ * pydantic reads the annotation, and a type checker sees an attribute
+ * that narrows the one of `BaseModel`, so the line tells pyright that the
+ * override is meant.
  */
 export class PydanticExtraFields extends PySnippet {
   values: PydanticDict
@@ -41,6 +45,6 @@ export class PydanticExtraFields extends PySnippet {
   }
 
   override toString(): string {
-    return `__pydantic_extra__: ${this.values} = Field(init=False)`
+    return `__pydantic_extra__: ${this.values} = Field(init=False)  # pyright: ignore[reportIncompatibleVariableOverride]`
   }
 }

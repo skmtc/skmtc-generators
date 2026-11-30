@@ -20,8 +20,8 @@ type ResourceAccessorArgs = {
  *
  * ```python
  * @cached_property
- * def pets(self) -> Pets:
- *     return Pets(self)
+ * def pets(self) -> PetsResource:
+ *     return PetsResource(self)
  * ```
  */
 export class ResourceAccessor extends PySnippet {
@@ -58,7 +58,7 @@ export class ResourceAccessor extends PySnippet {
   }
 }
 
-/** The statement of an accessor: `return Pets(self)`. */
+/** The statement of an accessor: `return PetsResource(self)`. */
 class ResourceConstruction {
   resourceName: string
 

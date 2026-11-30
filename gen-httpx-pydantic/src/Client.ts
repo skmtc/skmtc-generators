@@ -26,8 +26,8 @@ type ClientClassArgs = {
  * ```python
  * class Client(SyncAPIClient):
  *     @cached_property
- *     def pets(self) -> Pets:
- *         return Pets(self)
+ *     def pets(self) -> PetsResource:
+ *         return PetsResource(self)
  * ```
  *
  * Many operations share a resource, so this is an accumulator: the entry

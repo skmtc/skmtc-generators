@@ -23,7 +23,7 @@ export const CLIENT_BASE_PATH = '@/_base_client.py'
  * ones. Each operation gives a method in both.
  */
 export type Flavor = {
-  /** What a class name starts with: `Pets`, `AsyncPets`. */
+  /** What a class name starts with: `PetsResource`, `AsyncPetsResource`. */
   prefix: string
   functionType: 'def' | 'async-def'
   resourceBase: string
@@ -52,9 +52,13 @@ export const ASYNC: Flavor = {
 export const toTag = (operation: OasOperation): string =>
   operation.tags?.[0] ?? 'default'
 
-/** The class of a resource: `Pets`. A flavor puts its prefix before it. */
+/**
+ * The class of a resource: `PetsResource`. A flavor puts its prefix
+ * before it. The suffix keeps it apart from a model of the tag's name: the
+ * `Batch` tag of the OpenAI document has a `Batch` model.
+ */
 export const toResourceName = (operation: OasOperation): string =>
-  sanitizeIdentifier(camelCase(toTag(operation), { upperFirst: true }))
+  `${sanitizeIdentifier(camelCase(toTag(operation), { upperFirst: true }))}Resource`
 
 /** The attribute of the client that gives a resource: `client.pets`. */
 export const toAccessorName = (operation: OasOperation): string =>
