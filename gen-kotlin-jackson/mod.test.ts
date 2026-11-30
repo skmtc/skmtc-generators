@@ -662,6 +662,37 @@ data class Order(
   )
 })
 
+Deno.test('a property needs @JsonProperty only when its name without backticks differs from its key', () => {
+  const string = { type: 'string' }
+
+  const { artifacts, manifest } = generate(
+    toDocument({
+      Names: {
+        type: 'object',
+        properties: { by: string, '-': string, object: string, user_id: string }
+      }
+    })
+  )
+
+  assertNoResultErrors(manifest)
+  assertEquals(
+    artifacts['com/example/models/Names.generated.kt'],
+    `package com.example.models
+
+import com.fasterxml.jackson.annotation.JsonProperty
+
+data class Names(
+    val \`by\`: String? = null,
+    @JsonProperty("-")
+    val \`_\`: String? = null,
+    val \`object\`: String? = null,
+    @JsonProperty("user_id")
+    val userId: String? = null
+)
+`
+  )
+})
+
 Deno.test('discriminated union renders a sealed interface with Jackson polymorphic wiring', () => {
   const { artifacts } = generate()
 
@@ -757,6 +788,27 @@ enum class OrderStatus {
     SHIPPED,
     @JsonProperty("cancelled")
     CANCELLED
+}
+`
+  )
+})
+
+Deno.test('an enum entry is in backticks when it needs them, and EMPTY when its value has no letters or digits', () => {
+  const { artifacts, manifest } = generate(
+    toDocument({ Level: { type: 'string', enum: ['1', '-'] } })
+  )
+
+  assertNoResultErrors(manifest)
+  assertEquals(
+    artifacts['com/example/models/Level.generated.kt'],
+    `package com.example.models
+
+import com.fasterxml.jackson.annotation.JsonProperty
+
+enum class Level {
+    \`1\`,
+    @JsonProperty("-")
+    EMPTY
 }
 `
   )
