@@ -24,7 +24,7 @@ type PydanticModelArgs = {
  * class Order(BaseModel):
  *     """An order."""
  *     id: str
- *     ship_to: Address | None = Field(default=None, alias="shipTo")
+ *     ship_to: Address | None = Field(default=None, validation_alias="shipTo", serialization_alias="shipTo")
  * ```
  *
  * `BaseModel` is the project's own, from a hand-written module: the

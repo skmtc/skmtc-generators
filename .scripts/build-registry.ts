@@ -41,6 +41,14 @@ const HOMEPAGE = 'https://github.com/skmtc/skmtc-generators'
 /** Files that ship beside the source when the generator has them. */
 const EXTRA_FILES = ['README.md', 'LICENSE', 'LICENSE.md']
 
+/**
+ * The folder of the files that a user copies into a project: the
+ * hand-written code that the generated code imports. No module imports
+ * them, so `mod.ts` does not reach them, and the README of the generator
+ * tells the user to copy them. An item has each file under this folder.
+ */
+const BASE_FILES_FOLDER = 'base-files'
+
 /** `deno.json` fields that only the repository uses. */
 const REPO_ONLY_FIELDS = ['imports', 'publish', 'tasks']
 
@@ -195,7 +203,8 @@ export const toItem = ({
 
   const paths = [
     ...modules.map(({ path }) => path).filter(path => path !== 'deno.json'),
-    ...EXTRA_FILES.filter(path => contents[path] !== undefined)
+    ...EXTRA_FILES.filter(path => contents[path] !== undefined),
+    ...Object.keys(contents).filter(path => path.startsWith(`${BASE_FILES_FOLDER}/`))
   ].sort()
 
   const toFile = (path: string, content: string): RegistryFile => ({
@@ -312,6 +321,28 @@ const readIfPresent = async (path: string): Promise<string | undefined> => {
   }
 }
 
+/** Each file under `folder` of the generator, in subfolders too, as a path from the generator's folder. */
+const readFilePaths = async (generatorPath: string, folder: string): Promise<string[]> => {
+  const entries: Deno.DirEntry[] = []
+
+  try {
+    for await (const entry of Deno.readDir(join(generatorPath, folder))) {
+      entries.push(entry)
+    }
+  } catch (error) {
+    if (error instanceof Deno.errors.NotFound) return []
+    throw error
+  }
+
+  const nested = await Promise.all(
+    entries.map(entry =>
+      entry.isDirectory ? readFilePaths(generatorPath, `${folder}/${entry.name}`) : [`${folder}/${entry.name}`]
+    )
+  )
+
+  return nested.flat()
+}
+
 type BuildItemArgs = {
   repoPath: string
   folder: string
@@ -325,7 +356,8 @@ const buildItem = async ({ repoPath, folder, rootImports, generators }: BuildIte
   const denoJson = await readJson(join(generatorPath, 'deno.json'))
 
   const modules = await readModules(generatorPath)
-  const paths = [...modules.map(({ path }) => path), ...EXTRA_FILES]
+  const baseFiles = await readFilePaths(generatorPath, BASE_FILES_FOLDER)
+  const paths = [...modules.map(({ path }) => path), ...EXTRA_FILES, ...baseFiles]
   const read = await Promise.all(
     paths.map(async path => ({ path, content: await readIfPresent(join(generatorPath, path)) }))
   )

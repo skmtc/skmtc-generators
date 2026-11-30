@@ -10,7 +10,7 @@ class Order(BaseModel):
     """The id of the order."""
     status: OrderStatus
 
-    ship_to: Address | None = Field(default=None, alias="shipTo")
+    ship_to: Address | None = Field(default=None, validation_alias="shipTo", serialization_alias="shipTo")
 
 
 type OrderStatus = Literal["pending", "shipped", "delivered"]
@@ -35,7 +35,11 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
   `T | None`. Only a property that is not required has the default
   `None`.
 - A property has a `snake_case` name. When that name differs from its key
-  in the document, the key is its alias.
+  in the document, the key is the name on the wire in both directions
+  (`validation_alias` and `serialization_alias`). Code that makes a model
+  uses the Python name: `Order(ship_to=address)`. A type checker refuses
+  the key there (`Order(shipTo=address)`), although pydantic accepts it
+  when the code runs.
 - Two models that refer to each other import each other below their
   definitions, so that Python can load either one first.
 - One class serves a request and a response. A `readOnly` or `writeOnly`
