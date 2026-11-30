@@ -84,7 +84,7 @@ export const toValibotValue: SchemaToValueFn = ({
     case 'string':
       return new ValibotString({ context, stringSchema: schema, modifiers, destinationPath, generatorKey })
     case 'unknown':
-      return new ValibotUnknown({ context, destinationPath, generatorKey, schema })
+      return new ValibotUnknown({ context, destinationPath, generatorKey, schema, modifiers })
     default: {
       const _exhaustive: never = schema
       throw new Error(`Unhandled schema type: ${Reflect.get(_exhaustive, 'type')}`)

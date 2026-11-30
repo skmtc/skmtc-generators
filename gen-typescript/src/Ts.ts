@@ -113,7 +113,7 @@ export const toTsValue: SchemaToValueFn = ({
     case 'string':
       return new TsString({ context, stringSchema: schema, modifiers, generatorKey })
     case 'unknown':
-      return new TsUnknown({ context, generatorKey, schema })
+      return new TsUnknown({ context, generatorKey, schema, modifiers })
     default: {
       const _exhaustive: never = schema
       throw new Error(`Unhandled schema type: ${Reflect.get(_exhaustive, 'type')}`)

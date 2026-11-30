@@ -1,0 +1,89 @@
+import type { GenerateContextType, OasOperation } from '@skmtc/core'
+import { List, type ListLines, TsSnippet } from '@skmtc/lang-typescript'
+import { toHandlerName, toHandlersPath } from './base.ts'
+import { EmptyCase } from './EmptyCase.ts'
+import { EmptyFallback } from './EmptyFallback.ts'
+import { JsonCase } from './JsonCase.ts'
+import { JsonFallback } from './JsonFallback.ts'
+import { RawCase } from './RawCase.ts'
+import type { RouteInputs } from './RouteInputs.ts'
+import type { RouteFallback } from './RouteFallback.ts'
+import type { RouteResponses } from './RouteResponses.ts'
+import { StreamArgument } from './StreamArgument.ts'
+import { ValidatedArgument } from './ValidatedArgument.ts'
+
+type RouteActionArgs = {
+  context: GenerateContextType
+  operation: OasOperation
+  destinationPath: string
+  inputs: RouteInputs
+  responses: RouteResponses
+  fallback: RouteFallback
+}
+
+/**
+ * The last handler of a route. It calls the hand-written handler of the
+ * operation with the checked request, and serves the response of the status
+ * the handler returns.
+ *
+ * The `switch` has a case for each member of the handler's result type, so
+ * every path returns, and Hono's RPC client reads the body of each status
+ * from it.
+ */
+export class RouteAction extends TsSnippet {
+  handlerName: string
+  arguments: List<(ValidatedArgument | StreamArgument)[], ', '>
+  cases: ListLines<JsonCase | RawCase | EmptyCase>
+  /** The `default` response, served after the `switch`: one item or none. */
+  fallback: ListLines<JsonFallback | EmptyFallback>
+
+  constructor(
+    { context, operation, destinationPath, inputs, responses, fallback }: RouteActionArgs,
+  ) {
+    super({ context })
+
+    this.handlerName = toHandlerName(operation)
+
+    this.arguments = new List(
+      [
+        ...inputs.validated.map(({ key, target }) =>
+          new ValidatedArgument({ context, key, target })
+        ),
+        inputs.streamed ? new StreamArgument({ context }) : undefined,
+      ],
+      { separator: ', ' },
+    )
+
+    this.cases = List.toLines([
+      ...responses.json.map(({ status, schemaName }) =>
+        new JsonCase({ context, status, schemaName })
+      ),
+      ...responses.raw.map(({ status, contentType }) =>
+        new RawCase({ context, status, contentType })
+      ),
+      ...responses.empty.map(({ status }) => new EmptyCase({ context, status })),
+    ])
+
+    this.fallback = List.toLines([
+      ...fallback.json.map(({ schemaName }) => new JsonFallback({ context, schemaName })),
+      ...fallback.empty.map(() => new EmptyFallback({ context })),
+    ])
+
+    this.register({
+      imports: { [toHandlersPath(operation)]: [this.handlerName] },
+      destinationPath,
+    })
+  }
+
+  override toString(): string {
+    return `async (c) => {
+      const result = await ${this.handlerName}({ context: c, ${this.arguments} })
+
+      switch (result.status) {
+        ${this.cases}
+      }
+
+      ${this.fallback}
+    }`
+  }
+}

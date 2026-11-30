@@ -54,6 +54,48 @@ Publish all generators:
 deno task publish
 ```
 
+## The generator registry
+
+`skmtc clone` reads the source of a generator from the generator
+registry: one JSON file for each published version, in the format of a
+[shadcn registry item](https://ui.shadcn.com/schema/registry-item.json).
+The files are on the `registry` branch of this repository:
+
+```
+https://raw.githubusercontent.com/skmtc/skmtc-generators/registry/r/<name>@<version>.json
+```
+
+Never edit that branch by hand, and never build a file for it from
+main. The Publish workflow writes it:
+
+1. `deno task release` publishes to JSR. It lists each package that it
+   publishes in the file that `RELEASED_FILE` names.
+2. The next step runs `deno task registry <folder> --released <file>`.
+   It builds an item for each of those versions, from the files that
+   the release published, into a checkout of the `registry` branch.
+3. A version file that the branch has is never changed. Thus an item
+   has the source that JSR has for that version.
+
+If that step fails, the versions of that release get no file. A later
+run cannot build them, because the release bumps dependents in the
+runner and commits nothing. `skmtc clone` then reads those versions
+from JSR.
+
+On each pull request, the Registry workflow runs `deno task registry`
+with no `--released`. It builds an item for each public generator and
+publishes nothing. These stop the build:
+
+- an import that neither the generator's `deno.json` nor the root
+  `deno.json` pins;
+- a relative import that leaves the generator's folder;
+- an import of a generator with no exact version, or of a private
+  generator;
+- a folder that does not have the name of its package.
+
+An item holds the modules that `mod.ts` reaches, `README.md` and the
+license file. It has no test file. `.scripts/build-registry.ts` has
+the format.
+
 ## Architecture
 
 This is a Deno workspace containing multiple code generators for the Skmtc framework. Each generator transforms OpenAPI/JSON Schema definitions into specific output formats.
@@ -70,6 +112,7 @@ The repository uses Deno workspaces with the following generators:
 - `gen-tanstack-query-fetch-zod` - TanStack Query hooks with fetch and Zod
 - `gen-tanstack-query-supabase-zod` - TanStack Query hooks with Supabase and Zod
 - `gen-supabase-hono` - Supabase with Hono server routes
+- `gen-hono` - Hono server route per operation, with request and response validation (inserts gen-zod)
 - `gen-effect-schema` - Effect 4 `Schema` per component
 - `gen-effect-http` - Effect 4 HTTP client function per operation (inserts gen-effect-schema)
 - `gen-pydantic` - pydantic model per component, in Python (`@skmtc/lang-python`)

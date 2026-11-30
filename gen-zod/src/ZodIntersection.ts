@@ -12,6 +12,8 @@ type ZodIntersectionArgs = {
   members?: OasIntersection["members"];
   modifiers: ZodModifiers;
   generatorKey: GeneratorKey;
+  /** See `ToZodValue`. */
+  coerce?: boolean;
 };
 
 export class ZodIntersection extends TsSnippet {
@@ -30,6 +32,7 @@ export class ZodIntersection extends TsSnippet {
     members,
     modifiers,
     schema,
+    coerce = false,
   }: ZodIntersectionArgs) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() });
 
@@ -39,6 +42,7 @@ export class ZodIntersection extends TsSnippet {
         schema: member,
         required: true,
         context,
+        coerce,
       });
     });
 

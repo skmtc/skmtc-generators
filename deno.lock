@@ -286,7 +286,7 @@
       "gen-effect-http": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-effect-schema@0.2.12",
+          "jsr:@skmtc/gen-effect-schema@0.2.13",
           "jsr:@skmtc/lang-typescript@0.19.1",
           "jsr:@std/assert@^1.0.10"
         ]
@@ -294,7 +294,7 @@
       "gen-effect-schema": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-typescript@0.2.39",
+          "jsr:@skmtc/gen-typescript@0.2.40",
           "jsr:@skmtc/lang-typescript@0.19.1",
           "jsr:@std/assert@^1.0.10",
           "jsr:@std/log@~0.224.6",
@@ -304,8 +304,8 @@
       "gen-express": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-typescript@0.2.39",
-          "jsr:@skmtc/gen-valibot@0.3.12",
+          "jsr:@skmtc/gen-typescript@0.2.40",
+          "jsr:@skmtc/gen-valibot@0.3.13",
           "jsr:@skmtc/lang-typescript@0.19.1"
         ]
       },
@@ -314,6 +314,13 @@
           "jsr:@skmtc/core@0.63.4",
           "jsr:@skmtc/lang-typescript@0.19.1",
           "npm:valibot@1.5.0"
+        ]
+      },
+      "gen-hono": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.63.4",
+          "jsr:@skmtc/gen-zod@0.6.13",
+          "jsr:@skmtc/lang-typescript@0.19.1"
         ]
       },
       "gen-kotlin-jackson": {
@@ -355,59 +362,59 @@
       "gen-msw": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-typescript@0.2.39",
+          "jsr:@skmtc/gen-typescript@0.2.40",
           "jsr:@skmtc/lang-typescript@0.19.1"
         ]
       },
       "gen-shadcn-form": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-shadcn-select@0.3.43",
-          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.45",
-          "jsr:@skmtc/gen-typescript@0.2.39",
-          "jsr:@skmtc/gen-zod@0.6.12",
+          "jsr:@skmtc/gen-shadcn-select@0.3.44",
+          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.46",
+          "jsr:@skmtc/gen-typescript@0.2.40",
+          "jsr:@skmtc/gen-zod@0.6.13",
           "jsr:@skmtc/lang-typescript@0.19.1"
         ]
       },
       "gen-shadcn-select": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.45",
-          "jsr:@skmtc/gen-typescript@0.2.39",
-          "jsr:@skmtc/gen-zod@0.6.12",
+          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.46",
+          "jsr:@skmtc/gen-typescript@0.2.40",
+          "jsr:@skmtc/gen-zod@0.6.13",
           "jsr:@skmtc/lang-typescript@0.19.1"
         ]
       },
       "gen-shadcn-table": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.45",
-          "jsr:@skmtc/gen-typescript@0.2.39",
-          "jsr:@skmtc/gen-zod@0.6.12",
+          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.46",
+          "jsr:@skmtc/gen-typescript@0.2.40",
+          "jsr:@skmtc/gen-zod@0.6.13",
           "jsr:@skmtc/lang-typescript@0.19.1"
         ]
       },
       "gen-supabase-hono": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-typescript@0.2.39",
-          "jsr:@skmtc/gen-zod@0.6.12",
+          "jsr:@skmtc/gen-typescript@0.2.40",
+          "jsr:@skmtc/gen-zod@0.6.13",
           "jsr:@skmtc/lang-typescript@0.19.1"
         ]
       },
       "gen-tanstack-query-fetch-zod": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-typescript@0.2.39",
-          "jsr:@skmtc/gen-zod@0.6.12",
+          "jsr:@skmtc/gen-typescript@0.2.40",
+          "jsr:@skmtc/gen-zod@0.6.13",
           "jsr:@skmtc/lang-typescript@0.19.1"
         ]
       },
       "gen-tanstack-query-supabase-zod": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-typescript@0.2.39",
-          "jsr:@skmtc/gen-zod@0.6.12",
+          "jsr:@skmtc/gen-typescript@0.2.40",
+          "jsr:@skmtc/gen-zod@0.6.13",
           "jsr:@skmtc/lang-typescript@0.19.1"
         ]
       },
@@ -423,7 +430,7 @@
       "gen-valibot": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-typescript@0.2.39",
+          "jsr:@skmtc/gen-typescript@0.2.40",
           "jsr:@skmtc/lang-typescript@0.19.1",
           "jsr:@std/assert@1",
           "jsr:@std/log@~0.224.6",
@@ -433,7 +440,7 @@
       "gen-zod": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-typescript@0.2.39",
+          "jsr:@skmtc/gen-typescript@0.2.40",
           "jsr:@skmtc/lang-typescript@0.19.1",
           "jsr:@std/assert@1",
           "jsr:@std/log@~0.224.6",

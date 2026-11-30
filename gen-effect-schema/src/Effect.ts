@@ -190,6 +190,7 @@ export const toEffectValueImpl = (
         destinationPath,
         generatorKey,
         schema,
+        modifiers,
       })
     default: {
       const _exhaustive: never = schema

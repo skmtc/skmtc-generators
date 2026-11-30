@@ -9,6 +9,8 @@ type ZodNumberArgs = {
   schema: OasNumber;
   destinationPath: string;
   generatorKey: GeneratorKey;
+  /** See `ToZodValue`. */
+  coerce?: boolean;
 };
 
 export class ZodNumber extends TsSnippet {
@@ -16,14 +18,17 @@ export class ZodNumber extends TsSnippet {
   modifiers: ZodModifiers;
   enums?: number[] | (number | null)[];
   constraints: List<ZodConstraint[]>;
+  /** See `ToZodValue`. */
+  coerce: boolean;
   constructor(
-    { context, modifiers, schema, destinationPath, generatorKey }:
+    { context, modifiers, schema, destinationPath, generatorKey, coerce = false }:
       ZodNumberArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() });
 
     this.modifiers = modifiers;
     this.enums = schema.enums;
+    this.coerce = coerce;
     this.constraints = new List<ZodConstraint[]>([], {
       skipEmpty: true,
       separator: "",
@@ -81,8 +86,11 @@ export class ZodNumber extends TsSnippet {
         : `z.union([${enums.map((e) => `z.literal(${e})`).join(", ")}])`;
       return applyModifiers(content, this.modifiers);
     } else {
-      content = `z.number()`;
-      return applyModifiers(`${content}${this.constraints}`, this.modifiers);
+      // `Number("")` is 0, so blank text is made absent before it is read.
+      content = this.coerce
+        ? `z.preprocess((value) => typeof value === "string" && value.trim() === "" ? undefined : value, z.coerce.number()${this.constraints})`
+        : `z.number()${this.constraints}`;
+      return applyModifiers(content, this.modifiers);
     }
   }
 }
