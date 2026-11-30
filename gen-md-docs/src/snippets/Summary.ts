@@ -1,7 +1,6 @@
 import { SnippetBase, type GenerateContextType } from '@skmtc/core'
 import { List } from '@skmtc/lang-typescript'
-import { Description } from './Description.ts'
-import { Heading } from './Heading.ts'
+import { Description, Heading } from '@skmtc/gen-md-types'
 
 type SummaryArgs = {
   context: GenerateContextType

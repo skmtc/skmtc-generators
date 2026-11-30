@@ -1,7 +1,7 @@
 import { toOasOperationProjectionBase } from '@skmtc/core'
 import type { IdentifierType, OasOperationProjectionConstructorArgs } from '@skmtc/core'
-import { MdSnippet } from './lang/MdSnippet.ts'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import { MdSnippet } from '@skmtc/gen-md-types'
+import type { EnrichmentSchema } from './enrichments.ts'
 import { OperationLink } from './snippets/DocsContents.ts'
 import { toContentsEntry, toTagFolder } from './toContentsEntry.ts'
 import { TopContents } from './TopContents.ts'
@@ -24,8 +24,7 @@ const TopEntryBase = toOasOperationProjectionBase<EnrichmentSchema, IdentifierTy
     toIdentifierName: toEntryName,
     toIdentifierType: (): IdentifierType => ({ type: 'entry' }),
     // A tagged operation counts in its tag's group; an untagged one is listed itself.
-    toIndex: ({ operation }) => (toTagFolder(operation) === '' ? TopContents : TagGroup),
-    toEnrichmentSchema
+    toIndex: ({ operation }) => (toTagFolder(operation) === '' ? TopContents : TagGroup)
   }
 )
 
@@ -52,9 +51,7 @@ const TagEntryBase = toOasOperationProjectionBase<EnrichmentSchema, IdentifierTy
     id: denoJson.name,
     toIdentifierName: toEntryName,
     toIdentifierType: (): IdentifierType => ({ type: 'entry' }),
-    toIndex: () => TagContents,
-    toEnrichmentSchema,
-    isSupported: ({ operation }) => toTagFolder(operation) !== ''
+    toIndex: () => TagContents
   }
 )
 

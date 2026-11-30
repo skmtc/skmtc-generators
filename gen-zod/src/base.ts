@@ -1,6 +1,6 @@
 import { camelCase, decapitalize } from '@skmtc/core'
 import { sanitizeIdentifier, toTsModelProjectionBase } from '@skmtc/lang-typescript'
-import { toEnrichmentSchema, type EnrichmentSchema } from "./enrichments.ts";
+import type { EnrichmentSchema } from "./enrichments.ts";
 import denoJson from "../deno.json" with { type: "json" };
 
 export const ZodBase = toTsModelProjectionBase<EnrichmentSchema>({
@@ -20,6 +20,4 @@ export const ZodBase = toTsModelProjectionBase<EnrichmentSchema>({
 
     return `@/types/${decapitalize(name)}.generated.ts`;
   },
-
-  toEnrichmentSchema,
 });

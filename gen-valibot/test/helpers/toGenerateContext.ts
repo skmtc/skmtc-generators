@@ -2,6 +2,7 @@ import { GenerateContext, OasDocument } from '@skmtc/core'
 import type { SkmtcParsedDocument } from '@skmtc/core'
 import * as log from '@std/log/logger'
 import { valibotEntry } from '../../src/mod.ts'
+import typescriptEntry from '@skmtc/gen-typescript'
 
 type ToGenerateContextArgs = {
   oasDocument?: SkmtcParsedDocument
@@ -15,7 +16,10 @@ export const toGenerateContext = ({ oasDocument }: ToGenerateContextArgs = {}) =
     captureCurrentResult: () => {},
     toGeneratorConfigMap: () => ({
       // @ts-expect-error - factory-emitted transform is monomorphic over Acc
-      '@skmtc/gen-valibot': valibotEntry
+      '@skmtc/gen-valibot': valibotEntry,
+      // gen-valibot inserts a recursive model's type from gen-typescript.
+      // @ts-expect-error - factory-emitted transform is monomorphic over Acc
+      '@skmtc/gen-typescript': typescriptEntry
     })
   })
 

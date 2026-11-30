@@ -1,4 +1,4 @@
-import { toOasOperationEntry, type DeclaredProjection } from '@skmtc/core'
+import { toOasOperationEntry, type DeclaredProjection, type OasOperationEntry } from '@skmtc/core'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import { isListResponse, tanstackQueryProjections } from '@skmtc/gen-tanstack-query-supabase-zod'
 import { typescriptProjections } from '@skmtc/gen-typescript'
@@ -18,7 +18,8 @@ export const shadcnSelectProjections: readonly DeclaredProjection[] = [
   ...typescriptProjections
 ]
 
-export const ShadcnSelectApiEntry = toOasOperationEntry<EnrichmentSchema>({
+// `toPreviewModule` reads the entry's enrichments, so the entry has its type.
+export const ShadcnSelectApiEntry: OasOperationEntry<EnrichmentSchema> = toOasOperationEntry<EnrichmentSchema>({
   id: denoJson.name,
 
   toEnrichmentSchema,
@@ -32,7 +33,7 @@ export const ShadcnSelectApiEntry = toOasOperationEntry<EnrichmentSchema>({
   },
 
   toPreviewModule: ({ context, operation, variant }) => {
-    const enrichments = ShadcnSelectApiBase.toEnrichments({ operation, context, variant })
+    const enrichments = ShadcnSelectApiEntry.toEnrichments({ context, operation, variant })
     return {
       name: ShadcnSelectApiBase.toIdentifierName({ operation, enrichments, variant }),
       exportPath: ShadcnSelectApiBase.toExportPath({ operation, enrichments, variant })

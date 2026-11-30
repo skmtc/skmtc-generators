@@ -7,6 +7,7 @@ import { StackTrail, toArtifacts } from '@skmtc/core'
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import effectHttpEntry from '../mod.ts'
 import effectSchemaEntry from '@skmtc/gen-effect-schema'
+import typescriptEntry from '@skmtc/gen-typescript'
 
 const fixture = {
   openapi: '3.0.3',
@@ -138,16 +139,18 @@ const generate = () => {
     traceId: 'effect-http-test',
     spanId: 'effect-http-test',
     document: { type: 'oas', value: fixture as never },
-    // gen-effect-schema's own entry skipped, so only the components an
-    // endpoint reaches are emitted.
+    // The entries of gen-effect-schema and gen-typescript are in the stack,
+    // as core needs them, and skipped, so only the components an endpoint
+    // reaches are emitted.
     settings: {
       basePath: '.',
-      skip: [effectSchemaEntry.id],
+      skip: [effectSchemaEntry.id, typescriptEntry.id],
     },
     stackTrail: new StackTrail(['effect-http', 'test']),
     toGeneratorConfigMap: (() => ({
       [effectHttpEntry.id]: effectHttpEntry,
       [effectSchemaEntry.id]: effectSchemaEntry,
+      [typescriptEntry.id]: typescriptEntry,
     })) as Parameters<typeof toArtifacts>[0]['toGeneratorConfigMap'],
     startAt: Date.now(),
     silent: true,

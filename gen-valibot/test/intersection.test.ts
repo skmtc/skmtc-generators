@@ -4,10 +4,12 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { intersectionCycleDocument, intersectionDocument, keepAllRefs, runE2eFixture } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import { valibotEntry } from '../src/mod.ts'
 
 Deno.test('a ref and an object render as an intersection of the two', () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-valibot',
     entry: valibotEntry,
     document: intersectionDocument,
@@ -24,6 +26,7 @@ Deno.test('a ref and an object render as an intersection of the two', () => {
 // an intersection. An intersection has no `variantKeys`, so `v.union` renders.
 Deno.test('a discriminated union of intersections renders as a plain union', () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-valibot',
     entry: valibotEntry,
     document: intersectionDocument,
@@ -35,6 +38,7 @@ Deno.test('a discriminated union of intersections renders as a plain union', () 
 
 Deno.test('a ref that closes a cycle is lazy inside the intersection', () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-valibot',
     entry: valibotEntry,
     document: intersectionCycleDocument

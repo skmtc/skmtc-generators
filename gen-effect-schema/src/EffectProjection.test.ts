@@ -34,6 +34,7 @@ import {
 } from '@skmtc/test-support'
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import effectSchemaEntry, { EffectObject } from '../mod.ts'
+import typescriptEntry from '@skmtc/gen-typescript'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { formatChecks } from './formats.ts'
 import type { OpenAPIV3 } from 'openapi-types'
@@ -184,12 +185,11 @@ type GenerateOptions = {
  * `coerce`, and so what asks this generator for a model's `FromString`
  * twin through the projection's options.
  */
-const QueryBase = toTsOasOperationProjectionBase({
+const QueryBase = toTsOasOperationProjectionBase<Enrichments>({
   id: '@test/query',
   toIdentifierName: ({ operation }) => `${toEndpointName(operation)}Query`,
   toIdentifierType: () => ({ type: 'variable' }),
   toExportPath: () => '@/api/query.generated.ts',
-  toEnrichmentSchema: () => emptyEnrichmentSchema,
 })
 
 class QueryProjection extends QueryBase {
@@ -238,8 +238,11 @@ const generate = (
     // The fixture is a plain literal; the OpenAPI document type is only
     // asserted here, in test code.
     document: { type: 'oas', value: document as never },
+    // gen-typescript's entry is in the stack, as core needs it, and skipped,
+    // so only the types a schema asks for are emitted.
     settings: {
       basePath: '.',
+      skip: [typescriptEntry.id],
       enrichments: {
         [effectSchemaEntry.id]: generator === undefined
           ? {}
@@ -251,6 +254,7 @@ const generate = (
     // the config map's caller-chosen EnrichmentType generic — test-only.
     toGeneratorConfigMap: (() => ({
       [effectSchemaEntry.id]: effectSchemaEntry,
+      [typescriptEntry.id]: typescriptEntry,
       ...(withQuery ? { [queryEntry.id]: queryEntry } : {}),
     })) as Parameters<typeof toArtifacts>[0]['toGeneratorConfigMap'],
     startAt: Date.now(),

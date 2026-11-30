@@ -5,7 +5,7 @@
  */
 import { toKtOasOperationProjectionBase } from '@skmtc/lang-kotlin'
 import { toMethodName } from './base.ts'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import { SpringControllerClass } from './SpringControllerClass.ts'
 import { SpringServiceImplementationClass } from './SpringServiceImplementation.ts'
 import { SpringServiceInterface } from './SpringServiceInterface.ts'
@@ -16,8 +16,7 @@ export const SpringServiceMethodBase = toKtOasOperationProjectionBase<Enrichment
   id: denoJson.name,
   toIdentifierName: ({ operation, enrichments }) => toMethodName(operation, enrichments),
   toIdentifierType: () => ({ type: 'fun' }),
-  toIndex: () => SpringServiceInterface,
-  toEnrichmentSchema
+  toIndex: () => SpringServiceInterface
 })
 
 /** The base of a delegating `fun` on `class <Tag>Controller`. */
@@ -25,8 +24,7 @@ export const SpringControllerMethodBase = toKtOasOperationProjectionBase<Enrichm
   id: denoJson.name,
   toIdentifierName: ({ operation, enrichments }) => toMethodName(operation, enrichments),
   toIdentifierType: () => ({ type: 'fun' }),
-  toIndex: () => SpringControllerClass,
-  toEnrichmentSchema
+  toIndex: () => SpringControllerClass
 })
 
 /** The base of an `override fun` on `class Default<Tag>Service`. */
@@ -34,6 +32,5 @@ export const SpringImplementationMethodBase = toKtOasOperationProjectionBase<Enr
   id: denoJson.name,
   toIdentifierName: ({ operation, enrichments }) => toMethodName(operation, enrichments),
   toIdentifierType: () => ({ type: 'override-fun' }),
-  toIndex: () => SpringServiceImplementationClass,
-  toEnrichmentSchema
+  toIndex: () => SpringServiceImplementationClass
 })

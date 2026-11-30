@@ -6,11 +6,13 @@
  */
 import { assert, assertEquals, assertStringIncludes } from '@std/assert'
 import { assertNoResultErrors, headerDocument, operationDocument, runE2eFixture } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import { tanstackQueryEntry } from '../src/mod.ts'
 import { MutationEndpoint } from '../src/MutationEndpoint.ts'
 import { TanstackQuery } from '../src/TanstackQuery.ts'
 
 const { artifacts } = runE2eFixture({
+  peers,
   id: '@skmtc/gen-tanstack-query-fetch-zod',
   entry: tanstackQueryEntry,
   document: operationDocument
@@ -37,6 +39,7 @@ Deno.test('e2e - a header key that cannot name its own variable gets a rename pa
   const headerKeys: string[] = []
 
   const { manifest } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-tanstack-query-fetch-zod',
     entry: {
       ...tanstackQueryEntry,
@@ -65,6 +68,7 @@ Deno.test("e2e - an operation tag with a quote is escaped in the query key", () 
   }
 
   const tagged = runE2eFixture({
+    peers,
     id: '@skmtc/gen-tanstack-query-fetch-zod',
     entry: tanstackQueryEntry,
     document: { ...operationDocument, paths: { ...paths, '/users': { ...users, get: { ...get, tags: ["Partner's users"] } } } }

@@ -78,6 +78,18 @@ models whose names come out the same, such as `pet` and `Pet`, or refs to
 Write a pointer with no percent escapes: `#/paths/~1x~1{id}/…`, also when the
 `$ref` in the document has `%7Bid%7D`.
 
-A model that refers back to itself can also insert gen-typescript's type,
+A model that refers back to itself also inserts gen-typescript's type,
 which is named by gen-typescript. If the type's name clashes, set its `name`
-under `@skmtc/gen-typescript`, also when you do not list that generator.
+under `@skmtc/gen-typescript`.
+
+## Stack
+
+gen-effect-schema inserts the type of a recursive model from
+`@skmtc/gen-typescript`. Core needs that generator in the stack, and
+`skmtc generate` fails and names it when it is not there. In the stack,
+gen-typescript writes a type for every model. To write only the types that
+gen-effect-schema inserts, name it in `settings.skip` of `skmtc.config.json`:
+
+```json
+{ "settings": { "skip": ["@skmtc/gen-typescript"] } }
+```

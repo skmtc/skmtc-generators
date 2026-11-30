@@ -52,14 +52,24 @@ skmtc
 # Create project
 skmtc init <project name>
 
-# Install Valibot generator
-skmtc install @skmtc/gen-valibot <project name>
+# Install Valibot generator, and the TypeScript generator it inserts types from
+skmtc install @skmtc/gen-valibot @skmtc/gen-typescript <project name>
 
 # Bundle generator code
 skmtc bundle <project name>
 
 # Generate artifacts from OpenAPI schema
 skmtc generate <project name> <path or url to openapi schema>
+```
+
+gen-valibot inserts the type of a recursive model from
+`@skmtc/gen-typescript`. Core needs that generator in the stack, and
+`skmtc generate` fails and names it when it is not there. In the stack,
+gen-typescript writes a type for every model. To write only the types that
+gen-valibot inserts, name it in `settings.skip` of `skmtc.config.json`:
+
+```json
+{ "settings": { "skip": ["@skmtc/gen-typescript"] } }
 ```
 
 ## Usage Examples
@@ -463,6 +473,6 @@ models whose names come out the same, such as `pet` and `Pet`, or refs to
 Write a pointer with no percent escapes: `#/paths/~1x~1{id}/…`, also when the
 `$ref` in the document has `%7Bid%7D`.
 
-A model that refers back to itself can also insert gen-typescript's type,
+A model that refers back to itself also inserts gen-typescript's type,
 which is named by gen-typescript. If the type's name clashes, set its `name`
-under `@skmtc/gen-typescript`, also when you do not list that generator.
+under `@skmtc/gen-typescript`.

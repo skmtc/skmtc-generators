@@ -6,11 +6,8 @@ import {
   type OasRef
 } from '@skmtc/core'
 import { List } from '@skmtc/lang-typescript'
-import { Heading } from './Heading.ts'
-import { InlineCode } from './InlineCode.ts'
+import { Heading, InlineCode, UnresolvedMarker, safeResolve } from '@skmtc/gen-md-types'
 import { toSchemeKind, type SchemeKind } from './SecuritySchemes.ts'
-import { UnresolvedMarker } from './Unresolved.ts'
-import { safeResolve } from '../safeResolve.ts'
 
 type SecuritySchemes =
   | Record<string, OasSecurityScheme | OasRef<'securityScheme'>>

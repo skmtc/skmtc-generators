@@ -6,7 +6,9 @@
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { StackTrail, toArtifacts } from '@skmtc/core'
 import { runE2eFixture, toDocumentObject } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import { zodEntry } from '../src/mod.ts'
+import typescriptEntry from '@skmtc/gen-typescript'
 
 const text = { type: 'string' }
 
@@ -15,6 +17,7 @@ const toSchemasDocument = (schemas: Record<string, unknown>) =>
 
 Deno.test('a ref into $defs generates a model named from refName', () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-zod',
     entry: zodEntry,
     document: toSchemasDocument({
@@ -50,11 +53,15 @@ const run = (document: ReturnType<typeof toSchemasDocument>, enrichments?: Recor
     spanId: 'run',
     startAt: Date.now(),
     document: { type: 'oas', value: document },
-    settings: { basePath: './src', enrichments: { '@skmtc/gen-zod': enrichments ?? {} } },
+    settings: {
+      basePath: './src',
+      skip: ['@skmtc/gen-typescript'],
+      enrichments: { '@skmtc/gen-zod': enrichments ?? {} }
+    },
     stackTrail: new StackTrail([]),
     silent: true,
     // @ts-expect-error - the map is generic over the enrichment type; one entry is not
-    toGeneratorConfigMap: () => ({ '@skmtc/gen-zod': zodEntry })
+    toGeneratorConfigMap: () => ({ '@skmtc/gen-zod': zodEntry, '@skmtc/gen-typescript': typescriptEntry })
   })
 
 Deno.test('two deep targets that share a refName fail the run by default', () => {
@@ -112,6 +119,9 @@ Deno.test('a recursive model takes a name under gen-zod, and its type one under 
     spanId: 'run',
     startAt: Date.now(),
     document: { type: 'oas', value: document },
+    // gen-typescript is in the stack and not skipped. For a generator that
+    // `settings.skip` names, the manifest has an info line that says its
+    // enrichments were not applied, and this test holds that there are none.
     settings: {
       basePath: './src',
       enrichments: {
@@ -122,7 +132,7 @@ Deno.test('a recursive model takes a name under gen-zod, and its type one under 
     stackTrail: new StackTrail([]),
     silent: true,
     // @ts-expect-error - the map is generic over the enrichment type; one entry is not
-    toGeneratorConfigMap: () => ({ '@skmtc/gen-zod': zodEntry })
+    toGeneratorConfigMap: () => ({ '@skmtc/gen-zod': zodEntry, '@skmtc/gen-typescript': typescriptEntry })
   })
 
   assertEquals(manifest.enrichmentWarnings, [])

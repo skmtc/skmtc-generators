@@ -4,9 +4,11 @@
  */
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import { cycleEdgeDocument, runE2eFixture, unionDocument } from "@skmtc/test-support";
+import { peers } from "./helpers/peers.ts";
 import { zodEntry } from "../src/mod.ts";
 
 const { artifacts } = runE2eFixture({
+  peers,
   id: "@skmtc/gen-zod",
   entry: zodEntry,
   document: cycleEdgeDocument,
@@ -52,7 +54,7 @@ const reversedUnionDocument = {
 // `z.union` in the second.
 Deno.test("cycle edges - a union with a member in its own cycle renders z.union wherever the run enters the cycle", () => {
   const shapeOf = (document: typeof unionDocument) =>
-    runE2eFixture({ id: "@skmtc/gen-zod", entry: zodEntry, document }).artifacts["src/types/shape.generated.ts"];
+    runE2eFixture({ peers, id: "@skmtc/gen-zod", entry: zodEntry, document }).artifacts["src/types/shape.generated.ts"];
 
   assertStringIncludes(
     shapeOf(unionDocument),
@@ -63,7 +65,7 @@ Deno.test("cycle edges - a union with a member in its own cycle renders z.union 
 
 // Pet's members are outside any cycle, so the rule above leaves it alone.
 Deno.test("cycle edges - a union with no member in a cycle stays discriminated", () => {
-  const { artifacts: union } = runE2eFixture({ id: "@skmtc/gen-zod", entry: zodEntry, document: unionDocument });
+  const { artifacts: union } = runE2eFixture({ peers, id: "@skmtc/gen-zod", entry: zodEntry, document: unionDocument });
 
   assertStringIncludes(union["src/types/pet.generated.ts"], "z.discriminatedUnion('type', [cat, dog])");
 });

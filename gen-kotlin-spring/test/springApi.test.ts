@@ -10,6 +10,7 @@ import { StackTrail, toArtifacts } from '@skmtc/core'
 import type { GeneratorEnrichments } from '@skmtc/core'
 import type { OpenAPIV3 } from 'openapi-types'
 import springEntry from '../src/mod.ts'
+import kotlinJacksonEntry from '@skmtc/gen-kotlin-jackson'
 import { generatorConfigSchema } from '../src/enrichments.ts'
 import { assertHasResultError, assertNoResultErrors } from '@skmtc/test-support'
 
@@ -123,13 +124,18 @@ const runFixture = ({
     document: { type: 'oas', value: document },
     settings: {
       basePath: './server/src/main/kotlin',
+      // gen-kotlin-jackson's entry is in the stack, as core needs it, and
+      // skipped, so the run writes only the DTOs that the API refers to.
+      skip: ['@skmtc/gen-kotlin-jackson'],
       enrichments
     },
     stackTrail: new StackTrail([]),
     silent: true,
     toGeneratorConfigMap: () => ({
       // @ts-expect-error - entry vs the generic config map (the known variance gap)
-      '@skmtc/gen-kotlin-spring': springEntry
+      '@skmtc/gen-kotlin-spring': springEntry,
+      // @ts-expect-error - entry vs the generic config map (the known variance gap)
+      '@skmtc/gen-kotlin-jackson': kotlinJacksonEntry
     })
   })
 }

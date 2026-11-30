@@ -30,6 +30,24 @@ layer, which is where the base URL, authentication and status handling
 `get`, `post`, `put`, `patch` and `delete` are supported. To generate only the
 operations you call, scope a large document with `skmtc.config.json#settings.include`.
 
+## Stack
+
+gen-effect-http inserts definitions of `@skmtc/gen-effect-schema`, which
+inserts types of `@skmtc/gen-typescript`. Core needs both generators in the
+stack, so install them too:
+
+```bash
+skmtc install @skmtc/gen-effect-http @skmtc/gen-effect-schema @skmtc/gen-typescript <project name>
+```
+
+A generator in the stack generates for every model that it supports. To write
+only what gen-effect-http inserts, name the other two in `settings.skip` of
+`skmtc.config.json`:
+
+```json
+{ "settings": { "skip": ["@skmtc/gen-effect-schema", "@skmtc/gen-typescript"] } }
+```
+
 ## Customizing
 
 Output paths are fixed in `src/base.ts`. To write elsewhere, clone the generator

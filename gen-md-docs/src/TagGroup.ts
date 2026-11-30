@@ -1,6 +1,6 @@
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
-import { toMdOasOperationIndexBase } from './lang/toMdOasOperationIndexBase.ts'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import { toMdOasOperationIndexBase } from '@skmtc/gen-md-types'
+import type { EnrichmentSchema } from './enrichments.ts'
 import { OperationCount } from './snippets/DocsContents.ts'
 import { toTagFolder } from './toContentsEntry.ts'
 import { TopContents } from './TopContents.ts'
@@ -11,8 +11,7 @@ const TagGroupBase = toMdOasOperationIndexBase<EnrichmentSchema>({
   id: denoJson.name,
   toIdentifierName: ({ operation }) => toTagFolder(operation),
   toIdentifierType: () => ({ type: 'section' }),
-  toIndex: () => TopContents,
-  toEnrichmentSchema
+  toIndex: () => TopContents
 })
 
 /**

@@ -10,7 +10,7 @@ import { capitalize, camelCase, decapitalize } from '@skmtc/core'
 import type { OasOperation } from '@skmtc/core'
 import { toExportPathInPackage } from '@skmtc/gen-kotlin-jackson'
 import { sanitizePropertyName, toKtOasOperationIndexBase } from '@skmtc/lang-kotlin'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 /**
@@ -92,8 +92,7 @@ export const SpringServiceInterfaceBase = toKtOasOperationIndexBase<EnrichmentSc
   toIdentifierName: ({ operation }) => toServiceName(toApiTag(operation.tags)),
   toIdentifierType: () => ({ type: 'interface' }),
   toExportPath: ({ operation, enrichments }) =>
-    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage),
-  toEnrichmentSchema
+    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage)
 })
 
 /** The base of `class <Tag>Controller`, in the tag's file. */
@@ -102,8 +101,7 @@ export const SpringControllerClassBase = toKtOasOperationIndexBase<EnrichmentSch
   toIdentifierName: ({ operation }) => toControllerName(toApiTag(operation.tags)),
   toIdentifierType: () => ({ type: 'class' }),
   toExportPath: ({ operation, enrichments }) =>
-    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage),
-  toEnrichmentSchema
+    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage)
 })
 
 /** The base of `class Default<Tag>Service`, the scaffold, in its own file. */
@@ -112,6 +110,5 @@ export const SpringServiceImplementationBase = toKtOasOperationIndexBase<Enrichm
   toIdentifierName: ({ operation }) => toServiceImplementationName(toApiTag(operation.tags)),
   toIdentifierType: () => ({ type: 'class' }),
   toExportPath: ({ operation, enrichments }) =>
-    toServiceImplementationExportPath(toApiTag(operation.tags), enrichments.generator.basePackage),
-  toEnrichmentSchema
+    toServiceImplementationExportPath(toApiTag(operation.tags), enrichments.generator.basePackage)
 })

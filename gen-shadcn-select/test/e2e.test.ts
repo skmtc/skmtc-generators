@@ -6,9 +6,11 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { assertNoResultErrors, listDocument, operationDocument, runE2eFixture } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import { ShadcnSelectApiEntry } from '../src/mod.ts'
 
 const { artifacts } = runE2eFixture({
+  peers,
   id: '@skmtc/gen-shadcn-select',
   entry: ShadcnSelectApiEntry,
   document: operationDocument
@@ -33,6 +35,7 @@ Deno.test('e2e - generated imports name workspace paths with forward slashes', (
 // whole run with "Expected object type". Only a list of objects gets a select.
 Deno.test('e2e - an operation whose list items are not objects is skipped', () => {
   const { artifacts: listArtifacts, manifest } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-shadcn-select',
     entry: ShadcnSelectApiEntry,
     document: listDocument

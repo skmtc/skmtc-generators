@@ -230,6 +230,7 @@ Deno.test('a scaffold name colliding with another tag\'s interface fails that su
     document: { type: 'oas', value: collidingDocument },
     settings: {
       basePath: './server/src/main/kotlin',
+      skip: ['@skmtc/gen-kotlin-jackson'],
       enrichments: {
         '@skmtc/gen-kotlin-spring': {
           _generator: { basePackage: 'com.example.api', emitServiceImplementations: true }
@@ -239,8 +240,12 @@ Deno.test('a scaffold name colliding with another tag\'s interface fails that su
     },
     stackTrail: new StackTrail([]),
     silent: true,
-    // @ts-expect-error - entry vs the generic config map (the known variance gap)
-    toGeneratorConfigMap: () => ({ '@skmtc/gen-kotlin-spring': springEntry })
+    toGeneratorConfigMap: () => ({
+      // @ts-expect-error - entry vs the generic config map (the known variance gap)
+      '@skmtc/gen-kotlin-spring': springEntry,
+      // @ts-expect-error - entry vs the generic config map (the known variance gap)
+      '@skmtc/gen-kotlin-jackson': kotlinEntry
+    })
   })
 
   assertHasResultError(manifest)
@@ -278,6 +283,7 @@ Deno.test('a tag with only query operations claims no service name', () => {
     document: { type: 'oas', value: queryOnlyTagDocument },
     settings: {
       basePath: './server/src/main/kotlin',
+      skip: ['@skmtc/gen-kotlin-jackson'],
       enrichments: {
         '@skmtc/gen-kotlin-spring': {
           _generator: { basePackage: 'com.example.api', emitServiceImplementations: true }
@@ -287,8 +293,12 @@ Deno.test('a tag with only query operations claims no service name', () => {
     },
     stackTrail: new StackTrail([]),
     silent: true,
-    // @ts-expect-error - entry vs the generic config map (the known variance gap)
-    toGeneratorConfigMap: () => ({ '@skmtc/gen-kotlin-spring': springEntry })
+    toGeneratorConfigMap: () => ({
+      // @ts-expect-error - entry vs the generic config map (the known variance gap)
+      '@skmtc/gen-kotlin-spring': springEntry,
+      // @ts-expect-error - entry vs the generic config map (the known variance gap)
+      '@skmtc/gen-kotlin-jackson': kotlinEntry
+    })
   })
 
   assertNoResultErrors(manifest)

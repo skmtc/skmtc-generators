@@ -1,12 +1,10 @@
 import { camelCase } from '@skmtc/core'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 export const ShadcnSelectApiBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
-
-  toEnrichmentSchema,
 
   toIdentifierName({ operation }): string {
     // Variants-unaware: keep the existing single-variant naming. The
