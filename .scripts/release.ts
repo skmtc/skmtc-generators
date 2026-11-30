@@ -229,9 +229,10 @@ type RegistryState =
 const registryState = async (
   jsrUrl: string,
   name: string,
-  version: string
+  version: string,
+  search = ''
 ): Promise<RegistryState> => {
-  const res = await fetch(`${jsrUrl}${name}/meta.json`)
+  const res = await fetch(`${jsrUrl}${name}/meta.json${search}`)
   if (res.status === 404) {
     await res.body?.cancel()
     return { state: 'unknown-package' }
@@ -243,6 +244,45 @@ const registryState = async (
   }
   const meta = (await res.json()) as { versions?: Record<string, unknown> }
   return { state: 'known', hasVersion: Boolean(meta.versions?.[version]) }
+}
+
+type IsPublishedArgs = {
+  jsrUrl: string
+  name: string
+  version: string
+  /** How many times to ask. The registry lists a version a moment after it takes it. */
+  attempts?: number
+  /** The wait between two questions, in milliseconds. */
+  pause?: number
+}
+
+/**
+ * Whether the registry has `name@version`, asked for after a `deno publish`
+ * that failed. A lookup that fails counts as "not there" for that attempt.
+ */
+export const isPublished = async ({
+  jsrUrl,
+  name,
+  version,
+  attempts = 5,
+  pause = 3000
+}: IsPublishedArgs): Promise<boolean> => {
+  for (const attempt of Array.from({ length: attempts }, (_, index) => index)) {
+    // jsr.io's edge caches meta.json for 60 seconds, with the query string in
+    // the cache key. A new query string on each lookup avoids an old answer.
+    const search = `?t=${crypto.randomUUID()}`
+    const state = await registryState(jsrUrl, name, version, search).catch(() => undefined)
+
+    if (state?.state === 'known' && state.hasVersion) {
+      return true
+    }
+
+    if (attempt < attempts - 1) {
+      await new Promise(resolve => setTimeout(resolve, pause))
+    }
+  }
+
+  return false
 }
 
 export const release = async (): Promise<void> => {
@@ -324,12 +364,21 @@ export const release = async (): Promise<void> => {
       stdout: 'inherit',
       stderr: 'inherit'
     }).output()
-    if (!result.success) {
+    // jsr.io sometimes answers `deno publish` with a 500 for a version that
+    // it does publish, and `deno publish` then exits 1. The 500 can be the
+    // answer to the upload or to the status check after it, and the version
+    // can appear after the exit. So a failed publish is checked against the
+    // registry: when the version is there, the release goes on.
+    if (!result.success && !(await isPublished({ jsrUrl, name: pkg.name, version: planned.version }))) {
       throw new Error(
         `Publish failed for ${pkg.name}@${planned.version} (exit ${result.code}). ` +
           `Earlier packages in the plan are already published — fix the failure ` +
           `and re-run; the registry check will skip what is already up.`
       )
+    }
+
+    if (!result.success) {
+      console.log(`deno publish exited ${result.code}, and the registry has ${pkg.name}@${planned.version}: published.`)
     }
 
     // One line for each package as it is published, so a release that

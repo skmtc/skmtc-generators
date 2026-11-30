@@ -33,5 +33,8 @@ jobs:
       - name: Test the build script
         run: deno test --allow-read .scripts/build-registry.test.ts
 
+      - name: Test the release script
+        run: deno test --allow-read .scripts/release.test.ts
+
       - name: Build the registry
         run: deno task registry
