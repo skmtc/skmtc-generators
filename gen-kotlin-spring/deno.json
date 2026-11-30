@@ -10,8 +10,8 @@
     "coverage:check": "deno coverage coverage --detailed"
   },
   "imports": {
-    "@skmtc/core": "jsr:@skmtc/core@0.62.0",
-    "@skmtc/lang-kotlin": "jsr:@skmtc/lang-kotlin@0.12.3",
+    "@skmtc/core": "jsr:@skmtc/core@0.63.0",
+    "@skmtc/lang-kotlin": "jsr:@skmtc/lang-kotlin@0.12.4",
     "@std/assert": "jsr:@std/assert@^1.0.10",
     "@skmtc/gen-kotlin-jackson": "../gen-kotlin-jackson/mod.ts"
   },
