@@ -4,13 +4,13 @@
   "type": "registry:item",
   "title": "@skmtc/gen-effect-http",
   "registryDependencies": [
-    "@skmtc/gen-effect-schema@0.2.11"
+    "@skmtc/gen-effect-schema@0.2.12"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-effect-http",
-      "version": "0.1.31",
+      "version": "0.1.32",
       "imports": {
         "@skmtc/core": "jsr:@skmtc/core@0.63.4",
         "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
@@ -22,7 +22,7 @@
       "path": "gen-effect-http/deno.json",
       "type": "registry:file",
       "target": "~/gen-effect-http/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-effect-http\",\n  \"version\": \"0.1.31\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-effect-http\",\n  \"version\": \"0.1.32\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-effect-http/LICENSE",

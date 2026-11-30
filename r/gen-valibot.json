@@ -4,7 +4,7 @@
   "type": "registry:item",
   "title": "@skmtc/gen-valibot",
   "registryDependencies": [
-    "@skmtc/gen-typescript@0.2.38"
+    "@skmtc/gen-typescript@0.2.39"
   ],
   "dependencies": [
     "valibot@1.5.0"
@@ -12,7 +12,7 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-valibot",
-      "version": "0.3.11",
+      "version": "0.3.12",
       "imports": {
         "@skmtc/core": "jsr:@skmtc/core@0.63.4",
         "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
@@ -25,7 +25,7 @@
       "path": "gen-valibot/deno.json",
       "type": "registry:file",
       "target": "~/gen-valibot/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-valibot\",\n  \"version\": \"0.3.11\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-valibot\",\n  \"version\": \"0.3.12\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-valibot/LICENSE",

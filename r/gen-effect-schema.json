@@ -4,7 +4,7 @@
   "type": "registry:item",
   "title": "@skmtc/gen-effect-schema",
   "registryDependencies": [
-    "@skmtc/gen-typescript@0.2.38"
+    "@skmtc/gen-typescript@0.2.39"
   ],
   "dependencies": [
     "valibot@1.5.0"
@@ -12,7 +12,7 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-effect-schema",
-      "version": "0.2.11",
+      "version": "0.2.12",
       "imports": {
         "@skmtc/core": "jsr:@skmtc/core@0.63.4",
         "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
@@ -25,7 +25,7 @@
       "path": "gen-effect-schema/deno.json",
       "type": "registry:file",
       "target": "~/gen-effect-schema/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-effect-schema\",\n  \"version\": \"0.2.11\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-effect-schema\",\n  \"version\": \"0.2.12\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-effect-schema/LICENSE",

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "gen-express",
+  "type": "registry:item",
+  "title": "@skmtc/gen-express",
+  "registryDependencies": [
+    "@skmtc/gen-valibot@0.3.12"
+  ],
+  "dependencies": [
+    "tiny-invariant@^1.3.3"
+  ],
+  "meta": {
+    "skmtc": {
+      "id": "@skmtc/gen-express",
+      "version": "0.2.40",
+      "imports": {
+        "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+        "tiny-invariant": "npm:tiny-invariant@^1.3.3"
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "gen-express/deno.json",
+      "type": "registry:file",
+      "target": "~/gen-express/deno.json",
+      "content": "{\n  \"name\": \"@skmtc/gen-express\",\n  \"version\": \"0.2.40\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+    },
+    {
+      "path": "gen-express/LICENSE",
+      "type": "registry:file",
+      "target": "~/gen-express/LICENSE",
+      "content": "MIT License\n\nCopyright 2023-present Dmitri Grabov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+    },
+    {
+      "path": "gen-express/README.md",
+      "type": "registry:file",
+      "target": "~/gen-express/README.md",
+      "content": "# @skmtc/gen-express\n\nExpress server generator for [Skmtc](https://skm.tc)\n\nGenerates Express.js route handlers from OpenAPI operations with:\n- Routes grouped by first path segment\n- Valibot request/response validation\n- Auth middleware based on OpenAPI security definitions\n- External service function calls\n- Type-safe parameter extraction\n\n## Stack\n\ngen-express inserts definitions of `@skmtc/gen-valibot`, which inserts types\nof `@skmtc/gen-typescript`. Core needs both generators in the stack, so\ninstall them too:\n\n```bash\nskmtc install @skmtc/gen-express @skmtc/gen-valibot @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every model that it supports. To write\nonly what gen-express inserts, name the other two in `settings.skip` of\n`skmtc.config.json`:\n\n```json\n{ \"settings\": { \"skip\": [\"@skmtc/gen-valibot\", \"@skmtc/gen-typescript\"] } }\n```\n\n## License\n\n[MIT](LICENSE).\n"
+    },
+    {
+      "path": "gen-express/mod.ts",
+      "type": "registry:file",
+      "target": "~/gen-express/mod.ts",
+      "content": "export { expressEntry as default } from './src/mod.ts'\n"
+    },
+    {
+      "path": "gen-express/src/ExpressApp.ts",
+      "type": "registry:file",
+      "target": "~/gen-express/src/ExpressApp.ts",
+      "content": "import { List, type ListArray, type ListLines } from '@skmtc/lang-typescript'\nimport type { OasOperationProjectionConstructorArgs, OasOperation } from '@skmtc/core'\nimport { ExpressAppBase } from './base.ts'\nimport { ExpressRoute } from './ExpressRoute.ts'\nimport type { EnrichmentSchema } from './enrichments.ts'\n\nexport class ExpressApp extends ExpressAppBase {\n  methods: ListArray<string>\n  routes: ListLines<ExpressRoute>\n\n  constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {\n    super({ context, operation, settings })\n\n    this.methods = List.toArray([])\n    this.routes = List.toLines([])\n\n    // Register imports needed across all routes\n    this.register({\n      imports: {\n        express: ['Router', 'Request', 'Response', 'NextFunction']\n      }\n    })\n  }\n\n  append(operation: OasOperation) {\n    const method = `'${operation.method.toUpperCase()}'`\n\n    if (!this.methods.values.includes(method)) {\n      this.methods.values.push(method)\n    }\n\n    this.routes.values.push(\n      new ExpressRoute({\n        context: this.context,\n        operation,\n        destinationPath: this.settings.exportPath\n      })\n    )\n  }\n\n  override toString(): string {\n    return `Router()\n\n${this.routes}\n`\n  }\n}\n"
+    },
+    {
+      "path": "gen-express/src/ExpressRoute.ts",
+      "type": "registry:file",
+      "target": "~/gen-express/src/ExpressRoute.ts",
+      "content": "import { camelCase, decapitalize } from '@skmtc/core'\nimport type { GenerateContextType, OasOperation } from '@skmtc/core'\nimport { TsSnippet, toPathParams, toStringLiteral, List, type ListObject } from '@skmtc/lang-typescript'\nimport { RequestBody } from './RequestBody.ts'\nimport { Response } from './Response.ts'\nimport { ResponseVoid } from './ResponseVoid.ts'\nimport { toFirstSegment } from './toFirstSegment.ts'\n\ntype ExpressRouteArgs = {\n  context: GenerateContextType\n  operation: OasOperation\n  destinationPath: string\n}\n\nexport class ExpressRoute extends TsSnippet {\n  operation: OasOperation\n  pathParams: ListObject<string>\n  queryParams: ListObject<string>\n  requestBody: RequestBody\n  response: Response | ResponseVoid\n  withAuth: boolean\n  serviceName: string\n\n  constructor({ context, operation, destinationPath }: ExpressRouteArgs) {\n    super({ context })\n\n    this.operation = operation\n\n    const pathName = camelCase(operation.path, { upperFirst: true })\n    this.serviceName = decapitalize(`${operation.method}${pathName}Service`)\n\n    // Extract parameters\n    const pathParams = operation.toParams(['path']).map(({ name }) => name)\n    const queryParams = operation.toParams(['query']).map(({ name }) => name)\n\n    this.pathParams = List.toObject(pathParams)\n    this.queryParams = List.toObject(queryParams)\n\n    const combinedParams = List.toObject(pathParams.concat(queryParams))\n\n    // Handle request body\n    const requestBodySchema = operation.toRequestBody(({ schema }) => schema)\n\n    this.requestBody = new RequestBody({\n      context,\n      serviceName: this.serviceName,\n      destinationPath,\n      requestBodySchema\n    })\n\n    // Check for auth\n    this.withAuth =\n      operation.security\n        ?.flatMap(sec => sec.toSecurityScheme())\n        ?.some(sc => sc.type === 'http' && sc.scheme.toLowerCase() === 'bearer') ?? false\n\n    // Build service arguments\n    const args = []\n\n    if (requestBodySchema) {\n      args.push(`body`)\n    }\n\n    if (combinedParams.values.length > 0) {\n      args.push(`params: ${combinedParams}`)\n    }\n\n    const serviceArgs = List.toObject(args)\n\n    // Handle response\n    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()\n    const hasResponse = Boolean(responseSchema)\n\n    this.response = hasResponse\n      ? new Response({ context, serviceName: this.serviceName, serviceArgs })\n      : new ResponseVoid({ context, serviceName: this.serviceName, serviceArgs })\n\n    // Register imports for services\n    const firstSegment = toFirstSegment(operation)\n\n    this.register({\n      imports: {\n        [`@/${firstSegment}/services.ts`]: [this.serviceName]\n      },\n      destinationPath\n    })\n\n    // Register auth middleware if needed\n    if (this.withAuth) {\n      this.register({\n        imports: {\n          '@/_shared/middleware.ts': ['authMiddleware']\n        },\n        destinationPath\n      })\n    }\n  }\n\n  override toString(): string {\n    const { method, path } = this.operation\n\n    return `app.${method}(${toStringLiteral(toPathParams(path))}, ${\n      this.withAuth ? 'authMiddleware,' : ''\n    } async (req: Request, res: Response, next: NextFunction) => {\n  try {\n    ${this.pathParams.values.length > 0 ? `const ${this.pathParams} = req.params` : ''}\n    ${this.queryParams.values.length > 0 ? `const ${this.queryParams} = req.query` : ''}\n\n    ${this.requestBody}\n\n    ${this.response}\n  } catch (error) {\n    next(error)\n  }\n})`\n  }\n}\n"
+    },
+    {
+      "path": "gen-express/src/RequestBody.ts",
+      "type": "registry:file",
+      "target": "~/gen-express/src/RequestBody.ts",
+      "content": "import { decapitalize } from '@skmtc/core'\nimport type { GenerateContextType, OasSchema, OasRef } from '@skmtc/core'\nimport { TsSnippet } from '@skmtc/lang-typescript'\nimport { ValibotProjection } from '@skmtc/gen-valibot'\n\ntype RequestBodyArgs = {\n  context: GenerateContextType\n  serviceName: string\n  destinationPath: string\n  requestBodySchema: OasSchema | OasRef<'schema'> | undefined\n}\n\nexport class RequestBody extends TsSnippet {\n  valibotRequestBodyName: string | null\n\n  constructor({ context, serviceName, destinationPath, requestBodySchema }: RequestBodyArgs) {\n    super({ context })\n\n    if (!requestBodySchema) {\n      this.valibotRequestBodyName = null\n      return\n    }\n\n    const insertedRequestBody = context.insertNormalizedModel(ValibotProjection, {\n      schema: requestBodySchema,\n      fallbackName: decapitalize(`${serviceName}RequestBody`),\n      destinationPath\n    })\n\n    this.valibotRequestBodyName = insertedRequestBody.identifier.name\n\n    // Register valibot import\n    this.register({\n      imports: {\n        valibot: [{ '*': 'v' }]\n      },\n      destinationPath\n    })\n  }\n\n  override toString(): string {\n    if (this.valibotRequestBodyName === null) {\n      return ''\n    }\n\n    return `const body = v.parse(${this.valibotRequestBodyName}, req.body)`\n  }\n}\n"
+    },
+    {
+      "path": "gen-express/src/Response.ts",
+      "type": "registry:file",
+      "target": "~/gen-express/src/Response.ts",
+      "content": "import type { ListObject } from '@skmtc/lang-typescript'\nimport { SnippetBase } from '@skmtc/core'\nimport type { GenerateContextType } from '@skmtc/core'\n\ntype ResponseArgs = {\n  context: GenerateContextType\n  serviceName: string\n  serviceArgs: ListObject<string>\n}\n\nexport class Response extends SnippetBase {\n  serviceName: string\n  serviceArgs: ListObject<string>\n\n  constructor({ context, serviceName, serviceArgs }: ResponseArgs) {\n    super({ context })\n\n    this.serviceName = serviceName\n    this.serviceArgs = serviceArgs\n  }\n\n  override toString(): string {\n    return `const result = await ${this.serviceName}(${this.serviceArgs})()\n\n    if (!result) {\n      return res.status(404).send()\n    }\n\n    res.json(result)`\n  }\n}\n"
+    },
+    {
+      "path": "gen-express/src/ResponseVoid.ts",
+      "type": "registry:file",
+      "target": "~/gen-express/src/ResponseVoid.ts",
+      "content": "import type { ListObject } from '@skmtc/lang-typescript'\nimport { SnippetBase } from '@skmtc/core'\nimport type { GenerateContextType } from '@skmtc/core'\n\ntype ResponseVoidArgs = {\n  context: GenerateContextType\n  serviceName: string\n  serviceArgs: ListObject<string>\n}\n\nexport class ResponseVoid extends SnippetBase {\n  serviceName: string\n  serviceArgs: ListObject<string>\n\n  constructor({ context, serviceName, serviceArgs }: ResponseVoidArgs) {\n    super({ context })\n\n    this.serviceName = serviceName\n    this.serviceArgs = serviceArgs\n  }\n\n  override toString(): string {\n    return `await ${this.serviceName}(${this.serviceArgs})()\n\n    res.status(204).send()`\n  }\n}\n"
+    },
+    {
+      "path": "gen-express/src/base.ts",
+      "type": "registry:file",
+      "target": "~/gen-express/src/base.ts",
+      "content": "import { toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'\nimport { toFirstSegment } from './toFirstSegment.ts'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\nexport const ExpressAppBase = toTsOasOperationProjectionBase<EnrichmentSchema>({\n  id: denoJson.name,\n\n  toIdentifierName(): string {\n    return 'app'\n  },\n\n  toIdentifierType: () => ({ type: 'variable' }),\n\n  toExportPath({ operation }): string {\n    const firstSegment = toFirstSegment(operation)\n\n    return `@/${firstSegment}/routes.generated.ts`\n  }\n})\n"
+    },
+    {
+      "path": "gen-express/src/enrichments.ts",
+      "type": "registry:file",
+      "target": "~/gen-express/src/enrichments.ts",
+      "content": "import { emptyEnrichmentSchema, type EmptyEnrichments } from '@skmtc/core'\n\nexport const toEnrichmentSchema = () => emptyEnrichmentSchema\n\nexport type EnrichmentSchema = EmptyEnrichments\n"
+    },
+    {
+      "path": "gen-express/src/mod.ts",
+      "type": "registry:file",
+      "target": "~/gen-express/src/mod.ts",
+      "content": "import invariant from 'tiny-invariant'\nimport { ExpressApp } from './ExpressApp.ts'\nimport { toOasOperationEntry, type Method, type OasOperationEntry } from '@skmtc/core'\nimport { valibotProjections } from '@skmtc/gen-valibot'\nimport { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\n/** The methods Express has an `app.<method>` route method for. */\nconst expressMethods: readonly Method[] = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']\n\n// `transform` reads the entry's enrichments, so the entry has its type.\nexport const expressEntry: OasOperationEntry<EnrichmentSchema> = toOasOperationEntry<EnrichmentSchema>({\n  id: denoJson.name,\n  toEnrichmentSchema,\n  projections: [ExpressApp, ...valibotProjections],\n  isSupported({ operation }) {\n    return expressMethods.includes(operation.method)\n  },\n  transform: ({ context, operation, variant }) => {\n    const enrichments = expressEntry.toEnrichments({ context, operation, variant })\n    const app =\n      context.findDefinition({\n        name: 'app',\n        exportPath: ExpressApp.toExportPath({ operation, enrichments, variant })\n      }) ?? context.insertOperation({ projection: ExpressApp, operation, variant }).definition\n\n    invariant(app?.value instanceof ExpressApp, 'app must be an instance of ExpressApp')\n\n    app.value.append(operation)\n  }\n})\n"
+    },
+    {
+      "path": "gen-express/src/toFirstSegment.ts",
+      "type": "registry:file",
+      "target": "~/gen-express/src/toFirstSegment.ts",
+      "content": "import type { OasOperation } from '@skmtc/core'\n\n/**\n * The folder an operation's routes and services live in: the path's first\n * segment. A path with no segment (`/`) has no folder to name, so it lands in\n * `root`, the name gen-md-docs gives the same path.\n */\nexport const toFirstSegment = ({ path }: Pick<OasOperation, 'path'>): string =>\n  path.split('/').find(Boolean) ?? 'root'\n"
+    }
+  ]
+}
