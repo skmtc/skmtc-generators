@@ -1,6 +1,6 @@
 import invariant from 'tiny-invariant'
 import { ExpressApp } from './ExpressApp.ts'
-import { toOasOperationEntry, type Method } from '@skmtc/core'
+import { toOasOperationEntry, type Method, type OasOperationEntry } from '@skmtc/core'
 import { valibotProjections } from '@skmtc/gen-valibot'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -8,7 +8,8 @@ import denoJson from '../deno.json' with { type: 'json' }
 /** The methods Express has an `app.<method>` route method for. */
 const expressMethods: readonly Method[] = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']
 
-export const expressEntry = toOasOperationEntry<EnrichmentSchema>({
+// `transform` reads the entry's enrichments, so the entry has its type.
+export const expressEntry: OasOperationEntry<EnrichmentSchema> = toOasOperationEntry<EnrichmentSchema>({
   id: denoJson.name,
   toEnrichmentSchema,
   projections: [ExpressApp, ...valibotProjections],
@@ -16,7 +17,7 @@ export const expressEntry = toOasOperationEntry<EnrichmentSchema>({
     return expressMethods.includes(operation.method)
   },
   transform: ({ context, operation, variant }) => {
-    const enrichments = ExpressApp.toEnrichments({ operation, context, variant })
+    const enrichments = expressEntry.toEnrichments({ context, operation, variant })
     const app =
       context.findDefinition({
         name: 'app',

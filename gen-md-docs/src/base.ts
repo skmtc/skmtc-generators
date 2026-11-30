@@ -1,6 +1,6 @@
 import { toOasOperationProjectionBase, type IdentifierType } from '@skmtc/core'
 import { MdSnippet } from '@skmtc/gen-md-types'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 /** The options an operation's document is inserted with. */
@@ -20,7 +20,6 @@ export const OperationDocBase = toOasOperationProjectionBase<EnrichmentSchema, I
     id: denoJson.name,
     toIdentifierName: ({ operation }) => `${operation.method.toUpperCase()} ${operation.path}`,
     toIdentifierType: (): IdentifierType => ({ type: 'document' }),
-    toExportPath: ({ options }) => options.documentPath,
-    toEnrichmentSchema
+    toExportPath: ({ options }) => options.documentPath
   }
 )

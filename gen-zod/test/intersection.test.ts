@@ -12,6 +12,7 @@ import {
   objectOneOfCycleDocument,
   runE2eFixture,
 } from "@skmtc/test-support";
+import { peers } from "./helpers/peers.ts";
 import { zodEntry } from "../src/mod.ts";
 import { toZodValue } from "../src/Zod.ts";
 import { toGenerateContext } from "./helpers/toGenerateContext.ts";
@@ -31,6 +32,7 @@ const renderIntersection = (members: OasIntersection["members"]): string =>
 // nothing, so it is left out; a closed one stays.
 Deno.test("an open empty object beside a oneOf member that closes a cycle is left out", () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id: "@skmtc/gen-zod",
     entry: zodEntry,
     document: objectOneOfCycleDocument,
@@ -44,6 +46,7 @@ Deno.test("an open empty object beside a oneOf member that closes a cycle is lef
 
 Deno.test("a closed empty object beside a oneOf member that closes a cycle stays", () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id: "@skmtc/gen-zod",
     entry: zodEntry,
     document: objectOneOfCycleDocument,
@@ -76,6 +79,7 @@ Deno.test("an intersection with no member left renders z.unknown()", () => {
 
 Deno.test("a ref and an object render as an intersection of the two", () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id: "@skmtc/gen-zod",
     entry: zodEntry,
     document: intersectionDocument,
@@ -93,6 +97,7 @@ Deno.test("a ref and an object render as an intersection of the two", () => {
 // is not discriminable, so `z.union` renders.
 Deno.test("a discriminated union of intersections renders as a plain union", () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id: "@skmtc/gen-zod",
     entry: zodEntry,
     document: intersectionDocument,
@@ -110,6 +115,7 @@ Deno.test("a discriminated union of intersections renders as a plain union", () 
 // property on the way, so the whole model is `z.lazy`.
 Deno.test("a ref that closes a cycle is deferred inside the intersection", () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id: "@skmtc/gen-zod",
     entry: zodEntry,
     document: intersectionCycleDocument,

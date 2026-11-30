@@ -1,7 +1,7 @@
 import type { DefinitionBase, GenerateContextType, OasOperationIndexConstructorArgs } from '@skmtc/core'
 import { SnippetBase } from '@skmtc/core'
 import { toMdOasOperationIndexBase, Heading } from '@skmtc/gen-md-types'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import { OperationCount, ReferenceNote, TopHeader } from './snippets/DocsContents.ts'
 import { TagGroup } from './TagGroup.ts'
 import { TopEntry } from './ContentsEntry.ts'
@@ -11,8 +11,7 @@ const TopContentsBase = toMdOasOperationIndexBase<EnrichmentSchema>({
   id: denoJson.name,
   toIdentifierName: () => 'contents',
   toIdentifierType: () => ({ type: 'document' }),
-  toExportPath: () => '@/docs/index.md',
-  toEnrichmentSchema
+  toExportPath: () => '@/docs/index.md'
 })
 
 /**

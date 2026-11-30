@@ -5,11 +5,13 @@
 import { assertEquals, assertThrows } from "@std/assert";
 import * as v from "valibot";
 import { defaultDocument, runE2eFixture } from "@skmtc/test-support";
+import { peers } from "./helpers/peers.ts";
 import { zodEntry } from "../src/mod.ts";
 import { enrichmentSchema } from "../src/enrichments.ts";
 
 const generate = (generator?: { applyDefaults?: boolean }) =>
   runE2eFixture({
+    peers,
     id: "@skmtc/gen-zod",
     entry: zodEntry,
     document: defaultDocument,

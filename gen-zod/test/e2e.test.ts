@@ -6,9 +6,11 @@
  */
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import { modelDocument, runE2eFixture } from "@skmtc/test-support";
+import { peers } from "./helpers/peers.ts";
 import { zodEntry } from "../src/mod.ts";
 
 const { artifacts } = runE2eFixture({
+  peers,
   id: "@skmtc/gen-zod",
   entry: zodEntry,
   document: modelDocument,

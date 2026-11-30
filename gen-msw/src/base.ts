@@ -1,6 +1,6 @@
 import { camelCase } from '@skmtc/core'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 export const MswBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
@@ -17,7 +17,5 @@ export const MswBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
 
   toExportPath(): string {
     return '@/mocks/handlers.generated.ts'
-  },
-
-  toEnrichmentSchema
+  }
 })

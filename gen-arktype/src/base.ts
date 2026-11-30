@@ -1,6 +1,6 @@
 import { decapitalize, camelCase } from '@skmtc/core'
 import { sanitizeIdentifier, toTsModelProjectionBase } from '@skmtc/lang-typescript'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 export const ArktypeBase = toTsModelProjectionBase<EnrichmentSchema>({
@@ -19,7 +19,5 @@ export const ArktypeBase = toTsModelProjectionBase<EnrichmentSchema>({
     const name = this.toIdentifierName({ ref, enrichments, variant })
 
     return `@/types/${decapitalize(name)}.generated.ts`
-  },
-
-  toEnrichmentSchema
+  }
 })

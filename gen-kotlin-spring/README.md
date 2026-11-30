@@ -58,10 +58,13 @@ The default export IS the entry — there are no constructor options.
 Everything configurable rides the enrichment channel (see below), so
 the generator runs CLI-only and carries no module state.
 
-DTOs come from `@skmtc/gen-kotlin-jackson` (peer). You do NOT have to
-register its transform: spring emits DTO types through the peer's
-exported router either way, so a spring-only stack still produces
-them. Registering it as well adds the schemas no operation references.
+DTOs come from `@skmtc/gen-kotlin-jackson` (peer). Core needs the entry
+of that generator in the stack, because the entry tells core how to read
+its enrichments. A stack with only gen-kotlin-spring fails before the run
+starts, and the message names gen-kotlin-jackson. In the stack,
+gen-kotlin-jackson also writes the schemas that no operation references.
+To write only the DTOs that the API refers to, name
+`@skmtc/gen-kotlin-jackson` in `settings.skip` of `skmtc.config.json`.
 Both generators must pin the SAME `@skmtc/lang-kotlin`.
 
 ## Error channel (generated)

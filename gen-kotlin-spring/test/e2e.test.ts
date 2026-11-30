@@ -9,6 +9,7 @@ import { assertEquals } from '@std/assert'
 import { StackTrail, toArtifacts } from '@skmtc/core'
 import kotlinEntry from '@skmtc/gen-kotlin-jackson'
 import { assertNoResultErrors, queryDocument, runE2eFixture } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import type { OpenAPIV3 } from 'openapi-types'
 import springEntry from '../src/mod.ts'
 
@@ -121,6 +122,9 @@ const runFixture = ({ besideGenKotlin }: RunFixtureArgs) => {
     document: { type: 'oas', value: documentObject },
     settings: {
       basePath: './app/src/main/kotlin',
+      // Core needs gen-kotlin-jackson's entry in the stack in both runs. The
+      // `alone` run skips it, so it writes only the DTOs that the API refers to.
+      skip: besideGenKotlin ? [] : ['@skmtc/gen-kotlin-jackson'],
       // Both basePackages are REQUIRED generator-scope enrichments (no
       // defaults — a placeholder package must never ship silently).
       // jackson's is read by the value layer even in the `alone` run,
@@ -134,11 +138,12 @@ const runFixture = ({ besideGenKotlin }: RunFixtureArgs) => {
     },
     stackTrail: new StackTrail([]),
     silent: true,
-    toGeneratorConfigMap: () =>
+    toGeneratorConfigMap: () => ({
       // @ts-expect-error - factory entry vs the generic config map (the known variance gap)
-      besideGenKotlin
-        ? { '@skmtc/gen-kotlin-spring': springEntry, '@skmtc/gen-kotlin-jackson': kotlinEntry }
-        : { '@skmtc/gen-kotlin-spring': springEntry }
+      '@skmtc/gen-kotlin-spring': springEntry,
+      // @ts-expect-error - factory entry vs the generic config map (the known variance gap)
+      '@skmtc/gen-kotlin-jackson': kotlinEntry
+    })
   })
 }
 
@@ -203,6 +208,7 @@ Deno.test('e2e - the two runs render byte-identical files for the shared set', (
 
 Deno.test('e2e - a 3.2 query operation gives no artifact and no error', () => {
   const { artifacts, manifest } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-kotlin-spring',
     entry: springEntry,
     document: queryDocument

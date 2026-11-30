@@ -16,10 +16,12 @@ import {
   serializedValueDocument,
   toMediaTypeDocument
 } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import type { OpenAPIV3 } from 'openapi-types'
 import { MswEntry } from '../src/mod.ts'
 
 const { artifacts } = runE2eFixture({
+  peers,
   id: '@skmtc/gen-msw',
   entry: MswEntry,
   document: operationDocument
@@ -42,6 +44,7 @@ Deno.test('e2e - generated imports name workspace paths with forward slashes', (
 
 Deno.test('e2e - a 3.2 query operation gives no artifact and no error', () => {
   const { artifacts, manifest } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-msw',
     entry: MswEntry,
     document: queryDocument
@@ -54,6 +57,7 @@ Deno.test('e2e - a 3.2 query operation gives no artifact and no error', () => {
 
 Deno.test('e2e - a trace operation gets no handler, since MSW has no http.trace', () => {
   const { artifacts, manifest } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-msw',
     entry: MswEntry,
     document: headTraceDocument
@@ -68,6 +72,7 @@ Deno.test('e2e - a trace operation gets no handler, since MSW has no http.trace'
 
 Deno.test('e2e - the handler returns the example dataValue', () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-msw',
     entry: MswEntry,
     document: dataValueDocument
@@ -78,6 +83,7 @@ Deno.test('e2e - the handler returns the example dataValue', () => {
 
 Deno.test('e2e - the handler returns the parsed example serializedValue', () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-msw',
     entry: MswEntry,
     document: serializedValueDocument
@@ -88,6 +94,7 @@ Deno.test('e2e - the handler returns the parsed example serializedValue', () => 
 
 Deno.test('e2e - the handler returns an explicit null example', () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-msw',
     entry: MswEntry,
     document: nullExampleDocument
@@ -104,6 +111,7 @@ const userSchema: OpenAPIV3.SchemaObject = {
 
 const toHandlers = (mediaType: string, mediaTypeObject: OpenAPIV3.MediaTypeObject): string => {
   const { artifacts, manifest } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-msw',
     entry: MswEntry,
     document: toMediaTypeDocument(mediaType, mediaTypeObject)
@@ -172,7 +180,7 @@ Deno.test('e2e - examples come from the media type toJsonContent picks, not the 
     }
   }
 
-  const { artifacts, manifest } = runE2eFixture({ id: '@skmtc/gen-msw', entry: MswEntry, document })
+  const { artifacts, manifest } = runE2eFixture({ peers, id: '@skmtc/gen-msw', entry: MswEntry, document })
 
   assertNoResultErrors(manifest)
 

@@ -1,12 +1,10 @@
 import { camelCase, capitalize, toMethodVerb, withVariant } from '@skmtc/core'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 export const ShadcnFormBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
-
-  toEnrichmentSchema,
 
   toIdentifierName({ operation, variant }): string {
     const verb = capitalize(toMethodVerb(operation.method))

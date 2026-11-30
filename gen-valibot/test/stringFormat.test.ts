@@ -4,10 +4,11 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { patternDocument, runE2eFixture, stringFormatDocument } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import { valibotEntry } from '../src/mod.ts'
 
 const generate = (document: typeof stringFormatDocument) =>
-  runE2eFixture({ id: '@skmtc/gen-valibot', entry: valibotEntry, document }).artifacts
+  runE2eFixture({ peers, id: '@skmtc/gen-valibot', entry: valibotEntry, document }).artifacts
 
 Deno.test('stringFormat - each model renders its format check, pattern or plain string', () => {
   const artifacts = generate(stringFormatDocument)

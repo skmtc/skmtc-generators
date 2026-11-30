@@ -1,6 +1,6 @@
 import { capitalize, decapitalize, camelCase } from '@skmtc/core'
 import { sanitizeIdentifier, toTsModelProjectionBase } from '@skmtc/lang-typescript'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 
 export const TypescriptBase = toTsModelProjectionBase<EnrichmentSchema>({
   id: '@skmtc/gen-typescript',
@@ -18,7 +18,5 @@ export const TypescriptBase = toTsModelProjectionBase<EnrichmentSchema>({
     const name = this.toIdentifierName({ ref, enrichments, variant })
 
     return `@/types/${decapitalize(name)}.generated.ts`
-  },
-
-  toEnrichmentSchema
+  }
 })

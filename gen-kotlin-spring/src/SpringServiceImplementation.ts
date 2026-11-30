@@ -6,8 +6,8 @@ import {
   toServiceImplementationName,
   toServiceName
 } from './apiFile.ts'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
-import { isSpringMethod, STEREOTYPE_PACKAGE } from './lib.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
+import { STEREOTYPE_PACKAGE } from './lib.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 const SpringServiceImplementationBase = toKtOasOperationIndexBase<EnrichmentSchema>({
@@ -15,9 +15,7 @@ const SpringServiceImplementationBase = toKtOasOperationIndexBase<EnrichmentSche
   toIdentifierName: ({ operation }) => toServiceImplementationName(toApiTag(operation.tags)),
   toIdentifierType: () => ({ type: 'class' }),
   toExportPath: ({ operation, enrichments }) =>
-    toServiceImplementationExportPath(toApiTag(operation.tags), enrichments.generator.basePackage),
-  toEnrichmentSchema,
-  isSupported: ({ operation }) => isSpringMethod(operation.method)
+    toServiceImplementationExportPath(toApiTag(operation.tags), enrichments.generator.basePackage)
 })
 
 /**

@@ -1,6 +1,6 @@
 import { toModelKey, toModelName, toModelProjectionBase, type IdentifierType } from '@skmtc/core'
 import { MdSnippet } from './lang/MdSnippet.ts'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 /** The options a referenced type is inserted with. */
@@ -26,8 +26,7 @@ export const TypeDefinitionBase = toModelProjectionBase<EnrichmentSchema, Identi
     id: denoJson.name,
     toIdentifierName: ({ ref }) => toModelKey(ref),
     toIdentifierType: (): IdentifierType => ({ type: 'section' }),
-    toExportPath: ({ options }) => options.documentPath,
-    toEnrichmentSchema
+    toExportPath: ({ options }) => options.documentPath
   }
 )
 
@@ -42,6 +41,5 @@ export const ObjectPageBase = toModelProjectionBase<EnrichmentSchema, Identifier
   id: denoJson.name,
   toIdentifierName: ({ ref }) => toModelKey(ref),
   toIdentifierType: (): IdentifierType => ({ type: 'document' }),
-  toExportPath: ({ ref }) => `@/docs/_types/${toModelName(ref)}.md`,
-  toEnrichmentSchema
+  toExportPath: ({ ref }) => `@/docs/_types/${toModelName(ref)}.md`
 })

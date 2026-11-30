@@ -6,9 +6,11 @@
  */
 import { assertEquals } from '@std/assert'
 import { assertNoResultErrors, operationDocument, queryDocument, runE2eFixture } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import { expressEntry } from '../src/mod.ts'
 
 const { artifacts } = runE2eFixture({
+  peers,
   id: '@skmtc/gen-express',
   entry: expressEntry,
   document: operationDocument
@@ -34,6 +36,7 @@ Deno.test('e2e - the routes file imports parse and name workspace paths with for
 
 Deno.test('e2e - a 3.2 query operation gives no artifact and no error', () => {
   const { artifacts, manifest } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-express',
     entry: expressEntry,
     document: queryDocument
