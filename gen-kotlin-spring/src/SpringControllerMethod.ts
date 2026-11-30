@@ -1,6 +1,6 @@
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
 import { KtAnnotation, KtFunctionValue, toKtOasOperationProjectionBase } from '@skmtc/lang-kotlin'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import { HTTP_PACKAGE, isSpringMethod, WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
 import {
   toMappingAnnotation,
@@ -16,9 +16,7 @@ const SpringControllerMethodBase = toKtOasOperationProjectionBase<EnrichmentSche
   id: denoJson.name,
   toIdentifierName: ({ operation, enrichments }) => toMethodName(operation, enrichments),
   toIdentifierType: () => ({ type: 'fun' }),
-  toIndex: () => SpringControllerClass,
-  toEnrichmentSchema,
-  isSupported: ({ operation }) => isSpringMethod(operation.method)
+  toIndex: () => SpringControllerClass
 })
 
 /**

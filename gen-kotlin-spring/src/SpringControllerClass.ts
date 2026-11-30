@@ -1,8 +1,8 @@
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
 import { KtAnnotation, KtParameterList, toKtOasOperationIndexBase } from '@skmtc/lang-kotlin'
 import { toApiExportPath, toApiTag, toControllerName, toServiceName } from './apiFile.ts'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
-import { isSpringMethod, WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
+import { WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 const SpringControllerClassBase = toKtOasOperationIndexBase<EnrichmentSchema>({
@@ -10,9 +10,7 @@ const SpringControllerClassBase = toKtOasOperationIndexBase<EnrichmentSchema>({
   toIdentifierName: ({ operation }) => toControllerName(toApiTag(operation.tags)),
   toIdentifierType: () => ({ type: 'class' }),
   toExportPath: ({ operation, enrichments }) =>
-    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage),
-  toEnrichmentSchema,
-  isSupported: ({ operation }) => isSpringMethod(operation.method)
+    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage)
 })
 
 /**

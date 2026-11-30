@@ -1,6 +1,6 @@
 import { toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import { toFirstSegment } from './toFirstSegment.ts'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 export const ExpressAppBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
@@ -16,7 +16,5 @@ export const ExpressAppBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
     const firstSegment = toFirstSegment(operation)
 
     return `@/${firstSegment}/routes.generated.ts`
-  },
-
-  toEnrichmentSchema
+  }
 })

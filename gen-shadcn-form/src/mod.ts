@@ -1,7 +1,8 @@
 import {
   toOasOperationEntry,
   type DeclaredProjection,
-  type IsSupportedOasOperationArgs
+  type IsSupportedOasOperationArgs,
+  type OasOperationEntry
 } from '@skmtc/core'
 import { tanstackQueryProjections } from '@skmtc/gen-tanstack-query-supabase-zod'
 import { typescriptProjections } from '@skmtc/gen-typescript'
@@ -22,7 +23,8 @@ export const shadcnFormProjections: readonly DeclaredProjection[] = [
   ...typescriptProjections
 ]
 
-export const ShadcnFormEntry = toOasOperationEntry<EnrichmentSchema>({
+// `toPreviewModule` reads the entry's enrichments, so the entry has its type.
+export const ShadcnFormEntry: OasOperationEntry<EnrichmentSchema> = toOasOperationEntry<EnrichmentSchema>({
   id: denoJson.name,
 
   projections: shadcnFormProjections,
@@ -43,7 +45,7 @@ export const ShadcnFormEntry = toOasOperationEntry<EnrichmentSchema>({
   },
 
   toPreviewModule: ({ context, operation, variant }) => {
-    const enrichments = ShadcnForm.toEnrichments({ operation, context, variant })
+    const enrichments = ShadcnFormEntry.toEnrichments({ context, operation, variant })
     return {
       name: ShadcnForm.toIdentifierName({ operation, enrichments, variant }),
       exportPath: ShadcnForm.toExportPath({ operation, enrichments, variant })

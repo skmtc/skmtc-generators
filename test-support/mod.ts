@@ -345,20 +345,38 @@ type RunE2eFixtureArgs = {
   enrichments?: NonNullable<NonNullable<ToArtifactsArgs['settings']>['enrichments']>[string]
   /** How the document is parsed (`skmtc.config.json` `settings.parse`). */
   system?: SystemSettings
+  /**
+   * The generators that `entry` inserts from. Core needs the entry of each one
+   * in the stack. The run names them in `settings.skip`, so it writes only
+   * what `entry` inserts.
+   */
+  peers?: GeneratorEntry[]
 }
 
 /** Run one generator over `document` with `basePath: './src'`. */
-export const runE2eFixture = ({ id, entry, document, enrichments, system }: RunE2eFixtureArgs): ReturnType<typeof toArtifacts> =>
+export const runE2eFixture = ({
+  id,
+  entry,
+  document,
+  enrichments,
+  system,
+  peers = []
+}: RunE2eFixtureArgs): ReturnType<typeof toArtifacts> =>
   toArtifacts({
     traceId: `${id}-e2e`,
     spanId: 'fixture',
     startAt: Date.now(),
     document: { type: 'oas', value: document },
-    settings: { basePath: './src', parse: system, ...(enrichments ? { enrichments: { [id]: enrichments } } : {}) },
+    settings: {
+      basePath: './src',
+      parse: system,
+      skip: peers.map(peer => peer.id),
+      ...(enrichments ? { enrichments: { [id]: enrichments } } : {})
+    },
     stackTrail: new StackTrail([]),
     silent: true,
     // @ts-expect-error - the map is generic over the enrichment type; one entry is not
-    toGeneratorConfigMap: () => ({ [id]: entry })
+    toGeneratorConfigMap: () => ({ [id]: entry, ...Object.fromEntries(peers.map(peer => [peer.id, peer])) })
   })
 
 /**

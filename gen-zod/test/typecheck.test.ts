@@ -29,6 +29,7 @@ import {
   stringFormatDocument,
   unionDocument,
 } from "@skmtc/test-support";
+import { peers } from "./helpers/peers.ts";
 import { zodEntry } from "../src/mod.ts";
 import { typescriptEntry } from "@skmtc/gen-typescript";
 
@@ -121,6 +122,7 @@ Deno.test({
   ignore: Deno.env.get("TYPECHECK") !== "1",
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: "@skmtc/gen-zod",
       entry: zodEntry,
       document: cycleDocument,
@@ -138,6 +140,7 @@ Deno.test({
   ignore: Deno.env.get("TYPECHECK") !== "1",
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: "@skmtc/gen-zod",
       entry: zodEntry,
       document: unionDocument,
@@ -164,6 +167,7 @@ Deno.test({
   ignore: Deno.env.get("TYPECHECK") !== "1",
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: "@skmtc/gen-zod",
       entry: zodEntry,
       document: cycleEdgeDocument,
@@ -189,6 +193,7 @@ Deno.test({
   ignore: Deno.env.get("TYPECHECK") !== "1",
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: "@skmtc/gen-zod",
       entry: zodEntry,
       document: additionalPropertiesDocument,
@@ -218,6 +223,7 @@ Deno.test({
   ignore: Deno.env.get("TYPECHECK") !== "1",
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: "@skmtc/gen-zod",
       entry: zodEntry,
       document: awkwardNamesDocument,
@@ -263,6 +269,7 @@ Deno.test({
   ignore: Deno.env.get("TYPECHECK") !== "1",
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: "@skmtc/gen-zod",
       entry: zodEntry,
       document: emptyEnumDocument,
@@ -302,6 +309,7 @@ Deno.test({
   ignore: Deno.env.get("TYPECHECK") !== "1",
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: "@skmtc/gen-zod",
       entry: zodEntry,
       document: intersectionDocument,
@@ -341,6 +349,7 @@ Deno.test({
   ignore: Deno.env.get("TYPECHECK") !== "1",
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: "@skmtc/gen-zod",
       entry: zodEntry,
       document: intersectionCycleDocument,
@@ -403,6 +412,7 @@ for (const zod of [ZOD_4_1, ZOD]) {
     ignore: Deno.env.get("TYPECHECK") !== "1",
     fn: async () => {
       const { artifacts } = runE2eFixture({
+        peers,
         id: "@skmtc/gen-zod",
         entry: zodEntry,
         document: stringFormatDocument,
@@ -429,6 +439,7 @@ Deno.test({
   ignore: Deno.env.get("TYPECHECK") !== "1",
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: "@skmtc/gen-zod",
       entry: zodEntry,
       document: patternDocument,
@@ -525,6 +536,7 @@ for (const zod of [ZOD_4_1, ZOD]) {
     ignore: Deno.env.get("TYPECHECK") !== "1",
     fn: async () => {
       const zodArtifacts = runE2eFixture({
+        peers,
         id: "@skmtc/gen-zod",
         entry: zodEntry,
         document: defaultDocument,

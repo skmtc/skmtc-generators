@@ -1,6 +1,6 @@
 import { toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import { toFirstSegment } from './toFirstSegment.ts'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 export const SupabaseHonoBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
@@ -16,7 +16,5 @@ export const SupabaseHonoBase = toTsOasOperationProjectionBase<EnrichmentSchema>
     const firstSegment = toFirstSegment(operation)
 
     return `@/${firstSegment}/api.generated.ts`
-  },
-
-  toEnrichmentSchema
+  }
 })

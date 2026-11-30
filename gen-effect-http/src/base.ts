@@ -1,7 +1,7 @@
 import { decapitalize, toEndpointName, withVariant } from '@skmtc/core'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
-import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 
 /**
  * The folder every endpoint and its barrel are written to. A clone that
@@ -32,6 +32,4 @@ export const EffectHttpBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
 
     return `${CLIENT_ROOT}/${name}.generated.ts`
   },
-
-  toEnrichmentSchema,
 })

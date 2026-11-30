@@ -5,12 +5,14 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { intersectionCycleDocument, intersectionDocument, keepAllRefs, runE2eFixture } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import { effectSchemaEntry } from '../src/mod.ts'
 
 const id = '@skmtc/gen-effect-schema'
 
 Deno.test('an intersection fails the run, and the error names its place in the document', () => {
   const { artifacts, manifest } = runE2eFixture({
+    peers,
     id,
     entry: effectSchemaEntry,
     document: intersectionDocument,
@@ -28,6 +30,7 @@ Deno.test('an intersection fails the run, and the error names its place in the d
 // one of its own properties, so the error names that place, not the model.
 Deno.test('an intersection inside a property is named by its place in the property', () => {
   const { artifacts, manifest } = runE2eFixture({
+    peers,
     id,
     entry: effectSchemaEntry,
     document: intersectionCycleDocument,
@@ -43,6 +46,7 @@ Deno.test('an intersection inside a property is named by its place in the proper
 // The error names this setting, so it must give a struct.
 Deno.test('with intersections set to merge, the parser merges the allOf and one struct renders', () => {
   const { artifacts } = runE2eFixture({
+    peers,
     id,
     entry: effectSchemaEntry,
     document: intersectionDocument,

@@ -1,13 +1,10 @@
 import { camelCase } from '@skmtc/core'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { toEnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 export const ShadcnTableBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
-
-  toEnrichmentSchema,
 
   toIdentifierName({ operation }): string {
     const name = `${camelCase(operation.path, { upperFirst: true })}Table`

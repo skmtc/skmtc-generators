@@ -27,6 +27,7 @@ import {
   stringFormatDocument,
   unionDocument
 } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import { valibotEntry } from '../src/mod.ts'
 
 /** The valibot the output is checked against, the workspace's pin. */
@@ -79,6 +80,7 @@ Deno.test({
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: '@skmtc/gen-valibot',
       entry: valibotEntry,
       document: cycleDocument
@@ -96,6 +98,7 @@ Deno.test({
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: '@skmtc/gen-valibot',
       entry: valibotEntry,
       document: unionDocument
@@ -115,6 +118,7 @@ Deno.test({
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: '@skmtc/gen-valibot',
       entry: valibotEntry,
       document: additionalPropertiesDocument
@@ -143,7 +147,7 @@ Deno.test({
   name: 'typecheck - schema names that are not valid bindings are repaired',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
-    const { artifacts } = runE2eFixture({ id: '@skmtc/gen-valibot', entry: valibotEntry, document: awkwardNamesDocument })
+    const { artifacts } = runE2eFixture({ peers, id: '@skmtc/gen-valibot', entry: valibotEntry, document: awkwardNamesDocument })
 
     assertEquals(Object.keys(artifacts).sort(), [
       'src/types/_2FA.generated.ts',
@@ -185,7 +189,7 @@ Deno.test({
   name: 'typecheck - an empty enum compiles and accepts nothing',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
-    const { artifacts } = runE2eFixture({ id: '@skmtc/gen-valibot', entry: valibotEntry, document: emptyEnumDocument })
+    const { artifacts } = runE2eFixture({ peers, id: '@skmtc/gen-valibot', entry: valibotEntry, document: emptyEnumDocument })
 
     assertEquals(
       await checkGenerated({
@@ -221,6 +225,7 @@ Deno.test({
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: '@skmtc/gen-valibot',
       entry: valibotEntry,
       document: intersectionDocument,
@@ -261,6 +266,7 @@ Deno.test({
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: '@skmtc/gen-valibot',
       entry: valibotEntry,
       document: intersectionCycleDocument
@@ -334,6 +340,7 @@ for (const valibot of [VALIBOT, VALIBOT_1_5]) {
     ignore: Deno.env.get('TYPECHECK') !== '1',
     fn: async () => {
       const { artifacts } = runE2eFixture({
+        peers,
         id: '@skmtc/gen-valibot',
         entry: valibotEntry,
         document: stringFormatDocument
@@ -360,6 +367,7 @@ Deno.test({
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: '@skmtc/gen-valibot',
       entry: valibotEntry,
       document: patternDocument

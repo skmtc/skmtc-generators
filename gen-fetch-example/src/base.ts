@@ -1,6 +1,6 @@
 import { decapitalize, toEndpointName } from '@skmtc/core'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 export const FetchBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
@@ -18,7 +18,5 @@ export const FetchBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
     const name = this.toIdentifierName({ operation, enrichments, variant })
 
     return `@/fetch/${name}.generated.ts`
-  },
-
-  toEnrichmentSchema
+  }
 })

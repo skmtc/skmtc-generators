@@ -8,6 +8,7 @@
 import { assertEquals } from '@std/assert'
 import { StackTrail, toArtifacts } from '@skmtc/core'
 import { mdDocsEntry } from '../src/mod.ts'
+import { mdTypesEntry } from '@skmtc/gen-md-types'
 import { runKitchenSink } from './helpers/kitchenSink.ts'
 import {
   checkAll,
@@ -60,7 +61,9 @@ Deno.test({
       silent: true,
       toGeneratorConfigMap: () => ({
         // @ts-expect-error - factory-emitted transform is monomorphic over Acc
-        '@skmtc/gen-md-docs': mdDocsEntry
+        '@skmtc/gen-md-docs': mdDocsEntry,
+        // @ts-expect-error - factory-emitted transform is monomorphic over Acc
+        '@skmtc/gen-md-types': mdTypesEntry
       })
     })
 

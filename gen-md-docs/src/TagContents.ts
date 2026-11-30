@@ -1,6 +1,6 @@
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
-import { toMdOasOperationIndexBase } from './lang/toMdOasOperationIndexBase.ts'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
+import { toMdOasOperationIndexBase } from '@skmtc/gen-md-types'
+import type { EnrichmentSchema } from './enrichments.ts'
 import { TagHeader } from './snippets/DocsContents.ts'
 import { toTagFolder } from './toContentsEntry.ts'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -11,8 +11,7 @@ const TagContentsBase = toMdOasOperationIndexBase<EnrichmentSchema>({
   // (`Pets` and `pets`) share one page.
   toIdentifierName: ({ operation }) => toTagFolder(operation),
   toIdentifierType: () => ({ type: 'document' }),
-  toExportPath: ({ operation }) => `@/docs/${toTagFolder(operation)}/index.md`,
-  toEnrichmentSchema
+  toExportPath: ({ operation }) => `@/docs/${toTagFolder(operation)}/index.md`
 })
 
 /**

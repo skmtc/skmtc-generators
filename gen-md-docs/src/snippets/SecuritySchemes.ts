@@ -1,6 +1,6 @@
 import { SnippetBase, type GenerateContextType, type OasSecurityScheme } from '@skmtc/core'
 import { List } from '@skmtc/lang-typescript'
-import { InlineCode } from './InlineCode.ts'
+import { InlineCode } from '@skmtc/gen-md-types'
 
 /** A security scheme of one type, by the `type` it declares. */
 type SchemeOf<Type extends OasSecurityScheme['type']> = Extract<OasSecurityScheme, { type: Type }>

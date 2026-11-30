@@ -4,7 +4,7 @@ import { ObjectPageBase } from '../base.ts'
 import type { EnrichmentSchema } from '../enrichments.ts'
 import { isExpandable } from '../expandable.ts'
 import { ComponentName, TypeTitle } from './ComponentName.ts'
-import { YamlField, YamlString } from './Frontmatter.ts'
+import { YamlField, YamlString } from './Yaml.ts'
 import { Heading } from './Heading.ts'
 import { TypeContent } from './TypeDefinition.ts'
 

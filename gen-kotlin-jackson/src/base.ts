@@ -2,7 +2,7 @@ import { camelCase, fromModelKey } from '@skmtc/core'
 import type { GenerateContextType, RefParts } from '@skmtc/core'
 import { toKtModelProjectionBase } from '@skmtc/lang-kotlin'
 import denoJson from '../deno.json' with { type: 'json' }
-import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import { toModelExportPathInPackage } from './lib.ts'
 import { toModelShape } from './shape.ts'
 
@@ -14,10 +14,8 @@ const toModelClassName = (refName: string): string => {
 
 /** The class name of a model: its `name` enrichment, or the name made from its `refName`. */
 export const toModelName = (context: GenerateContextType, ref: RefParts): string => {
-  const variant = 'main'
-  const enrichments = KotlinJacksonBase.toEnrichments({ ref, context, variant })
-
-  return KotlinJacksonBase.toIdentifierName({ ref, enrichments, variant, options: undefined })
+  return context.toModelContentSettings({ ref, projection: KotlinJacksonBase, variant: 'main', options: undefined })
+    .identifier.name
 }
 
 /**
@@ -79,6 +77,4 @@ export const KotlinJacksonBase = toKtModelProjectionBase<EnrichmentSchema>({
       this.toIdentifierName({ ref, enrichments, variant }),
     )
   },
-
-  toEnrichmentSchema,
 })

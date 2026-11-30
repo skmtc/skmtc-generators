@@ -42,6 +42,7 @@ jobs:
           - gen-kotlin-jackson
           - gen-kotlin-spring
           - gen-md-docs
+          - gen-md-types
           - gen-msw
           - gen-shadcn-form
           - gen-shadcn-select
@@ -143,6 +144,7 @@ jobs:
           - gen-kotlin-jackson
           - gen-kotlin-spring
           - gen-md-docs
+          - gen-md-types
           - gen-msw
           - gen-shadcn-form
           - gen-shadcn-select

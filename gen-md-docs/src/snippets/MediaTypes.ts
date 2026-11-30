@@ -1,6 +1,6 @@
 import { SnippetBase, type GenerateContextType } from '@skmtc/core'
 import { List } from '@skmtc/lang-typescript'
-import { InlineCode } from './InlineCode.ts'
+import { InlineCode } from '@skmtc/gen-md-types'
 
 type MediaTypesArgs = {
   context: GenerateContextType

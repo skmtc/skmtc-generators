@@ -6,18 +6,11 @@ import {
   type OasParameterLocation
 } from '@skmtc/core'
 import { List } from '@skmtc/lang-typescript'
-import { Name } from './Name.ts'
-import { Schema } from './Schema.ts'
-import { DocumentSchema } from './DocumentSchema.ts'
-import { DescriptionClause } from './Description.ts'
+import { Name, Schema, DocumentSchema, DescriptionClause, Heading, InlineCode, UnresolvedMarker, safeResolve, toSiteSchema } from '@skmtc/gen-md-types'
 import { toExampleBlock, type InlineExample, type JsonExample } from './Example.ts'
-import { Heading } from './Heading.ts'
-import { InlineCode } from './InlineCode.ts'
 import { MediaTypes } from './MediaTypes.ts'
-import { UnresolvedMarker } from './Unresolved.ts'
 import { toExample } from '../toExample.ts'
 import { toContent } from '../toContent.ts'
-import { safeResolve, toSiteSchema } from '../safeResolve.ts'
 
 type OperationParametersArgs = {
   context: GenerateContextType

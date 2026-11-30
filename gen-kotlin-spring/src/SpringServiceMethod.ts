@@ -1,7 +1,6 @@
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
 import { KtFunctionValue, toKtOasOperationProjectionBase } from '@skmtc/lang-kotlin'
-import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
-import { isSpringMethod } from './lib.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
 import { toDescription, toMethodName, toOperationParameters, toReturnType } from './operationParts.ts'
 import { SpringServiceInterface } from './SpringServiceInterface.ts'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -10,9 +9,7 @@ const SpringServiceMethodBase = toKtOasOperationProjectionBase<EnrichmentSchema>
   id: denoJson.name,
   toIdentifierName: ({ operation, enrichments }) => toMethodName(operation, enrichments),
   toIdentifierType: () => ({ type: 'fun' }),
-  toIndex: () => SpringServiceInterface,
-  toEnrichmentSchema,
-  isSupported: ({ operation }) => isSpringMethod(operation.method)
+  toIndex: () => SpringServiceInterface
 })
 
 /**

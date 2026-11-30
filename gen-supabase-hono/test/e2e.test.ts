@@ -12,9 +12,11 @@ import {
   queryDocument,
   runE2eFixture
 } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import { supabaseHonoEntry } from '../src/mod.ts'
 
 const { artifacts } = runE2eFixture({
+  peers,
   id: '@skmtc/gen-supabase-hono',
   entry: supabaseHonoEntry,
   document: operationDocument
@@ -36,6 +38,7 @@ Deno.test('e2e - generated imports name workspace paths with forward slashes', (
 
 Deno.test('e2e - a 3.2 query operation gives no artifact and no error', () => {
   const { artifacts, manifest } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-supabase-hono',
     entry: supabaseHonoEntry,
     document: queryDocument
@@ -48,6 +51,7 @@ Deno.test('e2e - a 3.2 query operation gives no artifact and no error', () => {
 
 Deno.test('e2e - head and trace operations give no artifact, since Hono has no app.head or app.trace', () => {
   const { artifacts, manifest } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-supabase-hono',
     entry: supabaseHonoEntry,
     document: headTraceDocument

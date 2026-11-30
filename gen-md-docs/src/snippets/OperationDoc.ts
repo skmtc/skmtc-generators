@@ -9,7 +9,7 @@ import { Security } from './Security.ts'
 import { OperationParameters } from './Parameters.ts'
 import { toRequestBodySection, type Section, type UnresolvedSection } from './Section.ts'
 import { Responses } from './Responses.ts'
-import { ExternalDocs } from './ExternalDocs.ts'
+import { ExternalDocs } from '@skmtc/gen-md-types'
 
 /** One block of an {@link OperationDoc}. */
 type OperationBlock =

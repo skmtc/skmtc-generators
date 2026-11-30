@@ -6,6 +6,7 @@
 import { assert, assertEquals, assertFalse, assertStringIncludes } from '@std/assert'
 import { StackTrail, toArtifacts } from '@skmtc/core'
 import { assertNoResultErrors, operationDocument, runE2eFixture } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import type { OpenAPIV3 } from 'openapi-types'
 import { ShadcnFormEntry } from '../src/mod.ts'
 
@@ -19,6 +20,7 @@ const string: OpenAPIV3.SchemaObject = { type: 'string' }
 /** The form for `POST /users`, whose request body is `NewUser`. */
 const toForm = (schemas: Schemas, enrichments?: Enrichments): string => {
   const { artifacts, manifest } = runE2eFixture({
+    peers,
     id: '@skmtc/gen-shadcn-form',
     entry: ShadcnFormEntry,
     document: {

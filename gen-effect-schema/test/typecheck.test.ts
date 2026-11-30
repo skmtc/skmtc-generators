@@ -20,6 +20,7 @@ import {
   stringFormatCases,
   stringFormatDocument,
 } from '@skmtc/test-support'
+import { peers } from './helpers/peers.ts'
 import { effectSchemaEntry } from '../src/mod.ts'
 
 /** The Effect the output is checked against: `Schema.Codec` is Effect 4. */
@@ -61,6 +62,7 @@ Deno.test({
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: '@skmtc/gen-effect-schema',
       entry: effectSchemaEntry,
       document: cycleDocument,
@@ -85,6 +87,7 @@ Deno.test({
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: '@skmtc/gen-effect-schema',
       entry: effectSchemaEntry,
       document: awkwardNamesDocument,
@@ -110,6 +113,7 @@ Deno.test({
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: '@skmtc/gen-effect-schema',
       entry: effectSchemaEntry,
       document: additionalPropertiesDocument,
@@ -143,6 +147,7 @@ Deno.test({
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: '@skmtc/gen-effect-schema',
       entry: effectSchemaEntry,
       document: patternDocument,
@@ -221,6 +226,7 @@ Deno.test({
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: '@skmtc/gen-effect-schema',
       entry: effectSchemaEntry,
       document: stringFormatDocument,
@@ -269,6 +275,7 @@ Deno.test({
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = runE2eFixture({
+      peers,
       id: '@skmtc/gen-effect-schema',
       entry: effectSchemaEntry,
       document: emptyEnumDocument,
