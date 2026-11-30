@@ -11,8 +11,9 @@ import {
   PyParameters,
   PySnippet,
 } from '@skmtc/lang-python'
-import { type Flavor, toParameterName } from './base.ts'
+import type { Flavor } from './base.ts'
 import { MethodParameter } from './MethodParameter.ts'
+import { OperationParameters } from './OperationParameters.ts'
 import { RequestCall } from './RequestCall.ts'
 
 type ClientMethodArgs = {
@@ -45,6 +46,8 @@ export class ClientMethod extends PySnippet {
   ) {
     super({ context })
 
+    const parameters = new OperationParameters(operation)
+
     const body = operation.toRequestBody(({ schema, requestBody }) =>
       new MethodParameter({
         context,
@@ -58,22 +61,24 @@ export class ClientMethod extends PySnippet {
     this.parameters = new PyParameters({
       positional: [
         new PyParameter({ name: 'self' }),
-        ...operation.toParams(['path']).map((parameter) =>
+        ...parameters.in('path').map(({ parameter, name }) =>
           new MethodParameter({
             context,
             destinationPath,
-            name: toParameterName(parameter.name),
+            name,
             schema: parameter.toSchema(),
             required: true,
           })
         ),
       ],
       keywordOnly: [
-        ...operation.toParams(['query', 'header']).map((parameter) =>
+        ...parameters.in('query').concat(parameters.in('header')).map((
+          { parameter, name },
+        ) =>
           new MethodParameter({
             context,
             destinationPath,
-            name: toParameterName(parameter.name),
+            name,
             schema: parameter.toSchema(),
             required: parameter.required === true,
           })
@@ -93,6 +98,7 @@ export class ClientMethod extends PySnippet {
     this.request = new RequestCall({
       context,
       operation,
+      parameters,
       returns: flavor.returns,
       hasBody: body !== undefined,
       responseType: this.responseType,

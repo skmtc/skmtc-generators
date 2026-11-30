@@ -95,12 +95,12 @@ class LiteralValue {
 }
 
 /** The Python type that pydantic parses each string format into. */
-const formatTypes: Record<string, { module: string; name: string } | undefined> =
-  {
-    'date-time': { module: 'datetime', name: 'datetime' },
-    date: { module: 'datetime', name: 'date' },
-    uuid: { module: 'uuid', name: 'UUID' },
-  }
+const formatTypes: ReadonlyMap<string, { module: string; name: string }> =
+  new Map([
+    ['date-time', { module: 'datetime', name: 'datetime' }],
+    ['date', { module: 'datetime', name: 'date' }],
+    ['uuid', { module: 'uuid', name: 'UUID' }],
+  ])
 
 type PydanticStringFormatArgs = {
   context: GenerateContextType
@@ -115,7 +115,7 @@ class PydanticStringFormat extends PySnippet {
   constructor({ context, destinationPath, format }: PydanticStringFormatArgs) {
     super({ context })
 
-    const formatType = formatTypes[format ?? '']
+    const formatType = formatTypes.get(format ?? '')
 
     this.name = formatType?.name ?? 'str'
 

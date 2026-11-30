@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
+from datetime import datetime, timezone
 
 import httpx
 
@@ -36,6 +37,9 @@ def handler(request: httpx.Request) -> httpx.Response:
     if request.url.path == "/pets/404":
         # The document says that a pet has a name. This answer has none.
         return httpx.Response(200, json={"id": 404})
+
+    if request.url.path == "/pets/text":
+        return httpx.Response(200, text="not json")
 
     if request.url.path == "/store/inventory":
         return httpx.Response(200, json={"total": 3, "byStatus": {"sold": 1}})
@@ -78,6 +82,54 @@ def check_sync() -> None:
         assert error.errors[0]["loc"] == ("name",) and error.response.status_code == 200
     else:
         raise AssertionError("an answer with no name passed")
+
+    # The base client. A field that is set to None goes out as null, and a field that is not set does not go out.
+    client.pets.create_api_pets(body=NewPet(name="Rex", owner_name=None))
+    assert json.loads(seen[-1].content) == {"name": "Rex", "ownerName": None}
+
+    # A dot segment would send the request to another endpoint.
+    for bad in ("..", ".", ""):
+        try:
+            client.request("get", "/pets/{petId}", path_params={"petId": bad}, cast_to=None)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"the path parameter {bad!r} passed")
+
+    # A value goes out in its JSON form: a datetime with `T`, a bool as `true`.
+    client.request(
+        "get",
+        "/pets",
+        query={"since": datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc), "sold": True},
+        headers={"X-Dry-Run": True},
+        cast_to=None,
+    )
+    assert seen[-1].url.params["since"] == "2026-01-02T03:04:05Z", seen[-1].url
+    assert seen[-1].url.params["sold"] == "true" and seen[-1].headers["X-Dry-Run"] == "true"
+
+    # An answer with no body is None, also when another status of the operation has a body.
+    assert client.request("delete", "/pets/7", cast_to=Pet) is None
+
+    # An answer that is not JSON names the request.
+    try:
+        client.request("get", "/pets/text", cast_to=Pet)
+    except APIResponseValidationError as error:
+        assert "is not JSON" in str(error), error
+    else:
+        raise AssertionError("an answer that is not JSON passed")
+
+    # `base_url` and `headers` apply to a client of your own.
+    own = Client(
+        base_url="https://api.test",
+        headers={"Authorization": "Bearer x"},
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    own.pets.get_api_pets_pet_id(7)
+    assert seen[-1].headers["Authorization"] == "Bearer x" and seen[-1].url.host == "api.test"
+
+    # A `with` block gives the client itself, with its accessors.
+    with Client(base_url="https://api.test", http_client=httpx.Client(transport=httpx.MockTransport(handler))) as scoped:
+        assert scoped.pets.get_api_pets_pet_id(7).id == 7
 
     # One resource object for each client.
     assert client.pets is client.pets

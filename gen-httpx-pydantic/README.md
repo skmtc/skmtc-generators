@@ -69,7 +69,13 @@ document, or apply an overlay to it, then generate the client again.
 ## Limits
 
 - The methods are `get`, `post`, `put`, `patch` and `delete`.
-- A request body and a response are JSON.
+- A request body and a response are JSON. An operation with another
+  body or response (a multipart upload, a binary download) gets no
+  method.
+- Two parameters that give one Python name get a number (`id`, `id_2`).
+  So does a parameter named as a part of the method (`body`, `list`).
+- A tag named `request` or `close` gives the accessor `request_` or
+  `close_`: the base client has those two members.
 - A method name comes from the method and the path
   (`get_api_pets_pet_id`). Clone the generator and change `toMethodName`
   in `src/base.ts` to use other names.

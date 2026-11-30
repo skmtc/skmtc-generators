@@ -138,6 +138,64 @@ const intersectionFixture = {
   },
 }
 
+// Names and facts that a plain document does not have.
+const edgeFixture = {
+  openapi: '3.0.3',
+  info: { title: 'Edge fixture', version: '0.0.1' },
+  paths: {},
+  components: {
+    schemas: {
+      Event: {
+        type: 'object',
+        properties: {
+          date: { type: 'string', format: 'date' },
+          object: { type: 'string' },
+          '+1': { type: 'integer' },
+          '-1': { type: 'integer' },
+          _id: { type: 'string' },
+          id: { type: 'string' },
+        },
+      },
+      Message: {
+        type: 'object',
+        properties: {
+          content: {
+            type: 'object',
+            properties: { text: { type: 'string' } },
+          },
+        },
+      },
+      User: {
+        type: 'object',
+        required: ['id', 'name', 'password'],
+        properties: {
+          id: { type: 'string', readOnly: true },
+          name: { type: 'string' },
+          password: { type: 'string', writeOnly: true },
+        },
+      },
+      Owner: {
+        type: 'object',
+        nullable: true,
+        properties: { name: { type: 'string' } },
+      },
+      Pet: {
+        type: 'object',
+        required: ['owner'],
+        properties: { owner: { $ref: '#/components/schemas/Owner' } },
+      },
+      Field: {
+        type: 'object',
+        properties: { label: { type: 'string' } },
+      },
+      Form: {
+        type: 'object',
+        properties: { firstField: { $ref: '#/components/schemas/Field' } },
+      },
+    },
+  },
+}
+
 const generate = (entry = pydanticEntry, document: unknown = fixture) => {
   return toArtifacts({
     traceId: 'pydantic-test',
@@ -333,5 +391,65 @@ Deno.test('a schema type with no case fails and names the type', () => {
       }),
     Error,
     'Unhandled schema type: tuple',
+  )
+})
+
+Deno.test('a field named as a type of its own class gets another name', () => {
+  const event = generate(pydanticEntry, edgeFixture).artifacts['types/event.py']
+
+  // The trap: in `date: date | None = None` Python reads the annotation
+  // `date` as the default of the field, `None`.
+  assertStringIncludes(
+    event,
+    'date_: date | None = Field(default=None, alias="date")',
+  )
+  assertStringIncludes(
+    event,
+    'object_: str | None = Field(default=None, alias="object")',
+  )
+})
+
+Deno.test('two keys that give one name are two fields', () => {
+  const event = generate(pydanticEntry, edgeFixture).artifacts['types/event.py']
+
+  // The trap: Python accepts two fields of one name and keeps the last.
+  assertStringIncludes(event, 'field_1: int | None = Field(default=None, alias="+1")')
+  assertStringIncludes(event, 'field_1_2: int | None = Field(default=None, alias="-1")')
+  assertStringIncludes(event, 'field_id: str | None = Field(default=None, alias="_id")')
+  assertStringIncludes(event, '    id: str | None = None\n')
+})
+
+Deno.test('an inline object under a property named as a keyword keeps its own name', () => {
+  const message = generate(pydanticEntry, edgeFixture).artifacts['types/message.py']
+
+  // The trap: `content` is also a keyword of the document. Read by its
+  // text, the property adds nothing and the class takes the name `Message`.
+  assertStringIncludes(message, 'class MessageContent(BaseModel):')
+  assertStringIncludes(message, 'content: MessageContent | None = None')
+})
+
+Deno.test('a required property of one direction only is not required in the class', () => {
+  const user = generate(pydanticEntry, edgeFixture).artifacts['types/user.py']
+
+  assertStringIncludes(user, '    id: str | None = None\n')
+  assertStringIncludes(user, '    name: str\n')
+  assertStringIncludes(user, '    password: str | None = None\n')
+})
+
+Deno.test('a reference to a class that can be null says so', () => {
+  const pet = generate(pydanticEntry, edgeFixture).artifacts['types/pet.py']
+
+  // A class has no place for `nullable`, so the reference carries it.
+  assertStringIncludes(pet, '    owner: Owner | None\n')
+})
+
+Deno.test('a model named as a library import does not take its place', () => {
+  const { artifacts } = generate(pydanticEntry, edgeFixture)
+
+  assertStringIncludes(artifacts['types/field.py'], 'class Field_(BaseModel):')
+  assertStringIncludes(artifacts['types/form.py'], 'from .field import Field_')
+  assertStringIncludes(
+    artifacts['types/form.py'],
+    'first_field: Field_ | None = Field(default=None, alias="firstField")',
   )
 })

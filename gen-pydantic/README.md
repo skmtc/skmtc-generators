@@ -38,6 +38,13 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
   in the document, the key is its alias.
 - Two models that refer to each other import each other below their
   definitions, so that Python can load either one first.
+- One class serves a request and a response. A `readOnly` or `writeOnly`
+  property is in one of the two only, so it is never required in the
+  class.
+- A name that Python or pydantic uses gets a trailing underscore, with
+  the key as alias: a field named `date`, `object` or `schema`, and a
+  model named `Field` or `BaseModel`. Two keys that give one name get a
+  number (`field_1`, `field_1_2`).
 
 ## Set up a project
 

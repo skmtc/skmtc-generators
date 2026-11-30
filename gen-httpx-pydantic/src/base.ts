@@ -60,9 +60,19 @@ export const toTag = (operation: OasOperation): string =>
 export const toResourceName = (operation: OasOperation): string =>
   `${sanitizeIdentifier(camelCase(toTag(operation), { upperFirst: true }))}Resource`
 
-/** The attribute of the client that gives a resource: `client.pets`. */
-export const toAccessorName = (operation: OasOperation): string =>
-  sanitizeIdentifier(snakeCase(toTag(operation)))
+/** The members of the hand-written base client. An accessor cannot replace one. */
+const clientMembers: ReadonlySet<string> = new Set(['request', 'close'])
+
+/**
+ * The attribute of the client that gives a resource: `client.pets`. A tag
+ * named as a member of the base client gets a trailing underscore: each
+ * generated method calls `self._client.request`.
+ */
+export const toAccessorName = (operation: OasOperation): string => {
+  const name = sanitizeIdentifier(snakeCase(toTag(operation)))
+
+  return clientMembers.has(name) ? `${name}_` : name
+}
 
 /** The module of a resource, which holds both of its classes. */
 export const toResourcePath = (operation: OasOperation): string =>

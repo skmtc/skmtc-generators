@@ -5,7 +5,10 @@
   "license": "MIT",
   "exports": "./mod.ts",
   "tasks": {
-    "test": "deno test --allow-env --allow-sys --allow-read"
+    "test": "deno test --allow-env --allow-sys --allow-read",
+    "test:coverage": "deno test --allow-env --allow-sys --allow-read --coverage=coverage",
+    "coverage:report": "deno coverage coverage --lcov --output=coverage.lcov --include='/gen-httpx-pydantic/'",
+    "publish": "deno publish --allow-slow-types --allow-dirty"
   },
   "imports": {
     "@skmtc/core": "jsr:@skmtc/core@0.63.4",
@@ -24,6 +27,6 @@
     }
   },
   "publish": {
-    "exclude": ["**/*.test.ts", "test/", "deno.lock", "**/CLAUDE.md"]
+    "exclude": ["**/*.test.ts", "test/", "deno.lock", "**/CLAUDE.md", "coverage/", "coverage.lcov"]
   }
 }

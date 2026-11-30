@@ -12,13 +12,14 @@ import type {
   OasSchema,
   TypeSystemValue,
 } from '@skmtc/core'
-import { toFieldName } from './base.ts'
 import { toPydanticType } from './Pydantic.ts'
 
 type PydanticFieldArgs = {
   context: GenerateContextType
   destinationPath: string
   key: string
+  /** The Python name: from `toFieldName`, and unique in its class. */
+  name: string
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean
 }
@@ -40,12 +41,13 @@ export class PydanticField extends PySnippet {
   docstring: PyDocstring
 
   constructor(
-    { context, destinationPath, key, property, required }: PydanticFieldArgs,
+    { context, destinationPath, key, name, property, required }:
+      PydanticFieldArgs,
   ) {
     super({ context })
 
     this.key = key
-    this.name = toFieldName(key)
+    this.name = name
 
     this.type = toPydanticType({
       destinationPath,

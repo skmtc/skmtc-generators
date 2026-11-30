@@ -22,10 +22,13 @@ export const MODELS_ROOT = '@/types'
 export const BASE_MODEL_PATH = '@/_models.py'
 
 /**
- * The names that pydantic's `BaseModel` has as methods. A field of one of
- * these names would replace the method.
+ * The names a field cannot have. A field of the name of a `BaseModel`
+ * method replaces the method. A field of the name of a type breaks its
+ * class: an annotation is read in the names of the class first, so in
+ * `date: date | None = None` the annotation `date` is the default, `None`.
  */
-const baseModelMethods: ReadonlySet<string> = new Set([
+const reservedFieldNames: ReadonlySet<string> = new Set([
+  // Methods of pydantic's BaseModel.
   'construct',
   'copy',
   'dict',
@@ -38,45 +41,80 @@ const baseModelMethods: ReadonlySet<string> = new Set([
   'schema_json',
   'update_forward_refs',
   'validate',
+  // Types that a model writes in an annotation.
+  'bool',
+  'date',
+  'datetime',
+  'float',
+  'int',
+  'list',
+  'object',
+  'str',
 ])
 
 /**
  * The attribute name of a property: `snake_case`, and a valid Python
  * identifier. pydantic reads a leading underscore as a private attribute,
- * so a name that would start with one starts with `field_`. A name that
- * pydantic uses itself (a method of `BaseModel`, and all of `model_…`)
- * gets a trailing underscore.
+ * so a name that would start with one starts with `field_`. A reserved
+ * name, and each name in `model_…`, which pydantic keeps for itself, gets
+ * a trailing underscore.
+ *
+ * Two keys can give one name (`+1` and `-1`). `PydanticModel` makes the
+ * names of one class unique.
  */
 export const toFieldName = (key: string): string => {
   const name = sanitizeIdentifier(snakeCase(key)).replace(/^_+/, 'field_')
 
-  return baseModelMethods.has(name) || name.startsWith('model_')
+  return reservedFieldNames.has(name) || name.startsWith('model_')
     ? `${name}_`
     : name
 }
 
+/** The names that a model module imports from a library. */
+const libraryNames: ReadonlySet<string> = new Set([
+  'BaseModel',
+  'Field',
+  'Literal',
+  'UUID',
+])
+
+const toPascalCase = (name: string): string =>
+  camelCase(name, { upperFirst: true })
+
 /**
- * What each frame of a schema's pointer adds to the name of an inline
- * object. A frame that only says where a schema sits adds nothing.
+ * What a keyword of the document adds to the name of an inline object.
+ * A keyword that only says where a schema sits adds nothing.
  */
-const frameNames: Record<string, string | undefined> = {
-  components: '',
-  schemas: '',
-  properties: '',
-  paths: '',
-  content: '',
-  schema: '',
-  'application/json': '',
-  requestBody: 'Body',
-  responses: 'Response',
-  items: 'Item',
-  additionalProperties: 'Value',
-}
+const keywordNames: ReadonlyMap<string, string> = new Map([
+  ['components', ''],
+  ['schemas', ''],
+  ['properties', ''],
+  ['paths', ''],
+  ['content', ''],
+  ['schema', ''],
+  ['application/json', ''],
+  ['requestBody', 'Body'],
+  ['responses', 'Response'],
+  ['items', 'Item'],
+  ['additionalProperties', 'Value'],
+])
+
+/** The keywords whose next frame is a key of the document, not a keyword. */
+const keyedKeywords: ReadonlySet<string> = new Set([
+  'properties',
+  'schemas',
+  'paths',
+])
+
+type InlineName = { parts: string[]; isKey: boolean }
 
 /**
  * The class name of an inline object, from where it is in the document:
  * `#/components/schemas/Order/properties/shipTo` is `OrderShipTo`, and the
  * request body of `POST /pets` is `PetsPostBody`.
+ *
+ * A frame is read by its position: the frame after `properties` is a key,
+ * so a property named `content` or `schema` keeps its name.
  */
 export const toInlineModelName = (stackTrail: StackTrail): string =>
   sanitizeIdentifier(
@@ -84,10 +122,19 @@ export const toInlineModelName = (stackTrail: StackTrail): string =>
       .toSchemaPointer()
       .split('/')
       .map((frame) => frame.replaceAll('~1', '/').replaceAll('~0', '~'))
-      .map((frame) =>
-        frameNames[frame] ?? camelCase(frame, { upperFirst: true })
+      .reduce<InlineName>(
+        ({ parts, isKey }, frame) => ({
+          parts: [
+            ...parts,
+            isKey
+              ? toPascalCase(frame)
+              : keywordNames.get(frame) ?? toPascalCase(frame),
+          ],
+          isKey: !isKey && keyedKeywords.has(frame),
+        }),
+        { parts: [], isKey: false },
       )
-      .join(''),
+      .parts.join(''),
   )
 
 export const PydanticBase = toPyModelProjectionBase<EnrichmentSchema>({
@@ -96,10 +143,13 @@ export const PydanticBase = toPyModelProjectionBase<EnrichmentSchema>({
   // The class or alias name, from the ref only: `PascalCase` (PEP 8).
   // `toModelName` names a component by its `refName`, and any other
   // target by its whole pointer.
+  // A model named as a library import (`Field`) gets a trailing underscore,
+  // or its import would replace the library's name in each module that
+  // refers to it.
   toIdentifierName({ ref }): string {
-    return sanitizeIdentifier(
-      toModelName(ref, (name) => camelCase(name, { upperFirst: true })),
-    )
+    const name = sanitizeIdentifier(toModelName(ref, toPascalCase))
+
+    return libraryNames.has(name) ? `${name}_` : name
   },
 
   // An object with properties is declared as a class, and any other

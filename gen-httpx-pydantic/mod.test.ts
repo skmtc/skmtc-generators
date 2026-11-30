@@ -8,6 +8,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { generate } from './test/generate.ts'
+import { edge } from './test/edge.ts'
 import { petstore } from './test/petstore.ts'
 
 Deno.test('one module for each resource, one for the clients, and the models', () => {
@@ -161,4 +162,39 @@ class AsyncClient(AsyncAPIClient):
         return AsyncStoreResource(self)
 `,
   )
+})
+
+Deno.test('two parameters that give one Python name are two parameters', () => {
+  const request = generate(edge).artifacts['resources/request_.py']
+
+  // The trap: `id` is in the path and in the query, and Python refuses two
+  // parameters of one name. `list` and `body` are names of the method
+  // already: `cast_to=list[str]` and the request body.
+  assertStringIncludes(
+    request,
+    'def get_api_users_id(self, id: str, *, id_2: str | None = None, list_2: str | None = None, body_2: str | None = None) -> list[str]:',
+  )
+  // The key is the name on the wire.
+  assertStringIncludes(
+    request,
+    'path_params={"id": id}, query={"id": id_2, "list": list_2, "body": body_2}, cast_to=list[str])',
+  )
+})
+
+Deno.test('a tag named as a member of the base client does not replace it', () => {
+  const client = generate(edge).artifacts['client.py']
+
+  // The trap: each generated method calls `self._client.request`.
+  assertStringIncludes(client, '    def request_(self) -> RequestResource:')
+  assertEquals(client.includes('def request('), false)
+})
+
+Deno.test('an operation whose body or response is not JSON gets no method', () => {
+  const files = generate(edge).artifacts['resources/files.py']
+
+  // A multipart upload and a binary download: a method that sends no file,
+  // or returns None for the bytes, is worse than no method.
+  assertEquals(files.includes('create_api_files'), false)
+  assertEquals(files.includes('get_api_files'), false)
+  assertStringIncludes(files, 'def delete_api_files(self) -> None:')
 })

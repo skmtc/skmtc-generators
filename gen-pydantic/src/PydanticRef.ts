@@ -41,7 +41,16 @@ export class PydanticRef extends PySnippet {
     })
 
     this.name = modelRef.settings.identifier.name
-    this.modifiers = modifiers
+
+    // A component can say `nullable` itself. A class has no place for
+    // that, so each reference to the component says it.
+    const target = context.resolveSchemaRefOnce(ref)
+
+    this.modifiers = {
+      ...modifiers,
+      nullable: modifiers.nullable === true ||
+        ('nullable' in target && target.nullable === true),
+    }
 
     // Two modules of a cycle cannot import each other in their headers.
     // Any model of the cycle can be the first one loaded, so each

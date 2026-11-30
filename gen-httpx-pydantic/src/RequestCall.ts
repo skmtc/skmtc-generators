@@ -12,7 +12,7 @@ import type {
   OasParameterLocation,
   Stringable,
 } from '@skmtc/core'
-import { toParameterName } from './base.ts'
+import type { NamedParameter, OperationParameters } from './OperationParameters.ts'
 
 /** Each location of a parameter, and the argument of `request` that takes it. */
 const parameterGroups: { location: OasParameterLocation; keyword: string }[] = [
@@ -24,6 +24,7 @@ const parameterGroups: { location: OasParameterLocation; keyword: string }[] = [
 type RequestCallArgs = {
   context: GenerateContextType
   operation: OasOperation
+  parameters: OperationParameters
   /** `return`, or `return await` in an `async def`. */
   returns: string
   hasBody: boolean
@@ -47,7 +48,8 @@ export class RequestCall extends PySnippet {
   call: PyCall
 
   constructor(
-    { context, operation, returns, hasBody, responseType }: RequestCallArgs,
+    { context, operation, parameters, returns, hasBody, responseType }:
+      RequestCallArgs,
   ) {
     super({ context })
 
@@ -59,11 +61,8 @@ export class RequestCall extends PySnippet {
         toStringLiteral(operation.method),
         toStringLiteral(operation.path),
         ...parameterGroups.map(({ location, keyword }) =>
-          new ParameterGroup({
-            keyword,
-            names: operation.toParams([location]).map(({ name }) => name),
-          })
-        ).filter((group) => group.names.length > 0),
+          new ParameterGroup({ keyword, parameters: parameters.in(location) })
+        ).filter((group) => group.parameters.length > 0),
         hasBody
           ? new PyKeywordArgument({ name: 'body', value: 'body' })
           : undefined,
@@ -79,23 +78,23 @@ export class RequestCall extends PySnippet {
 
 type ParameterGroupArgs = {
   keyword: string
-  /** The names of the parameters, as they are on the wire. */
-  names: string[]
+  parameters: NamedParameter[]
 }
 
 /** The parameters of one location: `query={"limit": limit, "petId": pet_id}`. */
 class ParameterGroup {
-  names: string[]
+  parameters: NamedParameter[]
   argument: PyKeywordArgument
 
-  constructor({ keyword, names }: ParameterGroupArgs) {
-    this.names = names
+  constructor({ keyword, parameters }: ParameterGroupArgs) {
+    this.parameters = parameters
 
+    // The key is the name on the wire, and the value is the Python name.
     this.argument = new PyKeywordArgument({
       name: keyword,
       value: new PyDict(
-        names.map((name) =>
-          new PyDictEntry({ key: name, value: toParameterName(name) })
+        parameters.map(({ parameter, name }) =>
+          new PyDictEntry({ key: parameter.name, value: name })
         ),
       ),
     })
