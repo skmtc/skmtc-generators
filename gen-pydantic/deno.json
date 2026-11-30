@@ -1,7 +1,6 @@
 {
   "name": "@skmtc/gen-pydantic",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT",
   "exports": "./mod.ts",
   "tasks": {
