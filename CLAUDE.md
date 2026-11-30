@@ -115,6 +115,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-hono` - Hono server route per operation, with request and response validation (inserts gen-zod)
 - `gen-effect-schema` - Effect 4 `Schema` per component
 - `gen-effect-http` - Effect 4 HTTP client function per operation (inserts gen-effect-schema)
+- `gen-pydantic` - pydantic model per component, in Python (`@skmtc/lang-python`)
+- `gen-httpx-pydantic` - Python SDK: a resource class per tag with a method per operation (uses gen-pydantic's router)
 
 ### Generator Pattern
 

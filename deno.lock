@@ -4,6 +4,7 @@
     "jsr:@skmtc/core@0.63.4": "0.63.4",
     "jsr:@skmtc/core@~0.63.4": "0.63.4",
     "jsr:@skmtc/lang-kotlin@0.13.0": "0.13.0",
+    "jsr:@skmtc/lang-python@0.1.0": "0.1.0",
     "jsr:@skmtc/lang-typescript@0.19.1": "0.19.1",
     "jsr:@skmtc/lint-plugin@0.1.0": "0.1.0",
     "jsr:@std/assert@1": "1.0.19",
@@ -42,6 +43,13 @@
       "dependencies": [
         "jsr:@skmtc/core@~0.63.4",
         "jsr:@std/path@^1.0.9",
+        "npm:tiny-invariant@1.3.3"
+      ]
+    },
+    "@skmtc/lang-python@0.1.0": {
+      "integrity": "4043021fe5615544eaa1112bf25d217ba5078e9c1bb4db4b28157281fdbda444",
+      "dependencies": [
+        "jsr:@skmtc/core@~0.63.4",
         "npm:tiny-invariant@1.3.3"
       ]
     },
@@ -323,6 +331,14 @@
           "jsr:@skmtc/lang-typescript@0.19.1"
         ]
       },
+      "gen-httpx-pydantic": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.63.4",
+          "jsr:@skmtc/gen-pydantic@0.1.0",
+          "jsr:@skmtc/lang-python@0.1.0",
+          "jsr:@std/assert@^1.0.10"
+        ]
+      },
       "gen-kotlin-jackson": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
@@ -364,6 +380,13 @@
           "jsr:@skmtc/core@0.63.4",
           "jsr:@skmtc/gen-typescript@0.2.40",
           "jsr:@skmtc/lang-typescript@0.19.1"
+        ]
+      },
+      "gen-pydantic": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.63.4",
+          "jsr:@skmtc/lang-python@0.1.0",
+          "jsr:@std/assert@^1.0.10"
         ]
       },
       "gen-shadcn-form": {

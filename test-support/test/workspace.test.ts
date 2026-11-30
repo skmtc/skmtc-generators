@@ -54,7 +54,7 @@ Deno.test('workspace - every member pins @skmtc/core at the root pin', () => {
   )
 })
 
-for (const name of ['@skmtc/lang-typescript', '@skmtc/lang-kotlin']) {
+for (const name of ['@skmtc/lang-typescript', '@skmtc/lang-kotlin', '@skmtc/lang-python']) {
   Deno.test(`workspace - every member pins the same ${name}`, () => {
     const pins = toMemberPins(name)
     const versions = new Set(Object.values(pins))
@@ -103,7 +103,7 @@ Deno.test('workspace - the lockfile resolves one @skmtc/core, at the root pin', 
   assertEquals(lockedPackages.filter(key => key.startsWith('@skmtc/core@')), [`@skmtc/core@${rootCorePin}`])
 })
 
-for (const name of ['@skmtc/lang-typescript', '@skmtc/lang-kotlin']) {
+for (const name of ['@skmtc/lang-typescript', '@skmtc/lang-kotlin', '@skmtc/lang-python']) {
   Deno.test(`workspace - the lockfile resolves one ${name}, at the members' pin`, () => {
     // A second copy of a lang package brings its own core range, so the
     // lock must hold only the version the members pin.
