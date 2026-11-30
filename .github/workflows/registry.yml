@@ -7,11 +7,14 @@
 #   https://raw.githubusercontent.com/skmtc/skmtc-generators/registry/r/<name>.json
 #   https://raw.githubusercontent.com/skmtc/skmtc-generators/registry/r/<name>@<version>.json
 #
-# A pull request builds the registry and publishes nothing, so an import
-# that no deno.json pins fails before the merge.
+# A pull request runs only the `build` job, which has no write permission.
+# It builds the registry and publishes nothing, so an import that no
+# deno.json pins fails before the merge.
 #
-# The branch keeps the file of each version it has published. A build adds
-# files and replaces `r/<name>.json`; it deletes none.
+# The `publish` job builds into a checkout of the `registry` branch. The
+# script never builds a version that the branch already has, so the source
+# of a published version stays as it was when the version first reached
+# main. A build adds files and replaces `r/<name>.json`; it deletes none.
 
 name: Registry
 
@@ -27,10 +30,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  registry:
+  build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Clone repository
         uses: actions/checkout@v4
@@ -46,23 +49,43 @@ jobs:
       - name: Build the registry
         run: deno task registry
 
-      - name: Publish to the registry branch
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v4
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check out the registry branch
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if git fetch origin registry; then
-            git worktree add ../registry-branch FETCH_HEAD --detach
+          if git ls-remote --exit-code --heads origin registry; then
+            git fetch origin registry
+            git worktree add --detach ../registry-branch FETCH_HEAD
           else
             git worktree add --detach ../registry-branch
             git -C ../registry-branch checkout --orphan registry
             git -C ../registry-branch rm -rf --quiet .
           fi
 
-          cp -R registry/. ../registry-branch/
-          cd ../registry-branch
+      - name: Build the registry into the branch
+        run: deno task registry ../registry-branch
+
+      - name: Publish
+        working-directory: ../registry-branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add --all
 
           if git diff --cached --quiet; then

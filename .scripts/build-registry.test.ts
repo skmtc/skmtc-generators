@@ -94,6 +94,23 @@ Deno.test('toItem - a generator imported by path has no version to depend on', (
   assertThrows(
     () => toItem({ ...fixture, ownImports: { ...fixture.ownImports, '@skmtc/gen-zod': '../gen-zod/mod.ts' } }),
     Error,
-    'with no published version'
+    'with no exact published version'
+  )
+})
+
+Deno.test('toItem - a generator imported at a range has no one item to depend on', () => {
+  // The clone reads r/<name>@<version>.json, and no file has a range in its name.
+  assertThrows(
+    () => toItem({ ...fixture, ownImports: { ...fixture.ownImports, '@skmtc/gen-zod': 'jsr:@skmtc/gen-zod@^0.6.8' } }),
+    Error,
+    'with no exact published version'
+  )
+})
+
+Deno.test('toItem - a module with no contents stops the build', () => {
+  assertThrows(
+    () => toItem({ ...fixture, contents: { 'mod.ts': fixture.contents['mod.ts'] } }),
+    Error,
+    '@skmtc/gen-fixture has no contents for src/Query.ts.'
   )
 })

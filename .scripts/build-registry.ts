@@ -13,6 +13,11 @@
  *   r/<name>@<version>.json  the same item, for a clone of that version
  *   registry.json            the index, with no file contents
  *
+ * A `r/<name>@<version>.json` that the folder already has stays as it is,
+ * and `r/<name>.json` is then a copy of it. The Registry workflow builds
+ * into a checkout of the `registry` branch, so the source of a published
+ * version never changes.
+ *
  * The packages come from the module graph that `deno info` resolves, and
  * not from the generator's `deno.json`: a generator can import a name that
  * only the root `deno.json` pins. A name that neither pins stops the build.
@@ -78,6 +83,8 @@ const isGenerator = (key: string): boolean => (key.split('/')[1] ?? '').startsWi
 
 const toVersion = (pin: string): string => pin.slice(pin.lastIndexOf('@') + 1)
 
+const EXACT_VERSION = /^\d+\.\d+\.\d+$/
+
 type ToItemArgs = {
   /** The generator's folder name, such as `gen-zod`. */
   folder: string
@@ -110,12 +117,21 @@ export const toItem = ({ folder, denoJson, ownImports, rootImports, modules, con
     throw new Error(`${id} imports ${missing.join(', ')}, which no deno.json pins.`)
   }
 
-  const unpublished = pins.filter(({ key, pin }) => isGenerator(key) && !pin.startsWith('jsr:'))
+  // The item of an imported generator is found by its exact version.
+  const unpublished = pins.filter(
+    ({ key, pin }) => isGenerator(key) && !(pin.startsWith('jsr:') && EXACT_VERSION.test(toVersion(pin)))
+  )
 
   if (unpublished.length > 0) {
     throw new Error(
-      `${id} imports ${unpublished.map(({ key }) => key).join(', ')} with no published version in its deno.json.`
+      `${id} imports ${unpublished.map(({ key }) => key).join(', ')} with no exact published version in its deno.json.`
     )
+  }
+
+  const unread = modules.map(({ path }) => path).filter(path => path !== 'deno.json' && contents[path] === undefined)
+
+  if (unread.length > 0) {
+    throw new Error(`${id} has no contents for ${unread.join(', ')}.`)
   }
 
   const imports = Object.fromEntries(pins.filter(({ key }) => !isGenerator(key)).map(({ key, pin }) => [key, pin]))
@@ -205,11 +221,29 @@ const readModules = async (generatorPath: string): Promise<GraphModule[]> => {
   }
 
   const root = await Deno.realPath(generatorPath)
-
-  return graph.modules
+  const isInside = (file: string) => file.startsWith(`${root}${SEPARATOR}`)
+  const local = graph.modules
     .filter(({ specifier }) => specifier.startsWith('file:'))
     .map(module => ({ ...module, file: fromFileUrl(module.specifier) }))
-    .filter(({ file }) => file.startsWith(`${root}${SEPARATOR}`))
+
+  // Another workspace member is reached by its package name. A relative
+  // import that leaves the folder names a file that the item cannot hold.
+  const outside = local
+    .filter(({ file }) => isInside(file))
+    .flatMap(({ file, dependencies = [] }) =>
+      dependencies.flatMap(({ specifier }) =>
+        specifier !== undefined && isRelative(specifier) && !isInside(resolve(dirname(file), specifier))
+          ? [`${relative(root, file)} imports ${specifier}`]
+          : []
+      )
+    )
+
+  if (outside.length > 0) {
+    throw new Error(`A file outside ${generatorPath} is imported by path: ${outside.join('; ')}.`)
+  }
+
+  return local
+    .filter(({ file }) => isInside(file))
     .map(({ file, dependencies = [] }) => ({
       path: relative(root, file).split(SEPARATOR).join('/'),
       imports: dependencies.flatMap(({ specifier }) => (specifier === undefined ? [] : [specifier]))
@@ -270,11 +304,26 @@ if (import.meta.main) {
   const folders = workspace.map(path => path.replace(/^\.\//, '')).filter(folder => folder.startsWith('gen-'))
 
   const built = await Promise.all(folders.map(folder => buildItem({ repoPath, folder, rootImports })))
-  const items = built.flatMap(item => (item === undefined ? [] : [item])).sort((a, b) => a.name.localeCompare(b.name))
+  const fromSource = built
+    .flatMap(item => (item === undefined ? [] : [item]))
+    .sort((a, b) => a.name.localeCompare(b.name))
 
-  for (const item of items) {
-    await writeJson(join(outPath, 'r', `${item.name}.json`), item)
-    await writeJson(join(outPath, 'r', `${item.name}@${item.meta.skmtc.version}.json`), item)
+  // A version that the output folder already has is never built again: main
+  // can change a generator's source with no new version, and two clones of
+  // one version must get the same source.
+  const items: RegistryItem[] = []
+
+  for (const item of fromSource) {
+    const versionPath = join(outPath, 'r', `${item.name}@${item.meta.skmtc.version}.json`)
+    const published = await readIfPresent(versionPath)
+
+    if (published === undefined) {
+      await writeJson(versionPath, item)
+    }
+
+    const current: RegistryItem = published === undefined ? item : JSON.parse(published)
+    await writeJson(join(outPath, 'r', `${item.name}.json`), current)
+    items.push(current)
   }
 
   await writeJson(join(outPath, 'registry.json'), {
