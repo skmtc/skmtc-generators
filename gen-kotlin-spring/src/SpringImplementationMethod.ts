@@ -2,7 +2,9 @@ import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
 import { KtFunctionValue, toKtOasOperationProjectionBase } from '@skmtc/lang-kotlin'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import { HTTP_PACKAGE, isSpringMethod, WEB_SERVER_PACKAGE } from './lib.ts'
-import { toMethodName, toOperationParameters, toReturnType } from './operationParts.ts'
+import { InputParameter } from './InputParameter.ts'
+import { OperationInputs } from './OperationInputs.ts'
+import { toMethodName, toReturnType } from './operationParts.ts'
 import { SpringServiceImplementationClass } from './SpringServiceImplementation.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
@@ -30,8 +32,9 @@ export class SpringImplementationMethod extends SpringImplementationMethodBase {
     const name = this.settings.identifier.name
 
     this.signature = new KtFunctionValue({
-      parameters: toOperationParameters({ context, operation, destinationPath, withBindings: false })
-        .map(({ name, type }) => ({ name, type })),
+      parameters: new OperationInputs(operation).items.map(input => {
+        return new InputParameter({ context, destinationPath, input })
+      }),
       returnType: toReturnType({ context, operation, destinationPath }),
       body: `throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "${name} is not implemented")`
     })

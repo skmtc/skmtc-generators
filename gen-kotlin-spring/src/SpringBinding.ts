@@ -1,0 +1,27 @@
+import type { GenerateContextType } from '@skmtc/core'
+import { KtAnnotation } from '@skmtc/lang-kotlin'
+import { WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
+import type { OperationInput } from './OperationInputs.ts'
+
+export type SpringBindingArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  input: OperationInput
+}
+
+/**
+ * The annotation that binds a controller parameter to its input:
+ * `@PathVariable("id")`, `@RequestParam("verbose")`, `@RequestHeader("Api-Version")`
+ * or `@RequestBody`. It registers its own import.
+ */
+export class SpringBinding extends KtAnnotation {
+  constructor({ context, destinationPath, input }: SpringBindingArgs) {
+    super({
+      context,
+      destinationPath,
+      name: input.binding,
+      packageName: WEB_BIND_ANNOTATION_PACKAGE,
+      args: input.wireName === undefined ? undefined : [`"${input.wireName}"`]
+    })
+  }
+}

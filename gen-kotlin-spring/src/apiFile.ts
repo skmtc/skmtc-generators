@@ -1,5 +1,17 @@
-import { capitalize, camelCase } from '@skmtc/core'
+import { capitalize, camelCase, decapitalize } from '@skmtc/core'
 import { toExportPathInPackage } from '@skmtc/gen-kotlin-jackson'
+import { sanitizePropertyName } from '@skmtc/lang-kotlin'
+
+/**
+ * A wire parameter name as a Kotlin one: `Api-Version` → `apiVersion`.
+ *
+ * `camelCase` joins the segments but leaves the first one's case alone, which
+ * only shows on names that start capitalised — headers, mostly, since paths
+ * and query strings are lowercase by convention.
+ */
+export const toParameterName = (name: string): string => {
+  return sanitizePropertyName(decapitalize(camelCase(name)))
+}
 
 /**
  * The tag an operation groups under: the FIRST tag, or `'Default'`

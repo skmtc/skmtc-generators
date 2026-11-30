@@ -2,10 +2,11 @@ import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
 import { KtAnnotation, KtFunctionValue, toKtOasOperationProjectionBase } from '@skmtc/lang-kotlin'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import { HTTP_PACKAGE, isSpringMethod, WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
+import { ControllerParameter } from './ControllerParameter.ts'
+import { OperationInputs } from './OperationInputs.ts'
 import {
   toMappingAnnotation,
   toMethodName,
-  toOperationParameters,
   toResponseStatusName,
   toReturnType
 } from './operationParts.ts'
@@ -41,7 +42,10 @@ export class SpringControllerMethod extends SpringControllerMethodBase {
       throw new Error(`gen-kotlin-spring: Spring has no request mapping for '${method}' (${operation.path})`)
     }
 
-    const parameters = toOperationParameters({ context, operation, destinationPath, withBindings: true })
+    const inputs = new OperationInputs(operation)
+    const parameters = inputs.items.map(input => {
+      return new ControllerParameter({ context, destinationPath, input })
+    })
     const statusName = toResponseStatusName(operation.toSuccessResponseCode())
 
     this.annotations = [toMappingAnnotation({ context, destinationPath, method, path: operation.path })]
@@ -60,14 +64,10 @@ export class SpringControllerMethod extends SpringControllerMethodBase {
       this.register({ imports: { [HTTP_PACKAGE]: ['HttpStatus'] } })
     }
 
-    const names = parameters.map(parameter => parameter.name)
+    const names = inputs.items.map(input => input.name)
 
     this.signature = new KtFunctionValue({
-      parameters: parameters.map(({ name, type, binding }) => ({
-        name,
-        type,
-        annotations: binding ? [binding] : undefined
-      })),
+      parameters,
       returnType: toReturnType({ context, operation, destinationPath }),
       body: `service.${this.settings.identifier.name}(${names.join(', ')})`
     })

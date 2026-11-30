@@ -2,7 +2,9 @@ import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
 import { KtFunctionValue, toKtOasOperationProjectionBase } from '@skmtc/lang-kotlin'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import { isSpringMethod } from './lib.ts'
-import { toDescription, toMethodName, toOperationParameters, toReturnType } from './operationParts.ts'
+import { OperationInputs } from './OperationInputs.ts'
+import { toDescription, toMethodName, toReturnType } from './operationParts.ts'
+import { ServiceParameter } from './ServiceParameter.ts'
 import { SpringServiceInterface } from './SpringServiceInterface.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
@@ -32,12 +34,9 @@ export class SpringServiceMethod extends SpringServiceMethodBase {
 
     this.description = toDescription(operation)
     this.signature = new KtFunctionValue({
-      parameters: toOperationParameters({ context, operation, destinationPath, withBindings: false })
-        .map(({ name, type, optional }) => ({
-          name,
-          type,
-          defaultValue: optional ? 'null' : undefined
-        })),
+      parameters: new OperationInputs(operation).items.map(input => {
+        return new ServiceParameter({ context, destinationPath, input })
+      }),
       returnType: toReturnType({ context, operation, destinationPath })
     })
   }
