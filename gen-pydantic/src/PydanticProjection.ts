@@ -1,4 +1,3 @@
-import { toGeneratorOnlyKey } from '@skmtc/core'
 import type {
   ContentSettings,
   GenerateContextType,
@@ -6,10 +5,9 @@ import type {
   TypeSystemValue,
 } from '@skmtc/core'
 import { createTypeAlias } from '@skmtc/lang-python'
-import { toPydanticType } from './Pydantic.ts'
-import { isModelSchema, PydanticBase } from './base.ts'
+import { toPydanticDeclaration, toPydanticType } from './Pydantic.ts'
+import { PydanticBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { PydanticModel } from './PydanticModel.ts'
 
 type ConstructorArgs = {
   context: GenerateContextType
@@ -28,21 +26,17 @@ type ConstructorArgs = {
  * ```
  */
 export class PydanticProjection extends PydanticBase {
-  value: PydanticModel | TypeSystemValue
+  value: TypeSystemValue
 
   constructor({ context, ref, settings, destinationPath }: ConstructorArgs) {
     super({ context, ref, settings })
 
-    const schema = context.resolveSchemaRefOnce(ref)
-
-    this.value = isModelSchema(schema)
-      ? new PydanticModel({
-        context,
-        destinationPath,
-        objectSchema: schema,
-        generatorKey: toGeneratorOnlyKey({ generatorId: PydanticBase.id }),
-      })
-      : toPydanticType({ schema, required: true, destinationPath, context })
+    this.value = toPydanticDeclaration({
+      schema: context.resolveSchemaRefOnce(ref),
+      required: true,
+      destinationPath,
+      context,
+    })
 
     // Annotations stay text until they are read, so a model can name one
     // that is defined after it.

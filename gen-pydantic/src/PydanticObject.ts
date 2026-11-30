@@ -9,7 +9,7 @@ import type {
   OasSchema,
   TypeSystemValue,
 } from '@skmtc/core'
-import { isModelSchema, toInlineModelName } from './base.ts'
+import { toInlineModelName } from './base.ts'
 import { toPydanticType } from './Pydantic.ts'
 import { applyModifiers } from './modifiers.ts'
 import { PydanticModel } from './PydanticModel.ts'
@@ -50,7 +50,7 @@ export class PydanticObject extends PySnippet {
     this.modifiers = modifiers
 
     const { additionalProperties } = objectSchema
-    const hasProperties = isModelSchema(objectSchema)
+    const hasProperties = !isEmpty(objectSchema.properties ?? {})
 
     this.objectProperties = hasProperties
       ? new InlineModel({ context, generatorKey, destinationPath, objectSchema })
@@ -72,6 +72,57 @@ export class PydanticObject extends PySnippet {
       this.objectProperties ?? this.recordProperties ?? 'object',
       this.modifiers,
     )
+  }
+}
+
+/**
+ * An object where it is declared: the value of a model's own definition.
+ *
+ * With properties it is a class. With none it is the `dict` that the
+ * type position writes. `toIdentifierType` in `base.ts` gives the
+ * definition its kind by the same rule: `class`, or a type alias.
+ */
+export class PydanticDeclaredObject extends PySnippet {
+  type = 'object' as const
+  objectProperties: PydanticModel | null
+  recordProperties: PydanticDict | null
+  modifiers: Modifiers
+
+  constructor(
+    { context, generatorKey, destinationPath, objectSchema, modifiers }:
+      PydanticObjectArgs,
+  ) {
+    super({
+      context,
+      generatorKey,
+      stackTrail: objectSchema.stackTrail.clone(),
+    })
+
+    this.modifiers = modifiers
+
+    const { additionalProperties } = objectSchema
+    const hasProperties = !isEmpty(objectSchema.properties ?? {})
+
+    this.objectProperties = hasProperties
+      ? new PydanticModel({ context, generatorKey, destinationPath, objectSchema })
+      : null
+
+    this.recordProperties = hasProperties
+      ? null
+      : new PydanticDict({
+        context,
+        generatorKey,
+        destinationPath,
+        schema: additionalProperties,
+      })
+  }
+
+  override toString(): string {
+    // A class has no modifiers: `null` is a fact of where it is used.
+    return `${
+      this.objectProperties ??
+        applyModifiers(this.recordProperties ?? 'object', this.modifiers)
+    }`
   }
 }
 

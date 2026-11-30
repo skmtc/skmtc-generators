@@ -1,5 +1,5 @@
 import { camelCase, isEmpty, toModelName } from '@skmtc/core'
-import type { OasObject, OasRef, OasSchema, StackTrail } from '@skmtc/core'
+import type { StackTrail } from '@skmtc/core'
 import {
   sanitizeIdentifier,
   snakeCase,
@@ -20,20 +20,6 @@ export const MODELS_ROOT = '@/types'
  * start from.
  */
 export const BASE_MODEL_PATH = '@/_models.py'
-
-/**
- * Whether a schema is declared as a class: an object with properties.
- * Any other schema is declared as a type alias. The base decides the
- * identifier kind with it, before anything is built, and the projection
- * chooses the value with it, so the two cannot differ.
- */
-export const isModelSchema = (
-  schema: OasSchema | OasRef<'schema'>,
-): schema is OasObject =>
-  // The kind of a declaration is decided before the router runs, so this
-  // one test of the schema type is outside it.
-  // deno-lint-ignore skmtc/single-dispatch
-  schema.type === 'object' && !isEmpty(schema.properties ?? {})
 
 /**
  * The attribute name of a property: `snake_case`, and a valid Python
@@ -90,11 +76,16 @@ export const PydanticBase = toPyModelProjectionBase<EnrichmentSchema>({
     )
   },
 
-  toIdentifierType: (ref, context) => ({
-    type: isModelSchema(context.resolveSchemaRefOnce(ref))
-      ? 'class'
-      : 'type-alias',
-  }),
+  // An object with properties is declared as a class, and any other
+  // schema as a type alias. `PydanticDeclaredObject` renders the value by
+  // the same rule.
+  toIdentifierType(ref, context) {
+    const schema = context.resolveSchemaRefOnce(ref)
+
+    return schema.type === 'object' && !isEmpty(schema.properties ?? {})
+      ? { type: 'class' }
+      : { type: 'type-alias' }
+  },
 
   // One module for each model. A module name is `snake_case`, and a
   // keyword cannot be one (`class.py`).

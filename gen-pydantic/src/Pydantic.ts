@@ -2,7 +2,7 @@ import { toGeneratorOnlyKey } from '@skmtc/core'
 import type { Modifiers, SchemaToValueFn, SchemaType } from '@skmtc/core'
 import { pydanticEntry } from './mod.ts'
 import { PydanticArray } from './PydanticArray.ts'
-import { PydanticObject } from './PydanticObject.ts'
+import { PydanticDeclaredObject, PydanticObject } from './PydanticObject.ts'
 import { PydanticRef } from './PydanticRef.ts'
 import { PydanticString } from './PydanticString.ts'
 import { PydanticUnion } from './PydanticUnion.ts'
@@ -15,13 +15,18 @@ import {
 } from './PydanticScalars.ts'
 
 /**
- * The router: the producer of a schema's Python type, as it is written
- * in an annotation (`str`, `list[Pet]`, `Pet | None`).
- *
- * It is exported for generators that write annotations of their own, such
- * as the parameters of a client method.
+ * Where a schema renders. Python writes an object with properties in two
+ * ways: a class where it is declared, and the name of that class where a
+ * type is written. Every other schema renders the same in both.
  */
-export const toPydanticType: SchemaToValueFn = (
+type Position = 'type' | 'declaration'
+
+/**
+ * The router for one position. It is the one place where the type of a
+ * schema chooses its producer.
+ */
+const toPydanticValue = (position: Position): SchemaToValueFn =>
+(
   { schema: schemaNode, destinationPath, required, context },
 ) => {
   // TypeScript does not narrow a type parameter by discriminant, so the
@@ -50,13 +55,21 @@ export const toPydanticType: SchemaToValueFn = (
         schema,
       })
     case 'object':
-      return new PydanticObject({
-        context,
-        destinationPath,
-        objectSchema: schema,
-        modifiers,
-        generatorKey,
-      })
+      return position === 'declaration'
+        ? new PydanticDeclaredObject({
+          context,
+          destinationPath,
+          objectSchema: schema,
+          modifiers,
+          generatorKey,
+        })
+        : new PydanticObject({
+          context,
+          destinationPath,
+          objectSchema: schema,
+          modifiers,
+          generatorKey,
+        })
     case 'union':
       return new PydanticUnion({
         context,
@@ -98,3 +111,15 @@ export const toPydanticType: SchemaToValueFn = (
     }
   }
 }
+
+/**
+ * The producer of a schema's Python type, as it is written in an
+ * annotation (`str`, `list[Pet]`, `Pet | None`).
+ *
+ * It is exported for generators that write annotations of their own, such
+ * as the parameters of a client method.
+ */
+export const toPydanticType: SchemaToValueFn = toPydanticValue('type')
+
+/** The producer of a schema as the value of its own declaration. */
+export const toPydanticDeclaration: SchemaToValueFn = toPydanticValue('declaration')
