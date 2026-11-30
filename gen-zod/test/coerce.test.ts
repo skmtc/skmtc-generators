@@ -26,12 +26,16 @@ const coerced = (schema: OpenAPIV3.SchemaObject, required = true): string =>
 Deno.test("coerce - a number is read from its text and keeps its constraints", () => {
   assertEquals(
     coerced({ type: "number", minimum: 1 }),
-    "z.coerce.number().gte(1)",
+    "z.preprocess((value) => typeof value === \"string\" && value.trim() === \"\" ? undefined : value, z.coerce.number().gte(1))",
   );
 });
 
-Deno.test("coerce - an integer is read from its text", () => {
-  assertEquals(coerced({ type: "integer" }), "z.coerce.number().int()");
+// The trap: `Number("")` is 0, so `?page=` would reach the handler as 0.
+Deno.test("coerce - an integer is read from its text, and blank text is no number", () => {
+  assertEquals(
+    coerced({ type: "integer" }),
+    "z.preprocess((value) => typeof value === \"string\" && value.trim() === \"\" ? undefined : value, z.coerce.number().int())",
+  );
 });
 
 // The trap: `z.coerce.boolean()` reads the text `false` as true.
@@ -46,7 +50,7 @@ Deno.test("coerce - a string is as it is", () => {
 Deno.test("coerce - an array takes one value as well as several, and coerces its items", () => {
   assertEquals(
     coerced({ type: "array", items: { type: "integer" } }),
-    "z.preprocess((value) => Array.isArray(value) ? value : [value], z.array(z.coerce.number().int()))",
+    "z.preprocess((value) => Array.isArray(value) ? value : [value], z.array(z.preprocess((value) => typeof value === \"string\" && value.trim() === \"\" ? undefined : value, z.coerce.number().int())))",
   );
 });
 
@@ -57,13 +61,13 @@ Deno.test("coerce - it reaches the properties of an object, and an optional one 
       required: ["page"],
       properties: { page: { type: "integer" }, all: { type: "boolean" } },
     }),
-    "z.object({page: z.coerce.number().int(), all: z.stringbool().optional()})",
+    "z.object({page: z.preprocess((value) => typeof value === \"string\" && value.trim() === \"\" ? undefined : value, z.coerce.number().int()), all: z.stringbool().optional()})",
   );
 });
 
 Deno.test("coerce - it reaches the members of a union", () => {
   assertEquals(
     coerced({ oneOf: [{ type: "integer" }, { type: "string" }] }),
-    "z.union([z.coerce.number().int(), z.string()])",
+    "z.union([z.preprocess((value) => typeof value === \"string\" && value.trim() === \"\" ? undefined : value, z.coerce.number().int()), z.string()])",
   );
 });

@@ -25,7 +25,7 @@ export class Mount extends TsSnippet {
     super({ context })
 
     this.routeName = routeName
-    this.order = path.replaceAll(/\{[^}]*\}/g, '￿')
+    this.order = path.replaceAll(/\{[^}]*\}/g, '\uffff')
 
     this.register({
       imports: { [routePath]: [routeName] },

@@ -238,21 +238,31 @@ type EffectUnknownArgs = {
    * originating node, in which case the pointer is inherited.
    */
   schema?: OasSchema | OasRef<'schema'>
+  /**
+   * Effect requires the key of a `Schema.Unknown` property to be present, so
+   * an optional property needs `Schema.optional` like any other. Without
+   * modifiers the value is required: a record's value, for example.
+   */
+  modifiers?: EffectModifiers
 }
 
 export class EffectUnknown extends TsSnippet {
   type = 'unknown' as const
+  modifiers: EffectModifiers
 
   constructor(
-    { context, destinationPath, generatorKey, schema }: EffectUnknownArgs,
+    { context, destinationPath, generatorKey, schema, modifiers = { required: true } }:
+      EffectUnknownArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
 
-    this.register({ imports: { [LIB_MODULE]: [LIB] }, destinationPath })
+    this.modifiers = modifiers
+
+    this.register({ imports: { [LIB_MODULE]: libImports(modifiers) }, destinationPath })
   }
 
   override toString(): string {
-    return `${LIB}.Unknown`
+    return applyModifiers(`${LIB}.Unknown`, this.modifiers)
   }
 }
 

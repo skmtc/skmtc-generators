@@ -661,6 +661,9 @@ const value = toZodValue({ schema, required: true, destinationPath, context, coe
 | `boolean` | `z.boolean()` | `z.stringbool()` |
 | `array` | `z.array(…)` | `z.preprocess((value) => Array.isArray(value) ? value : [value], z.array(…))` |
 
+- A coerced number is in a `z.preprocess` that makes blank text absent.
+  `Number('')` is 0, so without it an empty parameter is read as 0. Blank
+  text is refused, and so is text that is not a number.
 - `coerce` passes down to the properties of an object, the items of an array
   and the members of a union.
 - A `$ref` stays a reference to its model, and the model does not coerce.

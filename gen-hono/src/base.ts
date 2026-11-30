@@ -24,12 +24,13 @@ export const APP_NAME = 'app'
 export const DEPS_PATH = `${ROUTES_ROOT}/deps.ts`
 
 /**
- * The resource an operation belongs to: the first segment of its path. A path
- * with no segment (`/`) has none to name, so it lands in `root`. It names a
+ * The resource an operation belongs to: the first segment of its path that
+ * has a letter or a digit, so `/-/ping` is in `ping`. A path with no such
+ * segment (`/`) has none to name, so it lands in `root`. It names a
  * folder and a file, never an identifier.
  */
 export const toResource = ({ path }: Pick<OasOperation, 'path'>): string =>
-  camelCase(path.split('/').find(Boolean) ?? 'root')
+  path.split('/').map((segment) => camelCase(segment)).find(Boolean) ?? 'root'
 
 /** The hand-written module with the handlers of one resource. */
 export const toHandlersPath = (operation: OasOperation): string =>

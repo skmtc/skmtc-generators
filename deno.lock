@@ -286,7 +286,7 @@
       "gen-effect-http": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-effect-schema@0.2.12",
+          "jsr:@skmtc/gen-effect-schema@0.2.13",
           "jsr:@skmtc/lang-typescript@0.19.1",
           "jsr:@std/assert@^1.0.10"
         ]
@@ -305,7 +305,7 @@
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
           "jsr:@skmtc/gen-typescript@0.2.40",
-          "jsr:@skmtc/gen-valibot@0.3.12",
+          "jsr:@skmtc/gen-valibot@0.3.13",
           "jsr:@skmtc/lang-typescript@0.19.1"
         ]
       },
@@ -369,8 +369,8 @@
       "gen-shadcn-form": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-shadcn-select@0.3.43",
-          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.45",
+          "jsr:@skmtc/gen-shadcn-select@0.3.44",
+          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.46",
           "jsr:@skmtc/gen-typescript@0.2.40",
           "jsr:@skmtc/gen-zod@0.6.13",
           "jsr:@skmtc/lang-typescript@0.19.1"
@@ -379,7 +379,7 @@
       "gen-shadcn-select": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.45",
+          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.46",
           "jsr:@skmtc/gen-typescript@0.2.40",
           "jsr:@skmtc/gen-zod@0.6.13",
           "jsr:@skmtc/lang-typescript@0.19.1"
@@ -388,7 +388,7 @@
       "gen-shadcn-table": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.45",
+          "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.46",
           "jsr:@skmtc/gen-typescript@0.2.40",
           "jsr:@skmtc/gen-zod@0.6.13",
           "jsr:@skmtc/lang-typescript@0.19.1"

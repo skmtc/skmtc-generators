@@ -114,7 +114,7 @@ Deno.test('e2e - parameters of each location have a validator and reach the hand
 Deno.test('e2e - the schema of parameters reads numbers, booleans and arrays from text', () => {
   assertStringIncludes(
     route('search/getApiSearchRoute'),
-    'export const getApiSearchQuery = z.object({limit: z.coerce.number().int().gte(1), active: z.stringbool(), tags: z.preprocess((value) => Array.isArray(value) ? value : [value], z.array(z.string()))});',
+    'export const getApiSearchQuery = z.object({limit: z.preprocess((value) => typeof value === "string" && value.trim() === "" ? undefined : value, z.coerce.number().int().gte(1)), active: z.stringbool(), tags: z.preprocess((value) => Array.isArray(value) ? value : [value], z.array(z.string()))});',
   )
 })
 
@@ -243,6 +243,22 @@ Deno.test('e2e - `security: []` on an operation removes the gate of the document
     edge['src/routes/status/getApiStatusRoute.generated.ts'].includes('authorize'),
     false,
   )
+})
+
+// The trap: `camelCase('-')` is empty, which gives a file in the routes root
+// and a handler module named `.ts`.
+Deno.test('e2e - a first segment with no letter or digit names no resource', () => {
+  const file = edge['src/routes/ping/getApiPingRoute.generated.ts']
+
+  assertStringIncludes(file, "import {getApiPing} from '@/routes/handlers/ping.ts'")
+})
+
+// The trap: `c.body(null, 100)` type-checks, and `new Response` throws on it.
+Deno.test('e2e - a 1XX status is no member and no case', () => {
+  const file = edge['src/routes/ping/getApiPingRoute.generated.ts']
+
+  assertStringIncludes(file, 'export type GetApiPingResult = { status: 204 };')
+  assertEquals(file.includes('100'), false)
 })
 
 Deno.test('e2e - a 204 that the document gives a body is served with none', () => {

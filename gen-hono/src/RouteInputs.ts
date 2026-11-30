@@ -87,7 +87,15 @@ export class RouteInputs {
       key,
       schemaName: defineAndRegister(context, {
         identifier: createVariable(toInputSchemaName(operation, key)),
-        value: toZodValue({ schema, required: true, destinationPath, context, coerce: true }),
+        // A form body is often a `$ref`, and a reference to a model does not
+        // coerce. So the schema is resolved and defined here.
+        value: toZodValue({
+          schema: schema.resolve(),
+          required: true,
+          destinationPath,
+          context,
+          coerce: true,
+        }),
         destinationPath,
       }).identifier.name,
     }))

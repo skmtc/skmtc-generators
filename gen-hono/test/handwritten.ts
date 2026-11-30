@@ -98,7 +98,7 @@ export const sessionsHandlers =
 
 export const createApiSessions: CreateApiSessionsHandler = ({ body }) => ({
   status: 200,
-  body: \`token-for-\${body.email}\`
+  body: \`token-for-\${body.email}:\${body.remember}\`
 })
 `
 
@@ -117,6 +117,7 @@ const expectations: [string, Request, number, string][] = [
   ['a number, a boolean and an array are read from the text of the query', new Request('http://x/search?limit=2&active=false&tags=a&tags=b'), 200, '{"limit":2,"active":false,"tags":["a","b"]}'],
   ['an array parameter with one value is an array', new Request('http://x/search?limit=2&active=true&tags=a'), 200, '{"limit":2,"active":true,"tags":["a"]}'],
   ['a number parameter keeps its constraints', new Request('http://x/search?limit=0&active=true&tags=a'), 400, '{"message":"invalid"}'],
+  ['blank text is not the number 0', new Request('http://x/search?limit=&active=true&tags=a'), 400, '{"message":"invalid"}'],
   ['text that is not a number is refused', new Request('http://x/search?limit=two&active=true&tags=a'), 400, '{"message":"invalid"}'],
   ['a declared failure is served with its status', new Request('http://x/users/u2'), 404, '{"message":"no such user"}'],
   ['a gated route refuses a caller with no token', new Request('http://x/users/u1', { method: 'DELETE' }), 401, '{"message":"unauthorized"}'],
@@ -124,7 +125,7 @@ const expectations: [string, Request, number, string][] = [
   ['a body the document refuses does not reach the handler', new Request('http://x/users', { method: 'POST', headers: { authorization: 'Bearer secret', 'content-type': 'application/json' }, body: '{}' }), 400, '{"message":"invalid"}'],
   ['a key the document does not declare is not served', new Request('http://x/users', { method: 'POST', headers: { authorization: 'Bearer secret', 'content-type': 'application/json' }, body: '{"name":"Ada"}' }), 201, '{"id":"u1","name":"Ada"}'],
   ['a status the operation does not name is served as its default response', new Request('http://x/users', { method: 'POST', headers: { authorization: 'Bearer secret', 'content-type': 'application/json' }, body: '{"name":"boom"}' }), 503, '{"message":"try later"}'],
-  ['a form body is validated and a text body served', new Request('http://x/sessions', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=a%40b.c&password=p' }), 200, 'token-for-a@b.c'],
+  ['a form body that is a $ref is validated, its boolean read from text, and a text body served', new Request('http://x/sessions', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=a%40b.c&password=p&remember=true' }), 200, 'token-for-a@b.c:true'],
   ['a stream body reaches the handler unread', new Request('http://x/users/u1/avatar', { method: 'PUT', headers: { 'content-type': 'image/png' }, body: new Uint8Array([1]) }), 204, ''],
 ]
 

@@ -21,6 +21,16 @@ export const edgeDocument: OpenAPIV3.Document = {
         },
       },
     },
+    // The first segment has no letter or digit, so it names no resource.
+    '/-/ping': {
+      get: {
+        security: [],
+        responses: {
+          '100': { description: 'A status no Response can have' },
+          '204': { description: 'Up' },
+        },
+      },
+    },
     '/status': {
       get: {
         security: [],
@@ -186,12 +196,9 @@ export const honoDocument: OpenAPIV3.Document = {
         requestBody: {
           required: true,
           content: {
+            // A `$ref`, as a body usually is, with a field that is not text.
             'application/x-www-form-urlencoded': {
-              schema: {
-                type: 'object',
-                required: ['email', 'password'],
-                properties: { email: { type: 'string' }, password: { type: 'string' } },
-              },
+              schema: { $ref: '#/components/schemas/Login' },
             },
           },
         },
@@ -223,6 +230,15 @@ export const honoDocument: OpenAPIV3.Document = {
         type: 'object',
         required: ['id', 'name'],
         properties: { id: { type: 'string' }, name: { type: 'string' } },
+      },
+      Login: {
+        type: 'object',
+        required: ['email', 'password', 'remember'],
+        properties: {
+          email: { type: 'string' },
+          password: { type: 'string' },
+          remember: { type: 'boolean' },
+        },
       },
       NewUser: {
         type: 'object',
