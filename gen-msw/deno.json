@@ -12,8 +12,8 @@
   },
   "imports": {
     "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.36",
-    "@skmtc/core": "jsr:@skmtc/core@0.61.0",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.17.2"
+    "@skmtc/core": "jsr:@skmtc/core@0.62.0",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.18.0"
   },
   "lint": {
     "plugins": [
