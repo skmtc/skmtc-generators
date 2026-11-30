@@ -4,9 +4,9 @@
   "type": "registry:item",
   "title": "@skmtc/gen-shadcn-form",
   "registryDependencies": [
-    "@skmtc/gen-tanstack-query-supabase-zod@0.2.45",
-    "@skmtc/gen-typescript@0.2.39",
-    "@skmtc/gen-zod@0.6.12"
+    "@skmtc/gen-tanstack-query-supabase-zod@0.2.46",
+    "@skmtc/gen-typescript@0.2.40",
+    "@skmtc/gen-zod@0.6.13"
   ],
   "dependencies": [
     "tiny-invariant@^1.3.3",
@@ -15,7 +15,7 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-shadcn-form",
-      "version": "0.3.43",
+      "version": "0.3.44",
       "imports": {
         "@skmtc/core": "jsr:@skmtc/core@0.63.4",
         "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
@@ -29,7 +29,7 @@
       "path": "gen-shadcn-form/deno.json",
       "type": "registry:file",
       "target": "~/gen-shadcn-form/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-form\",\n  \"version\": \"0.3.43\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-form\",\n  \"version\": \"0.3.44\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-shadcn-form/LICENSE",

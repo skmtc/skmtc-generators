@@ -1,0 +1,116 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "gen-tanstack-query-supabase-zod",
+  "type": "registry:item",
+  "title": "@skmtc/gen-tanstack-query-supabase-zod",
+  "registryDependencies": [
+    "@skmtc/gen-typescript@0.2.40",
+    "@skmtc/gen-zod@0.6.13"
+  ],
+  "dependencies": [
+    "tiny-invariant@^1.3.3"
+  ],
+  "meta": {
+    "skmtc": {
+      "id": "@skmtc/gen-tanstack-query-supabase-zod",
+      "version": "0.2.46",
+      "imports": {
+        "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+        "tiny-invariant": "npm:tiny-invariant@^1.3.3"
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "gen-tanstack-query-supabase-zod/deno.json",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/deno.json",
+      "content": "{\n  \"name\": \"@skmtc/gen-tanstack-query-supabase-zod\",\n  \"version\": \"0.2.46\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/LICENSE",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/LICENSE",
+      "content": "MIT License\n\nCopyright 2023-present Dmitri Grabov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/README.md",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/README.md",
+      "content": "# @skmtc/gen-tanstack-query-supabase-zod\n\nTanstack Query with Supabase and Zod generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-tanstack-query-supabase-zod inserts definitions of `@skmtc/gen-zod`,\nwhich inserts types of `@skmtc/gen-typescript`. Core needs both generators in\nthe stack, so install them too:\n\n```bash\nskmtc install @skmtc/gen-tanstack-query-supabase-zod @skmtc/gen-zod @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every model that it supports. To write\nonly what gen-tanstack-query-supabase-zod inserts, name the other two in\n`settings.skip` of `skmtc.config.json`:\n\n```json\n{ \"settings\": { \"skip\": [\"@skmtc/gen-zod\", \"@skmtc/gen-typescript\"] } }\n```\n\n## License\n\n[MIT](LICENSE)."
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/mod.ts",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/mod.ts",
+      "content": "export { TanstackQuery } from './src/TanstackQuery.ts'\nexport { tanstackQueryEntry as default, tanstackQueryProjections } from './src/mod.ts'\nexport { isListResponse, toListKeyAndItem } from './src/listFns.ts'\n"
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/src/MutationEndpoint.ts",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/src/MutationEndpoint.ts",
+      "content": "import { List, type ListArray, toStringLiteral } from '@skmtc/lang-typescript'\nimport { OasVoid, toEndpointName, capitalize } from '@skmtc/core'\nimport type { OasOperationProjectionConstructorArgs } from '@skmtc/core'\nimport { MutationFn } from './MutationFn.ts'\nimport { TanstackQueryBase } from './base.ts'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport { TsProjection } from '@skmtc/gen-typescript'\n\nexport class MutationEndpoint extends TanstackQueryBase {\n  tags: ListArray<string>\n  mutationFn: MutationFn\n  requestBodyTsName: string\n  constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {\n    super({ context, operation, settings })\n\n    this.tags = List.toArray(operation.tags?.map(tag => toStringLiteral(tag)) ?? [])\n\n    this.mutationFn = new MutationFn({ context, operation, settings })\n\n    const requestBody = this.insertNormalizedModel(TsProjection, {\n      schema: operation.toRequestBody(({ schema }) => schema) ?? OasVoid.empty(),\n      fallbackName: capitalize(`${toEndpointName(operation)}Body`)\n    })\n\n    this.requestBodyTsName = requestBody.identifier.name\n\n    this.register({\n      imports: {\n        '@tanstack/react-query': ['useMutation', 'useQueryClient', 'UseMutationOptions']\n      }\n    })\n  }\n\n  override toString(): string {\n    const { tsResponseName, tsArgsName } = this.mutationFn\n\n    return `(args: UseMutationOptions<${tsResponseName},Error,${tsArgsName},unknown> = {}) => {\n      const queryClient = useQueryClient()\n      \n      const { onSuccess, ...rest } = args\n\n      return useMutation({\n        mutationFn: ${this.mutationFn},\n        onSuccess: (...successArgs) => {\n          // Invalidate and refetch\n          void queryClient.invalidateQueries({ queryKey: ${this.tags}})\n\n           onSuccess?.(...successArgs)\n        },\n        ...rest\n      })\n    }`\n  }\n}\n"
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/src/MutationFn.ts",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/src/MutationFn.ts",
+      "content": "import { FunctionParameter, toPathTemplate } from '@skmtc/lang-typescript'\nimport { capitalize, OasVoid, decapitalize } from '@skmtc/core'\nimport type { OasOperationProjectionConstructorArgs } from '@skmtc/core'\nimport { TsProjection } from '@skmtc/gen-typescript'\nimport { TanstackQueryBase } from './base.ts'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport { ZodProjection } from '@skmtc/gen-zod'\n\nexport class MutationFn extends TanstackQueryBase {\n  parameter: FunctionParameter\n  zodResponseName: string\n  tsResponseName: string\n  tsArgsName: string\n\n  constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {\n    super({ context, operation, settings })\n\n    const parametersObject = operation.toParametersObject()\n\n    const parametersWithBody = operation.toRequestBody(({ schema }) => {\n      return parametersObject.addProperty({ name: 'body', schema, required: true })\n    })\n\n    const typeDefinition = this.insertNormalizedModel(TsProjection, {\n      schema: parametersWithBody ?? parametersObject,\n      fallbackName: `${capitalize(settings.identifier.name)}Args`\n    })\n\n    this.tsArgsName = typeDefinition.identifier.name\n\n    this.parameter = new FunctionParameter({\n      typeDefinition,\n      destructure: true,\n      required: true,\n      skipEmpty: true\n    })\n\n    const zodResponse = this.insertNormalizedModel(ZodProjection, {\n      schema: operation.toSuccessResponse()?.resolve().toSchema() ?? OasVoid.empty(),\n      fallbackName: `${decapitalize(settings.identifier.name)}Response`\n    })\n\n    this.zodResponseName = zodResponse.identifier.name\n\n    const tsResponse = this.insertNormalizedModel(TsProjection, {\n      schema: operation.toSuccessResponse()?.resolve().toSchema() ?? OasVoid.empty(),\n      fallbackName: `${capitalize(settings.identifier.name)}Response`\n    })\n\n    this.tsResponseName = tsResponse.identifier.name\n\n    this.register({\n      imports: { '@/lib/supabase': ['supabase'] }\n    })\n  }\n\n  override toString(): string {\n    return `async (${this.parameter}) => {      \n      const { data, error } = await supabase.functions.invoke(\\`${toPathTemplate(\n        this.operation.path\n      )}\\`, {\n        method: '${this.operation.method.toUpperCase()}',\n        ${this.parameter.hasProperty('body') ? 'body,' : ''}\n      })\n\n      if (error) {\n        throw error\n      }\n\n      return ${this.zodResponseName}.parse(data)\n    }`\n  }\n}\n"
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/src/PaginatedQueryEndpoint.ts",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/src/PaginatedQueryEndpoint.ts",
+      "content": "import { List, type ListArray, toStringLiteral } from '@skmtc/lang-typescript'\nimport type { OasOperationProjectionConstructorArgs, Stringable } from '@skmtc/core'\nimport { PaginatedQueryFn } from './PaginatedQueryFn.ts'\nimport { TanstackQueryBase } from './base.ts'\nimport type { EnrichmentSchema } from './enrichments.ts'\n\nexport class PaginatedQueryEndpoint extends TanstackQueryBase {\n  queryFn: PaginatedQueryFn\n  queryTags: ListArray<Stringable>\n  constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {\n    super({ context, operation, settings })\n\n    this.queryFn = new PaginatedQueryFn({ context, operation, settings })\n\n    const operationTags: Stringable[] = operation.tags?.map(tag => toStringLiteral(tag)) ?? []\n\n    this.queryTags = List.toArray(\n      operationTags.concat(this.queryFn.parameter.toPropertyList().values)\n    )\n\n    this.register({\n      imports: {\n        '@tanstack/react-query': ['useQuery', 'keepPreviousData']\n      }\n    })\n  }\n\n  override toString(): string {\n    return `(${this.queryFn.parameter}) => {      \n      const result = useQuery({\n        queryKey: ${this.queryTags},\n        queryFn: ${this.queryFn},\n        placeholderData: keepPreviousData\n      })\n\n      return result\n    }`\n  }\n}\n"
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/src/PaginatedQueryFn.ts",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/src/PaginatedQueryFn.ts",
+      "content": "import { FunctionParameter, toPathTemplate } from '@skmtc/lang-typescript'\nimport type { OasOperationProjectionConstructorArgs } from '@skmtc/core'\nimport { capitalize, decapitalize, OasVoid } from '@skmtc/core'\nimport { TsProjection } from '@skmtc/gen-typescript'\nimport { TanstackQueryBase } from './base.ts'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport { ZodProjection } from '@skmtc/gen-zod'\n\nexport class PaginatedQueryFn extends TanstackQueryBase {\n  parameter: FunctionParameter\n  zodResponseName: string\n\n  constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {\n    super({ context, operation, settings })\n\n    const zodResponse = this.insertNormalizedModel(ZodProjection, {\n      schema: operation.toSuccessResponse()?.resolve().toSchema() ?? OasVoid.empty(),\n      fallbackName: `${decapitalize(settings.identifier.name)}Response`\n    })\n\n    this.zodResponseName = zodResponse.identifier.name\n\n    const typeDefinition = this.insertNormalizedModel(TsProjection, {\n      schema: operation.toParametersObject(),\n      fallbackName: `${capitalize(settings.identifier.name)}Args`\n    })\n\n    this.parameter = new FunctionParameter({\n      typeDefinition,\n      destructure: true,\n      required: true,\n      skipEmpty: true\n    })\n\n    this.register({\n      imports: { '@/lib/supabase': ['supabase'] }\n    })\n  }\n\n  override toString(): string {\n    const { path, method } = this.operation\n\n    return `async () => {\n      const { data, error } = await supabase.functions.invoke(\\`${toPathTemplate(path)}\\`, {\n        method: '${method.toUpperCase()}',\n      })\n\n      if (error) {\n        throw error\n      }\n\n      return ${this.zodResponseName}.parse(data)\n    }`\n  }\n}\n"
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/src/QueryEndpoint.ts",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/src/QueryEndpoint.ts",
+      "content": "import { List, type ListArray, toStringLiteral } from '@skmtc/lang-typescript'\nimport type { Stringable, OasOperationProjectionConstructorArgs } from '@skmtc/core'\nimport { TanstackQueryBase } from './base.ts'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport { QueryFn } from './QueryFn.ts'\n\nexport class QueryEndpoint extends TanstackQueryBase {\n  queryFn: QueryFn\n  queryTags: ListArray<Stringable>\n  constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {\n    super({ context, operation, settings })\n\n    this.queryFn = new QueryFn({ context, operation, settings })\n\n    const operationTags: Stringable[] = operation.tags?.map(tag => toStringLiteral(tag)) ?? []\n\n    this.queryTags = List.toArray(\n      operationTags.concat(this.queryFn.parameter.toPropertyList().values)\n    )\n\n    this.register({\n      imports: {\n        '@tanstack/react-query': ['useQuery']\n      }\n    })\n  }\n\n  override toString(): string {\n    return `(${this.queryFn.parameter}) => {\n      const result = useQuery({\n        queryKey: ${this.queryTags},\n        queryFn: ${this.queryFn}\n      })\n\n      return result\n    }`\n  }\n}\n"
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/src/QueryFn.ts",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/src/QueryFn.ts",
+      "content": "import { toPathTemplate, FunctionParameter } from '@skmtc/lang-typescript'\nimport { capitalize, decapitalize, OasVoid } from '@skmtc/core'\nimport type { OasOperationProjectionConstructorArgs } from '@skmtc/core'\nimport { TanstackQueryBase } from './base.ts'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport { TsProjection } from '@skmtc/gen-typescript'\nimport { ZodProjection } from '@skmtc/gen-zod'\n\nexport class QueryFn extends TanstackQueryBase {\n  zodResponseName: string\n  parameter: FunctionParameter\n\n  constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {\n    super({ context, operation, settings })\n\n    const typeDefinition = this.insertNormalizedModel(TsProjection, {\n      schema: operation.toParametersObject(),\n      fallbackName: `${capitalize(settings.identifier.name)}Args`\n    })\n\n    this.parameter = new FunctionParameter({\n      typeDefinition,\n      destructure: true,\n      required: true,\n      skipEmpty: true\n    })\n\n    const zodResponse = this.insertNormalizedModel(ZodProjection, {\n      schema: operation.toSuccessResponse()?.resolve().toSchema() ?? OasVoid.empty(),\n      fallbackName: `${decapitalize(settings.identifier.name)}Response`\n    })\n\n    this.zodResponseName = zodResponse.identifier.name\n\n    this.register({\n      imports: { '@/lib/supabase': ['supabase'] }\n    })\n  }\n\n  override toString(): string {\n    const { path, method } = this.operation\n\n    return `async () => {\n      const { data, error } = await supabase.functions.invoke(\\`${toPathTemplate(path)}\\`, {\n        method: '${method.toUpperCase()}'\n      })\n\n      if (error) {\n        throw error\n      }\n\n      return ${this.zodResponseName}.parse(data)\n    }`\n  }\n}\n"
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/src/TanstackQuery.ts",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/src/TanstackQuery.ts",
+      "content": "import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'\nimport { QueryEndpoint } from './QueryEndpoint.ts'\nimport { PaginatedQueryEndpoint } from './PaginatedQueryEndpoint.ts'\nimport { MutationEndpoint } from './MutationEndpoint.ts'\nimport { TanstackQueryBase } from './base.ts'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport { isListResponse } from './listFns.ts'\n\nexport class TanstackQuery extends TanstackQueryBase {\n  client: PaginatedQueryEndpoint | QueryEndpoint | MutationEndpoint\n\n  constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {\n    super({ context, operation, settings })\n\n    this.client = toClient({ context, operation, settings })\n  }\n\n  override toString(): string {\n    return this.client.toString()\n  }\n}\n\ntype ToClientArgs = Pick<\n  OasOperationProjectionConstructorArgs<EnrichmentSchema>,\n  'context' | 'operation' | 'settings'\n>\n\nconst toClient = ({ context, operation, settings }: ToClientArgs) => {\n  if (operation.method !== 'get') {\n    return new MutationEndpoint({ context, operation, settings })\n  }\n\n  return isListResponse(operation)\n    ? new PaginatedQueryEndpoint({ context, operation, settings })\n    : new QueryEndpoint({ context, operation, settings })\n}\n"
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/src/base.ts",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/src/base.ts",
+      "content": "import { capitalize, toEndpointName } from '@skmtc/core'\nimport { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\nexport const TanstackQueryBase = toTsOasOperationProjectionBase<EnrichmentSchema>({\n  id: denoJson.name,\n\n  toIdentifierName({ operation }): string {\n    return sanitizeIdentifier(`use${capitalize(toEndpointName(operation))}`)\n  },\n\n  toIdentifierType: () => ({ type: 'variable' }),\n\n  // `this` is this base's config, so the file follows the base's own name. A projection\n  // that overrides toIdentifierName keeps this file unless it overrides toExportPath too.\n  toExportPath({ operation, enrichments, variant }): string {\n    const name = this.toIdentifierName({ operation, enrichments, variant })\n\n    return `@/services/${name}.generated.ts`\n  }\n})\n"
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/src/enrichments.ts",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/src/enrichments.ts",
+      "content": "import { emptyEnrichmentSchema, type EmptyEnrichments } from '@skmtc/core'\n\nexport const toEnrichmentSchema = () => emptyEnrichmentSchema\n\nexport type EnrichmentSchema = EmptyEnrichments\n"
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/src/listFns.ts",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/src/listFns.ts",
+      "content": "import type { OasArray, OasOperation, OasRef, OasSchema } from '@skmtc/core'\nimport invariant from 'tiny-invariant'\n\ntype ListKeyAndItem = {\n  key: string[]\n  schema: OasSchema | OasRef<'schema'>\n}\n\nexport const toListKeyAndItem = (operation: OasOperation): ListKeyAndItem => {\n  const response = operation.toSuccessResponse()?.resolve().toSchema()?.resolve()\n\n  invariant(response, 'Source of list key is undefined')\n\n  if (response.type === 'array') {\n    return {\n      key: [],\n      schema: response.items\n    }\n  }\n\n  if (response.type === 'object') {\n    const result = Object.entries(response.properties ?? {}).find(\n      (entry): entry is [string, OasArray] => {\n        return entry[1].type === 'array'\n      }\n    )\n\n    invariant(result, 'Response object does not contain an array')\n\n    const [key, schema] = result\n\n    return {\n      key: [key],\n      schema: schema.items\n    }\n  }\n\n  throw new Error('Expected to find a list key')\n}\n\nexport const isListResponse = (operation: OasOperation) => {\n  try {\n    const { schema } = toListKeyAndItem(operation)\n\n    // Only treat as a list when items are full records. A singular-item\n    // response (e.g. /resource/{id}) may contain a scalar array property\n    // like `tags: string[]` that toListKeyAndItem returns as the \"list\" —\n    // that's not a list of rows and shouldn't drive table/select dispatch.\n    const itemType = schema?.resolve().type\n\n    return itemType === 'object'\n  } catch {\n    return false\n  }\n}\n"
+    },
+    {
+      "path": "gen-tanstack-query-supabase-zod/src/mod.ts",
+      "type": "registry:file",
+      "target": "~/gen-tanstack-query-supabase-zod/src/mod.ts",
+      "content": "import { TanstackQuery } from './TanstackQuery.ts'\nimport { toOasOperationEntry, type DeclaredProjection } from '@skmtc/core'\nimport { typescriptProjections } from '@skmtc/gen-typescript'\nimport { zodProjections } from '@skmtc/gen-zod'\nimport { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\n/**\n * Every projection class gen-tanstack-query-supabase-zod can insert: its\n * own, and those of gen-zod and gen-typescript, for the schemas and types of\n * an operation. A generator that inserts `TanstackQuery` spreads this list\n * into its entry's `projections`.\n */\nexport const tanstackQueryProjections: readonly DeclaredProjection[] = [\n  TanstackQuery,\n  ...zodProjections,\n  ...typescriptProjections\n]\n\nexport const tanstackQueryEntry = toOasOperationEntry<EnrichmentSchema>({\n  id: denoJson.name,\n  toEnrichmentSchema,\n  projections: tanstackQueryProjections,\n  transform: ({ context, operation }) => {\n    context.insertOperation({ projection: TanstackQuery, operation: operation })\n  },\n  isSupported({ operation }) {\n    if (['get', 'delete'].includes(operation.method)) {\n      return true\n    }\n\n    if (['post', 'put', 'patch'].includes(operation.method)) {\n      return Boolean(operation.toRequestBody(({ schema }) => schema))\n    }\n\n    return false\n  }\n})\n"
+    }
+  ]
+}
