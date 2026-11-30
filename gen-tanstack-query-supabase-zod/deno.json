@@ -1,10 +1,10 @@
 {
   "name": "@skmtc/gen-tanstack-query-supabase-zod",
-  "version": "0.2.44",
+  "version": "0.2.45",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.11",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.38",
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.12",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.39",
     "@skmtc/core": "jsr:@skmtc/core@0.63.4",
     "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
   },
