@@ -1,5 +1,5 @@
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
-import { toMdOasOperationIndexBase } from './lang/toMdOasOperationIndexBase.ts'
+import { toMdOasOperationIndexBase } from '@skmtc/gen-md-types'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import { TagHeader } from './snippets/DocsContents.ts'
 import { toTagFolder } from './toContentsEntry.ts'

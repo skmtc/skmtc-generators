@@ -6,17 +6,11 @@ import {
   type OasRef
 } from '@skmtc/core'
 import { List } from '@skmtc/lang-typescript'
-import { Schema } from './Schema.ts'
-import { DocumentSchema } from './DocumentSchema.ts'
-import { Description } from './Description.ts'
+import { Schema, DocumentSchema, Description, Heading, InlineCode, UnresolvedMarker, safeResolve } from '@skmtc/gen-md-types'
 import { toExampleBlock, type InlineExample, type JsonExample } from './Example.ts'
-import { Heading } from './Heading.ts'
-import { InlineCode } from './InlineCode.ts'
 import { MediaTypes } from './MediaTypes.ts'
-import { UnresolvedMarker } from './Unresolved.ts'
 import { toExample } from '../toExample.ts'
 import { toContent } from '../toContent.ts'
-import { safeResolve } from '../safeResolve.ts'
 
 type SectionArgs = {
   context: GenerateContextType

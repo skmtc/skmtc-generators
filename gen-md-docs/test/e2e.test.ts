@@ -6,6 +6,7 @@ import { assertEquals } from '@std/assert'
 import { StackTrail, toArtifacts } from '@skmtc/core'
 import type { OpenAPIV3 } from 'openapi-types'
 import { mdDocsEntry } from '../src/mod.ts'
+import { mdTypesEntry } from '@skmtc/gen-md-types'
 
 const documentObject: OpenAPIV3.Document = {
   openapi: '3.0.0',
@@ -58,7 +59,9 @@ const runFixture = () =>
     silent: true,
     toGeneratorConfigMap: () => ({
       // @ts-expect-error - factory-emitted transform is monomorphic over Acc
-      '@skmtc/gen-md-docs': mdDocsEntry
+      '@skmtc/gen-md-docs': mdDocsEntry,
+      // @ts-expect-error - factory-emitted transform is monomorphic over Acc
+      '@skmtc/gen-md-types': mdTypesEntry
     })
   })
 

@@ -3,6 +3,7 @@ import { StackTrail, toArtifacts } from '@skmtc/core'
 import type { OpenAPIV3 } from 'openapi-types'
 import { TopHeader, TagHeader, Catalog, type ContentsEntry } from '../../src/snippets/DocsContents.ts'
 import { mdDocsEntry } from '../../src/mod.ts'
+import { mdTypesEntry } from '@skmtc/gen-md-types'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 
 const entry = (over: Partial<ContentsEntry>): ContentsEntry => ({
@@ -37,7 +38,9 @@ const run = (paths: OpenAPIV3.PathsObject) =>
     silent: true,
     toGeneratorConfigMap: () => ({
       // @ts-expect-error - factory-emitted transform is monomorphic over Acc
-      '@skmtc/gen-md-docs': mdDocsEntry
+      '@skmtc/gen-md-docs': mdDocsEntry,
+      // @ts-expect-error - factory-emitted transform is monomorphic over Acc
+      '@skmtc/gen-md-types': mdTypesEntry
     })
   }).artifacts
 

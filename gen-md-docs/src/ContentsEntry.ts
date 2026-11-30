@@ -1,6 +1,6 @@
 import { toOasOperationProjectionBase } from '@skmtc/core'
 import type { IdentifierType, OasOperationProjectionConstructorArgs } from '@skmtc/core'
-import { MdSnippet } from './lang/MdSnippet.ts'
+import { MdSnippet } from '@skmtc/gen-md-types'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import { OperationLink } from './snippets/DocsContents.ts'
 import { toContentsEntry, toTagFolder } from './toContentsEntry.ts'

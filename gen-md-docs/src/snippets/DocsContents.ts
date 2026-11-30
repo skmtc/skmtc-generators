@@ -8,13 +8,8 @@ import {
 } from '@skmtc/core'
 import { List } from '@skmtc/lang-typescript'
 import { Bullet } from './Bullet.ts'
-import { Description, DescriptionClause } from './Description.ts'
-import { ExternalDocs, type ExternalDocsData } from './ExternalDocs.ts'
-import { Heading } from './Heading.ts'
-import { InlineCode } from './InlineCode.ts'
+import { Description, DescriptionClause, ExternalDocs, type ExternalDocsData, Heading, InlineCode, UnresolvedMarker, safeResolve } from '@skmtc/gen-md-types'
 import { toSchemeDetail, type SchemeDetail } from './SecuritySchemes.ts'
-import { UnresolvedMarker } from './Unresolved.ts'
-import { safeResolve } from '../safeResolve.ts'
 
 export type ContentsEntry = {
   /** Every tag on the operation (for the JSON catalog). */

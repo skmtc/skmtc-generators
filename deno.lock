@@ -335,10 +335,20 @@
       "gen-md-docs": {
         "dependencies": [
           "jsr:@skmtc/core@0.60.1",
+          "jsr:@skmtc/gen-md-types@0.1.0",
           "jsr:@skmtc/lang-typescript@0.17.1",
           "jsr:@std/assert@1",
           "jsr:@std/log@~0.224.6",
           "jsr:@std/yaml@1",
+          "npm:openapi-types@^12.1.3"
+        ]
+      },
+      "gen-md-types": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.60.1",
+          "jsr:@skmtc/lang-typescript@0.17.1",
+          "jsr:@std/assert@1",
+          "jsr:@std/log@~0.224.6",
           "npm:openapi-types@^12.1.3"
         ]
       },
