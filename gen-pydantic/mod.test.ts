@@ -256,12 +256,12 @@ Deno.test('additionalProperties alone is a dict, and beside properties the type 
   )
 })
 
-Deno.test('a discriminated union names its field', () => {
+Deno.test('a union is its members, with one import for each', () => {
   const { artifacts } = generate()
 
   assertStringIncludes(
     artifacts['types/pet.py'],
-    'type Pet = Annotated[Cat | Dog, Field(discriminator="kind")]',
+    'type Pet = Cat | Dog\n',
   )
   assertStringIncludes(artifacts['types/pet.py'], 'from .cat import Cat')
 })

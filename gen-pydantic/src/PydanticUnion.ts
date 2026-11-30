@@ -1,11 +1,4 @@
-import {
-  PyCall,
-  PyKeywordArgument,
-  PyList,
-  PySnippet,
-  PySubscript,
-  toStringLiteral,
-} from '@skmtc/lang-python'
+import { PyList, PySnippet } from '@skmtc/lang-python'
 import type {
   GenerateContextType,
   GeneratorKey,
@@ -15,7 +8,6 @@ import type {
   OasSchema,
   TypeSystemValue,
 } from '@skmtc/core'
-import { toFieldName } from './base.ts'
 import { toPydanticType } from './Pydantic.ts'
 import { applyModifiers } from './modifiers.ts'
 
@@ -29,12 +21,22 @@ type PydanticUnionArgs = {
   generatorKey: GeneratorKey
 }
 
+/**
+ * A `oneOf` or an `anyOf`: `Cat | Dog`.
+ *
+ * pydantic finds the member that a value matches. Its stricter form,
+ * `Field(discriminator="kind")`, is not written: it fails at import
+ * unless every member is a model whose discriminator is a `Literal`,
+ * which a document does not promise. The OpenAI document has 84 unions
+ * that break that rule.
+ */
 export class PydanticUnion extends PySnippet {
   type = 'union' as const
   members: TypeSystemValue[]
+  // Part of the TypeSystemUnion contract that peers read.
   discriminator: string | undefined
   modifiers: Modifiers
-  annotation: PyList<TypeSystemValue> | DiscriminatedUnion
+  union: PyList<TypeSystemValue>
 
   constructor(
     {
@@ -60,66 +62,10 @@ export class PydanticUnion extends PySnippet {
 
     this.discriminator = discriminator?.propertyName
     this.modifiers = modifiers
-
-    const union = PyList.toUnion(this.members)
-
-    this.annotation = discriminator === undefined
-      ? union
-      : new DiscriminatedUnion({
-        context,
-        destinationPath,
-        union,
-        propertyName: discriminator.propertyName,
-      })
+    this.union = PyList.toUnion(this.members)
   }
 
   override toString(): string {
-    return applyModifiers(this.annotation, this.modifiers)
-  }
-}
-
-type DiscriminatedUnionArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  union: PyList<TypeSystemValue>
-  propertyName: string
-}
-
-/**
- * A union that pydantic resolves by one field:
- * `Annotated[Cat | Dog, Field(discriminator="kind")]`.
- */
-class DiscriminatedUnion extends PySnippet {
-  annotation: PySubscript
-
-  constructor(
-    { context, destinationPath, union, propertyName }: DiscriminatedUnionArgs,
-  ) {
-    super({ context })
-
-    this.annotation = new PySubscript({
-      value: 'Annotated',
-      items: [
-        union,
-        new PyCall({
-          callee: 'Field',
-          args: [
-            new PyKeywordArgument({
-              name: 'discriminator',
-              value: toStringLiteral(toFieldName(propertyName)),
-            }),
-          ],
-        }),
-      ],
-    })
-
-    this.register({
-      imports: { typing: ['Annotated'], pydantic: ['Field'] },
-      destinationPath,
-    })
-  }
-
-  override toString(): string {
-    return `${this.annotation}`
+    return applyModifiers(this.union, this.modifiers)
   }
 }
