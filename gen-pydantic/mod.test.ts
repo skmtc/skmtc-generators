@@ -8,114 +8,13 @@
  * (Category), a cycle of two models (Employee and Team), and an allOf
  * that keeps a reference (in its own fixture).
  */
-import { OasString, StackTrail, toArtifacts } from '@skmtc/core'
+import { OasString } from '@skmtc/core'
 import type { GenerateContextType } from '@skmtc/core'
 import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
 import pydanticEntry from './mod.ts'
 import { toPydanticType } from './src/Pydantic.ts'
-
-const fixture = {
-  openapi: '3.0.3',
-  info: { title: 'Pydantic fixture', version: '0.0.1' },
-  paths: {},
-  components: {
-    schemas: {
-      Order: {
-        type: 'object',
-        description: 'An order.',
-        required: ['id', 'status', 'items'],
-        properties: {
-          id: { type: 'string', description: 'The id of the order.' },
-          status: { $ref: '#/components/schemas/OrderStatus' },
-          items: {
-            type: 'array',
-            items: { $ref: '#/components/schemas/OrderItem' },
-          },
-          shippingAddress: { $ref: '#/components/schemas/Address' },
-          billingAddress: { $ref: '#/components/schemas/Address' },
-          notes: { type: 'string', nullable: true },
-          placedAt: { type: 'string', format: 'date-time' },
-          gift: {
-            type: 'object',
-            required: ['wrap'],
-            properties: { wrap: { type: 'boolean' } },
-          },
-        },
-      },
-      OrderItem: {
-        type: 'object',
-        required: ['sku', 'quantity'],
-        properties: {
-          sku: { type: 'string' },
-          quantity: { type: 'integer' },
-          unitPrice: { type: 'number' },
-        },
-        additionalProperties: { type: 'integer' },
-      },
-      OrderStatus: {
-        type: 'string',
-        enum: ['pending', 'shipped', 'delivered'],
-      },
-      Address: {
-        type: 'object',
-        required: ['line1', 'line2', 'city'],
-        properties: {
-          line1: { type: 'string' },
-          line2: { type: 'string', nullable: true },
-          city: { type: 'string' },
-          class: { type: 'string' },
-        },
-      },
-      Category: {
-        type: 'object',
-        required: ['name'],
-        properties: {
-          name: { type: 'string' },
-          children: {
-            type: 'array',
-            items: { $ref: '#/components/schemas/Category' },
-          },
-        },
-      },
-      Metadata: { type: 'object', additionalProperties: { type: 'string' } },
-      Employee: {
-        type: 'object',
-        required: ['name'],
-        properties: {
-          name: { type: 'string' },
-          team: { $ref: '#/components/schemas/Team' },
-        },
-      },
-      Team: {
-        type: 'object',
-        required: ['members'],
-        properties: {
-          members: {
-            type: 'array',
-            items: { $ref: '#/components/schemas/Employee' },
-          },
-        },
-      },
-      Cat: {
-        type: 'object',
-        required: ['kind'],
-        properties: { kind: { type: 'string', enum: ['cat'] } },
-      },
-      Dog: {
-        type: 'object',
-        required: ['kind'],
-        properties: { kind: { type: 'string', enum: ['dog'] } },
-      },
-      Pet: {
-        oneOf: [
-          { $ref: '#/components/schemas/Cat' },
-          { $ref: '#/components/schemas/Dog' },
-        ],
-        discriminator: { propertyName: 'kind' },
-      },
-    },
-  },
-}
+import { edgeFixture } from './test/fixtures.ts'
+import { generate } from './test/generate.ts'
 
 const intersectionFixture = {
   openapi: '3.0.3',
@@ -136,84 +35,6 @@ const intersectionFixture = {
       },
     },
   },
-}
-
-// Names and facts that a plain document does not have.
-const edgeFixture = {
-  openapi: '3.0.3',
-  info: { title: 'Edge fixture', version: '0.0.1' },
-  paths: {},
-  components: {
-    schemas: {
-      Event: {
-        type: 'object',
-        properties: {
-          date: { type: 'string', format: 'date' },
-          object: { type: 'string' },
-          '+1': { type: 'integer' },
-          '-1': { type: 'integer' },
-          _id: { type: 'string' },
-          id: { type: 'string' },
-        },
-      },
-      Message: {
-        type: 'object',
-        properties: {
-          content: {
-            type: 'object',
-            properties: { text: { type: 'string' } },
-          },
-        },
-      },
-      User: {
-        type: 'object',
-        required: ['id', 'name', 'password'],
-        properties: {
-          id: { type: 'string', readOnly: true },
-          name: { type: 'string' },
-          password: { type: 'string', writeOnly: true },
-        },
-      },
-      Owner: {
-        type: 'object',
-        nullable: true,
-        properties: { name: { type: 'string' } },
-      },
-      Pet: {
-        type: 'object',
-        required: ['owner'],
-        properties: { owner: { $ref: '#/components/schemas/Owner' } },
-      },
-      Field: {
-        type: 'object',
-        properties: { label: { type: 'string' } },
-      },
-      Form: {
-        type: 'object',
-        properties: { firstField: { $ref: '#/components/schemas/Field' } },
-      },
-    },
-  },
-}
-
-const generate = (entry = pydanticEntry, document: unknown = fixture) => {
-  return toArtifacts({
-    traceId: 'pydantic-test',
-    spanId: 'pydantic-test',
-    // The fixture is a plain literal; the OpenAPI document type is only
-    // asserted here, in test code.
-    document: { type: 'oas', value: document as never },
-    // Python reads a dot in a file name as a package, so the suffix is off.
-    settings: { generatedSuffix: '' },
-    stackTrail: new StackTrail(['pydantic', 'test']),
-    // The same shape the CLI's generated server uses. The cast bridges
-    // the config map's caller-chosen EnrichmentType generic — test-only.
-    toGeneratorConfigMap: (() => ({
-      [entry.id]: entry,
-    })) as Parameters<typeof toArtifacts>[0]['toGeneratorConfigMap'],
-    startAt: Date.now(),
-    silent: true,
-  })
 }
 
 Deno.test('every model renders to its own module', () => {
