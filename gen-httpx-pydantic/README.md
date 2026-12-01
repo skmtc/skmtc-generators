@@ -102,39 +102,46 @@ document, or apply an overlay to it, then generate the client again.
 
 ## Changed in 0.4.0
 
+**Copy `base-files/_models.py` of `@skmtc/gen-pydantic` into your project
+again, and keep your own changes to it.** The generated code now imports
+`OnlyBool` and `NotBool` from it. With the old file, each module that uses
+one fails when it is imported
+(`ImportError: cannot import name 'OnlyBool'`). Then run `skmtc generate`.
+This change does not need a new copy of the other base files. An upgrade
+from a version before 0.3.0 also needs each step of 0.3.0.
+
 0.4.0 uses `@skmtc/gen-pydantic` 0.3.0, which keeps the values of a
 boolean and an integer enum. `enum: [true]` was `bool` and is now
-`Literal[True]`. `enum: [1, 2]` was `int` and is now `Literal[1, 2]`.
-A boolean or integer `const` changes in the same way. This applies to parameters, bodies and responses. The README of
-`@skmtc/gen-pydantic` has each rule. The client sends each value of an
-enum as before, except in a union (see "Unions"). These changes can break
-your code:
+`Annotated[Literal[True], OnlyBool]`. `enum: [1, 2]` was `int` and is now
+`Annotated[Literal[1, 2], NotBool]`. A boolean or integer `const` changes
+in the same way. This applies to parameters, bodies and responses. The
+README of `@skmtc/gen-pydantic` has each rule, and what the two checks
+do. They keep the valid values of a union, in a body and in a response,
+with one limit that its README gives. These changes can break your code:
 
-- **New values.** A value that the API adds later, and that the document
-  does not name, now fails the response with
+- **New values.** Outside a union, a value that the API adds later, and
+  that the document does not name, now fails the response with
   `APIResponseValidationError`, as it does for a string enum. Add the
   value to the document, or apply an overlay to it, then generate the
   client again.
-- **Text.** pydantic read `"1"` as an `int` and `"true"` as a `bool`. Where
-  the type is now a `Literal`, it refuses them. A response then raises
+- **Text.** pydantic read `"1"` as an `int` and `"true"` as a `bool`.
+  Outside a union, an enum now refuses them.
+- **Numbers and booleans.** pydantic read `1` as a `bool` and `true` as
+  an `int`. Outside a union, a boolean enum now refuses `1`, and an
+  integer enum refuses `true`. `1.0` still gives `1` for an integer enum.
+- **Where it fails.** A response with a refused value raises
   `APIResponseValidationError`. A body model raises pydantic's
   `ValidationError` when your code makes it, and nothing is sent.
-- **Unions.** In a union, a `Literal` can take an equal value of another
-  member, with no error. `oneOf` of `false` and an integer was
-  `bool | int`, and is now `Literal[False] | int`. A body model made with
-  `0` then sends `false`, and a response with `0` gives `False`. To keep
-  both values, put the member with the enum last, in the document or with
-  an overlay.
-- **Equal values.** Python sees `True`, `1` and `1.0` as equal. pydantic
-  accepts them for each other in a `Literal`, and gives the value of the
-  `Literal`.
-- **Types.** A type checker refuses an `int` or a `bool` variable where the
-  type is now a `Literal`. The client does not check a parameter when the
-  program runs.
-
-This change does not need a new copy of `base-files/`: run
-`skmtc generate`. An upgrade from a version before 0.3.0 also needs each
-step of 0.3.0, and that includes a new copy of `base-files/`.
+- **Unions.** When the enum refuses a value that the document does not
+  allow, another member can take it or convert it, with no error. With
+  `oneOf` of `[false]` and an integer, a body model made with `True`
+  sends `1`, and a response of `true` gives `1`. A response of a union of
+  models can be another class than before. The README of
+  `@skmtc/gen-pydantic` has more examples.
+- **Parameters.** The parameters of a method have the same types. pydantic
+  does not check them when the method is called: only a type checker
+  does. A type checker refuses an `int` or a `bool` variable where the
+  type is now a `Literal`.
 
 ## Changed in 0.2.0
 

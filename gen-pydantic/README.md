@@ -55,9 +55,9 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 
 | Schema | Python |
 |---|---|
-| A boolean, with one value | `Literal[True]` or `Literal[False]` |
+| A boolean, with one value | `Annotated[Literal[True], OnlyBool]` or `Annotated[Literal[False], OnlyBool]` |
 | A boolean, with `true` and `false` | `bool`: the enum limits nothing |
-| An integer, with safe integers only | `Literal[1, 2]`, in the order of the document |
+| An integer, with safe integers only | `Annotated[Literal[1, 2], NotBool]`, in the order of the document |
 | An integer, with a value that is not a safe integer | `int` |
 | A number, with any enum | `float`: Python has no `Literal` for a float |
 | An empty enum | `bool`, `int` or `float` |
@@ -66,39 +66,67 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
   parser has already rounded a value outside that range, so a `Literal`
   could hold a wrong value.
 - A `null` in the list is `None`, when the schema can be `null`:
-  `Literal[True, None] | None`. An enum of `true`, `false` and `null` is
-  `bool | None`.
+  `Annotated[Literal[True, None], OnlyBool] | None`. An enum of `true`,
+  `false` and `null` is `bool | None`.
 - A `const` in OpenAPI 3.1 and 3.2 is an enum of one value.
 - The parser removes an enum that has a value of another type (`1.5` for
   an integer, or `null` when the schema cannot be `null`). It reports
-  `INVALID_ENUM`, and the type is `bool` or `int`. An enum with no `type`
-  gives `object`.
-- pydantic refuses a value that is not in a `Literal`. It also refuses
-  text, such as `"1"` and `"true"`.
-- **Equal values.** Python sees `True`, `1` and `1.0` as equal, and
-  `False`, `0` and `0.0`. pydantic accepts them for each other in a
-  `Literal`, also in strict mode, and gives the value of the `Literal`. No
-  validator is added for this. A type checker tells them apart: pyright
-  refuses `1` for `Literal[True]`, and `True` for `Literal[1, 2]`.
-- **Equal values in a union.** The members of a union keep the order of
-  the document. A `Literal` takes an equal value of a member that comes
-  after it, and the JSON changes: with `Literal[False] | int`, `0` gives
-  `False`. With `int | Literal[False]`, `0` stays `0` and `False` stays
-  `False`. If the API uses both values, put the member with the enum
-  last, in the document or with an overlay.
+  `INVALID_ENUM`, and the type is `bool` or `int`.
+- A boolean or integer enum with no `type` gives `object`. But when that
+  schema has a boolean `default` or `example`, the parser reads it as a
+  boolean and reports `MISSING_BOOLEAN_TYPE`. It then follows the rows
+  of a boolean: `{ enum: [true], default: true }` gives
+  `Annotated[Literal[True], OnlyBool]`.
+- Outside a union, pydantic refuses a value that is not in the enum. It
+  also refuses text, such as `"1"` and `"true"`.
+- **Equal values.** Python sees `True`, `1` and `1.0` as equal, and a
+  `Literal` takes each of them for the others, also in strict mode. Two
+  checks in `_models.py` run before the `Literal` and prevent this.
+  `OnlyBool` takes only a boolean. `NotBool` refuses a boolean. Both let
+  `None` through, and the `Literal` then accepts or refuses it. Type
+  checkers see only the `Literal`: pyright refuses `1` for
+  `Literal[True]`, and `True` for `Literal[1, 2]`.
+- `1` and `1.0` are one number in JSON. So `1.0` gives `1` for an integer
+  enum. In a union with `float`, a value can change between the two.
 
-| Type | Value | Result | JSON |
+This is what pydantic does, in lax and in strict mode, with Python values
+and with JSON:
+
+| Enum | Value | Result | JSON |
 |---|---|---|---|
-| `Literal[True]` | `True`, `1` or `1.0` | `True` | `true` |
-| `Literal[True]` | `False`, `99`, `"1"` or `"true"` | Refused | |
-| `Literal[1, 2]` | `1`, `True` or `1.0` | `1` | `1` |
-| `Literal[1, 2]` | `False`, `99`, `"1"` or `"true"` | Refused | |
-| `Literal[1] \| Literal[True]` | `1`, `True` or `1.0` | `1`, from the first member | `1` |
-| `Literal[False] \| int` | `0` | `False` | `false` |
-| `int \| Literal[False]` | `0` | `0` | `0` |
-| `Literal[True] \| float` | `1.0` | `True` | `true` |
-| `Literal[1, 2] \| bool` | `True` | `1` | `1` |
-| `bool \| Literal[1, 2]` | `True` | `True` | `true` |
+| `[true]` | `True` | `True` | `true` |
+| `[true]` | `False`, `1`, `1.0`, `99`, `"1"` or `"true"` | Refused | |
+| `[false]` | `0` or `0.0` | Refused | |
+| `[1, 2]` | `1` or `1.0` | `1` | `1` |
+| `[1, 2]` | `True`, `False`, `99`, `"1"` or `"true"` | Refused | |
+| `[0, 1]` | `True` or `False` | Refused | |
+
+**In a union**, the checks keep the valid values of each member apart,
+with the members in each order. With `[false]` beside an integer or a
+number, `0` stays a number and `false` stays a boolean. With `Off | Count`,
+where `Off` has a field `v` with `[false]` and `Count` has an integer `v`,
+`{"v": 0}` is a `Count` and `{"v": false}` is an `Off`. There are two
+limits:
+
+- **A value that the document does not allow.** When the enum refuses it,
+  another member of the union can still take it or convert it, with no
+  error. In the first four examples, lax mode converts the value, and
+  strict mode refuses it. The last one is the same in both modes:
+
+  | Union | Value | Result |
+  |---|---|---|
+  | `[false]` and an integer | `True` | `1` |
+  | `[0, 1]` and a boolean | `"1"` | `True` |
+  | A `date-time` and `[0]` | `5` | A `datetime`, written as `"1970-01-01T00:00:05Z"` |
+  | `Off` and `Count` | `{"v": true}` | `Count(v=1)` |
+  | `Cust`, with the fields `id` and `name`, and `Gone`, with `id` and `deleted` (`[true]`) | `{"id": "a", "deleted": false}` | A `Cust`, with `deleted` as an extra key |
+
+- **A boolean before an integer, both with no enum.** In lax mode, pydantic
+  gives `True` for `1.0` with `bool | int`. A `Literal` does not cause
+  this, and the checks cannot prevent it. But a third member can: with
+  0.2.0, `oneOf` of `[0]`, a boolean and an integer was
+  `int | bool | int`, and `1.0` gave `1`. It now gives `True`. `1` stays
+  `1`.
 
 ## Set up a project
 
@@ -107,8 +135,8 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 2. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. Python
    reads the dot in `pet.generated.py` as a package.
 3. Copy `base-files/_models.py` into the package. It defines the
-   `BaseModel` that each generated model extends, and it is yours to
-   change.
+   `BaseModel` that each generated model extends, and the checks
+   `OnlyBool` and `NotBool`. It is yours to change.
 
 ## Limits
 
@@ -141,27 +169,41 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 
 ## Changed in 0.3.0
 
+**Copy `base-files/_models.py` into your project again, and keep your own
+changes to it.** The generated models now import `OnlyBool` and `NotBool`
+from it. With the old file, each module that uses one fails when it is
+imported (`ImportError: cannot import name 'OnlyBool'`).
+
 0.3.0 keeps the values of a boolean and an integer enum. With 0.2.0,
 `enum: [true]` gave `bool` and `enum: [1, 2]` gave `int`, so `False` and
-`99` passed. A boolean or integer `const` changes in the same way. See
+`99` passed. A boolean or integer `const` changes in the same way. So does
+an enum of one boolean value with no `type`, when the schema has a boolean
+`default` or `example`. See
 [Enums of booleans and numbers](#enums-of-booleans-and-numbers). These
 changes can break your code:
 
-- **New values.** A value that the API adds later, and that the document
-  does not name, now fails the response, as it does for a string enum.
-  Add the value to the document, or apply an overlay to it, then generate
-  the models again.
-- **Text.** pydantic read `"1"` as an `int` and `"true"` as a `bool`. Where
-  the type is now a `Literal`, it refuses them.
-- **Unions.** In a union, a `Literal` can take an equal value of another
-  member, with no error. `oneOf` of `false` and an integer was
-  `bool | int`, and `0` stayed `0`. It is now `Literal[False] | int`, and
-  `0` becomes `False`, in a request and in a response. See "Equal values
-  in a union".
-- **Strict mode.** A strict `bool` refuses `1`, and a strict `int` refuses
-  `True` and `1.0`. A `Literal` accepts them, also in strict mode.
+- **New values.** Outside a union, a value that the API adds later, and
+  that the document does not name, now fails the response, as it does for
+  a string enum. Add the value to the document, or apply an overlay to
+  it, then generate the models again.
+- **Text.** pydantic read `"1"` as an `int` and `"true"` as a `bool`.
+  Outside a union, an enum now refuses them.
+- **Numbers and booleans.** In lax mode, pydantic read `1` as a `bool`
+  and `true` as an `int`. Outside a union, a boolean enum now refuses
+  `1`, and an integer enum refuses `true`.
+- **Unions.** When the enum refuses a value that the document does not
+  allow, another member can take it or convert it, with no error. `oneOf`
+  of `[false]` and an integer gave `True` for `true`, and now gives `1`. A
+  response of a union of models can be another class than before. With
+  0.2.0, `{"id": "a", "deleted": false}` was a `Gone`, and it is now a
+  `Cust` (see the examples above). The second limit above gives a valid
+  value that can change.
+- **Strict mode.** A strict `int` refuses `1.0`. An integer enum accepts
+  it, and gives `1`.
 - **Types.** A type checker refuses an `int` or a `bool` variable where the
   type is now a `Literal`. Give the variable the type of the field.
+- **Names.** A model named `Annotated`, `NotBool` or `OnlyBool` gets a
+  trailing underscore (`Annotated_`).
 
 ## Changed in 0.2.0
 

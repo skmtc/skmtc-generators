@@ -80,14 +80,26 @@ program runs.
 - A `const` in OpenAPI 3.1 and 3.2 is an enum of one value.
 - The parser removes an enum that has a value of another type (`1.5` for
   an integer, or `null` when the schema cannot be `null`). It reports
-  `INVALID_ENUM`, and the type is `bool` or `int`. An enum with no `type`
-  gives `object`.
+  `INVALID_ENUM`, and the type is `bool` or `int`.
+- A boolean or integer enum with no `type` gives `object`. But when that
+  schema has a boolean `default` or `example`, the parser reads it as a
+  boolean and reports `MISSING_BOOLEAN_TYPE`. It then follows the rows
+  of a boolean: `{ enum: [true], default: true }` gives `Literal[True]`.
 - **Equal values.** Python sees `True`, `1` and `1.0` as equal, and
   `False`, `0` and `0.0`. pyright tells them apart: it refuses `1` for
-  `Literal[True]`, and `True` and `1.0` for `Literal[1, 2]`. A library
-  that checks the data when the program runs can accept them for each
-  other: pydantic's `TypeAdapter` accepts `1` for `Literal[True]`, and
-  gives `True`.
+  `Literal[True]`, and `True` and `1.0` for `Literal[1, 2]`. pydantic's
+  `TypeAdapter` does not, also in strict mode: it accepts `1` for
+  `Literal[True]`, and gives `True`. The models of
+  `@skmtc/gen-pydantic` have a check for this, and a `TypedDict` has
+  none.
+- **Equal values in a union.** With a `TypeAdapter`, a valid value can
+  change, with no error. `Literal[False] | int` reads `0` as `False`, and
+  `Literal[0, 1] | bool` reads `True` as `1`. When the other member is an
+  integer, put the member with the boolean enum last, in the document or
+  with an overlay. `int | Literal[False]` keeps `0` and `False`, but it
+  still reads `0.0` as `False`. The order does not help when the other
+  member is a number: `float | Literal[False]` reads `0` as `False`. Use
+  `@skmtc/gen-pydantic` when you need these values checked.
 
 ### The functional form
 
@@ -196,7 +208,8 @@ are in `src/base.ts`.
 0.2.0 keeps the values of a boolean and an integer enum. With 0.1.0,
 `enum: [true]` gave `bool` and `enum: [1, 2]` gave `int`, so `False` and
 `99` passed a type checker. A boolean or integer `const` changes in the
-same way. See
+same way. So does an enum of one boolean value with no `type`, when the
+schema has a boolean `default` or `example`. See
 [Enums of booleans and numbers](#enums-of-booleans-and-numbers). These
 changes can break your code:
 
@@ -205,12 +218,14 @@ changes can break your code:
 - **New values.** The type does not have a value that the API adds later
   and that the document does not name. A `TypedDict` checks nothing when
   the program runs. But if a library checks the data against it, such as
-  pydantic's `TypeAdapter`, that value now fails the response, as it does
-  for a string enum. Add the value to the document, or apply an overlay
-  to it, then generate the types again.
+  pydantic's `TypeAdapter`, that value now fails the response outside a
+  union, as it does for a string enum. In a union, another member can
+  take it or convert it, with no error: in lax mode,
+  `Literal[False] | int` reads `True` as `1`. Add the value to the
+  document, or apply an overlay to it, then generate the types again.
 - **Text.** `TypeAdapter` read `"1"` as an `int` and `"true"` as a `bool`.
-  Where the type is now a `Literal`, it refuses them.
+  Outside a union, a `Literal` refuses them.
 - **Equal values.** In strict mode, `TypeAdapter` refused `1` for `bool`,
   and `True` and `1.0` for `int`. It accepts them for a `Literal`. In a
-  union, a `Literal` takes an equal value of a member that comes after
-  it: with `Literal[False] | int`, `TypeAdapter` reads `0` as `False`.
+  union, it can also change a valid value. See "Equal values in a union"
+  in [Enums of booleans and numbers](#enums-of-booleans-and-numbers).
