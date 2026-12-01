@@ -25,6 +25,20 @@ generators in `settings.skip` of `skmtc.config.json`:
 }
 ```
 
+## Change what it writes
+
+To change the code that this generator writes, clone it into your project.
+Skmtc then runs your copy:
+
+```bash
+skmtc clone <project> -g @skmtc/gen-shadcn-table
+```
+
+Edit the source in `.skmtc/<project>/gen-shadcn-table/src/`, then run
+`skmtc generate <project>`.
+[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)
+has each step.
+
 ## License
 
 [MIT](LICENSE).

@@ -19,6 +19,20 @@ An [ArkType](https://arktype.io) `type` for each component schema.
 Since 0.3.0 the output checks formats, lengths and patterns, so it is
 stricter: a value outside them passed before and fails now.
 
+## Change what it writes
+
+To change the code that this generator writes, clone it into your project.
+Skmtc then runs your copy:
+
+```bash
+skmtc clone <project> -g @skmtc/gen-arktype
+```
+
+Edit the source in `.skmtc/<project>/gen-arktype/src/`, then run
+`skmtc generate <project>`.
+[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)
+has each step.
+
 ## Naming a model
 
 A model is named from its `refName` (the last segment of its `$ref`). Two
