@@ -250,8 +250,8 @@ boolean and an integer enum. `enum: [true]` was `bool` and is now
 in the same way. This applies to parameters, bodies and responses. The
 README of `@skmtc/gen-pydantic` has each rule, and what the two checks
 do. They keep the valid values of a union, in a body and in a response,
-with one limit: see "Whole floats in a union". These changes can break
-your code:
+with two limits: see "Whole floats in a union" and "The order of a
+union". These changes can break your code:
 
 - **New values.** Outside a union, a value that the API adds later, and
   that the document does not name, now fails the response with
@@ -289,9 +289,18 @@ your code:
   An integer without `.0` does not change. To keep the number, put the
   integer with no enum before the boolean, the `date-time` or the `date`,
   in the document or with an overlay. Do the same for the models of a
-  union. Use the same order in each union that has the same members:
-  Python can give a union the order of one that it made before. The
-  README of `@skmtc/gen-pydantic` says when.
+  union. This advice needs one order for the same members: see "The
+  order of a union".
+- **The order of a union.** Python keeps the unions that it made, and sees
+  the same members in another order as equal. So a union can get the
+  order of a union with the same members that was made before it. A body
+  model with `start`, a `oneOf` of a `date`, an integer and `[false]`,
+  then `end`, a `oneOf` of an integer, a `date` and `[false]`, sends
+  `86400.0` in `end` as `"1970-01-02"`. Alone, `end` sends `86400`. Keep
+  one order for the same members, in the document or with an overlay.
+  With a string enum, 0.3.0 already did this.
+  [#212](https://github.com/skmtc/skmtc-generators/issues/212) is about
+  it.
 - **Errors.** In `APIResponseValidationError.errors`, a check gives an
   error of the type `only_bool` or `not_bool`. In a union, the place of
   the error has the name of the check and the enum, for example

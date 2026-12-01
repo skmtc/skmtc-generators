@@ -9,6 +9,7 @@ package on the path:
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from typing import Any
 
@@ -90,5 +91,38 @@ gives(OneOrTrueReversedTypedDict, 1, True)
 # In lax mode, another member can convert a value that the document does not allow.
 gives(FalseOrIntegerTypedDict, True, 1, strict=(False,))
 refuses(FalseOrIntegerTypedDict, True, strict=True)
+
+# The order of unions in Python's cache (#212). Python sees the same members
+# in another order as equal, so the union that is made first gives its order
+# to the other. Each order runs in a process of its own. These results are as
+# they are today, and #212 changes them.
+MADE_IN_ORDER = """
+import json, sys
+from importlib import import_module
+from pydantic import TypeAdapter
+sys.path.insert(0, sys.argv[1])
+for path in sys.argv[3:]:
+    module, name = path.split(":")
+    adapter = TypeAdapter(getattr(import_module(module), name))
+    print(adapter.dump_json(adapter.validate_json(sys.argv[2])).decode())
+"""
+
+
+def made_in_order(value: str, *paths: str) -> list[str]:
+    """Makes a `TypeAdapter` of each type in this order, in a new process, and gives the JSON that each writes for `value`."""
+    command = [sys.executable, "-c", MADE_IN_ORDER, sys.argv[1], value, *paths]
+    done = subprocess.run(command, capture_output=True, text=True, check=True)
+
+    return done.stdout.split()
+
+
+ENUM_LAST = "models.typed_dicts.maybe_integer_or_false_typed_dict:MaybeIntegerOrFalseTypedDict"
+ENUM_FIRST = "models.typed_dicts.maybe_false_or_integer_typed_dict:MaybeFalseOrIntegerTypedDict"
+
+# The README's example: the advice, `int | Literal[False] | None`, keeps `0`,
+# until `Literal[False] | int | None` is made before it. Then each gets the
+# order of the one made first.
+assert made_in_order("0", ENUM_LAST, ENUM_FIRST) == ["0", "0"]
+assert made_in_order("0", ENUM_FIRST, ENUM_LAST) == ["false", "false"]
 
 print("ok")

@@ -97,7 +97,14 @@ program runs.
   `Literal[0, 1] | bool` reads `True` as `1`. When the other member is an
   integer with no enum, put the member with the boolean enum last, in the
   document or with an overlay. `int | Literal[False]` keeps `0` and
-  `False`, but it still reads `0.0` as `False`. The order does not help
+  `False`, but it still reads `0.0` as `False`. When the key can be
+  `null`, this advice needs one order for the same members. Python keeps
+  the unions that it made, and sees the same members in another order as
+  equal. So `int | Literal[False] | None` reads `0` as `False` when
+  `Literal[False] | int | None` was made before it in the same program.
+  Keep one order for the same members, in the document or with an
+  overlay. [#212](https://github.com/skmtc/skmtc-generators/issues/212)
+  is about it. The order does not help
   in two cases. When the other member is a number,
   `float | Literal[False]` reads `0` as `False`. When both members are
   enums with equal values, the first one takes both:
@@ -233,3 +240,8 @@ changes can break your code:
   and `True` and `1.0` for `int`. It accepts them for a `Literal`. In a
   union, it can also change a valid value. See "Equal values in a union"
   in [Enums of booleans and numbers](#enums-of-booleans-and-numbers).
+- **The order of a union.** A union that can be `None` can get the order
+  of a union with the same members that was made before it, in the same
+  program. With a string enum, 0.1.0 already did this. It can now happen
+  for a boolean or an integer enum too, and then a `TypeAdapter` can read
+  `0` as `False`. See "Equal values in a union".

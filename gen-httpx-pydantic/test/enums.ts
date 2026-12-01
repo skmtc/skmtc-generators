@@ -70,6 +70,13 @@ export const enums = {
         }),
       },
     },
+    '/body/window': {
+      post: {
+        tags: ['window-body'],
+        requestBody: { required: true, ...toBody({ $ref: '#/components/schemas/Window' }) },
+        responses: toResponses({ $ref: '#/components/schemas/Window' }),
+      },
+    },
     '/body/flag': {
       post: {
         tags: ['flag-body'],
@@ -111,6 +118,16 @@ export const enums = {
           limitLast: { oneOf: [{ type: 'integer' }, off] },
           ratio: { oneOf: [{ type: 'number' }, off] },
           mode: { oneOf: [level, { type: 'boolean' }] },
+        },
+      },
+      // The same members in two orders. pydantic makes `start` first, and
+      // Python's cache gives its order to `end` (#212).
+      Window: {
+        type: 'object',
+        required: ['start', 'end'],
+        properties: {
+          start: { oneOf: [{ type: 'string', format: 'date' }, { type: 'integer' }, off] },
+          end: { oneOf: [{ type: 'integer' }, { type: 'string', format: 'date' }, off] },
         },
       },
       Off: { type: 'object', required: ['v'], properties: { v: off } },

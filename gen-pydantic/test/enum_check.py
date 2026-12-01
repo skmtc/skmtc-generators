@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from datetime import date, datetime, timezone
 from importlib import import_module
@@ -354,5 +355,41 @@ named = NamedAsImports(
 )
 accepts(NamedAsImports, named.model_dump(), named, named.model_dump_json())
 refuses(NamedAsImports, {**named.model_dump(), "flag": 1}, {**named.model_dump(), "level": True})
+
+# The second limit, the order of unions in Python's cache (#212). Python sees
+# the same members in another order as equal, so the union that is made
+# first gives its order to the other. Each order runs in a process of its
+# own. These results are as they are today, and #212 changes them.
+MADE_IN_ORDER = """
+import json, sys
+from importlib import import_module
+from pydantic import TypeAdapter
+sys.path.insert(0, sys.argv[1])
+for path in sys.argv[3:]:
+    module, name = path.split(":")
+    adapter = TypeAdapter(getattr(import_module(module), name))
+    print(adapter.dump_json(adapter.validate_json(sys.argv[2])).decode())
+"""
+
+
+def made_in_order(value: str, *paths: str) -> list[str]:
+    """Makes a `TypeAdapter` of each type in this order, in a new process, and gives the JSON that each writes for `value`."""
+    command = [sys.executable, "-c", MADE_IN_ORDER, sys.argv[1], value, *paths]
+    done = subprocess.run(command, capture_output=True, text=True, check=True)
+
+    return done.stdout.split()
+
+
+INTEGER_FIRST = "models.types.integer_or_date_or_false:IntegerOrDateOrFalse"
+DATE_FIRST = "models.types.date_or_integer_or_false:DateOrIntegerOrFalse"
+
+# The README's example: `int | date | Annotated[Literal[False], OnlyBool]`
+# keeps `86400.0` as a number, until the union with `date` first is made
+# before it. Then each gets the order of the one made first.
+assert made_in_order("86400.0", INTEGER_FIRST, DATE_FIRST) == ["86400", "86400"]
+assert made_in_order("86400.0", DATE_FIRST, INTEGER_FIRST) == ['"1970-01-02"', '"1970-01-02"']
+
+# An integer without `.0` does not change.
+assert made_in_order("86400", DATE_FIRST, INTEGER_FIRST) == ["86400", "86400"]
 
 print("ok")

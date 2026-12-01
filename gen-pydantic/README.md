@@ -105,8 +105,8 @@ with Python values and with JSON:
 with the members in each order. With `[false]` beside an integer or a
 number, `0` stays a number and `false` stays a boolean. With `Off | Count`,
 where `Off` has a field `v` with `[false]` and `Count` has an integer `v`,
-`{"v": 0}` is a `Count` and `{"v": false}` is an `Off`. The second limit
-below is the exception. There are two limits:
+`{"v": 0}` is a `Count` and `{"v": false}` is an `Off`. The second and
+third limits below are the exceptions. There are three limits:
 
 - **A value that the document does not allow.** When the enum refuses it,
   another member of the union can still take it or convert it, with no
@@ -141,12 +141,24 @@ below is the exception. There are two limits:
 
   To keep the number, put the integer with no enum before the boolean, the
   `date-time` or the `date`, in the document or with an overlay. Do the
-  same for the models of a union. Use the same order in each union that
-  has the same members. Python keeps the unions that it made, and sees
+  same for the models of a union. This advice needs one order for the
+  same members: see the next limit.
+
+- **The order of a union.** Python keeps the unions that it made, and sees
   the same members in another order as equal. So a union can get the
-  order of one that was made before it, for example when both can be
-  `None` or have an enum last. A whole float can then change in these
-  unions too, also when the enum is a boolean one.
+  order of a union with the same members that was made before it, in the
+  same program. Alone, this union reads `86400.0` as `86400`:
+
+  ```python
+  int | date | Annotated[Literal[False], OnlyBool]
+  ```
+
+  When `date | int | Annotated[Literal[False], OnlyBool]` is made first,
+  it reads `86400.0` as the `date` `1970-01-02`. Keep one order for the
+  same members, in the document or with an overlay. 0.2.0 had this limit
+  for a string enum, and
+  [#212](https://github.com/skmtc/skmtc-generators/issues/212) is about
+  it.
 
 ## Set up a project
 
@@ -223,6 +235,10 @@ changes can break your code:
   a `date`, then an integer with no enum. `[0]`, a `date-time` and an
   integer gave `1700000000` for `1700000000.0`, and now give a `datetime`.
   The second limit above has an example of each, and how to prevent it.
+- **The order of a union.** A union can get the order of a union with the
+  same members that was made before it. With a string enum, 0.2.0 already
+  did this. It can now happen for a boolean or an integer enum too. The
+  third limit above has an example.
 - **Errors.** A check gives an error of the type `only_bool` or
   `not_bool`. In a union, the place of an error has the name of the check
   and the enum. It was `bool` with 0.2.0, and is now

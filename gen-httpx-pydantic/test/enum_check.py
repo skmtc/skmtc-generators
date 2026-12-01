@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
+from datetime import date
 from typing import Callable
 
 import httpx
@@ -22,6 +23,7 @@ from enums.types.count import Count  # noqa: E402
 from enums.types.limit import Limit  # noqa: E402
 from enums.types.off import Off  # noqa: E402
 from enums.types.setting import Setting  # noqa: E402
+from enums.types.window import Window  # noqa: E402
 
 SETTING: dict[str, object] = {"flag": True, "off": False, "level": 2, "zero": 0}
 
@@ -117,6 +119,26 @@ def check_unions() -> None:
         raise AssertionError("the response 'x' passed")
 
 
+def check_order() -> None:
+    """The order of unions in Python's cache (#212), as it is today: #212 changes it.
+
+    `end` is `int | date | Annotated[Literal[False], OnlyBool]`, which keeps
+    `86400.0` as a number alone. pydantic makes `start`, with `date` first,
+    before it, and Python's cache gives that order to `end`. This script is a
+    process of its own, and nothing makes these members before `Window`.
+    """
+    answers({"start": 86400.0, "end": 86400.0})
+    window = client.window_body.create_api_body_window(body=Window.model_validate(answer))
+    assert seen[-1].content == b'{"start":"1970-01-02","end":"1970-01-02"}', seen[-1].content
+    assert window.end == date(1970, 1, 2), window
+
+    # An integer without `.0` does not change.
+    answers({"start": 86400, "end": 86400})
+    window = client.window_body.create_api_body_window(body=Window.model_validate(answer))
+    assert seen[-1].content == b'{"start":86400,"end":86400}', seen[-1].content
+    assert window.end == 86400, window
+
+
 def check_body_models() -> None:
     """A body model checks its values when it is made."""
     for wrong in ({"level": "1"}, {"level": True}, {"flag": 1}, {"off": 0}, {"zero": False}):
@@ -202,5 +224,6 @@ check_sent()
 check_received()
 asyncio.run(check_async())
 check_unions()
+check_order()
 check_body_models()
 print("ok")

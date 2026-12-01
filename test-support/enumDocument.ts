@@ -64,6 +64,11 @@ const toSchema = ({ type, values, nullable }: EnumSchema, openapi: string): Reco
     : { type: [type, 'null'], enum: values }
 }
 
+/** A `oneOf` that can be `null`: `nullable: true` in OpenAPI 3.0, and a `null` member after it. */
+const toNullableUnion = (members: Record<string, unknown>[], openapi: string): Record<string, unknown> => {
+  return openapi.startsWith('3.0') ? { oneOf: members, nullable: true } : { oneOf: [...members, { type: 'null' }] }
+}
+
 type UnionCase = {
   members: [Record<string, unknown>, Record<string, unknown>]
   python: [string, string]
@@ -199,6 +204,16 @@ export const toEnumDocument = (openapi: string): EnumDocument => ({
       NilOrCountOrMoment: {
         oneOf: ['Nil', 'Count', 'Moment'].map((name) => ({ $ref: `#/components/schemas/${name}` })),
       },
+      // The same members in two orders, for the cache of unions in Python
+      // (#212): the union that is made first can give its order to the other.
+      IntegerOrDateOrFalse: {
+        oneOf: [{ type: 'integer' }, { type: 'string', format: 'date' }, { type: 'boolean', enum: [false] }],
+      },
+      DateOrIntegerOrFalse: {
+        oneOf: [{ type: 'string', format: 'date' }, { type: 'integer' }, { type: 'boolean', enum: [false] }],
+      },
+      MaybeIntegerOrFalse: toNullableUnion([{ type: 'integer' }, { type: 'boolean', enum: [false] }], openapi),
+      MaybeFalseOrInteger: toNullableUnion([{ type: 'boolean', enum: [false] }, { type: 'integer' }], openapi),
       // A member that can read a number that the enum does not have.
       TimeOrZero: { oneOf: [{ type: 'string', format: 'date-time' }, { type: 'integer', enum: [0] }] },
       // Unions of models, in both orders. The enum is in a field of one model.
