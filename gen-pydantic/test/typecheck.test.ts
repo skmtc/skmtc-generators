@@ -16,6 +16,7 @@ import {
   cycleDocument,
   cycleEdgeDocument,
   emptyEnumDocument,
+  intersectionDocument,
   stringFormatDocument,
   unionDocument,
 } from '@skmtc/test-support'
@@ -23,8 +24,9 @@ import pydanticEntry from '../mod.ts'
 import { edgeFixture, fixture } from './fixtures.ts'
 import { generate } from './generate.ts'
 
-// `intersectionDocument` is not here: an `allOf` that keeps a reference
-// stops the run by design (see `mod.test.ts`).
+// `intersectionDocument` is here with the default settings, where the parser
+// merges each `allOf`. With `keepAllRefs` it stops the run by design: an
+// `allOf` that keeps a reference has no Python form (see `mod.test.ts`).
 const documents = [
   { name: 'the plain fixture', document: fixture },
   { name: 'the edge fixture', document: edgeFixture },
@@ -35,6 +37,7 @@ const documents = [
   { name: 'additionalPropertiesDocument', document: additionalPropertiesDocument },
   { name: 'stringFormatDocument', document: stringFormatDocument },
   { name: 'emptyEnumDocument', document: emptyEnumDocument },
+  { name: 'intersectionDocument', document: intersectionDocument },
 ]
 
 for (const { name, document } of documents) {

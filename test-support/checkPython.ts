@@ -6,7 +6,7 @@ type CheckPythonArgs = {
   name: string
   /** A run's artifacts, keyed by path in the package. */
   artifacts: Record<string, string>
-  /** Folders of hand-written modules. Each file in them goes to the top of the package. */
+  /** Folders of hand-written modules. Each `.py` file in them goes to the top of the package. */
   baseFiles: URL[]
   /** A script that runs with the folder of the package as its argument, and prints `ok`. */
   script?: URL
@@ -21,19 +21,29 @@ type RunArgs = {
 const SETUP =
   'Activate a Python 3.12 environment with the packages of test-support/python-requirements.txt (see CLAUDE.md).'
 
-const run = async ({ command, args, cwd }: RunArgs): Promise<{ code: number; output: string }> => {
+type RunResult = {
+  code: number
+  stdout: string
+  /** `stdout`, then stderr: what a failure shows. */
+  output: string
+}
+
+const run = async ({ command, args, cwd }: RunArgs): Promise<RunResult> => {
   try {
-    const { code, stdout, stderr } = await new Deno.Command(command, {
+    const result = await new Deno.Command(command, {
       args,
       cwd,
-      env: { NO_COLOR: '1' },
+      // The trap: `actions/setup-python` sets LD_LIBRARY_PATH on Linux, and
+      // Deno then starts no command unless `--allow-run` allows all of them.
+      env: { NO_COLOR: '1', LD_LIBRARY_PATH: '' },
       stdout: 'piped',
       stderr: 'piped'
     }).output()
 
     const decoder = new TextDecoder()
+    const stdout = decoder.decode(result.stdout)
 
-    return { code, output: `${decoder.decode(stdout)}${decoder.decode(stderr)}` }
+    return { code: result.code, stdout, output: `${stdout}${decoder.decode(result.stderr)}` }
   } catch (error) {
     if (error instanceof Deno.errors.NotFound) {
       throw new Error(`\`${command}\` is not on the PATH. ${SETUP}`, { cause: error })
@@ -45,7 +55,7 @@ const run = async ({ command, args, cwd }: RunArgs): Promise<{ code: number; out
 
 /** The path of the interpreter that `python` starts, which must have the packages. */
 const toInterpreter = async (cwd: string): Promise<string> => {
-  const { code, output } = await run({
+  const { code, stdout, output } = await run({
     command: 'python',
     args: ['-c', 'import sys, pydantic, httpx; print(sys.executable)'],
     cwd
@@ -55,7 +65,7 @@ const toInterpreter = async (cwd: string): Promise<string> => {
     throw new Error(`\`python\` cannot import pydantic and httpx. ${SETUP}\n${output}`)
   }
 
-  return output.trim()
+  return stdout.trim()
 }
 
 /**
@@ -83,7 +93,10 @@ export const checkPython = async ({ name, artifacts, baseFiles, script }: CheckP
 
     for (const folder of baseFiles) {
       for await (const entry of Deno.readDir(folder)) {
-        sources.set(join(name, entry.name), await Deno.readTextFile(new URL(entry.name, folder)))
+        // Not a local `.DS_Store` or `__pycache__`.
+        if (entry.isFile && entry.name.endsWith('.py')) {
+          sources.set(join(name, entry.name), await Deno.readTextFile(new URL(entry.name, folder)))
+        }
       }
     }
 
@@ -119,9 +132,13 @@ export const checkPython = async ({ name, artifacts, baseFiles, script }: CheckP
     }
 
     if (script) {
-      const { code, output } = await run({ command: 'python', args: [basename(script.pathname), root], cwd: root })
+      const { code, stdout, output } = await run({
+        command: 'python',
+        args: [basename(script.pathname), root],
+        cwd: root
+      })
 
-      if (code !== 0 || output.trim() !== 'ok') {
+      if (code !== 0 || stdout.trim() !== 'ok') {
         failures.push(`${basename(script.pathname)} failed:\n${output}`)
       }
     }
