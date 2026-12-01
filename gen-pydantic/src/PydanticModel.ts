@@ -49,22 +49,23 @@ export class PydanticModel extends PySnippet {
     const { properties, required = [], additionalProperties } = objectSchema
 
     // `properties` is `null` on a nullable object with a `null` default.
-    const entries = Object.entries(properties ?? {})
+    const fieldProperties = properties ?? {}
 
-    const { names } = new FieldNames(entries.map(([key]) => key))
-
-    this.fields = entries.map(([key, property]) =>
+    this.fields = new FieldNames(Object.keys(fieldProperties)).all.map((
+      { key, name },
+    ) =>
       new PydanticField({
         context,
         destinationPath,
         key,
-        name: names.get(key) ?? key,
-        property,
+        name,
+        property: fieldProperties[key],
         // One class serves the request and the response. A `readOnly`
         // property is in responses only and a `writeOnly` one in requests
         // only, so neither can be required in the class.
-        required: required.includes(key) && !property.isReadOnly() &&
-          !property.isWriteOnly(),
+        required: required.includes(key) &&
+          !fieldProperties[key].isReadOnly() &&
+          !fieldProperties[key].isWriteOnly(),
       })
     )
 

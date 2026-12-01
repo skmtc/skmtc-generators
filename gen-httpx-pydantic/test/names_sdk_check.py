@@ -2,7 +2,7 @@
 
 A Python name can be the name on the wire of something else. This checks that
 each parameter goes out under its own name, and that a response key fills
-only the field of that key.
+the field of that key.
 
 Run it with the folder that holds the `names` package on the path:
     python names_sdk_check.py <folder>
@@ -38,51 +38,57 @@ async_client = AsyncClient(base_url="https://api.test", http_client=httpx.AsyncC
 
 
 def check_parameters() -> None:
-    """`user_id` is the query parameter of that name, and the path parameter `user-id` is `user_id_2`."""
+    """Each parameter goes out under its own name on the wire."""
     answer["body"] = {}
-    client.things.get_api_things_user_id("in-the-path", user_id=5, x_trace="in-the-query", x_trace_2="in-the-header")
+    client.things.get_api_things_user_id(
+        "path user-id",
+        user_id=5,
+        x_trace="query x_trace",
+        x_trace_2="header X-Trace",
+        id="query id",
+        id_3="header id",
+        id_2="query id_2",
+        body_3="query body",
+        body_2="query body_2",
+    )
 
     request = seen[-1]
-    assert request.url.path == "/things/in-the-path", request.url
-    assert request.url.params["user_id"] == "5" and request.url.params["x_trace"] == "in-the-query", request.url
-    assert request.headers["x-trace"] == "in-the-header"
-
-
-def check(thing: Thing) -> None:
-    """The answer `{"id": "7", "id_2": "x", "ship_to": "y", "child": {…the same…}}`."""
-    for part in (thing, thing.child):
-        assert part is not None
-        # `id` is the field of the key `id`. Before, it was also the field of the key `@id`.
-        assert part.id == "7"
-        # `id_2` and `ship_to` are the Python names of the fields with the keys `@id` and `shipTo`. The
-        # document does not name them as keys, so they are extra keys, and those two fields are not set.
-        assert part.model_dump(by_alias=True, exclude_unset=True).get("@id") is None, part
-        assert part.model_dump(by_alias=True, exclude_unset=True).get("shipTo") is None, part
-        assert part.model_extra is not None
-        assert part.model_extra["id_2"] == "x" and part.model_extra["ship_to"] == "y", part.model_extra
+    assert request.url.raw_path.startswith(b"/things/path%20user-id?"), request.url.raw_path
+    assert dict(request.url.params) == {
+        "user_id": "5",
+        "x_trace": "query x_trace",
+        "id": "query id",
+        "id_2": "query id_2",
+        "body": "query body",
+        "body_2": "query body_2",
+    }, request.url.params
+    assert request.headers["x-trace"] == "header X-Trace" and request.headers["id"] == "header id"
 
 
 def check_response() -> None:
-    inner = {"id": "7", "id_2": "x", "ship_to": "y"}
-    answer["body"] = {**inner, "child": inner}
-    check(client.things.get_api_things_user_id("a"))
-
-    # The keys of the wire fill their fields.
-    answer["body"] = {"@id": "k", "id": "7", "shipTo": "home", "child": {"@id": "c"}}
+    """A response key fills the field of that key, and no other one."""
+    answer["body"] = {"@id": "k", "id": "7", "shipTo": "home", "child": {"id": "c"}}
     thing = client.things.get_api_things_user_id("a")
     assert thing.id_2 == "k" and thing.id == "7" and thing.ship_to == "home" and not thing.model_extra
-    assert thing.child is not None and thing.child.id_2 == "c" and thing.child.id is None
+    assert thing.child is not None and thing.child.id == "c" and thing.child.id_2 is None
+    # The model writes what it read: `id` is not also written as `@id`.
+    assert json.loads(thing.model_dump_json(by_alias=True, exclude_unset=True)) == answer["body"]
 
-    # Code still makes a model with the Python names, and it goes out with the keys of the wire.
+    # Code makes a model with the Python names, and it goes out with the keys of the wire.
     made = Thing(id="7", id_2="k", ship_to="home")
     assert json.loads(made.model_dump_json(by_alias=True, exclude_unset=True)) == {"@id": "k", "id": "7", "shipTo": "home"}
 
+    # The limit that the README names: a key that the document does not name, and that is the
+    # Python name of a field, fills that field. pydantic reads a field by its key and by its name.
+    answer["body"] = {"ship_to": "by its name"}
+    assert client.things.get_api_things_user_id("a").ship_to == "by its name"
+
 
 async def check_async() -> None:
-    inner = {"id": "7", "id_2": "x", "ship_to": "y"}
-    answer["body"] = {**inner, "child": inner}
-    check(await async_client.things.get_api_things_user_id("a", user_id=5))
-    assert seen[-1].url.params["user_id"] == "5" and seen[-1].url.path == "/things/a"
+    answer["body"] = {"@id": "k", "id": "7"}
+    thing = await async_client.things.get_api_things_user_id("a", user_id=5, id_3="header id")
+    assert thing.id_2 == "k" and thing.id == "7"
+    assert seen[-1].url.params["user_id"] == "5" and seen[-1].headers["id"] == "header id"
 
 
 check_parameters()

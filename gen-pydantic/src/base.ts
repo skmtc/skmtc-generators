@@ -75,24 +75,25 @@ export const toFieldName = (key: string): string => {
 /**
  * The attribute name of each property of one object.
  *
- * A key that is a valid name already keeps it, wherever it is in the
- * document. Each other name avoids every key of the object: pydantic
+ * A key that is its own Python name (`id`, `user_id`) keeps it, wherever
+ * it is in the document. Each other name avoids every key of the object: pydantic
  * fills a field from its key and from its name, so a name that is the
  * key of another field would take that field's value.
  *
  * `@id` and `id` give `id_2` and `id`, in either order.
  */
 export class FieldNames {
-  names: Map<string, string>
+  /** Each key with its name, in the order of the document. */
+  all: { key: string; name: string }[]
 
   constructor(keys: string[]) {
     const scope = new PyNameScope(keys)
 
-    this.names = new Map(keys.map((key) => {
+    this.all = keys.map((key) => {
       const name = toFieldName(key)
 
-      return [key, name === key ? key : scope.claim(name)]
-    }))
+      return { key, name: name === key ? key : scope.claim(name) }
+    })
   }
 }
 

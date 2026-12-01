@@ -216,9 +216,7 @@ def _to_result(
         raise APIResponseValidationError(response, [{"loc": (), "msg": f"The body is not JSON ({error})"}]) from error
 
     try:
-        # A response has the keys of the wire. A key that is the Python name of a field with another
-        # key on the wire is not that field: it stays an extra key.
-        return TypeAdapter(cast_to).validate_python(data, by_alias=True, by_name=False)
+        return TypeAdapter(cast_to).validate_python(data)
     except ValidationError as error:
         raise APIResponseValidationError(response, error.errors()) from error
 

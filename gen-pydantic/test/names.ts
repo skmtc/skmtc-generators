@@ -33,6 +33,9 @@ export const names = {
       Three: object({ 'user-id': text, userId: { type: 'integer' }, user_id: { type: 'boolean' } }),
       // The number that a second name gets is a key too.
       Numbered: object({ '@id': text, id: text, id_2: { type: 'integer' } }),
+      // An empty key gives `field_`, which is a key that is not its own
+      // name here: `field_` gives `field`.
+      Odd: object({ '': text, field_: { type: 'integer' } }),
       // A nested model, and a list of one.
       Parent: object({
         child: { $ref: '#/components/schemas/LdFirst' },

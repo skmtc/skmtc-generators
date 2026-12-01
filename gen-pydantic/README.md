@@ -52,10 +52,13 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
   model named `Field`, `BaseModel`, `ExactBool` or `ExactInt`. Two keys
   that give one name get a number (`field_1`, `field_1_2`).
 - The name of a field is never the key of another field of its class. A
-  key that is a valid name already keeps it, wherever it is in the
-  document: `@id` and `id` give `id_2` and `id`, in either order.
-  pydantic fills a field from its key and from its name, so a name that
-  is the key of another field would take that field's value.
+  key that is its own Python name (`id`, `user_id`) keeps it, wherever
+  it is in the document: `@id` and `id` give `id_2` and `id`, in either
+  order. pydantic fills a field from its key and from its name, so a
+  name that is the key of another field would take that field's value.
+- For the same reason, a key that the document does not name, and that
+  is the Python name of a field with another key (`ship_to` beside the
+  documented `shipTo`), fills that field.
 
 ### Enums of booleans and integers
 

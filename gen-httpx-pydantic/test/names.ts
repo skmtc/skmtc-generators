@@ -14,6 +14,14 @@ export const names = {
           { name: 'user_id', in: 'query', schema: { type: 'integer' } },
           { name: 'X-Trace', in: 'header', schema: { type: 'string' } },
           { name: 'x_trace', in: 'query', schema: { type: 'string' } },
+          // Two parameters named `id` on the wire, and one named as the
+          // number that the second of them would get.
+          { name: 'id', in: 'query', schema: { type: 'string' } },
+          { name: 'id', in: 'header', schema: { type: 'string' } },
+          { name: 'id_2', in: 'query', schema: { type: 'string' } },
+          // A name that each method has already, and its number.
+          { name: 'body', in: 'query', schema: { type: 'string' } },
+          { name: 'body_2', in: 'query', schema: { type: 'string' } },
         ],
         responses: {
           '200': {

@@ -24,6 +24,7 @@ from models.types.ld_second import LdSecond  # noqa: E402
 from models.types.model_first import ModelFirst  # noqa: E402
 from models.types.model_second import ModelSecond  # noqa: E402
 from models.types.numbered import Numbered  # noqa: E402
+from models.types.odd import Odd  # noqa: E402
 from models.types.parent import Parent  # noqa: E402
 from models.types.plain import Plain  # noqa: E402
 from models.types.three import Three  # noqa: E402
@@ -72,6 +73,10 @@ def check_more() -> None:
     # The number that a second name would get is a key too.
     read(Numbered, {"@id": "a", "id": "b", "id_2": 3}, {"id_3": "a", "id": "b", "id_2": 3})
     read(Numbered, {"id_2": 3}, {"id_2": 3})
+
+    # An empty key, beside the key that is the name it would get.
+    read(Odd, {"": "a", "field_": 2}, {"field__2": "a", "field": 2})
+    read(Odd, {"field_": 2}, {"field": 2})
 
     # A nested model and a list of one.
     parent = Parent.model_validate({"child": {"id": "7"}, "children": [{"user_id": 5}, {"userId": "a"}]})

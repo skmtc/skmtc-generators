@@ -51,6 +51,11 @@ Deno.test('three keys of one name, and a number that is a key too', () => {
   assertStringIncludes(artifacts['types/three.py'], alias('user_id_3', 'int', 'userId'))
   assertStringIncludes(artifacts['types/three.py'], '    user_id: bool | None = None\n')
 
+  // An empty key gives `field_`, which is the key of the other field. That
+  // key is not its own name: it gives `field`.
+  assertStringIncludes(artifacts['types/odd.py'], alias('field__2', 'str', ''))
+  assertStringIncludes(artifacts['types/odd.py'], alias('field', 'int', 'field_'))
+
   // `id_2` is a key, so `@id` cannot have it.
   assertStringIncludes(artifacts['types/numbered.py'], alias('id_3', 'str', '@id'))
   assertStringIncludes(artifacts['types/numbered.py'], '    id: str | None = None\n')
