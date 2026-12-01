@@ -567,6 +567,201 @@
       ]
     },
     {
+      "name": "gen-go-http",
+      "type": "registry:item",
+      "title": "@skmtc/gen-go-http",
+      "registryDependencies": [
+        "@skmtc/gen-go-json@0.1.0"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-go-http",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-go": "jsr:@skmtc/lang-go@0.2.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-go-http/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-go-http/deno.json"
+        },
+        {
+          "path": "gen-go-http/README.md",
+          "type": "registry:file",
+          "target": "~/gen-go-http/README.md"
+        },
+        {
+          "path": "gen-go-http/base-files/client.go",
+          "type": "registry:file",
+          "target": "~/gen-go-http/base-files/client.go"
+        },
+        {
+          "path": "gen-go-http/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-http/mod.ts"
+        },
+        {
+          "path": "gen-go-http/src/OperationParameters.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-http/src/OperationParameters.ts"
+        },
+        {
+          "path": "gen-go-http/src/OperationSupport.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-http/src/OperationSupport.ts"
+        },
+        {
+          "path": "gen-go-http/src/RequestOptions.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-http/src/RequestOptions.ts"
+        },
+        {
+          "path": "gen-go-http/src/RequestSteps.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-http/src/RequestSteps.ts"
+        },
+        {
+          "path": "gen-go-http/src/ResponseSteps.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-http/src/ResponseSteps.ts"
+        },
+        {
+          "path": "gen-go-http/src/Service.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-http/src/Service.ts"
+        },
+        {
+          "path": "gen-go-http/src/ServiceMethod.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-http/src/ServiceMethod.ts"
+        },
+        {
+          "path": "gen-go-http/src/Services.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-http/src/Services.ts"
+        },
+        {
+          "path": "gen-go-http/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-http/src/base.ts"
+        },
+        {
+          "path": "gen-go-http/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-http/src/enrichments.ts"
+        },
+        {
+          "path": "gen-go-http/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-http/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-go-json",
+      "type": "registry:item",
+      "title": "@skmtc/gen-go-json",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-go-json",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-go": "jsr:@skmtc/lang-go@0.2.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-go-json/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-go-json/deno.json"
+        },
+        {
+          "path": "gen-go-json/README.md",
+          "type": "registry:file",
+          "target": "~/gen-go-json/README.md"
+        },
+        {
+          "path": "gen-go-json/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/mod.ts"
+        },
+        {
+          "path": "gen-go-json/src/GoJson.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/GoJson.ts"
+        },
+        {
+          "path": "gen-go-json/src/GoJsonArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/GoJsonArray.ts"
+        },
+        {
+          "path": "gen-go-json/src/GoJsonObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/GoJsonObject.ts"
+        },
+        {
+          "path": "gen-go-json/src/GoJsonOptional.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/GoJsonOptional.ts"
+        },
+        {
+          "path": "gen-go-json/src/GoJsonProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/GoJsonProjection.ts"
+        },
+        {
+          "path": "gen-go-json/src/GoJsonRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/GoJsonRef.ts"
+        },
+        {
+          "path": "gen-go-json/src/GoJsonScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/GoJsonScalars.ts"
+        },
+        {
+          "path": "gen-go-json/src/GoJsonString.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/GoJsonString.ts"
+        },
+        {
+          "path": "gen-go-json/src/GoJsonStruct.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/GoJsonStruct.ts"
+        },
+        {
+          "path": "gen-go-json/src/GoJsonUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/GoJsonUnion.ts"
+        },
+        {
+          "path": "gen-go-json/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/base.ts"
+        },
+        {
+          "path": "gen-go-json/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/enrichments.ts"
+        },
+        {
+          "path": "gen-go-json/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-go-json/src/mod.ts"
+        }
+      ]
+    },
+    {
       "name": "gen-hono",
       "type": "registry:item",
       "title": "@skmtc/gen-hono",
