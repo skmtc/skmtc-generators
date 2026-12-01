@@ -1,6 +1,7 @@
 import { isEmpty } from '@skmtc/core'
 import {
   createClass,
+  findInlineClass,
   PySnippet,
   PySubscript,
   toInlineClassName,
@@ -143,7 +144,8 @@ type InlineModelArgs = {
 /**
  * An inline object with properties: a class declared in the file that
  * uses it, and its name. The name comes from where the schema is in the
- * document, so each walk of one schema gives one class.
+ * document, so each walk of one schema gives one class. A second schema
+ * with the same name in the file stops the run (`findInlineClass`).
  */
 class InlineModel extends PySnippet {
   name: string
@@ -165,7 +167,11 @@ class InlineModel extends PySnippet {
 
     this.properties = model.properties
 
-    context.findDefinition({ name: this.name, exportPath: destinationPath }) ??
+    findInlineClass(context, {
+      name: this.name,
+      stackTrail: objectSchema.stackTrail,
+      destinationPath,
+    }) ??
       this.defineAndRegister({
         identifier: createClass(this.name),
         value: model,

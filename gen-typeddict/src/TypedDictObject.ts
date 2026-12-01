@@ -1,5 +1,10 @@
 import { isEmpty } from '@skmtc/core'
-import { PyIdentifier, PySnippet, PySubscript } from '@skmtc/lang-python'
+import {
+  findInlineClass,
+  PyIdentifier,
+  PySnippet,
+  PySubscript,
+} from '@skmtc/lang-python'
 import type {
   GenerateContextType,
   GeneratorKey,
@@ -152,7 +157,8 @@ type InlineModelArgs = {
 /**
  * An inline object with properties: a `TypedDict` declared in the file
  * that uses it, and its name. The name comes from where the schema is in
- * the document, so each walk of one schema gives one definition.
+ * the document, so each walk of one schema gives one definition. A second
+ * schema with the same name in the file stops the run (`findInlineClass`).
  */
 class InlineModel extends PySnippet {
   name: string
@@ -175,7 +181,11 @@ class InlineModel extends PySnippet {
 
     this.properties = model.properties
 
-    context.findDefinition({ name: this.name, exportPath: destinationPath }) ??
+    findInlineClass(context, {
+      name: this.name,
+      stackTrail: objectSchema.stackTrail,
+      destinationPath,
+    }) ??
       this.defineAndRegister({
         // The form of the model says what kind its definition is.
         identifier: new PyIdentifier({ name: this.name, type: model.form.kind }),
