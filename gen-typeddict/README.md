@@ -8,8 +8,11 @@ only: it needs no library. The output targets Python 3.12 or later.
 class OrderTypedDict(TypedDict):
     """An order."""
     id: str
+    """The id of the order."""
     status: OrderStatusTypedDict
+
     shipTo: NotRequired[AddressTypedDict]
+
     notes: NotRequired[str | None]
 
 
@@ -36,7 +39,8 @@ program runs.
 | A value that can be `null` | `T \| None` |
 | An inline object with properties | A `TypedDict` beside the definition that uses it, named from its place in the document (`OrderShipToTypedDict`) |
 | `additionalProperties` only | `dict[str, T]` |
-| A string with `enum` | `Literal["a", "b"]` |
+| An object with no properties | `dict[str, object]` |
+| A string with `enum` | `Literal["a", "b"]`. A `null` in the list is `None` |
 | `oneOf`, `anyOf` | `A \| B` |
 | An array | `list[T]` |
 | A schema with no type | `object` |
@@ -46,16 +50,49 @@ program runs.
   `TypedDict` describes the JSON object itself, and it has no alias.
 - A string with a format stays `str`. `json.loads` gives a string for a
   date.
-- A model with a key that the class form cannot hold uses the functional
-  form: `ReactionsTypedDict = TypedDict("ReactionsTypedDict", {"+1": int})`. Such a
-  key is one that is not a Python name (`+1`, `first-name`), a keyword
-  (`class`), or the name of a type (`list`, `str`, `object`).
-- Each name ends with `Dict`. A project can then have a pydantic model
-  of the same schema (`Order`), and one module can name both.
+- Each name ends with `TypedDict`. A project can then have a pydantic
+  model of the same schema (`Order`), and one module can name both.
+- The description of a model is its docstring. The description of a
+  property is a string below its key, which an editor shows.
 - Two models that refer to each other import each other below their
   definitions, so that Python can load either one first.
 - One `TypedDict` serves a request and a response. A `readOnly` or
   `writeOnly` key is in one of the two only, so it is never required.
+
+### The functional form
+
+A model with a key that the class form cannot hold is an assignment, not
+a class:
+
+```python
+ReactionsTypedDict = TypedDict("ReactionsTypedDict", {"+1": "int", "first-name": NotRequired["str"]})
+"""The reactions to a comment."""
+```
+
+Such a key is one that is not a Python name (`+1`, `first-name`), a
+keyword (`class`), or a name that Python changes in a class body: a key
+that starts with `__` and does not end with it (`__v`). A key named as a
+type (`list`, `str`, `object`) stays in the class form.
+
+In this form each type is a string, and `NotRequired` is outside the
+string. Python reads the values of a call when the module loads. A type
+that names the model itself, or a model that is not loaded yet, is not
+defined then. A string is read only when it is needed.
+
+## What works when the program runs
+
+| | Class form | Functional form |
+|---|---|---|
+| A type checker (pyright, mypy) | Yes | Yes |
+| `typing.get_type_hints(Model, include_extras=True)` | Yes | Yes |
+| pydantic's `TypeAdapter(Model)` | Yes | Yes |
+| `Model.__required_keys__`, `Model.__optional_keys__` | No: each key is in `__required_keys__` | Yes |
+| `Model.__annotations__` | Strings | Strings |
+
+Each module starts with `from __future__ import annotations`, so that a
+model can name one that is defined after it. With that line, Python 3.12
+does not read `NotRequired` when it makes a class. Read the required
+keys from `get_type_hints`.
 
 ## Set up a project
 
@@ -63,6 +100,10 @@ program runs.
    `typed_dicts/` in it.
 2. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. Python
    reads the dot in `pet.generated.py` as a package.
+3. Add an empty `__init__.py` to `typed_dicts/`. The generator does not
+   write it. Python imports the folder without it, but a tool that
+   builds a package, such as `setuptools.find_packages()`, leaves the
+   folder out.
 
 ## Change what it writes
 
@@ -76,7 +117,8 @@ skmtc clone <project> -g @skmtc/gen-typeddict
 Edit the source in `.skmtc/<project>/gen-typeddict/src/`, then run
 `skmtc generate <project>`.
 [Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)
-has each step. The names and the suffix `Dict` are in `src/base.ts`.
+has each step. The names, the suffix `TypedDict` and the choice of form
+are in `src/base.ts`.
 
 ## Limits
 
@@ -85,16 +127,33 @@ has each step. The names and the suffix `Dict` are in `src/base.ts`.
   `TypedDict`.
 - An `allOf` that keeps a `$ref` stops the run with a message. Set
   `settings.parse.intersections` to `"merge"`.
-- The name of an inline object comes from its place in the document
-  only. Two inline objects of one file that give one name fail the run,
-  and the run then writes no file: the keys `ship_to` and `shipTo` of
-  one object both give `OrderShipToTypedDict`. The message says `has two
-  schemas for the class 'OrderShipToTypedDict'` and names the file and the
-  place of each schema. Move one of them to `components.schemas` under a
-  name of its own, in the document or with an overlay. Or clone the
-  generator and change `toInlineModelName` in `src/base.ts`.
 - A union is its members. It has no discriminator form.
-- A type alias gets the suffix too: `OrderStatusTypedDict` is a `Literal`,
-  not a dict.
+- A type alias gets the suffix too: `OrderStatusTypedDict` is a
+  `Literal`, not a dict.
+- In the functional form, the description of a property has no place,
+  and is left out. The description of the model is below the assignment.
+- The class name of an inline object comes from its place in the
+  document only. Three faults follow, and each one fails the run. The
+  run then writes no file.
+  - Two inline objects of one file give one class name: the keys
+    `ship_to` and `shipTo` of one object both give
+    `OrderShipToTypedDict`. The message says `has two schemas for the
+    class 'OrderShipToTypedDict'` and names the file and the place of
+    each schema.
+  - An inline object has the name of a model that its file imports:
+    `Order.shipTo` beside a component named `OrderShipTo`. The message
+    says `binds the name 'OrderShipToTypedDict' twice` and names the
+    file and the module of the import.
+  - An inline object has the name of the model of its own file: a key
+    with no letter or number (`*`). The message says `Registered
+    definition mismatch` and names the class and the file.
+
+  To fix any of them, move the inline object to `components.schemas`
+  under a name of its own, in the document or with an overlay. Or clone
+  the generator and change `toInlineModelName` in `src/base.ts`.
+- A project that also has pydantic models can have one name twice: the
+  schemas `Item` and `ItemTypedDict` give the `TypedDict` of the first
+  and the model of the second the same name. A module that names both
+  cannot be written.
 - Imports are in three sorted groups. The standard library and
   third-party modules are in one group: run your formatter to part them.

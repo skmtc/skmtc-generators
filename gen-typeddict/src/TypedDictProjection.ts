@@ -21,8 +21,8 @@ type ConstructorArgs = {
  * alias for any other schema.
  *
  * ```python
- * class OrderDict(TypedDict): ...
- * type OrderStatusDict = Literal["pending", "shipped"]
+ * class OrderTypedDict(TypedDict): ...
+ * type OrderStatusTypedDict = Literal["pending", "shipped"]
  * ```
  */
 export class TypedDictProjection extends TypedDictBase {

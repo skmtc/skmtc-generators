@@ -124,7 +124,7 @@ const toTypedDictValue = (declaredAs: string | undefined): SchemaToValueFn =>
 
 /**
  * The producer of a schema's Python type, as it is written in an
- * annotation (`str`, `list[PetDict]`, `PetDict | None`).
+ * annotation (`str`, `list[PetTypedDict]`, `PetTypedDict | None`).
  *
  * It is exported for generators that write annotations of their own, such
  * as the parameters of a client method.

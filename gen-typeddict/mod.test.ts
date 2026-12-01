@@ -289,12 +289,15 @@ const inlineObject = (property: string, type: string) => ({
   properties: { [property]: { type } },
 })
 
-const toOrderDocument = (properties: Record<string, unknown>) => ({
+const toOrderDocumentWith = (schemas: Record<string, unknown>) => ({
   openapi: '3.0.3',
   info: { title: 'Inline', version: '1.0.0' },
   paths: {},
-  components: { schemas: { Order: { type: 'object', properties } } },
+  components: { schemas },
 })
+
+const toOrderDocument = (properties: Record<string, unknown>) =>
+  toOrderDocumentWith({ Order: { type: 'object', properties } })
 
 Deno.test('two inline schemas that give one name fail the run and name both', () => {
   // The trap: the second schema got the TypedDict of the first without an
@@ -355,4 +358,37 @@ Deno.test('two walks of one inline schema give one definition', () => {
 
   assertEquals([toType(), toType()], ['OrderGiftTypedDict', 'OrderGiftTypedDict'])
   assertEquals(`${context.getFile(destinationPath)}`.split('class OrderGiftTypedDict(TypedDict)').length, 2)
+})
+
+Deno.test('an inline object with the name of a model fails the run: one that its file imports, and the model of its own file', () => {
+  // `Order.shipTo` is inline, and `Order.billTo` is the component `OrderShipTo`.
+  const imported = generate(
+    typedDictEntry,
+    toOrderDocumentWith({
+      Order: {
+        type: 'object',
+        properties: {
+          shipTo: inlineObject('alpha', 'string'),
+          billTo: { $ref: '#/components/schemas/OrderShipTo' },
+        },
+      },
+      OrderShipTo: inlineObject('beta', 'integer'),
+    }),
+  )
+
+  assertEquals(Object.keys(imported.artifacts), [])
+  ;[
+    'RUN_FAILED',
+    "'@/typed_dicts/order_typed_dict.py' binds the name 'OrderShipToTypedDict' twice",
+    "the import from '@/typed_dicts/order_ship_to_typed_dict.py'",
+  ].forEach((part) => assertStringIncludes(JSON.stringify(imported.manifest.parseIssues), part))
+
+  // The key `*` adds nothing to the name, so the inline object is `OrderTypedDict` too.
+  const own = generate(typedDictEntry, toOrderDocument({ '*': inlineObject('alpha', 'string') }))
+
+  assertEquals(Object.keys(own.artifacts), [])
+  assertStringIncludes(
+    JSON.stringify(own.manifest),
+    "Registered definition mismatch: 'OrderTypedDict' in file '@/typed_dicts/order_typed_dict.py'",
+  )
 })

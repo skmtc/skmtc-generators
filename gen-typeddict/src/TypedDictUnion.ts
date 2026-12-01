@@ -21,7 +21,7 @@ type TypedDictUnionArgs = {
   generatorKey: GeneratorKey
 }
 
-/** A `oneOf` or an `anyOf`: `CatDict | DogDict`. */
+/** A `oneOf` or an `anyOf`: `CatTypedDict | DogTypedDict`. */
 export class TypedDictUnion extends PySnippet {
   type = 'union' as const
   members: TypeSystemValue[]
