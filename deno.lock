@@ -502,6 +502,13 @@
           "jsr:@skmtc/lang-typescript@0.19.1"
         ]
       },
+      "gen-typeddict": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.63.4",
+          "jsr:@skmtc/lang-python@0.1.1",
+          "jsr:@std/assert@^1.0.10"
+        ]
+      },
       "gen-typescript": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",

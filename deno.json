@@ -29,14 +29,15 @@
     "@skmtc/gen-effect-schema": "./gen-effect-schema/mod.ts",
     "@skmtc/gen-effect-http": "./gen-effect-http/mod.ts",
     "@skmtc/gen-pydantic": "./gen-pydantic/mod.ts",
-    "@skmtc/gen-httpx-pydantic": "./gen-httpx-pydantic/mod.ts"
+    "@skmtc/gen-httpx-pydantic": "./gen-httpx-pydantic/mod.ts",
+    "@skmtc/gen-typeddict": "./gen-typeddict/mod.ts"
   },
   "tasks": {
-    "test": "deno task --cwd=gen-typescript test && deno task --cwd=gen-zod test && deno task --cwd=gen-valibot test && deno task --cwd=gen-arktype test && deno task --cwd=gen-effect-schema test && deno task --cwd=gen-effect-http test && deno task --cwd=gen-pydantic test && deno task --cwd=gen-httpx-pydantic test",
-    "check": "deno check gen-typescript/mod.ts && deno check gen-zod/mod.ts && deno check gen-valibot/mod.ts && deno check gen-arktype/mod.ts && deno check gen-msw/mod.ts && deno check gen-shadcn-form/mod.ts && deno check gen-shadcn-select/mod.ts && deno check gen-shadcn-table/mod.ts && deno check gen-supabase-hono/mod.ts && deno check gen-express/mod.ts && deno check gen-hono/mod.ts && deno check gen-tanstack-query-fetch-zod/mod.ts && deno check gen-tanstack-query-supabase-zod/mod.ts && deno check gen-effect-schema/mod.ts && deno check gen-effect-http/mod.ts && deno check gen-md-types/mod.ts && deno check gen-md-docs/mod.ts && deno check gen-kotlin-jackson/mod.ts && deno check gen-kotlin-spring/mod.ts && deno check gen-pydantic/mod.ts && deno check gen-httpx-pydantic/mod.ts",
+    "test": "deno task --cwd=gen-typescript test && deno task --cwd=gen-zod test && deno task --cwd=gen-valibot test && deno task --cwd=gen-arktype test && deno task --cwd=gen-effect-schema test && deno task --cwd=gen-effect-http test && deno task --cwd=gen-pydantic test && deno task --cwd=gen-httpx-pydantic test && deno task --cwd=gen-typeddict test",
+    "check": "deno check gen-typescript/mod.ts && deno check gen-zod/mod.ts && deno check gen-valibot/mod.ts && deno check gen-arktype/mod.ts && deno check gen-msw/mod.ts && deno check gen-shadcn-form/mod.ts && deno check gen-shadcn-select/mod.ts && deno check gen-shadcn-table/mod.ts && deno check gen-supabase-hono/mod.ts && deno check gen-express/mod.ts && deno check gen-hono/mod.ts && deno check gen-tanstack-query-fetch-zod/mod.ts && deno check gen-tanstack-query-supabase-zod/mod.ts && deno check gen-effect-schema/mod.ts && deno check gen-effect-http/mod.ts && deno check gen-md-types/mod.ts && deno check gen-md-docs/mod.ts && deno check gen-kotlin-jackson/mod.ts && deno check gen-kotlin-spring/mod.ts && deno check gen-pydantic/mod.ts && deno check gen-httpx-pydantic/mod.ts && deno check gen-typeddict/mod.ts",
     "registry": "deno run --allow-read --allow-write --allow-run=deno .scripts/build-registry.ts",
     "release": "deno run --allow-read --allow-write --allow-env --allow-net --allow-run .scripts/release.ts",
-    "publish": "deno task --cwd=gen-typescript publish && deno task --cwd=gen-zod publish && deno task --cwd=gen-valibot publish && deno task --cwd=gen-arktype publish && deno task --cwd=gen-msw publish && deno task --cwd=gen-supabase-hono publish && deno task --cwd=gen-express publish && deno task --cwd=gen-hono publish && deno task --cwd=gen-tanstack-query-fetch-zod publish && deno task --cwd=gen-tanstack-query-supabase-zod publish && deno task --cwd=gen-shadcn-form publish && deno task --cwd=gen-shadcn-select publish && deno task --cwd=gen-shadcn-table publish && deno task --cwd=gen-md-types publish && deno task --cwd=gen-md-docs publish && deno task --cwd=gen-effect-schema publish && deno task --cwd=gen-effect-http publish && deno task --cwd=gen-pydantic publish && deno task --cwd=gen-httpx-pydantic publish"
+    "publish": "deno task --cwd=gen-typescript publish && deno task --cwd=gen-zod publish && deno task --cwd=gen-valibot publish && deno task --cwd=gen-arktype publish && deno task --cwd=gen-msw publish && deno task --cwd=gen-supabase-hono publish && deno task --cwd=gen-express publish && deno task --cwd=gen-hono publish && deno task --cwd=gen-tanstack-query-fetch-zod publish && deno task --cwd=gen-tanstack-query-supabase-zod publish && deno task --cwd=gen-shadcn-form publish && deno task --cwd=gen-shadcn-select publish && deno task --cwd=gen-shadcn-table publish && deno task --cwd=gen-md-types publish && deno task --cwd=gen-md-docs publish && deno task --cwd=gen-effect-schema publish && deno task --cwd=gen-effect-http publish && deno task --cwd=gen-pydantic publish && deno task --cwd=gen-typeddict publish && deno task --cwd=gen-httpx-pydantic publish"
   },
   "nodeModulesDir": "none",
   "workspace": [
@@ -61,6 +62,7 @@
     "./gen-effect-http",
     "./gen-pydantic",
     "./gen-httpx-pydantic",
+    "./gen-typeddict",
     "./gen-fetch-example",
     "./test-support"
   ],

@@ -54,13 +54,13 @@ output with real tools:
 
 - TypeScript output: `gen-arktype`, `gen-zod`, `gen-valibot`,
   `gen-effect-schema`, `gen-typescript` and `gen-hono`.
-- Python output: `gen-pydantic` and `gen-httpx-pydantic`.
+- Python output: `gen-pydantic`, `gen-httpx-pydantic` and `gen-typeddict`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
 ```
 
-The two Python packages need `python` (3.12) and `pyright` on the `PATH`,
+The three Python packages need `python` (3.12) and `pyright` on the `PATH`,
 with the packages of `test-support/python-requirements.txt`. That file
 is the one place for their versions, and CI installs it. Use a virtual
 environment. Make it in a folder outside the repository, and activate
@@ -142,6 +142,7 @@ The repository uses Deno workspaces with the following generators:
 - `gen-effect-schema` - Effect 4 `Schema` per component
 - `gen-effect-http` - Effect 4 HTTP client function per operation (inserts gen-effect-schema)
 - `gen-pydantic` - pydantic model per component, in Python (`@skmtc/lang-python`)
+- `gen-typeddict` - `TypedDict` per component, in Python: types only, with no library (`@skmtc/lang-python`)
 - `gen-httpx-pydantic` - Python SDK: a resource class per tag with a method per operation (uses gen-pydantic's router)
 
 ### Generator Pattern
