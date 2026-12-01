@@ -11,6 +11,7 @@
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { checkPython } from '@skmtc/test-support'
 import { edge } from './edge.ts'
+import { enums } from './enums.ts'
 import { generate } from './generate.ts'
 import { petstore } from './petstore.ts'
 import { responses } from './responses.ts'
@@ -120,5 +121,32 @@ Deno.test({
     ])
 
     assertEquals(await checkPython({ name: 'edge', artifacts, baseFiles }), [])
+  },
+})
+
+// The SDK writes the types of gen-pydantic, so a boolean or integer enum
+// is in a parameter, a body and a response. pyright reads the inline
+// response `cast_to=ExactInt[Literal[0, 1, None]] | None` too.
+Deno.test({
+  name: 'typecheck - the SDK sends boolean and integer enums as they are, and refuses a response outside an enum',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(enums)
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'client.py',
+      'resources/accounts.py',
+      'types/account.py',
+    ])
+
+    assertEquals(
+      await checkPython({
+        name: 'enums',
+        artifacts,
+        baseFiles,
+        script: new URL('./enum_sdk_check.py', import.meta.url),
+      }),
+      [],
+    )
   },
 })

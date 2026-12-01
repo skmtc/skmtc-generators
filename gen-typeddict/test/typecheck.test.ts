@@ -17,6 +17,8 @@ import {
   cycleEdgeDocument,
   emptyEnumDocument,
   intersectionDocument,
+  scalarEnumDocument,
+  scalarEnumDocument31,
   stringFormatDocument,
   unionDocument,
 } from '@skmtc/test-support'
@@ -35,6 +37,8 @@ const documents = [
   { name: 'additionalPropertiesDocument', document: additionalPropertiesDocument },
   { name: 'stringFormatDocument', document: stringFormatDocument },
   { name: 'emptyEnumDocument', document: emptyEnumDocument },
+  { name: 'scalarEnumDocument', document: scalarEnumDocument },
+  { name: 'scalarEnumDocument31', document: scalarEnumDocument31 },
   { name: 'intersectionDocument', document: intersectionDocument },
 ]
 
@@ -82,3 +86,21 @@ for (const { name, document } of documents) {
     },
   })
 }
+
+// pyright reads `enum_use_check.py`: it must accept each valid value, and
+// refuse each of the 17 lines that give a value outside an enum.
+Deno.test({
+  name: 'typecheck - pyright accepts the values of a boolean or integer enum and refuses the others',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    assertEquals(
+      await checkPython({
+        name: 'models',
+        artifacts: generate(typedDictEntry, scalarEnumDocument).artifacts,
+        baseFiles,
+        script: new URL('./enum_use_check.py', import.meta.url),
+      }),
+      [],
+    )
+  },
+})

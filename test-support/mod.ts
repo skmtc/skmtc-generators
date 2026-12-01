@@ -948,6 +948,85 @@ export const emptyEnumDocument: OpenAPIV3.Document = {
   }
 }
 
+/**
+ * Enums of booleans, integers and numbers, in OpenAPI 3.0: an alias, an
+ * inline property, an array, a union, a `null` in the list, an enum that the
+ * parser removes, and integers just inside and just outside the safe range.
+ *
+ * `2 ** 53` is the first integer that is not safe. JavaScript holds it
+ * exactly, so the document can name it.
+ */
+export const scalarEnumDocument: OpenAPIV3.Document = {
+  openapi: '3.0.3',
+  info: { title: 'Scalar enum fixture', version: '1.0.0' },
+  paths: {},
+  components: {
+    schemas: {
+      Deleted: { type: 'boolean', enum: [true] },
+      Kept: { type: 'boolean', enum: [false] },
+      AnyBoolean: { type: 'boolean', enum: [true, false] },
+      Level: { type: 'integer', enum: [1, 2, 3] },
+      Single: { type: 'integer', enum: [7] },
+      Offset: { type: 'integer', enum: [-1, 0] },
+      SafeEdge: { type: 'integer', enum: [9007199254740991, -9007199254740991] },
+      Unsafe: { type: 'integer', enum: [1, 9007199254740992] },
+      UnsafeNegative: { type: 'integer', enum: [-9007199254740992] },
+      Ratio: { type: 'number', enum: [0.5, 1] },
+      NullableDeleted: { type: 'boolean', nullable: true, enum: [true, null] },
+      NullableLevel: { type: 'integer', nullable: true, enum: [1, 2, null] },
+      NullableAnyBoolean: { type: 'boolean', nullable: true, enum: [true, false, null] },
+      // A list with `null` only names no boolean and no integer.
+      OnlyNull: { type: 'integer', nullable: true, enum: [null] },
+      // One value has the wrong type, so the parser removes the list.
+      Removed: { type: 'integer', enum: [1, 'two'] },
+      // No `type`: the boolean `default` makes the parser read a boolean.
+      Untyped: { enum: [true], default: true },
+      Account: {
+        type: 'object',
+        required: ['deleted', 'level'],
+        properties: {
+          deleted: { type: 'boolean', enum: [false] },
+          level: { $ref: '#/components/schemas/Level' },
+          levels: { type: 'array', items: { type: 'integer', enum: [1, 2] } },
+          flag: { oneOf: [{ type: 'boolean', enum: [false] }, { type: 'integer' }] },
+          count: { oneOf: [{ type: 'integer', enum: [0, 1] }, { type: 'number' }] }
+        }
+      },
+      Customer: {
+        type: 'object',
+        required: ['id'],
+        properties: { id: { type: 'string' }, deleted: { type: 'boolean', enum: [false] } }
+      },
+      Gone: {
+        type: 'object',
+        required: ['id', 'deleted'],
+        properties: { id: { type: 'string' }, deleted: { type: 'boolean', enum: [true] } }
+      },
+      Party: { oneOf: [{ $ref: '#/components/schemas/Customer' }, { $ref: '#/components/schemas/Gone' }] }
+    }
+  }
+}
+
+/** Enums with a `null` in the list, as OpenAPI 3.1 writes them. */
+export const scalarEnumDocument31 = {
+  openapi: '3.1.0',
+  info: { title: 'Scalar enum fixture, OpenAPI 3.1', version: '1.0.0' },
+  paths: {},
+  components: {
+    schemas: {
+      Deleted: { type: 'boolean', enum: [true] },
+      Level: { type: 'integer', enum: [1, 2, 3] },
+      NullableDeleted: { type: ['boolean', 'null'], enum: [true, null] },
+      NullableLevel: { type: ['integer', 'null'], enum: [1, 2, null] },
+      NullableAnyBoolean: { type: ['boolean', 'null'], enum: [true, false, null] },
+      Unsafe: { type: 'integer', enum: [9007199254740992] },
+      // The parser reads a `const` as an enum of one value.
+      ConstInteger: { type: 'integer', const: 1 },
+      ConstBoolean: { type: 'boolean', const: true }
+    }
+  }
+}
+
 /** A value, and whether a validator of `additionalPropertiesDocument` should accept it. */
 export type AdditionalPropertiesCase = {
   name: string

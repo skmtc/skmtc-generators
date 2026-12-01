@@ -105,9 +105,21 @@ const toTypedDictValue = (declaredAs: string | undefined): SchemaToValueFn =>
     case 'number':
       return new TypedDictNumber({ context, schema, modifiers, generatorKey })
     case 'integer':
-      return new TypedDictInteger({ context, schema, modifiers, generatorKey })
+      return new TypedDictInteger({
+        context,
+        schema,
+        modifiers,
+        destinationPath,
+        generatorKey,
+      })
     case 'boolean':
-      return new TypedDictBoolean({ context, schema, modifiers, generatorKey })
+      return new TypedDictBoolean({
+        context,
+        schema,
+        modifiers,
+        destinationPath,
+        generatorKey,
+      })
     case 'void':
       return new TypedDictVoid({ context, generatorKey })
     case 'unknown':

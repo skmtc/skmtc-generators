@@ -230,6 +230,47 @@ such as `None`, raises `TypeError`.
   (`get_api_pets_pet_id`). Clone the generator and change `toMethodName`
   in `src/base.ts` to use other names.
 
+## Changed in 0.4.0
+
+**Copy `base-files/_models.py` of `@skmtc/gen-pydantic` into your
+package again, and keep your own changes to it.** 0.4.0 uses
+`@skmtc/gen-pydantic` 0.3.0, and the new output imports `ExactBool` and
+`ExactInt` from that file. With the old file, each module with a boolean
+or integer enum fails when it is imported:
+`ImportError: cannot import name 'ExactBool'`.
+
+A boolean enum with one value and an integer enum now keep their
+values: `ExactBool[Literal[True]]`, `ExactInt[Literal[1, 2]]`. The
+README of `@skmtc/gen-pydantic` has the rules. What can break:
+
+| Before | Now |
+|---|---|
+| A response with a value outside such an enum passed | `APIResponseValidationError`. This includes a value that the API adds later and that the document does not name, as for a string enum. Add the value to the document, or with an overlay, and generate again |
+| A parameter or a field was `bool` or `int` | The `Literal` of its enum. A type checker refuses a call with another value |
+| A response with `1` for a boolean enum, `true` for an integer enum, or text such as `"1"`, passed | `APIResponseValidationError` |
+
+**In a union, some values that the document allows now get another
+type**, in a response and in a model that you make for a body:
+
+- An integer enum beside a number (`oneOf` of `enum: [0, 1]` and
+  `number`): an integer outside the enum is valid only as the number, so
+  `5` gives `5.0`, and `12345678901234567` gives `12345678901234568`.
+  To keep such integers, add a plain integer to the union, in the
+  document or with an overlay.
+- A whole float written with `.0`, with a `date-time`, a `date` or a
+  boolean after an integer enum and a plain integer after that: that
+  member takes it, so `1700000000.0` gives a date and time. Put the
+  plain integer before that member.
+
+"Changed in 0.3.0" in the README of `@skmtc/gen-pydantic` has each
+case. A `const` of OpenAPI 3.1 on a boolean or an integer changes in the
+same way as an enum of one value.
+
+pydantic checks a model when it is made, and a response. It does not
+check an argument when a method is called: a value outside the enum of
+a path parameter, a query parameter, a header, or a body that is not a
+model, is sent as it is. A type checker reports it.
+
 ## Changed in 0.3.0
 
 **Copy `base-files/_base_client.py` into your package again, and run

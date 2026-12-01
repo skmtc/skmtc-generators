@@ -25,6 +25,8 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 | `additionalProperties` only | `dict[str, T]` |
 | `additionalProperties` beside properties | The class, with `__pydantic_extra__: dict[str, T]` |
 | A string with `enum` | `Literal["a", "b"]` |
+| A boolean with an `enum` of one value | `ExactBool[Literal[True]]` |
+| An integer with `enum` | `ExactInt[Literal[1, 2]]` |
 | A string with format `date-time`, `date` or `uuid` | `datetime`, `date`, `UUID` |
 | `oneOf`, `anyOf` | `A \| B` |
 | An array | `list[T]` |
@@ -47,8 +49,75 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
   class.
 - A name that Python or pydantic uses gets a trailing underscore, with
   the key as alias: a field named `date`, `object` or `schema`, and a
-  model named `Field` or `BaseModel`. Two keys that give one name get a
+  model named `Field`, `BaseModel`, `ExactBool` or `ExactInt`. Two keys
+  that give one name get a
   number (`field_1`, `field_1_2`).
+
+### Enums of booleans and integers
+
+```python
+class Gone(BaseModel):
+    id: str
+
+    deleted: ExactBool[Literal[True]]
+
+    reason: ExactInt[Literal[1, 2]] | None = None
+```
+
+`ExactBool` and `ExactInt` are in `base-files/_models.py`. A type checker
+reads each one as the `Literal` in it, so it refuses `deleted=False` and
+`reason=3`. When the program runs, pydantic refuses each value that is
+not in the enum.
+
+Python sees `True`, `1` and `1.0` as equal, and pydantic takes one for
+another in a plain `Literal`. In a union such as
+`float | Literal[False]`, a valid `0` would become `False`. The two names
+add a check of the type of the value:
+
+| | Takes | Refuses |
+|---|---|---|
+| `ExactBool[Literal[True]]` | `True` | `False`, `1`, `1.0`, `"true"` |
+| `ExactInt[Literal[1, 2]]` | `1`, `2`, and `1.0` as `1` | `3`, `True`, `"1"` |
+
+JSON has one number for `1` and `1.0`, so a whole float is the integer.
+
+These enums stay a plain type:
+
+| Schema | Python | Why |
+|---|---|---|
+| A boolean with `true` and `false` | `bool` | The enum limits nothing |
+| An integer with a value outside the safe range (`2 ** 53` or more, or `-(2 ** 53)` or less) | `int` | The parser can have rounded the value, so a `Literal` could hold a wrong one |
+| An `enum` with `null` only | `bool \| None`, `int \| None` | It names no boolean and no integer |
+| A number with `enum` | `float` | Python has no `Literal` of a float |
+| An empty `enum` | `bool`, `int` or `str` | It has no value to write |
+| An `enum` that the parser removes | The type with no enum | A value has the wrong type. The parser reports `INVALID_ENUM` |
+
+- A `null` in the list is a member: `ExactBool[Literal[True, None]] | None`.
+- A `const` of OpenAPI 3.1 is an enum of one value:
+  `{type: integer, const: 1}` gives `ExactInt[Literal[1]]`.
+- An `enum` with no `type` is a boolean enum when the parser reads a
+  boolean from its `default` or `example`.
+- In a union, a boolean and an integer stay apart, with the members in
+  any order: with `ExactBool[Literal[False]] | int`, `0` stays `0` and
+  `False` stays `False`.
+- A value that the document does not allow can still pass in a union,
+  when another member takes it: `True` with
+  `ExactBool[Literal[False]] | int` gives `1`.
+- An integer enum in a union with a number, such as
+  `ExactInt[Literal[0, 1]] | float`:
+  - An integer that is not in the enum is valid only as the number. `5`
+    gives `5.0`, and a large integer loses digits, as in each `float`:
+    `12345678901234567` gives `12345678901234568`. To keep such
+    integers, add a plain integer to the union, in the document or with
+    an overlay.
+  - A whole float that is in the enum gives the integer: `1.0` gives
+    `1`. With the number first (`float | ExactInt[…]`), it stays `1.0`.
+  - A list, a map or a model follows its items: with
+    `list[ExactInt[Literal[0, 1]]] | list[float]`, `[1, 5]` gives
+    `[1.0, 5.0]`.
+- `model_json_schema()` writes each of these enums in `$defs`, with its
+  values (`{"const": true, "type": "boolean"}`), and the field refers to
+  it.
 
 ## Set up a project
 
@@ -57,8 +126,8 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 2. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. Python
    reads the dot in `pet.generated.py` as a package.
 3. Copy `base-files/_models.py` into the package. It defines the
-   `BaseModel` that each generated model extends, and it is yours to
-   change.
+   `BaseModel` that each generated model extends, and `ExactBool` and
+   `ExactInt`. It is yours to change.
 
 ## Limits
 
@@ -88,6 +157,73 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
   discriminator.
 - Imports are in three sorted groups. The standard library and
   third-party modules are in one group: run your formatter to part them.
+
+## Changed in 0.3.0
+
+**Copy `base-files/_models.py` into your package again, and keep your
+own changes to it.** The new output imports `ExactBool` and `ExactInt`
+from it. With the old file, each module with a boolean or integer enum
+fails when it is imported: `ImportError: cannot import name 'ExactBool'`.
+
+A boolean enum with one value and an integer enum now keep their values
+(see "Enums of booleans and integers"). Before, they were `bool` and
+`int`, and each boolean or integer passed. What can break:
+
+| Before | Now |
+|---|---|
+| `deleted: bool` for `enum: [true]`, `level: int` for `enum: [1, 2]` | `ExactBool[Literal[True]]`, `ExactInt[Literal[1, 2]]`. A type checker refuses code that gives another value |
+| A value outside the enum passed: `False`, `99` | pydantic refuses it |
+| A value that the API adds later, and that the document does not name, passed | It fails, as it does for a string enum. Add the value to the document, or with an overlay, and generate again |
+| In lax mode, pydantic made `"1"` an `int` and `"true"` a `bool` | For such an enum, text is refused |
+| `1` passed as `True`, and `True` as `1` | Refused: a boolean enum takes only a boolean, and an integer enum takes no boolean |
+
+**In a union, some values that the document allows now get another
+type.** Before, an integer enum was `int`, and it took each integer and
+each whole float. Now a value outside the enum goes to the next member
+that takes it:
+
+- With a number, an integer outside the enum becomes a float: `5` gives
+  `5.0`, and `12345678901234567` gives `12345678901234568`. A whole
+  float in the enum becomes the integer: `1.0` gives `1`. See "Enums of
+  booleans and integers" for the rule and for what keeps the integers.
+- A whole float written with `.0`, with a `datetime`, a `date` or a
+  `bool` after the enum and a plain integer after that: that member
+  takes it. `ExactInt[Literal[0]] | datetime | int` gives a date and
+  time for `1700000000.0`, and `ExactInt[Literal[5]] | bool | int`
+  gives `True` for `1.0`. An integer with no `.0` does not change. Put
+  the plain integer before that member, in the document or with an
+  overlay.
+
+- More generally, a whole float written with `.0` (`0.0`, `1.0`) can
+  get another type than before in each union with one of these enums. A
+  boolean enum no longer takes it, and an integer enum takes it only
+  when it is in the enum. Examples, each with the value before and now:
+  - `ExactBool[Literal[False]] | int`: `0.0` was `False`, and is `0`.
+  - `date | ExactInt[Literal[0, 1]]`: `0.0` was a date, and is `0`.
+  - `ExactBool[Literal[False]] | date | int`: `0.0` was `False`, and is
+    a date.
+  - An integer enum beside a schema with no type (`object`): `1.0` was
+    `1.0`, and is `1`, in both orders.
+  - Two models that differ in such a field: `{"v": 1.0}` can now be the
+    model with the enum.
+
+  A value with no `.0` changes only in the case of a number, above. If
+  your API writes whole numbers with `.0`, check the unions that have
+  one of these enums.
+
+A `const` of OpenAPI 3.1 on a boolean or an integer changes in the same
+way, because the parser reads it as an enum of one value.
+
+A model named `ExactBool` or `ExactInt` is now `ExactBool_` or
+`ExactInt_`, as for `BaseModel` and `Field`: each module that uses such
+an enum imports those two names.
+
+Two more changes for such an enum:
+
+- In strict mode, a whole float in an integer enum passes: `1.0` gives
+  `1`. Before, strict mode refused a float for `int`.
+- `model_json_schema()` puts the enum in `$defs`, and the field has no
+  `title`.
 
 ## Changed in 0.2.0
 

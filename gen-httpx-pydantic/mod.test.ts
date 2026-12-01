@@ -9,6 +9,7 @@
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { generate } from './test/generate.ts'
 import { edge } from './test/edge.ts'
+import { enums } from './test/enums.ts'
 import { petstore } from './test/petstore.ts'
 import { responses } from './test/responses.ts'
 
@@ -499,4 +500,31 @@ Deno.test('a method whose success statuses all have a body, or all have none, do
   )
 
   assertEquals(things.split('has_body=').length - 1, 10)
+})
+
+// `test/enum_sdk_check.py` calls these methods.
+Deno.test('a parameter and an inline response write a boolean or integer enum, with the imports of its names', () => {
+  const { artifacts, manifest } = generate(enums)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  assertStringIncludes(
+    artifacts['resources/accounts.py'],
+    `from __future__ import annotations
+
+from typing import Literal
+
+from .._models import ExactBool, ExactInt
+from .._resource import AsyncAPIResource, SyncAPIResource
+from ..types.account import Account
+
+
+class AccountsResource(SyncAPIResource):
+    def create_api_accounts_level(self, level: ExactInt[Literal[1, 2]], *, deleted: ExactBool[Literal[False]] | None = None, page: ExactInt[Literal[0, 1]] | None = None, x_dry_run: ExactBool[Literal[True]] | None = None, body: Account) -> Account:
+        return self._client.request("post", "/accounts/{level}", path_params={"level": level}, query={"deleted": deleted, "page": page}, headers={"X-Dry-Run": x_dry_run}, body=body, cast_to=Account)
+
+    def get_api_flags(self) -> ExactInt[Literal[0, 1, None]] | None:
+        return self._client.request("get", "/flags", cast_to=ExactInt[Literal[0, 1, None]] | None)
+`,
+  )
 })

@@ -71,9 +71,14 @@ export const toFieldName = (key: string): string => {
     : name
 }
 
-/** The names that a model module imports from a library. */
+/**
+ * The names that a model module imports from a library, or from the
+ * hand-written base module.
+ */
 const libraryNames: ReadonlySet<string> = new Set([
   'BaseModel',
+  'ExactBool',
+  'ExactInt',
   'Field',
   'Literal',
   'UUID',
