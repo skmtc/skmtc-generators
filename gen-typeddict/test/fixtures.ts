@@ -111,6 +111,7 @@ export const fixture = {
       },
       Level: { type: 'string', nullable: true, enum: ['low', 'high', null] },
       Anything: { type: 'object' },
+      Untyped: {},
       User: {
         type: 'object',
         required: ['id', 'name', 'password'],
@@ -127,8 +128,12 @@ export const fixture = {
       },
       Pet: {
         type: 'object',
-        required: ['owner'],
-        properties: { owner: { $ref: '#/components/schemas/Owner' } },
+        required: ['owner', 'keeper'],
+        properties: {
+          owner: { $ref: '#/components/schemas/Owner' },
+          // A reference that is nullable at the place where it is used.
+          keeper: { nullable: true, allOf: [{ $ref: '#/components/schemas/Address' }] },
+        },
       },
       Category: {
         type: 'object',

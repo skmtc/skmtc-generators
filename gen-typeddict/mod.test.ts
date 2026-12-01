@@ -117,7 +117,8 @@ Deno.test('a key named as a type stays in the class form', () => {
 
   // A `TypedDict` key has no value, so the class gets no variable `list`
   // that a later `list[str]` could read. Python, pyright and mypy all
-  // read `names: list[str]` as a list of strings here.
+  // read `names: list[str]` as a list of strings here. pyright needs the
+  // `__future__` import for this, or each type as a string.
   assertStringIncludes(
     artifacts['typed_dicts/typed_typed_dict.py'],
     `class TypedTypedDict(TypedDict):
@@ -180,6 +181,14 @@ Deno.test('an enum is a type alias of a Literal, and a record is a dict', () => 
     artifacts['typed_dicts/metadata_typed_dict.py'],
     'type MetadataTypedDict = dict[str, str]\n',
   )
+  assertStringIncludes(
+    artifacts['typed_dicts/order_item_typed_dict.py'],
+    '    unitPrice: NotRequired[float]\n',
+  )
+  assertStringIncludes(
+    artifacts['typed_dicts/untyped_typed_dict.py'],
+    'type UntypedTypedDict = object\n',
+  )
 })
 
 Deno.test('a null in an enum is None, and an object with no properties is a dict of any values', () => {
@@ -221,6 +230,7 @@ Deno.test('a reference to a TypedDict that can be null says so', () => {
   const pet = generate().artifacts['typed_dicts/pet_typed_dict.py']
 
   assertStringIncludes(pet, '    owner: OwnerTypedDict | None\n')
+  assertStringIncludes(pet, '    keeper: AddressTypedDict | None\n')
 })
 
 Deno.test('self-recursion needs no import', () => {

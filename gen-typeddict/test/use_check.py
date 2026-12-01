@@ -104,8 +104,8 @@ def main() -> None:
 
     user: UserTypedDict = {"name": "Ada"}
     owner: OwnerTypedDict = {"name": "Ada"}
-    pet: PetTypedDict = {"owner": owner}
-    no_owner: PetTypedDict = {"owner": None}
+    pet: PetTypedDict = {"owner": owner, "keeper": address}
+    no_owner: PetTypedDict = {"owner": None, "keeper": None}
     assert user["name"] == "Ada" and pet["owner"] is not None and no_owner["owner"] is None
 
     # The class form: self-recursion, and a cycle of two models.

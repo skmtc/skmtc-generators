@@ -87,12 +87,14 @@ defined then. A string is read only when it is needed.
 | `typing.get_type_hints(Model, include_extras=True)` | Yes | Yes |
 | pydantic's `TypeAdapter(Model)` | Yes | Yes |
 | `Model.__required_keys__`, `Model.__optional_keys__` | No: each key is in `__required_keys__` | Yes |
-| `Model.__annotations__` | Strings | Strings |
+| `Model.__annotations__` | `ForwardRef` values | `ForwardRef` values; `NotRequired[ForwardRef(…)]` for an optional key |
 
 Each module starts with `from __future__ import annotations`, so that a
-model can name one that is defined after it. With that line, Python 3.12
-does not read `NotRequired` when it makes a class. Read the required
-keys from `get_type_hints`.
+model can name one that is defined after it. With that line, Python does not
+read `NotRequired` when it makes a class. This is also true in Python
+3.13 and 3.14. A library that uses `__required_keys__` with no
+correction, such as cattrs, then makes each key required. Read the
+required keys from `get_type_hints`.
 
 ## Set up a project
 
@@ -125,6 +127,8 @@ are in `src/base.ts`.
 - `additionalProperties` beside properties gives the declared
   properties only. Python 3.12 has no form for typed extra keys in a
   `TypedDict`.
+- An `enum` of numbers or booleans gives `int`, `float` or `bool`, with
+  no check of its values.
 - An `allOf` that keeps a `$ref` stops the run with a message. Set
   `settings.parse.intersections` to `"merge"`.
 - A union is its members. It has no discriminator form.
@@ -145,7 +149,8 @@ are in `src/base.ts`.
     says `binds the name 'OrderShipToTypedDict' twice` and names the
     file and the module of the import.
   - An inline object has the name of the model of its own file: a key
-    with no letter or number (`*`). The message says `Registered
+    with no letter or number (`*`), or an alias `SpecialOrder` of
+    `Special` with an inline `order`. The message says `Registered
     definition mismatch` and names the class and the file.
 
   To fix any of them, move the inline object to `components.schemas`
