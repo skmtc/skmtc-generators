@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Literal
 
 from pydantic import TypeAdapter, ValidationError
@@ -205,6 +205,20 @@ def check_unions() -> None:
     assert read(moved, 1700000000.0, "lax") == datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)
     # The plain integer before that member keeps it.
     assert same(read(ExactInt[Literal[0]] | int | datetime, 1700000000.0, "lax"), 1700000000)
+
+    # Two unions with the same members in another order stay two unions, in one process.
+    # Python gives a union with a plain `Literal` the order of the first one that was made.
+    int_first = ExactInt[Literal[0]] | int | date | None
+    date_first = date | int | ExactInt[Literal[0]] | None
+    int_again = ExactInt[Literal[0]] | int | date | None
+
+    for annotation in (int_first, int_again):
+        assert same(read(annotation, 86400.0, "lax"), 86400) and same(read(annotation, 0, "lax"), 0)
+
+    assert read(date_first, 86400.0, "lax") == date(1970, 1, 2) and same(read(date_first, 0, "lax"), 0)
+
+    # For comparison, with a string enum the second union gets the order of the first one.
+    assert (date | int | Literal["none"]) is (int | date | Literal["none"])
 
     # Two enums that are equal in Python stay two types.
     for annotation in (ExactInt[Literal[1]] | ExactBool[Literal[True]], ExactBool[Literal[True]] | ExactInt[Literal[1]]):
