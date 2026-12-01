@@ -15,6 +15,7 @@ import type { Flavor } from './base.ts'
 import { MethodParameter } from './MethodParameter.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { RequestCall } from './RequestCall.ts'
+import { SuccessResponses } from './SuccessResponses.ts'
 
 type ClientMethodArgs = {
   context: GenerateContextType
@@ -34,10 +35,17 @@ type ClientMethodArgs = {
  *
  * A path parameter is positional. A query parameter, a header and the
  * body are passed by name.
+ *
+ * The return type is the type of the first success response with a
+ * body. When another success response has no body, the method can return
+ * `None` for it, and the return type says so: `Pet | None`.
  */
 export class ClientMethod extends PySnippet {
   parameters: PyParameters
+  /** The type that a response body is parsed into. */
   responseType: TypeSystemValue
+  /** `responseType`, with `| None` when a success status has no body. */
+  returnType: TypeSystemValue
   request: RequestCall
   value: PyFunctionValue
 
@@ -87,10 +95,20 @@ export class ClientMethod extends PySnippet {
       ],
     })
 
+    const responses = new SuccessResponses(operation)
+
     this.responseType = toPydanticType({
-      schema: operation.toSuccessResponse()?.resolve().toSchema() ??
-        OasVoid.empty(),
+      schema: responses.schema ?? OasVoid.empty(),
       required: true,
+      destinationPath,
+      context,
+    })
+
+    // A JSON `null` is a body. It is valid only when the schema allows
+    // it, so the type of the body does not get the `None` of an empty one.
+    this.returnType = toPydanticType({
+      schema: responses.schema ?? OasVoid.empty(),
+      required: !responses.canBeEmpty,
       destinationPath,
       context,
     })
@@ -102,11 +120,12 @@ export class ClientMethod extends PySnippet {
       returns: flavor.returns,
       hasBody: body !== undefined,
       responseType: this.responseType,
+      responses,
     })
 
     this.value = new PyFunctionValue({
       parameters: this.parameters,
-      returnType: this.responseType,
+      returnType: this.returnType,
       description: operation.summary ?? operation.description,
       statements: [this.request],
     })
