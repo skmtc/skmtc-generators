@@ -249,9 +249,15 @@ README of `@skmtc/gen-pydantic` has the rules. What can break:
 | A parameter or a field was `bool` or `int` | The `Literal` of its enum. A type checker refuses a call with another value |
 | A response with `1` for a boolean enum, `true` for an integer enum, or text such as `"1"`, passed | `APIResponseValidationError` |
 
-pydantic checks a body and a response. It does not check a parameter
-when a method is called: a value outside the enum of a path parameter, a
-query parameter or a header is sent as it is. A type checker reports it.
+In a union, some values that the document allows now get another type
+in a response: with an integer enum beside a number, `5` gives `5.0`,
+and a large integer loses digits. "Changed in 0.3.0" in the README of
+`@skmtc/gen-pydantic` has each case and what keeps the values.
+
+pydantic checks a model when it is made, and a response. It does not
+check an argument when a method is called: a value outside the enum of
+a path parameter, a query parameter, a header, or a body that is not a
+model, is sent as it is. A type checker reports it.
 
 ## Changed in 0.3.0
 

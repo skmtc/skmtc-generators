@@ -132,12 +132,13 @@ are in `src/base.ts`.
 - These enums stay a plain type, with no check of their values:
   - A boolean with `true` and `false` is `bool`: the enum limits
     nothing.
-  - An integer with a value outside the safe range (`2 ** 53` or more)
-    is `int`. The parser can have rounded the value, so a `Literal`
+  - An integer with a value outside the safe range (`2 ** 53` or more,
+    or `-(2 ** 53)` or less) is `int`. The parser can have rounded the value, so a `Literal`
     could hold a wrong one.
   - A number is `float`. Python has no `Literal` of a float.
-  - An empty `enum`, and one that the parser removes because a value
-    has the wrong type (`INVALID_ENUM`), give the type with no enum.
+  - An empty `enum`, one with `null` only, and one that the parser
+    removes because a value has the wrong type (`INVALID_ENUM`), give
+    the type with no enum.
 - A type checker keeps `True` and `1` apart: it refuses `1` for
   `Literal[True]`, and `True` for `Literal[1, 2]`. pydantic's
   `TypeAdapter` of these types does not. It takes `1` as `True`, and
@@ -184,8 +185,22 @@ A boolean enum with one value and an integer enum now keep their values
 as a `Literal` (see "What it writes"). Before, they were `bool` and
 `int`.
 
-This changes what a type checker accepts, and nothing when the program
-runs. Code that gives such a key a value outside its enum, or a plain
-`bool` or `int` variable, now gets an error from the type checker.
-Narrow the value first, or correct the document when the API has a
-value that it does not name.
+For a type checker: code that gives such a key a value outside its
+enum, or a plain `bool` or `int` variable, now gets an error. Narrow the
+value first, or correct the document when the API has a value that it
+does not name.
+
+When the program runs, a `TypedDict` still checks nothing. **If you
+give a model to pydantic's `TypeAdapter`, it now reads some values that
+the document allows in another way**, because pydantic takes `True`,
+`1` and `1.0` for each other in a plain `Literal`:
+
+| Type of the key | Value | 0.1.0 | 0.2.0 |
+|---|---|---|---|
+| `Literal[False] \| int` | `0` | `0` | `False` |
+| `Literal[0, 1] \| float` | `5` | `5` | `5.0` |
+| `Literal[0, 1] \| float` | `1.0` | `1.0` | `1` |
+
+It also refuses a value outside an enum. If your code reads API data
+with a `TypeAdapter`, use `@skmtc/gen-pydantic` for those models: its
+types keep a boolean and an integer apart.

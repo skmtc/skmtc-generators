@@ -23,6 +23,8 @@ Deno.test('a boolean enum with one value, and an integer enum, keep their values
   // The values are in the order of the document.
   assertEquals(artifacts['typed_dicts/level_typed_dict.py'], `${LITERAL}type LevelTypedDict = Literal[1, 2, 3]\n`)
   assertEquals(artifacts['typed_dicts/offset_typed_dict.py'], `${LITERAL}type OffsetTypedDict = Literal[-1, 0]\n`)
+  // One value is an enum too.
+  assertEquals(artifacts['typed_dicts/single_typed_dict.py'], `${LITERAL}type SingleTypedDict = Literal[7]\n`)
   // The largest and the smallest safe integer.
   assertEquals(
     artifacts['typed_dicts/safe_edge_typed_dict.py'],
@@ -39,6 +41,8 @@ Deno.test('an enum that limits nothing, or that cannot be written, stays a plain
   // One step outside the safe range, positive and negative: the parser can have rounded the value.
   assertEquals(artifacts['typed_dicts/unsafe_typed_dict.py'], `${PLAIN}type UnsafeTypedDict = int\n`)
   assertEquals(artifacts['typed_dicts/unsafe_negative_typed_dict.py'], `${PLAIN}type UnsafeNegativeTypedDict = int\n`)
+  // A list with `null` only has no integer to write.
+  assertEquals(artifacts['typed_dicts/only_null_typed_dict.py'], `${PLAIN}type OnlyNullTypedDict = int | None\n`)
   // Python has no `Literal` of a float.
   assertEquals(artifacts['typed_dicts/ratio_typed_dict.py'], `${PLAIN}type RatioTypedDict = float\n`)
 })

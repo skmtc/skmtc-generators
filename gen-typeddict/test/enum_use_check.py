@@ -9,7 +9,7 @@ Run it with the folder that holds the `models` package on the path:
 """
 
 # Each `ignore` below must be needed: pyright fails this file when one is not.
-# So the number of lines that pyright refuses is exact: 16.
+# So the number of lines that pyright refuses is exact: 17.
 # pyright: reportUnnecessaryTypeIgnoreComment=error
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ from models.typed_dicts.party_typed_dict import PartyTypedDict  # noqa: E402
 from models.typed_dicts.ratio_typed_dict import RatioTypedDict  # noqa: E402
 from models.typed_dicts.removed_typed_dict import RemovedTypedDict  # noqa: E402
 from models.typed_dicts.safe_edge_typed_dict import SafeEdgeTypedDict  # noqa: E402
+from models.typed_dicts.single_typed_dict import SingleTypedDict  # noqa: E402
 from models.typed_dicts.unsafe_typed_dict import UnsafeTypedDict  # noqa: E402
 from models.typed_dicts.untyped_typed_dict import UntypedTypedDict  # noqa: E402
 
@@ -41,6 +42,7 @@ deleted: DeletedTypedDict = True
 kept: KeptTypedDict = False
 untyped: UntypedTypedDict = True
 level: LevelTypedDict = 3
+single: SingleTypedDict = 7
 edge: SafeEdgeTypedDict = -9007199254740991
 nullable_deleted: NullableDeletedTypedDict = None
 nullable_level: NullableLevelTypedDict = 2
@@ -73,11 +75,16 @@ wrong_13: AccountTypedDict = {"deleted": True, "level": 1}  # pyright: ignore[re
 wrong_14: AccountTypedDict = {"deleted": False, "level": 4}  # pyright: ignore[reportAssignmentType]
 wrong_15: AccountTypedDict = {"deleted": False, "level": 1, "levels": [3]}  # pyright: ignore[reportAssignmentType]
 wrong_16: GoneTypedDict = {"id": "a", "deleted": False}  # pyright: ignore[reportAssignmentType]
+wrong_17: SingleTypedDict = 1  # pyright: ignore[reportAssignmentType]
 
 # What the README says about pydantic: a `TypeAdapter` of these types takes equal values
 # of another type, because a `TypedDict` has no check of its own.
 assert TypeAdapter(DeletedTypedDict).validate_python(1) is True
 assert TypeAdapter(LevelTypedDict).validate_python(True) == 1
 assert TypeAdapter(float | KeptTypedDict).validate_python(0) is False
+
+# What "Changed in 0.2.0" says: a `TypeAdapter` of a model reads these values in a new way.
+read = TypeAdapter(AccountTypedDict).validate_python({"deleted": False, "level": 1, "flag": 0, "count": 5})
+assert read.get("flag") is False and type(read.get("count")) is float, read
 
 print("ok")

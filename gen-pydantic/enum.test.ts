@@ -25,6 +25,8 @@ Deno.test('a boolean enum with one value, and an integer enum, keep their values
   // The values are in the order of the document.
   assertEquals(artifacts['types/level.py'], `${INT}type Level = ExactInt[Literal[1, 2, 3]]\n`)
   assertEquals(artifacts['types/offset.py'], `${INT}type Offset = ExactInt[Literal[-1, 0]]\n`)
+  // One value is an enum too.
+  assertEquals(artifacts['types/single.py'], `${INT}type Single = ExactInt[Literal[7]]\n`)
   // The largest and the smallest safe integer.
   assertEquals(
     artifacts['types/safe_edge.py'],
@@ -41,6 +43,8 @@ Deno.test('an enum that limits nothing, or that cannot be written, stays a plain
   // One step outside the safe range, positive and negative: the parser can have rounded the value.
   assertEquals(artifacts['types/unsafe.py'], `${PLAIN}type Unsafe = int\n`)
   assertEquals(artifacts['types/unsafe_negative.py'], `${PLAIN}type UnsafeNegative = int\n`)
+  // A list with `null` only has no integer to write.
+  assertEquals(artifacts['types/only_null.py'], `${PLAIN}type OnlyNull = int | None\n`)
   // Python has no `Literal` of a float.
   assertEquals(artifacts['types/ratio.py'], `${PLAIN}type Ratio = float\n`)
 })

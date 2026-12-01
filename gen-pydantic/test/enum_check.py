@@ -38,6 +38,7 @@ from models.types.party import Party  # noqa: E402
 from models.types.ratio import Ratio  # noqa: E402
 from models.types.removed import Removed  # noqa: E402
 from models.types.safe_edge import SafeEdge  # noqa: E402
+from models.types.single import Single  # noqa: E402
 from models.types.unsafe import Unsafe  # noqa: E402
 from models.types.untyped import Untyped  # noqa: E402
 
@@ -93,6 +94,10 @@ def check_enums() -> None:
         SafeEdge,
         [(9007199254740991, 9007199254740991), (-9007199254740991, -9007199254740991), (9007199254740992, REFUSED)],
     )
+    check("Single", Single, [(7, 7), (1, REFUSED), (True, REFUSED)])
+    # The checks themselves let `None` through, for a `null` in the list.
+    check("a null in the list", ExactBool[Literal[True, None]], [(True, True), (None, None), (False, REFUSED), (0, REFUSED)])
+    check("a null in the list", ExactInt[Literal[1, None]], [(1, 1), (None, None), (2, REFUSED), (True, REFUSED)])
     check("NullableDeleted", NullableDeleted, [(True, True), (None, None), (False, REFUSED), (1, REFUSED), (0, REFUSED)])
     check("NullableLevel", NullableLevel, [(1, 1), (2, 2), (None, None), (3, REFUSED), (True, REFUSED), (0, REFUSED)])
 
@@ -190,6 +195,16 @@ def check_unions() -> None:
     for value, want in count:
         assert same(Account(deleted=False, level=1, count=value).count, want)
 
+    # A whole float that is in the enum is its integer, when the enum is before the number: JSON has
+    # one number for `1` and `1.0`. With the number first, it stays a float.
+    check("int enum | float, a whole float", ExactInt[Literal[0, 1]] | float, [(1.0, 1), (0.0, 0), (2.0, 2.0)])
+    check("float | int enum, a whole float", float | ExactInt[Literal[0, 1]], [(1.0, 1.0), (0.0, 0.0)])
+
+    # The same in a list, where the whole list goes to the member that takes each item.
+    lists: Any = list[ExactInt[Literal[0, 1]]] | list[float]
+    assert read(lists, [1, 5], "lax") == [1.0, 5.0] and same(read(lists, [1, 5], "lax")[0], 1.0)
+    assert same(read(lists, [1, 0], "lax")[0], 1)
+
     # With a plain integer in the union too, that integer stays an integer, also a large one.
     for annotation in (ExactInt[Literal[0, 1]] | int | float, float | ExactInt[Literal[0, 1]] | int):
         check("int enum, int and float", annotation, [(0, 0), (5, 5), (12345678901234567, 12345678901234567), (0.5, 0.5)])
@@ -205,6 +220,10 @@ def check_unions() -> None:
     assert read(moved, 1700000000.0, "lax") == datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)
     # The plain integer before that member keeps it.
     assert same(read(ExactInt[Literal[0]] | int | datetime, 1700000000.0, "lax"), 1700000000)
+    # A `date` and a `bool` take such a float in the same way.
+    assert read(ExactInt[Literal[0]] | date | int, 86400.0, "lax") == date(1970, 1, 2)
+    assert same(read(ExactInt[Literal[5]] | bool | int, 1.0, "lax"), True)
+    assert same(read(ExactInt[Literal[5]] | int | bool, 1.0, "lax"), 1)
 
     # Two unions with the same members in another order stay two unions, in one process.
     # Python gives a union with a plain `Literal` the order of the first one that was made.
@@ -241,6 +260,13 @@ def check_unions() -> None:
 
         for value in ({"id": "a", "deleted": 1}, {"id": "a", "deleted": 0}, {"id": "a", "deleted": "true"}):
             assert read(annotation, value, "lax") is REFUSED, (name, value)
+
+
+def check_json_schema() -> None:
+    """What the README says about `model_json_schema()`: each enum is in `$defs`, with its values."""
+    schema = Gone.model_json_schema()
+    reference = schema["properties"]["deleted"]["$ref"].removeprefix("#/$defs/")
+    assert schema["$defs"][reference] == {"const": True, "type": "boolean"}, schema
 
 
 def check_why() -> None:
@@ -280,5 +306,6 @@ check_enums()
 check_plain_types()
 check_models()
 check_unions()
+check_json_schema()
 check_why()
 print("ok")

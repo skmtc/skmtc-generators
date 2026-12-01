@@ -85,7 +85,8 @@ These enums stay a plain type:
 | Schema | Python | Why |
 |---|---|---|
 | A boolean with `true` and `false` | `bool` | The enum limits nothing |
-| An integer with a value outside the safe range (`2 ** 53` or more) | `int` | The parser can have rounded the value, so a `Literal` could hold a wrong one |
+| An integer with a value outside the safe range (`2 ** 53` or more, or `-(2 ** 53)` or less) | `int` | The parser can have rounded the value, so a `Literal` could hold a wrong one |
+| An `enum` with `null` only | `bool \| None`, `int \| None` | It names no boolean and no integer |
 | A number with `enum` | `float` | Python has no `Literal` of a float |
 | An empty `enum` | `bool`, `int` or `str` | It has no value to write |
 | An `enum` that the parser removes | The type with no enum | A value has the wrong type. The parser reports `INVALID_ENUM` |
@@ -93,17 +94,27 @@ These enums stay a plain type:
 - A `null` in the list is a member: `ExactBool[Literal[True, None]] | None`.
 - An `enum` with no `type` is a boolean enum when the parser reads a
   boolean from its `default` or `example`.
-- In a union, each valid value keeps its type, with the members in any
-  order: with `ExactBool[Literal[False]] | int`, `0` stays `0` and
+- In a union, a boolean and an integer stay apart, with the members in
+  any order: with `ExactBool[Literal[False]] | int`, `0` stays `0` and
   `False` stays `False`.
 - A value that the document does not allow can still pass in a union,
   when another member takes it: `True` with
   `ExactBool[Literal[False]] | int` gives `1`.
-- An integer that is not in an integer enum, in a union with a number,
-  is valid only as the number. `ExactInt[Literal[0, 1]] | float` gives
-  `5.0` for `5`, and a large integer loses digits, as in each `float`.
-  To keep such integers, add a plain integer to the union, in the
-  document or with an overlay.
+- An integer enum in a union with a number, such as
+  `ExactInt[Literal[0, 1]] | float`:
+  - An integer that is not in the enum is valid only as the number. `5`
+    gives `5.0`, and a large integer loses digits, as in each `float`:
+    `12345678901234567` gives `12345678901234568`. To keep such
+    integers, add a plain integer to the union, in the document or with
+    an overlay.
+  - A whole float that is in the enum gives the integer: `1.0` gives
+    `1`. With the number first (`float | ExactInt[…]`), it stays `1.0`.
+  - A list, a map or a model follows its items: with
+    `list[ExactInt[Literal[0, 1]]] | list[float]`, `[1, 5]` gives
+    `[1.0, 5.0]`.
+- `model_json_schema()` writes each of these enums in `$defs`, with its
+  values (`{"const": true, "type": "boolean"}`), and the field refers to
+  it.
 
 ## Set up a project
 
@@ -163,15 +174,29 @@ A boolean enum with one value and an integer enum now keep their values
 | In lax mode, pydantic made `"1"` an `int` and `"true"` a `bool` | For such an enum, text is refused |
 | `1` passed as `True`, and `True` as `1` | Refused: a boolean enum takes only a boolean, and an integer enum takes no boolean |
 
-In a union, an integer enum no longer takes each integer. A value
-outside the enum goes to the next member that takes it:
+**In a union, some values that the document allows now get another
+type.** Before, an integer enum was `int`, and it took each integer and
+each whole float. Now a value outside the enum goes to the next member
+that takes it:
 
-- With a number: `5` becomes `5.0` (see above).
-- A whole float written with `.0`, such as `1700000000.0`, with
-  `ExactInt[Literal[0]] | datetime | int`: the `datetime` takes it.
-  Before, the first member was `int` and took it. An integer with no
-  `.0` does not change. Put the plain integer before the `datetime`, in
-  the document or with an overlay.
+- With a number, an integer outside the enum becomes a float: `5` gives
+  `5.0`, and `12345678901234567` gives `12345678901234568`. A whole
+  float in the enum becomes the integer: `1.0` gives `1`. See "Enums of
+  booleans and integers" for the rule and for what keeps the integers.
+- A whole float written with `.0`, with a `datetime`, a `date` or a
+  `bool` after the enum and a plain integer after that: that member
+  takes it. `ExactInt[Literal[0]] | datetime | int` gives a date and
+  time for `1700000000.0`, and `ExactInt[Literal[5]] | bool | int`
+  gives `True` for `1.0`. An integer with no `.0` does not change. Put
+  the plain integer before that member, in the document or with an
+  overlay.
+
+Two more changes for such an enum:
+
+- In strict mode, a whole float in an integer enum passes: `1.0` gives
+  `1`. Before, strict mode refused a float for `int`.
+- `model_json_schema()` puts the enum in `$defs`, and the field has no
+  `title`.
 
 ## Changed in 0.2.0
 

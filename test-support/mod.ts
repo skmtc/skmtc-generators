@@ -966,6 +966,7 @@ export const scalarEnumDocument: OpenAPIV3.Document = {
       Kept: { type: 'boolean', enum: [false] },
       AnyBoolean: { type: 'boolean', enum: [true, false] },
       Level: { type: 'integer', enum: [1, 2, 3] },
+      Single: { type: 'integer', enum: [7] },
       Offset: { type: 'integer', enum: [-1, 0] },
       SafeEdge: { type: 'integer', enum: [9007199254740991, -9007199254740991] },
       Unsafe: { type: 'integer', enum: [1, 9007199254740992] },
@@ -974,6 +975,8 @@ export const scalarEnumDocument: OpenAPIV3.Document = {
       NullableDeleted: { type: 'boolean', nullable: true, enum: [true, null] },
       NullableLevel: { type: 'integer', nullable: true, enum: [1, 2, null] },
       NullableAnyBoolean: { type: 'boolean', nullable: true, enum: [true, false, null] },
+      // A list with `null` only names no boolean and no integer.
+      OnlyNull: { type: 'integer', nullable: true, enum: [null] },
       // One value has the wrong type, so the parser removes the list.
       Removed: { type: 'integer', enum: [1, 'two'] },
       // No `type`: the boolean `default` makes the parser read a boolean.

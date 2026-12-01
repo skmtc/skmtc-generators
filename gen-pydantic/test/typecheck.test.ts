@@ -122,6 +122,7 @@ Deno.test({
       'offset',
       'party',
       'safe_edge',
+      'single',
       'untyped',
     ])
 

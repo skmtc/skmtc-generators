@@ -88,7 +88,7 @@ for (const { name, document } of documents) {
 }
 
 // pyright reads `enum_use_check.py`: it must accept each valid value, and
-// refuse each of the 16 lines that give a value outside an enum.
+// refuse each of the 17 lines that give a value outside an enum.
 Deno.test({
   name: 'typecheck - pyright accepts the values of a boolean or integer enum and refuses the others',
   ignore: Deno.env.get('TYPECHECK') !== '1',
