@@ -8,12 +8,13 @@
  * the default test task does not grant, and a Python environment (see
  * `test-support/python-requirements.txt`).
  */
-import { assertEquals } from '@std/assert'
+import { assertEquals, assertStringIncludes } from '@std/assert'
 import { checkPython } from '@skmtc/test-support'
 import { edge } from './edge.ts'
 import { enums } from './enums.ts'
 import { generate } from './generate.ts'
 import { petstore } from './petstore.ts'
+import { responses } from './responses.ts'
 
 const baseFiles = [
   new URL('../base-files/', import.meta.url),
@@ -62,6 +63,68 @@ Deno.test({
       }),
       [],
     )
+  },
+})
+
+Deno.test({
+  name: 'typecheck - each request of the pet store SDK has its own host, headers and login',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    assertEquals(
+      await checkPython({
+        name: 'petstore',
+        artifacts: generate(petstore).artifacts,
+        baseFiles,
+        script: new URL('./request_check.py', import.meta.url),
+      }),
+      [],
+    )
+  },
+})
+
+// pyright reads `response_check.py` too. It has one line that uses a
+// `Pet | None` result with no check, and pyright must refuse that line.
+Deno.test({
+  name: 'typecheck - a method returns None only for a status that the document gives no body, and pyright sees it',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(responses)
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'client.py',
+      'resources/things.py',
+      'types/pet.py',
+    ])
+
+    assertEquals(
+      await checkPython({
+        name: 'responses',
+        artifacts,
+        baseFiles,
+        script: new URL('./response_check.py', import.meta.url),
+      }),
+      [],
+    )
+  },
+})
+
+// What the README says under "Changed in 0.3.0": the faults stay until the
+// base files are copied again, and pyright names the one call that fails.
+Deno.test({
+  name: 'typecheck - with the base client of 0.2.0, the wrong host stays and a method with has_body fails',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const failures = await checkPython({
+      name: 'responses',
+      artifacts: generate(responses).artifacts,
+      // The later folder wins: its `_base_client.py` replaces the new one.
+      baseFiles: [...baseFiles, new URL('./base-files-0.2.0/', import.meta.url)],
+      script: new URL('./old_base_check.py', import.meta.url),
+    })
+
+    assertEquals(failures.length, 1, failures.join('\n'))
+    assertStringIncludes(failures[0], 'pyright on')
+    assertStringIncludes(failures[0], 'No parameter named "has_body"')
   },
 })
 

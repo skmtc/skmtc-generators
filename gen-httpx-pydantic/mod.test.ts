@@ -11,6 +11,7 @@ import { generate } from './test/generate.ts'
 import { edge } from './test/edge.ts'
 import { enums } from './test/enums.ts'
 import { petstore } from './test/petstore.ts'
+import { responses } from './test/responses.ts'
 
 Deno.test('one module for each resource, one for the clients, and the models', () => {
   const { artifacts, manifest } = generate(petstore)
@@ -240,6 +241,9 @@ Deno.test('an operation whose body or response is not JSON gets no method', () =
   // or returns None for the bytes, is worse than no method.
   assertEquals(files.includes('create_api_files'), false)
   assertEquals(files.includes('get_api_files'), false)
+  // A 200 with no body beside a binary 202: `None` for the 202 would lose its body.
+  assertEquals(files.includes('update_api_files'), false)
+  assertEquals(files.includes('put'), false)
   assertStringIncludes(files, 'def delete_api_files(self) -> None:')
 })
 
@@ -435,4 +439,108 @@ Deno.test('two tags that give one module, with two paths that give one class nam
     '#/paths/~1a~1{id}/get/responses/200/content/application~1json/schema',
     '#/paths/~1a~1id/get/responses/200/content/application~1json/schema',
   ].forEach((part) => assertStringIncludes(JSON.stringify(manifest), part))
+})
+
+// `test/response_check.py` calls these methods with each status.
+Deno.test('a method that has a success status with no body, and one with a body, can return None and says which has a body', () => {
+  const { artifacts, manifest } = generate(responses)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const things = artifacts['resources/things.py']
+
+  // The body is parsed as `Pet`: a JSON `null` is not an empty body.
+  assertStringIncludes(
+    things,
+    `    def get_api_both(self) -> Pet | None:
+        return self._client.request("get", "/both", cast_to=Pet, has_body={"200": True, "204": False})
+`,
+  )
+
+  assertStringIncludes(
+    things,
+    `    async def get_api_both(self) -> Pet | None:
+        return await self._client.request("get", "/both", cast_to=Pet, has_body={"200": True, "204": False})
+`,
+  )
+
+  // The type is of the first status with a body, also when a lower one has none.
+  assertStringIncludes(
+    things,
+    `    def get_api_first_empty(self) -> Pet | None:
+        return self._client.request("get", "/first-empty", cast_to=Pet, has_body={"200": False, "201": True})
+`,
+  )
+})
+
+Deno.test('the range 2XX is a success status, after each exact one', () => {
+  const things = generate(responses).artifacts['resources/things.py']
+
+  assertStringIncludes(
+    things,
+    `    def get_api_range(self) -> Pet:
+        return self._client.request("get", "/range", cast_to=Pet)
+`,
+  )
+
+  assertStringIncludes(
+    things,
+    `    def get_api_range_empty(self) -> Pet | None:
+        return self._client.request("get", "/range-empty", cast_to=Pet, has_body={"200": True, "2XX": False})
+`,
+  )
+
+  assertStringIncludes(
+    things,
+    `    def get_api_empty_range(self) -> Pet | None:
+        return self._client.request("get", "/empty-range", cast_to=Pet, has_body={"204": False, "2XX": True})
+`,
+  )
+})
+
+Deno.test('default is the success response only when the operation has no 2xx status', () => {
+  const things = generate(responses).artifacts['resources/things.py']
+
+  assertStringIncludes(
+    things,
+    `    def get_api_default(self) -> Pet:
+        return self._client.request("get", "/default", cast_to=Pet)
+`,
+  )
+
+  // Beside a 200, `default` is the response of an error: the method cannot return None.
+  assertStringIncludes(
+    things,
+    `    def get_api_default_other(self) -> Pet:
+        return self._client.request("get", "/default-other", cast_to=Pet)
+`,
+  )
+})
+
+Deno.test('a method whose success statuses all have a body, or all have none, does not say which has a body', () => {
+  const things = generate(responses).artifacts['resources/things.py']
+
+  assertStringIncludes(
+    things,
+    `    def create_api_created(self) -> Pet:
+        return self._client.request("post", "/created", cast_to=Pet)
+`,
+  )
+
+  assertStringIncludes(
+    things,
+    `    def delete_api_gone(self) -> None:
+        return self._client.request("delete", "/gone", cast_to=None)
+`,
+  )
+
+  // A schema that allows `null` gives `None` for a JSON `null`, not for an empty body.
+  assertStringIncludes(
+    things,
+    `    def get_api_note(self) -> str | None:
+        return self._client.request("get", "/note", cast_to=str | None)
+`,
+  )
+
+  assertEquals(things.split('has_body=').length - 1, 10)
 })
