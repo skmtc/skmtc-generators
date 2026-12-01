@@ -960,13 +960,13 @@
       "type": "registry:item",
       "title": "@skmtc/gen-httpx-pydantic",
       "registryDependencies": [
-        "@skmtc/gen-pydantic@0.3.0"
+        "@skmtc/gen-pydantic@0.4.0"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-httpx-pydantic",
-          "version": "0.4.0",
+          "version": "0.5.0",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.1"
@@ -1461,7 +1461,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-pydantic",
-          "version": "0.3.0",
+          "version": "0.4.0",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.1"
