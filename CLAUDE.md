@@ -48,6 +48,32 @@ Or run tests with permissions from root:
 deno test --allow-env --allow-sys --allow-read
 ```
 
+### Checking the generated output
+These packages have `test/typecheck.test.ts`, which checks the generated
+output with real tools:
+
+- TypeScript output: `gen-arktype`, `gen-zod`, `gen-valibot`,
+  `gen-effect-schema`, `gen-typescript` and `gen-hono`.
+- Python output: `gen-pydantic` and `gen-httpx-pydantic`.
+
+```bash
+cd gen-[generator-name] && deno task test:typecheck
+```
+
+The two Python packages need `python` (3.12) and `pyright` on the `PATH`,
+with the packages of `test-support/python-requirements.txt`. That file
+is the one place for their versions, and CI installs it. Use a virtual
+environment. Make it in a folder outside the repository, and activate
+it before you run the task:
+
+```bash
+python3.12 -m venv <folder>    # Windows: py -3.12 -m venv <folder>
+source <folder>/bin/activate   # Windows: <folder>\Scripts\activate
+pip install -r test-support/python-requirements.txt
+```
+
+If a tool or a package is missing, the task fails and names that file.
+
 ### Publishing
 Publish all generators:
 ```bash
