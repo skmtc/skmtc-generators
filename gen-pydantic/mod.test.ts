@@ -462,3 +462,40 @@ Deno.test('a key with no letter and no digit fails the run, in a component and i
     "the inline schema at '#/components/schemas/Order/properties/ship'",
   ].forEach((part) => assertStringIncludes(JSON.stringify(inInlineParent.manifest), part))
 })
+
+Deno.test('an inline class named as a library import does not take its place', () => {
+  // `Base.model` gives `BaseModel`, the class that each model extends.
+  const { artifacts } = generate(pydanticEntry, toDocument({ Base: object({ model: alpha }, ['model']) }))
+
+  const base = artifacts['types/base.py']
+
+  assertStringIncludes(base, 'class BaseModel_(BaseModel):\n    alpha: str\n')
+  assertStringIncludes(base, 'class Base(BaseModel):\n    model: BaseModel_\n')
+})
+
+Deno.test('the parts of two places can join into one class name, and the run fails', () => {
+  // `Report` + `GeneratedItem`, and `Report` + `Generated` + `Item`. The
+  // name does not keep where each part ends.
+  const { artifacts, manifest } = generate(
+    pydanticEntry,
+    toDocument({ Report: object({ generatedItem: alpha, generated: object({ item: beta }, ['item']) }) }),
+  )
+
+  assertEquals(Object.keys(artifacts), [])
+  ;[
+    "has two schemas for the class 'ReportGeneratedItem'",
+    '#/components/schemas/Report/properties/generatedItem',
+    '#/components/schemas/Report/properties/generated/properties/item',
+  ].forEach((part) => assertStringIncludes(JSON.stringify(manifest), part))
+})
+
+Deno.test('a key with no ASCII letter is in the name of the classes below it', () => {
+  // Changed in 0.2.0: this was `OrderItem`, the name that `Order.item` gives too.
+  const { artifacts } = generate(
+    pydanticEntry,
+    toDocument({ Order: object({ '名前': { type: 'array', items: alpha } }) }),
+  )
+
+  assertStringIncludes(artifacts['types/order.py'], 'class OrderU540DU524DItem(BaseModel):\n    alpha: str\n')
+  assertStringIncludes(artifacts['types/order.py'], 'field_: list[OrderU540DU524DItem] | None = Field(')
+})

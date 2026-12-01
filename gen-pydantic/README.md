@@ -64,15 +64,43 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 
 - An `allOf` that keeps a `$ref` stops the run with a message. Set
   `settings.parse.intersections` to `"merge"`.
-- Two inline objects whose places in the document give one class name
-  stop the run, and the run writes no file: the keys `ship_to` and
-  `shipTo` of one object both give `OrderShipTo`. So does an inline
-  object with the name of a component that its file imports. The message
-  names both schemas. Move one of them to `components.schemas` under a
-  name of its own, in the document or with an overlay. Or clone the
-  generator and change the name.
+- The class name of an inline object comes from its place in the
+  document only. Two faults follow, and each one fails the run. The run
+  then writes no file.
+  - Two inline objects of one file give one class name: the keys
+    `ship_to` and `shipTo` of one object both give `OrderShipTo`. The
+    message says `has two schemas for the class 'OrderShipTo'` and names
+    the file and the place of each schema.
+  - An inline object has the name of a model that its file imports:
+    `Order.shipTo` beside a component named `OrderShipTo`. The message
+    says `binds the name 'OrderShipTo' twice` and names the file and the
+    module of the import.
+
+  To fix either one, move the inline object to `components.schemas`
+  under a name of its own, in the document or with an overlay. Or clone
+  the generator and change `toInlineModelName` in `src/base.ts`.
 - A union does not use pydantic's `Field(discriminator=…)`. That form
   fails at import unless each member is a model with a `Literal`
   discriminator.
 - Imports are in three sorted groups. The standard library and
   third-party modules are in one group: run your formatter to part them.
+
+## Changed in 0.2.0
+
+0.2.0 fixes a fault of 0.1.1: two inline objects with one class name in
+one file got one class, and the second had the fields of the first, with
+no error. Such a document now fails the run (see "Limits").
+
+The name of an inline class changes in these cases. Code that names
+such a class must change with it.
+
+| Inline object | 0.1.1 | 0.2.0 |
+|---|---|---|
+| Under a component of `responses`, `requestBodies`, `parameters` or `headers` that is named `schema`, `content`, `properties`, `paths`, `schemas`, `components` or `application/json` | The name of the component is left out: `Response` | `ResponseSchema` |
+| Under such a component named `items`, `requestBody`, `responses` or `additionalProperties` | The name of the keyword: `ResponseItem` | `ResponseItems` |
+| Under a key that has letters, none of them ASCII, and no digit, such as `名前` | The key is left out: `Order`, `OrderItem` | The code points of the key: `OrderU540DU524D`, `OrderU540DU524DItem` |
+| Named as `BaseModel`, `Field`, `Literal` or `UUID` | The run failed | A trailing underscore: `BaseModel_` |
+
+A document that gave correct output with 0.1.1 can fail with 0.2.0: the
+response component `schema` is now `ResponseSchema`, and a resource
+that also imports a model named `ResponseSchema` binds that name twice.

@@ -1,7 +1,9 @@
 import { camelCase, isEmpty, toModelName } from '@skmtc/core'
+import type { StackTrail } from '@skmtc/core'
 import {
   sanitizeIdentifier,
   snakeCase,
+  toInlineClassName,
   toPyModelProjectionBase,
 } from '@skmtc/lang-python'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -80,6 +82,17 @@ const libraryNames: ReadonlySet<string> = new Set([
 const toPascalCase = (name: string): string =>
   camelCase(name, { upperFirst: true })
 
+/** A class named as a library import would take its place in the module. */
+const toClassName = (name: string): string =>
+  libraryNames.has(name) ? `${name}_` : name
+
+/**
+ * The class name of an inline object, from where it is in the document:
+ * `OrderShipTo`. `Base.model` gives `BaseModel_`.
+ */
+export const toInlineModelName = (stackTrail: StackTrail): string =>
+  toClassName(toInlineClassName(stackTrail))
+
 export const PydanticBase = toPyModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
 
@@ -90,9 +103,7 @@ export const PydanticBase = toPyModelProjectionBase<EnrichmentSchema>({
   // or its import would replace the library's name in each module that
   // refers to it.
   toIdentifierName({ ref }): string {
-    const name = sanitizeIdentifier(toModelName(ref, toPascalCase))
-
-    return libraryNames.has(name) ? `${name}_` : name
+    return toClassName(sanitizeIdentifier(toModelName(ref, toPascalCase)))
   },
 
   // An object with properties is declared as a class, and any other
