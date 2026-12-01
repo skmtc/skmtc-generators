@@ -159,3 +159,40 @@ export const edgeFixture = {
     },
   },
 }
+
+/** Names that the hand-written client has, and each kind of declaration. */
+export const namesFixture = {
+  openapi: '3.0.3',
+  info: { title: 'Names fixture', version: '0.0.1' },
+  paths: {},
+  components: {
+    schemas: {
+      // The hand-written client declares a type of each of these names.
+      Response: { type: 'object', properties: { ok: { type: 'boolean' } } },
+      Client: { type: 'object', properties: { apiUrl: { type: 'string' } } },
+      Timestamp: { type: 'string', format: 'date-time' },
+      Blob: { type: 'string', format: 'byte' },
+      Count: { type: 'integer', format: 'int32' },
+      Tags: { type: 'array', items: { type: 'string' } },
+      Anything: {},
+      Animal: { $ref: '#/components/schemas/Client' },
+      Creature: { $ref: '#/components/schemas/Animal' },
+      Reaction: { type: 'string', nullable: true, enum: ['+1', '-1', null] },
+      Holder: {
+        type: 'object',
+        required: ['at', 'tags', 'client'],
+        properties: {
+          at: { $ref: '#/components/schemas/Timestamp' },
+          maybeAt: { $ref: '#/components/schemas/Timestamp' },
+          tags: { $ref: '#/components/schemas/Tags' },
+          maybeTags: { $ref: '#/components/schemas/Tags' },
+          count: { $ref: '#/components/schemas/Count' },
+          client: { $ref: '#/components/schemas/Client' },
+          animal: { $ref: '#/components/schemas/Animal' },
+          anything: { $ref: '#/components/schemas/Anything' },
+          ratio: { type: 'number', format: 'float' },
+        },
+      },
+    },
+  },
+}
