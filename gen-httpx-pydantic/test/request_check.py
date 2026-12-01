@@ -555,6 +555,10 @@ async def check_logins(kit: Kit) -> None:
     assert server.logins()[-1] == ("a.test", "Bearer call", "key-call")
     assert server.seen[-1].headers.get_list("x-api-key") == ["key-call"]
 
+    # The login of `base_url` wins over an `Authorization` default of the caller's client.
+    await done(kit.client_class(base_url="https://user:pass@a.test", http_client=defaults).pets.get_api_pets_pet_id(7))
+    assert server.logins()[-1] == ("a.test", basic("user:pass"), "caller-key")
+
     assert defaults.headers["x-api-key"] == "caller-key" and defaults.headers["authorization"] == "Bearer caller"
 
 

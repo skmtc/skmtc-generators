@@ -33,7 +33,8 @@ class PetsResource(SyncAPIResource):
 | A path parameter | A positional parameter |
 | A query parameter, a header | A parameter passed by name |
 | A request body | The parameter `body`, passed by name |
-| The success response | The return type, and the type the response is parsed into |
+| The first success response with a body | The return type, and the type the response is parsed into |
+| A success response with no body, beside one with a body | `\| None` in the return type |
 | Each resource | An accessor on `Client` and on `AsyncClient` in `client.py` |
 
 Each type comes from `@skmtc/gen-pydantic`, which this generator
@@ -52,19 +53,123 @@ installs with it.
 4. Add an empty `__init__.py` to the package and to `types/` and
    `resources/`.
 
+## Requests
+
+A client has its own `base_url` and `headers`. Each request has an
+absolute URL and its own headers.
+
+```python
+http = httpx.Client(proxy="http://proxy.example.com:8080", timeout=10.0)
+
+eu = Client(base_url="https://eu.example.com/v1", headers={"Authorization": "Bearer eu"}, http_client=http)
+us = Client(base_url="https://us.example.com/v1", headers={"Authorization": "Bearer us"}, http_client=http)
+```
+
+Give an `http_client` to set a proxy, a transport or a timeout. The
+client uses it and does not change it or close it, also at the end of a
+`with` block. Thus many clients can share one `httpx` client, each with
+its own host and login. A client closes only an `httpx` client that it
+made.
+
+| Part of a request | Where it comes from |
+|---|---|
+| The URL | `base_url`, with the path of the operation added to its end. A path prefix (`/v1`) stays. The `base_url` of your `httpx` client is not used |
+| A header | The call, then the client, then the default headers of your `httpx` client. A name is the same in any case |
+| The login | See the table below |
+| Cookies | Your `httpx` client, with the rules of httpx for domains |
+| Query parameters | The call, and the default `params` of your `httpx` client |
+
+`base_url` must be an absolute `http` or `https` URL with a host, with
+no query and no fragment. If not, the client raises `ValueError`, and
+the message does not show the URL.
+
+The login of a request is the first of these that applies:
+
+| Login | Sent as |
+|---|---|
+| An `Authorization` header of the call | That header |
+| An `Authorization` header of the client | That header |
+| A user name and password in `base_url` | Basic authentication |
+| `auth` of your `httpx` client | What that `auth` does |
+| An `Authorization` default header of your `httpx` client | That header |
+
+A client with an `Authorization` header and a user name or password in
+`base_url` raises `ValueError`. So does a call with that header on a
+client with a user name or password in `base_url`. The call sends
+nothing.
+
+What clients share when they share an `httpx` client:
+
+- **Its default headers and default `params`.** Each client sends them,
+  unless it replaces them. Do not put the login of one API there.
+- **Its `auth`.** It applies to each client that has no login of its
+  own.
+- **Its cookies.** A cookie that one host sets goes to that host, also
+  from another client. A cookie of a parent domain goes to each host of
+  that domain. For separate cookie logins, give each client its own
+  `httpx` client.
+
+The client does not follow a redirect, also when your `httpx` client
+has `follow_redirects=True`. When httpx follows a redirect to another
+host, it removes `Authorization` and sends each other header, such as
+`X-Api-Key`, to that host. A redirect is an `APIStatusError`, and its
+`response` has the `Location` header. To follow redirects, change
+`follow_redirects` in your copy of `_base_client.py`.
+
+## Responses
+
+A method returns a value only for a 2xx status.
+
+| Answer | Result |
+|---|---|
+| A status that is not 2xx: 1xx, 3xx, 4xx or 5xx | `APIStatusError` |
+| A 2xx status that the document gives no body | `None`. The client does not read a body |
+| Any other 2xx status with a body that matches the document | The value |
+| Any other 2xx status with an empty body, or a body that cannot be decoded, is not JSON or does not match the document | `APIResponseValidationError` |
+
+A JSON `null` is a body. It is valid only when the schema allows `null`.
+
+The success responses of an operation are each `2xx` status and the
+range `2XX`. An exact status wins over the range. `default` is the
+success response only when the operation has no `2xx` status and no
+`2XX`. Beside one of them, `default` is the response of an error.
+
+- A method can return `None` only when one success response has no
+  body. Its return type then has `| None`, so a type checker sees it:
+  an operation with a 200 and a 204 gives `-> Pet | None`.
+- A method whose success responses all have no body returns `None` for
+  each 2xx status.
+- A 2xx status that the document does not name is read as one with a
+  body. A 204 that the document does not name is thus an error in a
+  method that returns a value.
+- When the success responses have bodies of different types, the type
+  is that of the lowest status with a body. A body of another type does
+  not match it.
+
 ## Errors
 
-The base client in `base-files/_base_client.py` raises two errors:
+The base client in `base-files/_base_client.py` raises two errors. Each
+has the `response` and its `status_code`.
 
 | Error | When |
 |---|---|
-| `APIStatusError` | The API answers with a 4xx or 5xx status |
-| `APIResponseValidationError` | The API answers with a body that does not match the document |
+| `APIStatusError` | The API answers with a status that is not 2xx. This includes a redirect |
+| `APIResponseValidationError` | The API answers with a 2xx status, and the body is empty when the document gives it one, or does not match the document |
 
 The client validates each response against the model of the document.
 When an API does not follow its own document, the message names the
 first place where they differ, and `errors` has each place. Correct the
 document, or apply an overlay to it, then generate the client again.
+
+A message does not show a user name or password of the URL.
+
+An error before the client has a response is not one of these two. It
+goes to your code as it is: a connection error or a timeout of httpx,
+an error that a hook, an `auth` or a subclass of your `httpx` client
+raises, and an error of httpx for a body that one of them reads and
+cannot decode. The client also raises `ValueError` before it sends
+anything, for a `base_url` or a login that it refuses, and for a path
+parameter that is empty, `.` or `..`.
 
 ## Limits
 
@@ -99,6 +204,48 @@ document, or apply an overlay to it, then generate the client again.
 - A method name comes from the method and the path
   (`get_api_pets_pet_id`). Clone the generator and change `toMethodName`
   in `src/base.ts` to use other names.
+
+## Changed in 0.3.0
+
+**Copy `base-files/_base_client.py` into your package again. Until you
+do, your project keeps the faults below, also after a new
+`skmtc generate`.** The faults are in that file, and the generator does
+not write it.
+
+With the file of 0.2.0 or earlier:
+
+- **Clients that share an `httpx` client use each other's host and
+  login.** Each client sends its requests to the `base_url` of the
+  client that was made last, with the headers of all of them. For one
+  header name, the last value wins. If your project made two clients
+  with one `http_client`, a login of one API can have gone to the host
+  of the other. Replace each such login: an `Authorization` header, an
+  API key header, and a user name and password in `base_url`. When one
+  client closes, the `httpx` client of the others closes too.
+- A redirect, and an empty body where the document gives one, return
+  `None` with no error.
+- A body that is not UTF-8 raises `UnicodeDecodeError`.
+
+With the old file and the new output, the faults stay. A method whose
+return type has a new `| None` raises `TypeError` when it is called,
+because the old `request` does not take `has_body`. A type checker
+reports that call.
+
+What can break when you copy the new file:
+
+| Before | Now |
+|---|---|
+| A redirect returned `None`, or the client followed it when your `httpx` client had `follow_redirects=True` | `APIStatusError`. The client follows no redirect |
+| An empty body returned `None` from each method | `None` only for a status that the document gives no body. If not, `APIResponseValidationError` |
+| An operation with a 200 and a 204 was typed `-> Pet` | `-> Pet \| None`. Code that uses the result must check for `None` |
+| A client closed the `httpx` client that you gave | It stays open. Close it yourself |
+| `base_url` and `headers` were written to your `httpx` client | Your `httpx` client is not changed. Code that reads them from it gets its own values |
+| The client did not check `base_url`. One with a query (`https://api.example.com?x=1`) was taken | One that is not an absolute `http` or `https` URL, or has a query or a fragment, raises `ValueError` |
+| `auth` of your `httpx` client replaced the `Authorization` header of the client | The header of the client or of the call is sent. `auth` applies when there is none |
+| The `httpx` client sent a user name and password of `base_url`, unless it had `auth` | They are the login of that client, also when the `httpx` client has `auth`. Together with an `Authorization` header they raise `ValueError` |
+| `APIStatusError` only for a 4xx or 5xx status | For each status that is not 2xx |
+
+Cookies work as before: they belong to the `httpx` client.
 
 ## Changed in 0.2.0
 
