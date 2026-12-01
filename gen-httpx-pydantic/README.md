@@ -213,6 +213,8 @@ such as `None`, raises `TypeError`.
   Python name of a field with another key (`ship_to` beside the
   documented `shipTo`), fills that field. pydantic reads a field by its
   key and by its name, so that code can make a model with Python names.
+  When the value does not match the type of that field, the response is
+  an `APIResponseValidationError`.
 - An inline body or response is a class in the module of its resource.
   `@skmtc/gen-pydantic` names it from its place in the document only.
   Two faults follow, and each one fails the run. The run then writes no
@@ -252,9 +254,11 @@ What can break:
   the properties `@id` and `id` in that order, `id` was the field of
   `@id`, and it is now the field of `id`. The README of
   `@skmtc/gen-pydantic` lists each kind.
-- **The names of parameters change in a method that had two of one
-  Python name**, when a later one is named as that Python name, or when
-  a number that one of them got is the name of another parameter. With
+- **The names of parameters change in a method where one name was
+  made for two parameters**: two that give one Python name, when a later
+  one is named as that Python name, or a parameter named as a part of
+  the method beside one named as its number (`body` and `body_2` were
+  `body_2` and `body_2_2`, and are `body_3` and `body_2`). With
   the path parameter `user-id` and the query parameter `user_id`,
   `user_id` was the path parameter, and it is now the query parameter.
   The path parameter is `user_id_2`. A call that passes these by name
