@@ -41,7 +41,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(namesFixture)
 
-    assertEquals(Object.keys(artifacts).length, 11)
+    assertEquals(Object.keys(artifacts).length, 12)
 
     assertEquals(await checkGo({ name: 'orders', artifacts }), [])
   },

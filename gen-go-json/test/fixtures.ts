@@ -178,6 +178,12 @@ export const namesFixture = {
       Animal: { $ref: '#/components/schemas/Client' },
       Creature: { $ref: '#/components/schemas/Animal' },
       Reaction: { type: 'string', nullable: true, enum: ['+1', '-1', null] },
+      // A struct cannot hold itself: the reference must be a pointer.
+      Node: {
+        type: 'object',
+        required: ['next'],
+        properties: { next: { $ref: '#/components/schemas/Node' } },
+      },
       Holder: {
         type: 'object',
         required: ['at', 'tags', 'client'],

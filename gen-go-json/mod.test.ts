@@ -278,3 +278,13 @@ Deno.test('an allOf that keeps a $ref fails the run, and names the setting', () 
     'Set settings.parse.intersections to \\"merge\\"',
   )
 })
+
+Deno.test('a required reference to the struct that holds it is a pointer', () => {
+  const { artifacts } = generate(namesFixture)
+
+  // The trap: `type Node struct { Next Node }` does not compile.
+  assertStringIncludes(
+    artifacts['orders/node.generated.go'],
+    'Next *Node `json:"next"`',
+  )
+})
