@@ -13,6 +13,7 @@ import type {
   Stringable,
 } from '@skmtc/core'
 import type { NamedParameter, OperationParameters } from './OperationParameters.ts'
+import type { SuccessResponses } from './SuccessResponses.ts'
 
 /** Each location of a parameter, and the argument of `request` that takes it. */
 const parameterGroups: { location: OasParameterLocation; keyword: string }[] = [
@@ -30,6 +31,7 @@ type RequestCallArgs = {
   hasBody: boolean
   /** The type that the response is parsed into. */
   responseType: Stringable
+  successes: SuccessResponses
 }
 
 /**
@@ -48,8 +50,15 @@ export class RequestCall extends PySnippet {
   call: PyCall
 
   constructor(
-    { context, operation, parameters, returns, hasBody, responseType }:
-      RequestCallArgs,
+    {
+      context,
+      operation,
+      parameters,
+      returns,
+      hasBody,
+      responseType,
+      successes,
+    }: RequestCallArgs,
   ) {
     super({ context })
 
@@ -67,6 +76,7 @@ export class RequestCall extends PySnippet {
           ? new PyKeywordArgument({ name: 'body', value: 'body' })
           : undefined,
         new PyKeywordArgument({ name: 'cast_to', value: responseType }),
+        successes.isMixed ? new BodyStatuses(successes) : undefined,
       ],
     })
   }
@@ -95,6 +105,31 @@ class ParameterGroup {
       value: new PyDict(
         parameters.map(({ parameter, name }) =>
           new PyDictEntry({ key: parameter.name, value: name })
+        ),
+      ),
+    })
+  }
+
+  toString(): string {
+    return `${this.argument}`
+  }
+}
+
+/**
+ * Which success statuses have a body: `has_body={"200": True, "204": False}`.
+ *
+ * A call has it only when they differ. It then names each success of the
+ * document, because an exact status wins over `2XX`.
+ */
+class BodyStatuses {
+  argument: PyKeywordArgument
+
+  constructor(successes: SuccessResponses) {
+    this.argument = new PyKeywordArgument({
+      name: 'has_body',
+      value: new PyDict(
+        successes.all.map(({ status, hasBody }) =>
+          new PyDictEntry({ key: status, value: hasBody ? 'True' : 'False' })
         ),
       ),
     })

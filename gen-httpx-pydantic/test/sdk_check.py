@@ -109,8 +109,8 @@ def check_sync() -> None:
     assert seen[-1].url.params["since"] == "2026-01-02T03:04:05Z", seen[-1].url
     assert seen[-1].url.params["sold"] == "true" and seen[-1].headers["X-Dry-Run"] == "true"
 
-    # An answer with no body is None, also when another status of the operation has a body.
-    assert client.request("delete", "/pets/7", cast_to=Pet) is None
+    # An answer with no body is None only for a status that the call says has none. See `response_check.py`.
+    assert client.request("delete", "/pets/7", cast_to=Pet, has_body={"200": True, "204": False}) is None
 
     # An answer that is not JSON names the request.
     try:

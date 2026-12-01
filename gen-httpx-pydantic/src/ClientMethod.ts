@@ -15,6 +15,7 @@ import type { Flavor } from './base.ts'
 import { MethodParameter } from './MethodParameter.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { RequestCall } from './RequestCall.ts'
+import { SuccessResponses } from './SuccessResponses.ts'
 
 type ClientMethodArgs = {
   context: GenerateContextType
@@ -37,7 +38,7 @@ type ClientMethodArgs = {
  */
 export class ClientMethod extends PySnippet {
   parameters: PyParameters
-  responseType: TypeSystemValue
+  returnType: TypeSystemValue
   request: RequestCall
   value: PyFunctionValue
 
@@ -87,10 +88,14 @@ export class ClientMethod extends PySnippet {
       ],
     })
 
-    this.responseType = toPydanticType({
-      schema: operation.toSuccessResponse()?.resolve().toSchema() ??
-        OasVoid.empty(),
-      required: true,
+    const successes = new SuccessResponses(operation)
+    const schema = successes.withBody?.toSchema() ?? OasVoid.empty()
+
+    // A status with no body gives `None`, and a body that is `null` does
+    // not. So only the return type has that `| None`.
+    this.returnType = toPydanticType({
+      schema,
+      required: !successes.isMixed,
       destinationPath,
       context,
     })
@@ -101,12 +106,18 @@ export class ClientMethod extends PySnippet {
       parameters,
       returns: flavor.returns,
       hasBody: body !== undefined,
-      responseType: this.responseType,
+      responseType: toPydanticType({
+        schema,
+        required: true,
+        destinationPath,
+        context,
+      }),
+      successes,
     })
 
     this.value = new PyFunctionValue({
       parameters: this.parameters,
-      returnType: this.responseType,
+      returnType: this.returnType,
       description: operation.summary ?? operation.description,
       statements: [this.request],
     })
