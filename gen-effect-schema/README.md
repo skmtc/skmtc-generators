@@ -49,10 +49,22 @@ At `skmtc.config.json#settings.enrichments["@skmtc/gen-effect-schema"]._generato
 - `defaults` (boolean, default `false`): render a schema's `default` as a
   decoding default (`Schema.withDecodingDefaultType`).
 
-## Customizing
+## Change what it writes
 
-Output paths are fixed in `src/base.ts`. To write elsewhere, clone the generator
-(`skmtc clone`) and edit `toExportPath`.
+To change the code that this generator writes, clone it into your project.
+Skmtc then runs your copy:
+
+```bash
+skmtc clone <project> -g @skmtc/gen-effect-schema
+```
+
+Edit the source in `.skmtc/<project>/gen-effect-schema/src/`, then run
+`skmtc generate <project>`.
+[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)
+has each step.
+
+Output paths are fixed in `src/base.ts`. To write to other paths, edit
+`toExportPath` in the clone.
 
 ## Naming a model
 
