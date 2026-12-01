@@ -1,5 +1,11 @@
 import { isEmpty } from '@skmtc/core'
-import { createClass, PySnippet, PySubscript } from '@skmtc/lang-python'
+import {
+  createClass,
+  findInlineClass,
+  PySnippet,
+  PySubscript,
+  toInlineClassName,
+} from '@skmtc/lang-python'
 import type {
   GenerateContextType,
   GeneratorKey,
@@ -9,7 +15,6 @@ import type {
   OasSchema,
   TypeSystemValue,
 } from '@skmtc/core'
-import { toInlineModelName } from './base.ts'
 import { toPydanticType } from './Pydantic.ts'
 import { applyModifiers } from './modifiers.ts'
 import { PydanticModel } from './PydanticModel.ts'
@@ -139,7 +144,8 @@ type InlineModelArgs = {
 /**
  * An inline object with properties: a class declared in the file that
  * uses it, and its name. The name comes from where the schema is in the
- * document, so each walk of one schema gives one class.
+ * document, so each walk of one schema gives one class. A second schema
+ * with the same name in the file stops the run (`findInlineClass`).
  */
 class InlineModel extends PySnippet {
   name: string
@@ -150,7 +156,7 @@ class InlineModel extends PySnippet {
   ) {
     super({ context, generatorKey })
 
-    this.name = toInlineModelName(objectSchema.stackTrail)
+    this.name = toInlineClassName(objectSchema.stackTrail)
 
     const model = new PydanticModel({
       context,
@@ -161,7 +167,11 @@ class InlineModel extends PySnippet {
 
     this.properties = model.properties
 
-    context.findDefinition({ name: this.name, exportPath: destinationPath }) ??
+    findInlineClass(context, {
+      name: this.name,
+      stackTrail: objectSchema.stackTrail,
+      destinationPath,
+    }) ??
       this.defineAndRegister({
         identifier: createClass(this.name),
         value: model,

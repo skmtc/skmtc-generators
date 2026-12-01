@@ -453,3 +453,146 @@ Deno.test('a model named as a library import does not take its place', () => {
     'first_field: Field_ | None = Field(default=None, validation_alias="firstField", serialization_alias="firstField")',
   )
 })
+
+// Inline classes. A class name comes from the place of the schema, and two
+// places can give one name. Each test reads the fields, not only the names.
+
+const object = (properties: Record<string, unknown>, required: string[] = []) => ({
+  type: 'object',
+  required,
+  properties,
+})
+
+const toDocument = (schemas: Record<string, unknown>) => ({
+  openapi: '3.0.3',
+  info: { title: 'Inline', version: '1.0.0' },
+  paths: {},
+  components: { schemas },
+})
+
+const alpha = object({ alpha: { type: 'string' } }, ['alpha'])
+const beta = object({ beta: { type: 'integer' } }, ['beta'])
+
+Deno.test('two keys with no ASCII letter are two inline classes', () => {
+  // The trap: neither key added anything to the name, so both classes took
+  // the name of their parent, `Order`.
+  const { artifacts } = generate(
+    pydanticEntry,
+    toDocument({ Order: object({ '名前': alpha, '住所': beta }, ['名前', '住所']) }),
+  )
+
+  const order = artifacts['types/order.py']
+
+  assertStringIncludes(order, 'class OrderU540DU524D(BaseModel):\n    alpha: str\n')
+  assertStringIncludes(order, 'class OrderU4F4FU6240(BaseModel):\n    beta: int\n')
+  assertStringIncludes(order, 'field_: OrderU540DU524D = Field(')
+  assertStringIncludes(order, 'field__2: OrderU4F4FU6240 = Field(')
+})
+
+Deno.test('an inline parent and its inline child each keep their fields', () => {
+  // The trap: the child is registered first. With the name of its parent,
+  // it was the class that the parent found, and the parent's fields were lost.
+  const { artifacts } = generate(
+    pydanticEntry,
+    toDocument({
+      Order: object({
+        ship: object({ parentField: { type: 'string' }, '名前': object({ childField: { type: 'integer' } }, ['childField']) }, [
+          'parentField',
+          '名前',
+        ]),
+      }, ['ship']),
+    }),
+  )
+
+  const order = artifacts['types/order.py']
+
+  assertStringIncludes(order, 'class OrderShipU540DU524D(BaseModel):\n    child_field: int = Field(')
+  assertStringIncludes(order, 'class OrderShip(BaseModel):\n    parent_field: str = Field(')
+  assertStringIncludes(order, '    field_: OrderShipU540DU524D = Field(')
+  assertStringIncludes(order, 'class Order(BaseModel):\n    ship: OrderShip\n')
+})
+
+Deno.test('two inline schemas that give one class name fail the run and name both', () => {
+  // The trap: the second schema got the class of the first without an
+  // error: `ship_to_2: OrderShipTo`, with the fields of `ship_to`.
+  const clashes: [Record<string, unknown>, string[]][] = [
+    [
+      { ship_to: alpha, shipTo: beta },
+      ["'OrderShipTo'", '#/components/schemas/Order/properties/ship_to', '#/components/schemas/Order/properties/shipTo'],
+    ],
+    [
+      { shipTo: beta, ship_to: alpha },
+      ["'OrderShipTo'", '#/components/schemas/Order/properties/ship_to', '#/components/schemas/Order/properties/shipTo'],
+    ],
+    [
+      { a: { ...object({ value: alpha }, ['value']), additionalProperties: beta } },
+      ["'OrderAValue'", '#/components/schemas/Order/properties/a/properties/value', '#/components/schemas/Order/properties/a/additionalProperties'],
+    ],
+  ]
+
+  clashes.forEach(([properties, parts]) => {
+    const { artifacts, manifest } = generate(pydanticEntry, toDocument({ Order: object(properties) }))
+
+    const text = JSON.stringify(manifest)
+
+    // A failed model fails the run: no file is written.
+    assertEquals(Object.keys(artifacts), [])
+    ;['@/types/order.py', 'has two schemas for the class', ...parts].forEach((part) => assertStringIncludes(text, part))
+  })
+})
+
+Deno.test('an inline class with the name of a component in the same file stops the run', () => {
+  // `Order.shipTo` is inline and `Order.billTo` is the component
+  // `OrderShipTo`. The file would bind the name twice, and Python keeps the last.
+  const { artifacts, manifest } = generate(
+    pydanticEntry,
+    toDocument({
+      Order: object({ shipTo: alpha, billTo: { $ref: '#/components/schemas/OrderShipTo' } }, ['shipTo', 'billTo']),
+      OrderShipTo: beta,
+    }),
+  )
+
+  const text = JSON.stringify(manifest.parseIssues)
+
+  // The render fails, so the run writes no file. The message names the
+  // file, the name and both sources.
+  assertEquals(Object.keys(artifacts), [])
+  ;[
+    'RUN_FAILED',
+    "'@/types/order.py' binds the name 'OrderShipTo' twice",
+    'a definition of this file',
+    "the import from '@/types/order_ship_to.py'",
+  ].forEach((part) => assertStringIncludes(text, part))
+})
+
+Deno.test('a schema that the parser merges, or that is a member of a union, has one class of its own', () => {
+  // The place of a schema is what tells two inline schemas apart, so each
+  // schema that the parser makes must have a place of its own.
+  const { artifacts, manifest } = generate(
+    pydanticEntry,
+    toDocument({
+      // Two parts of an allOf, each with an inline child.
+      Combined: { allOf: [object({ a: alpha }, ['a']), object({ b: beta }, ['b'])] },
+      // Two parts with the same inline key: the parser merges them into one schema.
+      Both: { allOf: [object({ meta: alpha }), object({ meta: beta })] },
+      // The members of a union, as a model and under a property.
+      Shape: { oneOf: [alpha, beta] },
+      Holder: object({ shape: { anyOf: [alpha, beta] } }, ['shape']),
+      // One model with an inline child, reached through two references.
+      Address: object({ geo: alpha }, ['geo']),
+      Order: object({ billing: { $ref: '#/components/schemas/Address' }, shipping: { $ref: '#/components/schemas/Address' } }),
+    }),
+  )
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  assertStringIncludes(artifacts['types/combined.py'], 'class CombinedAllOfA(BaseModel):\n    alpha: str\n')
+  assertStringIncludes(artifacts['types/combined.py'], 'class CombinedAllOfB(BaseModel):\n    beta: int\n')
+  assertStringIncludes(artifacts['types/both.py'], 'class BothAllOfMeta(BaseModel):\n    alpha: str\n\n    beta: int\n')
+  assertStringIncludes(artifacts['types/shape.py'], 'class ShapeOneOf0(BaseModel):\n    alpha: str\n')
+  assertStringIncludes(artifacts['types/shape.py'], 'class ShapeOneOf1(BaseModel):\n    beta: int\n')
+  assertStringIncludes(artifacts['types/shape.py'], 'type Shape = ShapeOneOf0 | ShapeOneOf1\n')
+  assertStringIncludes(artifacts['types/holder.py'], '    shape: HolderShapeAnyOf0 | HolderShapeAnyOf1\n')
+  assertEquals(artifacts['types/address.py'].split('class AddressGeo(BaseModel)').length, 2)
+  assertEquals(artifacts['types/order.py'].includes('class Address'), false)
+})

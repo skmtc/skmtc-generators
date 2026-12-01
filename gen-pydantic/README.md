@@ -64,6 +64,13 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 
 - An `allOf` that keeps a `$ref` stops the run with a message. Set
   `settings.parse.intersections` to `"merge"`.
+- Two inline objects whose places in the document give one class name
+  stop the run, and the run writes no file: the keys `ship_to` and
+  `shipTo` of one object both give `OrderShipTo`. So does an inline
+  object with the name of a component that its file imports. The message
+  names both schemas. Move one of them to `components.schemas` under a
+  name of its own, in the document or with an overlay. Or clone the
+  generator and change the name.
 - A union does not use pydantic's `Field(discriminator=…)`. That form
   fails at import unless each member is a model with a `Literal`
   discriminator.
