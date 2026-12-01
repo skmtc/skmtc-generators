@@ -1,5 +1,4 @@
 import { camelCase, isEmpty, toModelName } from '@skmtc/core'
-import type { StackTrail } from '@skmtc/core'
 import {
   sanitizeIdentifier,
   snakeCase,
@@ -80,62 +79,6 @@ const libraryNames: ReadonlySet<string> = new Set([
 
 const toPascalCase = (name: string): string =>
   camelCase(name, { upperFirst: true })
-
-/**
- * What a keyword of the document adds to the name of an inline object.
- * A keyword that only says where a schema sits adds nothing.
- */
-const keywordNames: ReadonlyMap<string, string> = new Map([
-  ['components', ''],
-  ['schemas', ''],
-  ['properties', ''],
-  ['paths', ''],
-  ['content', ''],
-  ['schema', ''],
-  ['application/json', ''],
-  ['requestBody', 'Body'],
-  ['responses', 'Response'],
-  ['items', 'Item'],
-  ['additionalProperties', 'Value'],
-])
-
-/** The keywords whose next frame is a key of the document, not a keyword. */
-const keyedKeywords: ReadonlySet<string> = new Set([
-  'properties',
-  'schemas',
-  'paths',
-])
-
-type InlineName = { parts: string[]; isKey: boolean }
-
-/**
- * The class name of an inline object, from where it is in the document:
- * `#/components/schemas/Order/properties/shipTo` is `OrderShipTo`, and the
- * request body of `POST /pets` is `PetsPostBody`.
- *
- * A frame is read by its position: the frame after `properties` is a key,
- * so a property named `content` or `schema` keeps its name.
- */
-export const toInlineModelName = (stackTrail: StackTrail): string =>
-  sanitizeIdentifier(
-    stackTrail
-      .toSchemaPointer()
-      .split('/')
-      .map((frame) => frame.replaceAll('~1', '/').replaceAll('~0', '~'))
-      .reduce<InlineName>(
-        ({ parts, isKey }, frame) => ({
-          parts: [
-            ...parts,
-            isKey
-              ? toPascalCase(frame)
-              : keywordNames.get(frame) ?? toPascalCase(frame),
-          ],
-          isKey: !isKey && keyedKeywords.has(frame),
-        }),
-        { parts: [], isKey: false },
-      )
-      .parts.join(''),
-  )
 
 export const PydanticBase = toPyModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,

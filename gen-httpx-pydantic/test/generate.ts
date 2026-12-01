@@ -1,9 +1,10 @@
 import { StackTrail, toArtifacts } from '@skmtc/core'
 import pydanticEntry from '@skmtc/gen-pydantic'
+import typedDictEntry from '@skmtc/gen-typeddict'
 import httpxPydanticEntry from '../mod.ts'
 
 /**
- * Runs both generators over a document through the real pipeline, as a
+ * Runs the three generators over a document through the real pipeline, as a
  * project that installs the SDK generator and its model generator does.
  */
 export const generate = (document: unknown) => {
@@ -19,6 +20,7 @@ export const generate = (document: unknown) => {
     // generic — test-only.
     toGeneratorConfigMap: (() => ({
       [pydanticEntry.id]: pydanticEntry,
+      [typedDictEntry.id]: typedDictEntry,
       [httpxPydanticEntry.id]: httpxPydanticEntry,
     })) as Parameters<typeof toArtifacts>[0]['toGeneratorConfigMap'],
     startAt: Date.now(),

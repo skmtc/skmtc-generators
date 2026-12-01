@@ -29,7 +29,8 @@
     "@skmtc/gen-effect-schema": "./gen-effect-schema/mod.ts",
     "@skmtc/gen-effect-http": "./gen-effect-http/mod.ts",
     "@skmtc/gen-pydantic": "./gen-pydantic/mod.ts",
-    "@skmtc/gen-httpx-pydantic": "./gen-httpx-pydantic/mod.ts"
+    "@skmtc/gen-httpx-pydantic": "./gen-httpx-pydantic/mod.ts",
+    "@skmtc/gen-typeddict": "./gen-typeddict/mod.ts"
   },
   "tasks": {
     "test": "deno task --cwd=gen-typescript test && deno task --cwd=gen-zod test && deno task --cwd=gen-valibot test && deno task --cwd=gen-arktype test && deno task --cwd=gen-effect-schema test && deno task --cwd=gen-effect-http test && deno task --cwd=gen-pydantic test && deno task --cwd=gen-httpx-pydantic test",
@@ -61,10 +62,14 @@
     "./gen-effect-http",
     "./gen-pydantic",
     "./gen-httpx-pydantic",
+    "./gen-typeddict",
     "./gen-fetch-example",
     "./test-support"
   ],
   "minimumDependencyAge": "0",
+  "links": [
+    "../../skmtc-worktrees/lang-python-names/deno/lang-python"
+  ],
   "lint": {
     "plugins": [
       "jsr:@skmtc/lint-plugin@0.1.0"

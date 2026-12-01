@@ -1,6 +1,6 @@
 /**
- * Engine gate: the pet store runs through the real pipeline with both
- * generators. It covers path, query and header parameters, a `$ref` body,
+ * Engine gate: the pet store runs through the real pipeline with the SDK
+ * generator and its two model generators. It covers path, query and header parameters, a `$ref` body,
  * a `$ref` and an inline response, an operation with no response body,
  * and two resources.
  *
@@ -20,6 +20,9 @@ Deno.test('one module for each resource, one for the clients, and the models', (
     'client.py',
     'resources/pets.py',
     'resources/store.py',
+    'typed_dicts/new_pet_dict.py',
+    'typed_dicts/pet_dict.py',
+    'typed_dicts/pet_status_dict.py',
     'types/new_pet.py',
     'types/pet.py',
     'types/pet_status.py',
@@ -36,6 +39,7 @@ Deno.test('a resource imports each model it names, once', () => {
     `from __future__ import annotations
 
 from .._resource import AsyncAPIResource, SyncAPIResource
+from ..typed_dicts.new_pet_dict import NewPetDict
 from ..types.new_pet import NewPet
 from ..types.pet import Pet
 from ..types.pet_status import PetStatus
@@ -68,12 +72,12 @@ Deno.test('a method takes path parameters by position and the others by name', (
   )
 })
 
-Deno.test('a body is a required parameter by name', () => {
+Deno.test('a body is a required parameter by name: the model or a dict of its keys', () => {
   const { artifacts } = generate(petstore)
 
   assertStringIncludes(
     artifacts['resources/pets.py'],
-    `    def create_api_pets(self, *, body: NewPet) -> Pet:
+    `    def create_api_pets(self, *, body: NewPet | NewPetDict) -> Pet:
         """Add a pet."""
         return self._client.request("post", "/pets", body=body, cast_to=Pet)
 `,
