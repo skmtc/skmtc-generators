@@ -105,8 +105,8 @@ with Python values and with JSON:
 with the members in each order. With `[false]` beside an integer or a
 number, `0` stays a number and `false` stays a boolean. With `Off | Count`,
 where `Off` has a field `v` with `[false]` and `Count` has an integer `v`,
-`{"v": 0}` is a `Count` and `{"v": false}` is an `Off`. The second and
-third limits below are the exceptions. There are three limits:
+`{"v": 0}` is a `Count` and `{"v": false}` is an `Off`. The second, third
+and fourth limits below are the exceptions. There are four limits:
 
 - **A value that the document does not allow.** When the enum refuses it,
   another member of the union can still take it or convert it, with no
@@ -160,6 +160,15 @@ third limits below are the exceptions. There are three limits:
   for a string enum, and
   [#212](https://github.com/skmtc/skmtc-generators/issues/212) is about
   it.
+
+- **An integer that only a number allows.** In a union of an integer
+  enum and a `number`, in either order, an integer that is not in the
+  enum is valid only as the `number`. So it becomes a `float`, as with
+  each `number`. With `[0, 1]` and a `number`, `5` becomes `5.0`, and
+  `12345678901234567` becomes `1.2345678901234568e+16`: a large integer
+  loses digits. This is new for this union: with 0.2.0, the enum was an
+  `int`, and it kept each integer. To keep the integer, add a plain
+  integer member to the union, in the document or with an overlay.
 
 ## Set up a project
 
@@ -240,6 +249,11 @@ changes can break your code:
   same members that was made before it. With a string enum, 0.2.0 already
   did this. It can now happen for a boolean or an integer enum too. The
   third limit above has an example.
+- **An integer that only a number allows.** In a union of an integer
+  enum and a `number`, an integer that is not in the enum now becomes a
+  `float`, and a large one loses digits. With `[0, 1]` and a `number`,
+  `12345678901234567` gave `12345678901234567`, and now gives
+  `1.2345678901234568e+16`. The fourth limit above says how to prevent it.
 - **Errors.** A check gives an error of the type `only_bool` or
   `not_bool`. In a union, the place of an error has the name of the check
   and the enum. It was `bool` with 0.2.0, and is now

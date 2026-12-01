@@ -22,6 +22,7 @@ from enums.client import AsyncClient, Client  # noqa: E402
 from enums.types.count import Count  # noqa: E402
 from enums.types.limit import Limit  # noqa: E402
 from enums.types.off import Off  # noqa: E402
+from enums.types.reading import Reading  # noqa: E402
 from enums.types.setting import Setting  # noqa: E402
 from enums.types.window import Window  # noqa: E402
 
@@ -139,6 +140,24 @@ def check_order() -> None:
     assert window.end == 86400, window
 
 
+def check_only_number() -> None:
+    """The third limit: an integer that only the `number` member allows becomes a `float`.
+
+    `value` is `oneOf` of `[1, 2]` and a `number`. A large integer loses
+    digits in a body and in a response, as with each `number`.
+    """
+    answers({"value": 12345678901234567})
+    reading = client.reading_body.create_api_body_reading(body=Reading.model_validate({"value": 12345678901234567}))
+    assert seen[-1].content == b'{"value":1.2345678901234568e+16}', seen[-1].content
+    assert type(reading.value) is float and reading.value != 12345678901234567, reading
+
+    # A value of the enum stays an integer.
+    answers({"value": 2})
+    reading = client.reading_body.create_api_body_reading(body=Reading.model_validate({"value": 2}))
+    assert seen[-1].content == b'{"value":2}', seen[-1].content
+    assert type(reading.value) is int and reading.value == 2, reading
+
+
 def check_body_models() -> None:
     """A body model checks its values when it is made."""
     for wrong in ({"level": "1"}, {"level": True}, {"flag": 1}, {"off": 0}, {"zero": False}):
@@ -225,5 +244,6 @@ check_received()
 asyncio.run(check_async())
 check_unions()
 check_order()
+check_only_number()
 check_body_models()
 print("ok")

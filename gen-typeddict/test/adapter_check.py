@@ -18,6 +18,10 @@ from pydantic import TypeAdapter, ValidationError
 sys.path.insert(0, sys.argv[1])
 
 from models.typed_dicts.binary_or_boolean_typed_dict import BinaryOrBooleanTypedDict  # noqa: E402
+from models.typed_dicts.binary_or_integer_or_number_typed_dict import BinaryOrIntegerOrNumberTypedDict  # noqa: E402
+from models.typed_dicts.number_or_integer_or_binary_typed_dict import NumberOrIntegerOrBinaryTypedDict  # noqa: E402
+from models.typed_dicts.binary_or_number_reversed_typed_dict import BinaryOrNumberReversedTypedDict  # noqa: E402
+from models.typed_dicts.binary_or_number_typed_dict import BinaryOrNumberTypedDict  # noqa: E402
 from models.typed_dicts.deleted_field_typed_dict import DeletedFieldTypedDict  # noqa: E402
 from models.typed_dicts.deleted_typed_dict import DeletedTypedDict  # noqa: E402
 from models.typed_dicts.false_or_integer_reversed_typed_dict import FalseOrIntegerReversedTypedDict  # noqa: E402
@@ -91,6 +95,24 @@ gives(OneOrTrueReversedTypedDict, 1, True)
 # In lax mode, another member can convert a value that the document does not allow.
 gives(FalseOrIntegerTypedDict, True, 1, strict=(False,))
 refuses(FalseOrIntegerTypedDict, True, strict=True)
+
+# An integer that only the `number` member allows becomes a `float`, as with
+# each `number`, and a large one loses digits. The JSON text is compared:
+# `5 == 5.0` in Python.
+for only_number in (BinaryOrNumberTypedDict, BinaryOrNumberReversedTypedDict):
+    adapter: TypeAdapter[Any] = TypeAdapter(only_number)
+
+    for value, written in ((5, b"5.0"), (12345678901234567, b"1.2345678901234568e+16")):
+        actual = adapter.validate_json(json.dumps(value))
+        assert type(actual) is float and adapter.dump_json(actual) == written, (only_number, value, actual)
+
+# The advice: a plain integer member keeps each integer exact.
+for advised in (BinaryOrIntegerOrNumberTypedDict, NumberOrIntegerOrBinaryTypedDict):
+    adapter = TypeAdapter(advised)
+
+    for value in (5, 12345678901234567):
+        actual = adapter.validate_json(json.dumps(value))
+        assert type(actual) is int and adapter.dump_json(actual) == str(value).encode(), (advised, value, actual)
 
 # The order of unions in Python's cache (#212). Python sees the same members
 # in another order as equal, so the union that is made first gives its order

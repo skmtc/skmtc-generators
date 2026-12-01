@@ -250,8 +250,9 @@ boolean and an integer enum. `enum: [true]` was `bool` and is now
 in the same way. This applies to parameters, bodies and responses. The
 README of `@skmtc/gen-pydantic` has each rule, and what the two checks
 do. They keep the valid values of a union, in a body and in a response,
-with two limits: see "Whole floats in a union" and "The order of a
-union". These changes can break your code:
+with three limits: see "Whole floats in a union", "The order of a union"
+and "An integer that only a number allows". These changes can break your
+code:
 
 - **New values.** Outside a union, a value that the API adds later, and
   that the document does not name, now fails the response with
@@ -302,6 +303,15 @@ union". These changes can break your code:
   With a string enum, 0.3.0 already did this.
   [#212](https://github.com/skmtc/skmtc-generators/issues/212) is about
   it.
+- **An integer that only a number allows.** In a union of an integer
+  enum and a `number`, in either order, an integer that is not in the
+  enum is valid only as the `number`. So it becomes a `float`, as with
+  each `number`, in a body and in a response. With `[1, 2]` and a
+  `number`, `5` is sent and read as `5.0`, and `12345678901234567` as
+  `1.2345678901234568e+16`: a large integer loses digits. This is new
+  for this union: with 0.3.0, the enum was an `int`, and it kept each
+  integer. To keep the integer, add a plain integer member to the union,
+  in the document or with an overlay.
 - **Errors.** In `APIResponseValidationError.errors`, a check gives an
   error of the type `only_bool` or `not_bool`. In a union, the place of
   the error has the name of the check and the enum, for example

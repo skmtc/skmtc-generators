@@ -230,6 +230,20 @@ keeps("BinaryOrBoolean", 0, 0.0, 1, 1.0, True, False)
 keeps("BinaryOrNumber", 0, 0.0, 1, 1.0, 1.5)
 keeps("OneOrTrue", 1, 1.0, True)
 
+# The third limit in the README: an integer that only the `number` member
+# allows becomes a `float`, in both orders, as with each `number`. A large
+# one loses digits. `accepts` compares the type and the JSON text, because
+# `is_same` sees `5` and `5.0` as one value. The advice, a plain integer
+# member, keeps both exact.
+for only_number in ("BinaryOrNumber", "BinaryOrNumberReversed"):
+    accepts(load(only_number), 5, 5.0, "5.0")
+    accepts(load(only_number), 12345678901234567, 1.2345678901234568e16, "1.2345678901234568e+16")
+
+for advised in ("BinaryOrIntegerOrNumber", "NumberOrIntegerOrBinary"):
+    accepts(load(advised), 5, 5, "5")
+    accepts(load(advised), 12345678901234567, 12345678901234567, "12345678901234567")
+    accepts(load(advised), 1, 1, "1")
+
 # The same in a union of models: `{"v": 0}` is a `Count`, and `{"v": false}` is an `Off`.
 for off_or_count in (OffOrCount, CountOrOff):
     accepts(off_or_count, {"v": 0}, Count(v=0), '{"v":0}')

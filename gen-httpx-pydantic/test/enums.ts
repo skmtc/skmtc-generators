@@ -77,6 +77,13 @@ export const enums = {
         responses: toResponses({ $ref: '#/components/schemas/Window' }),
       },
     },
+    '/body/reading': {
+      post: {
+        tags: ['reading-body'],
+        requestBody: { required: true, ...toBody({ $ref: '#/components/schemas/Reading' }) },
+        responses: toResponses({ $ref: '#/components/schemas/Reading' }),
+      },
+    },
     '/body/flag': {
       post: {
         tags: ['flag-body'],
@@ -129,6 +136,12 @@ export const enums = {
           start: { oneOf: [{ type: 'string', format: 'date' }, { type: 'integer' }, off] },
           end: { oneOf: [{ type: 'integer' }, { type: 'string', format: 'date' }, off] },
         },
+      },
+      // An integer that only the `number` member allows becomes a `float`.
+      Reading: {
+        type: 'object',
+        required: ['value'],
+        properties: { value: { oneOf: [level, { type: 'number' }] } },
       },
       Off: { type: 'object', required: ['v'], properties: { v: off } },
       Count: { type: 'object', required: ['v'], properties: { v: { type: 'integer' } } },

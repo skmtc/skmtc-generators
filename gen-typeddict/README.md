@@ -111,6 +111,12 @@ program runs.
   `Literal[1] | Literal[True]` reads `True` as `1`, and
   `Literal[True] | Literal[1]` reads `1` as `True`. Use
   `@skmtc/gen-pydantic` when you need these values checked.
+- **An integer that only a number allows.** `Literal[0, 1] | float`, in
+  either order, reads an integer that is not in the enum as a `float`, as
+  each `float` does: `5` becomes `5.0`, and `12345678901234567` becomes
+  `1.2345678901234568e+16`. With 0.1.0, the enum was an `int`, and a
+  `TypeAdapter` kept each integer. To keep it, add a plain integer member
+  to the union, in the document or with an overlay.
 
 ### The functional form
 
@@ -245,3 +251,8 @@ changes can break your code:
   program. With a string enum, 0.1.0 already did this. It can now happen
   for a boolean or an integer enum too, and then a `TypeAdapter` can read
   `0` as `False`. See "Equal values in a union".
+- **An integer that only a number allows.** With an integer enum beside a
+  `number`, a `TypeAdapter` now reads an integer that is not in the enum
+  as a `float`, and a large one loses digits. See "An integer that only a
+  number allows" in
+  [Enums of booleans and numbers](#enums-of-booleans-and-numbers).

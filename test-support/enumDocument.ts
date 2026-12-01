@@ -214,6 +214,14 @@ export const toEnumDocument = (openapi: string): EnumDocument => ({
       },
       MaybeIntegerOrFalse: toNullableUnion([{ type: 'integer' }, { type: 'boolean', enum: [false] }], openapi),
       MaybeFalseOrInteger: toNullableUnion([{ type: 'boolean', enum: [false] }, { type: 'integer' }], openapi),
+      // The advice of the third limit: a plain integer beside an integer
+      // enum and a `number` keeps each integer exact.
+      BinaryOrIntegerOrNumber: {
+        oneOf: [{ type: 'integer', enum: [0, 1] }, { type: 'integer' }, { type: 'number' }],
+      },
+      NumberOrIntegerOrBinary: {
+        oneOf: [{ type: 'number' }, { type: 'integer' }, { type: 'integer', enum: [0, 1] }],
+      },
       // A member that can read a number that the enum does not have.
       TimeOrZero: { oneOf: [{ type: 'string', format: 'date-time' }, { type: 'integer', enum: [0] }] },
       // Unions of models, in both orders. The enum is in a field of one model.
