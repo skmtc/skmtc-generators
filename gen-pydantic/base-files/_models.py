@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel as PydanticBaseModel
 from pydantic import BeforeValidator, ConfigDict
+from pydantic_core import PydanticCustomError
 
 
 class BaseModel(PydanticBaseModel):
@@ -25,19 +26,20 @@ class BaseModel(PydanticBaseModel):
 # Python sees `True`, `1` and `1.0` as equal, so a `Literal` takes each one
 # for the others. In a union, it would take a value of another member:
 # `0` would be `False` in `Literal[False] | int`. These checks run before
-# the `Literal`, and `None` passes both.
+# the `Literal`, and `None` passes both. They raise `PydanticCustomError`,
+# and not `ValueError`, so that `errors()` can be written as JSON.
 
 
 def _only_bool(value: object) -> object:
     if value is None or isinstance(value, bool):
         return value
 
-    raise ValueError("The value must be a boolean")
+    raise PydanticCustomError("only_bool", "The value must be a boolean")
 
 
 def _not_bool(value: object) -> object:
     if isinstance(value, bool):
-        raise ValueError("The value must not be a boolean")
+        raise PydanticCustomError("not_bool", "The value must not be a boolean")
 
     return value
 

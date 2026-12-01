@@ -10,9 +10,9 @@ from __future__ import annotations
 import json
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from importlib import import_module
-from typing import Any, Callable
+from typing import Any, Callable, Union
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -45,6 +45,7 @@ from models.types.lowest import Lowest  # noqa: E402
 from models.types.maybe_deleted import MaybeDeleted  # noqa: E402
 from models.types.maybe_flag import MaybeFlag  # noqa: E402
 from models.types.maybe_level import MaybeLevel  # noqa: E402
+from models.types.moment import Moment  # noqa: E402
 from models.types.named_as_imports import NamedAsImports  # noqa: E402
 from models.types.not_bool import NotBool_  # noqa: E402
 from models.types.null_not_listed import NullNotListed  # noqa: E402
@@ -238,12 +239,41 @@ for customer_or_gone in (CustomerOrGone, GoneOrCustomer):
     accepts(customer_or_gone, {"id": "a", "deleted": True}, Gone(id="a", deleted=True), '{"id":"a","deleted":true}')
     accepts(customer_or_gone, {"id": "a", "name": "b"}, Customer(id="a", name="b"), '{"id":"a","name":"b"}')
 
-# What no check of a `Literal` can prevent: a plain `bool` before a plain
-# `int` takes the whole floats `0.0` and `1.0`. pydantic does the same with
-# `bool | int`, where there is no `Literal`.
-converts(bool | int, 1.0, True, "true")
-converts(load("ZeroOrBooleanOrInteger"), 1.0, True, "true")
-accepts(load("ZeroOrBooleanOrInteger"), 1, 1, "1")
+# The limit in the README, which no check of a `Literal` can prevent. In lax
+# mode, a whole float that the integer enum does not have goes to a
+# boolean, a `date-time` or a `date` that is before the plain integer.
+# pydantic does the same with no enum. `Union[…]` and not `|`: Python can
+# give `bool | int` in the order of an `int | bool` that it made before.
+limits: list[tuple[str, Any, float, object, str]] = [
+    ("Boolean", bool, 1.0, True, "true"),
+    ("Time", datetime, 1700000000.0, datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc), '"2023-11-14T22:13:20Z"'),
+    ("Date", date, 86400.0, date(1970, 1, 2), '"1970-01-02"'),
+]
+
+for name, member, whole_float, result, written in limits:
+    converts(Union[member, int], whole_float, result, written)
+    converts(load(f"ZeroOr{name}OrInteger"), whole_float, result, written)
+
+    # An integer without `.0` does not change.
+    number = int(whole_float)
+    accepts(load(f"ZeroOr{name}OrInteger"), number, number, f"{number}")
+
+    # The advice: with the plain integer before that member, the float is
+    # the integer. A strict `int` refuses it. The other values stay.
+    advised = load(f"ZeroOrIntegerOr{name}")
+    converts(advised, whole_float, number, f"{number}")
+    accepts(advised, number, number, f"{number}")
+    accepts(advised, 0, 0, "0")
+    # JSON has text for a date, so it is read as JSON only.
+    kept = TypeAdapter(advised).validate_json(written)
+    assert kept == result and type(kept) is type(result), (name, kept)
+
+# The same in a union of models with these types in a field.
+moment = datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)
+converts(load("NilOrMomentOrCount"), {"v": 1700000000.0}, Moment(v=moment), '{"v":"2023-11-14T22:13:20Z"}')
+accepts(load("NilOrMomentOrCount"), {"v": 1700000000}, Count(v=1700000000), '{"v":1700000000}')
+converts(load("NilOrCountOrMoment"), {"v": 1700000000.0}, Count(v=1700000000), '{"v":1700000000}')
+assert lax(load("NilOrCountOrMoment"), {"v": "2023-11-14T22:13:20Z"}) == Moment(v=moment)
 
 # A value that the document does not allow: another member can still convert it.
 for reads_true in (FalseOrInteger, load("FalseOrIntegerReversed")):
@@ -291,6 +321,27 @@ for model, value in wrong:
         continue
 
     raise AssertionError(f"{model} was made with {value!r}")
+
+# The errors of both checks have a type and a message, and can be written as
+# JSON: alone, in a union and in a model.
+refused: list[tuple[Any, object, str, str]] = [
+    (Deleted, 1, "only_bool", "The value must be a boolean"),
+    (Level, True, "not_bool", "The value must not be a boolean"),
+    (FalseOrInteger, "x", "only_bool", "The value must be a boolean"),
+    (load("LevelUnion"), True, "not_bool", "The value must not be a boolean"),
+    (DeletedField, {"value": 1}, "only_bool", "The value must be a boolean"),
+    (LevelField, {"value": True}, "not_bool", "The value must not be a boolean"),
+]
+
+for type_, value, error_type, message in refused:
+    try:
+        TypeAdapter(type_).validate_python(value)
+    except ValidationError as error:
+        errors = json.loads(json.dumps(error.errors()))
+        assert (error_type, message) in [(item["type"], item["msg"]) for item in errors], (type_, errors)
+        assert error_type in error.json(), (type_, error.json())
+    else:
+        raise AssertionError(f"{type_} accepted {value!r}")
 
 # Models with the names that a module with an enum imports.
 named = NamedAsImports(

@@ -173,8 +173,32 @@ export const toEnumDocument = (openapi: string): EnumDocument => ({
           fourth: { $ref: '#/components/schemas/OnlyBool' },
         },
       },
-      // The plain `bool` is before the plain `int`, and it takes `1.0`.
-      ZeroOrBooleanOrInteger: { oneOf: [{ type: 'integer', enum: [0] }, { type: 'boolean' }, { type: 'integer' }] },
+      // A member that converts a whole float is before the plain integer
+      // (`ZeroOrTimeOrInteger`), or after it (`ZeroOrIntegerOrTime`).
+      ...Object.fromEntries(
+        Object.entries({
+          Boolean: { type: 'boolean' },
+          Time: { type: 'string', format: 'date-time' },
+          Date: { type: 'string', format: 'date' },
+        }).flatMap(([name, schema]) => {
+          const zero = { type: 'integer', enum: [0] }
+          const integer = { type: 'integer' }
+
+          return [
+            [`ZeroOr${name}OrInteger`, { oneOf: [zero, schema, integer] }],
+            [`ZeroOrIntegerOr${name}`, { oneOf: [zero, integer, schema] }],
+          ]
+        }),
+      ),
+      // The same in a union of models, with these types in the field `v`.
+      Nil: { type: 'object', required: ['v'], properties: { v: { type: 'integer', enum: [0] } } },
+      Moment: { type: 'object', required: ['v'], properties: { v: { type: 'string', format: 'date-time' } } },
+      NilOrMomentOrCount: {
+        oneOf: ['Nil', 'Moment', 'Count'].map((name) => ({ $ref: `#/components/schemas/${name}` })),
+      },
+      NilOrCountOrMoment: {
+        oneOf: ['Nil', 'Count', 'Moment'].map((name) => ({ $ref: `#/components/schemas/${name}` })),
+      },
       // A member that can read a number that the enum does not have.
       TimeOrZero: { oneOf: [{ type: 'string', format: 'date-time' }, { type: 'integer', enum: [0] }] },
       // Unions of models, in both orders. The enum is in a field of one model.

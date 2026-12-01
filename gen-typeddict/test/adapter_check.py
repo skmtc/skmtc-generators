@@ -23,6 +23,8 @@ from models.typed_dicts.false_or_integer_reversed_typed_dict import FalseOrInteg
 from models.typed_dicts.false_or_integer_typed_dict import FalseOrIntegerTypedDict  # noqa: E402
 from models.typed_dicts.false_or_number_reversed_typed_dict import FalseOrNumberReversedTypedDict  # noqa: E402
 from models.typed_dicts.level_typed_dict import LevelTypedDict  # noqa: E402
+from models.typed_dicts.one_or_true_reversed_typed_dict import OneOrTrueReversedTypedDict  # noqa: E402
+from models.typed_dicts.one_or_true_typed_dict import OneOrTrueTypedDict  # noqa: E402
 
 
 def gives(type_: Any, value: object, result: object, strict: tuple[bool, ...] = (False, True)) -> None:
@@ -78,6 +80,12 @@ gives(FalseOrIntegerReversedTypedDict, 0.0, False)
 
 # The order does not help for a `float`: `0` changes.
 gives(FalseOrNumberReversedTypedDict, 0, False)
+
+# It does not help when both members are enums with equal values: the first one takes both values.
+gives(OneOrTrueTypedDict, 1, 1)
+gives(OneOrTrueTypedDict, True, 1)
+gives(OneOrTrueReversedTypedDict, True, True)
+gives(OneOrTrueReversedTypedDict, 1, True)
 
 # In lax mode, another member can convert a value that the document does not allow.
 gives(FalseOrIntegerTypedDict, True, 1, strict=(False,))

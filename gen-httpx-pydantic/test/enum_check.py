@@ -103,6 +103,19 @@ def check_unions() -> None:
     assert seen[-1].content == b'{"limit":1,"limitLast":1,"ratio":0.5,"mode":1}', seen[-1].content
     assert type(converted.limit) is int and converted.limit == 1, converted
 
+    # The errors of a union can be written as JSON too.
+    answers({"limit": "x", "limitLast": 1, "ratio": 0.5, "mode": "x"})
+
+    try:
+        client.limit_body.create_api_body_limit(body=Limit(limit=0, limit_last=0, ratio=0.5, mode=1))
+    except APIResponseValidationError as error:
+        errors = json.loads(json.dumps(error.errors))
+        # The README shows this place. The text in it is the check and the enum.
+        assert errors[0]["type"] == "only_bool", errors
+        assert errors[0]["loc"] == ["limit", "function-before[_only_bool(), literal[False]]"], errors
+    else:
+        raise AssertionError("the response 'x' passed")
+
 
 def check_body_models() -> None:
     """A body model checks its values when it is made."""
@@ -127,6 +140,8 @@ def fails(
         result = call()
     except APIResponseValidationError as error:
         assert error.errors[0]["loc"] == place and error.errors[0]["type"] == error_type, error.errors
+        # An application can log the errors, or return them, as JSON.
+        assert json.loads(json.dumps(error.errors))[0]["type"] == error_type, error.errors
     else:
         raise AssertionError(f"the response {value!r} gave {result!r}")
 
@@ -142,14 +157,14 @@ def check_received() -> None:
     fails(send, {**SETTING, "zero": 1}, ("zero",))
 
     # Text is not a value.
-    fails(send, {**SETTING, "flag": "true"}, ("flag",), "value_error")
+    fails(send, {**SETTING, "flag": "true"}, ("flag",), "only_bool")
     fails(send, {**SETTING, "level": "1"}, ("level",))
 
     # Python sees `1` and `True` as equal. The checks refuse one for the other.
-    fails(send, {**SETTING, "flag": 1}, ("flag",), "value_error")
-    fails(send, {**SETTING, "off": 0}, ("off",), "value_error")
-    fails(send, {**SETTING, "level": True}, ("level",), "value_error")
-    fails(send, {**SETTING, "zero": False}, ("zero",), "value_error")
+    fails(send, {**SETTING, "flag": 1}, ("flag",), "only_bool")
+    fails(send, {**SETTING, "off": 0}, ("off",), "only_bool")
+    fails(send, {**SETTING, "level": True}, ("level",), "not_bool")
+    fails(send, {**SETTING, "zero": False}, ("zero",), "not_bool")
 
     # `1.0` is the number `1` in JSON.
     answers({**SETTING, "level": 1.0})
