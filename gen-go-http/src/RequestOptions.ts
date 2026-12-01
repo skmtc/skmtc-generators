@@ -53,11 +53,11 @@ export class RequestOptions extends GoSnippet {
           `${name} has the query parameters and the headers of ${methodName}.`,
         fields: [
           ...parameters.query.map((named) =>
-            new OptionField({ context, destinationPath, named, wireName: named.parameter.name })
+            new OptionField({ context, destinationPath, named, inQuery: true })
           ),
-          // The package that writes the query leaves a `-` field out.
+          // A header is not in the query: the method sets it on the request.
           ...parameters.header.map((named) =>
-            new OptionField({ context, destinationPath, named, wireName: '-' })
+            new OptionField({ context, destinationPath, named, inQuery: false })
           ),
         ],
       }),
@@ -98,8 +98,8 @@ type OptionFieldArgs = {
   context: GenerateContextType
   destinationPath: string
   named: NamedParameter
-  /** The key in the query, or `-` for a field that is not in the query. */
-  wireName: string
+  /** Whether the package that writes the query reads the field. */
+  inQuery: boolean
 }
 
 /**
@@ -110,7 +110,7 @@ type OptionFieldArgs = {
 class OptionField extends GoSnippet {
   field: GoField
 
-  constructor({ context, destinationPath, named, wireName }: OptionFieldArgs) {
+  constructor({ context, destinationPath, named, inQuery }: OptionFieldArgs) {
     super({ context })
 
     const parameter: OasParameter = named.parameter
@@ -128,8 +128,9 @@ class OptionField extends GoSnippet {
       tags: [
         new GoTag({
           key: 'url',
-          name: wireName,
-          options: required || wireName === '-' ? [] : ['omitempty'],
+          name: parameter.name,
+          omit: !inQuery,
+          options: required || !inQuery ? [] : ['omitempty'],
         }),
       ],
     })
