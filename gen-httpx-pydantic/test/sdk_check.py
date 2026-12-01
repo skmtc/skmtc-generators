@@ -15,7 +15,7 @@ import httpx
 
 sys.path.insert(0, sys.argv[1])
 
-from petstore._base_client import APIResponseValidationError  # noqa: E402
+from petstore._base_client import APIResponseValidationError, APIStatusError  # noqa: E402
 from petstore.client import AsyncClient, Client  # noqa: E402
 from petstore.types.new_pet import NewPet  # noqa: E402
 from petstore.types.pet import Pet  # noqa: E402
@@ -37,6 +37,9 @@ def handler(request: httpx.Request) -> httpx.Response:
     if request.url.path == "/pets/404":
         # The document says that a pet has a name. This answer has none.
         return httpx.Response(200, json={"id": 404})
+
+    if request.url.path == "/moved":
+        return httpx.Response(301, headers={"Location": "https://api.test/pets"})
 
     if request.url.path == "/pets/text":
         return httpx.Response(200, text="not json")
@@ -109,8 +112,24 @@ def check_sync() -> None:
     assert seen[-1].url.params["since"] == "2026-01-02T03:04:05Z", seen[-1].url
     assert seen[-1].url.params["sold"] == "true" and seen[-1].headers["X-Dry-Run"] == "true"
 
-    # An answer with no body is None, also when another status of the operation has a body.
-    assert client.request("delete", "/pets/7", cast_to=Pet) is None
+    # An answer with no body is None only for a status that the document gives no body.
+    assert client.request("delete", "/pets/7", cast_to=Pet, has_body={"200": True, "204": False}) is None
+
+    # Changed in 0.3.0: for a method that returns a value, any other empty body is an error. Before, it was None.
+    try:
+        client.request("delete", "/pets/7", cast_to=Pet)
+    except APIResponseValidationError as error:
+        assert "The body is empty" in str(error) and error.response.status_code == 204, error
+    else:
+        raise AssertionError("an empty body passed as a pet")
+
+    # Changed in 0.3.0: a redirect is an error. Before, it was None.
+    try:
+        client.request("get", "/moved", cast_to=None)
+    except APIStatusError as error:
+        assert error.status_code == 301
+    else:
+        raise AssertionError("a redirect passed")
 
     # An answer that is not JSON names the request.
     try:
@@ -120,11 +139,11 @@ def check_sync() -> None:
     else:
         raise AssertionError("an answer that is not JSON passed")
 
-    # `base_url` and `headers` apply to a client of your own.
+    # `base_url` and `headers` apply to a client of your own, which has another `base_url`.
     own = Client(
         base_url="https://api.test",
         headers={"Authorization": "Bearer x"},
-        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+        http_client=httpx.Client(base_url="https://caller.test", transport=httpx.MockTransport(handler)),
     )
     own.pets.get_api_pets_pet_id(7)
     assert seen[-1].headers["Authorization"] == "Bearer x" and seen[-1].url.host == "api.test"

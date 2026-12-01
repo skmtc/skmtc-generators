@@ -13,6 +13,7 @@ import type {
   Stringable,
 } from '@skmtc/core'
 import type { NamedParameter, OperationParameters } from './OperationParameters.ts'
+import type { SuccessResponses } from './SuccessResponses.ts'
 
 /** Each location of a parameter, and the argument of `request` that takes it. */
 const parameterGroups: { location: OasParameterLocation; keyword: string }[] = [
@@ -30,6 +31,7 @@ type RequestCallArgs = {
   hasBody: boolean
   /** The type that the response is parsed into. */
   responseType: Stringable
+  responses: SuccessResponses
 }
 
 /**
@@ -42,14 +44,28 @@ type RequestCallArgs = {
  *
  * The path stays a template, and the client puts each path parameter in
  * with its escapes.
+ *
+ * A method that returns `None` for one success status and a value for
+ * another one also says which statuses have a body:
+ *
+ * ```python
+ * return self._client.request("get", "/pets/{petId}", cast_to=Pet, has_body={"200": True, "204": False})
+ * ```
  */
 export class RequestCall extends PySnippet {
   returns: string
   call: PyCall
 
   constructor(
-    { context, operation, parameters, returns, hasBody, responseType }:
-      RequestCallArgs,
+    {
+      context,
+      operation,
+      parameters,
+      returns,
+      hasBody,
+      responseType,
+      responses,
+    }: RequestCallArgs,
   ) {
     super({ context })
 
@@ -67,6 +83,7 @@ export class RequestCall extends PySnippet {
           ? new PyKeywordArgument({ name: 'body', value: 'body' })
           : undefined,
         new PyKeywordArgument({ name: 'cast_to', value: responseType }),
+        responses.canBeEmpty ? new ResponseBodies(responses) : undefined,
       ],
     })
   }
@@ -95,6 +112,30 @@ class ParameterGroup {
       value: new PyDict(
         parameters.map(({ parameter, name }) =>
           new PyDictEntry({ key: parameter.name, value: name })
+        ),
+      ),
+    })
+  }
+
+  toString(): string {
+    return `${this.argument}`
+  }
+}
+
+/**
+ * Whether each success status of the document has a body:
+ * `has_body={"200": True, "204": False}`. The base client returns `None`
+ * only for a status that has none.
+ */
+class ResponseBodies {
+  argument: PyKeywordArgument
+
+  constructor({ all }: SuccessResponses) {
+    this.argument = new PyKeywordArgument({
+      name: 'has_body',
+      value: new PyDict(
+        all.map(({ status, hasBody }) =>
+          new PyDictEntry({ key: status, value: hasBody ? 'True' : 'False' })
         ),
       ),
     })

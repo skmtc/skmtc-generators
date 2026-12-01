@@ -52,6 +52,17 @@ export const edge = {
         tags: ['files'],
         responses: { '204': { description: 'gone' } },
       },
+      // The lowest success status has no body, and another one is not JSON.
+      put: {
+        tags: ['files'],
+        responses: {
+          '200': { description: 'stored' },
+          '202': {
+            description: 'the bytes',
+            content: { 'application/octet-stream': { schema: { type: 'string' } } },
+          },
+        },
+      },
     },
   },
 }
