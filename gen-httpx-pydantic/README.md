@@ -66,9 +66,11 @@ depot = Client(base_url="https://depot.example.com", headers={"X-Api-Key": depot
 ```
 
 Each client keeps its own `base_url`, headers and login, also when more
-than one uses the same `http_client`. A client does not change your
-`http_client`, and does not close it, also at the end of a `with` block.
-Close it yourself. A client closes only an `httpx` client that it made.
+than one uses the same `http_client`. This is not true for cookies (see
+below). A client sends its requests with your `http_client` itself. It
+sets nothing on it, and does not close it, also at the end of a `with`
+block. Close it yourself. A client closes only an `httpx` client that it
+made.
 
 - **`base_url`** is an absolute `http` or `https` URL with a host. It has
   no query and no fragment. If not, the constructor raises `ValueError`.
@@ -92,35 +94,16 @@ Close it yourself. A client closes only an `httpx` client that it made.
   header and a login in `base_url` raises `ValueError`. A call with that
   header on a client with a login in `base_url` raises it too, and sends
   nothing.
-- **What your `http_client` adds.** Its headers, `auth`, `params` and
-  cookies go to each client that uses it, also when their hosts differ.
-  Only the rules above replace them. Do not put the login of one API
-  there when clients of other APIs use the same `http_client`.
-- **Cookies.** Your `http_client` does not keep the cookies that an API
-  sets, because `httpx` could send the session of one client with the
-  requests of another one. An `httpx` client that the SDK client made
-  keeps them.
-- **A subclass as your `http_client`.** The SDK client sends each request
-  with a new object, which has the attributes and the methods of the
-  `httpx` client and uses the same connections. Its class is a subclass
-  of your class, and deleting it closes nothing. This has limits:
-  - `type(self)` is the new subclass. A value that you set on it, such as
-    `type(self).sent += 1`, does not reach your class, and there is no
-    error. Name your class, as in `MyClient.sent += 1`.
-  - A metaclass must allow a subclass with no keyword, and it must be
-    possible to set `event_hooks`. If not, the call fails before it sends
-    anything.
-  - A value that your class sets on `self` while it sends, such as a new
-    token, is lost. Keep it in an `httpx.Auth` object, and give that as
-    `auth`.
-  - Do not replace a method on the object itself, as in
-    `http.send = partial(http.send)`. That method sends with your
-    `http_client`, which then keeps the cookies and can send the session
-    of one client with the requests of another one. An error of `httpx`
-    for a wrong `Location`, or for a body that your hook or `auth` reads,
-    then has no response. Override the method in a subclass.
-  - An attribute in the `__slots__` of your class is not in the new
-    object.
+- **What your `http_client` adds.** Its headers, `auth` and `params` go
+  to each client that uses it, also when their hosts differ. Only the
+  rules above replace them. Do not put the login of one API there when
+  clients of other APIs use the same `http_client`.
+- **Cookies** belong to the `httpx` client. It keeps the cookies that an
+  API sets, and its rules for domains decide which request gets them. So
+  clients that use one `http_client` share its cookies: on one host, for
+  a cookie of a parent domain, and for any cookie that `httpx` sends to
+  more than one host, such as one that you set with no domain. **For
+  separate cookie logins, give each client its own `httpx` client.**
 - **Redirects are not followed**, also with `follow_redirects=True` on
   your `http_client`. A redirect raises `APIStatusError`. When `httpx`
   follows a redirect to another host, it removes `Authorization` and
@@ -137,29 +120,24 @@ The base client in `base-files/_base_client.py` raises two errors:
 | `APIResponseValidationError` | The API answers with a 2xx status, and the body does not match the document, is empty or cannot be decoded |
 
 Each of these errors has the `response`. The text of the error does not
-have the query of the request, because a query can hold an API key.
+have the query of the request, because a query can hold an API key. When
+`httpx` cannot decode the body (a `Content-Encoding` that is wrong),
+`response.content` and `response.text` raise `httpx.ResponseNotRead`. The
+status and the headers are there, and `__cause__` is the error of `httpx`.
 
-`response.content` and `response.text` can raise `httpx.ResponseNotRead`
-in three cases. The status and the headers are there, and `__cause__` is
-the error of `httpx`:
+**Other errors are not those of the SDK.** They go to you unchanged, and
+never become a result. They are not an `APIError`, and can have no
+response:
 
-- `httpx` cannot decode the body (a `Content-Encoding` that is wrong).
-- A hook or the `auth` of your `http_client` used the body, and `httpx`
-  does not have its content. A hook that ignores an error of
-  `response.read()` does this. So does one that reads with `iter_bytes`.
-- The answer is a redirect, and `httpx` cannot read its `Location`.
-
-When a hook or the `auth` fails because it cannot decode the body, or
-when it used the body as above, the call is never a success. This is also
-true for a method that returns `None`: your code can have skipped a
-check, such as a check of a signature.
-
-Other errors stay as they are, and can have no response: an error of the
-connection, an error that your hook or `auth` raises, and an error of
-another request. That is a request that your `auth` sends, such as one
-for a token, or the next request when your subclass follows a redirect.
-A subclass can also change the errors of `httpx` before the SDK gets
-them.
+- An error before the SDK gets the response. It can come from `httpx`,
+  from a hook or the `auth` of your `http_client`, or from your subclass.
+  Examples are a connection error, a redirect with a `Location` that
+  `httpx` cannot read, a body that a hook or `auth` reads and that
+  `httpx` cannot decode, and an error of a request that `auth` sends.
+- An error while the SDK reads the body, when it is not
+  `httpx.DecodingError`. Examples are a connection that breaks
+  (`httpx.ReadError`), and a hook that used the body before, such as one
+  that ignored an error of `response.read()` (`httpx.StreamConsumed`).
 
 A body is JSON in UTF-8, with or without a byte order mark. UTF-16,
 UTF-32, `NaN` and `Infinity` are errors.
@@ -256,9 +234,12 @@ not have:
 - **The headers of a call.** A header of a call wins over the same header
   of each client.
 - **The query values and the body of a call.**
-- **Session cookies.** A cookie that an API sets for one client can go
-  out with the requests of another one, to the same host or to a host
-  that shares the domain of the cookie.
+
+A cookie login can also have gone to a wrong host. A call to the wrong
+host gets its cookies, and can set new ones. Clients on one `http_client`
+share cookies with 0.3.0 too (see "Hosts and logins"). If these clients
+must have separate cookie logins, replace those logins, and give each
+client its own `httpx` client.
 
 With `follow_redirects=True` on your `http_client`, a redirect can also
 send a header such as `X-Api-Key` to another host.
@@ -285,9 +266,9 @@ These changes can break your code:
   fails the run, also when it is not the main success response. The run
   then writes no file. Correct the `$ref`, or remove `response` from the
   setting.
-- **Bodies that cannot be read.** With a 2xx status that has a body, a
-  body that is not UTF-8, or that `httpx` cannot decode, raises
-  `APIResponseValidationError`. With 0.2.0, these were
+- **Bodies that cannot be decoded.** With a 2xx status that has a body,
+  a body that is not UTF-8, or that the SDK reads and `httpx` cannot
+  decode, raises `APIResponseValidationError`. With 0.2.0, these were
   `UnicodeDecodeError` and `httpx.DecodingError`. UTF-16, UTF-32, `NaN`
   and `Infinity` raise it too. 0.2.0 returned their value.
 - **Header values.** A value that is not ASCII text, or that has a line
@@ -304,12 +285,12 @@ These changes can break your code:
   in the call, or add it in an event hook. A login in `base_url` together
   with an `Authorization` header raises `ValueError`.
 - **Your `http_client`.** It does not get the `base_url` and the
-  `headers` of the client, and does not keep the cookies that an API
-  sets. The client calls `stream` on a new object for each request, and
-  not `request`. This is a change if your `http_client` is a subclass
-  that overrides `request`. "Hosts and logins" has more limits for a
-  subclass or a changed object.
+  `headers` of the client. The client calls its `stream` method, and not
+  `request`. This is a change if your `http_client` is a subclass that
+  overrides `request`.
 - **Error messages.** The text of an error has no query.
+
+Cookies work as before.
 
 ## Changed in 0.2.0
 
