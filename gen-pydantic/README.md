@@ -25,6 +25,7 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 | `additionalProperties` only | `dict[str, T]` |
 | `additionalProperties` beside properties | The class, with `__pydantic_extra__: dict[str, T]` |
 | A string with `enum` | `Literal["a", "b"]` |
+| A boolean, an integer or a number with `enum` | See [Enums of booleans and numbers](#enums-of-booleans-and-numbers) |
 | A string with format `date-time`, `date` or `uuid` | `datetime`, `date`, `UUID` |
 | `oneOf`, `anyOf` | `A \| B` |
 | An array | `list[T]` |
@@ -49,6 +50,43 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
   the key as alias: a field named `date`, `object` or `schema`, and a
   model named `Field` or `BaseModel`. Two keys that give one name get a
   number (`field_1`, `field_1_2`).
+
+### Enums of booleans and numbers
+
+| Schema | Python |
+|---|---|
+| A boolean, with one value | `Literal[True]` or `Literal[False]` |
+| A boolean, with `true` and `false` | `bool`: the enum limits nothing |
+| An integer, with safe integers only | `Literal[1, 2]`, in the order of the document |
+| An integer, with a value that is not a safe integer | `int` |
+| A number, with any enum | `float`: Python has no `Literal` for a float |
+| An empty enum | `bool`, `int` or `float` |
+
+- A safe integer is from `-9007199254740991` to `9007199254740991`. The
+  parser has already rounded a value outside that range, so a `Literal`
+  could hold a wrong value.
+- A `null` in the list is `None`, when the schema can be `null`:
+  `Literal[True, None] | None`. An enum of `true`, `false` and `null` is
+  `bool | None`.
+- The parser removes an enum that has a value of another type (`1.5` for
+  an integer, or `null` when the schema cannot be `null`). It reports
+  `INVALID_ENUM`, and the type is `bool` or `int`. An enum with no `type`
+  gives `object`.
+- pydantic refuses a value that is not in a `Literal`. It also refuses
+  text, such as `"1"` and `"true"`.
+- **Equal values.** Python sees `True`, `1` and `1.0` as equal, and
+  `False`, `0` and `0.0`. pydantic accepts them for each other in a
+  `Literal`, also in strict mode, and gives the value of the `Literal`. No
+  validator is added for this. A type checker tells them apart: pyright
+  refuses `1` for `Literal[True]`, and `True` for `Literal[1, 2]`.
+
+| Type | Value | Result | JSON |
+|---|---|---|---|
+| `Literal[True]` | `True`, `1` or `1.0` | `True` | `true` |
+| `Literal[True]` | `False`, `99`, `"1"` or `"true"` | Refused | |
+| `Literal[1, 2]` | `1`, `True` or `1.0` | `1` | `1` |
+| `Literal[1, 2]` | `False`, `99`, `"1"` or `"true"` | Refused | |
+| `Literal[1] \| Literal[True]` | `1`, `True` or `1.0` | `1`, from the first member | `1` |
 
 ## Set up a project
 
@@ -88,6 +126,23 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
   discriminator.
 - Imports are in three sorted groups. The standard library and
   third-party modules are in one group: run your formatter to part them.
+
+## Changed in 0.3.0
+
+0.3.0 keeps the values of a boolean and an integer enum. With 0.2.0,
+`enum: [true]` gave `bool` and `enum: [1, 2]` gave `int`, so `False` and
+`99` passed. See
+[Enums of booleans and numbers](#enums-of-booleans-and-numbers). These
+changes can break your code:
+
+- **New values.** A value that the API adds later, and that the document
+  does not name, now fails the response, as it does for a string enum.
+  Add the value to the document, or apply an overlay to it, then generate
+  the models again.
+- **Text.** pydantic read `"1"` as an `int` and `"true"` as a `bool`. Where
+  the type is now a `Literal`, it refuses them.
+- **Types.** A type checker refuses an `int` or a `bool` variable where the
+  type is now a `Literal`. Give the variable the type of the field.
 
 ## Changed in 0.2.0
 

@@ -41,6 +41,7 @@ program runs.
 | `additionalProperties` only | `dict[str, T]` |
 | An object with no properties | `dict[str, object]` |
 | A string with `enum` | `Literal["a", "b"]`. A `null` in the list is `None` |
+| A boolean, an integer or a number with `enum` | See [Enums of booleans and numbers](#enums-of-booleans-and-numbers) |
 | `oneOf`, `anyOf` | `A \| B` |
 | An array | `list[T]` |
 | A schema with no type | `object` |
@@ -58,6 +59,34 @@ program runs.
   definitions, so that Python can load either one first.
 - One `TypedDict` serves a request and a response. A `readOnly` or
   `writeOnly` key is in one of the two only, so it is never required.
+
+### Enums of booleans and numbers
+
+| Schema | Python |
+|---|---|
+| A boolean, with one value | `Literal[True]` or `Literal[False]` |
+| A boolean, with `true` and `false` | `bool`: the enum limits nothing |
+| An integer, with safe integers only | `Literal[1, 2]`, in the order of the document |
+| An integer, with a value that is not a safe integer | `int` |
+| A number, with any enum | `float`: Python has no `Literal` for a float |
+| An empty enum | `bool`, `int` or `float` |
+
+- A safe integer is from `-9007199254740991` to `9007199254740991`. The
+  parser has already rounded a value outside that range, so a `Literal`
+  could hold a wrong value.
+- A `null` in the list is `None`, when the schema can be `null`:
+  `Literal[True, None] | None`. An enum of `true`, `false` and `null` is
+  `bool | None`.
+- The parser removes an enum that has a value of another type (`1.5` for
+  an integer, or `null` when the schema cannot be `null`). It reports
+  `INVALID_ENUM`, and the type is `bool` or `int`. An enum with no `type`
+  gives `object`.
+- **Equal values.** Python sees `True`, `1` and `1.0` as equal, and
+  `False`, `0` and `0.0`. pyright tells them apart: it refuses `1` for
+  `Literal[True]`, and `True` and `1.0` for `Literal[1, 2]`. A library
+  that checks the data when the program runs can accept them for each
+  other: pydantic's `TypeAdapter` accepts `1` for `Literal[True]`, and
+  gives `True`.
 
 ### The functional form
 
@@ -127,8 +156,6 @@ are in `src/base.ts`.
 - `additionalProperties` beside properties gives the declared
   properties only. Python 3.12 has no form for typed extra keys in a
   `TypedDict`.
-- An `enum` of numbers or booleans gives `int`, `float` or `bool`, with
-  no check of its values.
 - An `allOf` that keeps a `$ref` stops the run with a message. Set
   `settings.parse.intersections` to `"merge"`.
 - A union is its members. It has no discriminator form.
@@ -162,3 +189,22 @@ are in `src/base.ts`.
   cannot be written.
 - Imports are in three sorted groups. The standard library and
   third-party modules are in one group: run your formatter to part them.
+
+## Changed in 0.2.0
+
+0.2.0 keeps the values of a boolean and an integer enum. With 0.1.0,
+`enum: [true]` gave `bool` and `enum: [1, 2]` gave `int`, so `False` and
+`99` passed a type checker. See
+[Enums of booleans and numbers](#enums-of-booleans-and-numbers). These
+changes can break your code:
+
+- **Types.** A type checker refuses an `int` or a `bool` variable where the
+  type is now a `Literal`. Give the variable the type of the key.
+- **New values.** The type does not have a value that the API adds later
+  and that the document does not name. A `TypedDict` checks nothing when
+  the program runs. But if a library checks the data against it, such as
+  pydantic's `TypeAdapter`, that value now fails the response, as it does
+  for a string enum. Add the value to the document, or apply an overlay
+  to it, then generate the types again.
+- **Text.** `TypeAdapter` read `"1"` as an `int` and `"true"` as a `bool`.
+  Where the type is now a `Literal`, it refuses them.
