@@ -318,9 +318,9 @@ code:
   `function-before[_only_bool(), literal[False]]`. It was `bool`.
 - **Names.** A model named `Annotated`, `NotBool` or `OnlyBool` gets a
   trailing underscore (`Annotated_`).
-- **Parameters.** The parameters of a method have the same types. pydantic
-  does not check them when the method is called: only a type checker
-  does. A type checker refuses an `int` or a `bool` variable where the
+- **Parameters.** The parameters of a method have the same types, and so
+  does a body that is not a model. pydantic does not check them when the
+  method is called: only a type checker does. A type checker refuses an `int` or a `bool` variable where the
   type is now a `Literal`.
 
 ## Changed in 0.3.0
