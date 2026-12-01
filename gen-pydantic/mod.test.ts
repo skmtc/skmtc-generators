@@ -346,6 +346,15 @@ Deno.test('two inline schemas that give one class name fail the run and name bot
       ["'OrderShipTo'", '#/components/schemas/Order/properties/ship_to', '#/components/schemas/Order/properties/shipTo'],
     ],
     [
+      { '+1': alpha, '-1': beta },
+      ["'Order1'", '#/components/schemas/Order/properties/+1', '#/components/schemas/Order/properties/-1'],
+    ],
+    [
+      // Each key has a digit, so each adds `2` and no code points.
+      { '名前2': alpha, '住所2': beta },
+      ["'Order2'", '#/components/schemas/Order/properties/名前2', '#/components/schemas/Order/properties/住所2'],
+    ],
+    [
       { a: { ...object({ value: alpha }, ['value']), additionalProperties: beta } },
       ["'OrderAValue'", '#/components/schemas/Order/properties/a/properties/value', '#/components/schemas/Order/properties/a/additionalProperties'],
     ],
@@ -416,4 +425,40 @@ Deno.test('a schema that the parser merges, or that is a member of a union, has 
   assertStringIncludes(artifacts['types/holder.py'], '    shape: HolderShapeAnyOf0 | HolderShapeAnyOf1\n')
   assertEquals(artifacts['types/address.py'].split('class AddressGeo(BaseModel)').length, 2)
   assertEquals(artifacts['types/order.py'].includes('class Address'), false)
+})
+
+Deno.test('one key that gives a short name is a class with its own fields', () => {
+  const { artifacts } = generate(pydanticEntry, toDocument({ Order: object({ '名前2': alpha }, ['名前2']) }))
+
+  const order = artifacts['types/order.py']
+
+  assertStringIncludes(order, 'class Order2(BaseModel):\n    alpha: str\n')
+  assertStringIncludes(order, 'class Order(BaseModel):\n    field_2: Order2 = Field(')
+})
+
+Deno.test('a key with no letter and no digit fails the run, in a component and in an inline parent', () => {
+  // `🚚` adds nothing to the name, so the inline class has the name of its
+  // parent. The trap: the parent found the class of the child and lost its
+  // own fields, with no error.
+  const truck = { '🚚': beta }
+
+  const inComponent = generate(pydanticEntry, toDocument({ Order: object({ id: { type: 'string' }, ...truck }, ['id', '🚚']) }))
+
+  assertEquals(Object.keys(inComponent.artifacts), [])
+  assertStringIncludes(
+    JSON.stringify(inComponent.manifest),
+    "Registered definition mismatch: 'Order' in file '@/types/order.py'",
+  )
+
+  const inInlineParent = generate(
+    pydanticEntry,
+    toDocument({ Order: object({ ship: object({ parentField: { type: 'string' }, ...truck }, ['parentField', '🚚']) }, ['ship']) }),
+  )
+
+  assertEquals(Object.keys(inInlineParent.artifacts), [])
+  ;[
+    "has two schemas for the class 'OrderShip'",
+    '#/components/schemas/Order/properties/ship/properties/🚚',
+    "the inline schema at '#/components/schemas/Order/properties/ship'",
+  ].forEach((part) => assertStringIncludes(JSON.stringify(inInlineParent.manifest), part))
 })

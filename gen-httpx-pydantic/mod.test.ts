@@ -253,3 +253,59 @@ Deno.test('one response that two operations of a resource refer to is one inline
   assertStringIncludes(things, 'def get_api_b(self) -> ResponseFound:')
   assertEquals(things.split('class ResponseFound(BaseModel)').length, 2)
 })
+
+Deno.test('an inline schema has one name in the model generator and in the SDK generator', () => {
+  // A model with an inline child, and an operation with an inline response
+  // that has an inline child of its own and refers to the model.
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Both', version: '1.0.0' },
+    paths: {
+      '/orders': {
+        get: {
+          tags: ['orders'],
+          responses: {
+            '200': {
+              description: 'ok',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    required: ['page', 'first'],
+                    properties: {
+                      page: { type: 'object', required: ['next'], properties: { next: { type: 'string' } } },
+                      first: { $ref: '#/components/schemas/Order' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        Order: {
+          type: 'object',
+          required: ['shipTo'],
+          properties: { shipTo: { type: 'object', required: ['city'], properties: { city: { type: 'string' } } } },
+        },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const orders = artifacts['resources/orders.py']
+
+  // The class of the model's child is in the module of the model, once.
+  assertStringIncludes(artifacts['types/order.py'], 'class OrderShipTo(BaseModel):\n    city: str\n')
+  assertEquals(orders.includes('OrderShipTo'), false)
+  assertStringIncludes(orders, 'from ..types.order import Order\n')
+
+  // The classes of the response are in the module of the resource.
+  assertStringIncludes(orders, 'def get_api_orders(self) -> OrdersGetResponse200:')
+  assertStringIncludes(orders, 'class OrdersGetResponse200Page(BaseModel):\n    next: str\n')
+  assertStringIncludes(orders, 'class OrdersGetResponse200(BaseModel):\n    page: OrdersGetResponse200Page\n\n    first: Order\n')
+})
