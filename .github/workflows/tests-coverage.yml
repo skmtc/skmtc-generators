@@ -89,7 +89,8 @@ jobs:
       run: deno lint
 
     # The Python generators check their output with the python and pyright of
-    # this environment. The file has the exact versions.
+    # this environment. test-support/python-requirements.txt has the exact
+    # versions.
     - name: Setup Python for ${{ matrix.generator }}
       if: contains(fromJSON('["gen-pydantic", "gen-httpx-pydantic"]'), matrix.generator)
       uses: actions/setup-python@v5
