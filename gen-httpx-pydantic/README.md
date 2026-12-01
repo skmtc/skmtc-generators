@@ -120,6 +120,10 @@ host, it removes `Authorization` and sends each other header, such as
 `response` has the `Location` header. To follow redirects, change
 `follow_redirects` in your copy of `_base_client.py`.
 
+httpx uses that setting for each request that an `auth` of your `httpx`
+client sends too. An `auth` that gets a token from a URL that redirects
+gets the redirect as its answer.
+
 ## Responses
 
 A method returns a value only for a 2xx status.
@@ -142,13 +146,16 @@ success response only when the operation has no `2xx` status and no
   body. Its return type then has `| None`, so a type checker sees it:
   an operation with a 200 and a 204 gives `-> Pet | None`.
 - A method whose success responses all have no body returns `None` for
-  each 2xx status.
+  each 2xx status. So does the method of an operation with no success
+  response in the document, such as one with a 404 only.
 - A 2xx status that the document does not name is read as one with a
   body. A 204 that the document does not name is thus an error in a
   method that returns a value.
 - When the success responses have bodies of different types, the type
-  is that of the lowest status with a body. A body of another type does
-  not match it.
+  is that of the lowest status with a body. A body of another type is
+  an `APIResponseValidationError` when it does not match that type. It
+  can match: a model whose fields are all optional takes any JSON
+  object. The result then has the wrong type, with no error.
 
 ## Errors
 
@@ -167,24 +174,31 @@ document, or apply an overlay to it, then generate the client again.
 
 A message does not show a user name or password of the URL.
 
-When httpx cannot decode the body of an answer that is not 2xx (a wrong
-`Content-Encoding`), the `APIStatusError` has the status and the
-headers, and its `response.content` raises `httpx.ResponseNotRead`.
+When httpx cannot decode the body of an answer (a wrong
+`Content-Encoding`), the error has the status and the headers of the
+`response`, and the body cannot be read from it: `response.content`,
+`response.text` and `response.json()` raise `httpx.ResponseNotRead`.
+This is true for both errors.
 
 An error before the client has a response is not one of these two. It
 goes to your code as it is: a connection error or a timeout of httpx,
 an error that a hook, an `auth` or a subclass of your `httpx` client
 raises, and an error of httpx for a body that one of them reads and
-cannot decode. The client also raises `ValueError` before it sends
-anything, for a `base_url` or a login that it refuses, and for a path
-parameter that is empty, `.` or `..`.
+cannot decode. The client reads the body of each answer, also one that
+it does not use. A connection error or a timeout during that read goes
+to your code as it is too, for any status.
+
+The client also raises `ValueError` before it sends anything, for a
+`base_url` or a login that it refuses, and for a path parameter that is
+empty, `.` or `..`. A `base_url` that is not a `str` or an `httpx.URL`,
+such as `None`, raises `TypeError`.
 
 ## Limits
 
 - The methods are `get`, `post`, `put`, `patch` and `delete`.
-- A request body and a response are JSON. An operation with another
-  body or response (a multipart upload, a binary download) gets no
-  method.
+- A request body and each success response are JSON, or absent. An
+  operation with another body or success response (a multipart upload,
+  a binary download) gets no method.
 - Two parameters that give one Python name get a number (`id`, `id_2`).
   So does a parameter named as a part of the method (`body`, `list`).
 - An inline body or response is a class in the module of its resource.
@@ -215,10 +229,14 @@ parameter that is empty, `.` or `..`.
 
 ## Changed in 0.3.0
 
-**Copy `base-files/_base_client.py` into your package again. Until you
-do, your project keeps the faults below, also after a new
+**Copy `base-files/_base_client.py` into your package again, and run
+`skmtc generate` with 0.3.0. Do both in one change. Until you copy the
+file, your project keeps the faults below, also after a new
 `skmtc generate`.** The faults are in that file, and the generator does
 not write it.
+
+If you changed your copy of the file, for a login, retries or logging,
+keep those changes and add them to the new file. The copy replaces them.
 
 With the file of 0.2.0 or earlier:
 
@@ -239,6 +257,11 @@ return type has a new `| None` raises `TypeError` when it is called,
 because the old `request` does not take `has_body`. A type checker
 reports that call.
 
+With the new file and the old output, a method of an operation with a
+200 and a 204 raises `APIResponseValidationError` for the 204, after
+the API did the work. The old method does not say that the 204 has no
+body. Do not send such a request again because of that error.
+
 What can break when you copy the new file:
 
 | Before | Now |
@@ -248,6 +271,9 @@ What can break when you copy the new file:
 | An operation with a 200 and a 204 was typed `-> Pet` | `-> Pet \| None`. Code that uses the result must check for `None` |
 | An operation whose lowest success status has no body returned `None`, also when a higher one has a body (a 200 with none and a 201 with a `Pet`) | `-> Pet \| None`: the type of the lowest success status with a body |
 | A subclass of `httpx.Client` that overrides `request` added its headers | The client calls `stream`, so that override is not called. Override `stream` or `send`, or use `auth` or a hook |
+| An `auth` of your `httpx` client followed a redirect of its own request, when the `httpx` client had `follow_redirects=True` | It gets the redirect as its answer |
+| An operation with a success response that is not JSON got a method, when its lowest success status had no body or a JSON body. The method returned `None` or an error for the other body | The operation gets no method |
+| With `parse.danglingRefs: ["response"]`, only the lowest success response was resolved | Each success response is resolved. A `$ref` of one of them that names nothing fails the run |
 | A client closed the `httpx` client that you gave | It stays open. Close it yourself |
 | `base_url` and `headers` were written to your `httpx` client | Your `httpx` client is not changed. Code that reads them from it gets its own values |
 | The client did not check `base_url`. One with a query (`https://api.example.com?x=1`) was taken | One that is not an absolute `http` or `https` URL, or has a query, a fragment, a space or a backslash, raises `ValueError` |

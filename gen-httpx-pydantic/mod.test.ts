@@ -197,6 +197,9 @@ Deno.test('an operation whose body or response is not JSON gets no method', () =
   // or returns None for the bytes, is worse than no method.
   assertEquals(files.includes('create_api_files'), false)
   assertEquals(files.includes('get_api_files'), false)
+  // A 200 with no body beside a binary 202: `None` for the 202 would lose its body.
+  assertEquals(files.includes('update_api_files'), false)
+  assertEquals(files.includes('put'), false)
   assertStringIncludes(files, 'def delete_api_files(self) -> None:')
 })
 

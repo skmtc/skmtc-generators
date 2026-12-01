@@ -82,7 +82,7 @@ def _to_text(value: object) -> str:
     return str(wire)
 
 
-def _to_base_url(base_url: str) -> httpx.URL:
+def _to_base_url(base_url: str | httpx.URL) -> httpx.URL:
     """The base URL of a client, checked.
 
     A relative one would send each request to the host of the `httpx` client. The
@@ -93,13 +93,19 @@ def _to_base_url(base_url: str) -> httpx.URL:
         "no space and no backslash"
     )
 
+    # `None` is what an environment variable that is not set gives.
+    if not isinstance(base_url, (str, httpx.URL)):
+        raise TypeError(f"`base_url` must be a `str` or an `httpx.URL`, not `{type(base_url).__name__}`")
+
+    text = str(base_url)
+
     # httpx reads `https://a.test?` as a URL with no query. It reads a space as a part of the host,
     # and `https://a.test\\@b.test` as the host `b.test`.
-    if any(character in "?#\\" or character.isspace() for character in base_url):
+    if any(character in "?#\\" or character.isspace() for character in text):
         raise ValueError(message)
 
     try:
-        url = httpx.URL(base_url)
+        url = httpx.URL(text)
     except httpx.InvalidURL:
         url = None
 
@@ -218,9 +224,10 @@ def _to_result(
 class _APIClient:
     """What the blocking client and the `asyncio` client share: the base URL, the headers, and how a request is made."""
 
-    def __init__(self, *, base_url: str, headers: Mapping[str, str] | None) -> None:
+    def __init__(self, *, base_url: str | httpx.URL, headers: Mapping[str, str] | None) -> None:
         self._base_url = _to_base_url(base_url)
-        self._headers = _to_headers(httpx.Headers(), headers)
+        # As httpx reads them: a name that an `httpx.Headers` has two times stays two headers.
+        self._headers = httpx.Headers(headers)
 
         _has_login(self._base_url, self._headers)
 
@@ -267,7 +274,7 @@ class SyncAPIClient(_APIClient):
     def __init__(
         self,
         *,
-        base_url: str,
+        base_url: str | httpx.URL,
         headers: Mapping[str, str] | None = None,
         http_client: httpx.Client | None = None,
     ) -> None:
@@ -318,7 +325,7 @@ class AsyncAPIClient(_APIClient):
     def __init__(
         self,
         *,
-        base_url: str,
+        base_url: str | httpx.URL,
         headers: Mapping[str, str] | None = None,
         http_client: httpx.AsyncClient | None = None,
     ) -> None:

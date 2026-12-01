@@ -464,6 +464,15 @@ async def check_urls(kit: Kit) -> None:
         await done(client.request("get", "/pets/{petId}", path_params={"petId": value}, cast_to=None))
         assert server.seen[-1].url.raw_path == want and server.seen[-1].url.host == "a.test", server.seen[-1].url
 
+    # An `httpx.URL` is a `base_url` too.
+    await done(kit.client_class(base_url=httpx.URL("https://a.test/v1"), http_client=http).pets.get_api_pets_pet_id(7))
+    assert str(server.seen[-1].url) == "https://a.test/v1/pets/7"
+
+    # `None` is what an environment variable that is not set gives. The error names `base_url`.
+    for bad in (None, 7, b"https://a.test"):
+        error = await raises(TypeError, lambda: kit.client_class(base_url=bad, http_client=http))
+        assert "`base_url` must be a `str` or an `httpx.URL`" in str(error), error
+
     # A `base_url` that is not a whole `http` or `https` URL is refused, and its password is not in the error.
     sent = len(server.seen)
 
@@ -554,6 +563,21 @@ async def check_logins(kit: Kit) -> None:
     error = await raises(APIStatusError, lambda: kit.client_class(base_url="https://user:pass@a.test", http_client=no_auth).pets.get_api_pets_pet_id(7))
     assert str(error) == "GET https://a.test/pets/7 returned 500", str(error)
     server.respond = None
+
+    # The headers of the SDK client are read as httpx reads them: a value of a `str` subclass,
+    # and a name that an `httpx.Headers` has two times.
+    class Secret(str):
+        pass
+
+    assert await sent(kit.client_class(base_url="https://a.test", headers={"Authorization": Secret("Bearer s")}, http_client=no_auth)) == "Bearer s"
+
+    twice = kit.client_class(
+        base_url="https://a.test", headers=httpx.Headers([("Cookie", "a=1"), ("Cookie", "b=2")]), http_client=no_auth
+    )
+    await done(twice.pets.get_api_pets_pet_id(7))
+    assert server.seen[-1].headers.get_list("cookie") == ["a=1", "b=2"], server.seen[-1].headers
+    await done(twice.request("get", "/pets", headers={"cookie": "c=3"}, cast_to=None))
+    assert server.seen[-1].headers.get_list("cookie") == ["c=3"]
 
     # The defaults of the caller's client apply, unless the SDK client or the call replaces them.
     defaults = kit.http(server, headers={"Authorization": "Bearer caller", "X-Api-Key": "caller-key", "X-Caller": "kept"})

@@ -25,6 +25,8 @@ export class SuccessResponses {
   schema: OasSchema | OasRef<'schema'> | undefined
   /** A method returns a value for one status, and `None` for another one. */
   canBeEmpty: boolean
+  /** Each success response is JSON, or has no body. A method can then return what the document says. */
+  isJson: boolean
 
   constructor(operation: OasOperation) {
     const keys = Object.keys(operation.responses)
@@ -49,6 +51,10 @@ export class SuccessResponses {
       status,
       hasBody: !isEmpty(response.content ?? {}),
     }))
+
+    this.isJson = responses.every(({ response }) =>
+      isEmpty(response.content ?? {}) || response.toSchema() !== undefined
+    )
 
     this.schema = responses
       .map(({ response }) => response.toSchema())
