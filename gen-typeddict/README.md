@@ -64,6 +64,20 @@ program runs.
 2. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. Python
    reads the dot in `pet.generated.py` as a package.
 
+## Change what it writes
+
+To change the code that this generator writes, clone it into your project.
+Skmtc then runs your copy:
+
+```bash
+skmtc clone <project> -g @skmtc/gen-typeddict
+```
+
+Edit the source in `.skmtc/<project>/gen-typeddict/src/`, then run
+`skmtc generate <project>`.
+[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)
+has each step. The names and the suffix `Dict` are in `src/base.ts`.
+
 ## Limits
 
 - `additionalProperties` beside properties gives the declared
@@ -71,6 +85,14 @@ program runs.
   `TypedDict`.
 - An `allOf` that keeps a `$ref` stops the run with a message. Set
   `settings.parse.intersections` to `"merge"`.
+- The name of an inline object comes from its place in the document
+  only. Two inline objects of one file that give one name fail the run,
+  and the run then writes no file: the keys `ship_to` and `shipTo` of
+  one object both give `OrderShipToDict`. The message says `has two
+  schemas for the class 'OrderShipToDict'` and names the file and the
+  place of each schema. Move one of them to `components.schemas` under a
+  name of its own, in the document or with an overlay. Or clone the
+  generator and change `toInlineModelName` in `src/base.ts`.
 - A union is its members. It has no discriminator form.
 - A type alias gets the suffix too: `OrderStatusDict` is a `Literal`,
   not a dict.

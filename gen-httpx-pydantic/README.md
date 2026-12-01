@@ -112,6 +112,15 @@ document, or apply an overlay to it, then generate the client again.
   (`get_api_pets_pet_id`). Clone the generator and change `toMethodName`
   in `src/base.ts` to use other names.
 
+## Changed in 0.3.0
+
+- The `body` of a method takes the model or a dict: `body: NewPet |
+  NewPetDict`. Code that calls a method with a model does not change.
+- The generator now uses `@skmtc/gen-typeddict`, which writes
+  `typed_dicts/`. A project that has 0.2.0 must add
+  `@skmtc/gen-typeddict` to its stack. Without it, the run fails and
+  names the generator that is not in the stack.
+
 ## Changed in 0.2.0
 
 0.2.0 uses `@skmtc/gen-pydantic` 0.2.0. Some inline classes have a new

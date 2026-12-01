@@ -250,3 +250,24 @@ Deno.test('two keys with no ASCII letter are two inline TypedDicts', () => {
   assertStringIncludes(order, 'class OrderU540DU524DDict(TypedDict):\n    alpha: str\n')
   assertStringIncludes(order, 'class OrderU4F4FU6240Dict(TypedDict):\n    beta: int\n')
 })
+
+Deno.test('an inline TypedDict named as the library import does not take its place', () => {
+  // The component `_` adds nothing to the name, so its inline `typed` gives
+  // `Typed`, and with the suffix `TypedDict`: the class that each module
+  // imports from `typing`.
+  const { artifacts, manifest } = generate(typedDictEntry, {
+    openapi: '3.0.3',
+    info: { title: 'Inline', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: { _: { type: 'object', required: ['typed'], properties: { typed: inlineObject('alpha', 'string') } } },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const [module] = Object.values(artifacts)
+
+  assertStringIncludes(module, 'class TypedDict_(TypedDict):\n    alpha: str\n')
+  assertStringIncludes(module, '    typed: TypedDict_\n')
+})
