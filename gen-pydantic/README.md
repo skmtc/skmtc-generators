@@ -49,7 +49,8 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
   class.
 - A name that Python or pydantic uses gets a trailing underscore, with
   the key as alias: a field named `date`, `object` or `schema`, and a
-  model named `Field` or `BaseModel`. Two keys that give one name get a
+  model named `Field`, `BaseModel`, `ExactBool` or `ExactInt`. Two keys
+  that give one name get a
   number (`field_1`, `field_1_2`).
 
 ### Enums of booleans and integers
@@ -92,6 +93,8 @@ These enums stay a plain type:
 | An `enum` that the parser removes | The type with no enum | A value has the wrong type. The parser reports `INVALID_ENUM` |
 
 - A `null` in the list is a member: `ExactBool[Literal[True, None]] | None`.
+- A `const` of OpenAPI 3.1 is an enum of one value:
+  `{type: integer, const: 1}` gives `ExactInt[Literal[1]]`.
 - An `enum` with no `type` is a boolean enum when the parser reads a
   boolean from its `default` or `example`.
 - In a union, a boolean and an integer stay apart, with the members in
@@ -190,6 +193,13 @@ that takes it:
   gives `True` for `1.0`. An integer with no `.0` does not change. Put
   the plain integer before that member, in the document or with an
   overlay.
+
+A `const` of OpenAPI 3.1 on a boolean or an integer changes in the same
+way, because the parser reads it as an enum of one value.
+
+A model named `ExactBool` or `ExactInt` is now `ExactBool_` or
+`ExactInt_`, as for `BaseModel` and `Field`: each module that uses such
+an enum imports those two names.
 
 Two more changes for such an enum:
 

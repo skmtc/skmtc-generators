@@ -17,12 +17,12 @@ def _only_bool(value: Any) -> Any:
     if value is None or isinstance(value, bool):
         return value
 
-    raise PydanticCustomError("exact_bool", "Input should be a boolean of the enum, and no number or text")
+    raise PydanticCustomError("exact_bool", "Input should be a boolean of the enum")
 
 
 def _not_bool(value: Any) -> Any:
     if isinstance(value, bool):
-        raise PydanticCustomError("exact_int", "Input should be an integer of the enum, and no boolean")
+        raise PydanticCustomError("exact_int", "Input should be an integer of the enum")
 
     return value
 

@@ -183,7 +183,8 @@ are in `src/base.ts`.
 
 A boolean enum with one value and an integer enum now keep their values
 as a `Literal` (see "What it writes"). Before, they were `bool` and
-`int`.
+`int`. A `const` of OpenAPI 3.1 on a boolean or an integer changes in
+the same way, because the parser reads it as an enum of one value.
 
 For a type checker: code that gives such a key a value outside its
 enum, or a plain `bool` or `int` variable, now gets an error. Narrow the

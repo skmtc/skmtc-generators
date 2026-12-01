@@ -69,6 +69,67 @@ Deno.test('a null in the list is a member of the Literal, in OpenAPI 3.0 and 3.1
   }
 })
 
+Deno.test('a const of OpenAPI 3.1 is an enum of one value', () => {
+  const { artifacts } = generate(pydanticEntry, scalarEnumDocument31)
+
+  assertEquals(artifacts['types/const_integer.py'], `${INT}type ConstInteger = ExactInt[Literal[1]]\n`)
+  assertEquals(artifacts['types/const_boolean.py'], `${BOOL}type ConstBoolean = ExactBool[Literal[True]]\n`)
+})
+
+const toDocument = (schemas: Record<string, unknown>) => ({
+  openapi: '3.0.3',
+  info: { title: 'Names', version: '1.0.0' },
+  paths: {},
+  components: { schemas },
+})
+
+Deno.test('a model named ExactInt or ExactBool does not take the place of the import', () => {
+  // A component that is an enum itself.
+  const alias = generate(pydanticEntry, toDocument({ ExactInt: { type: 'integer', enum: [1, 2] } }))
+
+  assertEquals(JSON.stringify(alias.manifest.results).includes('error'), false)
+  assertEquals(alias.artifacts['types/exact_int.py'], `${INT}type ExactInt_ = ExactInt[Literal[1, 2]]\n`)
+
+  // A component that a model refers to, beside a boolean enum.
+  const referred = generate(
+    pydanticEntry,
+    toDocument({
+      ExactBool: { type: 'object', properties: { id: { type: 'string' } } },
+      User: {
+        type: 'object',
+        properties: {
+          exact: { $ref: '#/components/schemas/ExactBool' },
+          deleted: { type: 'boolean', enum: [true] },
+        },
+      },
+    }),
+  )
+
+  assertEquals(JSON.stringify(referred.manifest.results).includes('error'), false)
+  assertStringIncludes(referred.artifacts['types/exact_bool.py'], 'class ExactBool_(BaseModel):')
+  assertStringIncludes(referred.artifacts['types/user.py'], 'from .exact_bool import ExactBool_\n')
+  assertStringIncludes(referred.artifacts['types/user.py'], '    exact: ExactBool_ | None = None\n')
+  assertStringIncludes(referred.artifacts['types/user.py'], '    deleted: ExactBool[Literal[True]] | None = None\n')
+
+  // An inline object whose place gives the name: `Exact.int`.
+  const inline = generate(
+    pydanticEntry,
+    toDocument({
+      Exact: {
+        type: 'object',
+        properties: {
+          int: { type: 'object', properties: { id: { type: 'string' } } },
+          level: { type: 'integer', enum: [1, 2] },
+        },
+      },
+    }),
+  )
+
+  assertEquals(JSON.stringify(inline.manifest.results).includes('error'), false)
+  assertStringIncludes(inline.artifacts['types/exact.py'], 'class ExactInt_(BaseModel):')
+  assertStringIncludes(inline.artifacts['types/exact.py'], '    level: ExactInt[Literal[1, 2]] | None = None\n')
+})
+
 Deno.test('the parser decides what an enum is: a list that it removes, and a boolean with no type', () => {
   const { artifacts, manifest } = generate(pydanticEntry, scalarEnumDocument)
 

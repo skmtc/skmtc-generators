@@ -73,6 +73,31 @@ def check_request() -> None:
     assert same(client.accounts.create_api_accounts_level(1, body=account).flag, False)
 
 
+def check_number_beside_an_enum() -> None:
+    """What "Changed in 0.4.0" says: an integer outside an integer enum, beside a number, is a float."""
+    large = 12345678901234567
+
+    # A response.
+    answer["body"] = {"deleted": False, "level": 1, "count": 5, "total": 5}
+    account = client.accounts.create_api_accounts_level(1, body=Account(deleted=False, level=1))
+    assert same(account.count, 5.0), account.count
+    # With a plain integer in the union, the integer stays.
+    assert same(account.total, 5), account.total
+
+    answer["body"] = {"deleted": False, "level": 1, "count": large, "total": large}
+    account = client.accounts.create_api_accounts_level(1, body=Account(deleted=False, level=1))
+    assert same(account.count, 1.2345678901234568e16) and same(account.total, large), account
+
+    # A value of the enum is not changed.
+    answer["body"] = {"deleted": False, "level": 1, "count": 1, "total": 1}
+    account = client.accounts.create_api_accounts_level(1, body=Account(deleted=False, level=1))
+    assert same(account.count, 1) and same(account.total, 1)
+
+    # A body: the model has the float when it is made, and that is what is sent.
+    client.accounts.create_api_accounts_level(1, body=Account(deleted=False, level=1, count=large, total=large))
+    assert seen[-1].content == b'{"deleted":false,"level":1,"count":1.2345678901234568e+16,"total":12345678901234567}', seen[-1].content
+
+
 def check_response() -> None:
     """A response with a value outside an enum, or an equal value of another type, is an error."""
     body = Account(deleted=False, level=1)
@@ -147,6 +172,7 @@ def check_parameters_are_not_checked() -> None:
 
 
 check_request()
+check_number_beside_an_enum()
 check_response()
 asyncio.run(check_async())
 check_parameters_are_not_checked()

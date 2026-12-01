@@ -67,6 +67,13 @@ Deno.test('a null in the list is a member of the Literal, in OpenAPI 3.0 and 3.1
   }
 })
 
+Deno.test('a const of OpenAPI 3.1 is an enum of one value', () => {
+  const { artifacts } = generate(typedDictEntry, scalarEnumDocument31)
+
+  assertEquals(artifacts['typed_dicts/const_integer_typed_dict.py'], `${LITERAL}type ConstIntegerTypedDict = Literal[1]\n`)
+  assertEquals(artifacts['typed_dicts/const_boolean_typed_dict.py'], `${LITERAL}type ConstBooleanTypedDict = Literal[True]\n`)
+})
+
 Deno.test('the parser decides what an enum is: a list that it removes, and a boolean with no type', () => {
   const { artifacts, manifest } = generate(typedDictEntry, scalarEnumDocument)
 

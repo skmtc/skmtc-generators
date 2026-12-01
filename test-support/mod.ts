@@ -1019,7 +1019,10 @@ export const scalarEnumDocument31 = {
       NullableDeleted: { type: ['boolean', 'null'], enum: [true, null] },
       NullableLevel: { type: ['integer', 'null'], enum: [1, 2, null] },
       NullableAnyBoolean: { type: ['boolean', 'null'], enum: [true, false, null] },
-      Unsafe: { type: 'integer', enum: [9007199254740992] }
+      Unsafe: { type: 'integer', enum: [9007199254740992] },
+      // The parser reads a `const` as an enum of one value.
+      ConstInteger: { type: 'integer', const: 1 },
+      ConstBoolean: { type: 'boolean', const: true }
     }
   }
 }

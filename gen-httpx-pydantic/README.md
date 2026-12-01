@@ -249,10 +249,22 @@ README of `@skmtc/gen-pydantic` has the rules. What can break:
 | A parameter or a field was `bool` or `int` | The `Literal` of its enum. A type checker refuses a call with another value |
 | A response with `1` for a boolean enum, `true` for an integer enum, or text such as `"1"`, passed | `APIResponseValidationError` |
 
-In a union, some values that the document allows now get another type
-in a response: with an integer enum beside a number, `5` gives `5.0`,
-and a large integer loses digits. "Changed in 0.3.0" in the README of
-`@skmtc/gen-pydantic` has each case and what keeps the values.
+**In a union, some values that the document allows now get another
+type**, in a response and in a model that you make for a body:
+
+- An integer enum beside a number (`oneOf` of `enum: [0, 1]` and
+  `number`): an integer outside the enum is valid only as the number, so
+  `5` gives `5.0`, and `12345678901234567` gives `12345678901234568`.
+  To keep such integers, add a plain integer to the union, in the
+  document or with an overlay.
+- A whole float written with `.0`, with a `date-time`, a `date` or a
+  boolean after an integer enum and a plain integer after that: that
+  member takes it, so `1700000000.0` gives a date and time. Put the
+  plain integer before that member.
+
+"Changed in 0.3.0" in the README of `@skmtc/gen-pydantic` has each
+case. A `const` of OpenAPI 3.1 on a boolean or an integer changes in the
+same way as an enum of one value.
 
 pydantic checks a model when it is made, and a response. It does not
 check an argument when a method is called: a value outside the enum of

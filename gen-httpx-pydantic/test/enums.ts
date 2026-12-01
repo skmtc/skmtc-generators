@@ -56,6 +56,12 @@ export const enums = {
           deleted: { type: 'boolean', enum: [false] },
           level: { type: 'integer', enum: [1, 2] },
           flag: { oneOf: [{ type: 'boolean', enum: [false] }, { type: 'integer' }] },
+          // An integer outside the enum is valid only as the number.
+          count: { oneOf: [{ type: 'integer', enum: [0, 1] }, { type: 'number' }] },
+          // With a plain integer in the union, it stays an integer.
+          total: {
+            oneOf: [{ type: 'integer', enum: [0, 1] }, { type: 'integer' }, { type: 'number' }],
+          },
         },
       },
     },
