@@ -395,7 +395,7 @@
       "gen-httpx-pydantic": {
         "dependencies": [
           "jsr:@skmtc/core@0.63.4",
-          "jsr:@skmtc/gen-pydantic@0.2.0",
+          "jsr:@skmtc/gen-pydantic@0.3.0",
           "jsr:@skmtc/lang-python@0.1.1",
           "jsr:@std/assert@^1.0.10"
         ]
