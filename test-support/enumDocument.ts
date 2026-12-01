@@ -5,6 +5,14 @@ type EnumSchema = {
   nullable?: true
 }
 
+// `OpenAPIV3.Document` has no `type: [type, 'null']`, which 3.1 and 3.2 need.
+type EnumDocument = {
+  openapi: string
+  info: { title: string; version: string }
+  paths: Record<string, never>
+  components: { schemas: Record<string, unknown> }
+}
+
 /** An enum, and the Python type it gives. */
 type EnumCase = EnumSchema & { python: string }
 
@@ -42,7 +50,7 @@ export const enumCases: Record<string, EnumCase> = {
   NullNotListed: { type: 'integer', values: [1], nullable: true, python: 'Literal[1] | None' },
 }
 
-const toSchema = ({ type, values, nullable }: EnumSchema, openapi: string) => {
+const toSchema = ({ type, values, nullable }: EnumSchema, openapi: string): Record<string, unknown> => {
   if (!nullable) {
     return { type, enum: values }
   }
@@ -59,7 +67,7 @@ const toSchema = ({ type, values, nullable }: EnumSchema, openapi: string) => {
  * (`LevelUnion`). No module has two places, so that a `Literal` whose
  * import is missing cannot use the import of another place.
  */
-export const toEnumDocument = (openapi: string) => ({
+export const toEnumDocument = (openapi: string): EnumDocument => ({
   openapi,
   info: { title: 'Enum fixture', version: '0.0.1' },
   paths: {},
