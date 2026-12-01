@@ -25,7 +25,7 @@ from strict.types.item import Item  # noqa: E402
 ITEM = b'{"id": 7}'
 EMPTY = "The body is empty"
 NOT_JSON = "The body is not JSON"
-UNREADABLE = "The body cannot be decoded"
+UNREADABLE = "The body cannot be read"
 WRONG = "Input should be"
 
 # The status and the body of an answer, and what the method gives: a value, or the start of an error's message.

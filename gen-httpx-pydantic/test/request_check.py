@@ -452,6 +452,14 @@ def check_refused_header(flavor: Flavor) -> None:
             error = expect_value_error(build, "t0k")
             assert "'X-Test'" in str(error), error
 
+    # `httpx.Headers` can have a name two times. Its `items()` joins the values, so the space is not at an end.
+    for repeated in ([("X-Test", "t0ken "), ("X-Test", "b")], [("X-Test", "b"), ("X-Test", " t0ken")]):
+        both = httpx.Headers(repeated)
+        error = expect_value_error(
+            lambda: flavor.client(base_url="https://a.test", headers=both, http_client=http), "t0k"
+        )
+        assert "x-test" in str(error), error
+
     # A value that is not text.
     raw: Any = {"X-Test": b"t0ken\n"}
     expect_value_error(lambda: flavor.client(base_url="https://a.test", headers=raw, http_client=http), "t0ken")
