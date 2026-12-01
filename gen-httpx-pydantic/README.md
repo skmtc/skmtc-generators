@@ -81,7 +81,9 @@ made.
 
 `base_url` must be an absolute `http` or `https` URL with a host, with
 no query, no fragment, no space and no backslash. If not, the client
-raises `ValueError`, and the message does not show the URL.
+raises `ValueError`, and the message does not show the URL. The check
+for a space and a backslash is for a `str`. An `httpx.URL` is used as
+httpx read it: check the text before you make one.
 
 Each request goes through `stream` of your `httpx` client. A subclass
 that adds a login must do it in `stream`, in `send`, in `auth` or in a
@@ -196,9 +198,10 @@ such as `None`, raises `TypeError`.
 ## Limits
 
 - The methods are `get`, `post`, `put`, `patch` and `delete`.
-- A request body and each success response are JSON, or absent. An
-  operation with another body or success response (a multipart upload,
-  a binary download) gets no method.
+- A request body and each success response are JSON with a schema, or
+  absent. An operation with another body or success response (a
+  multipart upload, a binary download, JSON with no schema) gets no
+  method.
 - Two parameters that give one Python name get a number (`id`, `id_2`).
   So does a parameter named as a part of the method (`body`, `list`).
 - An inline body or response is a class in the module of its resource.
@@ -272,7 +275,7 @@ What can break when you copy the new file:
 | An operation whose lowest success status has no body returned `None`, also when a higher one has a body (a 200 with none and a 201 with a `Pet`) | `-> Pet \| None`: the type of the lowest success status with a body |
 | A subclass of `httpx.Client` that overrides `request` added its headers | The client calls `stream`, so that override is not called. Override `stream` or `send`, or use `auth` or a hook |
 | An `auth` of your `httpx` client followed a redirect of its own request, when the `httpx` client had `follow_redirects=True` | It gets the redirect as its answer |
-| An operation with a success response that is not JSON got a method, when its lowest success status had no body or a JSON body. The method returned `None` or an error for the other body | The operation gets no method |
+| An operation with a success response that is not JSON, or is JSON with no schema, got a method, when its lowest success status had no body or JSON with a schema. The method returned `None` or an error for the other body | The operation gets no method |
 | With `parse.danglingRefs: ["response"]`, only the lowest success response was resolved | Each success response is resolved. A `$ref` of one of them that names nothing fails the run |
 | A client closed the `httpx` client that you gave | It stays open. Close it yourself |
 | `base_url` and `headers` were written to your `httpx` client | Your `httpx` client is not changed. Code that reads them from it gets its own values |
