@@ -8,11 +8,12 @@
  * the default test task does not grant, and a Python environment (see
  * `test-support/python-requirements.txt`).
  */
-import { assertEquals, assertStringIncludes } from '@std/assert'
+import { assertEquals, assertMatch, assertStringIncludes } from '@std/assert'
 import { checkPython } from '@skmtc/test-support'
 import { edge } from './edge.ts'
 import { enums } from './enums.ts'
 import { generate } from './generate.ts'
+import { nullable } from './nullable.ts'
 import { petstore } from './petstore.ts'
 import { responses } from './responses.ts'
 
@@ -125,6 +126,39 @@ Deno.test({
     assertEquals(failures.length, 1, failures.join('\n'))
     assertStringIncludes(failures[0], 'pyright on')
     assertStringIncludes(failures[0], 'No parameter named "has_body"')
+  },
+})
+
+// The known limit of the type check (#212), in a document of its own so that
+// the other tests still expect 0 errors. #212 changes this test.
+Deno.test({
+  name: 'typecheck - pyright refuses cast_to of an inline response that can be null, with an enum, and not with a $ref',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(nullable)
+
+    // Two models, the client, and a module for each of the four tags.
+    assertEquals(Object.keys(artifacts).length, 7)
+
+    // One failure, pyright's: each module imports, and the script runs.
+    const failures = await checkPython({
+      name: 'nullable',
+      artifacts,
+      baseFiles,
+      script: new URL('./nullable_check.py', import.meta.url),
+    })
+
+    assertEquals(failures.length, 1, failures.join('\n'))
+    const [failure] = failures
+    assertMatch(failure, /^pyright on /)
+    assertMatch(failure, /^4 errors, 0 warnings/m)
+
+    const errors = [...failure.matchAll(/resources\/(\w+)\.py:\d+:\d+ - error: (.*)/g)]
+    assertEquals(errors.map(([, module]) => module), ['inline_flag', 'inline_flag', 'inline_zero', 'inline_zero'])
+
+    for (const [, , message] of errors) {
+      assertStringIncludes(message, 'Operator "|" not supported for types "Annotated" and "None"')
+    }
   },
 })
 

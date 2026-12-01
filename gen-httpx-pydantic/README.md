@@ -229,6 +229,21 @@ such as `None`, raises `TypeError`.
 - A method name comes from the method and the path
   (`get_api_pets_pet_id`). Clone the generator and change `toMethodName`
   in `src/base.ts` to use other names.
+- pyright refuses the method of an inline response that is a boolean or
+  an integer enum, or a union with one, and that can be `null`. The method
+  passes the type as a value:
+
+  ```python
+  cast_to=Annotated[Literal[0], NotBool] | None
+  ```
+
+  pyright says `Operator "|" not supported for types "Annotated" and
+  "None"`. Python runs the call and checks the response.
+  To prevent the error, move the response schema to `components.schemas`
+  and use a `$ref`, in the document or with an overlay: `cast_to` is then
+  the name of the type (`MaybeZero | None`).
+  [#212](https://github.com/skmtc/skmtc-generators/issues/212) is about
+  it.
 
 ## Changed in 0.4.0
 
@@ -322,6 +337,11 @@ code:
   does a body that is not a model. pydantic does not check them when the
   method is called: only a type checker does. A type checker refuses an `int` or a `bool` variable where the
   type is now a `Literal`.
+- **pyright and a response that can be `null`.** For an inline response
+  that is a boolean or an integer enum, or a union with one, and that can
+  be `null`, pyright now refuses the method with a `reportOperatorIssue`
+  error. 0.3.0 wrote `int | None`, which
+  pyright accepts. Use a `$ref` to a component: see "Limits".
 
 ## Changed in 0.3.0
 
