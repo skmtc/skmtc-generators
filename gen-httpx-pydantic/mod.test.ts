@@ -495,5 +495,5 @@ Deno.test('a method whose success statuses all have a body, or all have none, do
 `,
   )
 
-  assertEquals(things.split('has_body=').length - 1, 8)
+  assertEquals(things.split('has_body=').length - 1, 10)
 })

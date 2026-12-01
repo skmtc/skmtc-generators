@@ -80,8 +80,12 @@ made.
 | Query parameters | The call, and the default `params` of your `httpx` client |
 
 `base_url` must be an absolute `http` or `https` URL with a host, with
-no query and no fragment. If not, the client raises `ValueError`, and
-the message does not show the URL.
+no query, no fragment, no space and no backslash. If not, the client
+raises `ValueError`, and the message does not show the URL.
+
+Each request goes through `stream` of your `httpx` client. A subclass
+that adds a login must do it in `stream`, in `send`, in `auth` or in a
+hook. An override of `request` or `get` is not called.
 
 The login of a request is the first of these that applies:
 
@@ -123,7 +127,7 @@ A method returns a value only for a 2xx status.
 | Answer | Result |
 |---|---|
 | A status that is not 2xx: 1xx, 3xx, 4xx or 5xx | `APIStatusError` |
-| A 2xx status that the document gives no body | `None`. The client does not read a body |
+| A 2xx status that the document gives no body | `None`. A body that the answer has all the same is not used |
 | Any other 2xx status with a body that matches the document | The value |
 | Any other 2xx status with an empty body, or a body that cannot be decoded, is not JSON or does not match the document | `APIResponseValidationError` |
 
@@ -162,6 +166,10 @@ first place where they differ, and `errors` has each place. Correct the
 document, or apply an overlay to it, then generate the client again.
 
 A message does not show a user name or password of the URL.
+
+When httpx cannot decode the body of an answer that is not 2xx (a wrong
+`Content-Encoding`), the `APIStatusError` has the status and the
+headers, and its `response.content` raises `httpx.ResponseNotRead`.
 
 An error before the client has a response is not one of these two. It
 goes to your code as it is: a connection error or a timeout of httpx,
@@ -238,9 +246,11 @@ What can break when you copy the new file:
 | A redirect returned `None`, or the client followed it when your `httpx` client had `follow_redirects=True` | `APIStatusError`. The client follows no redirect |
 | An empty body returned `None` from each method | `None` only for a status that the document gives no body. If not, `APIResponseValidationError` |
 | An operation with a 200 and a 204 was typed `-> Pet` | `-> Pet \| None`. Code that uses the result must check for `None` |
+| An operation whose lowest success status has no body returned `None`, also when a higher one has a body (a 200 with none and a 201 with a `Pet`) | `-> Pet \| None`: the type of the lowest success status with a body |
+| A subclass of `httpx.Client` that overrides `request` added its headers | The client calls `stream`, so that override is not called. Override `stream` or `send`, or use `auth` or a hook |
 | A client closed the `httpx` client that you gave | It stays open. Close it yourself |
 | `base_url` and `headers` were written to your `httpx` client | Your `httpx` client is not changed. Code that reads them from it gets its own values |
-| The client did not check `base_url`. One with a query (`https://api.example.com?x=1`) was taken | One that is not an absolute `http` or `https` URL, or has a query or a fragment, raises `ValueError` |
+| The client did not check `base_url`. One with a query (`https://api.example.com?x=1`) was taken | One that is not an absolute `http` or `https` URL, or has a query, a fragment, a space or a backslash, raises `ValueError` |
 | `auth` of your `httpx` client replaced the `Authorization` header of the client | The header of the client or of the call is sent. `auth` applies when there is none |
 | The `httpx` client sent a user name and password of `base_url`, unless it had `auth` | They are the login of that client, also when the `httpx` client has `auth`. Together with an `Authorization` header they raise `ValueError` |
 | `APIStatusError` only for a 4xx or 5xx status | For each status that is not 2xx |

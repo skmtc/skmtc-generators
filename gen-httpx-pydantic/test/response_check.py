@@ -50,7 +50,7 @@ CASES: dict[str, list[tuple[int, bytes, Any]]] = {
     "get_api_both": [
         (200, PET, REX),
         (204, b"", None),
-        # The document gives a 204 no body, so the SDK does not read one.
+        # The document gives a 204 no body, so a body that it has is not used.
         (204, PET, None),
         (200, b"", EMPTY),
         # A JSON `null` is a body, and it is not a pet.
@@ -71,6 +71,8 @@ CASES: dict[str, list[tuple[int, bytes, Any]]] = {
     "get_api_empty_range": [(204, b"", None), (200, PET, REX), (201, PET, REX), (200, b"", EMPTY)],
     # A 200 with no body, and a 201 with one.
     "get_api_first_empty": [(200, b"", None), (201, PET, REX), (201, b"", EMPTY), (202, PET, REX), (202, b"", EMPTY)],
+    # A 201 with no body, and a 204 with one: the document decides, not the status.
+    "get_api_swapped": [(204, PET, REX), (201, b"", None), (201, PET, None), (204, b"", EMPTY), (200, PET, REX)],
     # `default` with a body, and no 2xx status: `default` is the success response.
     "get_api_default": [(200, PET, REX), (201, PET, REX), (200, b"", EMPTY), (204, b"", EMPTY)],
     # A 200 with a body, and `default` with none: `default` is the response of an error.

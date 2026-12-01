@@ -88,10 +88,14 @@ def _to_base_url(base_url: str) -> httpx.URL:
     A relative one would send each request to the host of the `httpx` client. The
     message does not show the URL, which can hold a password.
     """
-    message = "`base_url` must be an absolute `http` or `https` URL with a host, and with no query and no fragment"
+    message = (
+        "`base_url` must be an absolute `http` or `https` URL with a host, and with no query, no fragment, "
+        "no space and no backslash"
+    )
 
-    # httpx reads `https://a.test?` as a URL with no query.
-    if "?" in base_url or "#" in base_url:
+    # httpx reads `https://a.test?` as a URL with no query. It reads a space as a part of the host,
+    # and `https://a.test\\@b.test` as the host `b.test`.
+    if any(character in "?#\\" or character.isspace() for character in base_url):
         raise ValueError(message)
 
     try:
@@ -150,7 +154,8 @@ def _to_json(body: object) -> object:
 
 def _has_login(base_url: httpx.URL, headers: httpx.Headers) -> bool:
     """Whether a request has a login of its own: an `Authorization` header, or a user name or password in the base URL."""
-    in_url = base_url.userinfo != b""
+    # httpx sends the login of a URL only when it has a user name or a password: `https://:@a.test` has none.
+    in_url = bool(base_url.username or base_url.password)
     in_header = "Authorization" in headers
 
     if in_url and in_header:
@@ -164,12 +169,12 @@ def _has_login(base_url: httpx.URL, headers: httpx.Headers) -> bool:
 def _has_body(status_code: int, has_body: Mapping[str, bool] | None) -> bool:
     """Whether the document gives a status a body.
 
-    `has_body` has the success statuses of the document: `"200"`, `"2XX"` or `"default"`. An exact
-    status wins over a range. A status that the document does not name is read as one with a body.
+    `has_body` has the success statuses of the document: `"200"` or `"2XX"`. An exact status wins
+    over the range. A status that the document does not name is read as one with a body.
     """
     statuses = has_body or {}
 
-    for status in (str(status_code), f"{status_code // 100}XX", "default"):
+    for status in (str(status_code), f"{status_code // 100}XX"):
         if status in statuses:
             return statuses[status]
 
@@ -186,7 +191,7 @@ def _to_result(
     if not response.is_success:
         raise APIStatusError(response) from undecoded
 
-    # Only a status that the document gives no body is `None`.
+    # Only a status that the document gives no body is `None`. A body that it has all the same is not used.
     if cast_to is None or not _has_body(response.status_code, has_body):
         return None
 

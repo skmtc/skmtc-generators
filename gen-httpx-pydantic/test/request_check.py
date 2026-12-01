@@ -480,12 +480,17 @@ async def check_urls(kit: Kit) -> None:
         "https://user:secret@a.test?x=1",
         "https://user:secret@a.test?",
         "https://user:secret@a.test#part",
+        "https://user:secret@a.test ",
+        " https://user:secret@a.test",
+        "https://user:secret@a.test\\@evil.test",
+        "https://user:secret@a.test\tb",
     ):
         error = await raises(ValueError, lambda: kit.client_class(base_url=bad, http_client=http))
         assert "`base_url` must be" in str(error), (bad, error)
 
-        for part in (error, error.__cause__, error.__context__):
-            assert "secret" not in str(part) and "user" not in str(part), (bad, part)
+        # The error of httpx, which can show the URL, is not kept with this one.
+        assert error.__cause__ is None and error.__context__ is None, (bad, error.__context__)
+        assert "secret" not in str(error) and "user" not in str(error), (bad, error)
 
     assert len(server.seen) == sent
 
@@ -533,6 +538,16 @@ async def check_logins(kit: Kit) -> None:
             lambda: kit.client_class(base_url="https://user:pass@a.test", headers={"AUTHORIZATION": "x"}, http_client=http),
         )
         assert ":pass" not in str(error) and "user" in str(error)
+
+    # A user name alone, and a password alone, are a login too.
+    for login in ("user", ":pass"):
+        client = kit.client_class(base_url=f"https://{login}@a.test", http_client=with_auth)
+        assert await sent(client) == basic(login if ":" in login else login + ":")
+        await raises(ValueError, lambda: client.request("get", "/pets", headers={"Authorization": "x"}, cast_to=None))
+
+    # `https://:@a.test` has no login: `auth` of the caller's client applies, as in httpx.
+    assert await sent(kit.client_class(base_url="https://:@a.test", http_client=with_auth)) == basic("u:p")
+    assert await sent(kit.client_class(base_url="https://:@a.test", http_client=no_auth)) is None
 
     # An error of a status does not show the login of the URL.
     server.respond = lambda _: httpx.Response(500)
@@ -603,7 +618,7 @@ async def check_bodies(kit: Kit) -> None:
     error = await raises(APIStatusError, lambda: client.pets.get_api_pets_pet_id(7))
     assert error.status_code == 500 and isinstance(error.__cause__, httpx.DecodingError)
 
-    # The document gives this status no body, so the SDK has nothing to read.
+    # The document gives this status no body, so a body that cannot be decoded is not an error.
     server.respond = undecodable(204)
     assert await done(client.pets.delete_api_pets_pet_id(7)) is None
 

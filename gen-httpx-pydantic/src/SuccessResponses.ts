@@ -3,7 +3,7 @@ import type { OasOperation, OasRef, OasSchema } from '@skmtc/core'
 
 /** One success response of the document. */
 export type SuccessResponse = {
-  /** The status as the base client reads it: `200`, `2XX` or `default`. */
+  /** The status as the document has it: `200`, `2XX` or `default`. The range is in upper case. */
   status: string
   hasBody: boolean
 }

@@ -37,6 +37,9 @@ export const responses = {
     '/first-empty': {
       get: { tags: ['things'], responses: { '200': empty, '201': pet } },
     },
+    '/swapped': {
+      get: { tags: ['things'], responses: { '201': empty, '204': pet } },
+    },
     '/default': {
       get: { tags: ['things'], responses: { default: pet } },
     },
