@@ -50,8 +50,15 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 - A name that Python or pydantic uses gets a trailing underscore, with
   the key as alias: a field named `date`, `object` or `schema`, and a
   model named `Field`, `BaseModel`, `ExactBool` or `ExactInt`. Two keys
-  that give one name get a
-  number (`field_1`, `field_1_2`).
+  that give one name get a number (`field_1`, `field_1_2`).
+- The name of a field is never the key of another field of its class. A
+  key that is its own Python name (`id`, `user_id`) keeps it, wherever
+  it is in the document: `@id` and `id` give `id_2` and `id`, in either
+  order. pydantic fills a field from its key and from its name, so a
+  name that is the key of another field would take that field's value.
+- For the same reason, a key that the document does not name, and that
+  is the Python name of a field with another key (`ship_to` beside the
+  documented `shipTo`), fills that field.
 
 ### Enums of booleans and integers
 
@@ -157,6 +164,34 @@ These enums stay a plain type:
   discriminator.
 - Imports are in three sorted groups. The standard library and
   third-party modules are in one group: run your formatter to part them.
+
+## Changed in 0.4.0
+
+0.4.0 fixes a fault: the name of one field could be the key of another
+field of its class. A value then went to two fields, or to a field of
+another type.
+
+| Properties, in this order | Input | Before | Now |
+|---|---|---|---|
+| `@id`, `id` | `{"id": "7"}` | Both fields got `"7"`, and the model wrote `{"@id": "7", "id": "7"}` | Only `id` |
+| `userId` (a string), `user_id` (an integer) | `{"user_id": 5}`, which is valid | `ValidationError` | `user_id` is `5` |
+
+**The names of fields change in a class that had this fault**, and only
+there. Code that names such a field must change with it.
+
+| Properties, in this order | 0.3.0 | 0.4.0 |
+|---|---|---|
+| `@id`, `id` | `id` (for `@id`), `id_2` (for `id`) | `id_2` (for `@id`), `id` |
+| `userId`, `user_id` | `user_id` (for `userId`), `user_id_2` | `user_id_2` (for `userId`), `user_id` |
+| `date`, `date_` | `date_` (for `date`), `date__2` | `date__2` (for `date`), `date_` |
+| `id`, `@id`, `id_2` | `id`, `id_2` (for `@id`), `id_2_2` (for `id_2`) | `id`, `id_3` (for `@id`), `id_2` |
+| `+1`, `-1`, `field_1_2` | `field_1`, `field_1_2` (for `-1`), `field_1_2_2` | `field_1`, `field_1_3` (for `-1`), `field_1_2` |
+
+The last two rows are a second kind: the number that a field got was the
+key of another field. In the first three rows, the names were correct
+with the two properties in the other order, and they stay. A class
+where no name was the key of another field keeps each name. The file
+`base-files/_models.py` does not change.
 
 ## Changed in 0.3.0
 

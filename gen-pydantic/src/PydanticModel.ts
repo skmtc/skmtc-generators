@@ -1,11 +1,11 @@
-import { PyClassValue, PyNameScope, PySnippet } from '@skmtc/lang-python'
+import { PyClassValue, PySnippet } from '@skmtc/lang-python'
 import type {
   GenerateContextType,
   GeneratorKey,
   OasObject,
   TypeSystemValue,
 } from '@skmtc/core'
-import { BASE_MODEL_PATH, toFieldName } from './base.ts'
+import { BASE_MODEL_PATH, FieldNames } from './base.ts'
 import { PydanticExtraFields } from './PydanticExtraFields.ts'
 import { PydanticField } from './PydanticField.ts'
 
@@ -48,23 +48,24 @@ export class PydanticModel extends PySnippet {
 
     const { properties, required = [], additionalProperties } = objectSchema
 
-    // Two keys can give one Python name, and a class keeps only the last
-    // field of a name.
-    const names = new PyNameScope()
-
     // `properties` is `null` on a nullable object with a `null` default.
-    this.fields = Object.entries(properties ?? {}).map(([key, property]) =>
+    const fieldProperties = properties ?? {}
+
+    this.fields = new FieldNames(Object.keys(fieldProperties)).all.map((
+      { key, name },
+    ) =>
       new PydanticField({
         context,
         destinationPath,
         key,
-        name: names.claim(toFieldName(key)),
-        property,
+        name,
+        property: fieldProperties[key],
         // One class serves the request and the response. A `readOnly`
         // property is in responses only and a `writeOnly` one in requests
         // only, so neither can be required in the class.
-        required: required.includes(key) && !property.isReadOnly() &&
-          !property.isWriteOnly(),
+        required: required.includes(key) &&
+          !fieldProperties[key].isReadOnly() &&
+          !fieldProperties[key].isWriteOnly(),
       })
     )
 

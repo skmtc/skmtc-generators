@@ -12,6 +12,7 @@ import { assertEquals, assertStringIncludes } from '@std/assert'
 import { checkPython } from '@skmtc/test-support'
 import { edge } from './edge.ts'
 import { enums } from './enums.ts'
+import { names } from './names.ts'
 import { generate } from './generate.ts'
 import { petstore } from './petstore.ts'
 import { responses } from './responses.ts'
@@ -145,6 +146,33 @@ Deno.test({
         artifacts,
         baseFiles,
         script: new URL('./enum_sdk_check.py', import.meta.url),
+      }),
+      [],
+    )
+  },
+})
+
+// A Python name can be the name on the wire of another parameter, or the
+// key of another field. `names_sdk_check.py` checks each request and what
+// a response key fills.
+Deno.test({
+  name: 'typecheck - a parameter and a response key go to the one that has that name on the wire',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(names)
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'client.py',
+      'resources/things.py',
+      'types/thing.py',
+    ])
+
+    assertEquals(
+      await checkPython({
+        name: 'names',
+        artifacts,
+        baseFiles,
+        script: new URL('./names_sdk_check.py', import.meta.url),
       }),
       [],
     )
