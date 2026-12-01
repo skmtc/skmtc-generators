@@ -1,0 +1,6 @@
+# The one place for the versions that `deno task test:typecheck` of the Python
+# generators checks against, with Python 3.12. CI installs this file, and
+# CLAUDE.md names it.
+pydantic==2.14.4
+httpx==0.29.0
+pyright==1.1.414
