@@ -10,6 +10,7 @@ import { assertEquals, assertStringIncludes } from '@std/assert'
 import { generate } from './test/generate.ts'
 import { edge } from './test/edge.ts'
 import { petstore } from './test/petstore.ts'
+import { strict } from './test/strict.ts'
 
 Deno.test('one module for each resource, one for the clients, and the models', () => {
   const { artifacts, manifest } = generate(petstore)
@@ -89,6 +90,66 @@ Deno.test('an operation with no response body returns None', () => {
         return self._client.request("delete", "/pets/{petId}", path_params={"petId": pet_id}, cast_to=None)
 `,
   )
+})
+
+Deno.test('a method returns None only for a status that the document gives no body', () => {
+  // `test/response_check.py` calls each of these methods for each status.
+  const { artifacts, manifest } = generate(strict)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const answers = artifacts['resources/answers.py']
+
+  const expected: [path: string, method: string, returnType: string, call: string][] = [
+    ['/body/200', 'body200', 'Item', 'cast_to=Item'],
+    ['/body/201', 'body201', 'Item', 'cast_to=Item'],
+    ['/body/204', 'body204', 'Item', 'cast_to=Item'],
+    ['/none/200', 'none200', 'None', 'cast_to=None'],
+    ['/none/201', 'none201', 'None', 'cast_to=None'],
+    ['/none/204', 'none204', 'None', 'cast_to=None'],
+    ['/mixed', 'mixed', 'Item | None', 'cast_to=Item, has_body={"200": True, "204": False}'],
+    ['/mixed/late', 'mixed_late', 'Item | None', 'cast_to=Item, has_body={"200": False, "201": True}'],
+    // Two types come from the inline schema, and it has one class.
+    [
+      '/mixed/inline',
+      'mixed_inline',
+      'MixedInlineGetResponse200 | None',
+      'cast_to=MixedInlineGetResponse200, has_body={"200": True, "204": False}',
+    ],
+    ['/range/body', 'range_body', 'Item', 'cast_to=Item'],
+    ['/range/none', 'range_none', 'None', 'cast_to=None'],
+    ['/range/rest', 'range_rest', 'Item | None', 'cast_to=Item, has_body={"200": True, "2XX": False}'],
+    ['/range/except', 'range_except', 'Item | None', 'cast_to=Item, has_body={"204": False, "2XX": True}'],
+    ['/default/body', 'default_body', 'Item', 'cast_to=Item'],
+    ['/default/none', 'default_none', 'None', 'cast_to=None'],
+    ['/default/beside', 'default_beside','Item', 'cast_to=Item'],
+    ['/default/problem', 'default_problem', 'None', 'cast_to=None'],
+    // A type that has `| None` already has it once.
+    ['/nullable', 'nullable', 'str | None', 'cast_to=str | None'],
+    ['/nullable/mixed', 'nullable_mixed', 'str | None', 'cast_to=str | None, has_body={"200": True, "204": False}'],
+    ['/failures', 'failures', 'None', 'cast_to=None'],
+  ]
+
+  expected.forEach(([path, method, returnType, call]) => {
+    assertStringIncludes(
+      answers,
+      `    def get_api_${method}(self) -> ${returnType}:
+        return self._client.request("get", "${path}", ${call})
+`,
+    )
+    assertStringIncludes(
+      answers,
+      `    async def get_api_${method}(self) -> ${returnType}:
+        return await self._client.request("get", "${path}", ${call})
+`,
+    )
+  })
+
+  // The trap: a 200 with no body hid a download in the 201. A method would
+  // return nothing for the bytes, so there is none.
+  assertEquals(answers.includes('get_api_mixed_bytes'), false)
+  assertEquals(answers.match(/ def get_api_/g)?.length, expected.length * 2)
+  assertEquals(answers.match(/class MixedInlineGetResponse200/g)?.length, 1)
 })
 
 Deno.test('the async class has the same methods as async def with await', () => {

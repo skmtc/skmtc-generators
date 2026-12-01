@@ -13,6 +13,7 @@ import { checkPython } from '@skmtc/test-support'
 import { edge } from './edge.ts'
 import { generate } from './generate.ts'
 import { petstore } from './petstore.ts'
+import { strict } from './strict.ts'
 
 const baseFiles = [
   new URL('../base-files/', import.meta.url),
@@ -57,5 +58,81 @@ Deno.test({
     ])
 
     assertEquals(await checkPython({ name: 'edge', artifacts, baseFiles }), [])
+  },
+})
+
+/** Runs a script of this folder with the SDK of the strict document. */
+const checkStrict = (script: string, base = baseFiles) => {
+  const { artifacts } = generate(strict)
+
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'client.py',
+    'resources/answers.py',
+    'resources/items.py',
+    'types/item.py',
+  ])
+
+  return checkPython({
+    name: 'strict',
+    artifacts,
+    baseFiles: base,
+    script: new URL(script, import.meta.url),
+  })
+}
+
+/** The rule of each pyright error, when pyright is the only check that failed. */
+const toPyrightRules = (failures: string[]): string[] => {
+  assertEquals(failures.length, 1)
+  assertEquals(failures[0].startsWith('pyright on '), true, failures[0])
+
+  return failures[0].split('\n')
+    .filter((line) => line.includes(' - error: '))
+    .map((line) => line.replace(/^.* - error: /, ''))
+}
+
+Deno.test({
+  name: 'typecheck - each request has the host, the headers and the login of its own SDK client',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    assertEquals(await checkStrict('./request_check.py'), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - only a success returns a value, and None only for a status with no body',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    assertEquals(await checkStrict('./response_check.py'), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - pyright refuses code that does not check a result for None',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    // One error for the blocking client, and one for the `asyncio` client.
+    assertEquals(toPyrightRules(await checkStrict('./unchecked_none.py')), [
+      '"id" is not a known attribute of "None" (reportOptionalMemberAccess)',
+      '"id" is not a known attribute of "None" (reportOptionalMemberAccess)',
+    ])
+  },
+})
+
+// The README says this to a user who generates again and does not copy
+// `base-files/`. `base-files-0.2.0/` has the file that 0.2.0 published.
+Deno.test({
+  name: 'typecheck - with the base client of 0.2.0, the new output keeps the fault, and has_body fails',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const failures = await checkStrict('./old_base_check.py', [
+      ...baseFiles,
+      new URL('./base-files-0.2.0/', import.meta.url),
+    ])
+
+    // Six methods can return a value or `None`, each in both classes.
+    assertEquals(
+      toPyrightRules(failures),
+      Array(12).fill('No parameter named "has_body" (reportCallIssue)'),
+    )
   },
 })
