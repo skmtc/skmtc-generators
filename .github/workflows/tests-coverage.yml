@@ -88,6 +88,18 @@ jobs:
       working-directory: ${{ matrix.generator }}
       run: deno lint
 
+    # The Python generators check their output with the python and pyright of
+    # this environment. The file has the exact versions.
+    - name: Setup Python for ${{ matrix.generator }}
+      if: contains(fromJSON('["gen-pydantic", "gen-httpx-pydantic"]'), matrix.generator)
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install the Python packages for ${{ matrix.generator }}
+      if: contains(fromJSON('["gen-pydantic", "gen-httpx-pydantic"]'), matrix.generator)
+      run: pip install -r test-support/python-requirements.txt
+
     # gen-arktype compiles its own generated output against real arktype, whose
     # definition parser is type-level — so `deno check` over the emitted files
     # is what proves they are valid. gen-zod, gen-valibot and gen-effect-schema
@@ -95,9 +107,11 @@ jobs:
     # read too early throws. gen-typescript type-checks a consumer that reads
     # its open objects (properties plus additionalProperties). gen-hono compiles
     # its server against Hono with hand-written handlers and sends it requests.
-    # Opt-in because it needs write/run/net.
+    # gen-pydantic and gen-httpx-pydantic import each Python module first and
+    # run pyright, and gen-httpx-pydantic calls its SDK against a fake server.
+    # Opt-in because it needs write and run, and net for the TypeScript ones.
     - name: Typecheck generated output for ${{ matrix.generator }}
-      if: contains(fromJSON('["gen-arktype", "gen-zod", "gen-valibot", "gen-effect-schema", "gen-typescript", "gen-hono"]'), matrix.generator)
+      if: contains(fromJSON('["gen-arktype", "gen-zod", "gen-valibot", "gen-effect-schema", "gen-typescript", "gen-hono", "gen-pydantic", "gen-httpx-pydantic"]'), matrix.generator)
       working-directory: ${{ matrix.generator }}
       run: deno task test:typecheck
 
@@ -188,10 +202,22 @@ jobs:
       working-directory: ${{ matrix.generator }}
       run: deno task test
 
-    # The one test that resolves every generated `@/` import through a real
-    # module resolver, so a `\` separator in any import fails here.
+    # As in the Ubuntu job: the same file has the exact versions.
+    - name: Setup Python for ${{ matrix.generator }}
+      if: contains(fromJSON('["gen-pydantic", "gen-httpx-pydantic"]'), matrix.generator)
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install the Python packages for ${{ matrix.generator }}
+      if: contains(fromJSON('["gen-pydantic", "gen-httpx-pydantic"]'), matrix.generator)
+      run: pip install -r test-support/python-requirements.txt
+
+    # These resolve each generated import through a real module resolver: an
+    # `@/` import with Deno (gen-arktype), and a relative import with Python
+    # and pyright. A `\` separator in any import fails here.
     - name: Typecheck generated output for ${{ matrix.generator }}
-      if: matrix.generator == 'gen-arktype'
+      if: contains(fromJSON('["gen-arktype", "gen-pydantic", "gen-httpx-pydantic"]'), matrix.generator)
       working-directory: ${{ matrix.generator }}
       run: deno task test:typecheck
 
