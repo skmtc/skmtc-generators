@@ -1,4 +1,11 @@
-import { GoField, GoNameScope, GoSnippet, GoStruct, GoTag } from '@skmtc/lang-go'
+import {
+  GoField,
+  GoNameScope,
+  GoSnippet,
+  GoStruct,
+  GoTag,
+  isJsonTagName,
+} from '@skmtc/lang-go'
 import type {
   CustomValue,
   GenerateContextType,
@@ -54,6 +61,19 @@ export class GoJsonStruct extends GoSnippet {
     const { properties, required = [] } = objectSchema
 
     this.description = objectSchema.description
+
+    // `encoding/json` reads a name from a tag only when it has letters,
+    // digits, spaces and common signs. For any other name it uses the Go
+    // name of the field, with no error.
+    const unreadable = Object.keys(properties ?? {}).find((key) => !isJsonTagName(key))
+
+    if (unreadable !== undefined) {
+      throw new Error(
+        `${objectSchema.stackTrail.toSchemaPointer()} has the property ${
+          JSON.stringify(unreadable)
+        }, which encoding/json cannot read from a struct tag: the name is empty, or it has a character that is not a letter, a digit, a space or a common sign. Give the property another name with an overlay, or clone the generator and write the marshal code for it.`,
+      )
+    }
 
     // Two keys can give one Go name (`user-id` and `user_id`), and a
     // struct cannot have two fields of one name.

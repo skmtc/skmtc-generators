@@ -41,7 +41,8 @@ import {
  */
 export class Services extends GoSnippet {
   description = `${SERVICES_NAME} has one service for each tag of the API. A Client embeds it.`
-  names: Set<string> = new Set()
+  /** The type of each service, by its field. */
+  services: Map<string, string> = new Map()
   fields: GoField[] = []
   entries: ServiceEntry[] = []
   struct: GoStruct
@@ -60,17 +61,30 @@ export class Services extends GoSnippet {
     })
   }
 
-  /** Adds the service of the operation's tag, unless the struct has it. */
+  /**
+   * Adds the service of the operation's tag, unless the struct has it.
+   * Two tags can give one field (`Services` and `services API` both give
+   * `ServicesAPI`), and the struct can hold one of them only, so that
+   * stops the run.
+   */
   add(operation: OasOperation): void {
     const name = toAccessorName(operation)
+    const serviceName = toServiceName(operation)
+    const existing = this.services.get(name)
 
-    if (this.names.has(name)) {
-      return
+    if (existing !== undefined && existing !== serviceName) {
+      throw new Error(
+        `The tags of '${existing}' and '${serviceName}' both give the field '${name}' of the ` +
+          `client. Give one of the two tags another name: in the document, or with an overlay ` +
+          `when the document is not yours.`,
+      )
     }
 
-    this.names.add(name)
-    this.fields.push(new GoField({ name, type: `*${toServiceName(operation)}` }))
-    this.entries.push(new ServiceEntry({ name, serviceName: toServiceName(operation) }))
+    if (existing === undefined) {
+      this.services.set(name, serviceName)
+      this.fields.push(new GoField({ name, type: `*${serviceName}` }))
+      this.entries.push(new ServiceEntry({ name, serviceName }))
+    }
   }
 
   override toString(): string {

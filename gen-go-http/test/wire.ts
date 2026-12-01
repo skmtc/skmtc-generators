@@ -113,6 +113,85 @@ export const wire = {
         responses: { '204': { description: 'done' } },
       },
     },
+    // A large number has no exponent on the wire.
+    '/num/{n}': {
+      get: {
+        tags: ['things'],
+        parameters: [
+          { name: 'n', in: 'path', required: true, schema: { type: 'number' } },
+          { name: 'since', in: 'query', schema: { type: 'number' } },
+        ],
+        responses: { '204': { description: 'done' } },
+      },
+    },
+    '/patches': {
+      // A body that can be absent, of another JSON media type.
+      patch: {
+        tags: ['things'],
+        requestBody: {
+          content: {
+            'application/merge-patch+json': {
+              schema: { $ref: '#/components/schemas/Thing' },
+            },
+          },
+        },
+        responses: { '204': { description: 'done' } },
+      },
+      // A required body that can be null.
+      put: {
+        tags: ['things'],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                allOf: [{ $ref: '#/components/schemas/Thing' }],
+                nullable: true,
+              },
+            },
+          },
+        },
+        responses: { '204': { description: 'done' } },
+      },
+    },
+    // A name in the path that the operation does not declare: no method.
+    '/x/{a}/y/{b}': {
+      get: {
+        tags: ['things'],
+        parameters: [
+          { name: 'b', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '204': { description: 'done' } },
+      },
+    },
+    // An object in a header, and an array of objects in the query: no method.
+    '/objects': {
+      get: {
+        tags: ['things'],
+        parameters: [
+          {
+            name: 'X-Obj',
+            in: 'header',
+            schema: { type: 'object', properties: { name: { type: 'string' } } },
+          },
+        ],
+        responses: { '204': { description: 'done' } },
+      },
+      delete: {
+        tags: ['things'],
+        parameters: [
+          {
+            name: 'filters',
+            in: 'query',
+            schema: {
+              type: 'array',
+              items: { type: 'object', properties: { name: { type: 'string' } } },
+            },
+          },
+        ],
+        responses: { '204': { description: 'done' } },
+      },
+    },
     // A path parameter named as a package that the method reads.
     '/convert/{json}': {
       get: {

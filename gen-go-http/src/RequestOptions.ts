@@ -3,6 +3,7 @@ import { toGoJsonType } from '@skmtc/gen-go-json'
 import {
   createType,
   GoField,
+  GoOmitTag,
   GoParameter,
   GoSnippet,
   GoStruct,
@@ -124,12 +125,11 @@ class OptionField extends GoSnippet {
         context,
       }),
       description: parameter.description,
+      // A header is not in the query: the method sets it on the request.
       tags: [
-        new GoTag({
-          key: 'url',
-          name: parameter.name,
-          omit: !inQuery,
-        }),
+        inQuery
+          ? new GoTag({ key: 'url', name: parameter.name })
+          : new GoOmitTag({ key: 'url' }),
       ],
     })
   }

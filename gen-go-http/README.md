@@ -68,9 +68,13 @@ with it.
 A path parameter that is empty, `.` or `..` gives an error, and no
 request is sent: a server can read such a path as another resource.
 
-A required body is always sent: a `nil` slice is `[]`. A body that can be
-absent is left out when it is `nil`. A body of a JSON media type other
-than `application/json` is sent with its own `Content-Type`.
+A number has no exponent: `1000000`, and not `1e+06`.
+
+A required body is always sent: a `nil` slice is `[]`, a `nil` map is
+`{}`, and a `nil` pointer or union is `null`. A body that can be absent
+is left out when it is `nil`, with no `Content-Type`. A body of a JSON
+media type other than `application/json` is sent with its own
+`Content-Type`.
 
 ## Set up a project
 
@@ -117,9 +121,12 @@ the response can be read.
 - The methods are `get`, `post`, `put`, `patch` and `delete`.
 - A request body and a response are JSON. An operation with another body
   or response (a multipart upload, a binary download) gets no method.
-- An operation with a query parameter that is an object gets no method.
-  The form of an object in a query depends on its `style`, which the
-  client does not write.
+- An operation with a parameter that is an object, or an array of
+  objects, gets no method: in the path, in the query or in a header. The
+  form of an object there depends on its `style`, which the client does
+  not write.
+- An operation whose path has a `{name}` that it does not declare as a
+  parameter gets no method.
 - The `style` and `explode` of a parameter are not read. An array has
   the form that is the default of OpenAPI for its place.
 - Two parameters that give one Go name get a number (`id`, `id2`). So
@@ -138,6 +145,7 @@ the response can be read.
   |---|---|---|
   | A service and a model | The tag `web` beside a model `WebService` | The run fails: `Registered definition mismatch` |
   | Two options structs | `GET /pets/{id}` and `GET /pets/id`, each with a query parameter | The Go compiler reports `GetAPIPetsIDOptions redeclared` |
+  | Two tags and one field of the client | The tags `Services` and `services API` | The run fails: `both give the field 'ServicesAPI'` |
 - A method name comes from the method and the path (`GetAPIPetsPetID`).
   Clone the generator and change `toMethodName` in `src/base.ts` to use
   other names.

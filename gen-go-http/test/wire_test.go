@@ -224,3 +224,52 @@ func TestAPathParameterNamedAsAPackageDoesNotHideIt(t *testing.T) {
 		t.Errorf("got %s %v", result, last.URI)
 	}
 }
+
+func TestALargeNumberHasNoExponent(t *testing.T) {
+	client, last := newTestClient(t, 204, ``)
+
+	if _, err := client.Things.GetAPINumN(ctx, 1000000, &GetAPINumNOptions{Since: Ptr(1714557600.0)}); err != nil {
+		t.Fatal(err)
+	}
+
+	// The trap: fmt writes 1000000 as 1e+06.
+	if last.URI != "/v1/num/1000000?since=1714557600" {
+		t.Errorf("got %v", last.URI)
+	}
+
+	if _, err := client.Things.GetAPINumN(ctx, 0.5, nil); err != nil || last.URI != "/v1/num/0.5" {
+		t.Errorf("got %v %v", last.URI, err)
+	}
+}
+
+func TestABodyThatIsNotSentHasNoContentType(t *testing.T) {
+	client, last := newTestClient(t, 204, ``)
+
+	if _, err := client.Things.PatchAPIPatches(ctx, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if last.Body != "" || last.Header.Get("Content-Type") != "" {
+		t.Errorf("sent %q as %q", last.Body, last.Header.Get("Content-Type"))
+	}
+
+	if _, err := client.Things.PatchAPIPatches(ctx, &Thing{}); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := last.Header.Get("Content-Type"); got != "application/merge-patch+json" {
+		t.Errorf("got the content type %q", got)
+	}
+}
+
+func TestARequiredBodyThatIsANilPointerIsSentAsNull(t *testing.T) {
+	client, last := newTestClient(t, 204, ``)
+
+	if _, err := client.Things.UpdateAPIPatches(ctx, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if last.Body != "null\n" || last.Header.Get("Content-Type") != "application/json" {
+		t.Errorf("sent %q as %q", last.Body, last.Header.Get("Content-Type"))
+	}
+}

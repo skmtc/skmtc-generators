@@ -308,3 +308,22 @@ Deno.test('a required reference to the struct that holds it is a pointer', () =>
     'Next *Node `json:"next"`',
   )
 })
+
+Deno.test('a property name that encoding/json does not read stops the run', () => {
+  // The trap: Go would use the name of the field as the JSON name, with no error.
+  const { manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Reading: { type: 'object', properties: { 'temp\u00B0C': { type: 'number' } } },
+      },
+    },
+  })
+
+  const report = JSON.stringify(manifest)
+
+  assertStringIncludes(report, '#/components/schemas/Reading has the property')
+  assertStringIncludes(report, 'encoding/json cannot read from a struct tag')
+})

@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -118,10 +119,13 @@ func (c *Client) BaseURL() string {
 type RequestOption func(req *http.Request)
 
 // withContentType sets the Content-Type of a request whose body is JSON of
-// another media type, such as application/merge-patch+json.
+// another media type, such as application/merge-patch+json. A request with
+// no body gets no Content-Type.
 func withContentType(contentType string) RequestOption {
 	return func(req *http.Request) {
-		req.Header.Set("Content-Type", contentType)
+		if req.Body != nil {
+			req.Header.Set("Content-Type", contentType)
+		}
 	}
 }
 
@@ -312,6 +316,11 @@ func wireText(value any) (string, bool) {
 		return base64.StdEncoding.EncodeToString(x), x != nil
 	}
 
+	// A number with no exponent: 1000000, and not 1e+06.
+	if v.CanFloat() {
+		return strconv.FormatFloat(v.Float(), 'f', -1, v.Type().Bits()), true
+	}
+
 	if v.Kind() != reflect.Slice {
 		return fmt.Sprint(v.Interface()), true
 	}
@@ -408,11 +417,18 @@ func setHeader(req *http.Request, name string, value any) {
 }
 
 // requiredBody returns a body that NewRequest always sends: a nil slice as
-// an empty slice, which is [] in JSON, and a nil map as an empty map.
+// an empty slice, which is [] in JSON, a nil map as an empty map, and a nil
+// pointer or a nil json.RawMessage as null.
 func requiredBody(body any) any {
 	v := reflect.ValueOf(body)
 
+	if raw, ok := body.(json.RawMessage); ok && raw == nil {
+		return json.RawMessage("null")
+	}
+
 	switch {
+	case v.Kind() == reflect.Pointer && v.IsNil():
+		return json.RawMessage("null")
 	case v.Kind() == reflect.Slice && v.IsNil():
 		return reflect.MakeSlice(v.Type(), 0, 0).Interface()
 	case v.Kind() == reflect.Map && v.IsNil():

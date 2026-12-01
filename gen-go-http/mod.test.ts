@@ -328,9 +328,36 @@ Deno.test('a tag named as a member of the client gets another field', () => {
   assertStringIncludes(artifacts['api/services.go'], 'ServicesAPI *ServicesService')
 })
 
-Deno.test('a query parameter that is an object gives no method', () => {
+Deno.test('a parameter that is an object, or an array of objects, gives no method', () => {
   const { artifacts, manifest } = generate(wire)
 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
-  assertEquals(artifacts['api/things_service.generated.go'].includes('GetAPISearch'), false)
+
+  // In the query, in a header, and as the items of an array.
+  const things = artifacts['api/things_service.generated.go']
+
+  assertEquals(things.includes('GetAPISearch'), false)
+  assertEquals(things.includes('GetAPIObjects'), false)
+  assertEquals(things.includes('DeleteAPIObjects'), false)
+})
+
+Deno.test('a path with a name that the operation does not declare gives no method', () => {
+  const { artifacts } = generate(wire)
+
+  // The trap: with the name left out, the next value takes its place.
+  assertEquals(artifacts['api/things_service.generated.go'].includes('x/%v/y/%v'), false)
+})
+
+Deno.test('two tags that give one field of the client stop the run', () => {
+  const toOperation = (tag: string) => ({
+    get: { tags: [tag], responses: { '204': { description: 'done' } } },
+  })
+
+  const { manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Tags', version: '1.0.0' },
+    paths: { '/a': toOperation('Services'), '/b': toOperation('services API') },
+  })
+
+  assertStringIncludes(JSON.stringify(manifest), "both give the field 'ServicesAPI'")
 })
