@@ -6,11 +6,14 @@
  * alias, an inline object, additionalProperties alone and beside
  * properties, a discriminated union, a string format, self-recursion
  * (Category), a cycle of two models (Employee and Team), and an allOf
- * that keeps a reference (in its own fixture).
+ * that keeps a reference (in its own fixture). The enums that are not of
+ * strings are in `toEnumDocument` of `@skmtc/test-support`.
  */
 import { OasString } from '@skmtc/core'
 import type { GenerateContextType } from '@skmtc/core'
 import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
+import { snakeCase } from '@skmtc/lang-python'
+import { enumCases, toEnumDocument } from '@skmtc/test-support'
 import pydanticEntry from './mod.ts'
 import { toPydanticType } from './src/Pydantic.ts'
 import { edgeFixture } from './test/fixtures.ts'
@@ -273,6 +276,48 @@ Deno.test('a model named as a library import does not take its place', () => {
     artifacts['types/form.py'],
     'first_field: Field_ | None = Field(default=None, validation_alias="firstField", serialization_alias="firstField")',
   )
+})
+
+for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
+  Deno.test(`a boolean, integer or number enum has its type in each place (OpenAPI ${openapi})`, () => {
+    const { artifacts, manifest } = generate(pydanticEntry, toEnumDocument(openapi))
+
+    assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+    const toModule = (name: string) => artifacts[`types/${snakeCase(name)}.py`]
+
+    for (const [name, { python }] of Object.entries(enumCases)) {
+      const modules = [
+        { module: toModule(name), line: `type ${name} = ${python}\n` },
+        { module: toModule(`${name}Field`), line: `    value: ${python}\n` },
+        { module: toModule(`${name}Keyed`), line: `    x_value: ${python} = Field(` },
+        { module: toModule(`${name}Items`), line: `type ${name}Items = list[${python}]\n` },
+        { module: toModule(`${name}Union`), line: `type ${name}Union = ${python} | str\n` },
+      ]
+
+      for (const { module, line } of modules) {
+        assertStringIncludes(module, line)
+        // The trap: each place is in another file, and each file that
+        // writes a `Literal` needs its import.
+        assertEquals(module.includes('from typing import Literal\n'), python.includes('Literal'), module)
+      }
+    }
+
+    assertStringIncludes(toModule('OneOrTrue'), 'type OneOrTrue = Literal[1] | Literal[True]\n')
+    assertStringIncludes(toModule('Untyped'), 'type Untyped = object\n')
+
+    // An enum of only `null` is the same for each type, as it is for a string.
+    for (const name of ['OnlyNullFlag', 'OnlyNullLevel', 'OnlyNullText']) {
+      assertStringIncludes(toModule(name), `type ${name} = Literal[None] | None\n`)
+    }
+  })
+}
+
+Deno.test('the parser removes an enum with a value of another type, and says so', () => {
+  const { manifest } = generate(pydanticEntry, toEnumDocument('3.1.0'))
+
+  // `BadFlag`, `BadLevel` and `NullNotAllowed`, each in five places.
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'INVALID_ENUM').length, 15)
 })
 
 // Inline classes. A class name comes from the place of the schema, and two

@@ -1,4 +1,4 @@
-import { PySnippet, PySubscript, toStringLiteral } from '@skmtc/lang-python'
+import { PySnippet } from '@skmtc/lang-python'
 import type {
   GenerateContextType,
   GeneratorKey,
@@ -6,6 +6,7 @@ import type {
   OasString,
 } from '@skmtc/core'
 import { applyModifiers } from './modifiers.ts'
+import { TypedDictLiteral } from './TypedDictLiteral.ts'
 
 type TypedDictStringArgs = {
   context: GenerateContextType
@@ -54,44 +55,5 @@ export class TypedDictString extends PySnippet {
 
   override toString(): string {
     return applyModifiers(this.annotation, this.modifiers)
-  }
-}
-
-type TypedDictLiteralArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  values: (string | null)[]
-}
-
-/** An enum: `Literal["pending", "shipped"]`. */
-class TypedDictLiteral extends PySnippet {
-  annotation: PySubscript
-
-  constructor({ context, destinationPath, values }: TypedDictLiteralArgs) {
-    super({ context })
-
-    this.annotation = new PySubscript({
-      value: 'Literal',
-      items: values.map((value) => new LiteralValue(value)),
-    })
-
-    this.register({ imports: { typing: ['Literal'] }, destinationPath })
-  }
-
-  override toString(): string {
-    return `${this.annotation}`
-  }
-}
-
-/** One member of an enum. `null` is a member of an OpenAPI 3.1 enum. */
-class LiteralValue {
-  value: string | null
-
-  constructor(value: string | null) {
-    this.value = value
-  }
-
-  toString(): string {
-    return this.value === null ? 'None' : toStringLiteral(this.value)
   }
 }

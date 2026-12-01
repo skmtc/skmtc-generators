@@ -10,6 +10,7 @@ import type {
   OasSchema,
 } from '@skmtc/core'
 import { applyModifiers } from './modifiers.ts'
+import { PydanticLiteral } from './PydanticLiteral.ts'
 
 type ScalarArgs<Schema> = {
   context: GenerateContextType
@@ -37,41 +38,66 @@ export class PydanticNumber extends PySnippet {
   }
 }
 
+type EnumScalarArgs<Schema> = ScalarArgs<Schema> & { destinationPath: string }
+
+/** An integer: `int`, or `Literal[1, 2]` for an enum. */
 export class PydanticInteger extends PySnippet {
   type = 'integer' as const
   schema: OasInteger
   modifiers: Modifiers
+  annotation: PydanticLiteral | 'int'
 
   constructor(
-    { context, schema, modifiers, generatorKey }: ScalarArgs<OasInteger>,
+    { context, schema, modifiers, destinationPath, generatorKey }:
+      EnumScalarArgs<OasInteger>,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
+    const { enums = [] } = schema
+
     this.schema = schema
     this.modifiers = modifiers
+
+    // JavaScript has already rounded a value that is not a safe integer,
+    // so a `Literal` could hold another value than the document.
+    this.annotation = enums.length === 0 ||
+        enums.some((value) => value !== null && !Number.isSafeInteger(value))
+      ? 'int'
+      : new PydanticLiteral({ context, destinationPath, values: enums })
   }
 
   override toString(): string {
-    return applyModifiers('int', this.modifiers)
+    return applyModifiers(this.annotation, this.modifiers)
   }
 }
 
+/** A boolean: `bool`, or `Literal[True]` for an enum of one value. */
 export class PydanticBoolean extends PySnippet {
   type = 'boolean' as const
   schema: OasBoolean
   modifiers: Modifiers
+  annotation: PydanticLiteral | 'bool'
 
   constructor(
-    { context, schema, modifiers, generatorKey }: ScalarArgs<OasBoolean>,
+    { context, schema, modifiers, destinationPath, generatorKey }:
+      EnumScalarArgs<OasBoolean>,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
+    const { enums = [] } = schema
+
     this.schema = schema
     this.modifiers = modifiers
+
+    // An enum with both values limits nothing.
+    this.annotation = enums.length === 0 ||
+        (enums.includes(true) && enums.includes(false))
+      ? 'bool'
+      : new PydanticLiteral({ context, destinationPath, values: enums })
   }
 
   override toString(): string {
-    return applyModifiers('bool', this.modifiers)
+    return applyModifiers(this.annotation, this.modifiers)
   }
 }
 

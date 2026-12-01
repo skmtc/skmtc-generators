@@ -18,6 +18,7 @@ import {
   emptyEnumDocument,
   intersectionDocument,
   stringFormatDocument,
+  toEnumDocument,
   unionDocument,
 } from '@skmtc/test-support'
 import pydanticEntry from '../mod.ts'
@@ -39,6 +40,29 @@ const documents = [
   { name: 'emptyEnumDocument', document: emptyEnumDocument },
   { name: 'intersectionDocument', document: intersectionDocument },
 ]
+
+for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
+  Deno.test({
+    name: `typecheck - pydantic accepts and refuses the values of each enum as the README says (OpenAPI ${openapi})`,
+    ignore: Deno.env.get('TYPECHECK') !== '1',
+    fn: async () => {
+      const document = toEnumDocument(openapi)
+      const { artifacts } = generate(pydanticEntry, document)
+
+      assertEquals(Object.keys(artifacts).length, Object.keys(document.components.schemas).length)
+
+      assertEquals(
+        await checkPython({
+          name: 'models',
+          artifacts,
+          baseFiles: [new URL('../base-files/', import.meta.url)],
+          script: new URL('./enum_check.py', import.meta.url),
+        }),
+        [],
+      )
+    },
+  })
+}
 
 for (const { name, document } of documents) {
   Deno.test({

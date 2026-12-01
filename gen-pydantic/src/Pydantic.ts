@@ -95,9 +95,21 @@ const toPydanticValue = (position: Position): SchemaToValueFn =>
     case 'number':
       return new PydanticNumber({ context, schema, modifiers, generatorKey })
     case 'integer':
-      return new PydanticInteger({ context, schema, modifiers, generatorKey })
+      return new PydanticInteger({
+        context,
+        schema,
+        modifiers,
+        destinationPath,
+        generatorKey,
+      })
     case 'boolean':
-      return new PydanticBoolean({ context, schema, modifiers, generatorKey })
+      return new PydanticBoolean({
+        context,
+        schema,
+        modifiers,
+        destinationPath,
+        generatorKey,
+      })
     case 'void':
       return new PydanticVoid({ context, generatorKey })
     case 'unknown':

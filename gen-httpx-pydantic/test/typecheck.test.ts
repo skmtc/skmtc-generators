@@ -11,6 +11,7 @@
 import { assertEquals } from '@std/assert'
 import { checkPython } from '@skmtc/test-support'
 import { edge } from './edge.ts'
+import { enums } from './enums.ts'
 import { generate } from './generate.ts'
 import { petstore } from './petstore.ts'
 
@@ -37,6 +38,27 @@ Deno.test({
         artifacts,
         baseFiles,
         script: new URL('./sdk_check.py', import.meta.url),
+      }),
+      [],
+    )
+  },
+})
+
+Deno.test({
+  name: 'typecheck - the SDK sends each boolean and integer enum, and refuses a response value that is not in one',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(enums)
+
+    // The model, the client, and a module for each of the nine tags.
+    assertEquals(Object.keys(artifacts).length, 11)
+
+    assertEquals(
+      await checkPython({
+        name: 'enums',
+        artifacts,
+        baseFiles,
+        script: new URL('./enum_check.py', import.meta.url),
       }),
       [],
     )

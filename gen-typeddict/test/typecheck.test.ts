@@ -8,7 +8,7 @@
  * the default test task does not grant, and a Python environment (see
  * `test-support/python-requirements.txt`).
  */
-import { assertEquals } from '@std/assert'
+import { assertEquals, assertMatch } from '@std/assert'
 import {
   additionalPropertiesDocument,
   awkwardNamesDocument,
@@ -18,6 +18,7 @@ import {
   emptyEnumDocument,
   intersectionDocument,
   stringFormatDocument,
+  toEnumDocument,
   unionDocument,
 } from '@skmtc/test-support'
 import typedDictEntry from '../mod.ts'
@@ -65,6 +66,36 @@ Deno.test({
     )
   },
 })
+
+for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
+  Deno.test({
+    name: `typecheck - pyright refuses each value that an enum does not have, and no other (OpenAPI ${openapi})`,
+    ignore: Deno.env.get('TYPECHECK') !== '1',
+    fn: async () => {
+      const document = toEnumDocument(openapi)
+      const script = new URL('./enum_use.py', import.meta.url)
+      const { artifacts } = generate(typedDictEntry, document)
+
+      assertEquals(Object.keys(artifacts).length, Object.keys(document.components.schemas).length)
+
+      const refused = (await Deno.readTextFile(script)).split('\n').flatMap((line, index) =>
+        line.endsWith('# refused') ? [index + 1] : []
+      )
+
+      // One failure, pyright's: each module imports, and the script runs.
+      const [failure, ...others] = await checkPython({ name: 'models', artifacts, baseFiles, script })
+
+      assertEquals(others, [])
+      assertMatch(failure, /^pyright on /)
+      assertMatch(failure, /^16 errors, 0 warnings/m)
+      assertEquals(
+        [...failure.matchAll(/enum_use\.py:(\d+):\d+ - error/g)].map(([, line]) => Number(line)),
+        refused,
+      )
+      assertEquals(refused.length, 16)
+    },
+  })
+}
 
 for (const { name, document } of documents) {
   Deno.test({

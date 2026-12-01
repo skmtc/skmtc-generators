@@ -9,6 +9,7 @@
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { generate } from './test/generate.ts'
 import { edge } from './test/edge.ts'
+import { enums } from './test/enums.ts'
 import { petstore } from './test/petstore.ts'
 
 Deno.test('one module for each resource, one for the clients, and the models', () => {
@@ -162,6 +163,41 @@ class AsyncClient(AsyncAPIClient):
         return AsyncStoreResource(self)
 `,
   )
+})
+
+Deno.test('a boolean or integer enum is a Literal in each place of a method, with its import', () => {
+  // `test/enum_check.py` calls each of these methods.
+  const { artifacts, manifest } = generate(enums)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const expected: [resource: string, text: string][] = [
+    ['path', '(self, flag: Literal[True], off: Literal[False], level: Literal[1, 2], zero: Literal[0]) -> None:'],
+    [
+      'query',
+      '(self, *, flag: Literal[True] | None = None, off: Literal[False] | None = None, level: Literal[1, 2] | None = None, zero: Literal[0] | None = None) -> None:',
+    ],
+    [
+      'header',
+      '(self, *, x_flag: Literal[True] | None = None, x_off: Literal[False] | None = None, x_level: Literal[1, 2] | None = None, x_zero: Literal[0] | None = None) -> None:',
+    ],
+    ['flag_body', '(self, *, body: Literal[True]) -> None:'],
+    ['level_body', '(self, *, body: Literal[1, 2]) -> None:'],
+    ['flag_response', '(self) -> Literal[True]:'],
+    ['levels_response', '(self) -> list[Literal[1, 2]]:'],
+    ['inline_response', '    deleted: Literal[True]\n'],
+  ]
+
+  expected.forEach(([resource, text]) => {
+    const module = artifacts[`resources/${resource}.py`]
+
+    assertStringIncludes(module, text)
+    assertStringIncludes(module, 'from typing import Literal\n')
+  })
+
+  assertStringIncludes(artifacts['types/setting.py'], '    zero: Literal[0]\n')
+  // This resource names the model only.
+  assertEquals(artifacts['resources/body.py'].includes('Literal'), false)
 })
 
 Deno.test('two parameters that give one Python name are two parameters', () => {

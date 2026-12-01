@@ -10,7 +10,8 @@
  * Right in the functional form). For the choice of form: a key that is
  * not a Python name, a keyword, a key that Python changes in a class
  * body, and keys named as types. An allOf that keeps a reference is in
- * its own fixture.
+ * its own fixture. The enums that are not of strings are in
+ * `toEnumDocument` of `@skmtc/test-support`.
  */
 import { OasString } from '@skmtc/core'
 import type { GenerateContextType } from '@skmtc/core'
@@ -20,6 +21,7 @@ import type { RefName } from '@skmtc/core'
 import typedDictEntry from './mod.ts'
 import { toTypedDictType } from './src/TypedDict.ts'
 import { snakeCase } from '@skmtc/lang-python'
+import { enumCases, toEnumDocument } from '@skmtc/test-support'
 import { fixture, intersectionFixture } from './test/fixtures.ts'
 import { generate } from './test/generate.ts'
 
@@ -203,6 +205,49 @@ Deno.test('a null in an enum is None, and an object with no properties is a dict
     artifacts['typed_dicts/anything_typed_dict.py'],
     'type AnythingTypedDict = dict[str, object]\n',
   )
+})
+
+for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
+  Deno.test(`a boolean, integer or number enum has its type in each place (OpenAPI ${openapi})`, () => {
+    const { artifacts, manifest } = generate(typedDictEntry, toEnumDocument(openapi))
+
+    assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+    const toModule = (name: string) => artifacts[`typed_dicts/${snakeCase(name)}_typed_dict.py`]
+
+    for (const [name, { python }] of Object.entries(enumCases)) {
+      const modules = [
+        { module: toModule(name), line: `type ${name}TypedDict = ${python}\n` },
+        { module: toModule(`${name}Field`), line: `    value: ${python}\n` },
+        // The functional form.
+        { module: toModule(`${name}Keyed`), line: `{"x-value": "${python}"})\n` },
+        { module: toModule(`${name}Items`), line: `type ${name}ItemsTypedDict = list[${python}]\n` },
+        { module: toModule(`${name}Union`), line: `type ${name}UnionTypedDict = ${python} | str\n` },
+      ]
+
+      for (const { module, line } of modules) {
+        assertStringIncludes(module, line)
+        // The trap: each place is in another file, and each file that
+        // writes a `Literal` needs its import.
+        assertEquals(/^from typing import Literal\b/m.test(module), python.includes('Literal'), module)
+      }
+    }
+
+    assertStringIncludes(toModule('OneOrTrue'), 'type OneOrTrueTypedDict = Literal[1] | Literal[True]\n')
+    assertStringIncludes(toModule('Untyped'), 'type UntypedTypedDict = object\n')
+
+    // An enum of only `null` is the same for each type, as it is for a string.
+    for (const name of ['OnlyNullFlag', 'OnlyNullLevel', 'OnlyNullText']) {
+      assertStringIncludes(toModule(name), `type ${name}TypedDict = Literal[None] | None\n`)
+    }
+  })
+}
+
+Deno.test('the parser removes an enum with a value of another type, and says so', () => {
+  const { manifest } = generate(typedDictEntry, toEnumDocument('3.1.0'))
+
+  // `BadFlag`, `BadLevel` and `NullNotAllowed`, each in five places.
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'INVALID_ENUM').length, 15)
 })
 
 Deno.test('a union is its members, with one import for each', () => {
