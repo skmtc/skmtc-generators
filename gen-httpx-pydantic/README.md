@@ -86,6 +86,12 @@ document, or apply an overlay to it, then generate the client again.
   method.
 - Two parameters that give one Python name get a number (`id`, `id_2`).
   So does a parameter named as a part of the method (`body`, `list`).
+- An inline body or response is a class in the module of its resource,
+  named from its place in the document. Two inline objects whose places
+  give one class name stop the run, and the run writes no file. The
+  message names both schemas. Move one of them to `components.schemas`
+  under a name of its own, in the document or with an overlay. Or clone
+  the generator and change the name.
 - A tag named `request` or `close` gives the accessor `request_` or
   `close_`: the base client has those two members.
 - A method name comes from the method and the path

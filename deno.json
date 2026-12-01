@@ -67,9 +67,6 @@
     "./test-support"
   ],
   "minimumDependencyAge": "0",
-  "links": [
-    "../../skmtc-worktrees/lang-python-names/deno/lang-python"
-  ],
   "lint": {
     "plugins": [
       "jsr:@skmtc/lint-plugin@0.1.0"
