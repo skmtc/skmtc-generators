@@ -335,13 +335,13 @@ code:
   trailing underscore (`Annotated_`).
 - **Parameters.** The parameters of a method have the same types, and so
   does a body that is not a model. pydantic does not check them when the
-  method is called: only a type checker does. A type checker refuses an `int` or a `bool` variable where the
-  type is now a `Literal`.
+  method is called: only a type checker does. A type checker refuses an
+  `int` or a `bool` variable where the type is now a `Literal`.
 - **pyright and a response that can be `null`.** For an inline response
   that is a boolean or an integer enum, or a union with one, and that can
   be `null`, pyright now refuses the method with a `reportOperatorIssue`
-  error. 0.3.0 wrote `int | None`, which
-  pyright accepts. Use a `$ref` to a component: see "Limits".
+  error. 0.3.0 wrote `int | None`, which pyright accepts. Use a `$ref` to
+  a component: see "Limits".
 
 ## Changed in 0.3.0
 
