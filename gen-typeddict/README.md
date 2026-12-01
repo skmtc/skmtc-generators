@@ -41,6 +41,8 @@ program runs.
 | `additionalProperties` only | `dict[str, T]` |
 | An object with no properties | `dict[str, object]` |
 | A string with `enum` | `Literal["a", "b"]`. A `null` in the list is `None` |
+| A boolean with an `enum` of one value | `Literal[True]` or `Literal[False]` |
+| An integer with `enum` | `Literal[1, 2]`, with the values in the order of the document |
 | `oneOf`, `anyOf` | `A \| B` |
 | An array | `list[T]` |
 | A schema with no type | `object` |
@@ -127,8 +129,21 @@ are in `src/base.ts`.
 - `additionalProperties` beside properties gives the declared
   properties only. Python 3.12 has no form for typed extra keys in a
   `TypedDict`.
-- An `enum` of numbers or booleans gives `int`, `float` or `bool`, with
-  no check of its values.
+- These enums stay a plain type, with no check of their values:
+  - A boolean with `true` and `false` is `bool`: the enum limits
+    nothing.
+  - An integer with a value outside the safe range (`2 ** 53` or more)
+    is `int`. The parser can have rounded the value, so a `Literal`
+    could hold a wrong one.
+  - A number is `float`. Python has no `Literal` of a float.
+  - An empty `enum`, and one that the parser removes because a value
+    has the wrong type (`INVALID_ENUM`), give the type with no enum.
+- A type checker keeps `True` and `1` apart: it refuses `1` for
+  `Literal[True]`, and `True` for `Literal[1, 2]`. pydantic's
+  `TypeAdapter` of these types does not. It takes `1` as `True`, and
+  with `float | Literal[False]` it reads `0` as `False`. For checks when
+  the program runs, use `@skmtc/gen-pydantic`, which adds a check of the
+  type of the value.
 - An `allOf` that keeps a `$ref` stops the run with a message. Set
   `settings.parse.intersections` to `"merge"`.
 - A union is its members. It has no discriminator form.
@@ -162,3 +177,15 @@ are in `src/base.ts`.
   cannot be written.
 - Imports are in three sorted groups. The standard library and
   third-party modules are in one group: run your formatter to part them.
+
+## Changed in 0.2.0
+
+A boolean enum with one value and an integer enum now keep their values
+as a `Literal` (see "What it writes"). Before, they were `bool` and
+`int`.
+
+This changes what a type checker accepts, and nothing when the program
+runs. Code that gives such a key a value outside its enum, or a plain
+`bool` or `int` variable, now gets an error from the type checker.
+Narrow the value first, or correct the document when the API has a
+value that it does not name.

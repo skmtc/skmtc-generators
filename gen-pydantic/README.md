@@ -25,6 +25,8 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 | `additionalProperties` only | `dict[str, T]` |
 | `additionalProperties` beside properties | The class, with `__pydantic_extra__: dict[str, T]` |
 | A string with `enum` | `Literal["a", "b"]` |
+| A boolean with an `enum` of one value | `ExactBool[Literal[True]]` |
+| An integer with `enum` | `ExactInt[Literal[1, 2]]` |
 | A string with format `date-time`, `date` or `uuid` | `datetime`, `date`, `UUID` |
 | `oneOf`, `anyOf` | `A \| B` |
 | An array | `list[T]` |
@@ -50,6 +52,59 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
   model named `Field` or `BaseModel`. Two keys that give one name get a
   number (`field_1`, `field_1_2`).
 
+### Enums of booleans and integers
+
+```python
+class Gone(BaseModel):
+    id: str
+
+    deleted: ExactBool[Literal[True]]
+
+    reason: ExactInt[Literal[1, 2]] | None = None
+```
+
+`ExactBool` and `ExactInt` are in `base-files/_models.py`. A type checker
+reads each one as the `Literal` in it, so it refuses `deleted=False` and
+`reason=3`. When the program runs, pydantic refuses each value that is
+not in the enum.
+
+Python sees `True`, `1` and `1.0` as equal, and pydantic takes one for
+another in a plain `Literal`. In a union such as
+`float | Literal[False]`, a valid `0` would become `False`. The two names
+add a check of the type of the value:
+
+| | Takes | Refuses |
+|---|---|---|
+| `ExactBool[Literal[True]]` | `True` | `False`, `1`, `1.0`, `"true"` |
+| `ExactInt[Literal[1, 2]]` | `1`, `2`, and `1.0` as `1` | `3`, `True`, `"1"` |
+
+JSON has one number for `1` and `1.0`, so a whole float is the integer.
+
+These enums stay a plain type:
+
+| Schema | Python | Why |
+|---|---|---|
+| A boolean with `true` and `false` | `bool` | The enum limits nothing |
+| An integer with a value outside the safe range (`2 ** 53` or more) | `int` | The parser can have rounded the value, so a `Literal` could hold a wrong one |
+| A number with `enum` | `float` | Python has no `Literal` of a float |
+| An empty `enum` | `bool`, `int` or `str` | It has no value to write |
+| An `enum` that the parser removes | The type with no enum | A value has the wrong type. The parser reports `INVALID_ENUM` |
+
+- A `null` in the list is a member: `ExactBool[Literal[True, None]] | None`.
+- An `enum` with no `type` is a boolean enum when the parser reads a
+  boolean from its `default` or `example`.
+- In a union, each valid value keeps its type, with the members in any
+  order: with `ExactBool[Literal[False]] | int`, `0` stays `0` and
+  `False` stays `False`.
+- A value that the document does not allow can still pass in a union,
+  when another member takes it: `True` with
+  `ExactBool[Literal[False]] | int` gives `1`.
+- An integer that is not in an integer enum, in a union with a number,
+  is valid only as the number. `ExactInt[Literal[0, 1]] | float` gives
+  `5.0` for `5`, and a large integer loses digits, as in each `float`.
+  To keep such integers, add a plain integer to the union, in the
+  document or with an overlay.
+
 ## Set up a project
 
 1. Point `basePath` at the folder of your Python package. Models go to
@@ -57,8 +112,8 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 2. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. Python
    reads the dot in `pet.generated.py` as a package.
 3. Copy `base-files/_models.py` into the package. It defines the
-   `BaseModel` that each generated model extends, and it is yours to
-   change.
+   `BaseModel` that each generated model extends, and `ExactBool` and
+   `ExactInt`. It is yours to change.
 
 ## Limits
 
@@ -88,6 +143,35 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
   discriminator.
 - Imports are in three sorted groups. The standard library and
   third-party modules are in one group: run your formatter to part them.
+
+## Changed in 0.3.0
+
+**Copy `base-files/_models.py` into your package again, and keep your
+own changes to it.** The new output imports `ExactBool` and `ExactInt`
+from it. With the old file, each module with a boolean or integer enum
+fails when it is imported: `ImportError: cannot import name 'ExactBool'`.
+
+A boolean enum with one value and an integer enum now keep their values
+(see "Enums of booleans and integers"). Before, they were `bool` and
+`int`, and each boolean or integer passed. What can break:
+
+| Before | Now |
+|---|---|
+| `deleted: bool` for `enum: [true]`, `level: int` for `enum: [1, 2]` | `ExactBool[Literal[True]]`, `ExactInt[Literal[1, 2]]`. A type checker refuses code that gives another value |
+| A value outside the enum passed: `False`, `99` | pydantic refuses it |
+| A value that the API adds later, and that the document does not name, passed | It fails, as it does for a string enum. Add the value to the document, or with an overlay, and generate again |
+| In lax mode, pydantic made `"1"` an `int` and `"true"` a `bool` | For such an enum, text is refused |
+| `1` passed as `True`, and `True` as `1` | Refused: a boolean enum takes only a boolean, and an integer enum takes no boolean |
+
+In a union, an integer enum no longer takes each integer. A value
+outside the enum goes to the next member that takes it:
+
+- With a number: `5` becomes `5.0` (see above).
+- A whole float written with `.0`, such as `1700000000.0`, with
+  `ExactInt[Literal[0]] | datetime | int`: the `datetime` takes it.
+  Before, the first member was `int` and took it. An integer with no
+  `.0` does not change. Put the plain integer before the `datetime`, in
+  the document or with an overlay.
 
 ## Changed in 0.2.0
 

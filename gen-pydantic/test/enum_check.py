@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import sys
+from datetime import datetime, timezone
 from typing import Any, Literal
 
 from pydantic import TypeAdapter, ValidationError
@@ -168,6 +169,9 @@ def check_unions() -> None:
         assert same(json.loads(account.model_dump_json())["flag"], want)
         assert same(Account.model_validate_json(json.dumps({"deleted": False, "level": 1, "flag": value})).flag, want)
 
+    # A value that the document does not allow can pass when another member takes it.
+    assert same(read(ExactBool[Literal[False]] | int, True, "lax"), 1)
+
     # A boolean enum beside a number: `0` stays a number. JSON writes `0` and `0.0` as one number.
     for annotation in (float | ExactBool[Literal[False]], ExactBool[Literal[False]] | float):
         check("enum and float", annotation, [(False, False), (0.0, 0.0), (1.5, 1.5)])
@@ -185,6 +189,22 @@ def check_unions() -> None:
 
     for value, want in count:
         assert same(Account(deleted=False, level=1, count=value).count, want)
+
+    # With a plain integer in the union too, that integer stays an integer, also a large one.
+    for annotation in (ExactInt[Literal[0, 1]] | int | float, float | ExactInt[Literal[0, 1]] | int):
+        check("int enum, int and float", annotation, [(0, 0), (5, 5), (12345678901234567, 12345678901234567), (0.5, 0.5)])
+
+    # Without it, a large integer outside the enum loses digits, as in each `number`.
+    assert same(read(ExactInt[Literal[0, 1]] | float, 12345678901234567, "lax"), 1.2345678901234568e16)
+    assert same(read(float, 12345678901234567, "lax"), 1.2345678901234568e16)
+
+    # What the README says about a whole float outside an integer enum: a member after the enum can
+    # convert it. An integer with no `.0` does not change.
+    moved = ExactInt[Literal[0]] | datetime | int
+    assert same(read(moved, 1700000000, "lax"), 1700000000) and same(read(moved, 0, "lax"), 0)
+    assert read(moved, 1700000000.0, "lax") == datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)
+    # The plain integer before that member keeps it.
+    assert same(read(ExactInt[Literal[0]] | int | datetime, 1700000000.0, "lax"), 1700000000)
 
     # Two enums that are equal in Python stay two types.
     for annotation in (ExactInt[Literal[1]] | ExactBool[Literal[True]], ExactBool[Literal[True]] | ExactInt[Literal[1]]):
