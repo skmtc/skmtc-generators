@@ -10,6 +10,7 @@ import type {
   OasSchema,
 } from '@skmtc/core'
 import { applyModifiers } from './modifiers.ts'
+import { TypedDictLiteral } from './TypedDictLiteral.ts'
 
 type ScalarArgs<Schema> = {
   context: GenerateContextType
@@ -17,6 +18,8 @@ type ScalarArgs<Schema> = {
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
+
+type EnumScalarArgs<Schema> = ScalarArgs<Schema> & { destinationPath: string }
 
 export class TypedDictNumber extends PySnippet {
   type = 'number' as const
@@ -37,41 +40,70 @@ export class TypedDictNumber extends PySnippet {
   }
 }
 
+/**
+ * `int`, or the values of its enum: `Literal[1, 2]`.
+ *
+ * An enum with a value that is not a safe integer stays `int`: the parser
+ * has already rounded such a value, so a `Literal` could hold a wrong one.
+ */
 export class TypedDictInteger extends PySnippet {
   type = 'integer' as const
   schema: OasInteger
   modifiers: Modifiers
+  annotation: TypedDictLiteral | 'int'
 
   constructor(
-    { context, schema, modifiers, generatorKey }: ScalarArgs<OasInteger>,
+    { context, schema, modifiers, generatorKey, destinationPath }:
+      EnumScalarArgs<OasInteger>,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
+    const enums: (number | null)[] = schema.enums ?? []
+    const integers = enums.filter((value) => value !== null)
+
     this.schema = schema
     this.modifiers = modifiers
+
+    this.annotation = integers.length > 0 && integers.every(Number.isSafeInteger)
+      ? new TypedDictLiteral({ context, destinationPath, values: enums })
+      : 'int'
   }
 
   override toString(): string {
-    return applyModifiers('int', this.modifiers)
+    return applyModifiers(this.annotation, this.modifiers)
   }
 }
 
+/**
+ * `bool`, or the one value of its enum: `Literal[True]`.
+ *
+ * An enum with `true` and `false` limits nothing, so it stays `bool`.
+ */
 export class TypedDictBoolean extends PySnippet {
   type = 'boolean' as const
   schema: OasBoolean
   modifiers: Modifiers
+  annotation: TypedDictLiteral | 'bool'
 
   constructor(
-    { context, schema, modifiers, generatorKey }: ScalarArgs<OasBoolean>,
+    { context, schema, modifiers, generatorKey, destinationPath }:
+      EnumScalarArgs<OasBoolean>,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
+    const enums: (boolean | null)[] = schema.enums ?? []
+    const booleans = new Set(enums.filter((value) => value !== null))
+
     this.schema = schema
     this.modifiers = modifiers
+
+    this.annotation = booleans.size === 1
+      ? new TypedDictLiteral({ context, destinationPath, values: enums })
+      : 'bool'
   }
 
   override toString(): string {
-    return applyModifiers('bool', this.modifiers)
+    return applyModifiers(this.annotation, this.modifiers)
   }
 }
 
