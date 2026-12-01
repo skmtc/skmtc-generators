@@ -16,7 +16,10 @@ type EnumDocument = {
 /** An enum, and the Python type it gives. */
 type EnumCase = EnumSchema & { python: string }
 
-/** Each rule of the Python generators for an enum that is not of strings, by the name of its model. */
+/**
+ * Each rule of the Python generators for an enum that is not of strings,
+ * by the name of its model. gen-pydantic adds a check to each `Literal`.
+ */
 export const enumCases: Record<string, EnumCase> = {
   Deleted: { type: 'boolean', values: [true], python: 'Literal[True]' },
   Kept: { type: 'boolean', values: [false], python: 'Literal[False]' },
@@ -24,6 +27,7 @@ export const enumCases: Record<string, EnumCase> = {
   Flag: { type: 'boolean', values: [true, false], python: 'bool' },
   Switch: { type: 'boolean', values: [false, true], python: 'bool' },
   Level: { type: 'integer', values: [1, 2], python: 'Literal[1, 2]' },
+  Binary: { type: 'integer', values: [0, 1], python: 'Literal[0, 1]' },
   // The order of the document, with 0 and a negative number.
   Step: { type: 'integer', values: [2, 0, -3], python: 'Literal[2, 0, -3]' },
   Zero: { type: 'integer', values: [0], python: 'Literal[0]' },
@@ -60,12 +64,53 @@ const toSchema = ({ type, values, nullable }: EnumSchema, openapi: string): Reco
     : { type: [type, 'null'], enum: values }
 }
 
+type UnionCase = {
+  members: [Record<string, unknown>, Record<string, unknown>]
+  python: [string, string]
+}
+
+/**
+ * Unions of an enum and a member that has a value that is equal in Python
+ * (`0` and `False`), by the name of the model. `toEnumDocument` has each
+ * one in both orders (`FalseOrInteger`, `FalseOrIntegerReversed`).
+ */
+export const unionCases: Record<string, UnionCase> = {
+  FalseOrInteger: {
+    members: [{ type: 'boolean', enum: [false] }, { type: 'integer' }],
+    python: ['Literal[False]', 'int'],
+  },
+  TrueOrInteger: {
+    members: [{ type: 'boolean', enum: [true] }, { type: 'integer' }],
+    python: ['Literal[True]', 'int'],
+  },
+  FalseOrNumber: {
+    members: [{ type: 'boolean', enum: [false] }, { type: 'number' }],
+    python: ['Literal[False]', 'float'],
+  },
+  TrueOrNumber: {
+    members: [{ type: 'boolean', enum: [true] }, { type: 'number' }],
+    python: ['Literal[True]', 'float'],
+  },
+  BinaryOrBoolean: {
+    members: [{ type: 'integer', enum: [0, 1] }, { type: 'boolean' }],
+    python: ['Literal[0, 1]', 'bool'],
+  },
+  BinaryOrNumber: {
+    members: [{ type: 'integer', enum: [0, 1] }, { type: 'number' }],
+    python: ['Literal[0, 1]', 'float'],
+  },
+  OneOrTrue: {
+    members: [{ type: 'integer', enum: [1] }, { type: 'boolean', enum: [true] }],
+    python: ['Literal[1]', 'Literal[True]'],
+  },
+}
+
 /**
  * A document with each case in each place, and a module for each: an alias
  * (`Level`), an inline property (`LevelField`), a property whose key is not
  * a Python name (`LevelKeyed`), an array (`LevelItems`) and a union
- * (`LevelUnion`). No module has two places, so that a `Literal` whose
- * import is missing cannot use the import of another place.
+ * (`LevelUnion`). None of these modules has two places, so that a `Literal`
+ * whose import is missing cannot use the import of another place.
  */
 export const toEnumDocument = (openapi: string): EnumDocument => ({
   openapi,
@@ -86,15 +131,73 @@ export const toEnumDocument = (openapi: string): EnumDocument => ({
           ]
         }),
       ),
-      // Python sees `1` and `True` as equal.
-      OneOrTrue: { oneOf: [{ type: 'integer', enum: [1] }, { type: 'boolean', enum: [true] }] },
-      // An enum beside a member of another type that has an equal value, in both orders.
-      FalseOrInteger: { oneOf: [{ type: 'boolean', enum: [false] }, { type: 'integer' }] },
-      IntegerOrFalse: { oneOf: [{ type: 'integer' }, { type: 'boolean', enum: [false] }] },
-      TrueOrNumber: { oneOf: [{ type: 'boolean', enum: [true] }, { type: 'number' }] },
-      LevelOrBoolean: { oneOf: [{ type: 'integer', enum: [1, 2] }, { type: 'boolean' }] },
-      BooleanOrLevel: { oneOf: [{ type: 'boolean' }, { type: 'integer', enum: [1, 2] }] },
+      ...Object.fromEntries(
+        Object.entries(unionCases).flatMap(([name, { members }]) => {
+          const orders = [
+            { name, schema: { oneOf: members } },
+            { name: `${name}Reversed`, schema: { oneOf: members.toReversed() } },
+          ]
+
+          return orders.flatMap(({ name, schema }) => [
+            [name, schema],
+            [`${name}Holder`, {
+              type: 'object',
+              required: ['value'],
+              properties: {
+                value: schema,
+                items: { type: 'array', items: schema },
+                entries: { type: 'object', additionalProperties: schema },
+                maybe: schema,
+              },
+            }],
+          ])
+        }),
+      ),
+      // Models with the names that a module with an enum imports.
+      ...Object.fromEntries(
+        ['Annotated', 'Literal', 'NotBool', 'OnlyBool'].map((name) => [name, {
+          type: 'object',
+          required: ['flag', 'level'],
+          properties: { flag: { type: 'boolean', enum: [true] }, level: { type: 'integer', enum: [1] } },
+        }]),
+      ),
+      NamedAsImports: {
+        type: 'object',
+        required: ['flag', 'level', 'first', 'second', 'third', 'fourth'],
+        properties: {
+          flag: { type: 'boolean', enum: [true] },
+          level: { type: 'integer', enum: [1] },
+          first: { $ref: '#/components/schemas/Annotated' },
+          second: { $ref: '#/components/schemas/Literal' },
+          third: { $ref: '#/components/schemas/NotBool' },
+          fourth: { $ref: '#/components/schemas/OnlyBool' },
+        },
+      },
+      // The plain `bool` is before the plain `int`, and it takes `1.0`.
+      ZeroOrBooleanOrInteger: { oneOf: [{ type: 'integer', enum: [0] }, { type: 'boolean' }, { type: 'integer' }] },
+      // A member that can read a number that the enum does not have.
+      TimeOrZero: { oneOf: [{ type: 'string', format: 'date-time' }, { type: 'integer', enum: [0] }] },
+      // Unions of models, in both orders. The enum is in a field of one model.
+      Off: { type: 'object', required: ['v'], properties: { v: { type: 'boolean', enum: [false] } } },
+      Count: { type: 'object', required: ['v'], properties: { v: { type: 'integer' } } },
+      OffOrCount: { oneOf: [{ $ref: '#/components/schemas/Off' }, { $ref: '#/components/schemas/Count' }] },
+      CountOrOff: { oneOf: [{ $ref: '#/components/schemas/Count' }, { $ref: '#/components/schemas/Off' }] },
+      Customer: {
+        type: 'object',
+        required: ['id'],
+        properties: { id: { type: 'string' }, name: { type: 'string' } },
+      },
+      Gone: {
+        type: 'object',
+        required: ['id', 'deleted'],
+        properties: { id: { type: 'string' }, deleted: { type: 'boolean', enum: [true] } },
+      },
+      CustomerOrGone: { oneOf: [{ $ref: '#/components/schemas/Customer' }, { $ref: '#/components/schemas/Gone' }] },
+      GoneOrCustomer: { oneOf: [{ $ref: '#/components/schemas/Gone' }, { $ref: '#/components/schemas/Customer' }] },
       Untyped: { enum: [true] },
+      // With no `type`, the parser reads a boolean `default` or `example` as `type: boolean`.
+      TrueByDefault: { enum: [true], default: true },
+      FalseByExample: { enum: [false], example: false },
       // Not in `enumCases`: in a union, the parser reads each as the `null` member.
       OnlyNullFlag: toSchema({ type: 'boolean', values: [null], nullable: true }, openapi),
       OnlyNullLevel: toSchema({ type: 'integer', values: [null], nullable: true }, openapi),

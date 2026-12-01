@@ -8,7 +8,7 @@
  * the default test task does not grant, and a Python environment (see
  * `test-support/python-requirements.txt`).
  */
-import { assertEquals } from '@std/assert'
+import { assertEquals, assertMatch } from '@std/assert'
 import {
   additionalPropertiesDocument,
   awkwardNamesDocument,
@@ -63,6 +63,41 @@ for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
     },
   })
 }
+
+// The README says this to a user who generates again and does not copy
+// `_models.py`. `base-files-0.2.0/` has the file that 0.2.0 published.
+Deno.test({
+  name: 'typecheck - with the _models.py of 0.2.0, a module that needs a check fails when it is imported',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(pydanticEntry, {
+      openapi: '3.0.3',
+      info: { title: 'Old base file', version: '0.0.1' },
+      paths: {},
+      components: {
+        schemas: {
+          Deleted: { type: 'boolean', enum: [true] },
+          Level: { type: 'integer', enum: [1, 2] },
+          Order: { type: 'object', properties: { status: { type: 'string', enum: ['open'] } } },
+        },
+      },
+    })
+
+    const [deleted, level, pyright, ...others] = await checkPython({
+      name: 'models',
+      artifacts,
+      baseFiles: [new URL('./base-files-0.2.0/', import.meta.url)],
+    })
+
+    // `order.py` needs no check, and it still imports.
+    assertEquals(others, [])
+    assertMatch(deleted, /^importing models\.types\.deleted first failed:[^]*ImportError: cannot import name 'OnlyBool'/)
+    assertMatch(level, /^importing models\.types\.level first failed:[^]*ImportError: cannot import name 'NotBool'/)
+    assertMatch(pyright, /^pyright on /)
+    assertMatch(pyright, /"OnlyBool" is unknown import symbol/)
+    assertMatch(pyright, /"NotBool" is unknown import symbol/)
+  },
+})
 
 for (const { name, document } of documents) {
   Deno.test({

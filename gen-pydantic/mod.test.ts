@@ -13,7 +13,7 @@ import { OasString } from '@skmtc/core'
 import type { GenerateContextType } from '@skmtc/core'
 import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
 import { snakeCase } from '@skmtc/lang-python'
-import { enumCases, toEnumDocument } from '@skmtc/test-support'
+import { enumCases, toEnumDocument, unionCases } from '@skmtc/test-support'
 import pydanticEntry from './mod.ts'
 import { toPydanticType } from './src/Pydantic.ts'
 import { edgeFixture } from './test/fixtures.ts'
@@ -278,6 +278,13 @@ Deno.test('a model named as a library import does not take its place', () => {
   )
 })
 
+/** A type of `enumCases` or `unionCases`, with the check that each `Literal` of booleans or integers has. */
+const withCheck = (python: string): string =>
+  python.replace(
+    /Literal\[[^\]]*\]/,
+    (literal) => `Annotated[${literal}, ${/True|False/.test(literal) ? 'OnlyBool' : 'NotBool'}]`,
+  )
+
 for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
   Deno.test(`a boolean, integer or number enum has its type in each place (OpenAPI ${openapi})`, () => {
     const { artifacts, manifest } = generate(pydanticEntry, toEnumDocument(openapi))
@@ -286,7 +293,8 @@ for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
 
     const toModule = (name: string) => artifacts[`types/${snakeCase(name)}.py`]
 
-    for (const [name, { python }] of Object.entries(enumCases)) {
+    for (const [name, enumCase] of Object.entries(enumCases)) {
+      const python = withCheck(enumCase.python)
       const modules = [
         { module: toModule(name), line: `type ${name} = ${python}\n` },
         { module: toModule(`${name}Field`), line: `    value: ${python}\n` },
@@ -297,53 +305,88 @@ for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
 
       for (const { module, line } of modules) {
         assertStringIncludes(module, line)
-        // The trap: each place is in another file, and each file that
-        // writes a `Literal` needs its import.
-        assertEquals(module.includes('from typing import Literal\n'), python.includes('Literal'), module)
       }
     }
 
-    assertStringIncludes(toModule('OneOrTrue'), 'type OneOrTrue = Literal[1] | Literal[True]\n')
-    // The members keep the order of the document. `test/enum_check.py` has
-    // what the order does.
-    assertStringIncludes(toModule('FalseOrInteger'), 'type FalseOrInteger = Literal[False] | int\n')
-    assertStringIncludes(toModule('IntegerOrFalse'), 'type IntegerOrFalse = int | Literal[False]\n')
-    assertStringIncludes(toModule('TrueOrNumber'), 'type TrueOrNumber = Literal[True] | float\n')
-    assertStringIncludes(toModule('LevelOrBoolean'), 'type LevelOrBoolean = Literal[1, 2] | bool\n')
-    assertStringIncludes(toModule('BooleanOrLevel'), 'type BooleanOrLevel = bool | Literal[1, 2]\n')
-    assertStringIncludes(toModule('Untyped'), 'type Untyped = object\n')
+    // The members keep the order of the document. The check of a `Literal`
+    // does not depend on the other member.
+    for (const [name, { python }] of Object.entries(unionCases)) {
+      const [first, second] = python.map(withCheck)
 
-    // An enum of only `null` is the same for each type, as it is for a string.
-    for (const name of ['OnlyNullFlag', 'OnlyNullLevel', 'OnlyNullText']) {
-      assertStringIncludes(toModule(name), `type ${name} = Literal[None] | None\n`)
+      assertStringIncludes(toModule(name), `type ${name} = ${first} | ${second}\n`)
+      assertStringIncludes(toModule(`${name}Reversed`), `type ${name}Reversed = ${second} | ${first}\n`)
     }
+
+    // The trap: each place is in another file. Each file imports a name
+    // exactly when it uses it.
+    for (const text of Object.values(artifacts)) {
+      const importsFrom = (module: string) =>
+        text.match(new RegExp(`^from ${module} import (.*)$`, 'm'))?.[1].split(', ') ?? []
+
+      assertEquals(importsFrom('typing').includes('Literal'), /\bLiteral\[/.test(text), text)
+      assertEquals(importsFrom('typing').includes('Annotated'), /\bAnnotated\[/.test(text), text)
+      assertEquals(importsFrom('\\.\\._models').includes('OnlyBool'), text.includes(', OnlyBool]'), text)
+      assertEquals(importsFrom('\\.\\._models').includes('NotBool'), text.includes(', NotBool]'), text)
+    }
+
+    // A model that has the name of one of these imports does not take its place.
+    for (const name of ['Annotated', 'Literal', 'NotBool', 'OnlyBool']) {
+      assertStringIncludes(toModule(name), `class ${name}_(BaseModel):\n    flag: ${withCheck('Literal[True]')}\n`)
+      assertStringIncludes(toModule('NamedAsImports'), `: ${name}_\n`)
+    }
+
+    assertStringIncludes(toModule('TimeOrZero'), `type TimeOrZero = datetime | ${withCheck('Literal[0]')}\n`)
+    assertStringIncludes(toModule('Untyped'), 'type Untyped = object\n')
+    assertStringIncludes(toModule('TrueByDefault'), `type TrueByDefault = ${withCheck('Literal[True]')}\n`)
+    assertStringIncludes(toModule('FalseByExample'), `type FalseByExample = ${withCheck('Literal[False]')}\n`)
+    // `TrueByDefault` and `FalseByExample`.
+    assertEquals(manifest.parseIssues.filter(({ type }) => type === 'MISSING_BOOLEAN_TYPE').length, 2)
+    // `BadFlag`, `BadLevel` and `NullNotAllowed`, each in five places.
+    assertEquals(manifest.parseIssues.filter(({ type }) => type === 'INVALID_ENUM').length, 15)
+
+    // An enum of only `null` has the check of its type. A string enum has none.
+    assertStringIncludes(toModule('OnlyNullFlag'), 'type OnlyNullFlag = Annotated[Literal[None], OnlyBool] | None\n')
+    assertStringIncludes(toModule('OnlyNullLevel'), 'type OnlyNullLevel = Annotated[Literal[None], NotBool] | None\n')
+    assertStringIncludes(toModule('OnlyNullText'), 'type OnlyNullText = Literal[None] | None\n')
   })
 }
 
-Deno.test('a const is an enum of one value', () => {
-  // The parser of OpenAPI 3.1 and 3.2 gives a `const` as an enum.
-  const { artifacts } = generate(pydanticEntry, {
-    ...toDocument({
-      Always: { type: 'boolean', const: true },
-      Never: { type: 'boolean', const: false },
-      Zero: { type: 'integer', const: 0 },
-      Ratio: { type: 'number', const: 1.5 },
-    }),
-    openapi: '3.1.0',
+Deno.test('an enum of booleans or integers pins the full render', () => {
+  const { artifacts } = generate(pydanticEntry, toEnumDocument('3.1.0'))
+
+  assertEquals(
+    artifacts['types/deleted.py'],
+    `from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from .._models import OnlyBool
+
+
+type Deleted = Annotated[Literal[True], OnlyBool]
+`,
+  )
+})
+
+for (const openapi of ['3.1.0', '3.2.0']) {
+  Deno.test(`a const is an enum of one value (OpenAPI ${openapi})`, () => {
+    // The parser of OpenAPI 3.1 and 3.2 gives a `const` as an enum.
+    const { artifacts } = generate(pydanticEntry, {
+      ...toDocument({
+        Always: { type: 'boolean', const: true },
+        Never: { type: 'boolean', const: false },
+        Zero: { type: 'integer', const: 0 },
+        Ratio: { type: 'number', const: 1.5 },
+      }),
+      openapi,
+    })
+
+    assertStringIncludes(artifacts['types/always.py'], `type Always = ${withCheck('Literal[True]')}\n`)
+    assertStringIncludes(artifacts['types/never.py'], `type Never = ${withCheck('Literal[False]')}\n`)
+    assertStringIncludes(artifacts['types/zero.py'], `type Zero = ${withCheck('Literal[0]')}\n`)
+    assertStringIncludes(artifacts['types/ratio.py'], 'type Ratio = float\n')
   })
-
-  assertStringIncludes(artifacts['types/always.py'], 'type Always = Literal[True]\n')
-  assertStringIncludes(artifacts['types/never.py'], 'type Never = Literal[False]\n')
-  assertStringIncludes(artifacts['types/zero.py'], 'type Zero = Literal[0]\n')
-  assertStringIncludes(artifacts['types/ratio.py'], 'type Ratio = float\n')
-})
-
-Deno.test('the parser removes an enum with a value of another type, and says so', () => {
-  const { manifest } = generate(pydanticEntry, toEnumDocument('3.1.0'))
-
-  // `BadFlag`, `BadLevel` and `NullNotAllowed`, each in five places.
-  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'INVALID_ENUM').length, 15)
-})
+}
 
 // Inline classes. A class name comes from the place of the schema, and two
 // places can give one name. Each test reads the fields, not only the names.

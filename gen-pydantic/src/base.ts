@@ -16,9 +16,9 @@ export const MODELS_ROOT = '@/types'
 
 /**
  * The hand-written module that defines the `BaseModel` every generated
- * model extends. It holds the pydantic config, which is the same for
- * every document. `base-files/_models.py` in this package is a copy to
- * start from.
+ * model extends, and the checks of an enum of booleans or integers
+ * (`OnlyBool`, `NotBool`). These are the same for every document.
+ * `base-files/_models.py` in this package is a copy to start from.
  */
 export const BASE_MODEL_PATH = '@/_models.py'
 
@@ -71,11 +71,14 @@ export const toFieldName = (key: string): string => {
     : name
 }
 
-/** The names that a model module imports from a library. */
+/** The names that a model module imports from a library, or from `_models.py`. */
 const libraryNames: ReadonlySet<string> = new Set([
+  'Annotated',
   'BaseModel',
   'Field',
   'Literal',
+  'NotBool',
+  'OnlyBool',
   'UUID',
 ])
 

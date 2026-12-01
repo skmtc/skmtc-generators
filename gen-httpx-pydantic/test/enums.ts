@@ -58,6 +58,18 @@ export const enums = {
         responses: toResponses({ $ref: '#/components/schemas/Limit' }),
       },
     },
+    '/body/model': {
+      post: {
+        tags: ['model-body'],
+        requestBody: {
+          required: true,
+          ...toBody({ oneOf: [{ $ref: '#/components/schemas/Off' }, { $ref: '#/components/schemas/Count' }] }),
+        },
+        responses: toResponses({
+          oneOf: [{ $ref: '#/components/schemas/Off' }, { $ref: '#/components/schemas/Count' }],
+        }),
+      },
+    },
     '/body/flag': {
       post: {
         tags: ['flag-body'],
@@ -90,12 +102,19 @@ export const enums = {
         required: ['flag', 'off', 'level', 'zero'],
         properties: { flag, off, level, zero },
       },
-      // `0` is equal to `false` in Python.
+      // In Python, `0` is equal to `false`, and `1` to `true`.
       Limit: {
         type: 'object',
-        required: ['limit'],
-        properties: { limit: { oneOf: [off, { type: 'integer' }] } },
+        required: ['limit', 'limitLast', 'ratio', 'mode'],
+        properties: {
+          limit: { oneOf: [off, { type: 'integer' }] },
+          limitLast: { oneOf: [{ type: 'integer' }, off] },
+          ratio: { oneOf: [{ type: 'number' }, off] },
+          mode: { oneOf: [level, { type: 'boolean' }] },
+        },
       },
+      Off: { type: 'object', required: ['v'], properties: { v: off } },
+      Count: { type: 'object', required: ['v'], properties: { v: { type: 'integer' } } },
     },
   },
 }

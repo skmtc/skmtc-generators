@@ -1121,4 +1121,4 @@ export const objectOneOfCycleDocument: OpenAPIV3.Document = {
 
 export { checkGenerated } from './checkGenerated.ts'
 export { checkPython } from './checkPython.ts'
-export { enumCases, toEnumDocument } from './enumDocument.ts'
+export { enumCases, toEnumDocument, unionCases } from './enumDocument.ts'

@@ -171,33 +171,41 @@ Deno.test('a boolean or integer enum is a Literal in each place of a method, wit
 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
-  const expected: [resource: string, text: string][] = [
-    ['path', '(self, flag: Literal[True], off: Literal[False], level: Literal[1, 2], zero: Literal[0]) -> None:'],
+  const flag = 'Annotated[Literal[True], OnlyBool]'
+  const off = 'Annotated[Literal[False], OnlyBool]'
+  const level = 'Annotated[Literal[1, 2], NotBool]'
+  const zero = 'Annotated[Literal[0], NotBool]'
+
+  const expected: [resource: string, text: string, checks: string][] = [
+    ['path', `(self, flag: ${flag}, off: ${off}, level: ${level}, zero: ${zero}) -> None:`, 'NotBool, OnlyBool'],
     [
       'query',
-      '(self, *, flag: Literal[True] | None = None, off: Literal[False] | None = None, level: Literal[1, 2] | None = None, zero: Literal[0] | None = None) -> None:',
+      `(self, *, flag: ${flag} | None = None, off: ${off} | None = None, level: ${level} | None = None, zero: ${zero} | None = None) -> None:`,
+      'NotBool, OnlyBool',
     ],
     [
       'header',
-      '(self, *, x_flag: Literal[True] | None = None, x_off: Literal[False] | None = None, x_level: Literal[1, 2] | None = None, x_zero: Literal[0] | None = None) -> None:',
+      `(self, *, x_flag: ${flag} | None = None, x_off: ${off} | None = None, x_level: ${level} | None = None, x_zero: ${zero} | None = None) -> None:`,
+      'NotBool, OnlyBool',
     ],
-    ['flag_body', '(self, *, body: Literal[True]) -> None:'],
-    ['level_body', '(self, *, body: Literal[1, 2]) -> None:'],
-    ['flag_response', '(self) -> Literal[True]:'],
-    ['levels_response', '(self) -> list[Literal[1, 2]]:'],
-    ['inline_response', '    deleted: Literal[True]\n'],
+    ['flag_body', `(self, *, body: ${flag}) -> None:`, 'OnlyBool'],
+    ['level_body', `(self, *, body: ${level}) -> None:`, 'NotBool'],
+    ['flag_response', `(self) -> ${flag}:`, 'OnlyBool'],
+    ['levels_response', `(self) -> list[${level}]:`, 'NotBool'],
+    ['inline_response', `    deleted: ${flag}\n`, 'BaseModel, OnlyBool'],
   ]
 
-  expected.forEach(([resource, text]) => {
+  expected.forEach(([resource, text, checks]) => {
     const module = artifacts[`resources/${resource}.py`]
 
     assertStringIncludes(module, text)
-    assertStringIncludes(module, 'from typing import Literal\n')
+    assertStringIncludes(module, 'from typing import Annotated, Literal\n')
+    assertStringIncludes(module, `from .._models import ${checks}\n`)
   })
 
-  assertStringIncludes(artifacts['types/setting.py'], '    zero: Literal[0]\n')
+  assertStringIncludes(artifacts['types/setting.py'], `    zero: ${zero}\n`)
   // This resource names the model only.
-  assertEquals(artifacts['resources/body.py'].includes('Literal'), false)
+  assertEquals(/Literal|Annotated|_models/.test(artifacts['resources/body.py']), false)
 })
 
 Deno.test('two parameters that give one Python name are two parameters', () => {

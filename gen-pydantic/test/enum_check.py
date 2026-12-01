@@ -1,96 +1,188 @@
 """Gives valid and invalid values to the models of `toEnumDocument`.
 
-The README says what pydantic accepts for each enum. Run it with the folder
-that holds the `models` package on the path:
+The README says what pydantic accepts for each enum, and what it gives. Run
+it with the folder that holds the `models` package on the path:
     python enum_check.py <folder>
 """
 
 from __future__ import annotations
 
+import json
+import re
 import sys
-from typing import Any
+from datetime import datetime, timezone
+from importlib import import_module
+from typing import Any, Callable
 
 from pydantic import TypeAdapter, ValidationError
 
 sys.path.insert(0, sys.argv[1])
 
+from models.types.annotated import Annotated_  # noqa: E402
 from models.types.bad_flag import BadFlag  # noqa: E402
-from models.types.boolean_or_level import BooleanOrLevel  # noqa: E402
+from models.types.binary import Binary  # noqa: E402
+from models.types.count import Count  # noqa: E402
+from models.types.count_or_off import CountOrOff  # noqa: E402
+from models.types.customer import Customer  # noqa: E402
+from models.types.customer_or_gone import CustomerOrGone  # noqa: E402
 from models.types.deleted import Deleted  # noqa: E402
 from models.types.deleted_field import DeletedField  # noqa: E402
 from models.types.deleted_items import DeletedItems  # noqa: E402
 from models.types.deleted_keyed import DeletedKeyed  # noqa: E402
 from models.types.deleted_union import DeletedUnion  # noqa: E402
+from models.types.false_by_example import FalseByExample  # noqa: E402
 from models.types.false_or_integer import FalseOrInteger  # noqa: E402
 from models.types.flag import Flag  # noqa: E402
+from models.types.gone import Gone  # noqa: E402
+from models.types.gone_or_customer import GoneOrCustomer  # noqa: E402
 from models.types.highest import Highest  # noqa: E402
-from models.types.integer_or_false import IntegerOrFalse  # noqa: E402
 from models.types.kept import Kept  # noqa: E402
 from models.types.level import Level  # noqa: E402
 from models.types.level_field import LevelField  # noqa: E402
 from models.types.level_items import LevelItems  # noqa: E402
-from models.types.level_or_boolean import LevelOrBoolean  # noqa: E402
+from models.types.literal import Literal_  # noqa: E402
 from models.types.lowest import Lowest  # noqa: E402
 from models.types.maybe_deleted import MaybeDeleted  # noqa: E402
 from models.types.maybe_flag import MaybeFlag  # noqa: E402
 from models.types.maybe_level import MaybeLevel  # noqa: E402
+from models.types.named_as_imports import NamedAsImports  # noqa: E402
+from models.types.not_bool import NotBool_  # noqa: E402
 from models.types.null_not_listed import NullNotListed  # noqa: E402
-from models.types.one_or_true import OneOrTrue  # noqa: E402
+from models.types.off import Off  # noqa: E402
+from models.types.off_or_count import OffOrCount  # noqa: E402
+from models.types.only_bool import OnlyBool_  # noqa: E402
+from models.types.only_null_flag import OnlyNullFlag  # noqa: E402
+from models.types.only_null_level import OnlyNullLevel  # noqa: E402
+from models.types.time_or_zero import TimeOrZero  # noqa: E402
 from models.types.too_high import TooHigh  # noqa: E402
-from models.types.true_or_number import TrueOrNumber  # noqa: E402
+from models.types.true_by_default import TrueByDefault  # noqa: E402
 from models.types.whole_rate import WholeRate  # noqa: E402
 from models.types.zero import Zero  # noqa: E402
 
+Read = Callable[[object], Any]
 
-def accepts(type_: Any, value: object, result: object, json: str) -> None:
-    """Lax and strict mode give `result`, of its own type, and its JSON is `json`."""
+
+def readers(type_: Any) -> dict[str, Read]:
+    """Each way that pydantic reads a value: Python or JSON, in lax or strict mode."""
     adapter: TypeAdapter[Any] = TypeAdapter(type_)
 
-    for strict in (False, True):
-        actual = adapter.validate_python(value, strict=strict)
+    return {
+        "lax": lambda value: adapter.validate_python(value),
+        "strict": lambda value: adapter.validate_python(value, strict=True),
+        "lax JSON": lambda value: adapter.validate_json(json.dumps(value)),
+        "strict JSON": lambda value: adapter.validate_json(json.dumps(value), strict=True),
+    }
+
+
+def accepts(type_: Any, value: object, result: object, written: str) -> None:
+    """Each way gives `result`, of its own type, and it is written as `written`."""
+    for way, read in readers(type_).items():
+        actual = read(value)
         # `True == 1` in Python, so the types are compared too.
-        assert actual == result and type(actual) is type(result), (type_, value, strict, actual)
-        assert adapter.dump_json(actual).decode() == json, (type_, value, strict, actual)
+        assert actual == result and type(actual) is type(result), (type_, value, way, actual)
+        assert TypeAdapter(type_).dump_json(actual).decode() == written, (type_, value, way, actual)
 
 
 def refuses(type_: Any, *values: object) -> None:
-    adapter: TypeAdapter[Any] = TypeAdapter(type_)
-
     for value in values:
-        for strict in (False, True):
+        for way, read in readers(type_).items():
             try:
-                adapter.validate_python(value, strict=strict)
+                actual = read(value)
             except ValidationError:
                 continue
 
-            raise AssertionError(f"{type_} accepted {value!r} (strict={strict})")
+            raise AssertionError(f"{type_} gave {actual!r} for {value!r} ({way})")
 
 
-def lax(type_: Any, value: object) -> object:
+def converts(type_: Any, value: object, result: object, written: str) -> None:
+    """Lax mode gives `result`, of its own type. Strict mode refuses `value`."""
+    ways = readers(type_)
+
+    for way in ("lax", "lax JSON"):
+        actual = ways[way](value)
+        assert actual == result and type(actual) is type(result), (type_, value, way, actual)
+        assert TypeAdapter(type_).dump_json(actual).decode() == written, (type_, value, way, actual)
+
+    for way in ("strict", "strict JSON"):
+        try:
+            actual = ways[way](value)
+        except ValidationError:
+            continue
+
+        raise AssertionError(f"{type_} gave {actual!r} for {value!r} ({way})")
+
+
+def lax(type_: Any, value: object) -> Any:
     return TypeAdapter(type_).validate_python(value)
 
 
-# A boolean enum of one value. `1` and `1.0` are equal to `True` in Python.
+def is_same(value: object, other: object) -> bool:
+    """The same JSON value. A boolean is not a number, and `1` and `1.0` are one number."""
+    return isinstance(value, bool) == isinstance(other, bool) and value == other
+
+
+def load(name: str) -> Any:
+    """The definition `FalseOrInteger`, from `types/false_or_integer.py`."""
+    module = re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+
+    return getattr(import_module(f"models.types.{module}"), name)
+
+
+def keeps(name: str, *values: object, whole_floats: tuple[float, ...] = ()) -> None:
+    """Each valid value of a union keeps its type and its JSON value, with the members in both orders.
+
+    A strict `int` refuses each of `whole_floats`, as it did with 0.2.0. They are read in lax mode only.
+    """
+    for union in (name, f"{name}Reversed"):
+        type_, holder = load(union), load(f"{union}Holder")
+
+        for value in (*values, *whole_floats):
+            for way, read in readers(type_).items():
+                if value in whole_floats and isinstance(value, float) and "strict" in way:
+                    continue
+
+                actual = read(value)
+                written = json.loads(TypeAdapter(type_).dump_json(actual))
+                assert is_same(value, actual) and is_same(value, written), (union, value, way, actual, written)
+
+            # A field, an array, a map and an optional field.
+            given: dict[str, Any] = {"value": value, "items": [value], "entries": {"a": value}, "maybe": value}
+            ways = {"constructor": lambda given: holder(**given), **readers(holder)}
+
+            for way, read in ways.items():
+                if value in whole_floats and isinstance(value, float) and "strict" in way:
+                    continue
+
+                model = read(given)
+                written = json.loads(model.model_dump_json())
+                places = [
+                    (model.value, written["value"]),
+                    (model.items[0], written["items"][0]),
+                    (model.entries["a"], written["entries"]["a"]),
+                    (model.maybe, written["maybe"]),
+                ]
+                assert all(is_same(value, a) and is_same(value, b) for a, b in places), (union, value, way, places)
+
+
+# A boolean enum of one value takes only a boolean.
 accepts(Deleted, True, True, "true")
-accepts(Deleted, 1, True, "true")
-accepts(Deleted, 1.0, True, "true")
-refuses(Deleted, False, 0, 99, "1", "true", None)
+refuses(Deleted, False, 0, 1, 1.0, 99, "1", "true", None)
 
 accepts(Kept, False, False, "false")
-accepts(Kept, 0, False, "false")
-accepts(Kept, 0.0, False, "false")
-refuses(Kept, True, 1, "0", "false", None)
+refuses(Kept, True, 0, 0.0, 1, "0", "false", None)
 
-# An integer enum. `True` and `1.0` are equal to `1` in Python.
+# An integer enum takes no boolean. `1.0` is the number `1` in JSON.
 accepts(Level, 1, 1, "1")
 accepts(Level, 2, 2, "2")
-accepts(Level, True, 1, "1")
 accepts(Level, 1.0, 1, "1")
-refuses(Level, False, 0, 3, 99, 1.5, "1", "true", None)
+refuses(Level, True, False, 0, 3, 99, 1.5, "1", "true", None)
+
+accepts(Binary, 0, 0, "0")
+accepts(Binary, 0.0, 0, "0")
+refuses(Binary, True, False, "0", None)
 
 accepts(Zero, 0, 0, "0")
-accepts(Zero, False, 0, "0")
-refuses(Zero, 1, True, "0", None)
+refuses(Zero, False, 1, True, "0", None)
 
 # The first and the last safe integer.
 accepts(Highest, 9007199254740991, 9007199254740991, "9007199254740991")
@@ -98,35 +190,77 @@ accepts(Lowest, -9007199254740991, -9007199254740991, "-9007199254740991")
 refuses(Highest, 9007199254740990, 9007199254740992)
 refuses(Lowest, -9007199254740990, -9007199254740992)
 
-# A union keeps both members, and the first equal one gives the value.
-accepts(OneOrTrue, 1, 1, "1")
-accepts(OneOrTrue, True, 1, "1")
-accepts(OneOrTrue, 1.0, 1, "1")
-refuses(OneOrTrue, False, 0, 2, "1", "true")
-
-# The trap: a `Literal` that comes first takes an equal value of the next
-# member, and the JSON changes. A `Literal` that comes last does not.
-accepts(FalseOrInteger, 0, False, "false")
-accepts(FalseOrInteger, 5, 5, "5")
-accepts(IntegerOrFalse, 0, 0, "0")
-accepts(IntegerOrFalse, False, False, "false")
-accepts(TrueOrNumber, 1.0, True, "true")
-accepts(LevelOrBoolean, True, 1, "1")
-accepts(LevelOrBoolean, False, False, "false")
-accepts(BooleanOrLevel, True, True, "true")
-accepts(BooleanOrLevel, 1, 1, "1")
-
-# `null`, in the list and beside it.
+# `null`, in the list, beside it, and alone.
 accepts(MaybeDeleted, None, None, "null")
 accepts(MaybeDeleted, True, True, "true")
-refuses(MaybeDeleted, False, "true")
+refuses(MaybeDeleted, False, 1, "true")
 accepts(MaybeLevel, None, None, "null")
 accepts(MaybeLevel, 0, 0, "0")
-refuses(MaybeLevel, 2, "0")
+refuses(MaybeLevel, 2, True, False, "0")
 accepts(NullNotListed, None, None, "null")
-refuses(NullNotListed, 2, "1")
+refuses(NullNotListed, 2, True, "1")
 accepts(MaybeFlag, None, None, "null")
 accepts(MaybeFlag, False, False, "false")
+accepts(OnlyNullFlag, None, None, "null")
+accepts(OnlyNullLevel, None, None, "null")
+refuses(OnlyNullFlag, False, 0)
+refuses(OnlyNullLevel, False, 0)
+
+# Both checks let `None` through. The `Literal` then takes it only when its
+# list has it, also with no `| None` beside it.
+assert lax(MaybeDeleted.__value__.__args__[0], None) is None
+assert lax(MaybeLevel.__value__.__args__[0], None) is None
+
+# No `type`, and a boolean `default` or `example`: the rules of a boolean.
+accepts(TrueByDefault, True, True, "true")
+refuses(TrueByDefault, False, 1)
+accepts(FalseByExample, False, False, "false")
+refuses(FalseByExample, True, 0)
+
+# The trap: with no check, a `Literal` takes an equal value of the other
+# member, with no error. `0` was `False` in `Literal[False] | int`, and in
+# `float | Literal[False]`.
+keeps("FalseOrInteger", 0, 1, 5, False, whole_floats=(0.0, 1.0))
+keeps("TrueOrInteger", 0, 1, 5, True, whole_floats=(0.0, 1.0))
+keeps("FalseOrNumber", 0, 0.0, 1, 1.0, 1.5, False)
+keeps("TrueOrNumber", 0, 0.0, 1, 1.0, 1.5, True)
+keeps("BinaryOrBoolean", 0, 0.0, 1, 1.0, True, False)
+keeps("BinaryOrNumber", 0, 0.0, 1, 1.0, 1.5)
+keeps("OneOrTrue", 1, 1.0, True)
+
+# The same in a union of models: `{"v": 0}` is a `Count`, and `{"v": false}` is an `Off`.
+for off_or_count in (OffOrCount, CountOrOff):
+    accepts(off_or_count, {"v": 0}, Count(v=0), '{"v":0}')
+    accepts(off_or_count, {"v": 1}, Count(v=1), '{"v":1}')
+    accepts(off_or_count, {"v": False}, Off(v=False), '{"v":false}')
+
+for customer_or_gone in (CustomerOrGone, GoneOrCustomer):
+    accepts(customer_or_gone, {"id": "a", "deleted": True}, Gone(id="a", deleted=True), '{"id":"a","deleted":true}')
+    accepts(customer_or_gone, {"id": "a", "name": "b"}, Customer(id="a", name="b"), '{"id":"a","name":"b"}')
+
+# What no check of a `Literal` can prevent: a plain `bool` before a plain
+# `int` takes the whole floats `0.0` and `1.0`. pydantic does the same with
+# `bool | int`, where there is no `Literal`.
+converts(bool | int, 1.0, True, "true")
+converts(load("ZeroOrBooleanOrInteger"), 1.0, True, "true")
+accepts(load("ZeroOrBooleanOrInteger"), 1, 1, "1")
+
+# A value that the document does not allow: another member can still convert it.
+for reads_true in (FalseOrInteger, load("FalseOrIntegerReversed")):
+    converts(reads_true, True, 1, "1")
+
+converts(load("BinaryOrBoolean"), "1", True, "true")
+converts(TimeOrZero, 5, datetime(1970, 1, 1, 0, 0, 5, tzinfo=timezone.utc), '"1970-01-01T00:00:05Z"')
+accepts(TimeOrZero, 0, 0, "0")
+
+for off_or_count in (OffOrCount, CountOrOff):
+    converts(off_or_count, {"v": True}, Count(v=1), '{"v":1}')
+
+# The other class can take it too, with the key as an extra one.
+for customer_or_gone in (CustomerOrGone, GoneOrCustomer):
+    for way, read in readers(customer_or_gone).items():
+        customer = read({"id": "a", "deleted": False})
+        assert type(customer) is Customer and customer.model_extra == {"deleted": False}, (way, customer)
 
 # The rows that stay as they were: no value is refused for the enum, and
 # pydantic still reads text.
@@ -137,15 +271,37 @@ assert lax(WholeRate, 1.5) == 1.5 and lax(WholeRate, "1") == 1.0
 
 # Each place of a schema: a field, a field with an alias, an array and a union.
 assert DeletedField(value=True).model_dump_json() == '{"value":true}'
-assert DeletedField.model_validate({"value": 1}).model_dump_json() == '{"value":true}'
 assert DeletedKeyed(x_value=True).model_dump_json(by_alias=True) == '{"x-value":true}'
-assert LevelField.model_validate({"value": True}).model_dump_json() == '{"value":1}'
-refuses(DeletedField, {"value": False}, {"value": "true"})
-refuses(DeletedKeyed, {"x-value": False})
-refuses(LevelField, {"value": 99}, {"value": "1"})
-refuses(DeletedItems, [True, False])
-refuses(LevelItems, [1, 99])
-refuses(DeletedUnion, False)
+accepts(LevelField, {"value": 1.0}, LevelField(value=1), '{"value":1}')
+refuses(DeletedField, {"value": False}, {"value": 1}, {"value": "true"})
+refuses(DeletedKeyed, {"x-value": False}, {"x-value": 1})
+refuses(LevelField, {"value": 99}, {"value": True}, {"value": "1"})
+refuses(DeletedItems, [True, False], [1])
+refuses(LevelItems, [1, 99], [True])
+refuses(DeletedUnion, False, 1)
 accepts(DeletedUnion, "true", "true", '"true"')
+
+# The constructor checks a value too.
+wrong: list[tuple[Any, object]] = [(DeletedField, 1), (DeletedField, False), (LevelField, True), (LevelField, 99)]
+
+for model, value in wrong:
+    try:
+        model(value=value)
+    except ValidationError:
+        continue
+
+    raise AssertionError(f"{model} was made with {value!r}")
+
+# Models with the names that a module with an enum imports.
+named = NamedAsImports(
+    flag=True,
+    level=1,
+    first=Annotated_(flag=True, level=1),
+    second=Literal_(flag=True, level=1),
+    third=NotBool_(flag=True, level=1),
+    fourth=OnlyBool_(flag=True, level=1),
+)
+accepts(NamedAsImports, named.model_dump(), named, named.model_dump_json())
+refuses(NamedAsImports, {**named.model_dump(), "flag": 1}, {**named.model_dump(), "level": True})
 
 print("ok")

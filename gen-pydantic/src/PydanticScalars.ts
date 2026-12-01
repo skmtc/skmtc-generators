@@ -10,7 +10,7 @@ import type {
   OasSchema,
 } from '@skmtc/core'
 import { applyModifiers } from './modifiers.ts'
-import { PydanticLiteral } from './PydanticLiteral.ts'
+import { PydanticCheckedLiteral } from './PydanticCheckedLiteral.ts'
 
 type ScalarArgs<Schema> = {
   context: GenerateContextType
@@ -40,12 +40,12 @@ export class PydanticNumber extends PySnippet {
 
 type EnumScalarArgs<Schema> = ScalarArgs<Schema> & { destinationPath: string }
 
-/** An integer: `int`, or `Literal[1, 2]` for an enum. */
+/** An integer: `int`, or `Annotated[Literal[1, 2], NotBool]` for an enum. */
 export class PydanticInteger extends PySnippet {
   type = 'integer' as const
   schema: OasInteger
   modifiers: Modifiers
-  annotation: PydanticLiteral | 'int'
+  annotation: PydanticCheckedLiteral | 'int'
 
   constructor(
     { context, schema, modifiers, destinationPath, generatorKey }:
@@ -63,7 +63,12 @@ export class PydanticInteger extends PySnippet {
     this.annotation = enums.length === 0 ||
         enums.some((value) => value !== null && !Number.isSafeInteger(value))
       ? 'int'
-      : new PydanticLiteral({ context, destinationPath, values: enums })
+      : new PydanticCheckedLiteral({
+        context,
+        destinationPath,
+        values: enums,
+        check: 'NotBool',
+      })
   }
 
   override toString(): string {
@@ -71,12 +76,12 @@ export class PydanticInteger extends PySnippet {
   }
 }
 
-/** A boolean: `bool`, or `Literal[True]` for an enum of one value. */
+/** A boolean: `bool`, or `Annotated[Literal[True], OnlyBool]` for an enum of one value. */
 export class PydanticBoolean extends PySnippet {
   type = 'boolean' as const
   schema: OasBoolean
   modifiers: Modifiers
-  annotation: PydanticLiteral | 'bool'
+  annotation: PydanticCheckedLiteral | 'bool'
 
   constructor(
     { context, schema, modifiers, destinationPath, generatorKey }:
@@ -93,7 +98,12 @@ export class PydanticBoolean extends PySnippet {
     this.annotation = enums.length === 0 ||
         (enums.includes(true) && enums.includes(false))
       ? 'bool'
-      : new PydanticLiteral({ context, destinationPath, values: enums })
+      : new PydanticCheckedLiteral({
+        context,
+        destinationPath,
+        values: enums,
+        check: 'OnlyBool',
+      })
   }
 
   override toString(): string {

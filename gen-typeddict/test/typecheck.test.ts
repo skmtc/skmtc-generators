@@ -97,6 +97,17 @@ for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
   })
 }
 
+Deno.test({
+  name: 'typecheck - a TypeAdapter reads equal values of an enum as the README says',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(typedDictEntry, toEnumDocument('3.1.0'))
+    const script = new URL('./adapter_check.py', import.meta.url)
+
+    assertEquals(await checkPython({ name: 'models', artifacts, baseFiles, script }), [])
+  },
+})
+
 for (const { name, document } of documents) {
   Deno.test({
     name: `typecheck - each module of ${name} imports first, and pyright accepts the package`,

@@ -21,7 +21,7 @@ import type { RefName } from '@skmtc/core'
 import typedDictEntry from './mod.ts'
 import { toTypedDictType } from './src/TypedDict.ts'
 import { snakeCase } from '@skmtc/lang-python'
-import { enumCases, toEnumDocument } from '@skmtc/test-support'
+import { enumCases, toEnumDocument, unionCases } from '@skmtc/test-support'
 import { fixture, intersectionFixture } from './test/fixtures.ts'
 import { generate } from './test/generate.ts'
 
@@ -233,10 +233,23 @@ for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
       }
     }
 
-    assertStringIncludes(toModule('OneOrTrue'), 'type OneOrTrueTypedDict = Literal[1] | Literal[True]\n')
-    assertStringIncludes(toModule('FalseOrInteger'), 'type FalseOrIntegerTypedDict = Literal[False] | int\n')
-    assertStringIncludes(toModule('BooleanOrLevel'), 'type BooleanOrLevelTypedDict = bool | Literal[1, 2]\n')
+    // The members keep the order of the document, and no `Literal` has a check.
+    for (const [name, { python: [first, second] }] of Object.entries(unionCases)) {
+      assertStringIncludes(toModule(name), `type ${name}TypedDict = ${first} | ${second}\n`)
+      assertStringIncludes(toModule(`${name}Reversed`), `type ${name}ReversedTypedDict = ${second} | ${first}\n`)
+    }
+
+    for (const text of Object.values(artifacts)) {
+      assertEquals(/ Annotated\[|_models/.test(text), false, text)
+    }
+
     assertStringIncludes(toModule('Untyped'), 'type UntypedTypedDict = object\n')
+    assertStringIncludes(toModule('TrueByDefault'), 'type TrueByDefaultTypedDict = Literal[True]\n')
+    assertStringIncludes(toModule('FalseByExample'), 'type FalseByExampleTypedDict = Literal[False]\n')
+    // `TrueByDefault` and `FalseByExample`.
+    assertEquals(manifest.parseIssues.filter(({ type }) => type === 'MISSING_BOOLEAN_TYPE').length, 2)
+    // `BadFlag`, `BadLevel` and `NullNotAllowed`, each in five places.
+    assertEquals(manifest.parseIssues.filter(({ type }) => type === 'INVALID_ENUM').length, 15)
 
     // An enum of only `null` is the same for each type, as it is for a string.
     for (const name of ['OnlyNullFlag', 'OnlyNullLevel', 'OnlyNullText']) {
@@ -245,30 +258,25 @@ for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
   })
 }
 
-Deno.test('a const is an enum of one value', () => {
-  // The parser of OpenAPI 3.1 and 3.2 gives a `const` as an enum.
-  const { artifacts } = generate(typedDictEntry, {
-    ...toOrderDocumentWith({
-      Always: { type: 'boolean', const: true },
-      Never: { type: 'boolean', const: false },
-      Zero: { type: 'integer', const: 0 },
-      Ratio: { type: 'number', const: 1.5 },
-    }),
-    openapi: '3.1.0',
+for (const openapi of ['3.1.0', '3.2.0']) {
+  Deno.test(`a const is an enum of one value (OpenAPI ${openapi})`, () => {
+    // The parser of OpenAPI 3.1 and 3.2 gives a `const` as an enum.
+    const { artifacts } = generate(typedDictEntry, {
+      ...toOrderDocumentWith({
+        Always: { type: 'boolean', const: true },
+        Never: { type: 'boolean', const: false },
+        Zero: { type: 'integer', const: 0 },
+        Ratio: { type: 'number', const: 1.5 },
+      }),
+      openapi,
+    })
+
+    assertStringIncludes(artifacts['typed_dicts/always_typed_dict.py'], 'type AlwaysTypedDict = Literal[True]\n')
+    assertStringIncludes(artifacts['typed_dicts/never_typed_dict.py'], 'type NeverTypedDict = Literal[False]\n')
+    assertStringIncludes(artifacts['typed_dicts/zero_typed_dict.py'], 'type ZeroTypedDict = Literal[0]\n')
+    assertStringIncludes(artifacts['typed_dicts/ratio_typed_dict.py'], 'type RatioTypedDict = float\n')
   })
-
-  assertStringIncludes(artifacts['typed_dicts/always_typed_dict.py'], 'type AlwaysTypedDict = Literal[True]\n')
-  assertStringIncludes(artifacts['typed_dicts/never_typed_dict.py'], 'type NeverTypedDict = Literal[False]\n')
-  assertStringIncludes(artifacts['typed_dicts/zero_typed_dict.py'], 'type ZeroTypedDict = Literal[0]\n')
-  assertStringIncludes(artifacts['typed_dicts/ratio_typed_dict.py'], 'type RatioTypedDict = float\n')
-})
-
-Deno.test('the parser removes an enum with a value of another type, and says so', () => {
-  const { manifest } = generate(typedDictEntry, toEnumDocument('3.1.0'))
-
-  // `BadFlag`, `BadLevel` and `NullNotAllowed`, each in five places.
-  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'INVALID_ENUM').length, 15)
-})
+}
 
 Deno.test('a union is its members, with one import for each', () => {
   const { artifacts } = generate()

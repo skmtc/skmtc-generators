@@ -9,7 +9,10 @@ type PydanticLiteralArgs = {
   values: EnumValue[]
 }
 
-/** An enum: `Literal["pending", "shipped"]`, `Literal[1, 2]`, `Literal[True]`. */
+/**
+ * An enum: `Literal["pending", "shipped"]`. `PydanticCheckedLiteral` adds
+ * a check to one of booleans or integers.
+ */
 export class PydanticLiteral extends PySnippet {
   annotation: PySubscript
 
