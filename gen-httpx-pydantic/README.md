@@ -301,7 +301,8 @@ These changes can break your code:
   `Authorization` header. A login in `base_url` wins over that `auth`.
   Each of the two turns off all of that `auth`, with each other header
   that it adds, such as a signature. Set such a header on the client or
-  in the call, or add it in an event hook. That login together with an `Authorization` header raises `ValueError`.
+  in the call, or add it in an event hook. A login in `base_url` together
+  with an `Authorization` header raises `ValueError`.
 - **Your `http_client`.** It does not get the `base_url` and the
   `headers` of the client, and does not keep the cookies that an API
   sets. The client calls `stream` on a new object for each request, and
