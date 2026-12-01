@@ -130,7 +130,7 @@ class OptionField extends GoSnippet {
           key: 'url',
           name: parameter.name,
           omit: !inQuery,
-          options: required || !inQuery ? [] : ['omitempty'],
+          options: required ? [] : ['omitempty'],
         }),
       ],
     })
