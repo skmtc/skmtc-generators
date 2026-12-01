@@ -95,10 +95,14 @@ program runs.
 - **Equal values in a union.** With a `TypeAdapter`, a valid value can
   change, with no error. `Literal[False] | int` reads `0` as `False`, and
   `Literal[0, 1] | bool` reads `True` as `1`. When the other member is an
-  integer, put the member with the boolean enum last, in the document or
-  with an overlay. `int | Literal[False]` keeps `0` and `False`, but it
-  still reads `0.0` as `False`. The order does not help when the other
-  member is a number: `float | Literal[False]` reads `0` as `False`. Use
+  integer with no enum, put the member with the boolean enum last, in the
+  document or with an overlay. `int | Literal[False]` keeps `0` and
+  `False`, but it still reads `0.0` as `False`. The order does not help
+  in two cases. When the other member is a number,
+  `float | Literal[False]` reads `0` as `False`. When both members are
+  enums with equal values, the first one takes both:
+  `Literal[1] | Literal[True]` reads `True` as `1`, and
+  `Literal[True] | Literal[1]` reads `1` as `True`. Use
   `@skmtc/gen-pydantic` when you need these values checked.
 
 ### The functional form

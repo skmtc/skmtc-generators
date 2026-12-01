@@ -89,8 +89,8 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 - `1` and `1.0` are one number in JSON. So `1.0` gives `1` for an integer
   enum. In a union with `float`, a value can change between the two.
 
-This is what pydantic does, in lax and in strict mode, with Python values
-and with JSON:
+Outside a union, this is what pydantic does, in lax and in strict mode,
+with Python values and with JSON:
 
 | Enum | Value | Result | JSON |
 |---|---|---|---|
@@ -105,8 +105,8 @@ and with JSON:
 with the members in each order. With `[false]` beside an integer or a
 number, `0` stays a number and `false` stays a boolean. With `Off | Count`,
 where `Off` has a field `v` with `[false]` and `Count` has an integer `v`,
-`{"v": 0}` is a `Count` and `{"v": false}` is an `Off`. There are two
-limits:
+`{"v": 0}` is a `Count` and `{"v": false}` is an `Off`. The second limit
+below is the exception. There are two limits:
 
 - **A value that the document does not allow.** When the enum refuses it,
   another member of the union can still take it or convert it, with no
@@ -121,12 +121,32 @@ limits:
   | `Off` and `Count` | `{"v": true}` | `Count(v=1)` |
   | `Cust`, with the fields `id` and `name`, and `Gone`, with `id` and `deleted` (`[true]`) | `{"id": "a", "deleted": false}` | A `Cust`, with `deleted` as an extra key |
 
-- **A boolean before an integer, both with no enum.** In lax mode, pydantic
-  gives `True` for `1.0` with `bool | int`. A `Literal` does not cause
-  this, and the checks cannot prevent it. But a third member can: with
-  0.2.0, `oneOf` of `[0]`, a boolean and an integer was
-  `int | bool | int`, and `1.0` gave `1`. It now gives `True`. `1` stays
-  `1`.
+- **A whole float, in a union that has these members in this order:** an
+  integer enum, then a boolean, a `date-time` or a `date`, then an integer
+  with no enum. Other members can be between them. In lax mode, a valid
+  whole float (`1.0`, not `1`) that the enum does not have can go to the
+  member before the integer. The same happens in a union of models that
+  have these types in one field.
+
+  | Union | Value | Result | Written as |
+  |---|---|---|---|
+  | `[0]`, a boolean and an integer | `1.0` | `True` | `true` |
+  | `[0]`, a `date-time` and an integer | `1700000000.0` | A `datetime` | `"2023-11-14T22:13:20Z"` |
+  | `[0]`, a `date` and an integer | `86400.0` | A `date` | `"1970-01-02"` |
+
+  An integer without `.0` does not change, and strict mode does not
+  convert the float. pydantic does this with no enum too: `bool | int`,
+  `datetime | int` and `date | int` give the same results. With 0.2.0, the
+  enum was an `int` at the start of the union, and it took the float.
+
+  To keep the number, put the integer with no enum before the boolean, the
+  `date-time` or the `date`, in the document or with an overlay. Do the
+  same for the models of a union. Use the same order in each union that
+  has the same members. Python keeps the unions that it made, and sees
+  the same members in another order as equal. So a union can get the
+  order of one that was made before it, for example when both can be
+  `None` or have an enum last. A whole float can then change in these
+  unions too, also when the enum is a boolean one.
 
 ## Set up a project
 
@@ -163,7 +183,8 @@ limits:
   the generator and change `toInlineModelName` in `src/base.ts`.
 - A union does not use pydantic's `Field(discriminator=…)`. That form
   fails at import unless each member is a model with a `Literal`
-  discriminator.
+  discriminator. A boolean or integer enum cannot be one in a clone
+  either: pydantic refuses a discriminator that has a `BeforeValidator`.
 - Imports are in three sorted groups. The standard library and
   third-party modules are in one group: run your formatter to part them.
 
@@ -196,8 +217,16 @@ changes can break your code:
   of `[false]` and an integer gave `True` for `true`, and now gives `1`. A
   response of a union of models can be another class than before. With
   0.2.0, `{"id": "a", "deleted": false}` was a `Gone`, and it is now a
-  `Cust` (see the examples above). The second limit above gives a valid
-  value that can change.
+  `Cust` (see the examples above).
+- **Whole floats in a union.** In lax mode, a valid whole float can now
+  change in a union of an integer enum, then a boolean, a `date-time` or
+  a `date`, then an integer with no enum. `[0]`, a `date-time` and an
+  integer gave `1700000000` for `1700000000.0`, and now give a `datetime`.
+  The second limit above has an example of each, and how to prevent it.
+- **Errors.** A check gives an error of the type `only_bool` or
+  `not_bool`. In a union, the place of an error has the name of the check
+  and the enum. It was `bool` with 0.2.0, and is now
+  `function-before[_only_bool(), literal[False]]`.
 - **Strict mode.** A strict `int` refuses `1.0`. An integer enum accepts
   it, and gives `1`.
 - **Types.** A type checker refuses an `int` or a `bool` variable where the

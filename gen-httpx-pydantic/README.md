@@ -117,7 +117,8 @@ boolean and an integer enum. `enum: [true]` was `bool` and is now
 in the same way. This applies to parameters, bodies and responses. The
 README of `@skmtc/gen-pydantic` has each rule, and what the two checks
 do. They keep the valid values of a union, in a body and in a response,
-with one limit that its README gives. These changes can break your code:
+with one limit: see "Whole floats in a union". These changes can break
+your code:
 
 - **New values.** Outside a union, a value that the API adds later, and
   that the document does not name, now fails the response with
@@ -138,6 +139,32 @@ with one limit that its README gives. These changes can break your code:
   sends `1`, and a response of `true` gives `1`. A response of a union of
   models can be another class than before. The README of
   `@skmtc/gen-pydantic` has more examples.
+- **Whole floats in a union.** A valid whole float (`1.0`, not `1`) can
+  change, in a body and in a response, when a union has these members in
+  this order: an integer enum, then a boolean, a `date-time` or a `date`,
+  then an integer with no enum. Other members can be between them. The
+  same happens in a union of models that have these types in one field.
+  If the enum does not have the float, the member before the integer can
+  take it:
+
+  | Union | Value | Sent and read as |
+  |---|---|---|
+  | `[0]`, a boolean and an integer | `1.0` | `true` |
+  | `[0]`, a `date-time` and an integer | `1700000000.0` | `"2023-11-14T22:13:20Z"`, a `datetime` |
+  | `[0]`, a `date` and an integer | `86400.0` | `"1970-01-02"`, a `date` |
+
+  An integer without `.0` does not change. To keep the number, put the
+  integer with no enum before the boolean, the `date-time` or the `date`,
+  in the document or with an overlay. Do the same for the models of a
+  union. Use the same order in each union that has the same members:
+  Python can give a union the order of one that it made before. The
+  README of `@skmtc/gen-pydantic` says when.
+- **Errors.** In `APIResponseValidationError.errors`, a check gives an
+  error of the type `only_bool` or `not_bool`. In a union, the place of
+  the error has the name of the check and the enum, for example
+  `function-before[_only_bool(), literal[False]]`. It was `bool`.
+- **Names.** A model named `Annotated`, `NotBool` or `OnlyBool` gets a
+  trailing underscore (`Annotated_`).
 - **Parameters.** The parameters of a method have the same types. pydantic
   does not check them when the method is called: only a type checker
   does. A type checker refuses an `int` or a `bool` variable where the
