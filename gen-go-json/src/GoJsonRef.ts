@@ -1,0 +1,130 @@
+import { toModelGeneratorKey, toModelRef } from '@skmtc/core'
+import { GoSnippet, isGoIdentifier } from '@skmtc/lang-go'
+import type { GenerateContextType, Modifiers, OasRef } from '@skmtc/core'
+import { GoJsonOptional } from './GoJsonOptional.ts'
+import { GoJsonProjection } from './GoJsonProjection.ts'
+import { goJsonEntry } from './mod.ts'
+
+type GoJsonRefArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  modifiers: Modifiers
+  ref: OasRef<'schema'>
+}
+
+/**
+ * A `$ref` where a type is written: the name of the model, or a pointer
+ * to it.
+ *
+ * The kind of the model's declaration says which:
+ *
+ * - A type of its own (a struct, an enum, a scalar) is a pointer where the
+ *   value can be absent, and inside a cycle: a struct cannot hold itself,
+ *   and holds a pointer to itself.
+ * - An alias names a type that is its own absent value (a slice, a map,
+ *   `time.Time`), and is never a pointer.
+ *
+ * The files of one folder are one Go package, so the name needs no
+ * import.
+ */
+export class GoJsonRef extends GoSnippet {
+  type = 'ref' as const
+  modifiers: Modifiers
+  name: string
+  annotation: GoJsonOptional | string
+
+  constructor({ context, ref, destinationPath, modifiers }: GoJsonRefArgs) {
+    super({
+      context,
+      generatorKey: toModelGeneratorKey({
+        generatorId: goJsonEntry.id,
+        ref,
+        variant: 'main',
+      }),
+      stackTrail: ref.stackTrail.clone(),
+    })
+
+    // A cache hit reuses the model, and a miss builds it. A reference
+    // back to a model that is being built comes out `suspended`; any
+    // other reference inside a cycle comes out `inCycle`.
+    const modelRef = toModelRef({
+      context,
+      ref,
+      destinationPath,
+      projection: GoJsonProjection,
+      variant: 'main',
+    })
+
+    const { identifier } = modelRef.settings
+
+    this.name = identifier.name
+
+    // A component can say `nullable` itself. A type has no place for
+    // that, so each reference to the component says it.
+    const target = context.resolveSchemaRefOnce(ref)
+
+    this.modifiers = {
+      ...modifiers,
+      nullable: modifiers.nullable === true ||
+        ('nullable' in target && target.nullable === true),
+    }
+
+    this.annotation = isGoIdentifier(identifier) && identifier.type === 'alias'
+      ? this.name
+      : new GoJsonOptional({
+        type: this.name,
+        modifiers: this.modifiers,
+        inCycle: modelRef.suspended || modelRef.inCycle,
+      })
+  }
+
+  override toString(): string {
+    return `${this.annotation}`
+  }
+}
+
+type GoJsonDeclaredRefArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  modifiers: Modifiers
+  ref: OasRef<'schema'>
+}
+
+/**
+ * A `$ref` where it is declared: a component that is another component.
+ * It renders the name of the target, which the new type or alias is made
+ * from: `type Animal Pet`.
+ */
+export class GoJsonDeclaredRef extends GoSnippet {
+  type = 'ref' as const
+  modifiers: Modifiers
+  name: string
+
+  constructor(
+    { context, ref, destinationPath, modifiers }: GoJsonDeclaredRefArgs,
+  ) {
+    super({
+      context,
+      generatorKey: toModelGeneratorKey({
+        generatorId: goJsonEntry.id,
+        ref,
+        variant: 'main',
+      }),
+      stackTrail: ref.stackTrail.clone(),
+    })
+
+    this.modifiers = modifiers
+
+    this.name = toModelRef({
+      context,
+      ref,
+      destinationPath,
+      projection: GoJsonProjection,
+      variant: 'main',
+    }).settings.identifier.name
+  }
+
+  override toString(): string {
+    return this.name
+  }
+}
