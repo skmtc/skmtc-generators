@@ -51,24 +51,30 @@ const typeNames: ReadonlySet<string> = new Set([
 export const isClassKey = (key: string): boolean =>
   isPyIdentifierName(key) && !pyKeywords.has(key) && !typeNames.has(key)
 
+/**
+ * The name of a model with the suffix. A schema named `Typed` would take
+ * the name of the class that each module imports from `typing`.
+ */
+const toDictName = (name: string): string => {
+  const suffixed = `${name}${SUFFIX}`
+
+  return suffixed === LIBRARY_NAME ? `${suffixed}_` : suffixed
+}
+
 /** The name of an inline object, from where it is in the document: `OrderShipToDict`. */
 export const toInlineModelName = (stackTrail: StackTrail): string =>
-  `${toInlineClassName(stackTrail)}${SUFFIX}`
+  toDictName(toInlineClassName(stackTrail))
 
 export const TypedDictBase = toPyModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
 
   // The name, from the ref only: `PascalCase` (PEP 8), and the suffix.
   toIdentifierName({ ref }): string {
-    const name = sanitizeIdentifier(
-      toModelName(ref, (name) => camelCase(name, { upperFirst: true })),
+    return toDictName(
+      sanitizeIdentifier(
+        toModelName(ref, (name) => camelCase(name, { upperFirst: true })),
+      ),
     )
-
-    const suffixed = `${name}${SUFFIX}`
-
-    // A schema named `Typed` would take the name of the class that each
-    // module imports from `typing`.
-    return suffixed === LIBRARY_NAME ? `${suffixed}_` : suffixed
   },
 
   // An object with properties is a `TypedDict`: a class when each key can
