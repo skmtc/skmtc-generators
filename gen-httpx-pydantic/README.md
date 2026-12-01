@@ -208,7 +208,11 @@ such as `None`, raises `TypeError`.
   wherever it is in the document, and each other name avoids every name
   on the wire: the path parameter `user-id` and the query parameter
   `user_id` give `user_id_2` and `user_id`. Of two parameters with one
-  name on the wire, the first one keeps it.
+  name on the wire, the first one in the order path, query, header
+  keeps it.
+- An operation has one parameter for each place and name. When a
+  document names one two times, such as one `$ref` two times, the
+  second is left out.
 - A response key that the document does not name, and that is the
   Python name of a field with another key (`ship_to` beside the
   documented `shipTo`), fills that field. pydantic reads a field by its
@@ -253,16 +257,20 @@ What can break:
 - **The names of fields change in a class that had this fault.** With
   the properties `@id` and `id` in that order, `id` was the field of
   `@id`, and it is now the field of `id`. The README of
-  `@skmtc/gen-pydantic` lists each kind.
-- **The names of parameters change in a method where one name was
-  made for two parameters**: two that give one Python name, when a later
-  one is named as that Python name, or a parameter named as a part of
-  the method beside one named as its number (`body` and `body_2` were
-  `body_2` and `body_2_2`, and are `body_3` and `body_2`). With
-  the path parameter `user-id` and the query parameter `user_id`,
-  `user_id` was the path parameter, and it is now the query parameter.
-  The path parameter is `user_id_2`. A call that passes these by name
-  now sends other values, so check each such call.
+  `@skmtc/gen-pydantic` has a table of the kinds.
+- **The names of parameters change in a method where a Python name was
+  the name on the wire of another parameter.** A call that passes these
+  by name now sends other values, so check each such call.
+
+  | Parameters, in the order path, query, header | 0.4.0 | 0.5.0 |
+  |---|---|---|
+  | `user-id`, `user_id` | `user_id` (for `user-id`), `user_id_2` | `user_id_2` (for `user-id`), `user_id` |
+  | `user-id`, `userId`, `user_id_2` | `user_id`, `user_id_2` (for `userId`), `user_id_2_2` | `user_id`, `user_id_3` (for `userId`), `user_id_2` |
+  | `body`, `body_2` | `body_2` (for `body`), `body_2_2` | `body_3` (for `body`), `body_2` |
+- **A parameter that the document names two times, with one place and
+  one name, is one parameter.** Before, two query parameters `limit`
+  gave `limit` and `limit_2`, and the request sent only the second
+  value.
 
 The files of `base-files/` do not change.
 

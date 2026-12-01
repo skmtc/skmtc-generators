@@ -184,9 +184,13 @@ there. Code that names such a field must change with it.
 | `@id`, `id` | `id` (for `@id`), `id_2` (for `id`) | `id_2` (for `@id`), `id` |
 | `userId`, `user_id` | `user_id` (for `userId`), `user_id_2` | `user_id_2` (for `userId`), `user_id` |
 | `date`, `date_` | `date_` (for `date`), `date__2` | `date__2` (for `date`), `date_` |
+| `id`, `@id`, `id_2` | `id`, `id_2` (for `@id`), `id_2_2` (for `id_2`) | `id`, `id_3` (for `@id`), `id_2` |
+| `+1`, `-1`, `field_1_2` | `field_1`, `field_1_2` (for `-1`), `field_1_2_2` | `field_1`, `field_1_3` (for `-1`), `field_1_2` |
 
-With the properties in the other order, the names were correct, and they
-stay. A class with no such pair keeps each name. The file
+The last two rows are a second kind: the number that a field got was the
+key of another field. In the first three rows, the names were correct
+with the two properties in the other order, and they stay. A class
+where no name was the key of another field keeps each name. The file
 `base-files/_models.py` does not change.
 
 ## Changed in 0.3.0

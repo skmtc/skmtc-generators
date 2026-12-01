@@ -22,6 +22,12 @@ export const names = {
           // A name that each method has already, and its number.
           { name: 'body', in: 'query', schema: { type: 'string' } },
           { name: 'body_2', in: 'query', schema: { type: 'string' } },
+          // One reference two times, and two parameters of one place and
+          // name: a request has one value for each.
+          { $ref: '#/components/parameters/Limit' },
+          { $ref: '#/components/parameters/Limit' },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
+          { name: 'page', in: 'query', schema: { type: 'integer' } },
         ],
         responses: {
           '200': {
@@ -35,6 +41,9 @@ export const names = {
     },
   },
   components: {
+    parameters: {
+      Limit: { name: 'limit', in: 'query', schema: { type: 'integer' } },
+    },
     schemas: {
       Thing: {
         type: 'object',

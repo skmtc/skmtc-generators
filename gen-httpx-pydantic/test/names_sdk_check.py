@@ -50,6 +50,8 @@ def check_parameters() -> None:
         id_2="query id_2",
         body_3="query body",
         body_2="query body_2",
+        limit=10,
+        page=2,
     )
 
     request = seen[-1]
@@ -61,7 +63,11 @@ def check_parameters() -> None:
         "id_2": "query id_2",
         "body": "query body",
         "body_2": "query body_2",
+        # Each of these is in the document two times. The value is sent, one time.
+        "limit": "10",
+        "page": "2",
     }, request.url.params
+    assert request.url.params.get_list("limit") == ["10"] and request.url.params.get_list("page") == ["2"]
     assert request.headers["x-trace"] == "header X-Trace" and request.headers["id"] == "header id"
 
 

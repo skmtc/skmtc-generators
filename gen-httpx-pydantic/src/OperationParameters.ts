@@ -43,7 +43,12 @@ const reservedNames = [
  * its own Python name keeps it, wherever it is in the document, and each
  * other name avoids every name on the wire: `user-id` and `user_id` give
  * `user_id_2` and `user_id`. Of two parameters with one name on the wire,
- * the first one keeps it.
+ * the first one in the order of the signature keeps it: the path, then
+ * the query, then the headers.
+ *
+ * A request has one value for each place and name. A second parameter of
+ * the same place and name is left out: a document can name one reference
+ * two times.
  */
 export class OperationParameters {
   /** In the order of the signature: the path, then the query, then the headers. */
@@ -52,6 +57,11 @@ export class OperationParameters {
   constructor(operation: OasOperation) {
     const parameters = operation.toParams(['path'])
       .concat(operation.toParams(['query']), operation.toParams(['header']))
+      .filter((parameter, index, all) =>
+        all.findIndex(({ location, name }) =>
+          location === parameter.location && name === parameter.name
+        ) === index
+      )
 
     const names = new PyNameScope(
       reservedNames.concat(parameters.map(({ name }) => name)),
