@@ -3,18 +3,24 @@
  *
  * Fixture coverage: an enum, an array of a ref, a shared ref (Address
  * twice, one definition), optional and nullable, an inline object, a
- * record, a union, a string format, a key that is not a Python name, a
- * key that is a keyword, a key named as a type, readOnly and writeOnly,
- * a nullable component, self-recursion (Category), a cycle of two models
- * (Employee and Team), and an allOf that keeps a reference (in its own
- * fixture).
+ * record, a union, a string format, descriptions, readOnly and writeOnly,
+ * a nullable component, an enum with `null`, and an object with no
+ * properties. For each form of a model: self-recursion and a cycle of two
+ * models (Category, Employee and Team in the class form; Node, Left and
+ * Right in the functional form). For the choice of form: a key that is
+ * not a Python name, a keyword, a key that Python changes in a class
+ * body, and keys named as types. An allOf that keeps a reference is in
+ * its own fixture.
  */
 import { OasString } from '@skmtc/core'
 import type { GenerateContextType } from '@skmtc/core'
-import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
+import { assertEquals, assertMatch, assertStringIncludes, assertThrows } from '@std/assert'
+import { toSchemaComponentRef } from '@skmtc/core'
+import type { RefName } from '@skmtc/core'
 import typedDictEntry from './mod.ts'
 import { toTypedDictType } from './src/TypedDict.ts'
-import { intersectionFixture } from './test/fixtures.ts'
+import { snakeCase } from '@skmtc/lang-python'
+import { fixture, intersectionFixture } from './test/fixtures.ts'
 import { generate } from './test/generate.ts'
 
 Deno.test('every model renders to its own module', () => {
@@ -22,23 +28,12 @@ Deno.test('every model renders to its own module', () => {
 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
-  assertEquals(Object.keys(artifacts).toSorted(), [
-    'typed_dicts/address_dict.py',
-    'typed_dicts/category_dict.py',
-    'typed_dicts/employee_dict.py',
-    'typed_dicts/keyworded_dict.py',
-    'typed_dicts/metadata_dict.py',
-    'typed_dicts/order_dict.py',
-    'typed_dicts/order_item_dict.py',
-    'typed_dicts/order_status_dict.py',
-    'typed_dicts/owner_dict.py',
-    'typed_dicts/pet_dict.py',
-    'typed_dicts/reactions_dict.py',
-    'typed_dicts/shape_dict.py',
-    'typed_dicts/team_dict.py',
-    'typed_dicts/typed_dict.py',
-    'typed_dicts/user_dict.py',
-  ])
+  assertEquals(
+    Object.keys(artifacts).toSorted(),
+    Object.keys(fixture.components.schemas)
+      .map((name) => `typed_dicts/${snakeCase(name)}_typed_dict.py`)
+      .toSorted(),
+  )
 })
 
 Deno.test('order model pins the full render', () => {
@@ -46,63 +41,131 @@ Deno.test('order model pins the full render', () => {
 
   // The header is the first thing to check: a missing import means a
   // string swallowed a snippet. Address is used twice and imported once.
-  // The keys are the keys of the wire: a TypedDict has no alias.
+  // The keys are the keys of the wire: a TypedDict has no alias. A key has
+  // its description below it, and a key with none leaves the line empty.
   assertEquals(
-    artifacts['typed_dicts/order_dict.py'],
+    artifacts['typed_dicts/order_typed_dict.py'],
     `from __future__ import annotations
 
 from typing import NotRequired, TypedDict
 
-from .address_dict import AddressDict
-from .order_item_dict import OrderItemDict
-from .order_status_dict import OrderStatusDict
+from .address_typed_dict import AddressTypedDict
+from .order_item_typed_dict import OrderItemTypedDict
+from .order_status_typed_dict import OrderStatusTypedDict
 
 
-class OrderGiftDict(TypedDict):
+class OrderGiftTypedDict(TypedDict):
     wrap: bool
 
 
-class OrderDict(TypedDict):
+
+class OrderTypedDict(TypedDict):
     """An order."""
     id: str
-    status: OrderStatusDict
-    items: list[OrderItemDict]
+    """The id of the order."""
+    status: OrderStatusTypedDict
+
+    items: list[OrderItemTypedDict]
+
     reference: str | None
-    shippingAddress: NotRequired[AddressDict]
-    billingAddress: NotRequired[AddressDict]
+
+    shippingAddress: NotRequired[AddressTypedDict]
+
+    billingAddress: NotRequired[AddressTypedDict]
+
     notes: NotRequired[str | None]
+
     placedAt: NotRequired[str]
-    gift: NotRequired[OrderGiftDict]
+
+    gift: NotRequired[OrderGiftTypedDict]
+
 `,
   )
 })
 
-Deno.test('a model with a key that is not a Python name uses the functional form', () => {
+Deno.test('a model with a key that is not a Python name uses the functional form, with each type as a string', () => {
   const { artifacts } = generate()
 
   // The trap: the class form writes a key as a name, and `+1: int` is not
-  // Python. The definition is then an assignment, not a class.
+  // Python. The definition is then an assignment, not a class. Python
+  // reads the values of a call when the module loads, so each type is a
+  // string, and `NotRequired` is outside it.
   assertStringIncludes(
-    artifacts['typed_dicts/reactions_dict.py'],
-    'ReactionsDict = TypedDict("ReactionsDict", {"+1": int, "first-name": NotRequired[str], "total": NotRequired[int]})\n',
+    artifacts['typed_dicts/reactions_typed_dict.py'],
+    'ReactionsTypedDict = TypedDict("ReactionsTypedDict", {"+1": "int", "first-name": NotRequired["str"], "total": NotRequired["int"]})\n',
   )
-  assertEquals(
-    artifacts['typed_dicts/reactions_dict.py'].includes('class '),
-    false,
-  )
+  assertEquals(artifacts['typed_dicts/reactions_typed_dict.py'].includes('class '), false)
 })
 
-Deno.test('a key that is a keyword, or the name of a type, uses the functional form', () => {
+Deno.test('a key that is a keyword, or that Python changes in a class body, uses the functional form', () => {
   const { artifacts } = generate()
 
   assertStringIncludes(
-    artifacts['typed_dicts/keyworded_dict.py'],
-    'KeywordedDict = TypedDict("KeywordedDict", {"class": NotRequired[str]})',
+    artifacts['typed_dicts/keyworded_typed_dict.py'],
+    'KeywordedTypedDict = TypedDict("KeywordedTypedDict", {"class": NotRequired["str"]})',
   )
-  // In `list: list[str]` the annotation would be read as the key.
+  // The trap: in a class body `__v` becomes `_MongoTypedDict__v`, and the
+  // dict then has a key that the document does not have.
   assertStringIncludes(
-    artifacts['typed_dicts/typed_dict.py'],
-    'TypedDict_ = TypedDict("TypedDict_", {"list": NotRequired[list[str]]})',
+    artifacts['typed_dicts/mongo_typed_dict.py'],
+    'MongoTypedDict = TypedDict("MongoTypedDict", {"__v": "int", "__typename": NotRequired["str"]})',
+  )
+})
+
+Deno.test('a key named as a type stays in the class form', () => {
+  const { artifacts } = generate()
+
+  // A `TypedDict` key has no value, so the class gets no variable `list`
+  // that a later `list[str]` could read. Python, pyright and mypy all
+  // read `names: list[str]` as a list of strings here.
+  assertStringIncludes(
+    artifacts['typed_dicts/typed_typed_dict.py'],
+    `class TypedTypedDict(TypedDict):
+    list: list[str]
+
+    str: NotRequired[str]
+
+    int: int
+
+    object: NotRequired[dict[str, int]]
+
+    names: NotRequired[list[str]]
+
+    count: NotRequired[int]
+`,
+  )
+})
+
+Deno.test('the functional form can refer to itself, and has the description of the model below it', () => {
+  const { artifacts } = generate()
+
+  // The trap: `{"parent": NotRequired[NodeTypedDict]}` is read when the
+  // module loads, before `NodeTypedDict` has a value: a NameError. The
+  // inline object is in the functional form too, and refers to its parent.
+  assertStringIncludes(
+    artifacts['typed_dicts/node_typed_dict.py'],
+    'NodeMetaTypedDict = TypedDict("NodeMetaTypedDict", {"x-y": "int", "owner": NotRequired["NodeTypedDict"]})\n',
+  )
+  assertStringIncludes(
+    artifacts['typed_dicts/node_typed_dict.py'],
+    `NodeTypedDict = TypedDict("NodeTypedDict", {"x-kind": "Literal[\\"leaf\\", \\"branch\\"]", "parent": NotRequired["NodeTypedDict"], "children": NotRequired["list[NodeTypedDict]"], "meta": NotRequired["NodeMetaTypedDict"]})
+"""A node of a tree."""
+`,
+  )
+  assertEquals(artifacts['typed_dicts/node_typed_dict.py'].includes('class '), false)
+})
+
+Deno.test('a cycle of two models in the functional form imports below the definitions in both modules', () => {
+  const { artifacts } = generate()
+
+  // The import is the last statement of the module, below the definition.
+  assertMatch(
+    artifacts['typed_dicts/left_typed_dict.py'],
+    /LeftTypedDict = TypedDict\("LeftTypedDict", \{"right-side": "RightTypedDict"\}\)\n\s*from \.right_typed_dict import RightTypedDict {2}# noqa: E402\n$/,
+  )
+  assertMatch(
+    artifacts['typed_dicts/right_typed_dict.py'],
+    /RightTypedDict = TypedDict\("RightTypedDict", \{"left-side": NotRequired\["LeftTypedDict"\], "note": NotRequired\["str \| None"\]\}\)\n\s*from \.left_typed_dict import LeftTypedDict {2}# noqa: E402\n$/,
   )
 })
 
@@ -110,12 +173,26 @@ Deno.test('an enum is a type alias of a Literal, and a record is a dict', () => 
   const { artifacts } = generate()
 
   assertStringIncludes(
-    artifacts['typed_dicts/order_status_dict.py'],
-    'type OrderStatusDict = Literal["pending", "shipped", "delivered"]\n',
+    artifacts['typed_dicts/order_status_typed_dict.py'],
+    'type OrderStatusTypedDict = Literal["pending", "shipped", "delivered"]\n',
   )
   assertStringIncludes(
-    artifacts['typed_dicts/metadata_dict.py'],
-    'type MetadataDict = dict[str, str]\n',
+    artifacts['typed_dicts/metadata_typed_dict.py'],
+    'type MetadataTypedDict = dict[str, str]\n',
+  )
+})
+
+Deno.test('a null in an enum is None, and an object with no properties is a dict of any values', () => {
+  const { artifacts } = generate()
+
+  // The trap: `"null"` is a string that the document does not allow.
+  assertStringIncludes(
+    artifacts['typed_dicts/level_typed_dict.py'],
+    'type LevelTypedDict = Literal["low", "high", None] | None\n',
+  )
+  assertStringIncludes(
+    artifacts['typed_dicts/anything_typed_dict.py'],
+    'type AnythingTypedDict = dict[str, object]\n',
   )
 })
 
@@ -123,17 +200,17 @@ Deno.test('a union is its members, with one import for each', () => {
   const { artifacts } = generate()
 
   assertStringIncludes(
-    artifacts['typed_dicts/shape_dict.py'],
-    'type ShapeDict = AddressDict | MetadataDict\n',
+    artifacts['typed_dicts/shape_typed_dict.py'],
+    'type ShapeTypedDict = AddressTypedDict | MetadataTypedDict\n',
   )
   assertStringIncludes(
-    artifacts['typed_dicts/shape_dict.py'],
-    'from .address_dict import AddressDict',
+    artifacts['typed_dicts/shape_typed_dict.py'],
+    'from .address_typed_dict import AddressTypedDict',
   )
 })
 
 Deno.test('a required key of one direction only is not required', () => {
-  const user = generate().artifacts['typed_dicts/user_dict.py']
+  const user = generate().artifacts['typed_dicts/user_typed_dict.py']
 
   assertStringIncludes(user, '    id: NotRequired[str]\n')
   assertStringIncludes(user, '    name: str\n')
@@ -141,30 +218,31 @@ Deno.test('a required key of one direction only is not required', () => {
 })
 
 Deno.test('a reference to a TypedDict that can be null says so', () => {
-  const pet = generate().artifacts['typed_dicts/pet_dict.py']
+  const pet = generate().artifacts['typed_dicts/pet_typed_dict.py']
 
-  assertStringIncludes(pet, '    owner: OwnerDict | None\n')
+  assertStringIncludes(pet, '    owner: OwnerTypedDict | None\n')
 })
 
 Deno.test('self-recursion needs no import', () => {
-  const category = generate().artifacts['typed_dicts/category_dict.py']
+  const { artifacts } = generate()
 
-  assertStringIncludes(category, 'children: NotRequired[list[CategoryDict]]')
-  assertEquals(category.includes('import CategoryDict'), false)
+  const category = artifacts['typed_dicts/category_typed_dict.py']
+
+  assertStringIncludes(category, '    children: NotRequired[list[CategoryTypedDict]]\n')
+  assertEquals(category.includes('import CategoryTypedDict'), false)
 })
 
 Deno.test('a cycle of two models imports below the definitions in both modules', () => {
   const { artifacts } = generate()
 
-  // The trap: with both imports in the headers, Python cannot load either
-  // module. Any model of the cycle can be the first one loaded.
-  assertStringIncludes(
-    artifacts['typed_dicts/employee_dict.py'],
-    'team: NotRequired[TeamDict]\n\n\nfrom .team_dict import TeamDict  # noqa: E402\n',
+  // The import is the last statement of the module, below the class.
+  assertMatch(
+    artifacts['typed_dicts/employee_typed_dict.py'],
+    / {4}team: NotRequired\[TeamTypedDict\]\n\s*from \.team_typed_dict import TeamTypedDict {2}# noqa: E402\n$/,
   )
-  assertStringIncludes(
-    artifacts['typed_dicts/team_dict.py'],
-    'members: list[EmployeeDict]\n\n\nfrom .employee_dict import EmployeeDict  # noqa: E402\n',
+  assertMatch(
+    artifacts['typed_dicts/team_typed_dict.py'],
+    / {4}members: list\[EmployeeTypedDict\]\n\s*from \.employee_typed_dict import EmployeeTypedDict {2}# noqa: E402\n$/,
   )
 })
 
@@ -231,7 +309,7 @@ Deno.test('two inline schemas that give one name fail the run and name both', ()
   // A failed model fails the run: no file is written.
   assertEquals(Object.keys(artifacts), [])
   ;[
-    "has two schemas for the class 'OrderShipToDict'",
+    "has two schemas for the class 'OrderShipToTypedDict'",
     '#/components/schemas/Order/properties/ship_to',
     '#/components/schemas/Order/properties/shipTo',
   ].forEach((part) => assertStringIncludes(text, part))
@@ -245,29 +323,36 @@ Deno.test('two keys with no ASCII letter are two inline TypedDicts', () => {
     toOrderDocument({ '名前': inlineObject('alpha', 'string'), '住所': inlineObject('beta', 'integer') }),
   )
 
-  const order = artifacts['typed_dicts/order_dict.py']
+  const order = artifacts['typed_dicts/order_typed_dict.py']
 
-  assertStringIncludes(order, 'class OrderU540DU524DDict(TypedDict):\n    alpha: str\n')
-  assertStringIncludes(order, 'class OrderU4F4FU6240Dict(TypedDict):\n    beta: int\n')
+  assertStringIncludes(order, 'class OrderU540DU524DTypedDict(TypedDict):\n    alpha: str\n')
+  assertStringIncludes(order, 'class OrderU4F4FU6240TypedDict(TypedDict):\n    beta: int\n')
 })
 
-Deno.test('an inline TypedDict named as the library import does not take its place', () => {
-  // The component `_` adds nothing to the name, so its inline `typed` gives
-  // `Typed`, and with the suffix `TypedDict`: the class that each module
-  // imports from `typing`.
-  const { artifacts, manifest } = generate(typedDictEntry, {
-    openapi: '3.0.3',
-    info: { title: 'Inline', version: '1.0.0' },
-    paths: {},
-    components: {
-      schemas: { _: { type: 'object', required: ['typed'], properties: { typed: inlineObject('alpha', 'string') } } },
+Deno.test('two walks of one inline schema give one definition', () => {
+  const contexts: GenerateContextType[] = []
+
+  generate({
+    ...typedDictEntry,
+    transform: ({ context }) => {
+      contexts.push(context)
     },
   })
 
-  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  const [context] = contexts
+  const destinationPath = '@/typed_dicts/walks.py'
 
-  const [module] = Object.values(artifacts)
+  // `Order.gift` is an inline object. A generator that writes two
+  // annotations for it walks it twice.
+  const schema = context.resolveSchemaRefOnce(toSchemaComponentRef('Order' as RefName))
+  const gift = schema.type === 'object' ? schema.properties?.gift : undefined
 
-  assertStringIncludes(module, 'class TypedDict_(TypedDict):\n    alpha: str\n')
-  assertStringIncludes(module, '    typed: TypedDict_\n')
+  if (gift === undefined) {
+    throw new Error('The fixture has no Order.gift')
+  }
+
+  const toType = () => `${toTypedDictType({ context, destinationPath, schema: gift, required: true })}`
+
+  assertEquals([toType(), toType()], ['OrderGiftTypedDict', 'OrderGiftTypedDict'])
+  assertEquals(`${context.getFile(destinationPath)}`.split('class OrderGiftTypedDict(TypedDict)').length, 2)
 })

@@ -3,9 +3,8 @@ import {
   PyClassValue,
   PyDict,
   PyDictEntry,
-  type PyEntityType,
+  PyDocstring,
   PySnippet,
-  PySubscript,
   toStringLiteral,
 } from '@skmtc/lang-python'
 import type {
@@ -17,7 +16,7 @@ import type {
   OasSchema,
   TypeSystemValue,
 } from '@skmtc/core'
-import { isClassKey } from './base.ts'
+import { type ModelKind, toModelKind } from './base.ts'
 import { toTypedDictType } from './TypedDict.ts'
 
 type TypedDictModelArgs = {
@@ -32,14 +31,15 @@ type TypedDictModelArgs = {
 /**
  * An object with properties, as a `TypedDict` is declared.
  *
- * It has two forms, and `form` holds the one that fits the keys:
+ * It has two forms. `kind` says which one fits the keys, and `form` holds
+ * it:
  *
  * ```python
- * class OrderDict(TypedDict):                  # each key is a Python name
+ * class OrderTypedDict(TypedDict):             # each key is a Python name
  *     id: str
- *     shipTo: NotRequired[AddressDict]
+ *     shipTo: NotRequired[AddressTypedDict]
  *
- * OrderDict = TypedDict("OrderDict", {"first-name": str})   # a key is not
+ * OrderTypedDict = TypedDict("OrderTypedDict", {"first-name": "str"})   # a key is not
  * ```
  *
  * A key keeps its name on the wire: a `TypedDict` describes the dict
@@ -49,6 +49,7 @@ export class TypedDictModel extends PySnippet {
   fields: TypedDictField[]
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
+  kind: ModelKind
   form: ClassForm | FunctionalForm
 
   constructor(
@@ -82,9 +83,11 @@ export class TypedDictModel extends PySnippet {
       this.fields.map((field) => [field.key, field.type]),
     )
 
-    this.form = this.fields.every((field) => isClassKey(field.key))
+    this.kind = toModelKind(this.fields.map((field) => field.key))
+
+    this.form = this.kind === 'class'
       ? new ClassForm({ fields: this.fields, description })
-      : new FunctionalForm({ name, fields: this.fields })
+      : new FunctionalForm({ name, fields: this.fields, description })
 
     this.register({
       imports: { __future__: ['annotations'], typing: ['TypedDict'] },
@@ -106,13 +109,14 @@ type TypedDictFieldArgs = {
 }
 
 /**
- * One property of a model: its key, and its type. A key that can be
- * absent has `NotRequired[…]` around its type.
+ * One property of a model: its key, its type, whether it is required, and
+ * its description. Each form writes it in its own way.
  */
 export class TypedDictField extends PySnippet {
   key: string
   type: TypeSystemValue
-  annotation: TypeSystemValue | PySubscript
+  required: boolean
+  description: string | undefined
 
   constructor(
     { context, destinationPath, key, property, required }: TypedDictFieldArgs,
@@ -120,6 +124,10 @@ export class TypedDictField extends PySnippet {
     super({ context })
 
     this.key = key
+    this.required = required
+    this.description = 'description' in property
+      ? property.description
+      : undefined
 
     this.type = toTypedDictType({
       destinationPath,
@@ -128,36 +136,56 @@ export class TypedDictField extends PySnippet {
       context,
     })
 
-    this.annotation = required
-      ? this.type
-      : new PySubscript({ value: 'NotRequired', items: [this.type] })
-
     if (!required) {
       this.register({ imports: { typing: ['NotRequired'] }, destinationPath })
     }
   }
+}
 
-  /** The field in the class form. The functional form reads `key` and `annotation`. */
-  override toString(): string {
-    return `${this.key}: ${this.annotation}`
+/**
+ * A key of the class form, with its description below it:
+ *
+ * ```python
+ * shipTo: NotRequired[AddressTypedDict]
+ * """Where the order goes."""
+ * ```
+ */
+class ClassMember {
+  key: string
+  type: TypeSystemValue
+  required: boolean
+  docstring: PyDocstring
+
+  constructor({ key, type, required, description }: TypedDictField) {
+    this.key = key
+    this.type = type
+    this.required = required
+    this.docstring = new PyDocstring(description)
+  }
+
+  toString(): string {
+    return this.required
+      ? `${this.key}: ${this.type}
+${this.docstring}`
+      : `${this.key}: NotRequired[${this.type}]
+${this.docstring}`
   }
 }
 
-type ClassFormArgs = {
+type FormArgs = {
   fields: TypedDictField[]
   description: string | undefined
 }
 
-/** The class form: what follows `class OrderDict`. */
+/** The class form: what follows `class OrderTypedDict`. */
 class ClassForm {
-  kind: PyEntityType = 'class'
   value: PyClassValue
 
-  constructor({ fields, description }: ClassFormArgs) {
+  constructor({ fields, description }: FormArgs) {
     this.value = new PyClassValue({
       bases: ['TypedDict'],
       description,
-      members: fields,
+      members: fields.map((field) => new ClassMember(field)),
     })
   }
 
@@ -166,34 +194,60 @@ class ClassForm {
   }
 }
 
-type FunctionalFormArgs = {
-  name: string
-  fields: TypedDictField[]
+/**
+ * The type of a key of the functional form: `"str"`,
+ * `NotRequired["NodeTypedDict"]`.
+ *
+ * The functional form is a call, so Python reads each type when the module
+ * loads. A type that names a model of a cycle, or the model itself, is not
+ * defined then. As a string, the type is read only when a type checker or
+ * `typing.get_type_hints` asks for it. `NotRequired` stays outside the
+ * string: `TypedDict` reads it when the call runs, for `__required_keys__`.
+ */
+class QuotedType {
+  type: TypeSystemValue
+  required: boolean
+
+  constructor({ type, required }: TypedDictField) {
+    this.type = type
+    this.required = required
+  }
+
+  toString(): string {
+    const quoted = toStringLiteral(`${this.type}`)
+
+    return this.required ? quoted : `NotRequired[${quoted}]`
+  }
 }
 
 /**
- * The functional form: what follows `OrderDict = `. It is for a model
- * with a key that Python cannot write as a name.
+ * The functional form: what follows `OrderTypedDict = `, with the
+ * description of the model below the assignment. It is for a model with a
+ * key that Python cannot write as a name. A key has no place for its own
+ * description in this form.
  */
 class FunctionalForm {
-  kind: PyEntityType = 'variable'
   call: PyCall
+  docstring: PyDocstring
 
-  constructor({ name, fields }: FunctionalFormArgs) {
+  constructor({ name, fields, description }: FormArgs & { name: string }) {
     this.call = new PyCall({
       callee: 'TypedDict',
       args: [
         toStringLiteral(name),
         new PyDict(
-          fields.map(({ key, annotation }) =>
-            new PyDictEntry({ key, value: annotation })
+          fields.map((field) =>
+            new PyDictEntry({ key: field.key, value: new QuotedType(field) })
           ),
         ),
       ],
     })
+
+    this.docstring = new PyDocstring(description)
   }
 
   toString(): string {
-    return `${this.call}`
+    return `${this.call}
+${this.docstring}`
   }
 }

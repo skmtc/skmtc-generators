@@ -10,7 +10,7 @@ export const fixture = {
         description: 'An order.',
         required: ['id', 'status', 'items', 'reference'],
         properties: {
-          id: { type: 'string' },
+          id: { type: 'string', description: 'The id of the order.' },
           status: { $ref: '#/components/schemas/OrderStatus' },
           items: {
             type: 'array',
@@ -63,10 +63,54 @@ export const fixture = {
         type: 'object',
         properties: { class: { type: 'string' } },
       },
+      // Keys named as types, with later keys that write the same types.
       Typed: {
         type: 'object',
-        properties: { list: { type: 'array', items: { type: 'string' } } },
+        required: ['list', 'int'],
+        properties: {
+          list: { type: 'array', items: { type: 'string' } },
+          str: { type: 'string' },
+          int: { type: 'integer' },
+          object: { type: 'object', additionalProperties: { type: 'integer' } },
+          names: { type: 'array', items: { type: 'string' } },
+          count: { type: 'integer' },
+        },
       },
+      // A key that Python changes in a class body.
+      Mongo: {
+        type: 'object',
+        required: ['__v'],
+        properties: { __v: { type: 'integer' }, __typename: { type: 'string' } },
+      },
+      // The functional form that refers to itself, with an inline object in
+      // the functional form that refers to its parent.
+      Node: {
+        type: 'object',
+        description: 'A node of a tree.',
+        required: ['x-kind'],
+        properties: {
+          'x-kind': { type: 'string', enum: ['leaf', 'branch'], description: 'The kind of node.' },
+          parent: { $ref: '#/components/schemas/Node' },
+          children: { type: 'array', items: { $ref: '#/components/schemas/Node' } },
+          meta: {
+            type: 'object',
+            required: ['x-y'],
+            properties: { 'x-y': { type: 'integer' }, owner: { $ref: '#/components/schemas/Node' } },
+          },
+        },
+      },
+      // A cycle of two models in the functional form.
+      Left: {
+        type: 'object',
+        required: ['right-side'],
+        properties: { 'right-side': { $ref: '#/components/schemas/Right' } },
+      },
+      Right: {
+        type: 'object',
+        properties: { 'left-side': { $ref: '#/components/schemas/Left' }, note: { type: 'string', nullable: true } },
+      },
+      Level: { type: 'string', nullable: true, enum: ['low', 'high', null] },
+      Anything: { type: 'object' },
       User: {
         type: 'object',
         required: ['id', 'name', 'password'],

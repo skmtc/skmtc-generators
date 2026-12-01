@@ -187,8 +187,7 @@ class InlineModel extends PySnippet {
       destinationPath,
     }) ??
       this.defineAndRegister({
-        // The form of the model says what kind its definition is.
-        identifier: new PyIdentifier({ name: this.name, type: model.form.kind }),
+        identifier: new PyIdentifier({ name: this.name, type: model.kind }),
         value: model,
         destinationPath,
       })
