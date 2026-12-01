@@ -28,7 +28,7 @@ type RequestOptionsArgs = {
  * ```go
  * // GetAPIPetsOptions has the query parameters and the headers of PetsService.GetAPIPets.
  * type GetAPIPetsOptions struct {
- * 	Limit *int64 `url:"limit,omitempty"`
+ * 	Limit *int64 `url:"limit"`
  * 	XRequestID *string `url:"-"`
  * }
  * ```
@@ -105,7 +105,8 @@ type OptionFieldArgs = {
 /**
  * One field of an options struct. Its type is the one that gen-go-json
  * writes for the schema of the parameter, so a parameter that can be
- * absent is a pointer, and `omitempty` leaves it out of the query.
+ * absent is a pointer or a slice, and the hand-written `addOptions`
+ * leaves out one that is `nil`.
  */
 class OptionField extends GoSnippet {
   field: GoField
@@ -114,13 +115,11 @@ class OptionField extends GoSnippet {
     super({ context })
 
     const parameter: OasParameter = named.parameter
-    const required = parameter.required === true
-
     this.field = new GoField({
       name: named.name,
       type: toGoJsonType({
         schema: parameter.toSchema(),
-        required,
+        required: parameter.required === true,
         destinationPath,
         context,
       }),
@@ -130,7 +129,6 @@ class OptionField extends GoSnippet {
           key: 'url',
           name: parameter.name,
           omit: !inQuery,
-          options: required ? [] : ['omitempty'],
         }),
       ],
     })

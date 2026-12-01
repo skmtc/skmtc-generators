@@ -177,7 +177,12 @@ export const namesFixture = {
       Anything: {},
       Animal: { $ref: '#/components/schemas/Client' },
       Creature: { $ref: '#/components/schemas/Animal' },
-      Reaction: { type: 'string', nullable: true, enum: ['+1', '-1', null] },
+      // A value with no letter and no digit gives no name of its own.
+      Reaction: {
+        type: 'string',
+        nullable: true,
+        enum: ['+1', '-1', '', '=', null],
+      },
       // A struct cannot hold itself: the reference must be a pointer.
       Node: {
         type: 'object',
@@ -186,10 +191,20 @@ export const namesFixture = {
       },
       Holder: {
         type: 'object',
-        required: ['at', 'tags', 'client'],
+        required: ['at', 'tags', 'client', 'goneAt', 'seenAt'],
         properties: {
           at: { $ref: '#/components/schemas/Timestamp' },
           maybeAt: { $ref: '#/components/schemas/Timestamp' },
+          // Required, and `null` is a value: a pointer, with no omitzero.
+          goneAt: {
+            allOf: [{ $ref: '#/components/schemas/Timestamp' }],
+            nullable: true,
+          },
+          seenAt: { type: 'string', format: 'date-time', nullable: true },
+          stamps: {
+            type: 'array',
+            items: { type: 'string', format: 'date-time', nullable: true },
+          },
           tags: { $ref: '#/components/schemas/Tags' },
           maybeTags: { $ref: '#/components/schemas/Tags' },
           count: { $ref: '#/components/schemas/Count' },

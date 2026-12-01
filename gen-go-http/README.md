@@ -3,7 +3,8 @@
 A Go SDK for an OpenAPI document, on `net/http` of the standard library.
 Its shape follows [go-github](https://github.com/google/go-github): a
 client, a service for each tag, and a typed method for each operation.
-The output targets Go 1.24 or later.
+The output needs no package outside the standard library, and targets
+Go 1.24 or later.
 
 ```go
 client, err := petstore.NewClient("https://api.example.com", petstore.WithAuthToken(token))
@@ -19,7 +20,10 @@ pet, resp, err := client.Pets.GetAPIPetsPetID(ctx, 7)
 //
 // GET /pets/{petId}
 func (s *PetsService) GetAPIPetsPetID(ctx context.Context, petID int64) (*Pet, *Response, error) {
-	u := fmt.Sprintf("pets/%v", url.PathEscape(fmt.Sprint(petID)))
+	u, err := expandPath("pets/%v", petID)
+	if err != nil {
+		return nil, nil, err
+	}
 
 	req, err := s.client.NewRequest(ctx, "GET", u, nil)
 	if err != nil {
@@ -44,12 +48,29 @@ func (s *PetsService) GetAPIPetsPetID(ctx context.Context, petID int64) (*Pet, *
 | The context | The first parameter of each method: `ctx context.Context` |
 | A path parameter | A parameter of the method, escaped in the path |
 | A request body | The parameter `body` |
-| A query parameter, a header | A field of the options struct of the method (`GetAPIPetsOptions`), which the method takes last, as a pointer. `nil` sends none |
+| A query parameter, a header | A field of the options struct of the method (`GetAPIPetsOptions`), which the method takes last, as a pointer. `nil` sends none, and a field that is `nil` is not sent |
 | The success response | The first result. A response with no body gives no value: `(*Response, error)` |
 | Each service | A field of `Services` in `services.go`, which the client embeds: `client.Pets` |
 
 Each type comes from `@skmtc/gen-go-json`, which this generator installs
 with it.
+
+### The text of a value in a request
+
+| Value | In a path, a query or a header |
+|---|---|
+| A `time.Time` | RFC 3339: `2024-05-01T10:00:00Z` |
+| A `oneOf` or an `anyOf` (`json.RawMessage`) | Its JSON. A JSON string has no quotes |
+| A string with the format `byte` | Base64 |
+| An array in the query | One parameter for each item: `tags=a&tags=b` |
+| An array in a path or a header | The items with commas between them: `a,b` |
+
+A path parameter that is empty, `.` or `..` gives an error, and no
+request is sent: a server can read such a path as another resource.
+
+A required body is always sent: a `nil` slice is `[]`. A body that can be
+absent is left out when it is `nil`. A body of a JSON media type other
+than `application/json` is sent with its own `Content-Type`.
 
 ## Set up a project
 
@@ -60,9 +81,7 @@ with it.
    `NewClient`, its options, `NewRequest`, `Do` and the error type. This
    code is the same for every document, so the generator does not write
    it. Add retries, logging and other authentication there.
-3. Run `go get github.com/google/go-querystring`. The client writes the
-   query of a request with it.
-4. Set `settings.formatter` to `"gofmt -w"` in `skmtc.config.json`.
+3. Set `settings.formatter` to `"gofmt -w"` in `skmtc.config.json`.
 
 ## The client
 
@@ -71,7 +90,7 @@ with it.
 | `NewClient(baseURL, opts...)` | Makes a client. It is safe for use by many goroutines |
 | `WithHTTPClient(c)` | Sets the `http.Client`: a timeout, a transport, a proxy |
 | `WithAuthToken(token)` | Sends `Authorization: Bearer <token>` |
-| `WithHeader(name, value)` | Sends a header with each request, such as an API key |
+| `WithHeader(name, value)` | Sends a header with each request, such as an API key. A value for `Accept` replaces the default, `application/json` |
 | `WithUserAgent(ua)` | Sets the `User-Agent` header |
 | `Ptr(v)` | A pointer to `v`, for a field that can be absent |
 
@@ -98,14 +117,27 @@ the response can be read.
 - The methods are `get`, `post`, `put`, `patch` and `delete`.
 - A request body and a response are JSON. An operation with another body
   or response (a multipart upload, a binary download) gets no method.
-- A query parameter that is an array is sent as a repeated key
-  (`tags=a&tags=b`), which is the default of OpenAPI. The `style` and
-  `explode` of a parameter are not read.
+- An operation with a query parameter that is an object gets no method.
+  The form of an object in a query depends on its `style`, which the
+  client does not write.
+- The `style` and `explode` of a parameter are not read. An array has
+  the form that is the default of OpenAPI for its place.
 - Two parameters that give one Go name get a number (`id`, `id2`). So
-  does a path parameter named as a name of the method (`body`, `url`).
-- An inline body or response is a struct in the file of its service.
+  does a path parameter named as a name that a method reads (`body`,
+  `json`, `time`).
+- A tag named as a member of the client (`Services`, `Do`, `NewRequest`,
+  `BaseURL`) gets a field with the suffix `API`: `client.ServicesAPI`.
+- An inline body or response is a struct in a file of its own.
   `@skmtc/gen-go-json` names it from its place in the document: see the
   limits in its README.
+- Every name is in one Go package. Two clashes remain. For each, give
+  one of the two another name in the document or with an overlay, or
+  change the name in a clone of the generator (`src/base.ts`).
+
+  | Clash | Example | What happens |
+  |---|---|---|
+  | A service and a model | The tag `web` beside a model `WebService` | The run fails: `Registered definition mismatch` |
+  | Two options structs | `GET /pets/{id}` and `GET /pets/id`, each with a query parameter | The Go compiler reports `GetAPIPetsIDOptions redeclared` |
 - A method name comes from the method and the path (`GetAPIPetsPetID`).
   Clone the generator and change `toMethodName` in `src/base.ts` to use
   other names.
@@ -114,6 +146,6 @@ the response can be read.
 
 `skmtc clone <project> -g @skmtc/gen-go-http` copies the source into your
 project. The names are in `src/base.ts`. Each part of a method is one
-class: the path and the request in `src/RequestSteps.ts`, the response in
-`src/ResponseSteps.ts`, and the options struct in
+class: the path, the query and the request in `src/RequestSteps.ts`, the
+response in `src/ResponseSteps.ts`, and the options struct in
 `src/RequestOptions.ts`.

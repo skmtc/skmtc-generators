@@ -9,7 +9,7 @@ import type {
   OasSchema,
   TypeSystemValue,
 } from '@skmtc/core'
-import { toInlineStructName } from './base.ts'
+import { toInlineStructName, toInlineStructPath } from './base.ts'
 import { toGoJsonType } from './GoJson.ts'
 import { GoJsonOptional } from './GoJsonOptional.ts'
 import { GoJsonStruct } from './GoJsonStruct.ts'
@@ -60,7 +60,6 @@ export class GoJsonObject extends GoSnippet {
       ? new GoJsonInlineStruct({
         context,
         generatorKey,
-        destinationPath,
         objectSchema,
         modifiers,
       })
@@ -130,17 +129,17 @@ export class GoJsonDeclaredObject extends GoSnippet {
 
 type GoJsonInlineStructArgs = {
   context: GenerateContextType
-  destinationPath: string
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
 
 /**
- * An inline object with properties: a struct declared in the file that
- * uses it, and its name. The name comes from where the schema is in the
- * document, so each walk of one schema gives one struct. A second schema
- * with the same name in the file stops the run (`findInlineType`).
+ * An inline object with properties: a struct declared in a file of its
+ * own, and its name. The name comes from where the schema is in the
+ * document, so each walk of one schema gives one struct, from any file.
+ * A second schema with the same name stops the run (`findInlineType`): a
+ * component of that name has the same file.
  */
 class GoJsonInlineStruct extends GoSnippet {
   name: string
@@ -148,18 +147,21 @@ class GoJsonInlineStruct extends GoSnippet {
   annotation: GoJsonOptional
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, modifiers }:
-      GoJsonInlineStructArgs,
+    { context, generatorKey, objectSchema, modifiers }: GoJsonInlineStructArgs,
   ) {
     super({ context, generatorKey })
 
     this.name = toInlineStructName(objectSchema.stackTrail)
     this.annotation = new GoJsonOptional({ type: this.name, modifiers })
 
+    // The struct has a file of its own, so that two files that use it
+    // declare it once.
+    const structPath = toInlineStructPath(this.name, context)
+
     const struct = new GoJsonStruct({
       context,
       generatorKey,
-      destinationPath,
+      destinationPath: structPath,
       objectSchema,
     })
 
@@ -168,12 +170,12 @@ class GoJsonInlineStruct extends GoSnippet {
     findInlineType(context, {
       name: this.name,
       stackTrail: objectSchema.stackTrail,
-      destinationPath,
+      destinationPath: structPath,
     }) ??
       this.defineAndRegister({
         identifier: createType(this.name),
         value: struct,
-        destinationPath,
+        destinationPath: structPath,
       })
   }
 

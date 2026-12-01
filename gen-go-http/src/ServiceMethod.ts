@@ -22,9 +22,10 @@ import { RequestOptions } from './RequestOptions.ts'
 import {
   ErrorCheck,
   NewRequest,
-  PathExpression,
+  RequestBody,
   RequestHeaders,
-  RequestURL,
+  RequestPath,
+  RequestQuery,
 } from './RequestSteps.ts'
 import { ResponseDecode, ResponseDiscard } from './ResponseSteps.ts'
 import { Service } from './Service.ts'
@@ -48,8 +49,8 @@ const ServiceMethodBase = toGoOasOperationProjectionBase<EnrichmentSchema>({
  * //
  * // GET /pets/{petId}
  * func (s *PetsService) GetAPIPetsPetID(ctx context.Context, petID int64) (*Pet, *Response, error) {
- * 	u := fmt.Sprintf("pets/%v", url.PathEscape(fmt.Sprint(petID)))
- *
+ * 	u, err := expandPath("pets/%v", petID)
+ * 	…
  * 	req, err := s.client.NewRequest(ctx, "GET", u, nil)
  * 	…
  * }
@@ -74,7 +75,7 @@ export class ServiceMethod extends ServiceMethodBase {
 
     const parameters = new OperationParameters(operation)
 
-    const body = operation.toRequestBody(({ schema, requestBody }) =>
+    const bodyParameter = operation.toRequestBody(({ schema, requestBody }) =>
       new TypedParameter({
         context,
         destinationPath,
@@ -82,6 +83,10 @@ export class ServiceMethod extends ServiceMethodBase {
         schema,
         required: requestBody.required === true,
       })
+    )
+
+    const body = operation.toRequestBody(({ requestBody, contentType }) =>
+      new RequestBody({ required: requestBody.required === true, contentType })
     )
 
     const options = parameters.query.length + parameters.header.length === 0
@@ -103,6 +108,8 @@ export class ServiceMethod extends ServiceMethodBase {
     // The values that a failed step returns before the error.
     const failure = new ErrorCheck(response === undefined ? ['nil'] : ['nil', 'nil'])
 
+    const path = new RequestPath({ operation, parameters: parameters.path, failure })
+
     this.description = `${
       GoList.toParagraphs([
         operation.summary ?? operation.description,
@@ -122,22 +129,16 @@ export class ServiceMethod extends ServiceMethodBase {
             required: true,
           })
         ),
-        body,
+        bodyParameter,
         options,
       ],
       results: [response, '*Response', 'error'],
       statements: [
-        new RequestURL({
-          path: new PathExpression({
-            context,
-            destinationPath,
-            operation,
-            parameters: parameters.path,
-          }),
-          hasOptions: options !== undefined,
-          failure,
-        }),
-        new NewRequest({ operation, hasBody: body !== undefined, failure }),
+        path,
+        options === undefined
+          ? undefined
+          : new RequestQuery({ hasError: path.declaresError, failure }),
+        new NewRequest({ operation, body, failure }),
         parameters.header.length === 0 ? undefined : new RequestHeaders(parameters.header),
         response === undefined ? new ResponseDiscard() : new ResponseDecode(response),
       ],

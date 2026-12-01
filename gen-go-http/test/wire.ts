@@ -1,0 +1,190 @@
+/**
+ * A document with the values whose text on the wire is not the Go text,
+ * and the names that the hand-written client has. `wire_test.go` calls
+ * its SDK against a fake server.
+ */
+export const wire = {
+  openapi: '3.0.3',
+  info: { title: 'Wire', version: '1.0.0' },
+  paths: {
+    '/things/{id}': {
+      delete: {
+        tags: ['things'],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '204': { description: 'gone' } },
+      },
+      patch: {
+        tags: ['things'],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/merge-patch+json': {
+              schema: { $ref: '#/components/schemas/Thing' },
+            },
+          },
+        },
+        responses: { '204': { description: 'changed' } },
+      },
+    },
+    '/events/{at}/{ids}/{ref}': {
+      get: {
+        tags: ['things'],
+        parameters: [
+          {
+            name: 'at',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'date-time' },
+          },
+          {
+            name: 'ids',
+            in: 'path',
+            required: true,
+            schema: { type: 'array', items: { type: 'string' } },
+          },
+          {
+            name: 'ref',
+            in: 'path',
+            required: true,
+            schema: { oneOf: [{ type: 'string' }, { type: 'integer' }] },
+          },
+          {
+            name: 'since',
+            in: 'query',
+            schema: { type: 'string', format: 'date-time' },
+          },
+          {
+            name: 'created',
+            in: 'query',
+            schema: { oneOf: [{ type: 'string' }, { type: 'integer' }] },
+          },
+          {
+            name: 'tags',
+            in: 'query',
+            schema: { type: 'array', items: { type: 'string' } },
+          },
+          {
+            name: 'X-Since',
+            in: 'header',
+            schema: { type: 'string', format: 'date-time' },
+          },
+          { name: 'X-Name', in: 'header', schema: { type: 'string' } },
+        ],
+        // A method that returns a time needs a result that can be nil.
+        responses: {
+          '200': {
+            description: 'ok',
+            content: {
+              'application/json': {
+                schema: { type: 'string', format: 'date-time' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/bulk': {
+      post: {
+        tags: ['things'],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { type: 'array', items: { type: 'string' } },
+            },
+          },
+        },
+        responses: { '204': { description: 'done' } },
+      },
+      put: {
+        tags: ['things'],
+        requestBody: {
+          content: {
+            'application/json': {
+              schema: { type: 'array', items: { type: 'string' } },
+            },
+          },
+        },
+        responses: { '204': { description: 'done' } },
+      },
+    },
+    // A path parameter named as a package that the method reads.
+    '/convert/{json}': {
+      get: {
+        tags: ['things'],
+        parameters: [
+          { name: 'json', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': {
+            description: 'ok',
+            content: {
+              'application/json': {
+                schema: { oneOf: [{ type: 'string' }, { type: 'integer' }] },
+              },
+            },
+          },
+        },
+      },
+    },
+    // A query parameter that is an object: no method.
+    '/search': {
+      get: {
+        tags: ['things'],
+        parameters: [
+          {
+            name: 'filter',
+            in: 'query',
+            schema: { type: 'object', properties: { name: { type: 'string' } } },
+          },
+        ],
+        responses: { '204': { description: 'done' } },
+      },
+    },
+    // One response component with an inline object, in two services.
+    '/a': {
+      get: {
+        tags: ['things'],
+        responses: { '200': { $ref: '#/components/responses/Page' } },
+      },
+    },
+    '/b': {
+      get: {
+        // The embedded struct of the client has this name.
+        tags: ['Services'],
+        responses: { '200': { $ref: '#/components/responses/Page' } },
+      },
+    },
+  },
+  components: {
+    responses: {
+      Page: {
+        description: 'A page.',
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['total'],
+              properties: { total: { type: 'integer' } },
+            },
+          },
+        },
+      },
+    },
+    schemas: {
+      Thing: {
+        type: 'object',
+        required: ['deletedAt'],
+        properties: {
+          name: { type: 'string' },
+          deletedAt: { type: 'string', format: 'date-time', nullable: true },
+        },
+      },
+    },
+  },
+}

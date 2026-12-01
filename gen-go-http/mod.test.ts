@@ -10,6 +10,7 @@ import { assertEquals, assertStringIncludes } from '@std/assert'
 import { generate } from './test/generate.ts'
 import { edge } from './test/edge.ts'
 import { petstore } from './test/petstore.ts'
+import { wire } from './test/wire.ts'
 
 Deno.test('one file for each service, one for the services, and the models', () => {
   const { artifacts, manifest } = generate(petstore)
@@ -22,6 +23,7 @@ Deno.test('one file for each service, one for the services, and the models', () 
     'api/pet_status.generated.go',
     'api/pets_service.generated.go',
     'api/services.go',
+    'api/store_inventory_get_response_200.generated.go',
     'api/store_service.generated.go',
   ])
 })
@@ -39,8 +41,6 @@ package api
 
 import (
 	"context"
-	"fmt"
-	"net/url"
 )
 
 // Everything about your pets.
@@ -67,7 +67,9 @@ Deno.test('a method with options adds them to the path and sets each header', ()
 //
 // GET /pets
 func (s *PetsService) GetAPIPets(ctx context.Context, opts *GetAPIPetsOptions) ([]Pet, *Response, error) {
-	u, err := addOptions("pets", opts)
+	u := "pets"
+
+	u, err := addOptions(u, opts)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -102,8 +104,8 @@ Deno.test('the options of a method are a struct beside it', () => {
     artifacts['api/pets_service.generated.go'],
     `// GetAPIPetsOptions has the query parameters and the headers of PetsService.GetAPIPets.
 type GetAPIPetsOptions struct {
-	Limit *int64 \`url:"limit,omitempty"\`
-	Status *PetStatus \`url:"status,omitempty"\`
+	Limit *int64 \`url:"limit"\`
+	Status *PetStatus \`url:"status"\`
 	XRequestID *string \`url:"-"\`
 }
 `,
@@ -119,7 +121,10 @@ Deno.test('a path parameter is a parameter of the method, escaped in the path', 
 //
 // GET /pets/{petId}
 func (s *PetsService) GetAPIPetsPetID(ctx context.Context, petID int64) (*Pet, *Response, error) {
-	u := fmt.Sprintf("pets/%v", url.PathEscape(fmt.Sprint(petID)))
+	u, err := expandPath("pets/%v", petID)
+	if err != nil {
+		return nil, nil, err
+	}
 `,
   )
 })
@@ -132,7 +137,7 @@ Deno.test('a required body is a value after the path parameters', () => {
     `func (s *PetsService) CreateAPIPets(ctx context.Context, body NewPet) (*Pet, *Response, error) {
 	u := "pets"
 
-	req, err := s.client.NewRequest(ctx, "POST", u, body)
+	req, err := s.client.NewRequest(ctx, "POST", u, requiredBody(body))
 `,
   )
 })
@@ -144,7 +149,10 @@ Deno.test('a response with no body gives a method with no value', () => {
     artifacts['api/pets_service.generated.go'],
     `// DELETE /pets/{petId}
 func (s *PetsService) DeleteAPIPetsPetID(ctx context.Context, petID int64) (*Response, error) {
-	u := fmt.Sprintf("pets/%v", url.PathEscape(fmt.Sprint(petID)))
+	u, err := expandPath("pets/%v", petID)
+	if err != nil {
+		return nil, err
+	}
 
 	req, err := s.client.NewRequest(ctx, "DELETE", u, nil)
 	if err != nil {
@@ -157,7 +165,7 @@ func (s *PetsService) DeleteAPIPetsPetID(ctx context.Context, petID int64) (*Res
   )
 })
 
-Deno.test('an inline response is a struct in the file of its service', () => {
+Deno.test('an inline response is a struct in a file of its own', () => {
   const { artifacts } = generate(petstore)
 
   const store = artifacts['api/store_service.generated.go']
@@ -167,7 +175,7 @@ Deno.test('an inline response is a struct in the file of its service', () => {
     'func (s *StoreService) GetAPIStoreInventory(ctx context.Context) (*StoreInventoryGetResponse200, *Response, error) {',
   )
   assertStringIncludes(
-    store,
+    artifacts['api/store_inventory_get_response_200.generated.go'],
     `type StoreInventoryGetResponse200 struct {
 	Total int64 \`json:"total"\`
 	ByStatus map[string]int64 \`json:"byStatus,omitzero"\`
@@ -210,15 +218,20 @@ Deno.test('a path parameter and a query parameter of one name are a parameter an
   assertStringIncludes(
     request,
     `func (s *RequestService) GetAPIUsersID(ctx context.Context, id string, opts *GetAPIUsersIDOptions) ([]string, *Response, error) {
-	u, err := addOptions(fmt.Sprintf("users/%v", url.PathEscape(fmt.Sprint(id))), opts)
+	u, err := expandPath("users/%v", id)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	u, err = addOptions(u, opts)
 `,
   )
   assertStringIncludes(
     request,
     `type GetAPIUsersIDOptions struct {
-	ID *string \`url:"id,omitempty"\`
-	List *string \`url:"list,omitempty"\`
-	Body *string \`url:"body,omitempty"\`
+	ID *string \`url:"id"\`
+	List *string \`url:"list"\`
+	Body *string \`url:"body"\`
 }
 `,
   )
@@ -241,9 +254,9 @@ Deno.test('a path parameter named as a name of the method gets another name', ()
     openapi: '3.0.3',
     info: { title: 'Names', version: '1.0.0' },
     paths: {
-      '/a/{url}/{type}/{body}': {
+      '/a/{json}/{type}/{body}': {
         put: {
-          parameters: ['url', 'type', 'body'].map((name) => ({
+          parameters: ['json', 'type', 'body'].map((name) => ({
             name,
             in: 'path',
             required: true,
@@ -258,12 +271,66 @@ Deno.test('a path parameter named as a name of the method gets another name', ()
     },
   })
 
-  // `url` is the package that escapes the path, `type` is a keyword of
+  // `json` is a package that a method can read, `type` is a keyword of
   // Go, and `body` is the body. A body that can be absent is a pointer.
   assertStringIncludes(
     artifacts['api/default_service.generated.go'],
-    `func (s *DefaultService) UpdateAPIAURLTypeBody(ctx context.Context, url2 string, type_ string, body2 string, body *string) (*Response, error) {
-	u := fmt.Sprintf("a/%v/%v/%v", url.PathEscape(fmt.Sprint(url2)), url.PathEscape(fmt.Sprint(type_)), url.PathEscape(fmt.Sprint(body2)))
+    `func (s *DefaultService) UpdateAPIAJSONTypeBody(ctx context.Context, json2 string, type_ string, body2 string, body *string) (*Response, error) {
+	u, err := expandPath("a/%v/%v/%v", json2, type_, body2)
 `,
   )
+})
+
+Deno.test('a body of another JSON media type names its type', () => {
+  const { artifacts } = generate(wire)
+
+  assertStringIncludes(
+    artifacts['api/things_service.generated.go'],
+    'req, err := s.client.NewRequest(ctx, "PATCH", u, requiredBody(body), withContentType("application/merge-patch+json"))',
+  )
+})
+
+Deno.test('a body that can be absent is sent as it is', () => {
+  const { artifacts } = generate(wire)
+
+  // `requiredBody` sends a nil slice as `[]`. An absent body is left out.
+  assertStringIncludes(
+    artifacts['api/things_service.generated.go'],
+    'req, err := s.client.NewRequest(ctx, "PUT", u, body)',
+  )
+})
+
+Deno.test('a result is a type that can be nil', () => {
+  const { artifacts } = generate(wire)
+
+  // The trap: a method returns nil for its value beside an error, and
+  // `time.Time` cannot be nil.
+  assertStringIncludes(
+    artifacts['api/things_service.generated.go'],
+    'opts *GetAPIEventsAtIdsRefOptions) (*time.Time, *Response, error) {',
+  )
+})
+
+Deno.test('an inline object of a shared response is declared once', () => {
+  const { artifacts } = generate(wire)
+
+  // Two services use one response component.
+  assertEquals(
+    Object.values(artifacts).filter((text) => text.includes('type ResponsePage struct')).length,
+    1,
+  )
+})
+
+Deno.test('a tag named as a member of the client gets another field', () => {
+  const { artifacts } = generate(wire)
+
+  // `client.Services` is the embedded struct.
+  assertStringIncludes(artifacts['api/services.go'], 'ServicesAPI *ServicesService')
+})
+
+Deno.test('a query parameter that is an object gives no method', () => {
+  const { artifacts, manifest } = generate(wire)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  assertEquals(artifacts['api/things_service.generated.go'].includes('GetAPISearch'), false)
 })

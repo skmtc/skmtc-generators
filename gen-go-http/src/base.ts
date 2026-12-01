@@ -20,16 +20,39 @@ export const SERVICE_BASE = 'service'
 /** The service of an operation: its first tag. */
 export const toTag = (operation: OasOperation): string => operation.tags?.[0] ?? 'default'
 
-/** The field of `Services` that holds a service: `client.Pets`. */
-export const toAccessorName = (operation: OasOperation): string =>
+/** The exported name of the tag of an operation: `Pets`. */
+const toTagName = (operation: OasOperation): string =>
   new GoName(toTag(operation)).toExported()
+
+/**
+ * The members of the hand-written `Client` that a field of `Services`
+ * would hide, or that would hide it: the embedded struct and the three
+ * methods.
+ */
+const clientMembers: ReadonlySet<string> = new Set([
+  'BaseURL',
+  'Do',
+  'NewRequest',
+  'Services',
+])
+
+/**
+ * The field of `Services` that holds a service: `client.Pets`. A tag
+ * named as a member of the client gets the suffix `API`:
+ * `client.ServicesAPI`.
+ */
+export const toAccessorName = (operation: OasOperation): string => {
+  const name = toTagName(operation)
+
+  return clientMembers.has(name) ? `${name}API` : name
+}
 
 /**
  * The type of a service: `PetsService`. The suffix keeps it apart from a
  * model of the tag's name.
  */
 export const toServiceName = (operation: OasOperation): string =>
-  `${toAccessorName(operation)}Service`
+  `${toTagName(operation)}Service`
 
 /** The file of a service, which holds its type, its methods and their options. */
 export const toServicePath = (operation: OasOperation): string =>
@@ -53,8 +76,9 @@ export const toOptionName = (name: string): string => new GoName(name).toExporte
 
 /**
  * The names that a path parameter cannot have: the names that each
- * method declares, and the packages that it reads. A parameter named
- * `url` would hide the package of `url.PathEscape`.
+ * method declares, and the packages and the hand-written functions that a
+ * method can read. A parameter named `json` would hide the package of
+ * `json.RawMessage`.
  */
 export const RESERVED_NAMES: readonly string[] = [
   's',
@@ -66,7 +90,12 @@ export const RESERVED_NAMES: readonly string[] = [
   'resp',
   'err',
   'result',
-  'fmt',
-  'url',
   'context',
+  'json',
+  'time',
+  'addOptions',
+  'expandPath',
+  'requiredBody',
+  'setHeader',
+  'withContentType',
 ]

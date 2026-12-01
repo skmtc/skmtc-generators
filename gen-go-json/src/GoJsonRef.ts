@@ -1,6 +1,7 @@
 import { toModelGeneratorKey, toModelRef } from '@skmtc/core'
 import { GoSnippet, isGoIdentifier } from '@skmtc/lang-go'
 import type { GenerateContextType, Modifiers, OasRef } from '@skmtc/core'
+import { FORMAT_TYPES } from './base.ts'
 import { GoJsonOptional } from './GoJsonOptional.ts'
 import { GoJsonProjection } from './GoJsonProjection.ts'
 import { goJsonEntry } from './mod.ts'
@@ -21,8 +22,9 @@ type GoJsonRefArgs = {
  * - A type of its own (a struct, an enum, a scalar) is a pointer where the
  *   value can be absent, and inside a cycle: a struct cannot hold itself,
  *   and holds a pointer to itself.
- * - An alias names a type that is its own absent value (a slice, a map,
- *   `time.Time`), and is never a pointer.
+ * - An alias names a type that can be `nil` (a slice, a map, `any`), and
+ *   is never a pointer. An alias of `time.Time` is the exception: it is a
+ *   pointer where the value can be absent, as a number is.
  *
  * The files of one folder are one Go package, so the name needs no
  * import.
@@ -69,7 +71,14 @@ export class GoJsonRef extends GoSnippet {
         ('nullable' in target && target.nullable === true),
     }
 
-    this.annotation = isGoIdentifier(identifier) && identifier.type === 'alias'
+    // An alias of a type that can be `nil` is never a pointer. An alias of
+    // `time.Time` is a pointer where the value can be absent.
+    const format = FORMAT_TYPES.get('format' in target ? target.format ?? '' : '')
+
+    const isNilable = isGoIdentifier(identifier) && identifier.type === 'alias' &&
+      format?.nilable !== false
+
+    this.annotation = isNilable
       ? this.name
       : new GoJsonOptional({
         type: this.name,

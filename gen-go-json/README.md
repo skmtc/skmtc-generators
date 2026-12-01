@@ -13,7 +13,7 @@ type Order struct {
 	Items []OrderItem `json:"items"`
 	ShippingAddress *Address `json:"shippingAddress,omitzero"`
 	Notes *string `json:"notes,omitzero"`
-	PlacedAt time.Time `json:"placedAt,omitzero"`
+	PlacedAt *time.Time `json:"placedAt,omitzero"`
 }
 ```
 
@@ -29,7 +29,7 @@ pointer for a value that can be absent.
 | A property | A field with a `json` tag. A property that can be absent has `omitzero` |
 | A string with an `enum` | `type OrderStatus string`, and a constant for each value (`OrderStatusPending`) |
 | A string, a number, an integer, a boolean | `string`, `float64`, `int64`, `bool`. The formats `float` and `int32` give `float32` and `int32` |
-| A string with the format `date-time` | `time.Time` |
+| A string with the format `date-time` | `time.Time`, or `*time.Time` where it can be absent |
 | A string with the format `byte` | `[]byte` |
 | An array | `[]Pet` |
 | An object with `additionalProperties` only | `map[string]T` |
@@ -51,9 +51,12 @@ pointer, and `nil` is the absent value:
 Notes *string `json:"notes,omitzero"`
 ```
 
-A slice, a map, `any`, `json.RawMessage` and `time.Time` are not
-pointers. `nil` is their absent value, and for `time.Time` the zero time
-is. `omitzero` leaves each of them out of the JSON.
+A `time.Time` is a pointer in the same way. `encoding/json` reads `null`
+into the zero time and writes the zero time as the year 1, so the zero
+time cannot be the absent value.
+
+A slice, a map, `any` and `json.RawMessage` are not pointers: `nil` is
+their absent value. `omitzero` leaves a `nil` value out of the JSON.
 
 A struct holds a model of its own cycle through a pointer
 (`Children []*Category`), because a Go struct cannot hold itself.
@@ -69,8 +72,9 @@ theirs to write JSON.
 ### An inline object
 
 Go has no struct that a field can declare in place and that a caller can
-name. An inline object is a struct of its own, declared in the file that
-uses it. Its name comes from its place in the document: the property
+name. An inline object is a struct of its own, in a file of its own
+(`order_gift.generated.go`), so that each file that uses it finds one
+declaration. Its name comes from its place in the document: the property
 `gift` of `Order` gives `OrderGift`.
 
 ## Set up a project
@@ -100,17 +104,22 @@ uses it. Its name comes from its place in the document: the property
   refers to itself, which Go refuses. Clone the generator and declare
   that model as a type in `toIdentifierType` of `src/base.ts`.
 - Every type is in one package, so each name must be different in the
-  whole package. Two faults follow:
-  - A model named as the hand-written client of `@skmtc/gen-go-http`
-    names a type (`Client`, `Response`, `ErrorResponse`) gets the suffix
-    `Model`: `ResponseModel`.
-  - An inline object can get the name of a component: the property
-    `gift` of `Order`, beside a component named `OrderGift`. In one file
-    the run fails, and the message names both schemas. In two files the
-    Go compiler reports `OrderGift redeclared`. To fix either one, move
-    the inline object to `components.schemas` under a name of its own,
-    or clone the generator and change `toInlineStructName` in
-    `src/base.ts`.
+  whole package. A model named as the hand-written client of
+  `@skmtc/gen-go-http` names a type (`Client`, `Response`,
+  `ErrorResponse`) gets the suffix `Model`: `ResponseModel`. These
+  clashes remain. For each, give one of the two another name in the
+  document or with an overlay, or change the name in a clone of the
+  generator (`src/base.ts`).
+
+  | Clash | Example | What happens |
+  |---|---|---|
+  | An inline object and a component | The property `gift` of `Order`, beside a component `OrderGift` | The run fails: `has two schemas for the type 'OrderGift'`, with the place of each |
+  | Two inline objects | The properties `ship_to` and `shipTo` of one object | The same message |
+  | The suffix `Model` and a component | `Response` beside `ResponseModel` | The run fails: `Registered definition mismatch` |
+  | A constant of an enum and a type | `Order: { enum: ['status'] }` beside a component `OrderStatus` | The Go compiler reports `OrderStatus redeclared` |
+- A property name must be one that `encoding/json` reads from a struct
+  tag: not empty, and letters, digits, spaces and common signs only. Any
+  other name (`a,b`, `temp°C`) fails the run, and the message names it.
 
 ## Change what it writes
 

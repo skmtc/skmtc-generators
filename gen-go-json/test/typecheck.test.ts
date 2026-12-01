@@ -17,7 +17,7 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 11)
+    assertEquals(Object.keys(artifacts).length, 12)
 
     assertEquals(await checkGo({ name: 'orders', artifacts }), [])
   },
@@ -29,7 +29,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(edgeFixture)
 
-    assertEquals(Object.keys(artifacts).length, 7)
+    assertEquals(Object.keys(artifacts).length, 8)
 
     assertEquals(await checkGo({ name: 'orders', artifacts }), [])
   },

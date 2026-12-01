@@ -7,6 +7,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,8 +16,7 @@ import (
 	"net/url"
 	"reflect"
 	"strings"
-
-	"github.com/google/go-querystring/query"
+	"time"
 )
 
 // A Client manages communication with the API.
@@ -71,7 +71,8 @@ func WithAuthToken(token string) ClientOption {
 	return WithHeader("Authorization", "Bearer "+token)
 }
 
-// WithHeader sets a header of each request, such as an API key.
+// WithHeader sets a header of each request, such as an API key. A value for
+// Accept replaces the default, application/json.
 //
 // The http.Client removes the Authorization header when a redirect leads to
 // another host. It does not remove a header of another name.
@@ -116,12 +117,21 @@ func (c *Client) BaseURL() string {
 // A RequestOption changes one request before the Client sends it.
 type RequestOption func(req *http.Request)
 
+// withContentType sets the Content-Type of a request whose body is JSON of
+// another media type, such as application/merge-patch+json.
+func withContentType(contentType string) RequestOption {
+	return func(req *http.Request) {
+		req.Header.Set("Content-Type", contentType)
+	}
+}
+
 // NewRequest makes a request to the API. urlStr is a path below the base URL
 // of the Client, with no leading slash. A body that is not nil is sent as
 // JSON.
 func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body any, opts ...RequestOption) (*http.Request, error) {
-	// The path is added as text: a path parameter such as ".." stays one
-	// part of the path, and cannot change the parts before it.
+	// The path is added as text, so it cannot change the parts of the base
+	// URL before it. expandPath refuses a path parameter that a server
+	// could read as another path: "", "." and "..".
 	u, err := url.Parse(c.baseURL.String() + urlStr)
 	if err != nil {
 		return nil, err
@@ -157,7 +167,9 @@ func (c *Client) NewRequest(ctx context.Context, method, urlStr string, body any
 		req.Header.Set("Content-Type", "application/json")
 	}
 
-	req.Header.Set("Accept", "application/json")
+	if req.Header.Get("Accept") == "" {
+		req.Header.Set("Accept", "application/json")
+	}
 
 	if c.userAgent != "" {
 		req.Header.Set("User-Agent", c.userAgent)
@@ -264,16 +276,103 @@ func CheckResponse(r *http.Response) error {
 	return &ErrorResponse{Response: r, Body: data}
 }
 
+// wireText returns the text of a value in a path, a query or a header. It
+// returns false for a value that is absent: nil, a nil pointer, a nil
+// slice or a zero time.
+//
+// A time is written in the RFC 3339 form, a json.RawMessage as its JSON
+// (a JSON string with no quotes), a []byte in base64, and the items of any
+// other slice with commas between them.
+func wireText(value any) (string, bool) {
+	v := reflect.ValueOf(value)
+
+	for v.IsValid() && (v.Kind() == reflect.Pointer || v.Kind() == reflect.Interface) {
+		if v.IsNil() {
+			return "", false
+		}
+
+		v = v.Elem()
+	}
+
+	if !v.IsValid() {
+		return "", false
+	}
+
+	switch x := v.Interface().(type) {
+	case time.Time:
+		return x.Format(time.RFC3339Nano), !x.IsZero()
+	case json.RawMessage:
+		var text string
+		if json.Unmarshal(x, &text) == nil {
+			return text, true
+		}
+
+		return string(x), x != nil
+	case []byte:
+		return base64.StdEncoding.EncodeToString(x), x != nil
+	}
+
+	if v.Kind() != reflect.Slice {
+		return fmt.Sprint(v.Interface()), true
+	}
+
+	return strings.Join(wireItems(v), ","), !v.IsNil()
+}
+
+// wireItems returns the text of each item of a slice that is not absent.
+func wireItems(v reflect.Value) []string {
+	items := []string{}
+
+	for i := range v.Len() {
+		if text, ok := wireText(v.Index(i).Interface()); ok {
+			items = append(items, text)
+		}
+	}
+
+	return items
+}
+
+// expandPath puts each value into the path format, escaped as one part of
+// a path. It returns an error for a value that is absent, and for "." and
+// "..": a server can read those as another path than the one of the method.
+func expandPath(format string, values ...any) (string, error) {
+	parts := make([]any, len(values))
+
+	for i, value := range values {
+		text, ok := wireText(value)
+		if !ok || text == "" || text == "." || text == ".." {
+			return "", fmt.Errorf("path parameter %d of %q is %q, which cannot be a part of a path", i+1, format, text)
+		}
+
+		parts[i] = url.PathEscape(text)
+	}
+
+	return fmt.Sprintf(format, parts...), nil
+}
+
 // addOptions adds the fields of opts that have a "url" tag to s as query
-// parameters. opts is a pointer to a struct, or nil.
+// parameters. opts is a pointer to a struct, or nil. A field that is absent
+// is left out, and a slice is one parameter for each item.
 func addOptions(s string, opts any) (string, error) {
-	if isNil(opts) {
+	v := reflect.ValueOf(opts)
+	if v.Kind() != reflect.Pointer || v.IsNil() || v.Elem().Kind() != reflect.Struct {
 		return s, nil
 	}
 
-	values, err := query.Values(opts)
-	if err != nil {
-		return s, err
+	fields := v.Elem()
+	values := url.Values{}
+
+	for i := range fields.NumField() {
+		tag := fields.Type().Field(i).Tag.Get("url")
+		if tag == "" || tag == "-" {
+			continue
+		}
+
+		name, _, _ := strings.Cut(tag, ",")
+
+		for _, text := range queryTexts(fields.Field(i)) {
+			values.Add(name, text)
+		}
 	}
 
 	if len(values) == 0 {
@@ -283,28 +382,44 @@ func addOptions(s string, opts any) (string, error) {
 	return s + "?" + values.Encode(), nil
 }
 
-// setHeader sets a header of the request to value. A nil value sets nothing.
-// The items of a slice are joined with commas.
+// queryTexts returns the values of one query parameter: one for each item
+// of a slice, one for any other value, and none for a value that is absent.
+func queryTexts(field reflect.Value) []string {
+	v := reflect.Indirect(field)
+
+	// A slice of bytes is one value: a json.RawMessage, or base64 text.
+	if v.IsValid() && v.Kind() == reflect.Slice && v.Type().Elem().Kind() != reflect.Uint8 {
+		return wireItems(v)
+	}
+
+	if text, ok := wireText(field.Interface()); ok {
+		return []string{text}
+	}
+
+	return nil
+}
+
+// setHeader sets a header of the request to value. A value that is absent
+// sets nothing.
 func setHeader(req *http.Request, name string, value any) {
-	if isNil(value) {
-		return
+	if text, ok := wireText(value); ok {
+		req.Header.Set(name, text)
 	}
+}
 
-	v := reflect.Indirect(reflect.ValueOf(value))
+// requiredBody returns a body that NewRequest always sends: a nil slice as
+// an empty slice, which is [] in JSON, and a nil map as an empty map.
+func requiredBody(body any) any {
+	v := reflect.ValueOf(body)
 
-	if v.Kind() != reflect.Slice {
-		req.Header.Set(name, fmt.Sprint(v.Interface()))
-
-		return
+	switch {
+	case v.Kind() == reflect.Slice && v.IsNil():
+		return reflect.MakeSlice(v.Type(), 0, 0).Interface()
+	case v.Kind() == reflect.Map && v.IsNil():
+		return reflect.MakeMap(v.Type()).Interface()
+	default:
+		return body
 	}
-
-	items := make([]string, v.Len())
-
-	for i := range items {
-		items[i] = fmt.Sprint(v.Index(i).Interface())
-	}
-
-	req.Header.Set(name, strings.Join(items, ","))
 }
 
 // Ptr returns a pointer to v. Use it for a field or an option that can be

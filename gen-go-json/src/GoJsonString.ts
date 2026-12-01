@@ -24,7 +24,7 @@ type GoJsonStringArgs = {
 
 /**
  * A string where a type is written: `string`, `*string` where it can be
- * absent, or the type of its format (`time.Time`).
+ * absent, or the type of its format (`time.Time`, `*time.Time`, `[]byte`).
  *
  * An inline enum is a `string`: its values have no type of their own to
  * be constants of. A component that is an enum has one: see
@@ -55,7 +55,7 @@ export class GoJsonString extends GoSnippet {
     this.modifiers = modifiers
 
     this.annotation = FORMAT_TYPES.has(stringSchema.format ?? '')
-      ? new GoJsonFormat({ context, destinationPath, format: stringSchema.format })
+      ? new GoJsonFormat({ context, destinationPath, format: stringSchema.format, modifiers })
       : new GoJsonOptional({ type: 'string', modifiers })
   }
 
@@ -110,8 +110,15 @@ export class GoJsonDeclaredString extends GoSnippet {
 
     const text = values.length === 0 ? 'string' : new GoJsonEnum({ typeName, values })
 
+    // The declared type is never a pointer: `null` is a fact of where it
+    // is used.
     this.value = FORMAT_TYPES.has(stringSchema.format ?? '')
-      ? new GoJsonFormat({ context, destinationPath, format: stringSchema.format })
+      ? new GoJsonFormat({
+        context,
+        destinationPath,
+        format: stringSchema.format,
+        modifiers: { required: true },
+      })
       : text
   }
 
@@ -124,24 +131,31 @@ type GoJsonFormatArgs = {
   context: GenerateContextType
   destinationPath: string
   format: string | undefined
+  modifiers: Modifiers
 }
 
-/** The Go type of a string format, with its import: `time.Time`. */
+/**
+ * The Go type of a string format, with its import: `time.Time`,
+ * `*time.Time` where it can be absent, or `[]byte`, which can be `nil`.
+ */
 class GoJsonFormat extends GoSnippet {
-  name: string
+  type: GoJsonOptional | string
 
-  constructor({ context, destinationPath, format }: GoJsonFormatArgs) {
+  constructor(
+    { context, destinationPath, format, modifiers }: GoJsonFormatArgs,
+  ) {
     super({ context })
 
-    const { name, imports } = FORMAT_TYPES.get(format ?? '') ?? { name: 'string', imports: [] }
+    const { name, imports, nilable } = FORMAT_TYPES.get(format ?? '') ??
+      { name: 'string', imports: [], nilable: false }
 
-    this.name = name
+    this.type = nilable ? name : new GoJsonOptional({ type: name, modifiers })
 
     this.register({ imports, destinationPath })
   }
 
   override toString(): string {
-    return this.name
+    return `${this.type}`
   }
 }
 
@@ -171,8 +185,9 @@ class GoJsonEnum {
   constants: GoConstBlock
 
   constructor({ typeName, values }: GoJsonEnumArgs) {
-    // Two values can give one name: `+1` and `-1`.
-    const names = new GoNameScope()
+    // Two values can give one name: `+1` and `-1`. A value with no letter
+    // and no digit gives the name of the type itself, which is taken.
+    const names = new GoNameScope([typeName])
 
     this.constants = new GoConstBlock({
       description: `The values of ${typeName}.`,

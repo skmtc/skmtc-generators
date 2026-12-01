@@ -73,7 +73,7 @@ func TestListSendsTheQueryAndTheHeader(t *testing.T) {
 	}
 
 	// A field that the response does not have is absent, not a zero value.
-	if pets[0].OwnerName != nil || !pets[0].BornAt.IsZero() {
+	if pets[0].OwnerName != nil || pets[0].BornAt != nil {
 		t.Errorf("got %+v", pets[0])
 	}
 }

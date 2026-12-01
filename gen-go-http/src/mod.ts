@@ -30,12 +30,20 @@ export const goHttpEntry = toOasOperationEntry<EnrichmentSchema>({
   // A method is written only when it can do its job: a body and a
   // response that are JSON, or absent. A multipart upload or a binary
   // download gets no method, not a method that sends or returns nothing.
+  //
+  // A query parameter that is an object has no method either: its form in
+  // the query depends on a `style` that the client does not write.
   isSupported({ operation }) {
     const body = operation.requestBody?.resolve()
     const response = operation.toSuccessResponse()?.resolve()
 
+    const hasObjectQuery = operation.toParams(['query']).some((parameter) =>
+      'properties' in parameter.toSchema().resolve()
+    )
+
     return ['get', 'post', 'put', 'patch', 'delete'].includes(operation.method) &&
       (body === undefined || body.toSchema() !== undefined) &&
-      (isEmpty(response?.content ?? {}) || response?.toSchema() !== undefined)
+      (isEmpty(response?.content ?? {}) || response?.toSchema() !== undefined) &&
+      !hasObjectQuery
   },
 })

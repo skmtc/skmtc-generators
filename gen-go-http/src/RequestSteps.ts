@@ -1,11 +1,5 @@
-import type { GenerateContextType, OasOperation, Stringable } from '@skmtc/core'
-import {
-  GoIf,
-  GoList,
-  GoPathFormat,
-  GoSnippet,
-  toStringLiteral,
-} from '@skmtc/lang-go'
+import type { OasOperation, Stringable } from '@skmtc/core'
+import { GoIf, GoList, GoPathFormat, toStringLiteral } from '@skmtc/lang-go'
 import type { NamedParameter } from './OperationParameters.ts'
 
 /**
@@ -47,146 +41,134 @@ export class ReturnStatement {
   }
 }
 
-type PathExpressionArgs = {
-  context: GenerateContextType
-  destinationPath: string
+type RequestPathArgs = {
   operation: OasOperation
   parameters: NamedParameter[]
-}
-
-/**
- * The path of a request, below the base URL of the client: `"pets"`, or
- * with path parameters
- * `fmt.Sprintf("pets/%v", url.PathEscape(fmt.Sprint(petID)))`.
- *
- * Each path parameter is escaped, so a value with a `/` or a `?` stays
- * one part of the path.
- */
-export class PathExpression extends GoSnippet {
-  path: PathLiteral | PathFormat
-
-  constructor({ context, destinationPath, operation, parameters }: PathExpressionArgs) {
-    super({ context })
-
-    const format = new GoPathFormat(operation.path)
-
-    this.path = format.placeholders.length === 0
-      ? new PathLiteral(operation.path)
-      : new PathFormat({ context, destinationPath, format, parameters })
-  }
-
-  override toString(): string {
-    return `${this.path}`
-  }
-}
-
-/** A path with no parameters, with no leading slash: `"pets"`. */
-class PathLiteral {
-  path: string
-
-  constructor(path: string) {
-    this.path = path
-  }
-
-  toString(): string {
-    return toStringLiteral(this.path.replace(/^\/+/, ''))
-  }
-}
-
-type PathFormatArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  format: GoPathFormat
-  parameters: NamedParameter[]
-}
-
-/** A path with parameters: `fmt.Sprintf("pets/%v", url.PathEscape(fmt.Sprint(petID)))`. */
-class PathFormat extends GoSnippet {
-  format: GoPathFormat
-  values: GoList<PathValue>
-
-  constructor({ context, destinationPath, format, parameters }: PathFormatArgs) {
-    super({ context })
-
-    // The name on the wire is in the path, and the Go name is the argument.
-    const names = new Map(parameters.map(({ parameter, name }) => [parameter.name, name]))
-
-    this.format = format
-
-    this.values = GoList.toArguments(
-      format.placeholders.map((placeholder) => new PathValue(names.get(placeholder) ?? '""')),
-    )
-
-    this.register({ imports: ['fmt', 'net/url'], destinationPath })
-  }
-
-  override toString(): string {
-    return `fmt.Sprintf(${this.format}, ${this.values})`
-  }
-}
-
-/** One path parameter, as text that is safe in a path. */
-class PathValue {
-  name: string
-
-  constructor(name: string) {
-    this.name = name
-  }
-
-  toString(): string {
-    return `url.PathEscape(fmt.Sprint(${this.name}))`
-  }
-}
-
-type RequestURLArgs = {
-  path: PathExpression
-  hasOptions: boolean
   failure: ErrorCheck
 }
 
 /**
- * The first step of a method: the path of the request in `u`, with the
- * query when the method has options.
+ * The first step of a method: the path of the request in `u`, below the
+ * base URL of the client.
+ *
+ * A path with no parameters is a string. A path with parameters goes
+ * through the hand-written `expandPath`, which escapes each value and
+ * refuses one that a server could read as another path.
+ */
+export class RequestPath {
+  path: PathLiteral | PathExpansion
+  /** Whether the step declares `err`, which the next step then assigns to. */
+  declaresError: boolean
+
+  constructor({ operation, parameters, failure }: RequestPathArgs) {
+    const format = new GoPathFormat(operation.path)
+
+    this.declaresError = format.placeholders.length > 0
+
+    this.path = this.declaresError
+      ? new PathExpansion({ format, parameters, failure })
+      : new PathLiteral(operation.path)
+  }
+
+  toString(): string {
+    return `${this.path}`
+  }
+}
+
+/** A path with no parameters, with no leading slash: `u := "pets"`. */
+class PathLiteral {
+  path: string
+
+  constructor(path: string) {
+    this.path = toStringLiteral(path.replace(/^\/+/, ''))
+  }
+
+  toString(): string {
+    return `u := ${this.path}`
+  }
+}
+
+type PathExpansionArgs = {
+  format: GoPathFormat
+  parameters: NamedParameter[]
+  failure: ErrorCheck
+}
+
+/**
+ * A path with parameters:
  *
  * ```go
- * u := "pets"
- * ```
- *
- * ```go
- * u, err := addOptions("pets", opts)
+ * u, err := expandPath("pets/%v", petID)
  * if err != nil {
  * 	return nil, nil, err
  * }
  * ```
  */
-export class RequestURL {
-  path: PathExpression
-  hasOptions: boolean
+class PathExpansion {
+  arguments: GoList
   failure: ErrorCheck
 
-  constructor({ path, hasOptions, failure }: RequestURLArgs) {
-    this.path = path
-    this.hasOptions = hasOptions
+  constructor({ format, parameters, failure }: PathExpansionArgs) {
+    // The name on the wire is in the path, and the Go name is the argument.
+    const names = new Map(parameters.map(({ parameter, name }) => [parameter.name, name]))
+
+    this.arguments = GoList.toArguments([
+      format,
+      ...format.placeholders.map((placeholder) => names.get(placeholder)),
+    ])
+
     this.failure = failure
   }
 
   toString(): string {
-    return this.hasOptions
-      ? `u, err := addOptions(${this.path}, opts)
+    return `u, err := expandPath(${this.arguments})
 ${this.failure}`
-      : `u := ${this.path}`
+  }
+}
+
+type RequestQueryArgs = {
+  /** Whether an earlier step declared `err`. */
+  hasError: boolean
+  failure: ErrorCheck
+}
+
+/**
+ * The query of a request, from the options of the method. The
+ * hand-written `addOptions` adds each field that is not absent.
+ *
+ * ```go
+ * u, err := addOptions(u, opts)
+ * if err != nil {
+ * 	return nil, nil, err
+ * }
+ * ```
+ *
+ * Go declares a name once: after a step that declared `err`, the
+ * statement assigns with `=`.
+ */
+export class RequestQuery {
+  hasError: boolean
+  failure: ErrorCheck
+
+  constructor({ hasError, failure }: RequestQueryArgs) {
+    this.hasError = hasError
+    this.failure = failure
+  }
+
+  toString(): string {
+    return `u, err ${this.hasError ? '=' : ':='} addOptions(u, opts)
+${this.failure}`
   }
 }
 
 type NewRequestArgs = {
   operation: OasOperation
-  hasBody: boolean
+  body: RequestBody | undefined
   failure: ErrorCheck
 }
 
 /**
- * The second step of a method: the request, from the hand-written
- * `NewRequest` of the client.
+ * The request, from the hand-written `NewRequest` of the client.
  *
  * ```go
  * req, err := s.client.NewRequest(ctx, "POST", u, body)
@@ -196,25 +178,70 @@ type NewRequestArgs = {
  * ```
  */
 export class NewRequest {
-  method: string
-  body: string
+  arguments: GoList
   failure: ErrorCheck
 
-  constructor({ operation, hasBody, failure }: NewRequestArgs) {
-    this.method = toStringLiteral(operation.method.toUpperCase())
-    this.body = hasBody ? 'body' : 'nil'
+  constructor({ operation, body, failure }: NewRequestArgs) {
+    this.arguments = GoList.toArguments([
+      'ctx',
+      toStringLiteral(operation.method.toUpperCase()),
+      'u',
+      body?.value ?? 'nil',
+      body?.contentType,
+    ])
+
     this.failure = failure
   }
 
   toString(): string {
-    return `req, err := s.client.NewRequest(ctx, ${this.method}, u, ${this.body})
+    return `req, err := s.client.NewRequest(${this.arguments})
 ${this.failure}`
+  }
+}
+
+type RequestBodyArgs = {
+  required: boolean
+  contentType: string
+}
+
+/**
+ * The body of a request, as the arguments of `NewRequest`.
+ *
+ * - A required body goes through the hand-written `requiredBody`, so that
+ *   a `nil` slice is sent as `[]` and not left out. A body that can be
+ *   absent is sent only when it is not `nil`.
+ * - A body of another JSON media type than `application/json` names its
+ *   type: `withContentType("application/merge-patch+json")`.
+ */
+export class RequestBody {
+  value: string
+  contentType: ContentTypeOption | undefined
+
+  constructor({ required, contentType }: RequestBodyArgs) {
+    this.value = required ? 'requiredBody(body)' : 'body'
+
+    this.contentType = contentType === 'application/json'
+      ? undefined
+      : new ContentTypeOption(contentType)
+  }
+}
+
+/** The option that names the media type of a body. */
+class ContentTypeOption {
+  contentType: string
+
+  constructor(contentType: string) {
+    this.contentType = toStringLiteral(contentType)
+  }
+
+  toString(): string {
+    return `withContentType(${this.contentType})`
   }
 }
 
 /**
  * The headers of a request, from the options of the method. `opts` can be
- * `nil`, and a field that is `nil` sets no header.
+ * `nil`, and a field that is absent sets no header.
  *
  * ```go
  * if opts != nil {
