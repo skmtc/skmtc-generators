@@ -146,7 +146,8 @@ def check_models() -> None:
     try:
         Gone(id="a", deleted=1)  # pyright: ignore[reportArgumentType]
     except ValidationError as error:
-        assert error.errors()[0]["type"] == "exact_bool" and "boolean of the enum" in error.errors()[0]["msg"], error
+        assert error.errors()[0]["type"] == "exact_bool", error
+        assert error.errors()[0]["msg"] == "Input should be a boolean of the enum", error
     else:
         raise AssertionError("1 passed as true")
 
@@ -154,6 +155,7 @@ def check_models() -> None:
         Account(deleted=False, level=True)  # pyright: ignore[reportArgumentType]
     except ValidationError as error:
         assert error.errors()[0]["type"] == "exact_int", error
+        assert error.errors()[0]["msg"] == "Input should be an integer of the enum", error
     else:
         raise AssertionError("true passed as 1")
 
@@ -238,6 +240,18 @@ def check_unions() -> None:
 
     # For comparison, with a string enum the second union gets the order of the first one.
     assert (date | int | Literal["none"]) is (int | date | Literal["none"])
+
+    # What "Changed in 0.3.0" says about a whole float written with `.0`, with the result of 0.2.0
+    # beside it: there, each enum was `bool` or `int`.
+    for now, before, value, want_now, want_before in (
+        (ExactBool[Literal[False]] | int, bool | int, 0.0, 0, False),
+        (date | ExactInt[Literal[0, 1]], date | int, 0.0, 0, date(1970, 1, 1)),
+        (ExactBool[Literal[False]] | date | int, bool | date | int, 0.0, date(1970, 1, 1), False),
+        (ExactInt[Literal[0, 1]] | object, int | object, 1.0, 1, 1.0),
+        (object | ExactInt[Literal[0, 1]], object | int, 1.0, 1, 1.0),
+    ):
+        assert same(read(now, value, "lax"), want_now), (now, read(now, value, "lax"))
+        assert same(read(before, value, "lax"), want_before), (before, read(before, value, "lax"))
 
     # Two enums that are equal in Python stay two types.
     for annotation in (ExactInt[Literal[1]] | ExactBool[Literal[True]], ExactBool[Literal[True]] | ExactInt[Literal[1]]):

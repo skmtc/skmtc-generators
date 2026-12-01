@@ -194,6 +194,23 @@ that takes it:
   the plain integer before that member, in the document or with an
   overlay.
 
+- More generally, a whole float written with `.0` (`0.0`, `1.0`) can
+  get another type than before in each union with one of these enums. A
+  boolean enum no longer takes it, and an integer enum takes it only
+  when it is in the enum. Examples, each with the value before and now:
+  - `ExactBool[Literal[False]] | int`: `0.0` was `False`, and is `0`.
+  - `date | ExactInt[Literal[0, 1]]`: `0.0` was a date, and is `0`.
+  - `ExactBool[Literal[False]] | date | int`: `0.0` was `False`, and is
+    a date.
+  - An integer enum beside a schema with no type (`object`): `1.0` was
+    `1.0`, and is `1`, in both orders.
+  - Two models that differ in such a field: `{"v": 1.0}` can now be the
+    model with the enum.
+
+  A value with no `.0` changes only in the case of a number, above. If
+  your API writes whole numbers with `.0`, check the unions that have
+  one of these enums.
+
 A `const` of OpenAPI 3.1 on a boolean or an integer changes in the same
 way, because the parser reads it as an enum of one value.
 
