@@ -14,6 +14,7 @@ import threading
 import traceback
 from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from typing import Any, Callable
 
 import httpx
@@ -485,8 +486,20 @@ def check_login(flavor: Flavor) -> None:
         # The login of the SDK client's URL wins over the login of the caller's client.
         check({"authorization": basic("url:pw")}, auth=auth, base_url="https://url:pw@a.test")
 
+    # An OAuth client adds its login when a request has no `auth`. An `auth` of `None` would turn that off.
+    for base_url, client_headers, login in (
+        ("https://a.test", {}, basic("oauth:pw")),
+        ("https://a.test", {"authorization": "Bearer SDK"}, "Bearer SDK"),
+        ("https://url:pw@a.test", {}, basic("url:pw")),
+    ):
+        http = flavor.http(server)
+        http.stream = partial(http.stream, auth=httpx.BasicAuth("oauth", "pw"))
+        client = flavor.client(base_url=base_url, headers=client_headers, http_client=http)
+        flavor.run(lambda: client.items.get_api_items_name("x"))
+        assert server.last() == sent("GET", "https://a.test", "/items/x", authorization=login), server.last()
+
     # The defaults of the caller's client, and what replaces them.
-    defaults = {"Authorization": "Bearer caller", "X-Api-Key": "caller", "X-Team": "team"}
+    defaults ={"Authorization": "Bearer caller", "X-Api-Key": "caller", "X-Team": "team"}
     check({"authorization": "Bearer caller", "x_api_key": "caller", "x_team": "team"}, headers=defaults)
     check(
         {"authorization": "Bearer SDK", "x_api_key": "call", "x_team": "team"},

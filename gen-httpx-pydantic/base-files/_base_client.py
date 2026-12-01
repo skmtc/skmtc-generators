@@ -8,7 +8,7 @@ operation's method, its path template and its parameters by location.
 from __future__ import annotations
 
 from copy import copy
-from typing import Any, Mapping, Self, TypedDict
+from typing import Any, Mapping, NotRequired, Self, TypedDict
 from urllib.parse import quote
 
 import httpx
@@ -183,7 +183,7 @@ class _RequestArgs(TypedDict):
     params: dict[str, Any]
     headers: httpx.Headers
     json: object
-    auth: httpx.Auth | None
+    auth: NotRequired[httpx.Auth]
     follow_redirects: bool
 
 
@@ -212,35 +212,36 @@ class _RequestBuilder:
         query: Mapping[str, object] | None,
         headers: Mapping[str, object] | None,
         body: object,
-        http_auth: httpx.Auth | None,
     ) -> _RequestArgs:
-        """The arguments of one request. `http_auth` is the `auth` of the `httpx` client that sends it."""
+        """The arguments of one request."""
         own_headers = self._headers.copy()
         own_headers.update(_to_headers(headers))
 
         self._check_one_login(own_headers)
 
-        return {
+        args: _RequestArgs = {
             "method": method,
             "url": _to_url(self._base_url, path, path_params),
             "params": _to_query(query),
             "headers": own_headers,
             "json": _to_json(body),
-            "auth": self._to_auth(own_headers, http_auth),
             # `httpx` sends a header such as `X-Api-Key` to the new host, also when that is another server.
             "follow_redirects": False,
         }
 
+        # With no `auth` in the request, the login of the `httpx` client applies. An `auth` of `None` turns
+        # off the login that a subclass such as an OAuth client adds.
+        if "Authorization" in own_headers:
+            # An `Auth` of its own class adds nothing. The login of the `httpx` client would replace the header.
+            args["auth"] = httpx.Auth()
+        elif self._url_login is not None:
+            args["auth"] = self._url_login
+
+        return args
+
     def _check_one_login(self, headers: httpx.Headers) -> None:
         if self._url_login is not None and "Authorization" in headers:
             raise ValueError("Give one login: the user name and password in `base_url`, or an `Authorization` header")
-
-    def _to_auth(self, headers: httpx.Headers, http_auth: httpx.Auth | None) -> httpx.Auth | None:
-        # An `Auth` of its own class adds nothing. `http_auth` would replace the header.
-        if "Authorization" in headers:
-            return httpx.Auth()
-
-        return http_auth if self._url_login is None else self._url_login
 
 
 class SyncAPIClient:
@@ -288,7 +289,6 @@ class SyncAPIClient:
             query=query,
             headers=headers,
             body=body,
-            http_auth=self._http.auth,
         )
         http = self._http if self._owns_http else _with_own_cookies(self._http)
         decoding_error = None
@@ -348,7 +348,6 @@ class AsyncAPIClient:
             query=query,
             headers=headers,
             body=body,
-            http_auth=self._http.auth,
         )
         http = self._http if self._owns_http else _with_own_cookies(self._http)
         decoding_error = None

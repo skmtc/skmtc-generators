@@ -94,7 +94,11 @@ Close it yourself. A client closes only an `httpx` client that it made.
 - **Cookies.** Your `http_client` does not keep the cookies that an API
   sets, because `httpx` could send the session of one client with the
   requests of another one. An `httpx` client that the SDK client made
-  keeps them.
+  keeps them. To do this, the SDK client sends each request with a
+  shallow copy of your `http_client` (`copy.copy`), which uses the same
+  connections. If your `http_client` is a subclass that sets an
+  attribute while it sends, such as a new token, that value is lost. Keep
+  such state in an `httpx.Auth` object, and give it as `auth`.
 - **Redirects are not followed**, also with `follow_redirects=True` on
   your `http_client`. A redirect raises `APIStatusError`. When `httpx`
   follows a redirect to another host, it removes `Authorization` and
@@ -110,7 +114,10 @@ The base client in `base-files/_base_client.py` raises two errors:
 | `APIStatusError` | The API answers with a status that is not 2xx. This includes 1xx and 3xx |
 | `APIResponseValidationError` | The API answers with a 2xx status, and the body does not match the document, is empty or cannot be decoded |
 
-Each error has the `response`. The text of the error does not have the
+Each error has the `response`. When `httpx` cannot decode the body (a
+`Content-Encoding` that is wrong), `response.content` and `response.text`
+raise `httpx.ResponseNotRead`, and the status and the headers are there.
+The text of the error does not have the
 query of the request, because a query can hold an API key. For a redirect
 with a `Location` that is not a valid URL, `httpx` raises its own
 `RemoteProtocolError`, which has no response.
@@ -210,7 +217,7 @@ These changes can break your code:
   that status no body. With 0.2.0, each empty body was `None`. Some
   return types now have `| None`. When the lowest status has no body and
   a higher one has, the method now returns that body. When that body is
-  not JSON, the operation now gets no method.
+  not JSON, or has no schema, the operation now gets no method.
 - **Undecodable bodies.** A body that is not UTF-8, or that `httpx` cannot
   decode, raises `APIResponseValidationError`. With 0.2.0, these were
   `UnicodeDecodeError` and `httpx.DecodingError`.
@@ -224,8 +231,9 @@ These changes can break your code:
   That login together with an `Authorization` header raises `ValueError`.
 - **Your `http_client`.** It does not get the `base_url` and the
   `headers` of the client, and does not keep the cookies that an API
-  sets. The client calls its `stream` method, and not `request`. This is
-  a change if your `http_client` is a subclass that overrides `request`.
+  sets. The client calls the `stream` method of a copy, and not
+  `request`. This is a change if your `http_client` is a subclass that
+  overrides `request`, or that sets an attribute while it sends.
 - **Error messages.** The text of an error has no query.
 
 ## Changed in 0.2.0
