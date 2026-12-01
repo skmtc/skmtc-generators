@@ -106,16 +106,25 @@ document, or apply an overlay to it, then generate the client again.
 boolean and an integer enum. `enum: [true]` was `bool` and is now
 `Literal[True]`. `enum: [1, 2]` was `int` and is now `Literal[1, 2]`.
 A boolean or integer `const` changes in the same way. This applies to parameters, bodies and responses. The README of
-`@skmtc/gen-pydantic` has each rule. The values that the client sends do
-not change. These changes can break your code:
+`@skmtc/gen-pydantic` has each rule. The client sends each value of an
+enum as before, except in a union (see "Unions"). These changes can break
+your code:
 
 - **New values.** A value that the API adds later, and that the document
   does not name, now fails the response with
   `APIResponseValidationError`, as it does for a string enum. Add the
   value to the document, or apply an overlay to it, then generate the
   client again.
-- **Text.** pydantic read `"1"` as an `int` and `"true"` as a `bool`. In a
-  response, where the type is now a `Literal`, it refuses them.
+- **Text.** pydantic read `"1"` as an `int` and `"true"` as a `bool`. Where
+  the type is now a `Literal`, it refuses them. A response then raises
+  `APIResponseValidationError`. A body model raises pydantic's
+  `ValidationError` when your code makes it, and nothing is sent.
+- **Unions.** In a union, a `Literal` can take an equal value of another
+  member, with no error. `oneOf` of `false` and an integer was
+  `bool | int`, and is now `Literal[False] | int`. A body model made with
+  `0` then sends `false`, and a response with `0` gives `False`. To keep
+  both values, put the member with the enum last, in the document or with
+  an overlay.
 - **Equal values.** Python sees `True`, `1` and `1.0` as equal. pydantic
   accepts them for each other in a `Literal`, and gives the value of the
   `Literal`.
@@ -123,8 +132,9 @@ not change. These changes can break your code:
   type is now a `Literal`. The client does not check a parameter when the
   program runs.
 
-This change does not need a new copy of `base-files/`. Run
-`skmtc generate` only.
+This change does not need a new copy of `base-files/`: run
+`skmtc generate`. An upgrade from a version before 0.3.0 also needs each
+step of 0.3.0, and that includes a new copy of `base-files/`.
 
 ## Changed in 0.2.0
 

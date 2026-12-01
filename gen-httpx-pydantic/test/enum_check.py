@@ -12,11 +12,13 @@ import sys
 from typing import Callable
 
 import httpx
+from pydantic import ValidationError
 
 sys.path.insert(0, sys.argv[1])
 
 from enums._base_client import APIResponseValidationError  # noqa: E402
 from enums.client import AsyncClient, Client  # noqa: E402
+from enums.types.limit import Limit  # noqa: E402
 from enums.types.setting import Setting  # noqa: E402
 
 SETTING: dict[str, object] = {"flag": True, "off": False, "level": 2, "zero": 0}
@@ -43,7 +45,7 @@ client = Client(
 
 
 def check_sent() -> None:
-    """The change does not change what is sent. `False` and `0` are values, and they are sent."""
+    """Each value of an enum is sent as it is. `False` and `0` are values, and they are sent."""
     answers(None)
 
     client.path.get_api_path_flag_off_level_zero(True, False, 2, 0)
@@ -66,6 +68,22 @@ def check_sent() -> None:
     # The text is compared: `True == 1` in Python.
     assert json.dumps(json.loads(seen[-1].content)) == json.dumps(SETTING), seen[-1].content
     assert setting.flag is True and setting.off is False and setting.level == 2 and setting.zero == 0
+
+
+def check_limits() -> None:
+    """What the README says about a body model, which checks its values when it is made."""
+    # In `Literal[False] | int`, the `Literal` comes first and takes `0`.
+    answers({"limit": 0})
+    result = client.limit_body.create_api_body_limit(body=Limit(limit=0))
+    assert json.dumps(json.loads(seen[-1].content)) == '{"limit": false}', seen[-1].content
+    assert result.limit is False, result
+
+    try:
+        Setting.model_validate({**SETTING, "level": "1"})
+    except ValidationError:
+        pass
+    else:
+        raise AssertionError("a body model accepted text")
 
 
 def fails(call: Callable[[], object], value: object, place: tuple[str | int, ...]) -> None:
@@ -127,6 +145,7 @@ async def check_async() -> None:
 
 
 check_sent()
+check_limits()
 check_received()
 asyncio.run(check_async())
 print("ok")

@@ -80,6 +80,12 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
   `Literal`, also in strict mode, and gives the value of the `Literal`. No
   validator is added for this. A type checker tells them apart: pyright
   refuses `1` for `Literal[True]`, and `True` for `Literal[1, 2]`.
+- **Equal values in a union.** The members of a union keep the order of
+  the document. A `Literal` takes an equal value of a member that comes
+  after it, and the JSON changes: with `Literal[False] | int`, `0` gives
+  `False`. With `int | Literal[False]`, `0` stays `0` and `False` stays
+  `False`. If the API uses both values, put the member with the enum
+  last, in the document or with an overlay.
 
 | Type | Value | Result | JSON |
 |---|---|---|---|
@@ -88,6 +94,11 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 | `Literal[1, 2]` | `1`, `True` or `1.0` | `1` | `1` |
 | `Literal[1, 2]` | `False`, `99`, `"1"` or `"true"` | Refused | |
 | `Literal[1] \| Literal[True]` | `1`, `True` or `1.0` | `1`, from the first member | `1` |
+| `Literal[False] \| int` | `0` | `False` | `false` |
+| `int \| Literal[False]` | `0` | `0` | `0` |
+| `Literal[True] \| float` | `1.0` | `True` | `true` |
+| `Literal[1, 2] \| bool` | `True` | `1` | `1` |
+| `bool \| Literal[1, 2]` | `True` | `True` | `true` |
 
 ## Set up a project
 
@@ -142,6 +153,13 @@ changes can break your code:
   the models again.
 - **Text.** pydantic read `"1"` as an `int` and `"true"` as a `bool`. Where
   the type is now a `Literal`, it refuses them.
+- **Unions.** In a union, a `Literal` can take an equal value of another
+  member, with no error. `oneOf` of `false` and an integer was
+  `bool | int`, and `0` stayed `0`. It is now `Literal[False] | int`, and
+  `0` becomes `False`, in a request and in a response. See "Equal values
+  in a union".
+- **Strict mode.** A strict `bool` refuses `1`, and a strict `int` refuses
+  `True` and `1.0`. A `Literal` accepts them, also in strict mode.
 - **Types.** A type checker refuses an `int` or a `bool` variable where the
   type is now a `Literal`. Give the variable the type of the field.
 

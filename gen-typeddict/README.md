@@ -210,3 +210,7 @@ changes can break your code:
   to it, then generate the types again.
 - **Text.** `TypeAdapter` read `"1"` as an `int` and `"true"` as a `bool`.
   Where the type is now a `Literal`, it refuses them.
+- **Equal values.** In strict mode, `TypeAdapter` refused `1` for `bool`,
+  and `True` and `1.0` for `int`. It accepts them for a `Literal`. In a
+  union, a `Literal` takes an equal value of a member that comes after
+  it: with `Literal[False] | int`, `TypeAdapter` reads `0` as `False`.

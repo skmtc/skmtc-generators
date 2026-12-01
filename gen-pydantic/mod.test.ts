@@ -304,6 +304,13 @@ for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
     }
 
     assertStringIncludes(toModule('OneOrTrue'), 'type OneOrTrue = Literal[1] | Literal[True]\n')
+    // The members keep the order of the document. `test/enum_check.py` has
+    // what the order does.
+    assertStringIncludes(toModule('FalseOrInteger'), 'type FalseOrInteger = Literal[False] | int\n')
+    assertStringIncludes(toModule('IntegerOrFalse'), 'type IntegerOrFalse = int | Literal[False]\n')
+    assertStringIncludes(toModule('TrueOrNumber'), 'type TrueOrNumber = Literal[True] | float\n')
+    assertStringIncludes(toModule('LevelOrBoolean'), 'type LevelOrBoolean = Literal[1, 2] | bool\n')
+    assertStringIncludes(toModule('BooleanOrLevel'), 'type BooleanOrLevel = bool | Literal[1, 2]\n')
     assertStringIncludes(toModule('Untyped'), 'type Untyped = object\n')
 
     // An enum of only `null` is the same for each type, as it is for a string.

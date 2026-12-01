@@ -234,6 +234,8 @@ for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
     }
 
     assertStringIncludes(toModule('OneOrTrue'), 'type OneOrTrueTypedDict = Literal[1] | Literal[True]\n')
+    assertStringIncludes(toModule('FalseOrInteger'), 'type FalseOrIntegerTypedDict = Literal[False] | int\n')
+    assertStringIncludes(toModule('BooleanOrLevel'), 'type BooleanOrLevelTypedDict = bool | Literal[1, 2]\n')
     assertStringIncludes(toModule('Untyped'), 'type UntypedTypedDict = object\n')
 
     // An enum of only `null` is the same for each type, as it is for a string.

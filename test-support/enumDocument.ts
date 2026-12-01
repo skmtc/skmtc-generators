@@ -88,6 +88,12 @@ export const toEnumDocument = (openapi: string): EnumDocument => ({
       ),
       // Python sees `1` and `True` as equal.
       OneOrTrue: { oneOf: [{ type: 'integer', enum: [1] }, { type: 'boolean', enum: [true] }] },
+      // An enum beside a member of another type that has an equal value, in both orders.
+      FalseOrInteger: { oneOf: [{ type: 'boolean', enum: [false] }, { type: 'integer' }] },
+      IntegerOrFalse: { oneOf: [{ type: 'integer' }, { type: 'boolean', enum: [false] }] },
+      TrueOrNumber: { oneOf: [{ type: 'boolean', enum: [true] }, { type: 'number' }] },
+      LevelOrBoolean: { oneOf: [{ type: 'integer', enum: [1, 2] }, { type: 'boolean' }] },
+      BooleanOrLevel: { oneOf: [{ type: 'boolean' }, { type: 'integer', enum: [1, 2] }] },
       Untyped: { enum: [true] },
       // Not in `enumCases`: in a union, the parser reads each as the `null` member.
       OnlyNullFlag: toSchema({ type: 'boolean', values: [null], nullable: true }, openapi),

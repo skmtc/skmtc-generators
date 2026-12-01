@@ -50,8 +50,8 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(enums)
 
-    // The model, the client, and a module for each of the nine tags.
-    assertEquals(Object.keys(artifacts).length, 11)
+    // Two models, the client, and a module for each of the ten tags.
+    assertEquals(Object.keys(artifacts).length, 13)
 
     assertEquals(
       await checkPython({

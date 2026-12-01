@@ -15,17 +15,21 @@ from pydantic import TypeAdapter, ValidationError
 sys.path.insert(0, sys.argv[1])
 
 from models.types.bad_flag import BadFlag  # noqa: E402
+from models.types.boolean_or_level import BooleanOrLevel  # noqa: E402
 from models.types.deleted import Deleted  # noqa: E402
 from models.types.deleted_field import DeletedField  # noqa: E402
 from models.types.deleted_items import DeletedItems  # noqa: E402
 from models.types.deleted_keyed import DeletedKeyed  # noqa: E402
 from models.types.deleted_union import DeletedUnion  # noqa: E402
+from models.types.false_or_integer import FalseOrInteger  # noqa: E402
 from models.types.flag import Flag  # noqa: E402
 from models.types.highest import Highest  # noqa: E402
+from models.types.integer_or_false import IntegerOrFalse  # noqa: E402
 from models.types.kept import Kept  # noqa: E402
 from models.types.level import Level  # noqa: E402
 from models.types.level_field import LevelField  # noqa: E402
 from models.types.level_items import LevelItems  # noqa: E402
+from models.types.level_or_boolean import LevelOrBoolean  # noqa: E402
 from models.types.lowest import Lowest  # noqa: E402
 from models.types.maybe_deleted import MaybeDeleted  # noqa: E402
 from models.types.maybe_flag import MaybeFlag  # noqa: E402
@@ -33,6 +37,7 @@ from models.types.maybe_level import MaybeLevel  # noqa: E402
 from models.types.null_not_listed import NullNotListed  # noqa: E402
 from models.types.one_or_true import OneOrTrue  # noqa: E402
 from models.types.too_high import TooHigh  # noqa: E402
+from models.types.true_or_number import TrueOrNumber  # noqa: E402
 from models.types.whole_rate import WholeRate  # noqa: E402
 from models.types.zero import Zero  # noqa: E402
 
@@ -98,6 +103,18 @@ accepts(OneOrTrue, 1, 1, "1")
 accepts(OneOrTrue, True, 1, "1")
 accepts(OneOrTrue, 1.0, 1, "1")
 refuses(OneOrTrue, False, 0, 2, "1", "true")
+
+# The trap: a `Literal` that comes first takes an equal value of the next
+# member, and the JSON changes. A `Literal` that comes last does not.
+accepts(FalseOrInteger, 0, False, "false")
+accepts(FalseOrInteger, 5, 5, "5")
+accepts(IntegerOrFalse, 0, 0, "0")
+accepts(IntegerOrFalse, False, False, "false")
+accepts(TrueOrNumber, 1.0, True, "true")
+accepts(LevelOrBoolean, True, 1, "1")
+accepts(LevelOrBoolean, False, False, "false")
+accepts(BooleanOrLevel, True, True, "true")
+accepts(BooleanOrLevel, 1, 1, "1")
 
 # `null`, in the list and beside it.
 accepts(MaybeDeleted, None, None, "null")

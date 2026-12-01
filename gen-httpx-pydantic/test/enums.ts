@@ -51,6 +51,13 @@ export const enums = {
         responses: toResponses({ $ref: '#/components/schemas/Setting' }),
       },
     },
+    '/body/limit': {
+      post: {
+        tags: ['limit-body'],
+        requestBody: { required: true, ...toBody({ $ref: '#/components/schemas/Limit' }) },
+        responses: toResponses({ $ref: '#/components/schemas/Limit' }),
+      },
+    },
     '/body/flag': {
       post: {
         tags: ['flag-body'],
@@ -82,6 +89,12 @@ export const enums = {
         type: 'object',
         required: ['flag', 'off', 'level', 'zero'],
         properties: { flag, off, level, zero },
+      },
+      // `0` is equal to `false` in Python.
+      Limit: {
+        type: 'object',
+        required: ['limit'],
+        properties: { limit: { oneOf: [off, { type: 'integer' }] } },
       },
     },
   },
