@@ -77,6 +77,7 @@ program runs.
 - A `null` in the list is `None`, when the schema can be `null`:
   `Literal[True, None] | None`. An enum of `true`, `false` and `null` is
   `bool | None`.
+- A `const` in OpenAPI 3.1 and 3.2 is an enum of one value.
 - The parser removes an enum that has a value of another type (`1.5` for
   an integer, or `null` when the schema cannot be `null`). It reports
   `INVALID_ENUM`, and the type is `bool` or `int`. An enum with no `type`
@@ -194,7 +195,8 @@ are in `src/base.ts`.
 
 0.2.0 keeps the values of a boolean and an integer enum. With 0.1.0,
 `enum: [true]` gave `bool` and `enum: [1, 2]` gave `int`, so `False` and
-`99` passed a type checker. See
+`99` passed a type checker. A boolean or integer `const` changes in the
+same way. See
 [Enums of booleans and numbers](#enums-of-booleans-and-numbers). These
 changes can break your code:
 

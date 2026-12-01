@@ -105,7 +105,7 @@ document, or apply an overlay to it, then generate the client again.
 0.4.0 uses `@skmtc/gen-pydantic` 0.3.0, which keeps the values of a
 boolean and an integer enum. `enum: [true]` was `bool` and is now
 `Literal[True]`. `enum: [1, 2]` was `int` and is now `Literal[1, 2]`.
-This applies to parameters, bodies and responses. The README of
+A boolean or integer `const` changes in the same way. This applies to parameters, bodies and responses. The README of
 `@skmtc/gen-pydantic` has each rule. The values that the client sends do
 not change. These changes can break your code:
 

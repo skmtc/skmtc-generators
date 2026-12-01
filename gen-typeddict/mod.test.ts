@@ -243,6 +243,24 @@ for (const openapi of ['3.0.3', '3.1.0', '3.2.0']) {
   })
 }
 
+Deno.test('a const is an enum of one value', () => {
+  // The parser of OpenAPI 3.1 and 3.2 gives a `const` as an enum.
+  const { artifacts } = generate(typedDictEntry, {
+    ...toOrderDocumentWith({
+      Always: { type: 'boolean', const: true },
+      Never: { type: 'boolean', const: false },
+      Zero: { type: 'integer', const: 0 },
+      Ratio: { type: 'number', const: 1.5 },
+    }),
+    openapi: '3.1.0',
+  })
+
+  assertStringIncludes(artifacts['typed_dicts/always_typed_dict.py'], 'type AlwaysTypedDict = Literal[True]\n')
+  assertStringIncludes(artifacts['typed_dicts/never_typed_dict.py'], 'type NeverTypedDict = Literal[False]\n')
+  assertStringIncludes(artifacts['typed_dicts/zero_typed_dict.py'], 'type ZeroTypedDict = Literal[0]\n')
+  assertStringIncludes(artifacts['typed_dicts/ratio_typed_dict.py'], 'type RatioTypedDict = float\n')
+})
+
 Deno.test('the parser removes an enum with a value of another type, and says so', () => {
   const { manifest } = generate(typedDictEntry, toEnumDocument('3.1.0'))
 
