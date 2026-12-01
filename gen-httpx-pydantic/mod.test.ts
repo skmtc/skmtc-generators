@@ -202,3 +202,58 @@ Deno.test('an operation whose body or response is not JSON gets no method', () =
   assertEquals(files.includes('get_api_files'), false)
   assertStringIncludes(files, 'def delete_api_files(self) -> None:')
 })
+
+const toResponse = (property: string, type: string) => ({
+  description: 'ok',
+  content: {
+    'application/json': {
+      schema: { type: 'object', required: [property], properties: { [property]: { type } } },
+    },
+  },
+})
+
+const toResponsesDocument = (responses: Record<string, unknown>, paths: Record<string, string>) => ({
+  openapi: '3.0.3',
+  info: { title: 'Responses', version: '1.0.0' },
+  paths: Object.fromEntries(
+    Object.entries(paths).map(([path, response]) => [
+      path,
+      { get: { tags: ['things'], responses: { '200': { $ref: `#/components/responses/${response}` } } } },
+    ]),
+  ),
+  components: { responses },
+})
+
+Deno.test('two responses that are named as keywords are two inline classes', () => {
+  // The trap: `content` and `schema` are keywords of the document too. Read
+  // as keywords, both responses gave `Response`, and `/b` returned the
+  // class of `/a`, with its fields.
+  const { artifacts } = generate(
+    toResponsesDocument(
+      { content: toResponse('alpha', 'string'), schema: toResponse('beta', 'integer') },
+      { '/a': 'content', '/b': 'schema' },
+    ),
+  )
+
+  const things = artifacts['resources/things.py']
+
+  assertStringIncludes(things, 'def get_api_a(self) -> ResponseContent:')
+  assertStringIncludes(things, 'def get_api_b(self) -> ResponseSchema:')
+  assertStringIncludes(things, 'class ResponseContent(BaseModel):\n    alpha: str\n')
+  assertStringIncludes(things, 'class ResponseSchema(BaseModel):\n    beta: int\n')
+})
+
+Deno.test('one response that two operations of a resource refer to is one inline class', () => {
+  // One schema reached on two walks: the second walk gets the class of the
+  // first, and the run does not stop.
+  const { artifacts, manifest } = generate(
+    toResponsesDocument({ Found: toResponse('alpha', 'string') }, { '/a': 'Found', '/b': 'Found' }),
+  )
+
+  const things = artifacts['resources/things.py']
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  assertStringIncludes(things, 'def get_api_a(self) -> ResponseFound:')
+  assertStringIncludes(things, 'def get_api_b(self) -> ResponseFound:')
+  assertEquals(things.split('class ResponseFound(BaseModel)').length, 2)
+})
