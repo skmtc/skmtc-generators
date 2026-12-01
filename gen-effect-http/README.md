@@ -48,7 +48,19 @@ only what gen-effect-http inserts, name the other two in `settings.skip` of
 { "settings": { "skip": ["@skmtc/gen-effect-schema", "@skmtc/gen-typescript"] } }
 ```
 
-## Customizing
+## Change what it writes
 
-Output paths are fixed in `src/base.ts`. To write elsewhere, clone the generator
-(`skmtc clone`) and edit `toExportPath`.
+To change the code that this generator writes, clone it into your project.
+Skmtc then runs your copy:
+
+```bash
+skmtc clone <project> -g @skmtc/gen-effect-http
+```
+
+Edit the source in `.skmtc/<project>/gen-effect-http/src/`, then run
+`skmtc generate <project>`.
+[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)
+has each step.
+
+Output paths are fixed in `src/base.ts`. To write to other paths, edit
+`toExportPath` in the clone.

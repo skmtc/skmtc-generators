@@ -72,6 +72,20 @@ gen-valibot inserts, name it in `settings.skip` of `skmtc.config.json`:
 { "settings": { "skip": ["@skmtc/gen-typescript"] } }
 ```
 
+## Change what it writes
+
+To change the code that this generator writes, clone it into your project.
+Skmtc then runs your copy:
+
+```bash
+skmtc clone <project> -g @skmtc/gen-valibot
+```
+
+Edit the source in `.skmtc/<project>/gen-valibot/src/`, then run
+`skmtc generate <project>`.
+[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)
+has each step.
+
 ## Usage Examples
 
 <details>
