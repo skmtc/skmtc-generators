@@ -78,12 +78,17 @@ Close it yourself. A client closes only an `httpx` client that it made.
   on the same host.
 - **Headers.** The headers of a call win over the `headers` of the
   client, and those win over the headers of your `http_client`. Case
-  makes no difference.
+  makes no difference. A value is ASCII text, with no line break, and
+  with no space at its start or end. If not, the client or the call
+  raises `ValueError`. The error names the header and does not show the
+  value.
 - **Login.** An `Authorization` header of the call or of the client is
   sent as it is, also when your `http_client` has `auth`. Without that
   header, the login is the user name and password in `base_url`. These
-  win over the login of your `http_client`. With none of these, the
-  login of your `http_client` applies. A client with an `Authorization`
+  win over the login of your `http_client`. Each of the two turns off
+  all of the `auth` of your `http_client`, with each other header that
+  it adds, such as a signature. With none of these, the login of your
+  `http_client` applies. A client with an `Authorization`
   header and a login in `base_url` raises `ValueError`. A call with that
   header on a client with a login in `base_url` raises it too, and sends
   nothing.
@@ -94,11 +99,22 @@ Close it yourself. A client closes only an `httpx` client that it made.
 - **Cookies.** Your `http_client` does not keep the cookies that an API
   sets, because `httpx` could send the session of one client with the
   requests of another one. An `httpx` client that the SDK client made
-  keeps them. To do this, the SDK client sends each request with a
-  shallow copy of your `http_client` (`copy.copy`), which uses the same
-  connections. If your `http_client` is a subclass that sets an
-  attribute while it sends, such as a new token, that value is lost. Keep
-  such state in an `httpx.Auth` object, and give it as `auth`.
+  keeps them.
+- **A subclass as your `http_client`.** The SDK client sends each request
+  with a new object, which has the attributes and the methods of the
+  `httpx` client and uses the same connections. Its class is a subclass
+  of your class, and deleting it closes nothing. There are three limits:
+  - A value that your class sets on `self` while it sends, such as a new
+    token, is lost. Keep it in an `httpx.Auth` object, and give that as
+    `auth`.
+  - Do not replace a method on the object itself, as in
+    `http.send = partial(http.send)`. That method sends with your
+    `http_client`, which then keeps the cookies and can send the session
+    of one client with the requests of another one. An error of `httpx`
+    for a wrong `Location`, or for a body that your hook or `auth` reads,
+    then has no response. Override the method in a subclass.
+  - An attribute in the `__slots__` of your class is not in the new
+    object.
 - **Redirects are not followed**, also with `follow_redirects=True` on
   your `http_client`. A redirect raises `APIStatusError`. When `httpx`
   follows a redirect to another host, it removes `Authorization` and
@@ -114,13 +130,19 @@ The base client in `base-files/_base_client.py` raises two errors:
 | `APIStatusError` | The API answers with a status that is not 2xx. This includes 1xx and 3xx |
 | `APIResponseValidationError` | The API answers with a 2xx status, and the body does not match the document, is empty or cannot be decoded |
 
-Each error has the `response`. When `httpx` cannot decode the body (a
-`Content-Encoding` that is wrong), `response.content` and `response.text`
-raise `httpx.ResponseNotRead`, and the status and the headers are there.
-The text of the error does not have the
-query of the request, because a query can hold an API key. For a redirect
-with a `Location` that is not a valid URL, `httpx` raises its own
-`RemoteProtocolError`, which has no response.
+Each error has the `response`, also when a hook or the `auth` of your
+`http_client` reads the body first. The text of the error does not have
+the query of the request, because a query can hold an API key.
+
+`response.content` and `response.text` can raise `httpx.ResponseNotRead`
+in two cases. The status and the headers are there, and `__cause__` is
+the error of `httpx`:
+
+- `httpx` cannot decode the body (a `Content-Encoding` that is wrong).
+- The answer is a redirect, and `httpx` cannot read its `Location`.
+
+A body is JSON in UTF-8, with or without a byte order mark. UTF-16,
+UTF-32, `NaN` and `Infinity` are errors.
 
 The client validates each response against the model of the document.
 When an API does not follow its own document, the message names the
@@ -141,7 +163,7 @@ so a type checker makes you check the result:
 | The successes in the document | The method |
 |---|---|
 | Each one has a body | Returns the type of the lowest status. Any empty body is an error, also for a 204 |
-| Some have a body | Returns `None` for a status with no body, and does not read its body. The type is the type of the lowest status that has a body, with `\| None`. Any other empty body is an error |
+| Some have a body | Returns `None` for a status with no body. If the answer has a body, the client reads it, and does not parse or check it. The type is the type of the lowest status that has a body, with `\| None`, unless it is `object`. Any other empty body is an error |
 | None has a body, or there are no successes | Returns `None` for each 2xx status |
 
 - A status such as `204` wins over `2XX`. `2XX` is each 2xx status that
@@ -157,6 +179,8 @@ so a type checker makes you check the result:
 - Success bodies of different types are not a union. Each one must match
   the type of the lowest status that has a body.
 - A JSON `null` is a body. It is valid only when the type allows it.
+- A return type of `object` (a body with the schema `{}`) does not get
+  `| None`, because `object` already includes `None`.
 
 ## Limits
 
@@ -197,15 +221,24 @@ so a type checker makes you check the result:
 **Copy `base-files/` into your project again: until then, the project
 keeps the fault that sends a wrong login, also after a new
 `skmtc generate`.** The fault is in `_base_client.py`, which is your
-copy. With it, two clients on one `http_client` use the host and the
-login of the client that was made last. If you changed your copy, apply
-your changes to the new file. Then run `skmtc generate`.
+copy. If you changed your copy, apply your changes to the new file. Then
+run `skmtc generate`.
+
+**Replace each login that a wrong host can have received.** With the old
+file, all clients on one `http_client` send their requests to the host of
+the client that was made last, with the headers of all of them. When two
+clients set the same header, the value of the last one is sent. So that
+host also gets the logins of the other clients that are in other headers.
+In the example of "Hosts and logins", the host of `depot` gets the token
+of `store` and the key of `depot`, from the calls of both clients. With
+`follow_redirects=True` on your `http_client`, a redirect can also send a
+header such as `X-Api-Key` to another host.
 
 Do both steps:
 
 | Project | What happens |
 |---|---|
-| Old `_base_client.py`, new output | Most methods work as before, with the fault. A method that can return a value or `None` raises `TypeError` (`unexpected keyword argument 'has_body'`) and sends nothing. pyright shows `No parameter named "has_body"` for it |
+| Old `_base_client.py`, new output | Most methods work as before, with the fault. A method whose call has `has_body` raises `TypeError` (`unexpected keyword argument 'has_body'`) and sends nothing. pyright shows `No parameter named "has_body"` for it |
 | New `_base_client.py`, old output | The fault is fixed. A method whose lowest status has a body, and that has another status with none, raises `APIResponseValidationError` for the status with none |
 
 These changes can break your code:
@@ -218,9 +251,18 @@ These changes can break your code:
   return types now have `| None`. When the lowest status has no body and
   a higher one has, the method now returns that body. When that body is
   not JSON, or has no schema, the operation now gets no method.
-- **Undecodable bodies.** A body that is not UTF-8, or that `httpx` cannot
-  decode, raises `APIResponseValidationError`. With 0.2.0, these were
-  `UnicodeDecodeError` and `httpx.DecodingError`.
+- **A `$ref` that names nothing.** With `danglingRefs: ['response']` in
+  `settings.parse`, a success response whose `$ref` names nothing now
+  fails the run, also when it is not the main success response. The run
+  then writes no file. Correct the `$ref`, or remove `response` from the
+  setting.
+- **Bodies that cannot be read.** With a 2xx status that has a body, a
+  body that is not UTF-8, or that `httpx` cannot decode, raises
+  `APIResponseValidationError`. With 0.2.0, these were
+  `UnicodeDecodeError` and `httpx.DecodingError`. UTF-16, UTF-32, `NaN`
+  and `Infinity` raise it too. 0.2.0 returned their value.
+- **Header values.** A value that is not ASCII text, or that has a line
+  break or a space at an end, raises `ValueError`.
 - **`close`.** `close` and the end of a `with` block do not close your
   `http_client`. Close it yourself.
 - **`base_url`.** A relative URL, another scheme, a query or a fragment
@@ -228,12 +270,15 @@ These changes can break your code:
   now keeps each part of that path.
 - **`auth`.** `auth` on your `http_client` does not replace an
   `Authorization` header. A login in `base_url` wins over that `auth`.
-  That login together with an `Authorization` header raises `ValueError`.
+  Each of the two turns off all of that `auth`, with each other header
+  that it adds, such as a signature. Set such a header on the client or
+  in the call, or add it in an event hook. That login together with an `Authorization` header raises `ValueError`.
 - **Your `http_client`.** It does not get the `base_url` and the
   `headers` of the client, and does not keep the cookies that an API
-  sets. The client calls the `stream` method of a copy, and not
-  `request`. This is a change if your `http_client` is a subclass that
-  overrides `request`, or that sets an attribute while it sends.
+  sets. The client calls `stream` on a new object for each request, and
+  not `request`. This is a change if your `http_client` is a subclass
+  that overrides `request`. "Hosts and logins" has three more limits for
+  a subclass or a changed object.
 - **Error messages.** The text of an error has no query.
 
 ## Changed in 0.2.0
