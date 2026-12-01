@@ -4,7 +4,6 @@ import {
   findInlineClass,
   PySnippet,
   PySubscript,
-  toInlineClassName,
 } from '@skmtc/lang-python'
 import type {
   GenerateContextType,
@@ -15,6 +14,7 @@ import type {
   OasSchema,
   TypeSystemValue,
 } from '@skmtc/core'
+import { toInlineModelName } from './base.ts'
 import { toPydanticType } from './Pydantic.ts'
 import { applyModifiers } from './modifiers.ts'
 import { PydanticModel } from './PydanticModel.ts'
@@ -156,7 +156,7 @@ class InlineModel extends PySnippet {
   ) {
     super({ context, generatorKey })
 
-    this.name = toInlineClassName(objectSchema.stackTrail)
+    this.name = toInlineModelName(objectSchema.stackTrail)
 
     const model = new PydanticModel({
       context,

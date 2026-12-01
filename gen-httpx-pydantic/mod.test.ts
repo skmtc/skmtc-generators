@@ -309,3 +309,86 @@ Deno.test('an inline schema has one name in the model generator and in the SDK g
   assertStringIncludes(orders, 'class OrdersGetResponse200Page(BaseModel):\n    next: str\n')
   assertStringIncludes(orders, 'class OrdersGetResponse200(BaseModel):\n    page: OrdersGetResponse200Page\n\n    first: Order\n')
 })
+
+Deno.test('a response named as a keyword has its name in its class, also when it is the only one', () => {
+  // Changed in 0.2.0. The response `items` gave `ResponseItem`, the name of
+  // an item of a response, and `schema` gave `Response`. A name does not
+  // depend on which other schemas the document has.
+  const { artifacts } = generate(
+    toResponsesDocument(
+      { items: toResponse('alpha', 'string'), schema: toResponse('beta', 'integer') },
+      { '/a': 'items', '/b': 'schema' },
+    ),
+  )
+
+  const things = artifacts['resources/things.py']
+
+  assertStringIncludes(things, 'def get_api_a(self) -> ResponseItems:')
+  assertStringIncludes(things, 'class ResponseItems(BaseModel):\n    alpha: str\n')
+  assertStringIncludes(things, 'def get_api_b(self) -> ResponseSchema:')
+  assertStringIncludes(things, 'class ResponseSchema(BaseModel):\n    beta: int\n')
+})
+
+Deno.test('a response class with the name of a model that its resource imports stops the run', () => {
+  // New in 0.2.0: the response `schema` is now `ResponseSchema`, which is
+  // also the name of a component here. With 0.1.1 the response was
+  // `Response`, and this document gave a correct SDK.
+  const document = toResponsesDocument({ schema: toResponse('alpha', 'string') }, { '/a': 'schema' })
+
+  const { artifacts, manifest } = generate({
+    ...document,
+    paths: {
+      ...document.paths,
+      '/b': {
+        get: {
+          tags: ['things'],
+          responses: {
+            '200': {
+              description: 'ok',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/ResponseSchema' } } },
+            },
+          },
+        },
+      },
+    },
+    components: {
+      ...document.components,
+      schemas: { ResponseSchema: { type: 'object', required: ['beta'], properties: { beta: { type: 'integer' } } } },
+    },
+  })
+
+  assertEquals(Object.keys(artifacts), [])
+  ;[
+    'RUN_FAILED',
+    "'@/resources/things.py' binds the name 'ResponseSchema' twice",
+    'a definition of this file',
+    "the import from '@/types/response_schema.py'",
+  ].forEach((part) => assertStringIncludes(JSON.stringify(manifest.parseIssues), part))
+})
+
+Deno.test('two tags that give one module, with two paths that give one class name, fail the run', () => {
+  // The trap: `APIKey` and `ApiKey` both give `resources/api_key.py`, and
+  // `/a/{id}` and `/a/id` both give `AIdGetResponse200`. The method of the
+  // second tag returned the class of the first, with its fields.
+  const toGet = (tag: string, property: string, type: string, parameters: unknown[]) => ({
+    get: { tags: [tag], parameters, responses: { '200': toResponse(property, type) } },
+  })
+
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Tags', version: '1.0.0' },
+    paths: {
+      '/a/{id}': toGet('APIKey', 'alpha', 'string', [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+      ]),
+      '/a/id': toGet('ApiKey', 'beta', 'integer', []),
+    },
+  })
+
+  assertEquals(Object.keys(artifacts), [])
+  ;[
+    "'@/resources/api_key.py' has two schemas for the class 'AIdGetResponse200'",
+    '#/paths/~1a~1{id}/get/responses/200/content/application~1json/schema',
+    '#/paths/~1a~1id/get/responses/200/content/application~1json/schema',
+  ].forEach((part) => assertStringIncludes(JSON.stringify(manifest), part))
+})
