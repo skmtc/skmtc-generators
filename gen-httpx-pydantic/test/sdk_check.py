@@ -61,6 +61,8 @@ def check_sync() -> None:
     client.pets.get_api_pets()
     assert "limit" not in seen[-1].url.params and "x-request-id" not in seen[-1].headers
 
+    # A model is made with the Python name of a field whose key differs. A type
+    # checker must accept this line: see the pyright run on this file.
     created = client.pets.create_api_pets(body=NewPet(name="Rex", owner_name="Ada"))
     assert created.id == 7
     # The body goes out with the keys of the wire, and without the unset field.
