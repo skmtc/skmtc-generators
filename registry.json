@@ -1958,6 +1958,105 @@
       ]
     },
     {
+      "name": "gen-typeddict",
+      "type": "registry:item",
+      "title": "@skmtc/gen-typeddict",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-typeddict",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.63.4",
+            "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.1"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-typeddict/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/deno.json"
+        },
+        {
+          "path": "gen-typeddict/README.md",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/README.md"
+        },
+        {
+          "path": "gen-typeddict/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/mod.ts"
+        },
+        {
+          "path": "gen-typeddict/src/TypedDict.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/TypedDict.ts"
+        },
+        {
+          "path": "gen-typeddict/src/TypedDictArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/TypedDictArray.ts"
+        },
+        {
+          "path": "gen-typeddict/src/TypedDictModel.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/TypedDictModel.ts"
+        },
+        {
+          "path": "gen-typeddict/src/TypedDictObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/TypedDictObject.ts"
+        },
+        {
+          "path": "gen-typeddict/src/TypedDictProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/TypedDictProjection.ts"
+        },
+        {
+          "path": "gen-typeddict/src/TypedDictRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/TypedDictRef.ts"
+        },
+        {
+          "path": "gen-typeddict/src/TypedDictScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/TypedDictScalars.ts"
+        },
+        {
+          "path": "gen-typeddict/src/TypedDictString.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/TypedDictString.ts"
+        },
+        {
+          "path": "gen-typeddict/src/TypedDictUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/TypedDictUnion.ts"
+        },
+        {
+          "path": "gen-typeddict/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/base.ts"
+        },
+        {
+          "path": "gen-typeddict/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/enrichments.ts"
+        },
+        {
+          "path": "gen-typeddict/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/mod.ts"
+        },
+        {
+          "path": "gen-typeddict/src/modifiers.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/modifiers.ts"
+        }
+      ]
+    },
+    {
       "name": "gen-typescript",
       "type": "registry:item",
       "title": "@skmtc/gen-typescript",
