@@ -765,13 +765,13 @@
       "type": "registry:item",
       "title": "@skmtc/gen-httpx-pydantic",
       "registryDependencies": [
-        "@skmtc/gen-pydantic@0.1.0"
+        "@skmtc/gen-pydantic@0.1.1"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-httpx-pydantic",
-          "version": "0.1.0",
+          "version": "0.1.1",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.0"
@@ -788,6 +788,16 @@
           "path": "gen-httpx-pydantic/README.md",
           "type": "registry:file",
           "target": "~/gen-httpx-pydantic/README.md"
+        },
+        {
+          "path": "gen-httpx-pydantic/base-files/_base_client.py",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/base-files/_base_client.py"
+        },
+        {
+          "path": "gen-httpx-pydantic/base-files/_resource.py",
+          "type": "registry:file",
+          "target": "~/gen-httpx-pydantic/base-files/_resource.py"
         },
         {
           "path": "gen-httpx-pydantic/mod.ts",
@@ -1251,7 +1261,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-pydantic",
-          "version": "0.1.0",
+          "version": "0.1.1",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.0"
@@ -1268,6 +1278,11 @@
           "path": "gen-pydantic/README.md",
           "type": "registry:file",
           "target": "~/gen-pydantic/README.md"
+        },
+        {
+          "path": "gen-pydantic/base-files/_models.py",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/base-files/_models.py"
         },
         {
           "path": "gen-pydantic/mod.ts",
