@@ -67,7 +67,7 @@ environment. Make it in a folder outside the repository, and activate
 it before you run the task:
 
 ```bash
-python3.12 -m venv <folder>
+python3.12 -m venv <folder>    # Windows: py -3.12 -m venv <folder>
 source <folder>/bin/activate   # Windows: <folder>\Scripts\activate
 pip install -r test-support/python-requirements.txt
 ```

@@ -28,7 +28,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(petstore)
 
-    // A failed run renders no files, and nothing then fails the check.
+    // Also fails when a module that `sdk_check.py` does not need is missing.
     assertEquals(Object.keys(artifacts).length, 6)
 
     assertEquals(
@@ -49,6 +49,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(edge)
 
+    // A failed run renders no files, and nothing then fails the check.
     assertEquals(Object.keys(artifacts).toSorted(), [
       'client.py',
       'resources/files.py',

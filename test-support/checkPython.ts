@@ -35,7 +35,9 @@ const run = async ({ command, args, cwd }: RunArgs): Promise<RunResult> => {
       cwd,
       // The trap: `actions/setup-python` sets LD_LIBRARY_PATH on Linux, and
       // Deno then starts no command unless `--allow-run` allows all of them.
-      env: { NO_COLOR: '1', LD_LIBRARY_PATH: '' },
+      // PYTHONUTF8: on Windows, Python 3.12 writes to a pipe in the ANSI code
+      // page, and a path such as `C:\Users\José` is then not valid UTF-8.
+      env: { NO_COLOR: '1', PYTHONUTF8: '1', LD_LIBRARY_PATH: '' },
       stdout: 'piped',
       stderr: 'piped'
     }).output()
@@ -70,7 +72,7 @@ const toInterpreter = async (cwd: string): Promise<string> => {
 
 /**
  * Write a run's artifacts to a Python package of their own, with an empty
- * `__init__.py` in each folder, then:
+ * `__init__.py` in each folder that has none, then:
  *
  * - import each generated module first, in a process of its own, with each
  *   warning as an error;
@@ -100,8 +102,22 @@ export const checkPython = async ({ name, artifacts, baseFiles, script }: CheckP
       }
     }
 
-    for (const path of [name, ...paths.map(path => dirname(join(name, path)))]) {
-      sources.set(join(path, '__init__.py'), '')
+    const folders = new Set([name])
+
+    for (const path of paths) {
+      for (let folder = dirname(join(name, path)); folder !== name; folder = dirname(folder)) {
+        folders.add(folder)
+      }
+    }
+
+    for (const folder of folders) {
+      const init = join(folder, '__init__.py')
+
+      // One that the run or `baseFiles` has stays: an empty file in its place
+      // would hide its faults.
+      if (!sources.has(init)) {
+        sources.set(init, '')
+      }
     }
 
     if (script) {
