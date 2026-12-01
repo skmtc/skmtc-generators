@@ -32,12 +32,24 @@ class PetsResource(SyncAPIResource):
 | An operation | A method in both classes, named from its method and path |
 | A path parameter | A positional parameter |
 | A query parameter, a header | A parameter passed by name |
-| A request body | The parameter `body`, passed by name |
+| A request body | The parameter `body`, passed by name: the model, or a dict with the keys of the document |
 | The success response | The return type, and the type the response is parsed into |
 | Each resource | An accessor on `Client` and on `AsyncClient` in `client.py` |
 
 Each type comes from `@skmtc/gen-pydantic`, which this generator
 installs with it.
+
+A body that is a model has two types, and a caller gives one of them:
+
+```python
+client.pets.create_api_pets(body=NewPet(name="Rex", owner_name="Ada"))
+client.pets.create_api_pets(body={"name": "Rex", "ownerName": "Ada"})
+```
+
+The type of the dict is a `TypedDict` from `@skmtc/gen-typeddict`
+(`NewPetDict`, in `typed_dicts/`), which this generator installs too. A
+type checker then refuses a dict with a wrong key. The dict goes out as
+it is: its keys are the keys of the document.
 
 ## Set up a project
 
