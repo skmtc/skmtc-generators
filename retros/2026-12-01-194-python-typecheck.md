@@ -1,0 +1,39 @@
+# Retro: #194, check the generated Python in CI (PR #196)
+
+## 1. Summary
+
+#194 asked for tests that import the output of the two Python generators and run pyright on it, in CI on Linux and Windows.
+PR #196 merged as be8d28f after one review round (0 blocking, 4 should-fix, 2 follow-ups, 2 nits). On main, all four Python jobs ran the checks (10 and 2 passed). The Publish run published nothing. The checks found no fault in the generated Python.
+Run `2026-12-01-ad7m8x`, before this retro: 40m 12s (38m 00s agent time), 23,411 input, 13,027,308 cached and 136,797 output tokens, est. $10.79 (forked review tokens not recorded).
+`implement` cost the most ($4.79, 17m 09s). It was mostly worth it: its self-review found a fault that would have failed both Linux jobs, and a container run with the real `setup-python` build confirmed the fix. About 3m 20s of it was the wait in the first row.
+`review_standard` ($3.10, 8m 09s) found four smaller faults, in edge cases, a comment and the docs.
+
+## 2. Findings
+
+| What happened | Cost | Kind | The change that prevents it | Issue |
+| --- | --- | --- | --- | --- |
+| The review found four faults that `implement` and its self-review missed: output decoded as UTF-8 when Python can use another encoding, a generated `__init__.py` replaced by an empty one, a comment that is false for its test, and a setup command that python.org's Windows installer does not give. No committed test covers the first two, which were checked with temporary scripts and locales in three steps. | 1 round: `address` 4m 43s, $0.90; `check` 2m 58s, $0.61 | check | Add an opt-in test of `checkPython` to `test-support`, and run it in CI: a bad generated `__init__.py`, a folder with only subfolders, and an environment path with a non-ASCII character. This does not catch the last two faults. | triage |
+| The goal names `skmtc-lang-python`, which is not an installed skill. To find it, the first command of `implement` searched the whole disk with `find /`, which ran until the 200s limit and then in the background until the agent stopped it. `gh api` then read the file from skmtc's `main`. | ~3m 20s of `implement` | information | Bring the local `skmtc` checkout up to date: it is 19 commits behind `main` (and 2 ahead), and the installed skills link to it. Then link `skmtc-lang-python` in `~/.claude-two/skills`. | triage |
+| Deno starts no command under a scoped `--allow-run` when `LD_LIBRARY_PATH` is set, and `actions/setup-python` sets it on Linux. The ticket asks for both, but its checks were by hand, in a scratch environment. Only the self-review found the conflict. | 1 fix in 84c5fb3, 2 container runs (the first used the wrong CPU type), 2 downloads of ~90 MB | ticket | orbital-ticket-prep: when a ticket adds a CI tool that a Deno task starts, record what its setup action adds to the environment, and test the spawn with it. | triage |
+| The ticket says that `intersectionDocument` stops the run by design. With the default settings, its 6 models render. `implement` first copied the false reason into a comment. | 1 self-review finding, 1 fix in 84c5fb3 | ticket | orbital-ticket-prep: run each input that a ticket excludes, with the settings of the named test, and record the result. | triage |
+| The review fork used the glob `/tmp/skmtc-review-*`. It matched `/tmp/skmtc-review-484`, which is not from this run, and the fork wrote two folders there. It reported that it moved out only those two. Nobody compared the two files that were already there with an earlier copy. | Part of `review_standard`; risk to other work | workflow | `prompts/implement-ticket-dg/review.md`: make each scratch folder with `mktemp -d`, use only the path that it returns, and never find one with a glob. Give a forked review the same rule. | triage |
+| In the worktree, `deno lint` reports `ban-unused-ignore` for both helpers in `test-support`, because the `skmtc/*` rules do not run under `.orbital/`. | 3 copies in `implement` and `address`, 1 in the review fork | check | Make the plugin run when the path to the repository has a dot-directory. | [skmtc#474](https://github.com/skmtc/skmtc/issues/474) |
+| `complexity.ts` exited 1 before it measured anything. The `deno.lock` of the same old `skmtc` checkout has an `npm:graphql` entry that Deno 2.9.8 refuses. The lockfile on `main` has no such entry. | 2 extra calls | steering | `finish.md` in the `skmtc-generator` skill: add `--no-lock` to the `complexity.ts` command. It then does not read the lockfile of the skill's folder. | triage |
+
+## 3. Keep
+
+- Test the exact CI tool build in a container, with the variables that its action sets and the repository mounted read-only. Use the runner's CPU type. Add this to `prompts/implement-ticket-dg/implement.md`, for a change to CI setup.
+- A check must show how much it read. pyright exits 0 when it finds no files, so `checkPython` compares its file count with the files written. A forced failure showed `0 errors` on 4 of 13 files. Add this to `review.md`, for a check that runs an external tool.
+- Break several guards in one run when each reports its own failure. Add this to `implement.md`, where it asks for a failing test for each rule.
+
+## 4. Deferred
+
+Sources: the [reviewer's comment](https://github.com/skmtc/skmtc-generators/pull/196#issuecomment-7307879499) ("review", items 1 and 2), [PR #196](https://github.com/skmtc/skmtc-generators/pull/196) and the step summaries. Places are in be8d28f.
+
+- `test-support/checkPython.ts`, the import loop: a model whose forward reference cannot be resolved passes both checks, because pydantic waits until the first use. A user meets it on the first use of a model, if a generator change moves or drops the late import in a cycle. Reproduced with a hand-made model; the review says that current output does not have it (review 1, self-review).
+- `tests-coverage.yml`, the conditions of both "Typecheck generated output" steps, and `workspace.test.ts`: no test fails when a package leaves these lists, so CI skips its checks and stays green. A person who resolves a merge conflict or adds a package meets it. [#195](https://github.com/skmtc/skmtc-generators/issues/195) changes this workflow next, and must keep both Python packages in both lists (review 2, reproduced).
+- `test-support/checkPython.ts`, `toInterpreter`: the task does not compare the local versions of Python, pydantic, httpx and pyright with 3.12 and the pins. A developer with an old environment can get a different result from CI (self-review, not reproduced).
+- `test-support/python-requirements.txt`: packages that the three pins need, such as pydantic-core and httpcore, are not pinned here. A person who reads a CI failure can meet a new release of one with no change in this repository. The reviewer called this speculative and left it out; the PR also names it.
+- `test-support/checkPython.ts`, the loop over parent folders: it does not end if an artifact path leaves the package with `..`. A person who changes a generator's export paths would see the task hang. The `check` step found this by reading; the documents checked there have no such path.
+- `CLAUDE.md` and `test-support/checkPython.ts`: the `py -3.12` command and a non-ASCII environment path have not been run on Windows. A Windows developer would meet a fault there. The path fix was reproduced on macOS only (`address`, `check`).
+- `gen-pydantic/test/`: `fixtures.ts` and `generate.ts` can count toward coverage, because `coverage:report` selects files by package folder. A person who compares coverage figures meets it: Coveralls showed +0.8% for `gen-pydantic` on the first push, and nobody looked for the cause. The reviewer left it out, because 18 other packages also have helper files in `test/` ([#99](https://github.com/skmtc/skmtc-generators/issues/99) is a related coverage issue).
