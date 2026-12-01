@@ -35,6 +35,7 @@ const reservedNames: ReadonlySet<string> = new Set([
   'ClientOption',
   'ErrorResponse',
   'NewClient',
+  'Ptr',
   'RequestOption',
   'Response',
   'Services',

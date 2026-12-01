@@ -307,6 +307,12 @@ func setHeader(req *http.Request, name string, value any) {
 	req.Header.Set(name, strings.Join(items, ","))
 }
 
+// Ptr returns a pointer to v. Use it for a field or an option that can be
+// absent: Limit: Ptr(int64(10)).
+func Ptr[T any](v T) *T {
+	return &v
+}
+
 // isNil reports whether v is nil, or a nil pointer, slice or map in an
 // interface. A nil pointer in an interface is not equal to nil.
 func isNil(v any) bool {

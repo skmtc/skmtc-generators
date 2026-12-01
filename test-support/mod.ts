@@ -1121,3 +1121,4 @@ export const objectOneOfCycleDocument: OpenAPIV3.Document = {
 
 export { checkGenerated } from './checkGenerated.ts'
 export { checkPython } from './checkPython.ts'
+export { checkGo } from './checkGo.ts'
