@@ -960,13 +960,13 @@
       "type": "registry:item",
       "title": "@skmtc/gen-httpx-pydantic",
       "registryDependencies": [
-        "@skmtc/gen-pydantic@0.2.0"
+        "@skmtc/gen-pydantic@0.3.0"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-httpx-pydantic",
-          "version": "0.3.0",
+          "version": "0.4.0",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.1"
@@ -1461,7 +1461,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-pydantic",
-          "version": "0.2.0",
+          "version": "0.3.0",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.1"
@@ -1508,6 +1508,11 @@
           "path": "gen-pydantic/src/PydanticField.ts",
           "type": "registry:file",
           "target": "~/gen-pydantic/src/PydanticField.ts"
+        },
+        {
+          "path": "gen-pydantic/src/PydanticLiteral.ts",
+          "type": "registry:file",
+          "target": "~/gen-pydantic/src/PydanticLiteral.ts"
         },
         {
           "path": "gen-pydantic/src/PydanticModel.ts",
@@ -2166,7 +2171,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-typeddict",
-          "version": "0.1.0",
+          "version": "0.2.0",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.63.4",
             "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.1"
@@ -2198,6 +2203,11 @@
           "path": "gen-typeddict/src/TypedDictArray.ts",
           "type": "registry:file",
           "target": "~/gen-typeddict/src/TypedDictArray.ts"
+        },
+        {
+          "path": "gen-typeddict/src/TypedDictLiteral.ts",
+          "type": "registry:file",
+          "target": "~/gen-typeddict/src/TypedDictLiteral.ts"
         },
         {
           "path": "gen-typeddict/src/TypedDictModel.ts",
