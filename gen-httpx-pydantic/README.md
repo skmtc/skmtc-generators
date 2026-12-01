@@ -84,6 +84,8 @@ document, or apply an overlay to it, then generate the client again.
 - A request body and a response are JSON. An operation with another
   body or response (a multipart upload, a binary download) gets no
   method.
+- Only a body that is a model takes a dict too. A body that is a list
+  of models has one type, `list[NewPet]`.
 - Two parameters that give one Python name get a number (`id`, `id_2`).
   So does a parameter named as a part of the method (`body`, `list`).
 - An inline body or response is a class in the module of its resource.

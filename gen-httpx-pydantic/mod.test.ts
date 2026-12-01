@@ -396,3 +396,58 @@ Deno.test('two tags that give one module, with two paths that give one class nam
     '#/paths/~1a~1id/get/responses/200/content/application~1json/schema',
   ].forEach((part) => assertStringIncludes(JSON.stringify(manifest), part))
 })
+
+const toBodyDocument = (bodies: Record<string, unknown>) => ({
+  openapi: '3.0.3',
+  info: { title: 'Bodies', version: '1.0.0' },
+  paths: Object.fromEntries(
+    Object.entries(bodies).map(([path, requestBody]) => [
+      path,
+      { post: { tags: ['things'], requestBody, responses: { '204': { description: 'none' } } } },
+    ]),
+  ),
+  components: {
+    schemas: { Item: { type: 'object', required: ['name'], properties: { name: { type: 'string' } } } },
+  },
+})
+
+const toJsonBody = (schema: unknown, required?: boolean) => ({
+  required,
+  content: { 'application/json': { schema } },
+})
+
+Deno.test('a body that is not required is the model, a dict or None, with None once', () => {
+  // The trap: each generator adds `None` to its own type, which gave
+  // `Item | None | ItemDict`.
+  const { artifacts } = generate(
+    toBodyDocument({
+      '/item': toJsonBody({ $ref: '#/components/schemas/Item' }),
+      '/inline': toJsonBody({ type: 'object', required: ['a'], properties: { a: { type: 'string' } } }),
+    }),
+  )
+
+  const things = artifacts['resources/things.py']
+
+  assertStringIncludes(things, 'def create_api_item(self, *, body: Item | ItemDict | None = None) -> None:')
+  assertStringIncludes(
+    things,
+    'def create_api_inline(self, *, body: InlinePostBody | InlinePostBodyDict | None = None) -> None:',
+  )
+  // An inline body has a class and a TypedDict in the module of its resource.
+  assertStringIncludes(things, 'class InlinePostBody(BaseModel):\n    a: str\n')
+  assertStringIncludes(things, 'class InlinePostBodyDict(TypedDict):\n    a: str\n')
+})
+
+Deno.test('a body that is not a model has one type', () => {
+  const { artifacts } = generate(
+    toBodyDocument({
+      '/list': toJsonBody({ type: 'array', items: { $ref: '#/components/schemas/Item' } }, true),
+      '/text': toJsonBody({ type: 'string' }),
+    }),
+  )
+
+  const things = artifacts['resources/things.py']
+
+  assertStringIncludes(things, 'def create_api_list(self, *, body: list[Item]) -> None:')
+  assertStringIncludes(things, 'def create_api_text(self, *, body: str | None = None) -> None:')
+})
