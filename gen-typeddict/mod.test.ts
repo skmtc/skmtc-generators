@@ -370,3 +370,49 @@ Deno.test('a schema type with no case fails and names the type', () => {
     'Unhandled schema type: tuple',
   )
 })
+
+const inlineObject = (property: string, type: string) => ({
+  type: 'object',
+  required: [property],
+  properties: { [property]: { type } },
+})
+
+const toOrderDocument = (properties: Record<string, unknown>) => ({
+  openapi: '3.0.3',
+  info: { title: 'Inline', version: '1.0.0' },
+  paths: {},
+  components: { schemas: { Order: { type: 'object', properties } } },
+})
+
+Deno.test('two inline schemas that give one name fail the run and name both', () => {
+  // The trap: the second schema got the TypedDict of the first without an
+  // error, with the keys of the first.
+  const { artifacts, manifest } = generate(
+    typedDictEntry,
+    toOrderDocument({ ship_to: inlineObject('alpha', 'string'), shipTo: inlineObject('beta', 'integer') }),
+  )
+
+  const text = JSON.stringify(manifest)
+
+  // A failed model fails the run: no file is written.
+  assertEquals(Object.keys(artifacts), [])
+  ;[
+    "has two schemas for the class 'OrderShipToDict'",
+    '#/components/schemas/Order/properties/ship_to',
+    '#/components/schemas/Order/properties/shipTo',
+  ].forEach((part) => assertStringIncludes(text, part))
+})
+
+Deno.test('two keys with no ASCII letter are two inline TypedDicts', () => {
+  // The trap: neither key added anything to the name, so both took the
+  // name of their parent.
+  const { artifacts } = generate(
+    typedDictEntry,
+    toOrderDocument({ '名前': inlineObject('alpha', 'string'), '住所': inlineObject('beta', 'integer') }),
+  )
+
+  const order = artifacts['typed_dicts/order_dict.py']
+
+  assertStringIncludes(order, 'class OrderU540DU524DDict(TypedDict):\n    alpha: str\n')
+  assertStringIncludes(order, 'class OrderU4F4FU6240Dict(TypedDict):\n    beta: int\n')
+})
