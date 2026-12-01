@@ -139,6 +139,10 @@ A method returns a value only for a 2xx status.
 
 A JSON `null` is a body. It is valid only when the schema allows `null`.
 
+A response is read by the keys of the wire only. A key that the document
+does not name is kept as an extra key of the model, also when it is the
+Python name of a field with another key.
+
 The success responses of an operation are each `2xx` status and the
 range `2XX`. An exact status wins over the range. `default` is the
 success response only when the operation has no `2xx` status and no
@@ -203,7 +207,10 @@ such as `None`, raises `TypeError`.
   multipart upload, a binary download, JSON with no schema) gets no
   method.
 - Two parameters that give one Python name get a number (`id`, `id_2`).
-  So does a parameter named as a part of the method (`body`, `list`).
+  So does a parameter named as a part of the method (`body`, `list`). A
+  parameter whose name on the wire is a valid Python name already keeps
+  it, wherever it is in the document: the path parameter `user-id` and
+  the query parameter `user_id` give `user_id_2` and `user_id`.
 - An inline body or response is a class in the module of its resource.
   `@skmtc/gen-pydantic` names it from its place in the document only.
   Two faults follow, and each one fails the run. The run then writes no
@@ -229,6 +236,33 @@ such as `None`, raises `TypeError`.
 - A method name comes from the method and the path
   (`get_api_pets_pet_id`). Clone the generator and change `toMethodName`
   in `src/base.ts` to use other names.
+
+## Changed in 0.5.0
+
+0.5.0 uses `@skmtc/gen-pydantic` 0.4.0, which fixes a fault: the name of
+one field could be the key of another field of its class, and a
+response value then went to two fields, or to a field of another type.
+Its README has the cases.
+
+What can break:
+
+- **The names of fields change in a class that had this fault.** With
+  the properties `@id` and `id` in that order, `id` was the field of
+  `@id`, and it is now the field of `id`. The README of
+  `@skmtc/gen-pydantic` lists each kind.
+- **The names of parameters change in a method that had two of one
+  Python name**, when the second one is named as that Python name. With
+  the path parameter `user-id` and the query parameter `user_id`,
+  `user_id` was the path parameter, and it is now the query parameter.
+  The path parameter is `user_id_2`. A call that passes these by name
+  now sends other values, so check each such call.
+
+**Copy `base-files/_base_client.py` into your package again, and keep
+your own changes to it.** The new file reads a response by the keys of
+the wire only. With the old file, a response key that the document does
+not name, and that is the Python name of a field with another key
+(`ship_to` beside the documented `shipTo`), fills that field. With the
+new file it stays an extra key. Nothing fails with the old file.
 
 ## Changed in 0.4.0
 
