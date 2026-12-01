@@ -291,9 +291,10 @@ union". These changes can break your code:
   in the document or with an overlay. Do the same for the models of a
   union. This advice needs one order for the same members: see "The
   order of a union".
-- **The order of a union.** Python keeps the unions that it made, and sees
-  the same members in another order as equal. So a union can get the
-  order of a union with the same members that was made before it. A body
+- **The order of a union.** Python 3.12 and 3.13 keep the unions that
+  they made, and see the same members in another order as equal. So a
+  union can get the order of a union with the same members that was made
+  before it. Python 3.14 does not do this. A body
   model with `start`, a `oneOf` of a `date`, an integer and `[false]`,
   then `end`, a `oneOf` of an integer, a `date` and `[false]`, sends
   `86400.0` in `end` as `"1970-01-02"`. Alone, `end` sends `86400`. Keep

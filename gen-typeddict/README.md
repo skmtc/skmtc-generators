@@ -98,9 +98,9 @@ program runs.
   integer with no enum, put the member with the boolean enum last, in the
   document or with an overlay. `int | Literal[False]` keeps `0` and
   `False`, but it still reads `0.0` as `False`. When the key can be
-  `null`, this advice needs one order for the same members. Python keeps
-  the unions that it made, and sees the same members in another order as
-  equal. So `int | Literal[False] | None` reads `0` as `False` when
+  `null`, this advice needs one order for the same members. Python 3.12
+  and 3.13 keep the unions that they made, and see the same members in
+  another order as equal. So `int | Literal[False] | None` reads `0` as `False` when
   `Literal[False] | int | None` was made before it in the same program.
   Keep one order for the same members, in the document or with an
   overlay. [#212](https://github.com/skmtc/skmtc-generators/issues/212)

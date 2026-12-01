@@ -144,10 +144,11 @@ third limits below are the exceptions. There are three limits:
   same for the models of a union. This advice needs one order for the
   same members: see the next limit.
 
-- **The order of a union.** Python keeps the unions that it made, and sees
-  the same members in another order as equal. So a union can get the
-  order of a union with the same members that was made before it, in the
-  same program. Alone, this union reads `86400.0` as `86400`:
+- **The order of a union.** Python 3.12 and 3.13 keep the unions that
+  they made, and see the same members in another order as equal. So a
+  union can get the order of a union with the same members that was made
+  before it, in the same program. Python 3.14 does not do this. Alone,
+  this union reads `86400.0` as `86400`:
 
   ```python
   int | date | Annotated[Literal[False], OnlyBool]

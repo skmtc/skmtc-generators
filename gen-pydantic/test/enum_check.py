@@ -243,8 +243,8 @@ for customer_or_gone in (CustomerOrGone, GoneOrCustomer):
 # The limit in the README, which no check of a `Literal` can prevent. In lax
 # mode, a whole float that the integer enum does not have goes to a
 # boolean, a `date-time` or a `date` that is before the plain integer.
-# pydantic does the same with no enum. `Union[…]` and not `|`: Python can
-# give `bool | int` in the order of an `int | bool` that it made before.
+# pydantic does the same with no enum. `Union[…]` builds each union at
+# once, so that its order does not come from Python's cache (#212).
 limits: list[tuple[str, Any, float, object, str]] = [
     ("Boolean", bool, 1.0, True, "true"),
     ("Time", datetime, 1700000000.0, datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc), '"2023-11-14T22:13:20Z"'),
