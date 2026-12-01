@@ -122,7 +122,7 @@ Deno.test('a method returns None only for a status that the document gives no bo
     ['/range/except', 'range_except', 'Item | None', 'cast_to=Item, has_body={"204": False, "2XX": True}'],
     ['/default/body', 'default_body', 'Item', 'cast_to=Item'],
     ['/default/none', 'default_none', 'None', 'cast_to=None'],
-    ['/default/beside', 'default_beside','Item', 'cast_to=Item'],
+    ['/default/beside', 'default_beside', 'Item', 'cast_to=Item'],
     ['/default/problem', 'default_problem', 'None', 'cast_to=None'],
     // A type that has `| None` already has it once.
     ['/nullable', 'nullable', 'str | None', 'cast_to=str | None'],
