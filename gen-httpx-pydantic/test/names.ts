@@ -1,0 +1,42 @@
+/**
+ * A document where a Python name is the name on the wire of something
+ * else: two parameters, and two properties of a response.
+ */
+export const names = {
+  openapi: '3.0.3',
+  info: { title: 'Names', version: '1.0.0' },
+  paths: {
+    '/things/{user-id}': {
+      get: {
+        tags: ['things'],
+        parameters: [
+          { name: 'user-id', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'user_id', in: 'query', schema: { type: 'integer' } },
+          { name: 'X-Trace', in: 'header', schema: { type: 'string' } },
+          { name: 'x_trace', in: 'query', schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': {
+            description: 'a thing',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/Thing' } },
+            },
+          },
+        },
+      },
+    },
+  },
+  components: {
+    schemas: {
+      Thing: {
+        type: 'object',
+        properties: {
+          '@id': { type: 'string' },
+          id: { type: 'string' },
+          shipTo: { type: 'string' },
+          child: { $ref: '#/components/schemas/Thing' },
+        },
+      },
+    },
+  },
+}

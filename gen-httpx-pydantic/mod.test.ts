@@ -10,6 +10,7 @@ import { assertEquals, assertStringIncludes } from '@std/assert'
 import { generate } from './test/generate.ts'
 import { edge } from './test/edge.ts'
 import { enums } from './test/enums.ts'
+import { names } from './test/names.ts'
 import { petstore } from './test/petstore.ts'
 import { responses } from './test/responses.ts'
 
@@ -525,6 +526,22 @@ class AccountsResource(SyncAPIResource):
 
     def get_api_flags(self) -> ExactInt[Literal[0, 1, None]] | None:
         return self._client.request("get", "/flags", cast_to=ExactInt[Literal[0, 1, None]] | None)
+`,
+  )
+})
+
+// `test/names_sdk_check.py` calls this method.
+Deno.test('a parameter named as its Python name keeps it, and the other one of that name gets the number', () => {
+  const { artifacts, manifest } = generate(names)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  // `user-id` is first in the document. Before, it took `user_id`, and the
+  // query parameter `user_id` was `user_id_2`.
+  assertStringIncludes(
+    artifacts['resources/things.py'],
+    `    def get_api_things_user_id(self, user_id_2: str, *, user_id: int | None = None, x_trace: str | None = None, x_trace_2: str | None = None) -> Thing:
+        return self._client.request("get", "/things/{user-id}", path_params={"user-id": user_id_2}, query={"user_id": user_id, "x_trace": x_trace}, headers={"X-Trace": x_trace_2}, cast_to=Thing)
 `,
   )
 })
