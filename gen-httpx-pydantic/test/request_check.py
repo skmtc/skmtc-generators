@@ -14,10 +14,10 @@ import threading
 import traceback
 from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
-from functools import partial
 from typing import Any, Callable
 
 import httpx
+from pydantic import HttpUrl
 
 sys.path.insert(0, sys.argv[1])
 
@@ -387,7 +387,7 @@ def check_refused_base_url(flavor: Flavor) -> None:
     # A relative base URL would go to the host of this client.
     http = flavor.http(server, base_url="https://caller.test")
 
-    for base_url in (
+    base_urls: list[Any] = [
         "",
         "/v1",
         "//a.test/v1",
@@ -413,11 +413,54 @@ def check_refused_base_url(flavor: Flavor) -> None:
         "https://user:s3cret@[a.test]",
         "https://user:s3cret@a.test\n",
         " https://user:s3cret@a.test",
-    ):
+        # Not text. The `TypeError` of `httpx` shows the value.
+        HttpUrl("https://user:s3cret@a.test"),
+        b"https://user:s3cret@a.test",
+    ]
+
+    for base_url in base_urls:
         error = expect_value_error(lambda: flavor.client(base_url=base_url, http_client=http), "s3cret", "user")
         assert "`base_url` must be" in str(error), (base_url, error)
 
     assert server.seen == []
+
+
+def check_refused_header(flavor: Flavor) -> None:
+    """A value that `httpx` cannot send is an error that names the header only, and nothing is sent."""
+    server = Server()
+    http = flavor.http(server)
+
+    for value in (
+        "t0ken\n",
+        "t0ken\r\nX-Other: t0ken",
+        "t0ken\r",
+        " t0ken",
+        "t0ken ",
+        "t0ken\t",
+        "t0ken\0",
+        "t0k\ven",
+        "t0k\fen",
+        "t0kenü",
+    ):
+        headers = {"X-Test": value}
+        client = flavor.client(base_url="https://a.test", http_client=http)
+
+        for build in (
+            lambda: flavor.client(base_url="https://a.test", headers=headers, http_client=http),
+            lambda: flavor.run(lambda: client.request("get", "/x", headers=headers, cast_to=Item)),
+        ):
+            error = expect_value_error(build, "t0k")
+            assert "'X-Test'" in str(error), error
+
+    # A value that is not text.
+    raw: Any = {"X-Test": b"t0ken\n"}
+    expect_value_error(lambda: flavor.client(base_url="https://a.test", headers=raw, http_client=http), "t0ken")
+    assert server.seen == []
+
+    for value in ("", "a b\tc", "\x01", "a\x1c", "~!"):
+        client = flavor.client(base_url="https://a.test", headers={"X-Test": value}, http_client=http)
+        flavor.run(lambda: client.items.get_api_items_name("x"))
+        assert server.last() == sent("GET", "https://a.test", "/items/x", x_test=value), server.last()
 
 
 def check_login(flavor: Flavor) -> None:
@@ -486,20 +529,17 @@ def check_login(flavor: Flavor) -> None:
         # The login of the SDK client's URL wins over the login of the caller's client.
         check({"authorization": basic("url:pw")}, auth=auth, base_url="https://url:pw@a.test")
 
-    # An OAuth client adds its login when a request has no `auth`. An `auth` of `None` would turn that off.
-    for base_url, client_headers, login in (
-        ("https://a.test", {}, basic("oauth:pw")),
-        ("https://a.test", {"authorization": "Bearer SDK"}, "Bearer SDK"),
-        ("https://url:pw@a.test", {}, basic("url:pw")),
-    ):
-        http = flavor.http(server)
-        http.stream = partial(http.stream, auth=httpx.BasicAuth("oauth", "pw"))
-        client = flavor.client(base_url=base_url, headers=client_headers, http_client=http)
-        flavor.run(lambda: client.items.get_api_items_name("x"))
-        assert server.last() == sent("GET", "https://a.test", "/items/x", authorization=login), server.last()
+    # A login turns off all of the caller's `auth`, also a header that is not a login.
+    def sign(request: httpx.Request) -> httpx.Request:
+        request.headers["X-Signature"] = "made-up"
+        return request
+
+    check({"x_signature": "made-up"}, auth=sign)
+    check({"authorization": "Bearer SDK"}, auth=sign, client_headers={"Authorization": "Bearer SDK"})
+    check({"authorization": basic("url:pw")}, auth=sign, base_url="https://url:pw@a.test")
 
     # The defaults of the caller's client, and what replaces them.
-    defaults ={"Authorization": "Bearer caller", "X-Api-Key": "caller", "X-Team": "team"}
+    defaults = {"Authorization": "Bearer caller", "X-Api-Key": "caller", "X-Team": "team"}
     check({"authorization": "Bearer caller", "x_api_key": "caller", "x_team": "team"}, headers=defaults)
     check(
         {"authorization": "Bearer SDK", "x_api_key": "call", "x_team": "team"},
@@ -610,6 +650,7 @@ with asyncio.Runner() as runner:
         check_close(flavor)
         check_url(flavor)
         check_refused_base_url(flavor)
+        check_refused_header(flavor)
         check_login(flavor)
         check_redirects(flavor)
 

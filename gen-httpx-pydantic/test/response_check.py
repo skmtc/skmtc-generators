@@ -70,7 +70,15 @@ CASES: dict[str, list[Case]] = {
     "get_api_default_beside": ITEM_CASES + EMPTY_CASES,
     "get_api_default_problem": NONE_CASES,
     # A `null` is a body: it is valid only when the type allows it. An empty body is not a `null`.
-    "get_api_nullable": [(200, b'"text"', "text"), (200, b"null", None), (200, b"", EMPTY), (204, b"", EMPTY)],
+    "get_api_nullable": [
+        (200, '"é"'.encode(), "é"),
+        # UTF-8 with a byte order mark.
+        (200, '"é"'.encode("utf-8-sig"), "é"),
+        (200, b'"text"', "text"),
+        (200, b"null", None),
+        (200, b"", EMPTY),
+        (204, b"", EMPTY),
+    ],
     "get_api_nullable_mixed": [(200, b'"text"', "text"), (200, b"null", None), (200, b"", EMPTY), (204, b"", None)],
     "get_api_failures": NONE_CASES,
 }
@@ -79,6 +87,14 @@ UNREADABLE_CASES: list[tuple[bytes, dict[str, str], str, type[Exception]]] = [
     (b'{"id": "\xff"}', {}, NOT_JSON, UnicodeDecodeError),
     (b"not json", {}, NOT_JSON, json.JSONDecodeError),
     (b" ", {}, NOT_JSON, json.JSONDecodeError),
+    # Python's `json` reads each of these, and none is JSON in UTF-8.
+    ('{"id": 7}'.encode("utf-16"), {}, NOT_JSON, UnicodeDecodeError),
+    ('{"id": 7}'.encode("utf-16-le"), {}, NOT_JSON, ValueError),
+    ('{"id": 7}'.encode("utf-32"), {}, NOT_JSON, UnicodeDecodeError),
+    (b'{"id": 7, "x": "\xed\xa0\x80"}', {}, NOT_JSON, UnicodeDecodeError),
+    (b'{"id": 7, "x": NaN}', {}, NOT_JSON, ValueError),
+    (b'{"id": 7, "x": Infinity}', {}, NOT_JSON, ValueError),
+    (b'{"id": 7, "x": -Infinity}', {}, NOT_JSON, ValueError),
     # Python does not read a number this long.
     (b'{"id": ' + b"1" * 5000 + b"}", {}, NOT_JSON, ValueError),
     (b"[" * 200_000, {}, NOT_JSON, RecursionError),
@@ -170,6 +186,20 @@ def check(runner: asyncio.Runner | None) -> None:
 
         # A status with no body has nothing to decode.
         assert to_outcome(runner, "get_api_mixed", 204, content, headers) is None
+
+    # The traceback shows an error that the caller was handling.
+    handled = LookupError("not in the cache")
+
+    try:
+        raise handled
+    except LookupError:
+        outcome = to_outcome(runner, "get_api_mixed", 500, b"")
+
+    assert isinstance(outcome, APIStatusError) and not outcome.__suppress_context__, outcome
+
+    # In the `asyncio` client, another context can be between the two.
+    if runner is None:
+        assert outcome.__context__ is handled, repr(outcome.__context__)
 
 
 def read_id(client: Client) -> int:

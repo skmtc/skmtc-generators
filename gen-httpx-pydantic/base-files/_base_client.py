@@ -7,7 +7,8 @@ operation's method, its path template and its parameters by location.
 
 from __future__ import annotations
 
-from copy import copy
+import json
+from functools import lru_cache
 from typing import Any, Mapping, NotRequired, Self, TypedDict
 from urllib.parse import quote
 
@@ -78,7 +79,8 @@ def _to_base_url(base_url: str) -> httpx.URL:
     """The base URL, with a `/` at its end. Raises `ValueError` when a request could go to another place."""
     try:
         url = httpx.URL(base_url)
-    except (httpx.InvalidURL, ValueError):
+    except (httpx.InvalidURL, TypeError, ValueError):
+        # A `TypeError` is a value that is not text, such as the `HttpUrl` of pydantic.
         url = None
 
     # Not in the `except`: the error of `httpx` can show a part of the password, and this one would then hold it.
@@ -123,31 +125,129 @@ def _to_headers(values: Mapping[str, object] | None) -> dict[str, str]:
     return {name: _to_text(value) for name, value in _without_none(values).items()}
 
 
+def _to_sent_headers(headers: Mapping[str, str] | None) -> httpx.Headers:
+    """The headers as `httpx` sends them. The error of `httpx` for a wrong value shows it, and this one does not."""
+    for name, value in (headers or {}).items():
+        # These are the values that `httpx` refuses: other text, or a space, a tab or a line break at an end.
+        if (
+            not isinstance(value, str)
+            or not value.isascii()
+            or value != value.strip(" \t")
+            or any(mark in value for mark in "\0\n\r\v\f")
+        ):
+            raise ValueError(
+                f"The value of the header {name!r} must be ASCII text, with no line break and no space at an end"
+            )
+
+    return httpx.Headers(headers)
+
+
 def _to_json(body: object) -> object:
     # A field that the caller set to `None` is sent as `null`. A field that the caller did not set is not sent.
     return None if body is None else _to_wire(body)
 
 
-def _with_own_cookies[Http: (httpx.Client, httpx.AsyncClient)](http: Http) -> Http:
-    """The caller's `httpx` client for one request: the same connections and settings, and a copy of its cookies.
+class _OneRequest:
+    """Goes before the class of an `httpx` client, in the class of an object that sends one request.
 
-    `httpx` keeps the cookies of each response on the client that sent the request. On the caller's
-    client, the session of one SDK client would go out with the requests of another one.
+    That object shares its connections with the client, so it must not close them when Python deletes it.
     """
-    one_request = copy(http)
-    one_request.cookies = http.cookies
+
+    def __init_subclass__(cls) -> None:
+        """Does nothing. The client's class can have one, for the subclasses that its author writes."""
+
+    def __del__(self) -> None:
+        """Does nothing. The client's class can have one that closes the connections."""
+
+
+@lru_cache
+def _to_one_request_class(http_class: type) -> type:
+    return type(http_class.__name__, (_OneRequest, http_class), {})
+
+
+def _to_one_request[Http: (httpx.Client, httpx.AsyncClient)](
+    http: Http, first_hook: Any, last_hook: Any, *, own_cookies: bool
+) -> Http:
+    """An object that sends one request with the connections, the settings and the methods of `http`.
+
+    It has response hooks of its own, so nothing is written to `http`. `httpx` keeps the cookies of each
+    response on the object that sent the request. On the caller's client, the session of one SDK client
+    would go out with the requests of another one. With `own_cookies`, the object has a copy of them.
+    """
+    # The trap: `copy.copy` gives an object that has the caller's `__del__`. It also looks for `__setstate__`
+    # before the object has its attributes, and a `__getattr__` that reads one then never ends.
+    one_request: Http = object.__new__(_to_one_request_class(type(http)))
+    vars(one_request).update(vars(http))
+
+    hooks = http.event_hooks
+    one_request.event_hooks = {**hooks, "response": [first_hook, *hooks["response"], last_hook]}
+
+    if own_cookies:
+        one_request.cookies = http.cookies
 
     return one_request
+
+
+class _Answer:
+    """Keeps the response of one request. An error that `httpx` raises while it sends does not have it."""
+
+    def __init__(self) -> None:
+        self._response: httpx.Response | None = None
+        self._hooks_ended = False
+
+    def keep(self, response: httpx.Response) -> None:
+        """The first response hook."""
+        self._response = response
+        self._hooks_ended = False
+
+    def end_hooks(self, response: httpx.Response) -> None:
+        """The last response hook."""
+        self._hooks_ended = True
+
+    async def keep_async(self, response: httpx.Response) -> None:
+        self.keep(response)
+
+    async def end_hooks_async(self, response: httpx.Response) -> None:
+        self.end_hooks(response)
+
+    def to_unread(self, error: Exception) -> httpx.Response | None:
+        """The response that `httpx` could not read, when that is the cause of the error. If not, `None`."""
+        response = self._response
+
+        if response is None:
+            return None
+
+        if isinstance(error, httpx.DecodingError):
+            # An `auth` can send a request of its own, and its body can be the one with the fault.
+            try:
+                return response if error.request is response.request else None
+            except RuntimeError:
+                # An error that `httpx` did not raise can have no request.
+                return None
+
+        # `httpx` reads `Location` after the hooks, also when it does not follow it, and then sets `next_request`.
+        is_location = self._hooks_ended and response.has_redirect_location and response.next_request is None
+
+        return response if is_location else None
+
+
+def _refuse_constant(name: str) -> None:
+    """`json` reads `NaN` and `Infinity`, which are not JSON."""
+    raise ValueError(f"{name} is not a JSON value")
 
 
 def _to_result(
     response: httpx.Response,
     cast_to: Any,
     has_body: Mapping[str, bool] | None,
-    decoding_error: httpx.DecodingError | None,
+    read_error: Exception | None,
 ) -> Any:
     if not response.is_success:
-        raise APIStatusError(response) from decoding_error
+        # Not `from None`: that hides an error that the caller was handling.
+        if read_error is None:
+            raise APIStatusError(response)
+
+        raise APIStatusError(response) from read_error
 
     # A status that the document does not name has a body. An exact status wins over the range.
     documented = has_body or {}
@@ -155,16 +255,18 @@ def _to_result(
     if cast_to is None or not documented.get(str(response.status_code), documented.get("2XX", True)):
         return None
 
-    if decoding_error is not None:
+    if read_error is not None:
         raise APIResponseValidationError(
-            response, [{"loc": (), "msg": f"The body cannot be decoded ({decoding_error})"}]
-        ) from decoding_error
+            response, [{"loc": (), "msg": f"The body cannot be decoded ({read_error})"}]
+        ) from read_error
 
     if not response.content:
         raise APIResponseValidationError(response, [{"loc": (), "msg": "The body is empty"}])
 
     try:
-        value = response.json()
+        # Not `response.json()`: it also reads UTF-16, UTF-32 and the bytes of a surrogate. `utf-8-sig` is
+        # UTF-8, with or without a byte order mark.
+        value = json.loads(response.content.decode("utf-8-sig"), parse_constant=_refuse_constant)
     # A `ValueError` is a body that is not JSON or not UTF-8. A `RecursionError` is one that is too deep.
     except (ValueError, RecursionError) as error:
         raise APIResponseValidationError(response, [{"loc": (), "msg": f"The body is not JSON ({error})"}]) from error
@@ -196,7 +298,7 @@ class _RequestBuilder:
     def __init__(self, base_url: str, headers: Mapping[str, str] | None) -> None:
         url = _to_base_url(base_url)
 
-        self._headers = httpx.Headers(headers)
+        self._headers = _to_sent_headers(headers)
         self._url_login = httpx.BasicAuth(url.username, url.password) if url.username or url.password else None
         # `httpx` shows the URL of a request in its log and its errors, so the login is not in it.
         self._base_url = url.copy_with(userinfo=b"")
@@ -215,7 +317,7 @@ class _RequestBuilder:
     ) -> _RequestArgs:
         """The arguments of one request."""
         own_headers = self._headers.copy()
-        own_headers.update(_to_headers(headers))
+        own_headers.update(_to_sent_headers(_to_headers(headers)))
 
         self._check_one_login(own_headers)
 
@@ -290,17 +392,24 @@ class SyncAPIClient:
             headers=headers,
             body=body,
         )
-        http = self._http if self._owns_http else _with_own_cookies(self._http)
-        decoding_error = None
+        answer = _Answer()
+        http = _to_one_request(self._http, answer.keep, answer.end_hooks, own_cookies=not self._owns_http)
+        read_error = None
 
-        # `request` of `httpx` raises a decoding error that does not have the response.
-        with http.stream(**args) as response:
-            try:
+        try:
+            with http.stream(**args) as response:
+                # A subclass can return another response than the one that the hooks got.
+                answer.keep(response)
                 response.read()
-            except httpx.DecodingError as error:
-                decoding_error = error
+        except Exception as error:
+            response = answer.to_unread(error)
 
-        return _to_result(response, cast_to, has_body, decoding_error)
+            if response is None:
+                raise
+
+            read_error = error
+
+        return _to_result(response, cast_to, has_body, read_error)
 
     def close(self) -> None:
         """Closes the `httpx` client that this client made. An `http_client` of your own stays open."""
@@ -349,17 +458,26 @@ class AsyncAPIClient:
             headers=headers,
             body=body,
         )
-        http = self._http if self._owns_http else _with_own_cookies(self._http)
-        decoding_error = None
+        answer = _Answer()
+        http = _to_one_request(
+            self._http, answer.keep_async, answer.end_hooks_async, own_cookies=not self._owns_http
+        )
+        read_error = None
 
-        # `request` of `httpx` raises a decoding error that does not have the response.
-        async with http.stream(**args) as response:
-            try:
+        try:
+            async with http.stream(**args) as response:
+                # A subclass can return another response than the one that the hooks got.
+                answer.keep(response)
                 await response.aread()
-            except httpx.DecodingError as error:
-                decoding_error = error
+        except Exception as error:
+            response = answer.to_unread(error)
 
-        return _to_result(response, cast_to, has_body, decoding_error)
+            if response is None:
+                raise
+
+            read_error = error
+
+        return _to_result(response, cast_to, has_body, read_error)
 
     async def close(self) -> None:
         """Closes the `httpx` client that this client made. An `http_client` of your own stays open."""
