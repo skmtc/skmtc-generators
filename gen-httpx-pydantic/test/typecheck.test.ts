@@ -99,7 +99,7 @@ Deno.test({
 })
 
 Deno.test({
-  name: 'typecheck - a subclass, the hooks and the auth of an httpx client work, and stay as they are',
+  name: 'typecheck - the cookies, subclass, hooks and auth of an httpx client work, and their errors stay as they are',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     assertEquals(await checkStrict('./http_client_check.py'), [])

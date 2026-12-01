@@ -8,8 +8,7 @@ operation's method, its path template and its parameters by location.
 from __future__ import annotations
 
 import json
-from functools import lru_cache
-from typing import Any, Awaitable, Callable, Mapping, NotRequired, Self, TypedDict
+from typing import Any, Mapping, NotRequired, Self, TypedDict
 from urllib.parse import quote
 
 import httpx
@@ -151,162 +150,23 @@ def _to_json(body: object) -> object:
     return None if body is None else _to_wire(body)
 
 
-class _OneRequest:
-    """Goes before the class of an `httpx` client, in the class of an object that sends one request.
-
-    That object shares its connections with the client, so it must not close them when Python deletes it.
-    """
-
-    def __init_subclass__(cls) -> None:
-        """Does nothing. The client's class can have one, for the subclasses that its author writes."""
-
-    def __del__(self) -> None:
-        """Does nothing. The client's class can have one that closes the connections."""
-
-
-@lru_cache
-def _to_one_request_class(http_class: type) -> type:
-    return type(http_class.__name__, (_OneRequest, http_class), {})
-
-
-def _to_one_request[Http: (httpx.Client, httpx.AsyncClient)](
-    http: Http, forget: Any, keep: Any, end_hooks: Any, *, own_cookies: bool
-) -> Http:
-    """An object that sends one request with the connections, the settings and the methods of `http`.
-
-    It has hooks of its own, so nothing is written to `http`. `httpx` keeps the cookies of each
-    response on the object that sent the request. On the caller's client, the session of one SDK client
-    would go out with the requests of another one. With `own_cookies`, the object has a copy of them.
-    """
-    # The trap: `copy.copy` gives an object that has the caller's `__del__`. It also looks for `__setstate__`
-    # before the object has its attributes, and a `__getattr__` that reads one then never ends.
-    one_request: Http = object.__new__(_to_one_request_class(type(http)))
-    vars(one_request).update(vars(http))
-
-    hooks = http.event_hooks
-    one_request.event_hooks = {
-        "request": [forget, *hooks["request"]],
-        "response": [keep, *hooks["response"], end_hooks],
-    }
-
-    if own_cookies:
-        one_request.cookies = http.cookies
-
-    return one_request
-
-
-class _Answer:
-    """Keeps the answer to the SDK's own request until `stream` returns it.
-
-    An error that `httpx` raises before that does not have the answer. The `auth` and the subclass of
-    the caller can send other requests with the same hooks, and their answers are never kept.
-    """
-
-    def __init__(self, method: str, url: str) -> None:
-        # `httpx` keeps the extensions when it sends a request again. An `auth` can copy them to a request of
-        # its own, and so does `httpx` for a redirect that a subclass follows. So the target must match too.
-        self._mark = object()
-        self.extensions = {"sdk_request": self._mark}
-        # The query is not a part of it: the caller's client can have `params`, and an `auth` can sign the URL.
-        self._target = (method.upper(), httpx.URL(url).copy_with(query=None))
-
-        self._response: httpx.Response | None = None
-        # Whether something had read the body when the hooks ended. `None` is before that.
-        self._was_read: bool | None = None
-
-    def forget(self, request: httpx.Request) -> None:
-        """The first request hook: an error from now on is not about the last answer."""
-        self._response = None
-        self._was_read = None
-
-    def keep(self, response: httpx.Response) -> None:
-        """The first response hook."""
-        request = response.request
-        target = (request.method, request.url.copy_with(query=None))
-
-        if request.extensions.get("sdk_request") is self._mark and target == self._target:
-            self._response = response
-
-    def end_hooks(self, response: httpx.Response) -> None:
-        """The last response hook."""
-        self._was_read = response.is_stream_consumed
-
-    def to_unread(self, error: Exception) -> httpx.Response | None:
-        """The kept answer, when the error is that `httpx` cannot read it. If not, `None`."""
-        response = self._response
-
-        if response is None:
-            return None
-
-        if isinstance(error, httpx.DecodingError):
-            # An `auth` can use a client of its own. An error that `httpx` did not raise can have no request.
-            try:
-                return response if error.request is response.request else None
-            except RuntimeError:
-                return None
-
-        # A hook read the body and ignored the error. Then an `auth` or a hook reads it again.
-        if isinstance(error, httpx.StreamError):
-            return None if _has_content(response) else response
-
-        # `httpx` reads `Location` after the hooks, also when it does not follow it, and then sets
-        # `next_request`. When a subclass follows it, `httpx` does not set that, and reads the body.
-        is_location = (
-            isinstance(error, (httpx.InvalidURL, httpx.RemoteProtocolError, ValueError))
-            and self._was_read is response.is_stream_consumed
-            and response.has_redirect_location
-            and response.next_request is None
-        )
-
-        return response if is_location else None
-
-
-def _has_content(response: httpx.Response) -> bool:
-    try:
-        response.content
-    except httpx.ResponseNotRead:
-        return False
-
-    return True
-
-
-def _to_async(hook: Callable[[Any], None]) -> Callable[[Any], Awaitable[None]]:
-    async def run(value: Any) -> None:
-        hook(value)
-
-    return run
-
-
 def _refuse_constant(name: str) -> None:
     """`json` reads `NaN` and `Infinity`, which are not JSON."""
     raise ValueError(f"{name} is not a JSON value")
-
-
-def _to_unread_error(response: httpx.Response, error: Exception) -> APIError:
-    """The error for an answer that `httpx` cannot read."""
-    if not response.is_success:
-        return APIStatusError(response)
-
-    return APIResponseValidationError(response, [{"loc": (), "msg": f"The body cannot be read ({error})"}])
 
 
 def _to_result(
     response: httpx.Response,
     cast_to: Any,
     has_body: Mapping[str, bool] | None,
-    read_error: httpx.DecodingError | httpx.StreamError | None,
+    decoding_error: httpx.DecodingError | None,
 ) -> Any:
-    # With a `StreamError`, a hook or an `auth` read the body before. It can have ignored an error and not done
-    # its work, such as a check of a signature. So this is never a success, also when the status has no body.
-    if isinstance(read_error, httpx.StreamError):
-        raise _to_unread_error(response, read_error) from read_error
-
     if not response.is_success:
         # Not `from None`: that hides an error that the caller was handling.
-        if read_error is None:
+        if decoding_error is None:
             raise APIStatusError(response)
 
-        raise APIStatusError(response) from read_error
+        raise APIStatusError(response) from decoding_error
 
     # A status that the document does not name has a body. An exact status wins over the range.
     documented = has_body or {}
@@ -314,8 +174,10 @@ def _to_result(
     if cast_to is None or not documented.get(str(response.status_code), documented.get("2XX", True)):
         return None
 
-    if read_error is not None:
-        raise _to_unread_error(response, read_error) from read_error
+    if decoding_error is not None:
+        raise APIResponseValidationError(
+            response, [{"loc": (), "msg": f"The body cannot be decoded ({decoding_error})"}]
+        ) from decoding_error
 
     if not response.content:
         raise APIResponseValidationError(response, [{"loc": (), "msg": "The body is empty"}])
@@ -349,7 +211,7 @@ class _RequestArgs(TypedDict):
 class _RequestBuilder:
     """Makes the requests of one SDK client, blocking or `asyncio`, with its own base URL, headers and login.
 
-    Each request is complete, so nothing is written to the `httpx` client that sends it.
+    Each request is complete, so the SDK sets nothing on the `httpx` client that sends it.
     """
 
     def __init__(self, base_url: str, headers: Mapping[str, str] | None) -> None:
@@ -410,8 +272,8 @@ class SyncAPIClient:
     `base_url` can have a user name and a password. They are the login when there is no `Authorization` header.
 
     Give an `http_client` to set a proxy, a transport or a timeout. More than one SDK client can use it: an
-    SDK client does not change it and does not close it. Its own headers, `auth`, `params` and cookies go
-    to each SDK client that uses it, where that SDK client has none.
+    SDK client sets nothing on it and does not close it. Its headers, `auth` and `params` apply to each SDK
+    client that uses it, where nothing replaces them. These SDK clients also share its cookies.
     """
 
     def __init__(
@@ -449,29 +311,16 @@ class SyncAPIClient:
             headers=headers,
             body=body,
         )
-        answer = _Answer(args["method"], args["url"])
-        http = _to_one_request(
-            self._http, answer.forget, answer.keep, answer.end_hooks, own_cookies=not self._owns_http
-        )
-        read_error = None
+        decoding_error = None
 
-        try:
-            with http.stream(**args, extensions=answer.extensions) as response:
-                # Inside the `with`: a subclass can change each error that leaves it.
-                try:
-                    response.read()
-                except (httpx.DecodingError, httpx.StreamError) as error:
-                    read_error = error
-        except Exception as error:
-            unread = answer.to_unread(error)
+        # An error before there is a response goes to the caller. The `try` is only around the read of the body.
+        with self._http.stream(**args) as response:
+            try:
+                response.read()
+            except httpx.DecodingError as error:
+                decoding_error = error
 
-            if unread is None:
-                raise
-
-            # Never a success: the hooks or the `auth` of the caller did not end.
-            raise _to_unread_error(unread, error) from error
-
-        return _to_result(response, cast_to, has_body, read_error)
+        return _to_result(response, cast_to, has_body, decoding_error)
 
     def close(self) -> None:
         """Closes the `httpx` client that this client made. An `http_client` of your own stays open."""
@@ -520,33 +369,16 @@ class AsyncAPIClient:
             headers=headers,
             body=body,
         )
-        answer = _Answer(args["method"], args["url"])
-        http = _to_one_request(
-            self._http,
-            _to_async(answer.forget),
-            _to_async(answer.keep),
-            _to_async(answer.end_hooks),
-            own_cookies=not self._owns_http,
-        )
-        read_error = None
+        decoding_error = None
 
-        try:
-            async with http.stream(**args, extensions=answer.extensions) as response:
-                # Inside the `with`: a subclass can change each error that leaves it.
-                try:
-                    await response.aread()
-                except (httpx.DecodingError, httpx.StreamError) as error:
-                    read_error = error
-        except Exception as error:
-            unread = answer.to_unread(error)
+        # An error before there is a response goes to the caller. The `try` is only around the read of the body.
+        async with self._http.stream(**args) as response:
+            try:
+                await response.aread()
+            except httpx.DecodingError as error:
+                decoding_error = error
 
-            if unread is None:
-                raise
-
-            # Never a success: the hooks or the `auth` of the caller did not end.
-            raise _to_unread_error(unread, error) from error
-
-        return _to_result(response, cast_to, has_body, read_error)
+        return _to_result(response, cast_to, has_body, decoding_error)
 
     async def close(self) -> None:
         """Closes the `httpx` client that this client made. An `http_client` of your own stays open."""

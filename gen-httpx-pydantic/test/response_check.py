@@ -25,7 +25,7 @@ from strict.types.item import Item  # noqa: E402
 ITEM = b'{"id": 7}'
 EMPTY = "The body is empty"
 NOT_JSON = "The body is not JSON"
-UNREADABLE = "The body cannot be read"
+UNREADABLE = "The body cannot be decoded"
 WRONG = "Input should be"
 
 # The status and the body of an answer, and what the method gives: a value, or the start of an error's message.
@@ -184,8 +184,9 @@ def check(runner: asyncio.Runner | None) -> None:
         assert outcome.errors[0]["msg"].startswith(message) and message in str(outcome), outcome
         assert isinstance(outcome.__cause__, cause), repr(outcome.__cause__)
 
-        # A status with no body has nothing to decode.
+        # A status with no body has nothing to decode, also when no status of the method has one.
         assert to_outcome(runner, "get_api_mixed", 204, content, headers) is None
+        assert to_outcome(runner, "get_api_none200", 200, content, headers) is None
 
     # The traceback shows an error that the caller was handling.
     handled = LookupError("not in the cache")

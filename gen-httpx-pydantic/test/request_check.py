@@ -131,7 +131,7 @@ def to_state(http: Any) -> object:
         list(http.headers.raw),
         http.auth,
         str(http.params),
-        sorted((cookie.domain, cookie.path, cookie.name, cookie.value) for cookie in http.cookies.jar),
+        {name: list(hooks) for name, hooks in http.event_hooks.items()},
         http.timeout,
         http.follow_redirects,
         http.is_closed,
@@ -181,10 +181,7 @@ def check_shared(flavor: Flavor) -> None:
 
             def answer(request: httpx.Request) -> httpx.Response:
                 in_flight.append(to_state(http))
-                response = server(request)
-                # A cookie of the parent domain of both hosts, which `httpx` would send to both.
-                response.headers["Set-Cookie"] = f"session={request.url.host}; Domain=shared.test; Path=/"
-                return response
+                return server(request)
 
             http = flavor.http(
                 answer,
@@ -210,7 +207,7 @@ def check_shared(flavor: Flavor) -> None:
             def to_delete(name: str) -> Callable[[], Any]:
                 return lambda: clients[name].items.delete_api_items_name(name)
 
-            # Twice, so that a cookie of the first round would go out in the second one.
+            # Twice, so that a change of the first round would show in the second one.
             for _ in range(2):
                 for make_call, method, result in ((to_get, "GET", Item(id=7)), (to_delete, "DELETE", None)):
                     server.seen.clear()
@@ -252,23 +249,6 @@ def check_shared(flavor: Flavor) -> None:
             third = flavor.client(base_url="https://c.shared.test", http_client=http)
             flavor.run(lambda: third.items.get_api_items_name("c"))
             assert server.last() == sent("GET", "https://c.shared.test", "/items/c"), server.last()
-
-
-def check_same_host(flavor: Flavor) -> None:
-    """Two logins on one host: the session cookie of A does not go out with the login of B."""
-    server = Server()
-
-    def answer(request: httpx.Request) -> httpx.Response:
-        response = server(request)
-        response.headers["Set-Cookie"] = "session=secret"
-        return response
-
-    http = flavor.http(answer)
-
-    for login in ("Bearer A", "Bearer B"):
-        client = flavor.client(base_url="https://api.test", headers={"Authorization": login}, http_client=http)
-        flavor.run(lambda: client.items.get_api_items_name("x"))
-        assert server.last() == sent("GET", "https://api.test", "/items/x", authorization=login), server.last()
 
 
 def check_close(flavor: Flavor) -> None:
@@ -654,7 +634,6 @@ def check_redirects(flavor: Flavor) -> None:
 with asyncio.Runner() as runner:
     for flavor in (Blocking(), Asyncio(runner)):
         check_shared(flavor)
-        check_same_host(flavor)
         check_close(flavor)
         check_url(flavor)
         check_refused_base_url(flavor)
