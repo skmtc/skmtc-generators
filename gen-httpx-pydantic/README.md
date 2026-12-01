@@ -103,7 +103,13 @@ Close it yourself. A client closes only an `httpx` client that it made.
 - **A subclass as your `http_client`.** The SDK client sends each request
   with a new object, which has the attributes and the methods of the
   `httpx` client and uses the same connections. Its class is a subclass
-  of your class, and deleting it closes nothing. There are three limits:
+  of your class, and deleting it closes nothing. This has limits:
+  - `type(self)` is the new subclass. A value that you set on it, such as
+    `type(self).sent += 1`, does not reach your class, and there is no
+    error. Name your class, as in `MyClient.sent += 1`.
+  - A metaclass must allow a subclass with no keyword, and it must be
+    possible to set `event_hooks`. If not, the call fails before it sends
+    anything.
   - A value that your class sets on `self` while it sends, such as a new
     token, is lost. Keep it in an `httpx.Auth` object, and give that as
     `auth`.
@@ -130,16 +136,30 @@ The base client in `base-files/_base_client.py` raises two errors:
 | `APIStatusError` | The API answers with a status that is not 2xx. This includes 1xx and 3xx |
 | `APIResponseValidationError` | The API answers with a 2xx status, and the body does not match the document, is empty or cannot be decoded |
 
-Each error has the `response`, also when a hook or the `auth` of your
-`http_client` reads the body first. The text of the error does not have
-the query of the request, because a query can hold an API key.
+Each of these errors has the `response`. The text of the error does not
+have the query of the request, because a query can hold an API key.
 
 `response.content` and `response.text` can raise `httpx.ResponseNotRead`
-in two cases. The status and the headers are there, and `__cause__` is
+in three cases. The status and the headers are there, and `__cause__` is
 the error of `httpx`:
 
 - `httpx` cannot decode the body (a `Content-Encoding` that is wrong).
+- A hook or the `auth` of your `http_client` used the body, and `httpx`
+  does not have its content. A hook that ignores an error of
+  `response.read()` does this. So does one that reads with `iter_bytes`.
 - The answer is a redirect, and `httpx` cannot read its `Location`.
+
+When a hook or the `auth` fails because it cannot decode the body, or
+when it used the body as above, the call is never a success. This is also
+true for a method that returns `None`: your code can have skipped a
+check, such as a check of a signature.
+
+Other errors stay as they are, and can have no response: an error of the
+connection, an error that your hook or `auth` raises, and an error of
+another request. That is a request that your `auth` sends, such as one
+for a token, or the next request when your subclass follows a redirect.
+A subclass can also change the errors of `httpx` before the SDK gets
+them.
 
 A body is JSON in UTF-8, with or without a byte order mark. UTF-16,
 UTF-32, `NaN` and `Infinity` are errors.
@@ -226,13 +246,22 @@ run `skmtc generate`.
 
 **Replace each login that a wrong host can have received.** With the old
 file, all clients on one `http_client` send their requests to the host of
-the client that was made last, with the headers of all of them. When two
-clients set the same header, the value of the last one is sent. So that
-host also gets the logins of the other clients that are in other headers.
-In the example of "Hosts and logins", the host of `depot` gets the token
-of `store` and the key of `depot`, from the calls of both clients. With
-`follow_redirects=True` on your `http_client`, a redirect can also send a
-header such as `X-Api-Key` to another host.
+the client that was made last. These can have a login that this host must
+not have:
+
+- **The `headers` of all the clients.** When two clients set the same
+  header, the value of the last one is sent. In the example of "Hosts and
+  logins", the host of `depot` gets the token of `store` and the key of
+  `depot`, from the calls of both clients.
+- **The headers of a call.** A header of a call wins over the same header
+  of each client.
+- **The query values and the body of a call.**
+- **Session cookies.** A cookie that an API sets for one client can go
+  out with the requests of another one, to the same host or to a host
+  that shares the domain of the cookie.
+
+With `follow_redirects=True` on your `http_client`, a redirect can also
+send a header such as `X-Api-Key` to another host.
 
 Do both steps:
 
@@ -277,8 +306,8 @@ These changes can break your code:
   `headers` of the client, and does not keep the cookies that an API
   sets. The client calls `stream` on a new object for each request, and
   not `request`. This is a change if your `http_client` is a subclass
-  that overrides `request`. "Hosts and logins" has three more limits for
-  a subclass or a changed object.
+  that overrides `request`. "Hosts and logins" has more limits for a
+  subclass or a changed object.
 - **Error messages.** The text of an error has no query.
 
 ## Changed in 0.2.0
