@@ -25,6 +25,7 @@ import {
 import pydanticEntry from '../mod.ts'
 import { edgeFixture, fixture } from './fixtures.ts'
 import { generate } from './generate.ts'
+import { names } from './names.ts'
 
 // `intersectionDocument` is here with the default settings, where the parser
 // merges each `allOf`. With `keepAllRefs` it stops the run by design: an
@@ -129,5 +130,27 @@ Deno.test({
     // The one other failure is pyright's, for the same missing names.
     assertEquals(failures.length, failed.length + 1)
     assertEquals(failures.at(-1)?.includes('"ExactBool" is unknown import symbol'), true)
+  },
+})
+
+// `names_check.py` reads wire JSON into each model, and writes it again.
+// pyright reads its constructor calls, which use the Python names.
+Deno.test({
+  name: 'typecheck - a field whose name is the key of another field gets its own value, in either order',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(pydanticEntry, names)
+
+    assertEquals(Object.keys(artifacts).length, Object.keys(names.components.schemas).length)
+
+    assertEquals(
+      await checkPython({
+        name: 'models',
+        artifacts,
+        baseFiles: [new URL('../base-files/', import.meta.url)],
+        script: new URL('./names_check.py', import.meta.url),
+      }),
+      [],
+    )
   },
 })

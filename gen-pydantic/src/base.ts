@@ -1,6 +1,7 @@
 import { camelCase, isEmpty, toModelName } from '@skmtc/core'
 import type { StackTrail } from '@skmtc/core'
 import {
+  PyNameScope,
   sanitizeIdentifier,
   snakeCase,
   toInlineClassName,
@@ -60,7 +61,7 @@ const reservedFieldNames: ReadonlySet<string> = new Set([
  * name, and each name in `model_…`, which pydantic keeps for itself, gets
  * a trailing underscore.
  *
- * Two keys can give one name (`+1` and `-1`). `PydanticModel` makes the
+ * Two keys can give one name (`+1` and `-1`). `FieldNames` makes the
  * names of one class unique.
  */
 export const toFieldName = (key: string): string => {
@@ -69,6 +70,30 @@ export const toFieldName = (key: string): string => {
   return reservedFieldNames.has(name) || name.startsWith('model_')
     ? `${name}_`
     : name
+}
+
+/**
+ * The attribute name of each property of one object.
+ *
+ * A key that is a valid name already keeps it, wherever it is in the
+ * document. Each other name avoids every key of the object: pydantic
+ * fills a field from its key and from its name, so a name that is the
+ * key of another field would take that field's value.
+ *
+ * `@id` and `id` give `id_2` and `id`, in either order.
+ */
+export class FieldNames {
+  names: Map<string, string>
+
+  constructor(keys: string[]) {
+    const scope = new PyNameScope(keys)
+
+    this.names = new Map(keys.map((key) => {
+      const name = toFieldName(key)
+
+      return [key, name === key ? key : scope.claim(name)]
+    }))
+  }
 }
 
 /**

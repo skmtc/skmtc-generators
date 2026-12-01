@@ -39,7 +39,9 @@ const reservedNames = [
  *
  * Two parameters can give one Python name: `id` in the path and `id` in
  * the query, or `user-id` and `user_id`. Python refuses two parameters of
- * one name, so the second gets a number.
+ * one name, so one gets a number. A parameter whose name on the wire is a
+ * valid Python name already keeps it, wherever it is in the document:
+ * `user-id` and `user_id` give `user_id_2` and `user_id`.
  */
 export class OperationParameters {
   /** In the order of the signature: the path, then the query, then the headers. */
@@ -48,12 +50,21 @@ export class OperationParameters {
   constructor(operation: OasOperation) {
     const names = new PyNameScope(reservedNames)
 
-    this.all = operation.toParams(['path'])
+    const parameters = operation.toParams(['path'])
       .concat(operation.toParams(['query']), operation.toParams(['header']))
-      .map((parameter) => ({
-        parameter,
-        name: names.claim(toParameterName(parameter.name)),
-      }))
+
+    // First the parameters that are named as their Python name.
+    const kept = new Map(
+      parameters
+        .filter((parameter) => toParameterName(parameter.name) === parameter.name)
+        .map((parameter) => [parameter, names.claim(parameter.name)]),
+    )
+
+    this.all = parameters.map((parameter) => ({
+      parameter,
+      name: kept.get(parameter) ??
+        names.claim(toParameterName(parameter.name)),
+    }))
   }
 
   in(location: OasParameterLocation): NamedParameter[] {
