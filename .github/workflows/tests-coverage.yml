@@ -19,8 +19,8 @@ on:
     branches: [ main ]
 
 # Every generator in the matrix resolves its @skmtc/* pins (core,
-# lang-typescript, lang-kotlin, lang-python) from public jsr.io — the Kotlin
-# and Python generators' lang packages are published there — so no registry
+# lang-typescript, lang-kotlin, lang-python, lang-go) from public jsr.io — the
+# Kotlin, Python and Go generators' lang packages are published there — so no registry
 # override is
 # needed. `private: true` in a member's deno.json gates PUBLISHING only;
 # it does not keep the package out of the workspace or this matrix.
@@ -40,6 +40,8 @@ jobs:
           - gen-effect-schema
           - gen-express
           - gen-fetch-example
+          - gen-go-http
+          - gen-go-json
           - gen-hono
           - gen-httpx-pydantic
           - gen-kotlin-jackson
@@ -102,6 +104,13 @@ jobs:
       if: contains(fromJSON('["gen-pydantic", "gen-httpx-pydantic", "gen-typeddict"]'), matrix.generator)
       run: pip install -r test-support/python-requirements.txt
 
+    # The Go generators compile their output with the go of this environment.
+    - name: Setup Go for ${{ matrix.generator }}
+      if: contains(fromJSON('["gen-go-json", "gen-go-http"]'), matrix.generator)
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.24'
+
     # gen-arktype compiles its own generated output against real arktype, whose
     # definition parser is type-level — so `deno check` over the emitted files
     # is what proves they are valid. gen-zod, gen-valibot and gen-effect-schema
@@ -111,9 +120,11 @@ jobs:
     # its server against Hono with hand-written handlers and sends it requests.
     # gen-pydantic and gen-httpx-pydantic import each Python module first and
     # run pyright, and gen-httpx-pydantic calls its SDK against a fake server.
+    # gen-go-json and gen-go-http run go vet, and gen-go-http runs go test: its
+    # SDK against a fake server.
     # Opt-in because it needs write and run, and net for the TypeScript ones.
     - name: Typecheck generated output for ${{ matrix.generator }}
-      if: contains(fromJSON('["gen-arktype", "gen-zod", "gen-valibot", "gen-effect-schema", "gen-typescript", "gen-hono", "gen-pydantic", "gen-httpx-pydantic", "gen-typeddict"]'), matrix.generator)
+      if: contains(fromJSON('["gen-arktype", "gen-zod", "gen-valibot", "gen-effect-schema", "gen-typescript", "gen-hono", "gen-pydantic", "gen-httpx-pydantic", "gen-typeddict", "gen-go-json", "gen-go-http"]'), matrix.generator)
       working-directory: ${{ matrix.generator }}
       run: deno task test:typecheck
 
@@ -162,6 +173,8 @@ jobs:
           - gen-effect-schema
           - gen-express
           - gen-fetch-example
+          - gen-go-http
+          - gen-go-json
           - gen-hono
           - gen-httpx-pydantic
           - gen-kotlin-jackson

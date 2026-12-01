@@ -55,6 +55,7 @@ output with real tools:
 - TypeScript output: `gen-arktype`, `gen-zod`, `gen-valibot`,
   `gen-effect-schema`, `gen-typescript` and `gen-hono`.
 - Python output: `gen-pydantic`, `gen-httpx-pydantic` and `gen-typeddict`.
+- Go output: `gen-go-json` and `gen-go-http`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -73,6 +74,10 @@ pip install -r test-support/python-requirements.txt
 ```
 
 If a tool or a package is missing, the task fails and names that file.
+
+The two Go packages need `go` (1.24 or later) on the `PATH`. They run
+`go mod tidy`, which needs the network the first time, then `go vet`, and
+`gen-go-http` runs `go test` on its SDK against a fake server.
 
 ### Publishing
 Publish all generators:
@@ -144,6 +149,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-pydantic` - pydantic model per component, in Python (`@skmtc/lang-python`)
 - `gen-typeddict` - `TypedDict` per component, in Python: types only, with no library (`@skmtc/lang-python`)
 - `gen-httpx-pydantic` - Python SDK: a resource class per tag with a method per operation (uses gen-pydantic's router)
+- `gen-go-json` - Go type per component, for `encoding/json` (`@skmtc/lang-go`)
+- `gen-go-http` - Go SDK on `net/http`: a service per tag with a method per operation (uses gen-go-json's router)
 
 ### Generator Pattern
 
