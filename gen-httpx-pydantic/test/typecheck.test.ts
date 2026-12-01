@@ -29,8 +29,7 @@ Deno.test({
     const { artifacts } = generate(petstore)
 
     // Also fails when a module that `sdk_check.py` does not need is missing.
-    // Six of the SDK and its models, and a `TypedDict` for each of the three models.
-    assertEquals(Object.keys(artifacts).length, 9)
+    assertEquals(Object.keys(artifacts).length, 6)
 
     assertEquals(
       await checkPython({

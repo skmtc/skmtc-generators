@@ -12,7 +12,6 @@ import {
   PySnippet,
 } from '@skmtc/lang-python'
 import type { Flavor } from './base.ts'
-import { BodyParameter } from './BodyParameter.ts'
 import { MethodParameter } from './MethodParameter.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { RequestCall } from './RequestCall.ts'
@@ -34,7 +33,7 @@ type ClientMethodArgs = {
  * ```
  *
  * A path parameter is positional. A query parameter, a header and the
- * body are passed by name. The body is the model or a dict of its keys.
+ * body are passed by name.
  */
 export class ClientMethod extends PySnippet {
   parameters: PyParameters
@@ -50,9 +49,10 @@ export class ClientMethod extends PySnippet {
     const parameters = new OperationParameters(operation)
 
     const body = operation.toRequestBody(({ schema, requestBody }) =>
-      new BodyParameter({
+      new MethodParameter({
         context,
         destinationPath,
+        name: 'body',
         schema,
         required: requestBody.required === true,
       })

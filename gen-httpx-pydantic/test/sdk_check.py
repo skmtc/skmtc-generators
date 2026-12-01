@@ -68,10 +68,6 @@ def check_sync() -> None:
     # The body goes out with the keys of the wire, and without the unset field.
     assert json.loads(seen[-1].content) == {"name": "Rex", "ownerName": "Ada"}
 
-    # A body can be a dict with the keys of the wire. It goes out as it is.
-    client.pets.create_api_pets(body={"name": "Rex", "ownerName": "Ada"})
-    assert json.loads(seen[-1].content) == {"name": "Rex", "ownerName": "Ada"}
-
     assert client.pets.get_api_pets_pet_id(7).name == "Rex"
     assert seen[-1].url.path == "/pets/7"
 

@@ -1,6 +1,6 @@
 /**
- * Engine gate: the pet store runs through the real pipeline with the SDK
- * generator and its two model generators. It covers path, query and header parameters, a `$ref` body,
+ * Engine gate: the pet store runs through the real pipeline with both
+ * generators. It covers path, query and header parameters, a `$ref` body,
  * a `$ref` and an inline response, an operation with no response body,
  * and two resources.
  *
@@ -20,9 +20,6 @@ Deno.test('one module for each resource, one for the clients, and the models', (
     'client.py',
     'resources/pets.py',
     'resources/store.py',
-    'typed_dicts/new_pet_dict.py',
-    'typed_dicts/pet_dict.py',
-    'typed_dicts/pet_status_dict.py',
     'types/new_pet.py',
     'types/pet.py',
     'types/pet_status.py',
@@ -39,7 +36,6 @@ Deno.test('a resource imports each model it names, once', () => {
     `from __future__ import annotations
 
 from .._resource import AsyncAPIResource, SyncAPIResource
-from ..typed_dicts.new_pet_dict import NewPetDict
 from ..types.new_pet import NewPet
 from ..types.pet import Pet
 from ..types.pet_status import PetStatus
@@ -72,12 +68,12 @@ Deno.test('a method takes path parameters by position and the others by name', (
   )
 })
 
-Deno.test('a body is a required parameter by name: the model or a dict of its keys', () => {
+Deno.test('a body is a required parameter by name', () => {
   const { artifacts } = generate(petstore)
 
   assertStringIncludes(
     artifacts['resources/pets.py'],
-    `    def create_api_pets(self, *, body: NewPet | NewPetDict) -> Pet:
+    `    def create_api_pets(self, *, body: NewPet) -> Pet:
         """Add a pet."""
         return self._client.request("post", "/pets", body=body, cast_to=Pet)
 `,
@@ -395,59 +391,4 @@ Deno.test('two tags that give one module, with two paths that give one class nam
     '#/paths/~1a~1{id}/get/responses/200/content/application~1json/schema',
     '#/paths/~1a~1id/get/responses/200/content/application~1json/schema',
   ].forEach((part) => assertStringIncludes(JSON.stringify(manifest), part))
-})
-
-const toBodyDocument = (bodies: Record<string, unknown>) => ({
-  openapi: '3.0.3',
-  info: { title: 'Bodies', version: '1.0.0' },
-  paths: Object.fromEntries(
-    Object.entries(bodies).map(([path, requestBody]) => [
-      path,
-      { post: { tags: ['things'], requestBody, responses: { '204': { description: 'none' } } } },
-    ]),
-  ),
-  components: {
-    schemas: { Item: { type: 'object', required: ['name'], properties: { name: { type: 'string' } } } },
-  },
-})
-
-const toJsonBody = (schema: unknown, required?: boolean) => ({
-  required,
-  content: { 'application/json': { schema } },
-})
-
-Deno.test('a body that is not required is the model, a dict or None, with None once', () => {
-  // The trap: each generator adds `None` to its own type, which gave
-  // `Item | None | ItemDict`.
-  const { artifacts } = generate(
-    toBodyDocument({
-      '/item': toJsonBody({ $ref: '#/components/schemas/Item' }),
-      '/inline': toJsonBody({ type: 'object', required: ['a'], properties: { a: { type: 'string' } } }),
-    }),
-  )
-
-  const things = artifacts['resources/things.py']
-
-  assertStringIncludes(things, 'def create_api_item(self, *, body: Item | ItemDict | None = None) -> None:')
-  assertStringIncludes(
-    things,
-    'def create_api_inline(self, *, body: InlinePostBody | InlinePostBodyDict | None = None) -> None:',
-  )
-  // An inline body has a class and a TypedDict in the module of its resource.
-  assertStringIncludes(things, 'class InlinePostBody(BaseModel):\n    a: str\n')
-  assertStringIncludes(things, 'class InlinePostBodyDict(TypedDict):\n    a: str\n')
-})
-
-Deno.test('a body that is not a model has one type', () => {
-  const { artifacts } = generate(
-    toBodyDocument({
-      '/list': toJsonBody({ type: 'array', items: { $ref: '#/components/schemas/Item' } }, true),
-      '/text': toJsonBody({ type: 'string' }),
-    }),
-  )
-
-  const things = artifacts['resources/things.py']
-
-  assertStringIncludes(things, 'def create_api_list(self, *, body: list[Item]) -> None:')
-  assertStringIncludes(things, 'def create_api_text(self, *, body: str | None = None) -> None:')
 })

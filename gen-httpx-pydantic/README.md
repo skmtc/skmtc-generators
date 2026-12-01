@@ -32,24 +32,12 @@ class PetsResource(SyncAPIResource):
 | An operation | A method in both classes, named from its method and path |
 | A path parameter | A positional parameter |
 | A query parameter, a header | A parameter passed by name |
-| A request body | The parameter `body`, passed by name: the model, or a dict with the keys of the document |
+| A request body | The parameter `body`, passed by name |
 | The success response | The return type, and the type the response is parsed into |
 | Each resource | An accessor on `Client` and on `AsyncClient` in `client.py` |
 
 Each type comes from `@skmtc/gen-pydantic`, which this generator
 installs with it.
-
-A body that is a model has two types, and a caller gives one of them:
-
-```python
-client.pets.create_api_pets(body=NewPet(name="Rex", owner_name="Ada"))
-client.pets.create_api_pets(body={"name": "Rex", "ownerName": "Ada"})
-```
-
-The type of the dict is a `TypedDict` from `@skmtc/gen-typeddict`
-(`NewPetDict`, in `typed_dicts/`), which this generator installs too. A
-type checker then refuses a dict with a wrong key. The dict goes out as
-it is: its keys are the keys of the document.
 
 ## Set up a project
 
@@ -84,8 +72,6 @@ document, or apply an overlay to it, then generate the client again.
 - A request body and a response are JSON. An operation with another
   body or response (a multipart upload, a binary download) gets no
   method.
-- Only a body that is a model takes a dict too. A body that is a list
-  of models has one type, `list[NewPet]`.
 - Two parameters that give one Python name get a number (`id`, `id_2`).
   So does a parameter named as a part of the method (`body`, `list`).
 - An inline body or response is a class in the module of its resource.
@@ -113,15 +99,6 @@ document, or apply an overlay to it, then generate the client again.
 - A method name comes from the method and the path
   (`get_api_pets_pet_id`). Clone the generator and change `toMethodName`
   in `src/base.ts` to use other names.
-
-## Changed in 0.3.0
-
-- The `body` of a method takes the model or a dict: `body: NewPet |
-  NewPetDict`. Code that calls a method with a model does not change.
-- The generator now uses `@skmtc/gen-typeddict`, which writes
-  `typed_dicts/`. A project that has 0.2.0 must add
-  `@skmtc/gen-typeddict` to its stack. Without it, the run fails and
-  names the generator that is not in the stack.
 
 ## Changed in 0.2.0
 
