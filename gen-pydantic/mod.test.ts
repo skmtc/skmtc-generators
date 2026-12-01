@@ -267,13 +267,13 @@ class Order(BaseModel):
 
     items: list[OrderItem]
 
-    shipping_address: Address | None = Field(default=None, alias="shippingAddress")
+    shipping_address: Address | None = Field(default=None, validation_alias="shippingAddress", serialization_alias="shippingAddress")
 
-    billing_address: Address | None = Field(default=None, alias="billingAddress")
+    billing_address: Address | None = Field(default=None, validation_alias="billingAddress", serialization_alias="billingAddress")
 
     notes: str | None = None
 
-    placed_at: datetime | None = Field(default=None, alias="placedAt")
+    placed_at: datetime | None = Field(default=None, validation_alias="placedAt", serialization_alias="placedAt")
 
     gift: OrderGift | None = None
 
@@ -286,7 +286,7 @@ Deno.test('a keyword key gets a valid name and its alias', () => {
 
   assertStringIncludes(
     artifacts['types/address.py'],
-    'class_: str | None = Field(default=None, alias="class")',
+    'class_: str | None = Field(default=None, validation_alias="class", serialization_alias="class")',
   )
 })
 
@@ -401,11 +401,11 @@ Deno.test('a field named as a type of its own class gets another name', () => {
   // `date` as the default of the field, `None`.
   assertStringIncludes(
     event,
-    'date_: date | None = Field(default=None, alias="date")',
+    'date_: date | None = Field(default=None, validation_alias="date", serialization_alias="date")',
   )
   assertStringIncludes(
     event,
-    'object_: str | None = Field(default=None, alias="object")',
+    'object_: str | None = Field(default=None, validation_alias="object", serialization_alias="object")',
   )
 })
 
@@ -413,9 +413,9 @@ Deno.test('two keys that give one name are two fields', () => {
   const event = generate(pydanticEntry, edgeFixture).artifacts['types/event.py']
 
   // The trap: Python accepts two fields of one name and keeps the last.
-  assertStringIncludes(event, 'field_1: int | None = Field(default=None, alias="+1")')
-  assertStringIncludes(event, 'field_1_2: int | None = Field(default=None, alias="-1")')
-  assertStringIncludes(event, 'field_id: str | None = Field(default=None, alias="_id")')
+  assertStringIncludes(event, 'field_1: int | None = Field(default=None, validation_alias="+1", serialization_alias="+1")')
+  assertStringIncludes(event, 'field_1_2: int | None = Field(default=None, validation_alias="-1", serialization_alias="-1")')
+  assertStringIncludes(event, 'field_id: str | None = Field(default=None, validation_alias="_id", serialization_alias="_id")')
   assertStringIncludes(event, '    id: str | None = None\n')
 })
 
@@ -450,6 +450,6 @@ Deno.test('a model named as a library import does not take its place', () => {
   assertStringIncludes(artifacts['types/form.py'], 'from .field import Field_')
   assertStringIncludes(
     artifacts['types/form.py'],
-    'first_field: Field_ | None = Field(default=None, alias="firstField")',
+    'first_field: Field_ | None = Field(default=None, validation_alias="firstField", serialization_alias="firstField")',
   )
 })

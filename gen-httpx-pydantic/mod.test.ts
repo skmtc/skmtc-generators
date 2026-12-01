@@ -115,7 +115,7 @@ Deno.test('an inline response is a class in the module of its resource', () => {
     `class StoreInventoryGetResponse200(BaseModel):
     total: int
 
-    by_status: dict[str, int] | None = Field(default=None, alias="byStatus")
+    by_status: dict[str, int] | None = Field(default=None, validation_alias="byStatus", serialization_alias="byStatus")
 `,
   )
   assertStringIncludes(

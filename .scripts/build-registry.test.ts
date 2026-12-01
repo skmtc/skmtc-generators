@@ -140,6 +140,37 @@ Deno.test('toItem - the files are the ones mod.ts reaches, inside the generator 
   )
 })
 
+Deno.test('toItem - a file under base-files is in the item at its own path', () => {
+  // The trap: no module imports these files, so `mod.ts` does not reach
+  // them. A clone without them cannot run the generated code.
+  const item = toItem({
+    ...fixture,
+    contents: {
+      ...fixture.contents,
+      'base-files/_client.py': 'class Client: ...\n',
+      'base-files/auth/_token.py': 'TOKEN = None\n',
+      // A file that is beside the source and that nothing names stays out.
+      'notes/draft.md': '# draft\n'
+    }
+  })
+
+  assertEquals(
+    item.files.map(({ target }) => target),
+    [
+      '~/gen-fixture/deno.json',
+      '~/gen-fixture/README.md',
+      '~/gen-fixture/base-files/_client.py',
+      '~/gen-fixture/base-files/auth/_token.py',
+      '~/gen-fixture/mod.ts',
+      '~/gen-fixture/src/Query.ts'
+    ]
+  )
+  assertEquals(
+    item.files.find(({ path }) => path === 'gen-fixture/base-files/auth/_token.py')?.content,
+    'TOKEN = None\n'
+  )
+})
+
 Deno.test('toItem - the deno.json keeps the name and the lint plugin, and has no imports', () => {
   const [denoJson] = toItem(fixture).files
 

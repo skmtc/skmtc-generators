@@ -29,7 +29,7 @@ type PydanticFieldArgs = {
  * attribute docstring.
  *
  * ```python
- * ship_to: Address | None = Field(default=None, alias="shipTo")
+ * ship_to: Address | None = Field(default=None, validation_alias="shipTo", serialization_alias="shipTo")
  * """Where the order goes."""
  * ```
  */
@@ -94,7 +94,7 @@ type FieldAliasArgs = {
 
 /**
  * What follows the type of a field whose name is not its key:
- * `= Field(alias="shipTo")`, with `default=None` when it is optional.
+ * `= Field(validation_alias="shipTo", serialization_alias="shipTo")`, with `default=None` when it is optional.
  */
 class FieldAlias extends PySnippet {
   field: PyCall
@@ -108,7 +108,18 @@ class FieldAlias extends PySnippet {
         required
           ? undefined
           : new PyKeywordArgument({ name: 'default', value: 'None' }),
-        new PyKeywordArgument({ name: 'alias', value: toStringLiteral(key) }),
+        // Two arguments, not `alias`: a type checker takes the name of the
+        // constructor parameter from `alias`, and would refuse the Python
+        // name of the field. With these two it keeps the Python name, and
+        // the key is still the name on the wire in both directions.
+        new PyKeywordArgument({
+          name: 'validation_alias',
+          value: toStringLiteral(key),
+        }),
+        new PyKeywordArgument({
+          name: 'serialization_alias',
+          value: toStringLiteral(key),
+        }),
       ],
     })
 
