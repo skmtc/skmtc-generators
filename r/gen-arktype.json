@@ -10,10 +10,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-arktype",
-      "version": "0.3.10",
+      "version": "0.3.11",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.63.4",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+        "@skmtc/core": "jsr:@skmtc/core@0.64.0",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.5",
         "valibot": "npm:valibot@1.5.0"
       }
     }
@@ -23,7 +23,7 @@
       "path": "gen-arktype/deno.json",
       "type": "registry:file",
       "target": "~/gen-arktype/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-arktype\",\n  \"version\": \"0.3.10\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-arktype\",\n  \"version\": \"0.3.11\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-arktype/LICENSE",
@@ -35,7 +35,7 @@
       "path": "gen-arktype/README.md",
       "type": "registry:file",
       "target": "~/gen-arktype/README.md",
-      "content": "# @skmtc/gen-arktype\n\nAn [ArkType](https://arktype.io) `type` for each component schema.\n\n## Strings\n\n- **Formats**: a format that ArkType has an exact keyword for gets that\n  keyword: `string.email`, `string.url`, `string.ip.v4` and `string.ip.v6`.\n  `src/formats.ts` lists each format, and says why `date-time`, `date` and\n  `uuid` stay `string`.\n- **Lengths**: `1 <= string <= 20`.\n- **Patterns**: a `RegExp` beside the string, `[\"string\", \"&\", /^a+$/u]`,\n  because ArkType's string syntax has no regex flags. The `u` flag is set when\n  the pattern compiles with it. A pattern that JavaScript cannot compile is\n  not checked. A comment and a warning name it.\n- **Enums** drop the format, length and pattern checks: an enum lists every\n  value it accepts.\n\nSince 0.3.0 the output checks formats, lengths and patterns, so it is\nstricter: a value outside them passed before and fails now.\n\n## Naming a model\n\nA model is named from its `refName` (the last segment of its `$ref`). Two\nmodels whose names come out the same, such as `pet` and `Pet`, or refs to\n`…/A/properties/disk` and `…/B/properties/disk`, fail the run with\n`Registered definition mismatch`. Set `name` on one of them in `skmtc.config.json`:\n\n```jsonc\n{\n  \"settings\": {\n    \"enrichments\": {\n      \"@skmtc/gen-arktype\": {\n        // A component is keyed by its name, any other target by its whole pointer.\n        \"Pet\": { \"main\": { \"name\": \"upperPet\" } },\n        \"#/components/schemas/B/properties/disk\": { \"main\": { \"name\": \"webServiceDisk\" } }\n      }\n    }\n  }\n}\n```\n\nWrite a pointer with no percent escapes: `#/paths/~1x~1{id}/…`, also when the\n`$ref` in the document has `%7Bid%7D`.\n"
+      "content": "# @skmtc/gen-arktype\n\nAn [ArkType](https://arktype.io) `type` for each component schema.\n\n## Strings\n\n- **Formats**: a format that ArkType has an exact keyword for gets that\n  keyword: `string.email`, `string.url`, `string.ip.v4` and `string.ip.v6`.\n  `src/formats.ts` lists each format, and says why `date-time`, `date` and\n  `uuid` stay `string`.\n- **Lengths**: `1 <= string <= 20`.\n- **Patterns**: a `RegExp` beside the string, `[\"string\", \"&\", /^a+$/u]`,\n  because ArkType's string syntax has no regex flags. The `u` flag is set when\n  the pattern compiles with it. A pattern that JavaScript cannot compile is\n  not checked. A comment and a warning name it.\n- **Enums** drop the format, length and pattern checks: an enum lists every\n  value it accepts.\n\nSince 0.3.0 the output checks formats, lengths and patterns, so it is\nstricter: a value outside them passed before and fails now.\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-arktype\n```\n\nEdit the source in `.skmtc/<project>/gen-arktype/src/`, then run\n`skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\n## Naming a model\n\nA model is named from its `refName` (the last segment of its `$ref`). Two\nmodels can have names that come out the same, such as `pet` and `Pet`, or\nrefs to `…/A/properties/disk` and `…/B/properties/disk`. The second one\nthen gets a counter in its name, such as `Pet2`, and the manifest has a\n`DUPLICATE_NAME` warning for it. For components, the order of\n`components.schemas` decides which one is the second. To choose the name,\nset `name` on one of them in `skmtc.config.json`:\n\n```jsonc\n{\n  \"settings\": {\n    \"enrichments\": {\n      \"@skmtc/gen-arktype\": {\n        // A component is keyed by its name, any other target by its whole pointer.\n        \"Pet\": { \"main\": { \"name\": \"upperPet\" } },\n        \"#/components/schemas/B/properties/disk\": { \"main\": { \"name\": \"webServiceDisk\" } }\n      }\n    }\n  }\n}\n```\n\nWrite a pointer with no percent escapes: `#/paths/~1x~1{id}/…`, also when the\n`$ref` in the document has `%7Bid%7D`.\n\nTo make the run fail at the second model, set\n`settings.generate.deduplicate` to `none` in `skmtc.config.json`. The run\nthen fails with `Registered definition mismatch`.\n"
     },
     {
       "path": "gen-arktype/mod.ts",

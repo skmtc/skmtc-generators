@@ -4,8 +4,8 @@
   "type": "registry:item",
   "title": "@skmtc/gen-tanstack-query-supabase-zod",
   "registryDependencies": [
-    "@skmtc/gen-typescript@0.2.40",
-    "@skmtc/gen-zod@0.6.13"
+    "@skmtc/gen-typescript@0.2.41",
+    "@skmtc/gen-zod@0.6.14"
   ],
   "dependencies": [
     "tiny-invariant@^1.3.3"
@@ -13,10 +13,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-tanstack-query-supabase-zod",
-      "version": "0.2.46",
+      "version": "0.2.47",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.63.4",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+        "@skmtc/core": "jsr:@skmtc/core@0.64.0",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.5",
         "tiny-invariant": "npm:tiny-invariant@^1.3.3"
       }
     }
@@ -26,7 +26,7 @@
       "path": "gen-tanstack-query-supabase-zod/deno.json",
       "type": "registry:file",
       "target": "~/gen-tanstack-query-supabase-zod/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-tanstack-query-supabase-zod\",\n  \"version\": \"0.2.46\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-tanstack-query-supabase-zod\",\n  \"version\": \"0.2.47\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-tanstack-query-supabase-zod/LICENSE",
@@ -38,7 +38,7 @@
       "path": "gen-tanstack-query-supabase-zod/README.md",
       "type": "registry:file",
       "target": "~/gen-tanstack-query-supabase-zod/README.md",
-      "content": "# @skmtc/gen-tanstack-query-supabase-zod\n\nTanstack Query with Supabase and Zod generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-tanstack-query-supabase-zod inserts definitions of `@skmtc/gen-zod`,\nwhich inserts types of `@skmtc/gen-typescript`. Core needs both generators in\nthe stack, so install them too:\n\n```bash\nskmtc install @skmtc/gen-tanstack-query-supabase-zod @skmtc/gen-zod @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every model that it supports. To write\nonly what gen-tanstack-query-supabase-zod inserts, name the other two in\n`settings.skip` of `skmtc.config.json`:\n\n```json\n{ \"settings\": { \"skip\": [\"@skmtc/gen-zod\", \"@skmtc/gen-typescript\"] } }\n```\n\n## License\n\n[MIT](LICENSE)."
+      "content": "# @skmtc/gen-tanstack-query-supabase-zod\n\nTanstack Query with Supabase and Zod generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-tanstack-query-supabase-zod inserts definitions of `@skmtc/gen-zod`,\nwhich inserts types of `@skmtc/gen-typescript`. Core needs both generators in\nthe stack, so install them too:\n\n```bash\nskmtc install @skmtc/gen-tanstack-query-supabase-zod @skmtc/gen-zod @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every model that it supports. To write\nonly what gen-tanstack-query-supabase-zod inserts, name the other two in\n`settings.skip` of `skmtc.config.json`:\n\n```json\n{ \"settings\": { \"skip\": [\"@skmtc/gen-zod\", \"@skmtc/gen-typescript\"] } }\n```\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-tanstack-query-supabase-zod\n```\n\nEdit the source in `.skmtc/<project>/gen-tanstack-query-supabase-zod/src/`,\nthen run `skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\n## License\n\n[MIT](LICENSE)."
     },
     {
       "path": "gen-tanstack-query-supabase-zod/mod.ts",

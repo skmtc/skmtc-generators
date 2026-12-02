@@ -4,16 +4,16 @@
   "type": "registry:item",
   "title": "@skmtc/gen-msw",
   "registryDependencies": [
-    "@skmtc/gen-typescript@0.2.40"
+    "@skmtc/gen-typescript@0.2.41"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-msw",
-      "version": "0.2.40",
+      "version": "0.2.41",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.63.4",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
+        "@skmtc/core": "jsr:@skmtc/core@0.64.0",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.5"
       }
     }
   },
@@ -22,7 +22,7 @@
       "path": "gen-msw/deno.json",
       "type": "registry:file",
       "target": "~/gen-msw/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-msw\",\n  \"version\": \"0.2.40\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-msw\",\n  \"version\": \"0.2.41\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-msw/LICENSE",
@@ -34,7 +34,7 @@
       "path": "gen-msw/README.md",
       "type": "registry:file",
       "target": "~/gen-msw/README.md",
-      "content": "# @skmtc/gen-msw\n\nMSW handler generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-msw inserts types of `@skmtc/gen-typescript`. Core needs that generator\nin the stack, so install it too:\n\n```bash\nskmtc install @skmtc/gen-msw @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every model that it supports. To write\nonly the types that gen-msw inserts, name gen-typescript in `settings.skip` of\n`skmtc.config.json`:\n\n```json\n{ \"settings\": { \"skip\": [\"@skmtc/gen-typescript\"] } }\n```\n\n## License\n\n[MIT](LICENSE)."
+      "content": "# @skmtc/gen-msw\n\nMSW handler generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-msw inserts types of `@skmtc/gen-typescript`. Core needs that generator\nin the stack, so install it too:\n\n```bash\nskmtc install @skmtc/gen-msw @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every model that it supports. To write\nonly the types that gen-msw inserts, name gen-typescript in `settings.skip` of\n`skmtc.config.json`:\n\n```json\n{ \"settings\": { \"skip\": [\"@skmtc/gen-typescript\"] } }\n```\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-msw\n```\n\nEdit the source in `.skmtc/<project>/gen-msw/src/`, then run\n`skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\n## License\n\n[MIT](LICENSE)."
     },
     {
       "path": "gen-msw/mod.ts",

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "gen-fetch-example",
+  "type": "registry:item",
+  "title": "@skmtc/gen-fetch-example",
+  "registryDependencies": [],
+  "dependencies": [
+    "valibot@1.5.0"
+  ],
+  "meta": {
+    "skmtc": {
+      "id": "@skmtc/gen-fetch-example",
+      "version": "0.1.31",
+      "imports": {
+        "@skmtc/core": "jsr:@skmtc/core@0.64.0",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.5",
+        "valibot": "npm:valibot@1.5.0"
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "gen-fetch-example/deno.json",
+      "type": "registry:file",
+      "target": "~/gen-fetch-example/deno.json",
+      "content": "{\n  \"name\": \"@skmtc/gen-fetch-example\",\n  \"version\": \"0.1.31\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ]\n  }\n}\n"
+    },
+    {
+      "path": "gen-fetch-example/LICENSE.md",
+      "type": "registry:file",
+      "target": "~/gen-fetch-example/LICENSE.md",
+      "content": "MIT License\n\nCopyright 2023-present Dmitri Grabov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+    },
+    {
+      "path": "gen-fetch-example/README.md",
+      "type": "registry:file",
+      "target": "~/gen-fetch-example/README.md",
+      "content": "# @skmtc/gen-fetch-example\n\nThe example generator from the Skmtc docs. It writes one `fetch` function\nper GET or POST operation without path parameters, and takes one setting,\n`baseUrl`, for the whole generator or for a single operation.\n\nIt exists to be read and cloned, not to be used in production:\n\n```sh\nskmtc clone -g @skmtc/gen-fetch-example <project>\n```\n"
+    },
+    {
+      "path": "gen-fetch-example/mod.ts",
+      "type": "registry:file",
+      "target": "~/gen-fetch-example/mod.ts",
+      "content": "export { fetchEntry as default } from './src/mod.ts'\n"
+    },
+    {
+      "path": "gen-fetch-example/src/FetchFn.ts",
+      "type": "registry:file",
+      "target": "~/gen-fetch-example/src/FetchFn.ts",
+      "content": "import { toStringLiteral } from '@skmtc/lang-typescript'\nimport { FetchBase } from './base.ts'\n\nexport class FetchFn extends FetchBase {\n  override toString(): string {\n    const { path, method } = this.operation\n    const { subject, generator } = this.settings.enrichments\n    const baseUrl = subject?.baseUrl ?? generator?.baseUrl ?? ''\n\n    return `async () => {\n  const res = await fetch(${toStringLiteral(`${baseUrl}${path}`)}, { method: '${method.toUpperCase()}' })\n\n  return res.json()\n}`\n  }\n}\n"
+    },
+    {
+      "path": "gen-fetch-example/src/PostFn.ts",
+      "type": "registry:file",
+      "target": "~/gen-fetch-example/src/PostFn.ts",
+      "content": "import { toStringLiteral } from '@skmtc/lang-typescript'\nimport { FetchBase } from './base.ts'\n\nexport class PostFn extends FetchBase {\n  override toString(): string {\n    const { path } = this.operation\n    const { subject, generator } = this.settings.enrichments\n    const baseUrl = subject?.baseUrl ?? generator?.baseUrl ?? ''\n\n    return `async (body: unknown) => {\n  const res = await fetch(${toStringLiteral(`${baseUrl}${path}`)}, { method: 'POST', body: JSON.stringify(body) })\n\n  return res.json()\n}`\n  }\n}\n"
+    },
+    {
+      "path": "gen-fetch-example/src/base.ts",
+      "type": "registry:file",
+      "target": "~/gen-fetch-example/src/base.ts",
+      "content": "import { decapitalize, toEndpointName } from '@skmtc/core'\nimport { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\nexport const FetchBase = toTsOasOperationProjectionBase<EnrichmentSchema>({\n  id: denoJson.name,\n\n  toIdentifierName({ operation }): string {\n    return sanitizeIdentifier(decapitalize(toEndpointName(operation)))\n  },\n\n  toIdentifierType: () => ({ type: 'variable' }),\n\n  // `this` is this base's config, so the file follows the base's own name. A projection\n  // that overrides toIdentifierName keeps this file unless it overrides toExportPath too.\n  toExportPath({ operation, enrichments, variant }): string {\n    const name = this.toIdentifierName({ operation, enrichments, variant })\n\n    return `@/fetch/${name}.generated.ts`\n  }\n})\n"
+    },
+    {
+      "path": "gen-fetch-example/src/enrichments.ts",
+      "type": "registry:file",
+      "target": "~/gen-fetch-example/src/enrichments.ts",
+      "content": "import * as v from 'valibot'\nimport type { Enrichments } from '@skmtc/core'\n\ntype FetchSettings = { baseUrl?: string } | undefined\n\nconst fetchSettings: v.GenericSchema<FetchSettings> = v.optional(\n  v.object({\n    baseUrl: v.optional(v.string())\n  })\n)\n\nexport type EnrichmentSchema = Enrichments<FetchSettings, FetchSettings>\n\nexport const enrichmentSchema: v.GenericSchema<EnrichmentSchema> = v.object({\n  subject: fetchSettings,\n  generator: fetchSettings,\n  stack: v.undefined()\n})\n\nexport const toEnrichmentSchema = (): v.GenericSchema<EnrichmentSchema> => enrichmentSchema\n"
+    },
+    {
+      "path": "gen-fetch-example/src/mod.ts",
+      "type": "registry:file",
+      "target": "~/gen-fetch-example/src/mod.ts",
+      "content": "import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core'\nimport { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'\nimport { FetchFn } from './FetchFn.ts'\nimport { PostFn } from './PostFn.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\nexport const fetchEntry: OasOperationEntry<EnrichmentSchema> = toOasOperationEntry<EnrichmentSchema>({\n  id: denoJson.name,\n  toEnrichmentSchema,\n  projections: [FetchFn, PostFn],\n  transform: ({ context, operation }) => {\n    const projection = operation.method === 'post' ? PostFn : FetchFn\n    context.insertOperation({ projection, operation })\n  },\n  isSupported({ operation }) {\n    return ['get', 'post'].includes(operation.method) && !operation.path.includes('{')\n  }\n})\n"
+    }
+  ]
+}

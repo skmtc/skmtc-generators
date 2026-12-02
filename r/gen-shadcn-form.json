@@ -4,9 +4,9 @@
   "type": "registry:item",
   "title": "@skmtc/gen-shadcn-form",
   "registryDependencies": [
-    "@skmtc/gen-tanstack-query-supabase-zod@0.2.46",
-    "@skmtc/gen-typescript@0.2.40",
-    "@skmtc/gen-zod@0.6.13"
+    "@skmtc/gen-tanstack-query-supabase-zod@0.2.47",
+    "@skmtc/gen-typescript@0.2.41",
+    "@skmtc/gen-zod@0.6.14"
   ],
   "dependencies": [
     "tiny-invariant@^1.3.3",
@@ -15,10 +15,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-shadcn-form",
-      "version": "0.3.44",
+      "version": "0.3.45",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.63.4",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1",
+        "@skmtc/core": "jsr:@skmtc/core@0.64.0",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.5",
         "tiny-invariant": "npm:tiny-invariant@^1.3.3",
         "valibot": "npm:valibot@1.5.0"
       }
@@ -29,7 +29,7 @@
       "path": "gen-shadcn-form/deno.json",
       "type": "registry:file",
       "target": "~/gen-shadcn-form/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-form\",\n  \"version\": \"0.3.44\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-form\",\n  \"version\": \"0.3.45\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-shadcn-form/LICENSE",
@@ -41,7 +41,7 @@
       "path": "gen-shadcn-form/README.md",
       "type": "registry:file",
       "target": "~/gen-shadcn-form/README.md",
-      "content": "# @skmtc/gen-shadcn-form\n\nShadcn Form generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-shadcn-form inserts definitions of `@skmtc/gen-shadcn-select`,\n`@skmtc/gen-tanstack-query-supabase-zod`, `@skmtc/gen-zod` and\n`@skmtc/gen-typescript`. Core needs each of them in the stack, so install\nthem too:\n\n```bash\nskmtc install @skmtc/gen-shadcn-form @skmtc/gen-shadcn-select @skmtc/gen-tanstack-query-supabase-zod @skmtc/gen-zod @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every operation or model that it\nsupports. To write only what gen-shadcn-form inserts, name the other\ngenerators in `settings.skip` of `skmtc.config.json`:\n\n```json\n{\n  \"settings\": {\n    \"skip\": [\n      \"@skmtc/gen-shadcn-select\",\n      \"@skmtc/gen-tanstack-query-supabase-zod\",\n      \"@skmtc/gen-zod\",\n      \"@skmtc/gen-typescript\"\n    ]\n  }\n}\n```\n\n## License\n\n[MIT](LICENSE)."
+      "content": "# @skmtc/gen-shadcn-form\n\nShadcn Form generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-shadcn-form inserts definitions of `@skmtc/gen-shadcn-select`,\n`@skmtc/gen-tanstack-query-supabase-zod`, `@skmtc/gen-zod` and\n`@skmtc/gen-typescript`. Core needs each of them in the stack, so install\nthem too:\n\n```bash\nskmtc install @skmtc/gen-shadcn-form @skmtc/gen-shadcn-select @skmtc/gen-tanstack-query-supabase-zod @skmtc/gen-zod @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every operation or model that it\nsupports. To write only what gen-shadcn-form inserts, name the other\ngenerators in `settings.skip` of `skmtc.config.json`:\n\n```json\n{\n  \"settings\": {\n    \"skip\": [\n      \"@skmtc/gen-shadcn-select\",\n      \"@skmtc/gen-tanstack-query-supabase-zod\",\n      \"@skmtc/gen-zod\",\n      \"@skmtc/gen-typescript\"\n    ]\n  }\n}\n```\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-shadcn-form\n```\n\nEdit the source in `.skmtc/<project>/gen-shadcn-form/src/`, then run\n`skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\n## License\n\n[MIT](LICENSE)."
     },
     {
       "path": "gen-shadcn-form/mod.ts",

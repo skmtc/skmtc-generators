@@ -4,16 +4,16 @@
   "type": "registry:item",
   "title": "@skmtc/gen-httpx-pydantic",
   "registryDependencies": [
-    "@skmtc/gen-pydantic@0.4.0"
+    "@skmtc/gen-pydantic@0.4.1"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-httpx-pydantic",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.63.4",
-        "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.1"
+        "@skmtc/core": "jsr:@skmtc/core@0.64.0",
+        "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.5"
       }
     }
   },
@@ -22,7 +22,7 @@
       "path": "gen-httpx-pydantic/deno.json",
       "type": "registry:file",
       "target": "~/gen-httpx-pydantic/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-httpx-pydantic\",\n  \"version\": \"0.5.0\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-httpx-pydantic\",\n  \"version\": \"0.5.1\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-httpx-pydantic/README.md",

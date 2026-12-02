@@ -4,16 +4,16 @@
   "type": "registry:item",
   "title": "@skmtc/gen-effect-http",
   "registryDependencies": [
-    "@skmtc/gen-effect-schema@0.2.13"
+    "@skmtc/gen-effect-schema@0.2.14"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-effect-http",
-      "version": "0.1.33",
+      "version": "0.1.34",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.63.4",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.1"
+        "@skmtc/core": "jsr:@skmtc/core@0.64.0",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.5"
       }
     }
   },
@@ -22,7 +22,7 @@
       "path": "gen-effect-http/deno.json",
       "type": "registry:file",
       "target": "~/gen-effect-http/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-effect-http\",\n  \"version\": \"0.1.33\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-effect-http\",\n  \"version\": \"0.1.34\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-effect-http/LICENSE",
@@ -34,7 +34,7 @@
       "path": "gen-effect-http/README.md",
       "type": "registry:file",
       "target": "~/gen-effect-http/README.md",
-      "content": "# @skmtc/gen-effect-http\n\nOpenAPI to [Effect](https://effect.website) 4 HTTP client generator for\n[Skmtc](https://skm.tc). The generated code imports from `effect/http`, so it\nneeds `effect` 4.1 or later.\n\nWrites one function per operation to\n`@/client-effect/<endpointName>.generated.ts`, plus a barrel at\n`@/client-effect/index.generated.ts`. Names come from method and path, never\n`operationId`: `POST /search` is `createApiSearch`.\n\n## What it renders\n\nEach operation becomes\n`(params, body) => Effect<…, HttpClientError | SchemaError, HttpClient>`:\n\n- the request is built with `HttpClientRequest`: path parameters interpolated,\n  query parameters set with `setUrlParams`, headers with `setHeaders`, and a\n  JSON body encoded with the body schema;\n- the response is decoded with the response schema, or only executed when the\n  operation has no response body;\n- the params, body and response schemas are written to the same file, and a\n  `$ref` is imported from\n  [`@skmtc/gen-effect-schema`](https://jsr.io/@skmtc/gen-effect-schema).\n\nThe function knows nothing about transport. The caller provides the `HttpClient`\nlayer, which is where the base URL, authentication and status handling\n(`HttpClient.filterStatusOk`) live.\n\n`get`, `post`, `put`, `patch` and `delete` are supported. To generate only the\noperations you call, scope a large document with `skmtc.config.json#settings.include`.\n\n## Stack\n\ngen-effect-http inserts definitions of `@skmtc/gen-effect-schema`, which\ninserts types of `@skmtc/gen-typescript`. Core needs both generators in the\nstack, so install them too:\n\n```bash\nskmtc install @skmtc/gen-effect-http @skmtc/gen-effect-schema @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every model that it supports. To write\nonly what gen-effect-http inserts, name the other two in `settings.skip` of\n`skmtc.config.json`:\n\n```json\n{ \"settings\": { \"skip\": [\"@skmtc/gen-effect-schema\", \"@skmtc/gen-typescript\"] } }\n```\n\n## Customizing\n\nOutput paths are fixed in `src/base.ts`. To write elsewhere, clone the generator\n(`skmtc clone`) and edit `toExportPath`.\n"
+      "content": "# @skmtc/gen-effect-http\n\nOpenAPI to [Effect](https://effect.website) 4 HTTP client generator for\n[Skmtc](https://skm.tc). The generated code imports from `effect/http`, so it\nneeds `effect` 4.1 or later.\n\nWrites one function per operation to\n`@/client-effect/<endpointName>.generated.ts`, plus a barrel at\n`@/client-effect/index.generated.ts`. Names come from method and path, never\n`operationId`: `POST /search` is `createApiSearch`.\n\n## What it renders\n\nEach operation becomes\n`(params, body) => Effect<…, HttpClientError | SchemaError, HttpClient>`:\n\n- the request is built with `HttpClientRequest`: path parameters interpolated,\n  query parameters set with `setUrlParams`, headers with `setHeaders`, and a\n  JSON body encoded with the body schema;\n- the response is decoded with the response schema, or only executed when the\n  operation has no response body;\n- the params, body and response schemas are written to the same file, and a\n  `$ref` is imported from\n  [`@skmtc/gen-effect-schema`](https://jsr.io/@skmtc/gen-effect-schema).\n\nThe function knows nothing about transport. The caller provides the `HttpClient`\nlayer, which is where the base URL, authentication and status handling\n(`HttpClient.filterStatusOk`) live.\n\n`get`, `post`, `put`, `patch` and `delete` are supported. To generate only the\noperations you call, scope a large document with `skmtc.config.json#settings.include`.\n\n## Stack\n\ngen-effect-http inserts definitions of `@skmtc/gen-effect-schema`, which\ninserts types of `@skmtc/gen-typescript`. Core needs both generators in the\nstack, so install them too:\n\n```bash\nskmtc install @skmtc/gen-effect-http @skmtc/gen-effect-schema @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every model that it supports. To write\nonly what gen-effect-http inserts, name the other two in `settings.skip` of\n`skmtc.config.json`:\n\n```json\n{ \"settings\": { \"skip\": [\"@skmtc/gen-effect-schema\", \"@skmtc/gen-typescript\"] } }\n```\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-effect-http\n```\n\nEdit the source in `.skmtc/<project>/gen-effect-http/src/`, then run\n`skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\nOutput paths are fixed in `src/base.ts`. To write to other paths, edit\n`toExportPath` in the clone.\n"
     },
     {
       "path": "gen-effect-http/mod.ts",
