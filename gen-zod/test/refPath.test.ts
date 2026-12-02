@@ -1,7 +1,8 @@
 /**
  * Refs that do not point at a component (skmtc/skmtc#387). Models are named
- * from `ref.refName` by default, so two targets that share one collide until
- * a `name` enrichment names one of them.
+ * from `ref.refName` by default, so two targets can share a name. Core then
+ * gives the second a counter (`settings.generate.deduplicate`), and a `name`
+ * enrichment names one of them.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { StackTrail, toArtifacts } from '@skmtc/core'
@@ -47,7 +48,11 @@ const disks = toSchemasDocument({
   }
 })
 
-const run = (document: ReturnType<typeof toSchemasDocument>, enrichments?: Record<string, unknown>) =>
+const run = (
+  document: ReturnType<typeof toSchemasDocument>,
+  enrichments?: Record<string, unknown>,
+  generate?: { deduplicate: 'increment' | 'none' }
+) =>
   toArtifacts({
     traceId: 'gen-zod-ref-path',
     spanId: 'run',
@@ -56,6 +61,7 @@ const run = (document: ReturnType<typeof toSchemasDocument>, enrichments?: Recor
     settings: {
       basePath: './src',
       skip: ['@skmtc/gen-typescript'],
+      generate,
       enrichments: { '@skmtc/gen-zod': enrichments ?? {} }
     },
     stackTrail: new StackTrail([]),
@@ -64,8 +70,22 @@ const run = (document: ReturnType<typeof toSchemasDocument>, enrichments?: Recor
     toGeneratorConfigMap: () => ({ '@skmtc/gen-zod': zodEntry, '@skmtc/gen-typescript': typescriptEntry })
   })
 
-Deno.test('two deep targets that share a refName fail the run by default', () => {
+const toWarnings = (manifest: ReturnType<typeof run>['manifest']) =>
+  manifest.parseIssues.filter(issue => issue.type === 'DUPLICATE_NAME')
+
+Deno.test('two deep targets that share a refName each get a model: the second has a counter and a warning', () => {
   const { artifacts, manifest } = run(disks)
+
+  assertStringIncludes(artifacts['src/types/disk.generated.ts'], 'export const disk = z.object({a:')
+  assertStringIncludes(artifacts['src/types/disk.generated.ts'], 'export const disk2 = z.object({b:')
+  // Each property refers to the model of its own target.
+  assertStringIncludes(artifacts['src/types/disks.generated.ts'], 'first: disk.optional()')
+  assertStringIncludes(artifacts['src/types/disks.generated.ts'], 'second: disk2.optional()')
+  assertEquals(toWarnings(manifest).length, 1)
+})
+
+Deno.test('with deduplicate: none, two deep targets that share a refName fail the run', () => {
+  const { artifacts, manifest } = run(disks, undefined, { deduplicate: 'none' })
 
   assertEquals(artifacts, {})
   assertStringIncludes(JSON.stringify(manifest.parseIssues), 'Registered definition mismatch')
@@ -82,7 +102,9 @@ Deno.test('a name enrichment on one of them, keyed by its pointer, keeps them ap
 Deno.test('a name enrichment keeps apart two components whose names differ only in case', () => {
   const document = toSchemasDocument({ pet: toOwner('a'), Pet: toOwner('b') })
 
-  assertEquals(run(document).artifacts, {})
+  // With no enrichment, both are in one file, and the second has a counter.
+  assertEquals(Object.keys(run(document).artifacts), ['src/types/pet.generated.ts'])
+  assertStringIncludes(run(document).artifacts['src/types/pet.generated.ts'], 'export const pet2 =')
   assertEquals(Object.keys(run(document, { Pet: { main: { name: 'upperPet' } } }).artifacts).sort(), [
     'src/types/pet.generated.ts',
     'src/types/upperPet.generated.ts'

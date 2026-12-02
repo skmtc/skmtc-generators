@@ -581,9 +581,12 @@ deno task coverage:html
 ## Naming a model
 
 A model is named from its `refName` (the last segment of its `$ref`). Two
-models whose names come out the same, such as `pet` and `Pet`, or refs to
-`…/A/properties/disk` and `…/B/properties/disk`, fail the run with
-`Registered definition mismatch`. Set `name` on one of them in `skmtc.config.json`:
+models can have names that come out the same, such as `pet` and `Pet`, or
+refs to `…/A/properties/disk` and `…/B/properties/disk`. The second one
+then gets a counter in its name, such as `Pet2`, and the manifest has a
+`DUPLICATE_NAME` warning for it. For components, the order of
+`components.schemas` decides which one is the second. To choose the name,
+set `name` on one of them in `skmtc.config.json`:
 
 ```jsonc
 {
@@ -604,3 +607,7 @@ A `name` must be a valid name for a TypeScript type. A reserved word such as
 
 Write a pointer with no percent escapes: `#/paths/~1x~1{id}/…`, also when the
 `$ref` in the document has `%7Bid%7D`.
+
+To make the run fail at the second model, set
+`settings.generate.deduplicate` to `none` in `skmtc.config.json`. The run
+then fails with `Registered definition mismatch`.
