@@ -8,7 +8,7 @@
 import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
-export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java'
+export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust'
 
 export type Setup = {
   /** `settings` of `skmtc.config.json` that a run fails without. */
@@ -19,6 +19,8 @@ export type Setup = {
   imports?: Record<string, string>
   /** A folder of hand-written files that the output imports, from the root of the repository. They go beside the output. */
   baseFiles?: string
+  /** What the output needs beside serde, for `cargo check`: lines of `[dependencies]` in `Cargo.toml`. */
+  crates?: string[]
   /**
    * The types a model generator writes when it gives up on a schema: for a
    * schema with no type, and for a form it has no code for. The coverage
@@ -123,6 +125,17 @@ export const setups: Record<string, Setup> = {
     fallbacks: { types: [PYTHON_TOP_QUOTED], values: [DOCSTRING, LITERAL] }
   },
   'gen-httpx-pydantic': { settings: python },
+  // `RsSerdeUnknown` writes `serde_json::Value`, and the empty object as `HashMap<String, serde_json::Value>`.
+  // Only a double quote starts a Rust string: a single quote starts a lifetime (`'de`).
+  'gen-rust-serde': {
+    check: 'rust',
+    fallbacks: { types: [/serde_json::Value/], values: [DOUBLE_QUOTED] }
+  },
+  'gen-rust-reqwest': {
+    check: 'rust',
+    baseFiles: 'gen-rust-reqwest/base-files',
+    crates: ['reqwest = { version = "0.12", default-features = false }']
+  },
   // `GoJsonUnion` writes `json.RawMessage` for each union.
   'gen-go-json': {
     check: 'go',
@@ -147,7 +160,7 @@ export const setups: Record<string, Setup> = {
 }
 
 /** How many documents each checker compiles for one generator. `kotlinc` takes about 20 seconds for a document. */
-export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20 }
+export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20 }
 
 /** A run with more files than this is not compiled: one such document takes minutes. */
 export const MAX_COMPILED_FILES = 400
