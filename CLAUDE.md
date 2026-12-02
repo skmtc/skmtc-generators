@@ -73,7 +73,7 @@ output with real tools:
 - Rust output: `gen-rust-serde` and `gen-rust-reqwest`.
 - C# output: `gen-csharp-stj` and `gen-csharp-http`.
 - Erlang output: `gen-erlang-json` and `gen-erlang-httpc`.
-- PHP output: `gen-php-dto`.
+- PHP output: `gen-php-dto` and `gen-php-guzzle`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -120,7 +120,9 @@ a fake server.
 
 `gen-php-dto` needs `php` (8.2 or later) on the `PATH`. It loads each
 generated file, which compiles it, and reads and writes a JSON document
-with the generated classes.
+with the generated classes. `gen-php-guzzle` needs `composer` on the `PATH`
+too. It runs `composer require` for Guzzle, which needs the network the
+first time, and calls its SDK against a fake server.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -403,6 +405,7 @@ The repository uses Deno workspaces with the following generators:
 - `gen-erlang-json` - Erlang module for each component: its type, and `decode/1` and `encode/1` on the `json` module of OTP (`@skmtc/lang-erlang`)
 - `gen-erlang-httpc` - Erlang SDK on `httpc`: a module for each tag with a function for each operation (inserts gen-erlang-json)
 - `gen-php-dto` - PHP class or backed enum per component, with `fromArray` and `JsonSerializable` and no library (`@skmtc/lang-php`)
+- `gen-php-guzzle` - PHP SDK on Guzzle 7: a service class per tag with a method per operation (uses gen-php-dto's routers)
 
 ### Generator Pattern
 

@@ -7,7 +7,7 @@ import { PhpPathFormat } from '@skmtc/lang-php/PhpPathFormat'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
 import { toStringLiteral } from '@skmtc/lang-php/toStringLiteral'
-import { BODY_NAME, TRANSPORT_NAME, TRANSPORT_PATH } from './base.ts'
+import { BODY_NAME, TRANSPORT_NAME } from './base.ts'
 import type {
   NamedParameter,
   OperationParameters,
@@ -16,7 +16,6 @@ import { TransportProperty } from './TransportConstructor.ts'
 
 type TransportRequestArgs = {
   context: GenerateContextType
-  destinationPath: string
   operation: OasOperation
   parameters: OperationParameters
 }
@@ -44,9 +43,7 @@ type TransportRequestArgs = {
 export class TransportRequest extends PhpSnippet {
   call: PhpCall
 
-  constructor(
-    { context, destinationPath, operation, parameters }: TransportRequestArgs,
-  ) {
+  constructor({ context, operation, parameters }: TransportRequestArgs) {
     super({ context })
 
     this.call = new PhpCall({
@@ -58,12 +55,7 @@ export class TransportRequest extends PhpSnippet {
         }),
         new PhpNamedArgument({
           name: 'path',
-          value: new RequestPath({
-            context,
-            destinationPath,
-            operation,
-            parameters: parameters.path,
-          }),
+          value: new RequestPath({ operation, parameters: parameters.path }),
         }),
         parameters.query.length === 0 ? undefined : new PhpNamedArgument({
           name: 'query',
@@ -108,8 +100,6 @@ class TransportMethod {
 }
 
 type RequestPathArgs = {
-  context: GenerateContextType
-  destinationPath: string
   operation: OasOperation
   parameters: NamedParameter[]
 }
@@ -124,14 +114,12 @@ type RequestPathArgs = {
 class RequestPath {
   path: PathLiteral | PathExpansion
 
-  constructor(
-    { context, destinationPath, operation, parameters }: RequestPathArgs,
-  ) {
+  constructor({ operation, parameters }: RequestPathArgs) {
     const format = new PhpPathFormat(operation.path)
 
     this.path = format.placeholders.length === 0
       ? new PathLiteral(format)
-      : new PathExpansion({ context, destinationPath, format, parameters })
+      : new PathExpansion({ format, parameters })
   }
 
   toString(): string {
@@ -156,21 +144,19 @@ class PathLiteral {
 }
 
 type PathExpansionArgs = {
-  context: GenerateContextType
-  destinationPath: string
   format: PhpPathFormat
   parameters: NamedParameter[]
 }
 
-/** A path with parameters: `Transport::expandPath('pets/%s', $petId)`. */
-class PathExpansion extends PhpSnippet {
+/**
+ * A path with parameters: `Transport::expandPath('pets/%s', $petId)`. The
+ * service registers the import of the transport, which its constructor
+ * names too.
+ */
+class PathExpansion {
   arguments: PhpList
 
-  constructor(
-    { context, destinationPath, format, parameters }: PathExpansionArgs,
-  ) {
-    super({ context })
-
+  constructor({ format, parameters }: PathExpansionArgs) {
     // The name on the wire is in the path, and the PHP name is the argument.
     const names = new Map(
       parameters.map(({ parameter, name }) => [parameter.name, name]),
@@ -182,14 +168,9 @@ class PathExpansion extends PhpSnippet {
         new PhpVariable(names.get(placeholder) ?? placeholder)
       ),
     ])
-
-    this.register({
-      imports: [{ name: TRANSPORT_NAME, path: TRANSPORT_PATH }],
-      destinationPath,
-    })
   }
 
-  override toString(): string {
+  toString(): string {
     return `${TRANSPORT_NAME}::expandPath(${this.arguments})`
   }
 }

@@ -79,7 +79,10 @@ Deno.test('a service in another namespace than the transport has a use line for 
   const { artifacts } = generate(petstore, {
     basePath: './src',
     generatedSuffix: '',
-    packages: [{ rootPath: 'Api/PetsService.php', moduleName: 'Acme\\Pets' }],
+    packages: [
+      { rootPath: 'Api/PetsService.php', moduleName: 'Acme\\Pets' },
+      { rootPath: 'Api/Client.php', moduleName: 'Acme' },
+    ],
   })
 
   assertStringIncludes(
@@ -87,6 +90,16 @@ Deno.test('a service in another namespace than the transport has a use line for 
     `use Api\\ApiException;
 use Api\\Transport;
 use GuzzleHttp\\Exception\\GuzzleException;
+`,
+  )
+  // The client names the transport and each service.
+  assertStringIncludes(
+    artifacts['src/Api/Client.php'],
+    `namespace Acme;
+
+use Acme\\Pets\\PetsService;
+use Api\\StoreService;
+use Api\\Transport;
 `,
   )
 })
@@ -425,4 +438,47 @@ Deno.test('a method is named from its method and path, never from operationId', 
     artifacts['src/Api/DefaultService.php'],
     'public function getApiPets(): void',
   )
+})
+
+Deno.test('a response that is not JSON, and a parameter that is an array of objects, give no method', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Unsupported', version: '1.0.0' },
+    paths: {
+      '/report': {
+        get: {
+          responses: {
+            '200': {
+              description: 'A file.',
+              content: {
+                'application/pdf': {
+                  schema: { type: 'string', format: 'binary' },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/pets': {
+        get: {
+          parameters: [
+            {
+              name: 'filters',
+              in: 'query',
+              schema: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: { name: { type: 'string' } },
+                },
+              },
+            },
+          ],
+          responses: { '204': { description: 'done' } },
+        },
+      },
+    },
+  })
+
+  assertEquals(artifacts, {})
 })

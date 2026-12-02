@@ -41,8 +41,7 @@ export class MethodSignature {
         destinationPath,
         name,
         schema: parameter.toSchema(),
-        // The document must require a path parameter.
-        required: parameter.location === 'path' || parameter.required === true,
+        required: parameter.required === true,
       })
 
     const body = operation.toRequestBody(({ schema, requestBody }) =>

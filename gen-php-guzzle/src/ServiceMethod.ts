@@ -75,12 +75,7 @@ export class ServiceMethod extends ServiceMethodBase {
       parameters,
     })
 
-    const request = new TransportRequest({
-      context,
-      destinationPath,
-      operation,
-      parameters,
-    })
+    const request = new TransportRequest({ context, operation, parameters })
 
     const schema = operation.toSuccessResponse()?.resolve().toSchema()
 
