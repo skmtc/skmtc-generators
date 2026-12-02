@@ -188,9 +188,9 @@ type ScalaCirceMapArgs = {
 }
 
 /**
- * A map with string keys: `Map[String, T]`. `additionalProperties: true`,
- * an empty schema and no `additionalProperties` at all say nothing about
- * the values, and give `Map[String, Json]`.
+ * A map with string keys: `Map[String, T]`. `additionalProperties: true`
+ * and no `additionalProperties` at all say nothing about the values, and
+ * give `Map[String, Json]`.
  */
 export class ScalaCirceMap extends ScalaSnippet {
   value: TypeSystemValue
@@ -201,7 +201,7 @@ export class ScalaCirceMap extends ScalaSnippet {
   ) {
     super({ context, generatorKey })
 
-    this.value = typeof schema !== 'object' || isEmpty(schema)
+    this.value = typeof schema !== 'object'
       ? new ScalaCirceUnknown({
         context,
         destinationPath,

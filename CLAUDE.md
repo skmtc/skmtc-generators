@@ -75,6 +75,7 @@ output with real tools:
 - Erlang output: `gen-erlang-json` and `gen-erlang-httpc`.
 - PHP output: `gen-php-dto` and `gen-php-guzzle`.
 - Swift output: `gen-swift-codable` and `gen-swift-urlsession`.
+- Scala output: `gen-scala-circe`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -130,6 +131,10 @@ They run `swiftc -typecheck` on the output and the files of their
 `base-files/`. Each also compiles the output with the program
 `test/wire.swift` and runs it. The program checks the JSON that the models
 read and write, and the requests that the client makes.
+
+`gen-scala-circe` needs `scala-cli` (1.5 or later) on the `PATH`. It runs
+`scala-cli compile`, which needs the network the first time, and then
+runs a hand-written test of the codecs.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -416,6 +421,7 @@ The repository uses Deno workspaces with the following generators:
 - `gen-php-guzzle` - PHP SDK on Guzzle 7: a service for each tag, a method for each operation (uses gen-php-dto's router)
 - `gen-swift-codable` - Swift `Codable` struct or enum for each component (`@skmtc/lang-swift`)
 - `gen-swift-urlsession` - Swift SDK on `URLSession`: a service for each tag with an `async throws` method for each operation (uses gen-swift-codable's `SwiftCodableType`)
+- `gen-scala-circe` - Scala 3 case class or enum per component, with circe codecs (`@skmtc/lang-scala`)
 
 ### Generator Pattern
 

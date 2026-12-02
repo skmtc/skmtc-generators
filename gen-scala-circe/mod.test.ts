@@ -272,6 +272,34 @@ Deno.test('a reference to a component that says nullable is an Option', () => {
   assertStringIncludes(artifacts['orders/Owner.generated.scala'], 'final case class Owner(')
 })
 
+Deno.test('a declaration is never an Option, and each reference to it is', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Nullable', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Nickname: { type: 'string', nullable: true },
+        Scores: { type: 'object', additionalProperties: {} },
+        Player: {
+          type: 'object',
+          required: ['nickname'],
+          properties: { nickname: { $ref: '#/components/schemas/Nickname' } },
+        },
+      },
+    },
+  })
+
+  // The trap: `type Nickname = Option[String]` gives `Option[Option[String]]` here.
+  assertStringIncludes(artifacts['orders/Nickname.generated.scala'], 'type Nickname = String\n')
+  assertStringIncludes(artifacts['orders/Player.generated.scala'], '  nickname: Option[Nickname]\n')
+  // An empty schema says nothing about the values of the map.
+  assertStringIncludes(
+    artifacts['orders/Scores.generated.scala'],
+    'type Scores = Map[String, Json]\n',
+  )
+})
+
 Deno.test('a model named as the generated files name a type gets a suffix', () => {
   const { artifacts } = generate(namesFixture)
 
@@ -299,7 +327,13 @@ type Timestamp = OffsetDateTime
   assertStringIncludes(artifacts['orders/Blob.generated.scala'], 'type Blob = String')
   assertStringIncludes(artifacts['orders/Count.generated.scala'], 'type Count = Int')
   assertStringIncludes(artifacts['orders/Tags.generated.scala'], 'type Tags = List[String]')
-  assertStringIncludes(artifacts['orders/Anything.generated.scala'], 'type Anything = Json')
+  assertStringIncludes(
+    artifacts['orders/Anything.generated.scala'],
+    `import io.circe.Json
+
+type Anything = Json
+`,
+  )
   // The parser reads a component that is a $ref as a copy of its target.
   assertStringIncludes(artifacts['orders/Animal.generated.scala'], 'final case class Animal(')
   // A $ref to a component that is a $ref is a second name of the target of both.
