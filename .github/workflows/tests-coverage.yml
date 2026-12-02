@@ -52,6 +52,7 @@ jobs:
           - gen-md-types
           - gen-msw
           - gen-pydantic
+          - gen-rust-serde
           - gen-typeddict
           - gen-shadcn-form
           - gen-shadcn-select
@@ -149,9 +150,10 @@ jobs:
     # SDK against a fake server. gen-java-jackson and gen-java-http run javac
     # with each lint warning as an error, and gen-java-http runs its SDK
     # against a fake server.
+    # gen-rust-serde runs cargo check, with the cargo of the runner.
     # Opt-in because it needs write and run, and net for the TypeScript ones.
     - name: Typecheck generated output for ${{ matrix.generator }}
-      if: contains(fromJSON('["gen-arktype", "gen-zod", "gen-valibot", "gen-effect-schema", "gen-typescript", "gen-hono", "gen-pydantic", "gen-httpx-pydantic", "gen-typeddict", "gen-go-json", "gen-go-http", "gen-java-jackson", "gen-java-http"]'), matrix.generator)
+      if: contains(fromJSON('["gen-arktype", "gen-zod", "gen-valibot", "gen-effect-schema", "gen-typescript", "gen-hono", "gen-pydantic", "gen-httpx-pydantic", "gen-typeddict", "gen-go-json", "gen-go-http", "gen-java-jackson", "gen-java-http", "gen-rust-serde"]'), matrix.generator)
       working-directory: ${{ matrix.generator }}
       run: deno task test:typecheck
 
@@ -212,6 +214,7 @@ jobs:
           - gen-md-types
           - gen-msw
           - gen-pydantic
+          - gen-rust-serde
           - gen-typeddict
           - gen-shadcn-form
           - gen-shadcn-select

@@ -1,0 +1,70 @@
+import type { ContentSettings } from '@skmtc/core'
+import type { Stringable } from '@skmtc/core/dsl'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { RefParts } from '@skmtc/core/refFns'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
+import { createAlias } from '@skmtc/lang-rust/createIdentifier'
+import { isRsAttributed } from '@skmtc/lang-rust/RsDefinition'
+import type { RsListItem } from '@skmtc/lang-rust/RsList'
+import { RsSerdeBase } from './base.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
+import { toRsSerdeDeclaration, toRsSerdeType } from './RsSerde.ts'
+
+type ConstructorArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  ref: RefParts
+  settings: ContentSettings<EnrichmentSchema>
+}
+
+/**
+ * One model: a struct for an object with properties, an enum for a string
+ * with an `enum` and for a union, and an alias for any other schema.
+ *
+ * ```rust
+ * /// An order.
+ * #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+ * pub struct Order { … }
+ *
+ * #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+ * pub enum OrderStatus { … }
+ *
+ * pub type Metadata = HashMap<String, String>;
+ * ```
+ */
+export class RsSerdeProjection extends RsSerdeBase {
+  value: TypeSystemValue
+  // The comment and the attributes above the declaration: Rust's
+  // definition reads them here.
+  description: string | undefined
+  attributes: RsListItem<Stringable>[]
+
+  constructor({ context, ref, settings, destinationPath }: ConstructorArgs) {
+    super({ context, ref, settings })
+
+    const schema = context.resolveSchemaRefOnce(ref)
+
+    this.description = 'description' in schema ? schema.description : undefined
+
+    this.value = toRsSerdeDeclaration({
+      schema,
+      required: true,
+      destinationPath,
+      context,
+    })
+
+    this.attributes = isRsAttributed(this.value) ? this.value.attributes : []
+  }
+
+  // These two statics let another generator insert an inline schema with
+  // `insertNormalizedModel`. Its definition is an alias.
+  static schemaToValueFn = (...args: Parameters<typeof toRsSerdeType>) => {
+    return toRsSerdeType(...args)
+  }
+
+  static createIdentifier = createAlias
+
+  override toString(): string {
+    return `${this.value}`
+  }
+}

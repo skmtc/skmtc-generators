@@ -70,6 +70,7 @@ output with real tools:
 - Python output: `gen-pydantic`, `gen-httpx-pydantic` and `gen-typeddict`.
 - Go output: `gen-go-json` and `gen-go-http`.
 - Java output: `gen-java-jackson` and `gen-java-http`.
+- Rust output: `gen-rust-serde`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -99,6 +100,10 @@ The two Java packages need `javac` (JDK 17 or later) on the `PATH`, and
 `javac --release 17` with each lint warning as an error. `gen-java-http`
 also needs `java` on the `PATH` and the `jackson-datatype-jsr310` jar in
 `JAVA_CLASSPATH`: it runs its SDK against a fake server.
+
+`gen-rust-serde` needs `cargo` on the `PATH`. It runs `cargo check`, which
+needs the network the first time, to get the crates `serde` and
+`serde_json`.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -367,6 +372,7 @@ The repository uses Deno workspaces with the following generators:
 - `gen-go-http` - Go SDK on `net/http`: a service per tag with a method per operation (uses gen-go-json's router)
 - `gen-java-jackson` - Java record for each component, for Jackson (`@skmtc/lang-java`)
 - `gen-java-http` - Java SDK on `java.net.http.HttpClient`: a service class for each tag with a method for each operation (uses gen-java-jackson's router)
+- `gen-rust-serde` - Rust struct or enum per component, for serde (`@skmtc/lang-rust`)
 
 ### Generator Pattern
 
