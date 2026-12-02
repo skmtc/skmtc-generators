@@ -10,10 +10,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-fetch-example",
-      "version": "0.1.31",
+      "version": "0.1.32",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.64.0",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.5",
+        "@skmtc/core": "jsr:@skmtc/core@0.64.2",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.7",
         "valibot": "npm:valibot@1.5.0"
       }
     }
@@ -23,7 +23,7 @@
       "path": "gen-fetch-example/deno.json",
       "type": "registry:file",
       "target": "~/gen-fetch-example/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-fetch-example\",\n  \"version\": \"0.1.31\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ]\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-fetch-example\",\n  \"version\": \"0.1.32\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ]\n  }\n}\n"
     },
     {
       "path": "gen-fetch-example/LICENSE.md",
@@ -59,19 +59,19 @@
       "path": "gen-fetch-example/src/base.ts",
       "type": "registry:file",
       "target": "~/gen-fetch-example/src/base.ts",
-      "content": "import { decapitalize, toEndpointName } from '@skmtc/core'\nimport { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\nexport const FetchBase = toTsOasOperationProjectionBase<EnrichmentSchema>({\n  id: denoJson.name,\n\n  toIdentifierName({ operation }): string {\n    return sanitizeIdentifier(decapitalize(toEndpointName(operation)))\n  },\n\n  toIdentifierType: () => ({ type: 'variable' }),\n\n  // `this` is this base's config, so the file follows the base's own name. A projection\n  // that overrides toIdentifierName keeps this file unless it overrides toExportPath too.\n  toExportPath({ operation, enrichments, variant }): string {\n    const name = this.toIdentifierName({ operation, enrichments, variant })\n\n    return `@/fetch/${name}.generated.ts`\n  }\n})\n"
+      "content": "import { decapitalize } from '@skmtc/core/strings'\nimport { toEndpointName } from '@skmtc/core/naming'\nimport { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\nexport const FetchBase = toTsOasOperationProjectionBase<EnrichmentSchema>({\n  id: denoJson.name,\n\n  toIdentifierName({ operation }): string {\n    return sanitizeIdentifier(decapitalize(toEndpointName(operation)))\n  },\n\n  toIdentifierType: () => ({ type: 'variable' }),\n\n  // `this` is this base's config, so the file follows the base's own name. A projection\n  // that overrides toIdentifierName keeps this file unless it overrides toExportPath too.\n  toExportPath({ operation, enrichments, variant }): string {\n    const name = this.toIdentifierName({ operation, enrichments, variant })\n\n    return `@/fetch/${name}.generated.ts`\n  }\n})\n"
     },
     {
       "path": "gen-fetch-example/src/enrichments.ts",
       "type": "registry:file",
       "target": "~/gen-fetch-example/src/enrichments.ts",
-      "content": "import * as v from 'valibot'\nimport type { Enrichments } from '@skmtc/core'\n\ntype FetchSettings = { baseUrl?: string } | undefined\n\nconst fetchSettings: v.GenericSchema<FetchSettings> = v.optional(\n  v.object({\n    baseUrl: v.optional(v.string())\n  })\n)\n\nexport type EnrichmentSchema = Enrichments<FetchSettings, FetchSettings>\n\nexport const enrichmentSchema: v.GenericSchema<EnrichmentSchema> = v.object({\n  subject: fetchSettings,\n  generator: fetchSettings,\n  stack: v.undefined()\n})\n\nexport const toEnrichmentSchema = (): v.GenericSchema<EnrichmentSchema> => enrichmentSchema\n"
+      "content": "import * as v from 'valibot'\nimport type { Enrichments } from '@skmtc/core/Enrichments'\n\ntype FetchSettings = { baseUrl?: string } | undefined\n\nconst fetchSettings: v.GenericSchema<FetchSettings> = v.optional(\n  v.object({\n    baseUrl: v.optional(v.string())\n  })\n)\n\nexport type EnrichmentSchema = Enrichments<FetchSettings, FetchSettings>\n\nexport const enrichmentSchema: v.GenericSchema<EnrichmentSchema> = v.object({\n  subject: fetchSettings,\n  generator: fetchSettings,\n  stack: v.undefined()\n})\n\nexport const toEnrichmentSchema = (): v.GenericSchema<EnrichmentSchema> => enrichmentSchema\n"
     },
     {
       "path": "gen-fetch-example/src/mod.ts",
       "type": "registry:file",
       "target": "~/gen-fetch-example/src/mod.ts",
-      "content": "import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core'\nimport { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'\nimport { FetchFn } from './FetchFn.ts'\nimport { PostFn } from './PostFn.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\nexport const fetchEntry: OasOperationEntry<EnrichmentSchema> = toOasOperationEntry<EnrichmentSchema>({\n  id: denoJson.name,\n  toEnrichmentSchema,\n  projections: [FetchFn, PostFn],\n  transform: ({ context, operation }) => {\n    const projection = operation.method === 'post' ? PostFn : FetchFn\n    context.insertOperation({ projection, operation })\n  },\n  isSupported({ operation }) {\n    return ['get', 'post'].includes(operation.method) && !operation.path.includes('{')\n  }\n})\n"
+      "content": "import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core/toOasOperationEntry'\nimport { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'\nimport { FetchFn } from './FetchFn.ts'\nimport { PostFn } from './PostFn.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\nexport const fetchEntry: OasOperationEntry<EnrichmentSchema> = toOasOperationEntry<EnrichmentSchema>({\n  id: denoJson.name,\n  toEnrichmentSchema,\n  projections: [FetchFn, PostFn],\n  transform: ({ context, operation }) => {\n    const projection = operation.method === 'post' ? PostFn : FetchFn\n    context.insertOperation({ projection, operation })\n  },\n  isSupported({ operation }) {\n    return ['get', 'post'].includes(operation.method) && !operation.path.includes('{')\n  }\n})\n"
     }
   ]
 }

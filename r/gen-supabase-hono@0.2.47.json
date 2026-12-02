@@ -1,0 +1,109 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "gen-supabase-hono",
+  "type": "registry:item",
+  "title": "@skmtc/gen-supabase-hono",
+  "registryDependencies": [
+    "@skmtc/gen-zod@0.6.15"
+  ],
+  "dependencies": [
+    "tiny-invariant@^1.3.3"
+  ],
+  "meta": {
+    "skmtc": {
+      "id": "@skmtc/gen-supabase-hono",
+      "version": "0.2.47",
+      "imports": {
+        "@skmtc/core": "jsr:@skmtc/core@0.64.2",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.7",
+        "tiny-invariant": "npm:tiny-invariant@^1.3.3"
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "gen-supabase-hono/deno.json",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/deno.json",
+      "content": "{\n  \"name\": \"@skmtc/gen-supabase-hono\",\n  \"version\": \"0.2.47\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+    },
+    {
+      "path": "gen-supabase-hono/LICENSE",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/LICENSE",
+      "content": "MIT License\n\nCopyright 2023-present Dmitri Grabov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+    },
+    {
+      "path": "gen-supabase-hono/README.md",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/README.md",
+      "content": "# @skmtc/gen-supabase-hono\n\nSupabase Hono generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-supabase-hono inserts definitions of `@skmtc/gen-zod`, which inserts\ntypes of `@skmtc/gen-typescript`. Core needs both generators in the stack, so\ninstall them too:\n\n```bash\nskmtc install @skmtc/gen-supabase-hono @skmtc/gen-zod @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every model that it supports. To write\nonly what gen-supabase-hono inserts, name the other two in `settings.skip` of\n`skmtc.config.json`:\n\n```json\n{ \"settings\": { \"skip\": [\"@skmtc/gen-zod\", \"@skmtc/gen-typescript\"] } }\n```\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-supabase-hono\n```\n\nEdit the source in `.skmtc/<project>/gen-supabase-hono/src/`, then run\n`skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\n## License\n\n[MIT](LICENSE)."
+    },
+    {
+      "path": "gen-supabase-hono/mod.ts",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/mod.ts",
+      "content": "export { supabaseHonoEntry as default } from './src/mod.ts'\n"
+    },
+    {
+      "path": "gen-supabase-hono/src/ParamEntry.ts",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/src/ParamEntry.ts",
+      "content": "import { SnippetBase } from '@skmtc/core/SnippetBase'\nimport type { GenerateContextType } from '@skmtc/core/generate'\nimport { sanitize, toParameterVariable } from '@skmtc/lang-typescript'\n\ntype ParamEntryArgs = {\n  context: GenerateContextType\n  name: string\n}\n\n/**\n * One parameter in `const {…} = c.req.param()`, in `const {…} = c.req.query()`\n * or in the service's `params`: its name in the document as the key, and the\n * variable that holds its value. When the two are the same, it is the name\n * alone.\n */\nexport class ParamEntry extends SnippetBase {\n  name: string\n  variable: string\n\n  constructor({ context, name }: ParamEntryArgs) {\n    super({ context })\n\n    this.name = name\n    this.variable = toParameterVariable(name)\n  }\n\n  override toString(): string {\n    return this.variable === this.name\n      ? this.name\n      : `${sanitize(this.name, { type: 'property' })}: ${this.variable}`\n  }\n}\n"
+    },
+    {
+      "path": "gen-supabase-hono/src/RequestBody.ts",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/src/RequestBody.ts",
+      "content": "import { SnippetBase } from '@skmtc/core/SnippetBase'\nimport { decapitalize } from '@skmtc/core/strings'\nimport type { GenerateContextType } from '@skmtc/core/generate'\nimport type { OasSchema } from '@skmtc/core/OasSchema'\nimport type { OasRef } from '@skmtc/core/OasRef'\nimport { ZodProjection } from '@skmtc/gen-zod'\n\ntype RequestBodyArgs = {\n  context: GenerateContextType\n  serviceName: string\n  destinationPath: string\n  requestBodySchema: OasSchema | OasRef<'schema'> | undefined\n}\n\nexport class RequestBody extends SnippetBase {\n  zodRequestBodyName: string | null\n\n  constructor({ context, serviceName, destinationPath, requestBodySchema }: RequestBodyArgs) {\n    super({ context })\n\n    if (!requestBodySchema) {\n      this.zodRequestBodyName = null\n\n      return\n    }\n\n    const insertedRequestBody = context.insertNormalizedModel(ZodProjection, {\n      schema: requestBodySchema,\n      fallbackName: decapitalize(`${serviceName}RequestBody`),\n      destinationPath\n    })\n\n    this.zodRequestBodyName = insertedRequestBody.identifier.name\n  }\n\n  override toString(): string {\n    if (this.zodRequestBodyName === null) {\n      return ''\n    }\n\n    return `  const requestBody = await c.req.json()\n  const body = ${this.zodRequestBodyName}.parse(requestBody)\n`\n  }\n}\n"
+    },
+    {
+      "path": "gen-supabase-hono/src/Response.ts",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/src/Response.ts",
+      "content": "import type { ListObject } from '@skmtc/lang-typescript'\nimport { SnippetBase } from '@skmtc/core/SnippetBase'\nimport type { GenerateContextType } from '@skmtc/core/generate'\n\ntype ResponseArgs = {\n  context: GenerateContextType\n  serviceName: string\n  serviceArgs: ListObject<string>\n  destinationPath: string\n}\n\nexport class Response extends SnippetBase {\n  serviceName: string\n  serviceArgs: ListObject<string>\n\n  constructor({ context, serviceName, serviceArgs }: ResponseArgs) {\n    super({ context })\n\n    this.serviceName = serviceName\n    this.serviceArgs = serviceArgs\n  }\n\n  override toString(): string {\n    return `const res = await ${this.serviceName}(${this.serviceArgs})()\n\n    if(!res){\n      return c.body(null, 404)\n    }\n\n    return c.json(res)\n`\n  }\n}\n"
+    },
+    {
+      "path": "gen-supabase-hono/src/ResponseVoid.ts",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/src/ResponseVoid.ts",
+      "content": "import type { ListObject } from '@skmtc/lang-typescript'\nimport { SnippetBase } from '@skmtc/core/SnippetBase'\nimport type { GenerateContextType } from '@skmtc/core/generate'\n\ntype ResponseVoidArgs = {\n  context: GenerateContextType\n  serviceName: string\n  serviceArgs: ListObject<string>\n}\n\nexport class ResponseVoid extends SnippetBase {\n  serviceName: string\n  serviceArgs: ListObject<string>\n\n  constructor({ context, serviceName, serviceArgs }: ResponseVoidArgs) {\n    super({ context })\n\n    this.serviceName = serviceName\n    this.serviceArgs = serviceArgs\n  }\n\n  override toString(): string {\n    return `    await ${this.serviceName}(${this.serviceArgs})()\n      \n    return c.body(null, 204)`\n  }\n}\n"
+    },
+    {
+      "path": "gen-supabase-hono/src/SupabaseHono.ts",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/src/SupabaseHono.ts",
+      "content": "import { List, type ListArray, type ListLines } from '@skmtc/lang-typescript'\nimport type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'\nimport type { OasOperation } from '@skmtc/core/OasOperation'\nimport { SupabaseHonoBase } from './base.ts'\nimport { SupabaseRoute } from './SupabaseRoute.ts'\nimport type { EnrichmentSchema } from './enrichments.ts'\n\nexport class SupabaseHono extends SupabaseHonoBase {\n  methods: ListArray<string>\n  routes: ListLines<SupabaseRoute>\n  constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {\n    super({ context, operation, settings })\n\n    this.methods = List.toArray([])\n    this.routes = List.toLines([])\n\n    this.register({\n      imports: {\n        hono: ['Hono'],\n        'hono/cors': ['cors'],\n        '@hono/sentry': ['sentry']\n      }\n    })\n  }\n\n  append(operation: OasOperation) {\n    const method = `'${operation.method.toUpperCase()}'`\n\n    if (!this.methods.values.includes(method)) {\n      this.methods.values.push(method)\n    }\n\n    this.routes.values.push(\n      new SupabaseRoute({\n        context: this.context,\n        operation,\n        destinationPath: this.settings.exportPath\n      })\n    )\n  }\n\n  override toString(): string {\n    return `new Hono()\n\napp.use(\n  '*',\n  sentry({\n    dsn: Deno.env.get('SENTRY_DSN_SUPABASE'),\n    tracesSampleRate: 1.0\n  })\n)\n\napp.onError((error, c) => {\n  console.log('ERROR', error)\n  \n  c.get('sentry').captureException(error)\n\n  return c.json({ message: 'Internal server error' }, 500)\n})\n\napp.use(\n  '*',\n  cors({\n    origin: '*',\n    allowMethods: ${this.methods},\n    maxAge: 600,\n    allowHeaders: [\n      'authorization',\n      'x-client-info',\n      'apikey',\n      'sentry-trace',\n      'baggage',\n      'content-type'\n    ]\n  })\n)\n\n${this.routes}\n`\n  }\n}\n"
+    },
+    {
+      "path": "gen-supabase-hono/src/SupabaseRoute.ts",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/src/SupabaseRoute.ts",
+      "content": "import { camelCase, decapitalize } from '@skmtc/core/strings'\nimport type { GenerateContextType } from '@skmtc/core/generate'\nimport type { OasOperation } from '@skmtc/core/OasOperation'\nimport { TsSnippet, toPathParams, toStringLiteral, List, type ListObject } from '@skmtc/lang-typescript'\nimport { ParamEntry } from './ParamEntry.ts'\nimport { RequestBody } from './RequestBody.ts'\nimport { Response } from './Response.ts'\nimport { ResponseVoid } from './ResponseVoid.ts'\nimport { toFirstSegment } from './toFirstSegment.ts'\n\ntype SupabaseRouteArgs = {\n  context: GenerateContextType\n  operation: OasOperation\n  destinationPath: string\n}\n\nexport class SupabaseRoute extends TsSnippet {\n  operation: OasOperation\n  pathParams: ListObject<ParamEntry>\n  queryParams: ListObject<ParamEntry>\n  requestBody: RequestBody\n  response: Response | ResponseVoid\n  withBearerAuth: boolean\n\n  constructor({ context, operation, destinationPath }: SupabaseRouteArgs) {\n    super({ context })\n\n    this.operation = operation\n\n    const pathName = camelCase(operation.path, { upperFirst: true })\n\n    const serviceName = decapitalize(`${operation.method}${pathName}Api`)\n\n    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()\n\n    const pathParams = operation.toParams(['path']).map(({ name }) => new ParamEntry({ context, name }))\n    const queryParams = operation.toParams(['query']).map(({ name }) => new ParamEntry({ context, name }))\n\n    this.pathParams = List.toObject(pathParams)\n    this.queryParams = List.toObject(queryParams)\n\n    const combinedParams = List.toObject(pathParams.concat(queryParams))\n\n    const requestBodySchema = operation.toRequestBody(({ schema }) => schema)\n\n    this.requestBody = new RequestBody({\n      context,\n      serviceName,\n      destinationPath,\n      requestBodySchema\n    })\n\n    const args = [`supabase: c.get('supabase')`]\n\n    this.withBearerAuth =\n      operation.security\n        ?.flatMap(sec => sec.toSecurityScheme())\n        ?.some(sc => sc.type === 'http' && sc.scheme.toLowerCase() === 'bearer') ?? false\n\n    if (this.withBearerAuth) {\n      args.push(`claims: c.get('claims')`)\n    }\n\n    if (requestBodySchema) {\n      args.push(`body`)\n    }\n\n    if (combinedParams.values.length > 0) {\n      args.push(`params: ${combinedParams}`)\n    }\n\n    const serviceArgs = List.toObject(args)\n\n    const hasResponse = Boolean(responseSchema)\n\n    this.response = hasResponse\n      ? new Response({ context, serviceName, serviceArgs, destinationPath })\n      : new ResponseVoid({ context, serviceName, serviceArgs })\n\n    const firstSegment = toFirstSegment(operation)\n\n    this.register({\n      imports: {\n        [`@/${firstSegment}/services.ts`]: [serviceName],\n        '@/_shared/middleware.ts': ['withSupabase']\n      },\n      destinationPath\n    })\n\n    if (this.withBearerAuth) {\n      this.register({\n        imports: { '@/_shared/middleware.ts': ['withClaims'] },\n        destinationPath\n      })\n    }\n  }\n\n  override toString(): string {\n    const { method, path } = this.operation\n\n    return `app.${method}(${toStringLiteral(toPathParams(path))}, withSupabase, ${\n      this.withBearerAuth ? 'withClaims,' : ''\n    } async c => {\n  console.log(${toStringLiteral(`${method} ${toPathParams(path)}`)})\n\n  ${this.pathParams.values.length > 0 ? `const ${this.pathParams} = c.req.param()` : ''}\n  ${this.queryParams.values.length > 0 ? `const ${this.queryParams} = c.req.query()` : ''}\n\n  ${this.requestBody}\n\n  ${this.response}\n})`\n  }\n}\n"
+    },
+    {
+      "path": "gen-supabase-hono/src/base.ts",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/src/base.ts",
+      "content": "import { toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'\nimport { toFirstSegment } from './toFirstSegment.ts'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\nexport const SupabaseHonoBase = toTsOasOperationProjectionBase<EnrichmentSchema>({\n  id: denoJson.name,\n\n  toIdentifierName(): string {\n    return 'app'\n  },\n\n  toIdentifierType: () => ({ type: 'variable' }),\n\n  toExportPath({ operation }): string {\n    const firstSegment = toFirstSegment(operation)\n\n    return `@/${firstSegment}/api.generated.ts`\n  }\n})\n"
+    },
+    {
+      "path": "gen-supabase-hono/src/enrichments.ts",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/src/enrichments.ts",
+      "content": "import { emptyEnrichmentSchema, type EmptyEnrichments } from '@skmtc/core/Enrichments'\n\nexport const toEnrichmentSchema = () => emptyEnrichmentSchema\n\nexport type EnrichmentSchema = EmptyEnrichments\n"
+    },
+    {
+      "path": "gen-supabase-hono/src/mod.ts",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/src/mod.ts",
+      "content": "import invariant from 'tiny-invariant'\nimport { SupabaseHono } from './SupabaseHono.ts'\nimport { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core/toOasOperationEntry'\nimport type { Method } from '@skmtc/core/Method'\nimport { zodProjections } from '@skmtc/gen-zod'\nimport { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\n/** The methods Hono has an `app.<method>` route method for. */\nconst honoMethods: readonly Method[] = ['get', 'put', 'post', 'delete', 'options', 'patch']\n\n// `transform` reads the entry's enrichments, so the entry has its type.\nexport const supabaseHonoEntry: OasOperationEntry<EnrichmentSchema> = toOasOperationEntry<EnrichmentSchema>({\n  id: denoJson.name,\n  toEnrichmentSchema,\n  projections: [SupabaseHono, ...zodProjections],\n  isSupported({ operation }) {\n    return honoMethods.includes(operation.method)\n  },\n  transform: ({ context, operation, variant }) => {\n    const enrichments = supabaseHonoEntry.toEnrichments({ context, operation, variant })\n    const app =\n      context.findDefinition({\n        name: 'app',\n        exportPath: SupabaseHono.toExportPath({ operation, enrichments, variant })\n      }) ?? context.insertOperation({ projection: SupabaseHono, operation, variant }).definition\n\n    invariant(app?.value instanceof SupabaseHono, 'app must be an instance of SupabaseHono')\n\n    app.value.append(operation)\n  }\n})\n"
+    },
+    {
+      "path": "gen-supabase-hono/src/toFirstSegment.ts",
+      "type": "registry:file",
+      "target": "~/gen-supabase-hono/src/toFirstSegment.ts",
+      "content": "import type { OasOperation } from '@skmtc/core/OasOperation'\n\n/**\n * The folder an operation's routes and services live in: the path's first\n * segment. A path with no segment (`/`) has no folder to name, so it lands in\n * `root`, the name gen-md-docs gives the same path.\n */\nexport const toFirstSegment = ({ path }: Pick<OasOperation, 'path'>): string =>\n  path.split('/').find(Boolean) ?? 'root'\n"
+    }
+  ]
+}
