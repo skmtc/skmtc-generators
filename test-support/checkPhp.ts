@@ -61,17 +61,6 @@ if (is_file(__DIR__ . '/test.php')) {
 }
 `
 
-/**
- * Write a run's artifacts to a folder of their own, with the hand-written
- * files and the Composer packages that they need, and load each file with
- * `php`, which compiles it. Then run the `test` script, when there is one.
- *
- * Returns what failed, so a passing run is `[]`. Throws when `php` or
- * `composer` is missing: a check that cannot run must not pass.
- *
- * Needs write, and `run=php` (with `composer` for `packages`), which the
- * default test tasks do not grant: call it from a `test:typecheck` task.
- */
 /** Installs the Composer packages into `root`. Throws when `composer` is missing. */
 const toComposerOutput = async (root: string, packages: string[]): Promise<Deno.CommandOutput> => {
   try {
@@ -91,6 +80,17 @@ const toComposerOutput = async (root: string, packages: string[]): Promise<Deno.
   }
 }
 
+/**
+ * Write a run's artifacts to a folder of their own, with the hand-written
+ * files and the Composer packages that they need, and load each file with
+ * `php`, which compiles it. Then run the `test` script, when there is one.
+ *
+ * Returns what failed, so a passing run is `[]`. Throws when `php` or
+ * `composer` is missing: a check that cannot run must not pass.
+ *
+ * Needs write, and `run=php` (with `composer` for `packages`), which the
+ * default test tasks do not grant: call it from a `test:typecheck` task.
+ */
 export const checkPhp = async ({
   artifacts,
   baseFiles = [],
