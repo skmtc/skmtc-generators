@@ -422,8 +422,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-php-guzzle` - PHP SDK on Guzzle 7: a service for each tag, a method for each operation (uses gen-php-dto's router)
 - `gen-swift-codable` - Swift `Codable` struct or enum for each component (`@skmtc/lang-swift`)
 - `gen-swift-urlsession` - Swift SDK on `URLSession`: a service for each tag with an `async throws` method for each operation (uses gen-swift-codable's `SwiftCodableType`)
-- `gen-scala-circe` - Scala 3 case class or enum per component, with circe codecs (`@skmtc/lang-scala`)
-- `gen-scala-sttp` - Scala 3 SDK on sttp client 4: a service per tag with a method per operation (uses gen-scala-circe's router)
+- `gen-scala-circe` - Scala 3 case class or enum for each component, with circe codecs (`@skmtc/lang-scala`)
+- `gen-scala-sttp` - Scala 3 SDK on sttp client 4: a service for each tag, with a method for each operation. It uses gen-scala-circe's router
 
 ### Generator Pattern
 
