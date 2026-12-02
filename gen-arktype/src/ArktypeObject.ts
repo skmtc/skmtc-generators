@@ -157,6 +157,7 @@ type ToKeySyntaxArgs = {
  * `a\?` as the required key `a?`), and a required key that already starts
  * with that `\` (arktype reads `\[x]` as `[x]`).
  */
+// deno-lint-ignore skmtc/complexity -- predates the rule (lint-plugin 0.1.3); split it in its own change
 const toKeySyntax = ({ key, optional }: ToKeySyntaxArgs): string | undefined => {
   if (optional) {
     return key.endsWith('\\') ? undefined : `${key}?`

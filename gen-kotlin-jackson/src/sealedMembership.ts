@@ -210,6 +210,7 @@ export const toSealedMembership = (
  * stop the walk (see `toSealedMembership`); the `seen` set guards
  * against parse-level node sharing.
  */
+// deno-lint-ignore skmtc/complexity -- predates the rule (lint-plugin 0.1.3); split it in its own change
 const walkSchema = (
   root: OasSchema,
   seen: Set<OasSchema>,

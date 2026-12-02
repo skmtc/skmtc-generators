@@ -37,6 +37,7 @@ type OperationBlock =
 export class OperationDoc extends OperationDocBase {
   blocks: List<OperationBlock[], '\n\n', 'none'>
 
+  // deno-lint-ignore skmtc/complexity -- predates the rule (lint-plugin 0.1.3); split it in its own change
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema, OperationDocOptions>) {
     super(args)
 

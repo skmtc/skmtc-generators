@@ -20,6 +20,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
    `scripts/complexity.ts` exits 0 for each package you changed, and your
    report lists each function you added outside a class, with its reason.
 
+Review a generator PR: read `CODING_STANDARDS.md`.
+
+Add an output language: read `deno/docs/contributing/add-a-language.md` in
+the `skmtc` repo.
+
 ## Commands
 
 ### Type Checking
@@ -36,6 +41,14 @@ deno fmt
 ```bash
 deno lint
 ```
+
+Change the `jsr:@skmtc/lint-plugin` version in the root and every member in
+one change: two versions register the plugin `skmtc` twice, and `deno lint`
+stops.
+
+The complexity of a function: `skmtc/complexity` in `deno lint` is the source
+of truth. The skill's `scripts/complexity.ts` and `deno task quality` give
+the same count.
 
 ### Testing
 Run tests for a specific generator:

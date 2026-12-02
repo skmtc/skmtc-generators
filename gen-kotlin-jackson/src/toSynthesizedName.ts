@@ -156,6 +156,7 @@ const toDocumentRootedName = (
   return null
 }
 
+// deno-lint-ignore skmtc/complexity -- predates the rule (lint-plugin 0.1.3); split it in its own change
 const toOperationRootedName = (
   context: GenerateContextType,
   frames: string[],
@@ -282,6 +283,7 @@ const toParameterName = (
  * did not recognize — UNDERIVABLE (`null`), never an absolute index in
  * a public class name.
  */
+// deno-lint-ignore skmtc/complexity -- predates the rule (lint-plugin 0.1.3); split it in its own change
 const toSegments = (frames: string[]): string[] | null => {
   const segments: string[] = []
 

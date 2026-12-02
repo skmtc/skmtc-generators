@@ -80,6 +80,18 @@ Deno.test('workspace - every member declares the root lint plugins', () => {
   )
 })
 
+Deno.test('workspace - no deno.json commits a links line', () => {
+  // A `links` entry points at a path on one machine. CI and every other
+  // checkout fail on it, so it stays local and out of every commit.
+  const configs = [{ dir: '.', config: root }, ...members]
+
+  assertEquals(
+    configs.filter(({ config }) => 'links' in config).map(({ dir }) => `${dir}/deno.json`),
+    [],
+    'remove `links` from these files: a link points at a path on one machine, so CI and every other checkout fail on it'
+  )
+})
+
 Deno.test('workspace - a pin on another workspace generator names its current version', () => {
   // A pin that misses the member's version resolves from jsr.io instead, and
   // brings that release's own core pin with it.
