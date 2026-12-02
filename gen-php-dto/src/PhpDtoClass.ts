@@ -5,7 +5,7 @@ import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { PhpArrayAccess, PhpPropertyAccess } from '@skmtc/lang-php/PhpAccess'
-import { PhpArray, PhpArrayEntry, PhpSpread } from '@skmtc/lang-php/PhpArray'
+import { PhpArray, PhpArrayEntry } from '@skmtc/lang-php/PhpArray'
 import { PhpCall, PhpNamedArgument, PhpNew } from '@skmtc/lang-php/PhpCall'
 import { PhpClassValue } from '@skmtc/lang-php/PhpClassValue'
 import { PhpDocParam, PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
@@ -384,6 +384,32 @@ type PhpDtoJsonSerializeArgs = {
 }
 
 /**
+ * The entries of the properties that can be absent, with each entry that is
+ * `null` left out.
+ *
+ * ```php
+ * array_filter([
+ *     'shipTo' => $this->shipTo,
+ * ], static fn (mixed $value): bool => $value !== null)
+ * ```
+ */
+class PhpDtoAbsentEntries extends PhpCall {
+  constructor(absent: PhpArrayEntry[]) {
+    super({
+      callee: 'array_filter',
+      arguments: [
+        new PhpArray(absent),
+        new PhpArrowFunction({
+          parameters: [new PhpParameter({ name: VALUE, type: 'mixed' })],
+          returnType: 'bool',
+          body: new PhpIsNotNull(new PhpVariable(VALUE)),
+        }),
+      ],
+    })
+  }
+}
+
+/**
  * The method that `json_encode` calls for the object. It gives the JSON
  * object: `json_encode` then writes each class and each case of an enum in
  * it by its own rule.
@@ -391,12 +417,11 @@ type PhpDtoJsonSerializeArgs = {
  * ```php
  * public function jsonSerialize(): \stdClass
  * {
- *     return (object) [
+ *     return (object) array_replace([
  *         'id' => $this->id,
- *         ...array_filter([
- *             'shipTo' => $this->shipTo,
- *         ], static fn (mixed $value): bool => $value !== null),
- *     ];
+ *     ], array_filter([
+ *         'shipTo' => $this->shipTo,
+ *     ], static fn (mixed $value): bool => $value !== null), $this->additionalProperties);
  * }
  * ```
  *
@@ -406,33 +431,17 @@ type PhpDtoJsonSerializeArgs = {
  * The method gives an object and not an array. `json_encode` writes an
  * empty array as `[]`, and a class with no value to write is `{}`.
  *
- * The keys that are not declared properties are added with
- * `array_replace`, which keeps a key that is a number:
- *
- * ```php
- * return (object) array_replace([
- *     'id' => $this->id,
- * ], $this->additionalProperties);
- * ```
+ * The properties that can be absent and the keys that are not declared
+ * properties are added with `array_replace`. A spread (`...`) gives a new
+ * number to a key that is a number, and `array_replace` keeps it. A class
+ * with neither gives its array as it is.
  */
 class PhpDtoJsonSerialize extends PhpMethod {
   constructor({ present, absent, rest }: PhpDtoJsonSerializeArgs) {
-    const declared = new PhpArray([
-      ...present,
-      absent.length === 0 ? undefined : new PhpSpread(
-        new PhpCall({
-          callee: 'array_filter',
-          arguments: [
-            new PhpArray(absent),
-            new PhpArrowFunction({
-              parameters: [new PhpParameter({ name: VALUE, type: 'mixed' })],
-              returnType: 'bool',
-              body: new PhpIsNotNull(new PhpVariable(VALUE)),
-            }),
-          ],
-        }),
-      ),
-    ])
+    const declared = new PhpArray(present)
+    const absentEntries = absent.length === 0
+      ? undefined
+      : new PhpDtoAbsentEntries(absent)
 
     super({
       name: JSON_SERIALIZE,
@@ -442,10 +451,12 @@ class PhpDtoJsonSerialize extends PhpMethod {
       statements: [
         new PhpReturn(
           new PhpObjectCast(
-            rest === undefined ? declared : new PhpCall({
-              callee: 'array_replace',
-              arguments: [declared, rest],
-            }),
+            absentEntries === undefined && rest === undefined
+              ? declared
+              : new PhpCall({
+                callee: 'array_replace',
+                arguments: [declared, absentEntries, rest],
+              }),
           ),
         ),
       ],

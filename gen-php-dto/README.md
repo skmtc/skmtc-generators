@@ -42,15 +42,14 @@ final readonly class Order implements \JsonSerializable
 
     public function jsonSerialize(): \stdClass
     {
-        return (object) [
+        return (object) array_replace([
             'id' => $this->id,
             'status' => $this->status,
             'items' => $this->items,
-            ...array_filter([
-                'shippingAddress' => $this->shippingAddress,
-                'notes' => $this->notes,
-            ], static fn (mixed $value): bool => $value !== null),
-        ];
+        ], array_filter([
+            'shippingAddress' => $this->shippingAddress,
+            'notes' => $this->notes,
+        ], static fn (mixed $value): bool => $value !== null));
     }
 }
 ```

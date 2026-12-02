@@ -200,26 +200,25 @@ final readonly class Order implements \\JsonSerializable
 
     public function jsonSerialize(): \\stdClass
     {
-        return (object) [
+        return (object) array_replace([
             'id' => $this->id,
             'status' => $this->status,
             'items' => $this->items,
             'total' => $this->total,
             'coupon' => $this->coupon,
-            ...array_filter([
-                'shippingAddress' => $this->shippingAddress,
-                'billingAddress' => $this->billingAddress,
-                'notes' => $this->notes,
-                'placedAt' => $this->placedAt,
-                'tags' => $this->tags,
-                'metadata' => isset($this->metadata) ? (object) $this->metadata : null,
-                'history' => $this->history,
-                'gift' => $this->gift,
-                'payment' => $this->payment,
-                'pickup' => $this->pickup,
-                'extra' => $this->extra,
-            ], static fn (mixed $value): bool => $value !== null),
-        ];
+        ], array_filter([
+            'shippingAddress' => $this->shippingAddress,
+            'billingAddress' => $this->billingAddress,
+            'notes' => $this->notes,
+            'placedAt' => $this->placedAt,
+            'tags' => $this->tags,
+            'metadata' => isset($this->metadata) ? (object) $this->metadata : null,
+            'history' => $this->history,
+            'gift' => $this->gift,
+            'payment' => $this->payment,
+            'pickup' => $this->pickup,
+            'extra' => $this->extra,
+        ], static fn (mixed $value): bool => $value !== null));
     }
 }
 `,
@@ -324,10 +323,9 @@ Deno.test('a class of an object with additionalProperties has a property for the
     `        return (object) array_replace([
             'sku' => $this->sku,
             'quantity' => $this->quantity,
-            ...array_filter([
-                'unit-price' => $this->unitPrice,
-            ], static fn (mixed $value): bool => $value !== null),
-        ], $this->additionalProperties);`,
+        ], array_filter([
+            'unit-price' => $this->unitPrice,
+        ], static fn (mixed $value): bool => $value !== null), $this->additionalProperties);`,
   )
 })
 
@@ -439,7 +437,7 @@ Deno.test('a name that PHP cannot write as it is gets one that it can', () => {
     shape,
     "            itS: $attributes['it\\'s'] ?? null,\n",
   )
-  assertStringIncludes(shape, "                '$ref' => $this->ref,\n")
+  assertStringIncludes(shape, "            '$ref' => $this->ref,\n")
   assertStringIncludes(shape, '        public ?List_ $list = null,\n')
   assertStringIncludes(
     shape,
@@ -717,6 +715,29 @@ Deno.test('an inline object of a component with no declaration is one class, nam
   )
 })
 
+Deno.test('jsonSerialize keeps the key of an optional property whose name is a number', () => {
+  const { artifacts } = generate(formsFixture)
+
+  // A spread gives a new number to a key that is a number, and array_replace does not.
+  assertStringIncludes(
+    artifacts['src/Model/Ratings.php'],
+    `        return (object) array_replace([
+            'label' => $this->label,
+        ], array_filter([
+            '1' => $this->_1,
+            '5' => $this->_5,
+        ], static fn (mixed $value): bool => $value !== null));`,
+  )
+  assertStringIncludes(
+    artifacts['src/Model/Codes.php'],
+    `        return (object) array_replace([
+            '200' => $this->_200,
+        ], array_filter([
+            '404' => $this->_404,
+        ], static fn (mixed $value): bool => $value !== null), $this->additionalProperties);`,
+  )
+})
+
 Deno.test('an integer with an enum is a backed enum of int, and a case has a name that starts with a letter', () => {
   const { artifacts } = generate(formsFixture)
 
@@ -846,6 +867,6 @@ Deno.test('a map is written as an object, and a class gives an object to json_en
   // A map that can be absent is an object only when it is there.
   assertStringIncludes(
     generate().artifacts['src/Model/Order.php'],
-    "                'metadata' => isset($this->metadata) ? (object) $this->metadata : null,\n",
+    "            'metadata' => isset($this->metadata) ? (object) $this->metadata : null,\n",
   )
 })

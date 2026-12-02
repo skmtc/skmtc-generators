@@ -293,6 +293,26 @@ export const formsFixture = {
         properties: { additionalProperties: { type: 'string' } },
         additionalProperties: { $ref: '#/components/schemas/Cat' },
       },
+      // Optional properties whose names are numbers.
+      Ratings: {
+        type: 'object',
+        required: ['label'],
+        properties: {
+          label: { type: 'string' },
+          '1': { type: 'integer' },
+          '5': { type: 'integer' },
+        },
+      },
+      // A property whose name is a number, with other keys.
+      Codes: {
+        type: 'object',
+        required: ['200'],
+        properties: {
+          '200': { type: 'string' },
+          '404': { type: 'string' },
+        },
+        additionalProperties: { type: 'string' },
+      },
       Cat: {
         type: 'object',
         required: ['kind'],

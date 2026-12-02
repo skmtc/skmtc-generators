@@ -8,10 +8,12 @@ declare(strict_types=1);
 
 use Acme\Shop\Model\Bag;
 use Acme\Shop\Model\Cat;
+use Acme\Shop\Model\Codes;
 use Acme\Shop\Model\Dog;
 use Acme\Shop\Model\Level;
 use Acme\Shop\Model\Open;
 use Acme\Shop\Model\Preferences;
+use Acme\Shop\Model\Ratings;
 use Acme\Shop\Model\Settings;
 
 function same(mixed $expected, mixed $actual, string $what): void
@@ -63,6 +65,11 @@ $bag = Bag::from(json_decode('{"additionalProperties":"p","tom":{"kind":"cat","l
 same('p', $bag->additionalProperties, 'a declared property with the name of the rest');
 same(3, $bag->additionalProperties2['tom']->lives, 'another key that is a class');
 same('{"additionalProperties":"p","tom":{"kind":"cat","lives":3}}', json_encode($bag, JSON_THROW_ON_ERROR), 'the JSON of the bag');
+
+// A property whose name is a number keeps its key, when it can be absent too.
+same('{"label":"x","1":3,"5":9}', roundTrip(Ratings::class, '{"label":"x","1":3,"5":9}'), 'optional properties that are numbers');
+same('{"label":"x","5":9}', roundTrip(Ratings::class, '{"label":"x","5":9}'), 'an absent property that is a number');
+same('{"200":"ok","404":"nf","500":"err"}', roundTrip(Codes::class, '{"200":"ok","404":"nf","500":"err"}'), 'numbers with other keys');
 
 // A value of the discriminator that no member has is an exception, and not an error of PHP.
 try {
