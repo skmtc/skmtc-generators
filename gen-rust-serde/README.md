@@ -205,10 +205,10 @@ derived `Deserialize`: a member then refuses the JSON of the others.
   module. Its module gets `_mod` at its end: `参数_mod.rs`.
 - A field whose key starts with a digit starts with `x` (`2fa` is
   `x2fa`), with the key in `#[serde(rename = "2fa")]`.
-- `rustdoc` reads a doc comment as Markdown. A code block can have
-  no language, or only `rust` and the attributes
-  of a doc test (`no_run`). Such a block gets the language `text`, so
-  that `cargo test` does not compile it. `cargo doc` warns about a `[word]` that is
+- `rustdoc` reads a doc comment as Markdown. A code block with
+  no language gets the language `text`. A block that has `rust` or an
+  attribute of a doc test (`no_run`, also in `rust,json`) gets it too.
+  Thus `cargo test` does not compile these blocks. `cargo doc` warns about a `[word]` that is
   not a link. `cargo clippy` warns about a list whose second line has no
   indent (`doc_lazy_continuation`). Each line of a description starts at
   its first character.
