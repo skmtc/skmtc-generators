@@ -1,4 +1,5 @@
-import { isIndex, type OasSecurityScheme } from '@skmtc/core'
+import { isIndex } from '@skmtc/core/Index'
+import type { OasSecurityScheme } from '@skmtc/core/OasSecurityScheme'
 import { SnippetBase } from '@skmtc/core/SnippetBase'
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { GenerateContextType } from '@skmtc/core/generate'

@@ -1,6 +1,6 @@
 import { SnippetBase } from '@skmtc/core/SnippetBase'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasRequestBody } from '@skmtc/core'
+import type { OasRequestBody } from '@skmtc/core/OasRequestBody'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { List } from '@skmtc/lang-typescript'

@@ -20,7 +20,7 @@
   },
   "templates": 7,
   "imports": {
-    "barrel": 1,
-    "ownPath": 15
+    "barrel": 0,
+    "ownPath": 16
   }
 }

@@ -1,6 +1,6 @@
 import { SnippetBase } from '@skmtc/core/SnippetBase'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasSecurityScheme } from '@skmtc/core'
+import type { OasSecurityScheme } from '@skmtc/core/OasSecurityScheme'
 import { List } from '@skmtc/lang-typescript'
 import { InlineCode } from '@skmtc/gen-md-types'
 

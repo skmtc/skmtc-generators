@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { moduleSelect } from '@skmtc/core'
+import { moduleSelect } from '@skmtc/core/ModuleSelect'
 
 // The cell-formatter binding CONTRACT: a candidate fits when it accepts the
 // cell's (normalized) value — display components, NOT the form's lens inputs.

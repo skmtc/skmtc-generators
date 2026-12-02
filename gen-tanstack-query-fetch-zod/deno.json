@@ -1,12 +1,12 @@
 {
   "name": "@skmtc/gen-tanstack-query-fetch-zod",
-  "version": "0.2.48",
+  "version": "0.2.49",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.15",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.42",
-    "@skmtc/core": "jsr:@skmtc/core@0.64.2",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.7"
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.16",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.43",
+    "@skmtc/core": "jsr:@skmtc/core@0.64.3",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8"
   },
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read",

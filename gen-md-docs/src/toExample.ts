@@ -1,4 +1,4 @@
-import { collateExamples } from '@skmtc/core'
+import { collateExamples } from '@skmtc/core/collateExamples'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasRef } from '@skmtc/core/OasRef'
 

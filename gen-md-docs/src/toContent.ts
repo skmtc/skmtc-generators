@@ -1,4 +1,5 @@
-import { toJsonContent, type OasMediaType } from '@skmtc/core'
+import { toJsonContent } from '@skmtc/core/jsonMediaType'
+import type { OasMediaType } from '@skmtc/core/OasMediaType'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasRef } from '@skmtc/core/OasRef'
 

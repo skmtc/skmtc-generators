@@ -1,6 +1,6 @@
 import { DanglingRefError } from '@skmtc/core/DanglingRefError'
 import type { OasRef, ResolvedRef } from '@skmtc/core/OasRef'
-import type { OasRefData } from '@skmtc/core'
+import type { OasRefData } from '@skmtc/core/OasRefData'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 
 /** A component, or a `$ref` to one. */

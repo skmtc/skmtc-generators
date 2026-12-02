@@ -1,7 +1,7 @@
 import { matchDefinitions, type FindDefinitionsQuery } from '@skmtc/core/CodeFileBase'
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { IdentifierBase } from '@skmtc/core/IdentifierBase'
-import type { Index } from '@skmtc/core'
+import type { Index } from '@skmtc/core/Index'
 import { MdIdentifier } from './MdIdentifier.ts'
 
 type MdFileIndexArgs = {
