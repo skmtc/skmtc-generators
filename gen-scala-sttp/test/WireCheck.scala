@@ -41,8 +41,8 @@ import sttp.model.*
   // a list is a parameter of its own, and a number has no exponent.
   assert(
     events.uri.paramsSeq == List(
-      "kind" -> "big",
       "since" -> "2026-01-02T03:04:05Z",
+      "kind" -> "big",
       "created" -> "5",
       "tags" -> "red",
       "tags" -> "blue",

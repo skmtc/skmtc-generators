@@ -12,7 +12,12 @@ export const wire = {
       patch: {
         tags: ['things'],
         parameters: [
-          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
           // A query parameter with the name of the path parameter.
           { name: 'id', in: 'query', schema: { type: 'string' } },
         ],
@@ -49,12 +54,17 @@ export const wire = {
             required: true,
             schema: { oneOf: [{ type: 'string' }, { type: 'integer' }] },
           },
-          // A required parameter comes before one that can be absent.
-          { name: 'kind', in: 'query', required: true, schema: { $ref: '#/components/schemas/Kind' } },
           {
             name: 'since',
             in: 'query',
             schema: { type: 'string', format: 'date-time' },
+          },
+          // A required parameter of the method comes before one that can be absent.
+          {
+            name: 'kind',
+            in: 'query',
+            required: true,
+            schema: { $ref: '#/components/schemas/Kind' },
           },
           {
             name: 'created',
