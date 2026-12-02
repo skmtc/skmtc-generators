@@ -246,12 +246,13 @@ Deno.test('countConcatenation - another spelling of the same thing is counted to
           this.b = Array.prototype.join.call(parts, sep)
           this.c = String(parts[0]).concat(parts[1])
           this.d = parts.reduce((left, right) => \`\${left}, \${right}\`)
+          this.e = this.lines.join(sep)
         }
       }
     `
   })
 
-  assertEquals(counts, { plus: 0, plusEquals: 1, join: 4, push: 1 })
+  assertEquals(counts, { plus: 0, plusEquals: 1, join: 5, push: 1 })
 })
 
 Deno.test('countConcatenation - what is not a string, a key, a path put together again and the message of an error are not counted', () => {
@@ -531,4 +532,37 @@ Deno.test('toGoneFaults - a generator that was removed keeps no record and no pl
     'gen-foo: `FIRST_RECORD` in .scripts/quality.ts has it, and no generator has that folder. Remove it there.'
   ])
   assertEquals(toGoneFaults({ recorded: ['gen-a'], first: ['gen-a'], folders: ['gen-a', 'gen-new'] }), [])
+})
+
+Deno.test('countConcatenation - a push onto a `string[]` that no `.join(` puts together holds names, not code', () => {
+  const counts = countConcatenation({
+    file: 'a.ts',
+    text: `
+      class Names {
+        constructor(items: Item[]) {
+          const names: string[] = []
+          for (const item of items) names.push(item.name)
+          this.names = names
+        }
+      }
+    `
+  })
+
+  assertEquals(counts.push, 0)
+})
+
+Deno.test('countTemplates - a template that builds a name or a path is not code', () => {
+  const text = `
+    class Endpoint {
+      constructor(name: string, folder: string) {
+        this.params = \`\${name}Params\`
+        this.key = \`\${folder}_\${name}\`
+        this.path = \`@/\${folder}/\${name}.ts\`
+        this.call = \`\${name}.optional()\`
+        this.access = \`\${name}.Null\`
+      }
+    }
+  `
+
+  assertEquals(listTemplates({ file: 'Endpoint.ts', text }), ['`${name}.optional()`', '`${name}.Null`'])
 })

@@ -88,10 +88,12 @@ export const FIRST_RECORD = new Set([
  * come from the two generators that the owner names as examples:
  * `gen-effect-http` (an operation generator) and `gen-effect-schema` (a model
  * generator). Neither has a function over the limit. `gen-effect-http` has
- * no function outside a class without a reason, no concatenation and no code
- * in a template outside `toString()`, and the bar asks the same of a new
- * generator. No generator meets the last number yet: each one imports from
- * the root of `@skmtc/core`.
+ * no function outside a class without a reason and no concatenation, and
+ * the bar asks the same of a new generator. The bar also asks for no code
+ * in a template outside `toString()`. `gen-effect-http` has one: the URL
+ * template in the constructor of `EffectRequest`, which a new generator
+ * writes in `toString()`. No generator meets the last number yet: each one
+ * imports from the root of `@skmtc/core`.
  */
 export const BAR = {
   /** The highest mean complexity. */
@@ -692,21 +694,30 @@ const isStringConcat = (node: ts.Node): boolean => {
 
 type PushArgs = {
   node: ts.Node
-  /** The names of the variables and fields with the type `string[]`. */
+  /** The names of the variables and fields with the type `string[]` that a `.join(` puts together. */
   stringArrays: Set<string>
 }
 
-/** `.push(` of a string in a function that returns a string, or onto a `string[]`. */
+/**
+ * `.push(` of a string in a function that returns a string, or onto a
+ * `string[]` that a `.join(` puts together. A `string[]` with no `.join(`
+ * holds names, and not code.
+ */
 const isStringPush = ({ node, stringArrays }: PushArgs): boolean =>
   isCallOf(node, 'push') &&
   (stringArrays.has(node.expression.expression.getText()) ||
     (node.arguments.some(isStringy) && hasAncestor(node, returnsString)))
 
+/** The names that a `.join(` is called on: `lines` of `lines.join('\n')`. */
+const toJoinedNames = (nodes: ts.Node[]): Set<string> =>
+  new Set(nodes.filter(isJoin).map(node => node.expression.expression.getText()))
+
 /** Code built by concatenation in one source file. The message of an error is left out. */
 export const countConcatenation = (source: SourceFile): Concatenation => {
   const all = toNodes(parse(source))
   const stringNames = toNames(all, isStringDeclared)
-  const stringArrays = toNames(all, isStringArrayDeclared)
+  const joined = toJoinedNames(all)
+  const stringArrays = new Set([...toNames(all, isStringArrayDeclared)].filter(name => joined.has(name)))
   const nodes = all.filter(node => !isInMessage(node))
 
   return {
@@ -739,12 +750,26 @@ const hasLines = (node: ts.Node): boolean => {
   return text.includes('\n') && /[a-zA-Z]/.test(text)
 }
 
+/** The text of a name: `${name}Params`, `${prefix}_${name}`. */
+const NAME_TEXT = /^[\w-]*$/
+
+/** The text of a path: `@/${folder}/${name}.ts`. It has a `/`. */
+const PATH_TEXT = /^[\w./@-]*\/[\w./@-]*$/
+
+/** A template that builds a name or a path, and no code. `${value}.optional()` is code. */
+const isNameOrPath = (node: ts.TemplateExpression): boolean => {
+  const text = toOwnText(node)
+
+  return NAME_TEXT.test(text) || PATH_TEXT.test(text)
+}
+
 /**
  * A template literal that holds code: it has text beside its interpolations
- * (`${value}.optional()`), or it is a string of more than one line.
+ * (`${value}.optional()`) that is not a name or a path, or it is a string
+ * of more than one line.
  */
 const isCodeTemplate = (node: ts.Node): boolean =>
-  (ts.isTemplateExpression(node) && toOwnText(node) !== '') || hasLines(node)
+  (ts.isTemplateExpression(node) && !isNameOrPath(node)) || hasLines(node)
 
 /** A template in a template, where a part has no producer of its own. */
 const isNested = (node: ts.Node): boolean => hasAncestor(node, ts.isTemplateExpression)

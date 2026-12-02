@@ -42,7 +42,7 @@
     "join": 2,
     "push": 0
   },
-  "templates": 4,
+  "templates": 3,
   "imports": {
     "barrel": 32,
     "ownPath": 0
