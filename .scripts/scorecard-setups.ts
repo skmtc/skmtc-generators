@@ -8,7 +8,7 @@
 import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
-export type Checker = 'deno' | 'python' | 'go' | 'kotlin'
+export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java'
 
 export type Setup = {
   /** `settings` of `skmtc.config.json` that a run fails without. */
@@ -73,6 +73,9 @@ const GO_ANY = /(?<![\w.])any(?!\w)/
 /** Python reads a dot in a file name as a package, so the suffix is off. */
 const python = { generatedSuffix: '' }
 
+/** A public Java type is in the file of its name, so the suffix is off. */
+const java = { generatedSuffix: '' }
+
 /** The Kotlin generators need the package of the classes they write. */
 const kotlin = {
   enrichments: {
@@ -132,12 +135,19 @@ export const setups: Record<string, Setup> = {
     fallbacks: { types: [/\bAny\b/, /\bJson(?:Node|Element)\b/], values: STRINGS }
   },
   'gen-kotlin-spring': { settings: kotlin },
+  // `JacksonUnknown` writes `Object`, `JacksonObject` writes `Map<String, Object>` for an object with no property, and `JacksonUnion` writes `JsonNode` for a union that is no sealed interface.
+  'gen-java-jackson': {
+    settings: java,
+    check: 'java',
+    fallbacks: { types: [/\bObject\b/, /\bJsonNode\b/], values: STRINGS }
+  },
+  'gen-java-http': { settings: java, check: 'java', baseFiles: 'gen-java-http/base-files' },
   // A type is written by the generator that writes the document that links to it.
   'gen-md-types': { standalone: false }
 }
 
 /** How many documents each checker compiles for one generator. `kotlinc` takes about 20 seconds for a document. */
-export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8 }
+export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20 }
 
 /** A run with more files than this is not compiled: one such document takes minutes. */
 export const MAX_COMPILED_FILES = 400

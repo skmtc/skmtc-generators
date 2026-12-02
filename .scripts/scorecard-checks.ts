@@ -2,6 +2,7 @@
  * Compiles the output of one run with the tool of its language, and gives
  * the errors of the tool. A run with no error gives `[]`.
  */
+import { walk } from '@std/fs'
 import { dirname, join } from '@std/path'
 import type { Checker } from './scorecard-setups.ts'
 
@@ -161,11 +162,68 @@ const checkKotlin = async ({ root, paths }: CheckArgs): Promise<string[]> => {
         .map(line => line.slice(line.indexOf('error: ') + 'error: '.length))
 }
 
+/** The variable with the jars that the Java output needs: `jackson-annotations`, `jackson-databind` and `jackson-core`. */
+export const JAVA_CLASSPATH = 'JAVA_CLASSPATH'
+
+/** The `package` line of a Java file. */
+const JAVA_PACKAGE_LINE = /^package [^;]+;/m
+
+/**
+ * Compiles every `.java` file of the folder of the output, the hand-written files too, as `test:typecheck` does.
+ *
+ * A hand-written file gets the package of the output, as its first comment tells the person who copies it to do.
+ */
+const checkJava = async ({ root, paths }: CheckArgs): Promise<string[]> => {
+  const classpath = Deno.env.get(JAVA_CLASSPATH)
+
+  if (classpath === undefined) {
+    throw new Error(
+      `${JAVA_CLASSPATH} is not set. Set it to the jackson-annotations, jackson-databind and jackson-core jars, with \`:\` between them, or run the scorecard with \`--stages run\`.`
+    )
+  }
+
+  const generated = new Set(paths.map(path => join(root, path)))
+  const [first] = paths
+  const packageLine = (await Deno.readTextFile(join(root, first))).match(JAVA_PACKAGE_LINE)?.[0]
+
+  const sources: string[] = []
+
+  for await (const entry of walk(join(root, OUTPUT_FOLDER), { exts: ['.java'], includeDirs: false })) {
+    sources.push(`"${entry.path}"`)
+
+    if (!generated.has(entry.path) && packageLine !== undefined) {
+      const text = await Deno.readTextFile(entry.path)
+
+      await Deno.writeTextFile(entry.path, text.replace(JAVA_PACKAGE_LINE, packageLine))
+    }
+  }
+
+  // An argument file: a large document gives more paths than a command line holds.
+  await Deno.writeTextFile(join(root, 'sources.txt'), sources.toSorted().join('\n'))
+
+  const { code, output } = await run({
+    command: 'javac',
+    args: [
+      '--release', '17', '-encoding', 'UTF-8', '-Xlint:all', '-Werror', '-proc:none',
+      '-Xmaxerrs', '1000', '-Xmaxwarns', '1000', '-d', 'build', '-cp', classpath, '@sources.txt'
+    ],
+    cwd: root
+  })
+
+  return code === 0
+    ? []
+    : output
+        .split('\n')
+        .filter(line => /\.java:\d+: (error|warning): /.test(line))
+        .map(line => line.replace(/^.*\.java:\d+: /, ''))
+}
+
 const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   deno: checkDeno,
   python: checkPython,
   go: checkGo,
-  kotlin: checkKotlin
+  kotlin: checkKotlin,
+  java: checkJava
 }
 
 type CompileArgs = {
