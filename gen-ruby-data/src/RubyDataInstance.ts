@@ -37,7 +37,11 @@ export class RubyDataInstance {
       presence,
     })
 
-    this.encode = new RubyDataSend({ subject: subject.ruby, method: TO_H, presence })
+    this.encode = new RubyDataSend({
+      subject: subject.ruby,
+      method: TO_H,
+      presence,
+    })
   }
 
   toString(): string {

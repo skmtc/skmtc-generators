@@ -183,7 +183,10 @@ Deno.test('a model refers to itself with no import of its own file', async () =>
     category,
     'children: hash["children"]&.map { |item| Category.from_hash(item) }',
   )
-  assertStringIncludes(category, '"children" => children&.map { |item| item.to_h }')
+  assertStringIncludes(
+    category,
+    '"children" => children&.map { |item| item.to_h }',
+  )
 })
 
 Deno.test('two models of one cycle load each other on the first read', async () => {
@@ -203,9 +206,18 @@ Deno.test('a member whose name is a method of the value gets another name', asyn
   const { artifacts } = await generate()
 
   // `class` would replace `address.class`, and `members` the list of members.
-  assertStringIncludes(artifacts['orders/address.generated.rb'], 'class_: hash["class"]')
-  assertStringIncludes(artifacts['orders/address.generated.rb'], '"class" => class_')
-  assertStringIncludes(artifacts['orders/team.generated.rb'], 'Data.define(:members_)')
+  assertStringIncludes(
+    artifacts['orders/address.generated.rb'],
+    'class_: hash["class"]',
+  )
+  assertStringIncludes(
+    artifacts['orders/address.generated.rb'],
+    '"class" => class_',
+  )
+  assertStringIncludes(
+    artifacts['orders/team.generated.rb'],
+    'Data.define(:members_)',
+  )
 })
 
 Deno.test('a required member that can be null has no default, and is read with care', async () => {
@@ -214,7 +226,10 @@ Deno.test('a required member that can be null has no default, and is read with c
   const address = artifacts['orders/address.generated.rb']
 
   assertStringIncludes(address, '# @param line2 [String, nil]')
-  assertStringIncludes(address, 'def initialize(line1:, line2:, city:, class_: nil)')
+  assertStringIncludes(
+    address,
+    'def initialize(line1:, line2:, city:, class_: nil)',
+  )
 })
 
 Deno.test('an object beside additionalProperties keeps its declared properties', async () => {
@@ -246,9 +261,11 @@ Deno.test('a model with no declaration is written as its schema where it is used
   assertStringIncludes(holder, '# @param at [Time]')
   assertStringIncludes(holder, 'at: Time.iso8601(hash["at"])')
   assertStringIncludes(holder, '# @param tags [Array<String>]')
-  assertStringIncludes(holder, 'tags: hash["tags"]')
+  // An array of strings is the same array in both forms.
+  assertStringIncludes(holder, 'tags: hash["tags"],\n')
   assertStringIncludes(holder, '# @param count [Integer, nil]')
   assertStringIncludes(holder, '# @param anything [Object, nil]')
+  assertStringIncludes(holder, '# @param ratio [Numeric, nil]')
 })
 
 Deno.test('nullable beside a $ref makes the value one that can be nil', async () => {
@@ -257,7 +274,10 @@ Deno.test('nullable beside a $ref makes the value one that can be nil', async ()
   const holder = artifacts['orders/holder.generated.rb']
 
   assertStringIncludes(holder, '# @param gone_at [Time, nil]')
-  assertStringIncludes(holder, 'gone_at: hash["goneAt"]&.then { |value| Time.iso8601(value) }')
+  assertStringIncludes(
+    holder,
+    'gone_at: hash["goneAt"]&.then { |value| Time.iso8601(value) }',
+  )
   assertStringIncludes(holder, '"goneAt" => gone_at&.iso8601')
 })
 
@@ -271,8 +291,11 @@ Deno.test('an array changes each item that has two forms, and no other', async (
     holder,
     'stamps: hash["stamps"]&.map { |item| item&.then { |value| Time.iso8601(value) } }',
   )
-  assertStringIncludes(holder, '"stamps" => stamps&.map { |item| item&.iso8601 }')
-  assertStringIncludes(holder, '"maybeTags" => maybe_tags')
+  assertStringIncludes(
+    holder,
+    '"stamps" => stamps&.map { |item| item&.iso8601 }',
+  )
+  assertStringIncludes(holder, '"maybeTags" => maybe_tags,\n')
 })
 
 Deno.test('a required reference to the model itself is read with no safe navigation', async () => {
@@ -314,10 +337,15 @@ Deno.test('a map is a hash, and a union is the value as JSON.parse read it', asy
               type: 'object',
               additionalProperties: { $ref: '#/components/schemas/Label' },
             },
-            counts: { type: 'object', additionalProperties: { type: 'integer' } },
+            counts: {
+              type: 'object',
+              additionalProperties: { type: 'integer' },
+            },
             extra: { type: 'object' },
             owner: {
-              oneOf: [{ $ref: '#/components/schemas/Label' }, { type: 'string' }],
+              oneOf: [{ $ref: '#/components/schemas/Label' }, {
+                type: 'string',
+              }],
             },
           },
         },
@@ -332,7 +360,10 @@ Deno.test('a map is a hash, and a union is the value as JSON.parse read it', asy
     page,
     'labels: hash["labels"].transform_values { |value| Label.from_hash(value) }',
   )
-  assertStringIncludes(page, '"labels" => labels.transform_values { |value| value.to_h }')
+  assertStringIncludes(
+    page,
+    '"labels" => labels.transform_values { |value| value.to_h }',
+  )
   assertStringIncludes(page, '# @param counts [Hash{String => Integer}, nil]')
   assertStringIncludes(page, 'counts: hash["counts"]')
   assertStringIncludes(page, '# @param extra [Hash{String => Object}, nil]')
@@ -347,11 +378,17 @@ Deno.test('names of the document become Ruby names, and two keys never share one
 
   const event = artifacts['orders/event.generated.rb']
 
-  assertStringIncludes(event, 'Data.define(:date, :object, :x_1, :x_12, :id, :id2)')
+  assertStringIncludes(
+    event,
+    'Data.define(:date, :object, :x_1, :x_12, :id, :id2)',
+  )
   assertStringIncludes(event, 'x_1: hash["+1"]')
   assertStringIncludes(event, 'id2: hash["id"]')
   assertStringIncludes(event, 'require "date"')
-  assertStringIncludes(event, 'date: hash["date"]&.then { |value| Date.iso8601(value) }')
+  assertStringIncludes(
+    event,
+    'date: hash["date"]&.then { |value| Date.iso8601(value) }',
+  )
 })
 
 Deno.test('a readOnly or writeOnly property is never required', async () => {
@@ -369,7 +406,10 @@ Deno.test('a component that says nullable makes each reference to it one that ca
   const pet = artifacts['orders/pet.generated.rb']
 
   assertStringIncludes(pet, '# @param owner [Owner, nil]')
-  assertStringIncludes(pet, 'owner: hash["owner"]&.then { |value| Owner.from_hash(value) }')
+  assertStringIncludes(
+    pet,
+    'owner: hash["owner"]&.then { |value| Owner.from_hash(value) }',
+  )
 })
 
 Deno.test('a description is the comment of its class, and of its member', async () => {
@@ -382,9 +422,15 @@ Deno.test('a description is the comment of its class, and of its member', async 
         Pet: {
           type: 'object',
           description: 'A pet.\n\nIt has an owner.',
-          properties: { name: { type: 'string', description: 'The name.\nIt is short.' } },
+          properties: {
+            name: { type: 'string', description: 'The name.\nIt is short.' },
+          },
         },
-        Mood: { type: 'string', description: 'How a pet feels.', enum: ['calm'] },
+        Mood: {
+          type: 'string',
+          description: 'How a pet feels.',
+          enum: ['calm'],
+        },
       },
     },
   })
@@ -413,7 +459,10 @@ Deno.test('an allOf that keeps a $ref fails the run and names the parse setting'
 
   assertEquals(Object.keys(artifacts), [])
   assertStringIncludes(JSON.stringify(manifest.results), 'error')
-  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'settings.parse.intersections')
+  assertStringIncludes(
+    JSON.stringify(manifest.parseIssues),
+    'settings.parse.intersections',
+  )
 })
 
 Deno.test('an inline object named as a component fails the run and names the constant', async () => {

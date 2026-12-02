@@ -37,7 +37,9 @@ export class RubyDataRef extends RubySnippet {
   encode: Stringable
   converts: boolean
 
-  constructor({ context, ref, destinationPath, modifiers, subject }: RubyDataRefArgs) {
+  constructor(
+    { context, ref, destinationPath, modifiers, subject }: RubyDataRefArgs,
+  ) {
     super({
       context,
       generatorKey: toModelGeneratorKey({
@@ -87,7 +89,9 @@ class RubyDataModel extends RubySnippet {
   encode: Stringable
   converts = true
 
-  constructor({ context, ref, destinationPath, modifiers, subject }: RubyDataRefArgs) {
+  constructor(
+    { context, ref, destinationPath, modifiers, subject }: RubyDataRefArgs,
+  ) {
     super({ context })
 
     // A cache hit reuses the model, and a miss builds it.

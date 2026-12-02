@@ -36,7 +36,8 @@ export class RubyDataArray extends RubySnippet {
   converts: boolean
 
   constructor(
-    { context, generatorKey, destinationPath, schema, modifiers, subject }: RubyDataArrayArgs,
+    { context, generatorKey, destinationPath, schema, modifiers, subject }:
+      RubyDataArrayArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 

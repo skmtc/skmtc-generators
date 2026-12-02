@@ -118,7 +118,9 @@ export class RubyDataEach {
   variable: string
   element: Stringable
 
-  constructor({ subject, presence, method, variable, element }: RubyDataEachArgs) {
+  constructor(
+    { subject, presence, method, variable, element }: RubyDataEachArgs,
+  ) {
     this.receiver = new RubyReceiver({ subject, nilable: presence.nilable })
     this.method = method
     this.variable = variable
@@ -150,7 +152,10 @@ export class RubyDataElements {
   encode: Stringable
   converts: boolean
 
-  constructor({ subject, presence, method, elementSubject, element }: RubyDataElementsArgs) {
+  constructor(
+    { subject, presence, method, elementSubject, element }:
+      RubyDataElementsArgs,
+  ) {
     const each = {
       decode: new RubyDataEach({
         subject: subject.json,

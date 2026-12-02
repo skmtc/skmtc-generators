@@ -7,7 +7,12 @@ import { RubyBody } from '@skmtc/lang-ruby/RubyBody'
 import { RubyNameScope } from '@skmtc/lang-ruby/RubyNameScope'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
 import { toStringLiteral } from '@skmtc/lang-ruby/toStringLiteral'
-import { FORMAT_TYPES, type FormatType, type RubyDataSubject, toConstantName } from './base.ts'
+import {
+  FORMAT_TYPES,
+  type FormatType,
+  type RubyDataSubject,
+  toConstantName,
+} from './base.ts'
 import {
   RubyDataCall,
   RubyDataNil,
@@ -45,10 +50,20 @@ export class RubyDataString extends RubySnippet {
   converts: boolean
 
   constructor(
-    { context, stringSchema, generatorKey, destinationPath, modifiers, subject }:
-      RubyDataStringArgs,
+    {
+      context,
+      stringSchema,
+      generatorKey,
+      destinationPath,
+      modifiers,
+      subject,
+    }: RubyDataStringArgs,
   ) {
-    super({ context, generatorKey, stackTrail: stringSchema.stackTrail.clone() })
+    super({
+      context,
+      generatorKey,
+      stackTrail: stringSchema.stackTrail.clone(),
+    })
 
     this.stringSchema = stringSchema
     this.format = stringSchema.format
@@ -59,7 +74,13 @@ export class RubyDataString extends RubySnippet {
 
     this.value = format === undefined
       ? new RubyDataPlain({ context, modifiers, subject, name: 'String' })
-      : new RubyDataFormat({ context, destinationPath, format, modifiers, subject })
+      : new RubyDataFormat({
+        context,
+        destinationPath,
+        format,
+        modifiers,
+        subject,
+      })
 
     this.decode = this.value.decode
     this.encode = this.value.encode
@@ -90,7 +111,10 @@ class RubyDataFormat extends RubySnippet {
   encode: RubyDataSend
   converts = true
 
-  constructor({ context, destinationPath, format, modifiers, subject }: RubyDataFormatArgs) {
+  constructor(
+    { context, destinationPath, format, modifiers, subject }:
+      RubyDataFormatArgs,
+  ) {
     super({ context })
 
     const presence = new RubyDataPresence(modifiers)
@@ -105,7 +129,11 @@ class RubyDataFormat extends RubySnippet {
       presence,
     })
 
-    this.encode = new RubyDataSend({ subject: subject.ruby, method: format.encode, presence })
+    this.encode = new RubyDataSend({
+      subject: subject.ruby,
+      method: format.encode,
+      presence,
+    })
 
     this.register({ imports: [format.library], destinationPath })
   }
@@ -140,7 +168,11 @@ export class RubyDataEnum extends RubySnippet {
   body: RubyBody
 
   constructor({ context, stringSchema, generatorKey }: RubyDataEnumArgs) {
-    super({ context, generatorKey, stackTrail: stringSchema.stackTrail.clone() })
+    super({
+      context,
+      generatorKey,
+      stackTrail: stringSchema.stackTrail.clone(),
+    })
 
     this.description = stringSchema.description
 
@@ -152,7 +184,10 @@ export class RubyDataEnum extends RubySnippet {
         // `null` is a member of an OpenAPI 3.1 enum. It is not a string.
         .filter((value) => value !== null)
         .map((value) =>
-          new RubyDataEnumConstant({ name: names.claim(toConstantName(value)), value })
+          new RubyDataEnumConstant({
+            name: names.claim(toConstantName(value)),
+            value,
+          })
         ),
       { separator: '\n' },
     )

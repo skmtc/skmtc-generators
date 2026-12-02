@@ -46,7 +46,8 @@ export type RubyDataValueArgs = {
  * own, such as the body and the result of a client method.
  */
 export const toRubyDataValue = (
-  { schema, destinationPath, required, nullable, context, subject }: RubyDataValueArgs,
+  { schema, destinationPath, required, nullable, context, subject }:
+    RubyDataValueArgs,
 ): RubyDataValue => {
   const modifiers: Modifiers = {
     required,
@@ -57,9 +58,21 @@ export const toRubyDataValue = (
 
   switch (schema.type) {
     case 'custom':
-      return new RubyDataCustom({ context, generatorKey, modifiers, subject, name: schema })
+      return new RubyDataCustom({
+        context,
+        generatorKey,
+        modifiers,
+        subject,
+        name: schema,
+      })
     case 'ref':
-      return new RubyDataRef({ context, destinationPath, ref: schema, modifiers, subject })
+      return new RubyDataRef({
+        context,
+        destinationPath,
+        ref: schema,
+        modifiers,
+        subject,
+      })
     case 'array':
       return new RubyDataArray({
         context,

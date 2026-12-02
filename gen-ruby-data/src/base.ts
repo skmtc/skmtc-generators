@@ -48,8 +48,18 @@ export type FormatType = {
  * what the two formats are.
  */
 export const FORMAT_TYPES: ReadonlyMap<string, FormatType> = new Map([
-  ['date-time', { name: 'Time', library: 'time', decode: 'iso8601', encode: 'iso8601' }],
-  ['date', { name: 'Date', library: 'date', decode: 'iso8601', encode: 'iso8601' }],
+  ['date-time', {
+    name: 'Time',
+    library: 'time',
+    decode: 'iso8601',
+    encode: 'iso8601',
+  }],
+  ['date', {
+    name: 'Date',
+    library: 'date',
+    decode: 'iso8601',
+    encode: 'iso8601',
+  }],
 ])
 
 /** The method of a `Data` class that reads the JSON object. */
@@ -62,7 +72,10 @@ export const TO_H = 'to_h'
  * The names that a member cannot have: the methods of every Ruby object
  * and of a `Data` value, and the method that reads the JSON object.
  */
-const reservedMembers: ReadonlySet<string> = new Set([...rubyObjectMethods, FROM_HASH])
+const reservedMembers: ReadonlySet<string> = new Set([
+  ...rubyObjectMethods,
+  FROM_HASH,
+])
 
 /**
  * The name of the member of a property: `shipTo` is `ship_to`. A name
@@ -76,7 +89,8 @@ export const toMemberName = (key: string): string => {
 }
 
 /** The name of the constant of an enum value: `in-stock` is `IN_STOCK`. */
-export const toConstantName = (value: string): string => new RubyName(value).toScreaming()
+export const toConstantName = (value: string): string =>
+  new RubyName(value).toScreaming()
 
 /**
  * The name of the class of an inline object, from where it is in the
@@ -94,7 +108,10 @@ export const toInlineClassName = (stackTrail: StackTrail): string =>
  * The engine adds the suffix of generated files to the path of a model.
  * This path gets the same one.
  */
-export const toInlineClassPath = (name: string, context: GenerateContextType): string =>
+export const toInlineClassPath = (
+  name: string,
+  context: GenerateContextType,
+): string =>
   applyGeneratedSuffix(
     `@/${new RubyName(name).toFileName()}.rb`,
     context.settings?.generatedSuffix ?? '.generated',
@@ -138,7 +155,11 @@ export const toIdentifierType = (
 ): RubyIdentifierType => {
   const schema = context.resolveSchemaRefOnce(ref)
 
-  return { type: schema.type === 'object' && isSupported({ ref, context }) ? 'constant' : 'module' }
+  return {
+    type: schema.type === 'object' && isSupported({ ref, context })
+      ? 'constant'
+      : 'module',
+  }
 }
 
 export const RubyDataBase = toRubyModelProjectionBase<EnrichmentSchema>({

@@ -33,7 +33,10 @@ export class RubyDataPlain extends RubySnippet {
   encode: string
   converts = false
 
-  constructor({ context, generatorKey, stackTrail, modifiers, subject, name }: RubyDataNamedArgs) {
+  constructor(
+    { context, generatorKey, stackTrail, modifiers, subject, name }:
+      RubyDataNamedArgs,
+  ) {
     super({ context, generatorKey, stackTrail: stackTrail?.clone() })
 
     this.name = name

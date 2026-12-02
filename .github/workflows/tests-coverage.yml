@@ -52,6 +52,7 @@ jobs:
           - gen-md-types
           - gen-msw
           - gen-pydantic
+          - gen-ruby-data
           - gen-typeddict
           - gen-shadcn-form
           - gen-shadcn-select
@@ -136,6 +137,13 @@ jobs:
         curl -fsSL -o "$RUNNER_TEMP/jackson/jackson-datatype-jsr310.jar" "$base/datatype/jackson-datatype-jsr310/$JACKSON_VERSION/jackson-datatype-jsr310-$JACKSON_VERSION.jar"
         echo "JAVA_CLASSPATH=$RUNNER_TEMP/jackson/jackson-annotations.jar:$RUNNER_TEMP/jackson/jackson-databind.jar:$RUNNER_TEMP/jackson/jackson-core.jar:$RUNNER_TEMP/jackson/jackson-datatype-jsr310.jar" >> "$GITHUB_ENV"
 
+    # gen-ruby-data compiles and runs its output with the ruby of this environment.
+    - name: Setup Ruby for ${{ matrix.generator }}
+      if: matrix.generator == 'gen-ruby-data'
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: '3.4'
+
     # gen-arktype compiles its own generated output against real arktype, whose
     # definition parser is type-level — so `deno check` over the emitted files
     # is what proves they are valid. gen-zod, gen-valibot and gen-effect-schema
@@ -148,10 +156,11 @@ jobs:
     # gen-go-json and gen-go-http run go vet, and gen-go-http runs go test: its
     # SDK against a fake server. gen-java-jackson and gen-java-http run javac
     # with each lint warning as an error, and gen-java-http runs its SDK
-    # against a fake server.
+    # against a fake server. gen-ruby-data runs ruby -wc on each file, loads
+    # them all, and reads and writes JSON with the generated classes.
     # Opt-in because it needs write and run, and net for the TypeScript ones.
     - name: Typecheck generated output for ${{ matrix.generator }}
-      if: contains(fromJSON('["gen-arktype", "gen-zod", "gen-valibot", "gen-effect-schema", "gen-typescript", "gen-hono", "gen-pydantic", "gen-httpx-pydantic", "gen-typeddict", "gen-go-json", "gen-go-http", "gen-java-jackson", "gen-java-http"]'), matrix.generator)
+      if: contains(fromJSON('["gen-arktype", "gen-zod", "gen-valibot", "gen-effect-schema", "gen-typescript", "gen-hono", "gen-pydantic", "gen-httpx-pydantic", "gen-typeddict", "gen-go-json", "gen-go-http", "gen-java-jackson", "gen-java-http", "gen-ruby-data"]'), matrix.generator)
       working-directory: ${{ matrix.generator }}
       run: deno task test:typecheck
 
@@ -212,6 +221,7 @@ jobs:
           - gen-md-types
           - gen-msw
           - gen-pydantic
+          - gen-ruby-data
           - gen-typeddict
           - gen-shadcn-form
           - gen-shadcn-select

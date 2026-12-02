@@ -7,7 +7,12 @@ import type { OasObject, OasRef, OasSchema } from '@skmtc/core/oas'
 import { createConstant } from '@skmtc/lang-ruby/createIdentifier'
 import { findInlineDefinition } from '@skmtc/lang-ruby/findInlineDefinition'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
-import { type RubyDataSubject, toInlineClassName, toInlineClassPath, VALUE } from './base.ts'
+import {
+  type RubyDataSubject,
+  toInlineClassName,
+  toInlineClassPath,
+  VALUE,
+} from './base.ts'
 import { toRubyDataValue } from './RubyData.ts'
 import { RubyDataClass } from './RubyDataClass.ts'
 import {
@@ -46,10 +51,20 @@ export class RubyDataObject extends RubySnippet {
   converts: boolean
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, modifiers, subject }:
-      RubyDataObjectArgs,
+    {
+      context,
+      generatorKey,
+      destinationPath,
+      objectSchema,
+      modifiers,
+      subject,
+    }: RubyDataObjectArgs,
   ) {
-    super({ context, generatorKey, stackTrail: objectSchema.stackTrail.clone() })
+    super({
+      context,
+      generatorKey,
+      stackTrail: objectSchema.stackTrail.clone(),
+    })
 
     this.modifiers = modifiers
 
@@ -96,8 +111,14 @@ class RubyDataInlineClass extends RubySnippet {
   converts = true
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, modifiers, subject }:
-      RubyDataObjectArgs,
+    {
+      context,
+      generatorKey,
+      destinationPath,
+      objectSchema,
+      modifiers,
+      subject,
+    }: RubyDataObjectArgs,
   ) {
     super({ context, generatorKey })
 
@@ -133,7 +154,10 @@ class RubyDataInlineClass extends RubySnippet {
         destinationPath: classPath,
       })
 
-    this.register({ imports: [{ path: classPath, name: this.name }], destinationPath })
+    this.register({
+      imports: [{ path: classPath, name: this.name }],
+      destinationPath,
+    })
   }
 
   override toString(): string {
@@ -163,7 +187,8 @@ class RubyDataMap extends RubySnippet {
   converts: boolean
 
   constructor(
-    { context, generatorKey, destinationPath, schema, modifiers, subject }: RubyDataMapArgs,
+    { context, generatorKey, destinationPath, schema, modifiers, subject }:
+      RubyDataMapArgs,
   ) {
     super({ context, generatorKey })
 
@@ -172,8 +197,19 @@ class RubyDataMap extends RubySnippet {
     this.nil = new RubyDataNil(presence)
 
     this.values = typeof schema !== 'object' || isEmpty(schema)
-      ? new RubyDataUnknown({ context, generatorKey, modifiers: { required: true }, subject: VALUE })
-      : toRubyDataValue({ context, destinationPath, schema, required: true, subject: VALUE })
+      ? new RubyDataUnknown({
+        context,
+        generatorKey,
+        modifiers: { required: true },
+        subject: VALUE,
+      })
+      : toRubyDataValue({
+        context,
+        destinationPath,
+        schema,
+        required: true,
+        subject: VALUE,
+      })
 
     const elements = new RubyDataElements({
       subject,

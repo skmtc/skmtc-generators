@@ -49,9 +49,14 @@ export class RubyDataClass extends RubySnippet {
   block: RubyDoBlock
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, name }: RubyDataClassArgs,
+    { context, generatorKey, destinationPath, objectSchema, name }:
+      RubyDataClassArgs,
   ) {
-    super({ context, generatorKey, stackTrail: objectSchema.stackTrail.clone() })
+    super({
+      context,
+      generatorKey,
+      stackTrail: objectSchema.stackTrail.clone(),
+    })
 
     const { properties, required = [] } = objectSchema
 
@@ -115,11 +120,16 @@ class RubyDataMember {
   description: string | undefined
   value: RubyDataValue
 
-  constructor({ context, destinationPath, key, name, property, required }: RubyDataMemberArgs) {
+  constructor(
+    { context, destinationPath, key, name, property, required }:
+      RubyDataMemberArgs,
+  ) {
     this.key = key
     this.name = name
     this.required = required
-    this.description = 'description' in property ? property.description : undefined
+    this.description = 'description' in property
+      ? property.description
+      : undefined
 
     this.value = toRubyDataValue({
       context,
@@ -192,7 +202,10 @@ class RubyDataFromHash {
         new RubyCall({
           name: 'new',
           values: members.map((member) =>
-            new RubyKeywordArgument({ name: member.name, value: member.value.decode })
+            new RubyKeywordArgument({
+              name: member.name,
+              value: member.value.decode,
+            })
           ),
         }),
       ],
@@ -233,7 +246,9 @@ class RubyDataCompactHash {
 
   constructor(members: RubyDataMember[]) {
     this.hash = new RubyHash(
-      members.map((member) => new RubyPair({ key: member.key, value: member.value.encode })),
+      members.map((member) =>
+        new RubyPair({ key: member.key, value: member.value.encode })
+      ),
     )
   }
 

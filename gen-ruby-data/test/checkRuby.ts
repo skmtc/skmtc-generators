@@ -22,7 +22,8 @@ type RunResult = {
   output: string
 }
 
-const SETUP = 'Install Ruby 3.2 or later (https://www.ruby-lang.org), and put `ruby` on the PATH.'
+const SETUP =
+  'Install Ruby 3.2 or later (https://www.ruby-lang.org), and put `ruby` on the PATH.'
 
 /**
  * Loads every file under the folder, then reads each constant of each
@@ -58,7 +59,9 @@ const run = async ({ args, cwd }: RunArgs): Promise<RunResult> => {
 
     return {
       code: result.code,
-      output: `${decoder.decode(result.stdout)}${decoder.decode(result.stderr)}`,
+      output: `${decoder.decode(result.stdout)}${
+        decoder.decode(result.stderr)
+      }`,
     }
   } catch (error) {
     if (error instanceof Deno.errors.NotFound) {
@@ -83,7 +86,9 @@ const run = async ({ args, cwd }: RunArgs): Promise<RunResult> => {
  * Needs write, and `run=ruby`, which the default test tasks do not
  * grant: call it from a `test:typecheck` task.
  */
-export const checkRuby = async ({ artifacts, script = '' }: CheckRubyArgs): Promise<string[]> => {
+export const checkRuby = async (
+  { artifacts, script = '' }: CheckRubyArgs,
+): Promise<string[]> => {
   const root = await Deno.makeTempDir({ prefix: 'skmtc-generated-' })
 
   try {

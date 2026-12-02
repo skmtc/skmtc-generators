@@ -1,4 +1,7 @@
-import { type EmptyEnrichments, emptyEnrichmentSchema } from '@skmtc/core/Enrichments'
+import {
+  type EmptyEnrichments,
+  emptyEnrichmentSchema,
+} from '@skmtc/core/Enrichments'
 
 // The opt-out. To accept options for each model, replace it with a valibot
 // schema of three scopes ({ subject, generator, stack }): see "Enrichments

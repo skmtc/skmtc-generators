@@ -82,7 +82,8 @@ check(Orders::Message.from_hash({ "content" => { "text" => "hi" } }).content.tex
 `
 
 Deno.test({
-  name: 'typecheck - the models of the fixture compile, and read and write JSON',
+  name:
+    'typecheck - the models of the fixture compile, and read and write JSON',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = await generate(fixture)
