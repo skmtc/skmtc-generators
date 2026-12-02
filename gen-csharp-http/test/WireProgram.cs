@@ -41,6 +41,10 @@ server.Expect("PATCH https://api.example.com/v1/things/7");
 await client.Things.PatchApiThingsIdAsync("7", new Thing { Name = "n" });
 server.Expect("""PATCH https://api.example.com/v1/things/7 application/merge-patch+json {"name":"n"}""");
 
+// A JSON media type with a parameter is sent as the document writes it.
+await client.Things.CreateApiThingsAsync(new Thing { Name = "n" });
+server.Expect("""POST https://api.example.com/v1/things application/json; charset=utf-8 {"name":"n"}""");
+
 // A required body that is a list, and a response that is a dictionary.
 server.Status = System.Net.HttpStatusCode.OK;
 server.Body = """{"a":1}""";

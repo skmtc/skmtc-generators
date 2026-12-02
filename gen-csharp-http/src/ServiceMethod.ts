@@ -123,7 +123,8 @@ class Route {
  *
  * An operation has a short `summary` and a longer `description`. With
  * both, the description is the remarks of the comment. With one, that one
- * is the summary of the comment.
+ * is the summary of the comment. A description that repeats the summary
+ * is not written a second time.
  */
 class OperationText {
   summary: string | undefined
@@ -132,7 +133,8 @@ class OperationText {
   constructor(operation: OasOperation) {
     this.summary = operation.summary ?? operation.description
 
-    this.remarks = operation.summary === undefined
+    this.remarks = operation.summary === undefined ||
+        operation.description === operation.summary
       ? undefined
       : operation.description
   }

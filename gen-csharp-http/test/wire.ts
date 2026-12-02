@@ -1,7 +1,8 @@
 /**
  * A document for the form of each value in a request: a date, an enum and
  * an array in the path, the query and a header, a body that can be
- * absent, a body of another JSON media type, and names that C# cannot
+ * absent, a body of another JSON media type, a JSON media type with a
+ * parameter, and names that C# cannot
  * take as they are.
  */
 export const wire = {
@@ -64,6 +65,20 @@ export const wire = {
             },
           },
         },
+      },
+    },
+    '/things': {
+      post: {
+        tags: ['things'],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json; charset=utf-8': {
+              schema: { $ref: '#/components/schemas/Thing' },
+            },
+          },
+        },
+        responses: { '204': { description: 'made' } },
       },
     },
     '/things/{id}': {

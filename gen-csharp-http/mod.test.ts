@@ -194,16 +194,16 @@ namespace Api;
 
 public sealed partial class ApiClient
 {
-    private PetsService? _pets;
+    private PetsService? _petsService;
 
     /// <summary>
     /// Everything about your pets.
     /// </summary>
-    public PetsService Pets => _pets ??= new(this);
+    public PetsService Pets => _petsService ??= new(this);
 
-    private StoreService? _store;
+    private StoreService? _storeService;
 
-    public StoreService Store => _store ??= new(this);
+    public StoreService Store => _storeService ??= new(this);
 }
 `,
   )
@@ -275,9 +275,9 @@ Deno.test('a tag of two words gives one property of the client and one service',
 
   assertStringIncludes(
     artifacts['Api/ApiClientServices.generated.cs'],
-    `    private ServiceStatusService? _serviceStatus;
+    `    private ServiceStatusService? _serviceStatusService;
 
-    public ServiceStatusService ServiceStatus => _serviceStatus ??= new(this);`,
+    public ServiceStatusService ServiceStatus => _serviceStatusService ??= new(this);`,
   )
 })
 
@@ -421,7 +421,7 @@ Deno.test('an operation with no tag is in the default service', () => {
   )
   assertStringIncludes(
     artifacts['Api/ApiClientServices.generated.cs'],
-    '    public DefaultService Default => _default ??= new(this);',
+    '    public DefaultService Default => _defaultService ??= new(this);',
   )
 })
 
@@ -479,14 +479,33 @@ Deno.test('a summary that is empty gives a comment with the route only', () => {
   )
 })
 
-Deno.test('a tag that is a keyword gives a field that is a name', () => {
-  const { artifacts } = generate(withOperation({ tags: ['class'] }))
+Deno.test('the field of a service is named after the service, so a tag does not take a name of the client', () => {
+  const { artifacts } = generate(withOperation({ tags: ['httpClient'] }))
 
+  // The trap: a field named after the tag is `_httpClient`, which the
+  // hand-written `ApiClient` already declares (CS0102).
   assertStringIncludes(
     artifacts['Api/ApiClientServices.generated.cs'],
-    `    private ClassService? _class;
+    `    private HttpClientService? _httpClientService;
 
-    public ClassService Class => _class ??= new(this);`,
+    public HttpClientService HttpClient => _httpClientService ??= new(this);`,
+  )
+})
+
+Deno.test('a summary and a description of the same text give the summary only', () => {
+  const { artifacts } = generate(
+    withOperation({ summary: 'Make a thing.', description: 'Make a thing.' }),
+  )
+
+  // The trap: the comment shows the one text twice, as summary and remarks.
+  assertStringIncludes(
+    artifacts['Api/PetsService.generated.cs'],
+    `    /// <summary>
+    /// Make a thing.
+    ///
+    /// GET /pets
+    /// </summary>
+    public Task GetApiPetsAsync(`,
   )
 })
 

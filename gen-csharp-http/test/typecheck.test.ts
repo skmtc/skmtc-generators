@@ -81,6 +81,8 @@ Deno.test({
     assertEquals(Object.keys(artifacts).toSorted(), [
       'Api/ApiClientServices.generated.cs',
       'Api/FilesService.generated.cs',
+      'Api/HttpClientService.generated.cs',
+      'Api/JsonService.generated.cs',
       'Api/RequestService.generated.cs',
     ])
 

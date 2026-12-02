@@ -180,6 +180,7 @@ the status, the body as text, and the headers of the response.
   | Two operations and one method      | `GET /pets/{id}` and `GET /pets/id`         | The run fails: `Registered definition mismatch`             |
   | A model and a type of .NET         | A model `Uri` or `String`                   | The model hides the type of .NET, and the compiler says so  |
   | A tag and a member of every object | The tag `ToString` or `Equals`              | The compiler reports a member that hides another (`CS0108`) |
+  | A tag and a method of the client   | The tag `sendAsync`                         | The compiler reports two members of one name (`CS0102`)     |
 - `@skmtc/gen-csharp-stj` gives a model the suffix `Model` when it has the name
   of a type of .NET in the signatures of the SDK (`Task`, `HttpClient`,
   `CancellationToken`): `TaskModel`.

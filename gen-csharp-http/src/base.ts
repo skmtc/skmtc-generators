@@ -69,7 +69,11 @@ export class OperationTag {
   name: string
   /** The property of the client that gives the service: `Pets`. */
   accessorName: string
-  /** The field of the client that keeps the service: `_pets`. */
+  /**
+   * The field of the client that keeps the service: `_petsService`. It is
+   * named after the service, so a tag such as `httpClient` does not give
+   * the name of a field of the hand-written client.
+   */
   fieldName: string
   /** The class of the service: `PetsService`. */
   serviceName: string
@@ -79,8 +83,8 @@ export class OperationTag {
   constructor(operation: OasOperation) {
     this.name = operation.tags?.[0] ?? 'default'
     this.accessorName = new CsName(this.name).toPascal()
-    this.fieldName = new CsName(this.name).toField()
     this.serviceName = `${this.accessorName}Service`
+    this.fieldName = new CsName(this.serviceName).toField()
     this.servicePath = `@/${this.serviceName}.cs`
   }
 }

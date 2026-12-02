@@ -60,5 +60,19 @@ export const edge = {
         responses: { '204': { description: 'gone' } },
       },
     },
+    // Two tags that give the names of members of the hand-written client:
+    // its field `_httpClient`, and `Json`, which was once the name of a field.
+    '/http-client': {
+      get: {
+        tags: ['httpClient'],
+        responses: { '204': { description: 'none' } },
+      },
+    },
+    '/json': {
+      get: {
+        tags: ['json'],
+        responses: { '204': { description: 'none' } },
+      },
+    },
   },
 }

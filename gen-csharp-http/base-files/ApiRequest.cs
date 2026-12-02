@@ -104,7 +104,7 @@ public sealed class ApiRequest
         {
             var content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(body, options));
 
-            content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+            content.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
 
             return content;
         };

@@ -11,12 +11,12 @@ import type { OperationTag, TagDescription } from './base.ts'
  * ```csharp
  * public sealed partial class ApiClient
  * {
- *     private PetsService? _pets;
+ *     private PetsService? _petsService;
  *
  *     /// <summary>
  *     /// Everything about your pets.
  *     /// </summary>
- *     public PetsService Pets => _pets ??= new(this);
+ *     public PetsService Pets => _petsService ??= new(this);
  * }
  * ```
  *
@@ -49,9 +49,9 @@ type ServiceAccessorArgs = {
  * the same one.
  *
  * ```csharp
- * private PetsService? _pets;
+ * private PetsService? _petsService;
  *
- * public PetsService Pets => _pets ??= new(this);
+ * public PetsService Pets => _petsService ??= new(this);
  * ```
  */
 export class ServiceAccessor {

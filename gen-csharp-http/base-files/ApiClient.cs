@@ -37,7 +37,7 @@ namespace Api;
 /// </remarks>
 public sealed partial class ApiClient
 {
-    private static readonly MediaTypeWithQualityHeaderValue Json = new("application/json");
+    private static readonly MediaTypeWithQualityHeaderValue _acceptJson = new("application/json");
 
     private readonly HttpClient _httpClient;
     private readonly JsonSerializerOptions _jsonOptions;
@@ -101,7 +101,7 @@ public sealed partial class ApiClient
 
         if (message.Headers.Accept.Count == 0)
         {
-            message.Headers.Accept.Add(Json);
+            message.Headers.Accept.Add(_acceptJson);
         }
 
         var response = await _httpClient
