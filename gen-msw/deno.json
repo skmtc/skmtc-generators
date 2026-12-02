@@ -1,6 +1,6 @@
 {
   "name": "@skmtc/gen-msw",
-  "version": "0.2.42",
+  "version": "0.2.43",
   "exports": "./mod.ts",
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read",
@@ -11,9 +11,9 @@
     "publish": "deno publish --allow-slow-types --allow-dirty"
   },
   "imports": {
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.42",
-    "@skmtc/core": "jsr:@skmtc/core@0.64.2",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.7"
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.43",
+    "@skmtc/core": "jsr:@skmtc/core@0.64.3",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8"
   },
   "lint": {
     "plugins": [

@@ -1,4 +1,4 @@
-import { MarkdownFile } from '@skmtc/core'
+import { MarkdownFile } from '@skmtc/core/MarkdownFile'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'

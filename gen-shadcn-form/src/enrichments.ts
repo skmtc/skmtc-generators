@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { lensInputModuleType, moduleSelect } from '@skmtc/core'
+import { lensInputModuleType, moduleSelect } from '@skmtc/core/ModuleSelect'
 
 // Per-field override carried by the form's `fields[]` enrichment.
 // `moduleSelect` is the field binding, one unit: `schemaPath` identifies the

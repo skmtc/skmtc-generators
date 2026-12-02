@@ -44,7 +44,7 @@
   },
   "templates": 5,
   "imports": {
-    "barrel": 8,
-    "ownPath": 61
+    "barrel": 0,
+    "ownPath": 73
   }
 }

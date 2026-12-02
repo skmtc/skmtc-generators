@@ -1,4 +1,4 @@
-import { toGeneratorEnrichment } from '@skmtc/core'
+import { toGeneratorEnrichment } from '@skmtc/core/readEnrichments'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import denoJson from '../deno.json' with { type: 'json' }
 import { generatorConfigSchema } from './enrichments.ts'

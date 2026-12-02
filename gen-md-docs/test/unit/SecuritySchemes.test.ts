@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
-import { OasApiKeySecurityScheme } from '@skmtc/core'
+import { OasApiKeySecurityScheme } from '@skmtc/core/OasSecurityScheme'
 import { Security } from '../../src/snippets/Security.ts'
 import { TopHeader } from '../../src/snippets/DocsContents.ts'
 import { toSchemeDetail, toSchemeKind } from '../../src/snippets/SecuritySchemes.ts'

@@ -1,6 +1,7 @@
 import { SnippetBase } from '@skmtc/core/SnippetBase'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasSecurityRequirement, OasSecurityScheme } from '@skmtc/core'
+import type { OasSecurityRequirement } from '@skmtc/core/OasSecurityRequirement'
+import type { OasSecurityScheme } from '@skmtc/core/OasSecurityScheme'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { List } from '@skmtc/lang-typescript'
 import { Heading, InlineCode, UnresolvedMarker, safeResolve } from '@skmtc/gen-md-types'

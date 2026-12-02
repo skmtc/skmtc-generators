@@ -1,4 +1,5 @@
-import { type OasExample, collateExamples } from '@skmtc/core'
+import type { OasExample } from '@skmtc/core/OasExample'
+import { collateExamples } from '@skmtc/core/collateExamples'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toStringLiteral } from '@skmtc/lang-typescript'
