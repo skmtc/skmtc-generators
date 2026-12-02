@@ -90,12 +90,12 @@ that it has in JSON.
 | An object in the query | One parameter for each property |
 | An array in a path or a header | The items with commas between them: `a,b` |
 
-A path parameter is one segment of the path: each character that is not
-a letter, a digit, `-`, `.`, `_` or `~` is written as `%XX`.
+A path parameter is one segment of the path. The request writes each
+character as `%XX`, but not a letter, a digit, `-`, `.`, `_` or `~`.
 
-A body is sent as JSON with the media type of the document, such as
-`application/merge-patch+json`. A body that is `None` is not sent. Each
-request asks for `application/json`.
+The request sends a body as JSON with the media type of the document,
+such as `application/merge-patch+json`. It sends no body for `None`.
+Each request asks for `application/json`.
 
 ## Set up a project
 
@@ -109,8 +109,8 @@ request asks for `application/json`.
    serde_json = "1"
    ```
 
-2. Point `basePath` at a folder below `src`, such as `./src/api`, and
-   declare that folder once in your `lib.rs` or `main.rs`:
+2. Point `basePath` at a folder below `src`, such as `./src/api`.
+   Declare that folder once in your `lib.rs` or `main.rs`:
    `pub mod api;`.
 3. Copy `base-files/client.rs` into that folder. It holds `Client`,
    `Error`, `Result` and the request that each method builds. This code
@@ -168,27 +168,28 @@ for each other error, and for a body that is not the JSON of `E`.
   or response (a multipart upload, a binary download) gets no method.
   An operation with the method `QUERY` of OpenAPI 3.2 gets none too:
   reqwest has no constant for it.
-- The body of an error response is text. The method does not read it
-  into the model that the document gives for the status: call
+- The body of an error response is text. The document gives a model for
+  the status, but the method does not read the body into it. Call
   `error.error_body::<E>()` with that model.
-- A method reads the first success response of the document. When that
-  response is JSON and the server answers with another success status
-  that has no body (a `204` beside a `200`), the method returns
-  `Error::InvalidResponsePayload`.
-- A body that is `None` is not sent, also when the document says that
-  the body is required and can be `null`. The method cannot send `null`
-  as a body.
+- A method reads the first success response of the document. The server
+  can answer with another success status that has no body (a `204`
+  beside a `200`). When the first response is JSON, the method then
+  returns `Error::InvalidResponsePayload`.
+- The method sends no body for `None`. This is also so when the
+  document has a required body that can be `null`. The method cannot
+  send `null` as a body.
 - `Client::new` calls `reqwest::Client::new()`, which panics when the
   TLS backend does not load. To get the error as a value, build the
   `reqwest::Client` with `reqwest::Client::builder().build()` and give it
   to `Client::new_with_client`.
-- The `style` and `explode` of a parameter are not read. An array and an
-  object have the form that is the default of OpenAPI for their place.
-  An object in a path or a header gives `Error::InvalidRequest`.
-- A `{name}` in a path that the operation does not declare as a
-  parameter stays in the path as it is.
-- A cookie parameter is not sent.
-- Each argument is a value that the method owns: a path parameter that
+- The generator does not read the `style` and `explode` of a parameter.
+  An array and an object have the form that is the default of OpenAPI
+  for their place. An object in a path or a header gives
+  `Error::InvalidRequest`.
+- A path can have a `{name}` that the operation does not declare as a
+  parameter. It stays in the path as it is.
+- A method does not send a cookie parameter.
+- Each argument is a value that the method owns. A path parameter that
   is a string is a `String`, and not a `&str`. The method gives the
   value to the request.
 - A method has one argument for each parameter, with no limit. The
@@ -202,8 +203,8 @@ for each other error, and for a body that is not the JSON of `E`.
   number of its place: `PetsGetParameters2`.
 - A method name comes from the method and the path
   (`get_api_pets_pet_id`). Two paths that differ only by signs or by
-  case give one name (`/orders` and `/orders.`, `/a.changeStage` and
-  `/a.change_stage`), and the run fails with
+  case give one name. Examples are `/orders` and `/orders.`, and
+  `/a.changeStage` and `/a.change_stage`. The run then fails with
   `Registered definition mismatch`. Clone the generator and change
   `toIdentifierName` of `ClientMethodBase` in `src/base.ts` to use
   other names.

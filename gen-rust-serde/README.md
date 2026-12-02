@@ -20,9 +20,12 @@ pub struct Order {
 }
 ```
 
-Its style follows hand-written serde code: one module for each model,
-names in the case that Rust expects, a `rename` only where the name on
-the wire is another one, and an `Option` for a value that can be absent.
+Its style follows hand-written serde code:
+
+- one module for each model;
+- names in the case that Rust expects;
+- a `rename` only where the name on the wire is another one;
+- an `Option` for a value that can be absent.
 
 ## What it writes
 
@@ -59,7 +62,7 @@ project reads a model as `types::Order`.
 ### A value that can be absent
 
 A property that can be absent, or that can be `null`, is an `Option`.
-So is a required property that is `readOnly` or `writeOnly`: one struct
+So is a required property that is `readOnly` or `writeOnly`. One struct
 serves the request and the response, and such a property is in only one
 of the two.
 
@@ -68,10 +71,10 @@ of the two.
 pub notes: Option<String>,
 ```
 
-serde reads an absent key and a `null` into `None`. A property that can
-be absent is left out of the JSON when it is `None`. A property that is
-required and nullable has no `skip_serializing_if`, and is written as
-`null`.
+serde reads an absent key and a `null` into `None`. When a property
+that can be absent is `None`, serde writes no key for it. A required
+property that is nullable has no `skip_serializing_if`, and serde
+writes it as `null`.
 
 A struct holds a model of its own cycle through a `Box`
 (`pub parent: Option<Box<Category>>`), because a Rust struct cannot hold
@@ -86,9 +89,9 @@ Rust type: `pub type Tags = Vec<String>;`.
 
 ### An inline object, enum or union
 
-Rust has no struct and no enum that a field can declare in place. An
-inline object, an inline string with an `enum` and an inline union are a
-declaration of their own, in the file of the model that uses them. The
+Rust has no struct and no enum that a field can declare in place. Thus
+an inline object, an inline string with an `enum` and an inline union
+each get a declaration. It is in the file of the model that uses it. The
 name comes from the place in the document: the property `gift` of
 `Order` gives `OrderGift`, and member 2 of a union gives `…Variant2`.
 The type is public from the module of its file:
@@ -98,11 +101,11 @@ gets a number: `MessageType2`.
 
 ### A union
 
-A `oneOf` or an `anyOf` is an enum with `#[serde(untagged)]`: the JSON
-of a member, with nothing around it, which is the form that OpenAPI has.
-A member that is a `$ref` gives a variant with the name of its
-component, and any other member a variant with the name of its type
-(`String`, `Object`). serde reads the JSON into the first variant that
+A `oneOf` or an `anyOf` is an enum with `#[serde(untagged)]`. Its JSON
+is the JSON of a member, with nothing around it. This is the form that
+OpenAPI has. A member that is a `$ref` gives a variant with the name of
+its component. Any other member gives a variant with the name of its
+type (`String`, `Object`). serde reads the JSON into the first variant that
 takes it, in the order of the document.
 
 A struct takes any JSON object that has its required properties. So
@@ -135,12 +138,13 @@ impl<'de> Deserialize<'de> for Shape {
 The values of a member are the keys of `discriminator.mapping` that
 point at it. A member with no key has the name of its schema as its
 value, as OpenAPI has it. A member that is not a `$ref` has no name, so
-no value names it, and the `match` has no arm for it. Each member declares the discriminator as a
-property and writes it, so the union is written as the member is.
+no value names it, and the `match` has no arm for it. Each member
+declares the discriminator as a property and writes it. So serde writes
+the union as it writes the member.
 
-A union whose members each allow only their own value for the
-discriminator (an `enum` of one value in each) keeps the derived
-`Deserialize`: a member then refuses the JSON of the others.
+The members of a union can each allow only their own value for the
+discriminator (an `enum` of one value in each). Such a union keeps the
+derived `Deserialize`: a member then refuses the JSON of the others.
 
 ## Set up a project
 
@@ -152,8 +156,8 @@ discriminator (an `enum` of one value in each) keeps the derived
    serde_json = "1"
    ```
 
-2. Point `basePath` at a folder below `src`, such as `./src/api`, and
-   declare that folder once in your `lib.rs` or `main.rs`:
+2. Point `basePath` at a folder below `src`, such as `./src/api`.
+   Declare that folder once in your `lib.rs` or `main.rs`:
    `pub mod api;`. The models are then `api::types::Order`.
 3. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. The
    files are then `order.rs`, which is where Rust looks for the module
@@ -168,45 +172,46 @@ discriminator (an `enum` of one value in each) keeps the derived
 - A union with no `discriminator` takes the first member that reads the
   JSON. Two members with the same required properties are then both
   read as the first one. Give the union a `discriminator`.
-- A union with a `discriminator` reads a value only when the value is a
-  key of `mapping`, or the name of the schema of a member. The generator
+- A union with a `discriminator` reads only two kinds of value. They
+  are a key of `mapping`, and the name of the schema of a member. The
+  generator
   matches a target of `mapping` with a member by the name of the
-  member's `$ref`. A member of such a union that is not a `$ref` is
-  never read: make it a component.
+  member's `$ref`. Such a union never reads a member that is not a
+  `$ref`: make it a component.
 - Every string format is a `String`: `date-time`, `date`, `uuid`,
   `byte`. The output needs no crate for dates. To use `chrono` or `uuid`
   types, clone the generator and change `RsSerdeString` in
   `src/RsSerdeString.ts`.
 - A property that can be absent and can also be `null` is one `Option`.
-  `None` is left out of the JSON, so the generator cannot write `null`
+  serde writes no key for `None`, so the output cannot write `null`
   for such a property.
 - An enum of strings refuses a value that the document does not list.
   An API that adds a value later breaks the read of old clients.
 - An `enum` of a number or of a boolean is the type of the number or the
   boolean. Only a string with an `enum` is a Rust enum.
-- An `allOf` that keeps a `$ref` fails the run, and the message names
-  the setting that makes the parser merge it
+- An `allOf` that keeps a `$ref` fails the run. The message names the
+  setting that makes the parser merge it
   (`settings.parse.intersections`).
-- A component that is an array or a map of itself
-  (`Tree: { type: array, items: { $ref: Tree } }`) gives an alias that
-  refers to itself, which Rust refuses. Clone the generator and declare
-  that model as a struct with one field.
-- A model named as Rust code names a type with no path (`Option`,
-  `Vec`, `Box`, `String`, `Result`, `HashMap`, `Serialize`,
-  `Deserialize`) gets a trailing underscore: `Option_`, in the file
-  `option.rs`. A field that is a keyword gets one too (`type_`), with
-  `#[serde(rename = "type")]`.
+- A component can be an array or a map of itself
+  (`Tree: { type: array, items: { $ref: Tree } }`). It gives an alias
+  that refers to itself, which Rust refuses. Clone the generator and
+  declare that model as a struct with one field.
+- Rust code names some types with no path: `Option`, `Vec`, `Box`,
+  `String`, `Result`, `HashMap`, `Serialize`, `Deserialize`. A model
+  with such a name gets an underscore at its end: `Option_`, in the
+  file `option.rs`. A field that is a keyword gets one too (`type_`),
+  with `#[serde(rename = "type")]`.
 - A name in a script with no case (`参数`) is the same as a type and as a
   module. Its module gets `_mod` at its end: `参数_mod.rs`.
 - A field whose key starts with a digit starts with `x` (`2fa` is
   `x2fa`), with the key in `#[serde(rename = "2fa")]`.
 - `rustdoc` reads a doc comment as Markdown. A code block of a
   description with no language gets the language `text`, so that
-  `cargo test` does not compile it. A block that says `rust` is compiled
-  as a doc test. `cargo doc` warns about a `[word]` that is not a link,
-  and `cargo clippy` warns about a list whose second line has no indent
-  (`doc_lazy_continuation`): each line of a description starts at its
-  first character.
+  `cargo test` does not compile it. `cargo test` compiles a block that
+  says `rust` as a doc test. `cargo doc` warns about a `[word]` that is
+  not a link. `cargo clippy` warns about a list whose second line has no
+  indent (`doc_lazy_continuation`). Each line of a description starts at
+  its first character.
 
 ## Change what it writes
 
