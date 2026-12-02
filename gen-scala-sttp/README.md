@@ -24,6 +24,9 @@ final class PetsService(client: Client):
   /** List the pets.
     *
     * GET /pets
+    *
+    * @param limit
+    *   How many pets to return.
     */
   def getApiPets(
     limit: Option[Long] = None,
@@ -40,17 +43,32 @@ final class PetsService(client: Client):
 
 | Part of the document | Scala |
 |---|---|
-| The first tag of an operation | A service: `PetsService.scala` with `final class PetsService` |
-| An operation | A method of the service, named from its method and path |
+| The first tag of an operation | A service: `PetsService.generated.scala` with `final class PetsService` |
+| An operation | A method of the service, named from its method and path. Its comment has the summary, the method and path, and a `@param` line for each parameter that has a description |
 | A path parameter | A parameter of the method, escaped in the path |
 | A request body | The parameter `body` |
 | A query parameter, a header | A parameter of the method |
 | A parameter or a body that is not required | An `Option` with the default `None`, after the required parameters. `None` is not sent |
 | The success response | The value of the request: `Request[Either[ApiError, Pet]]`. A response with no body gives `Unit` |
-| Each service | A member of `Services` in `Services.scala`, which the client extends: `client.pets` |
+| An inline body, response or parameter (an object, an enum) | A case class or an enum in the file of the service, named from the method: `CreateApiPetsBody`, `GetApiPetsResponse`, `GetApiPetsSort` |
+| Each service | A member of `Services` in `Services.generated.scala`, which the client extends: `client.pets` |
 
 Each type comes from `@skmtc/gen-scala-circe`, which this generator
 installs with it.
+
+### Operations with no method
+
+The hand-written client sends JSON and reads JSON. An operation with
+another kind of body or of response, or with another HTTP method, gets
+no method. The run does not fail for it. To see each one, read
+`.skmtc/<project>/.settings/manifest.json` after a run: it is
+`notSupported` under `results`, by its path and method.
+
+```bash
+jq '.results[][].generate["@skmtc/gen-scala-sttp"]
+    | [paths(type == "string") as $p | select(getpath($p) == "notSupported") | $p[0:2]]' \
+  .skmtc/<project>/.settings/manifest.json
+```
 
 ### The text of a value in a request
 
@@ -62,12 +80,14 @@ A parameter is written as its JSON value with no quotes, from the circe
 | An `OffsetDateTime` | ISO 8601: `2024-05-01T10:00:00Z` |
 | An enum | Its value in the document: `sold` |
 | A `oneOf` or an `anyOf` (`Json`) | Its JSON. A JSON string has no quotes |
+| An object | Its JSON text: `{"name":"rex"}` |
 | An array in the query | One parameter for each item: `tags=a&tags=b` |
 | An array in a path or a header | The items with commas between them: `a,b` |
 
 A path parameter that is empty, `.` or `..` throws an
 `IllegalArgumentException`, and no request is made: a server can read
-such a path as another resource.
+such a path as another resource. Change `ApiRequest.path` in your
+`Client.scala` for another rule.
 
 A number has no exponent: `1000000`, and not `1.0E6`.
 
@@ -130,25 +150,24 @@ the backend, in the effect of the backend.
 
 - The methods are `get`, `post`, `put`, `patch` and `delete`.
 - A request body and a response are JSON. An operation with another body
-  or response (a multipart upload, a binary download) gets no method.
-- An operation with a parameter that is an object, or an array of
-  objects, gets no method: in the path, in the query or in a header. The
-  form of an object there depends on its `style`, which the client does
-  not write.
-- An operation whose path has a `{name}` that it does not declare as a
-  parameter gets no method.
+  or response (a form, a multipart upload, a text or binary download)
+  gets no method: see "Operations with no method".
 - The `style` and `explode` of a parameter are not read. An array has
-  the form that is the default of OpenAPI for its place. A cookie
-  parameter is not sent.
+  the form that is the default of OpenAPI for its place, and an object
+  is written as its JSON text. A cookie parameter is not sent.
+- A `{name}` of a path that the operation does not declare as a
+  parameter has no value. `ApiRequest.uri` then throws
+  `NoSuchElementException` when the request is made. Declare the
+  parameter in the document, or with an overlay.
+- A path parameter that is empty, `.` or `..` throws an
+  `IllegalArgumentException`. Every other failure is a `Left`.
 - Two parameters that give one Scala name get a number (`id`, `id2`). So
-  does a parameter named as a name that a method reads (`body`,
-  `client`). A parameter that is a keyword is in backticks
-  (`` `type` ``).
-- A tag named as a member of the client (`baseUri`, `headers`,
-  `request`) gets a member with the suffix `Api`: `client.requestApi`.
-- An inline body or response is a case class in a file of its own.
-  `@skmtc/gen-scala-circe` names it from its place in the document: see
-  the limits in its README.
+  does a parameter named `client`, and a parameter named `body` of an
+  operation that has a body. A parameter that is a keyword is in
+  backticks (`` `type` ``).
+- `Client.scala` extends `Services`. A document with no operation that
+  gets a method gives no `Services.generated.scala`, and `Client.scala`
+  then does not compile. Remove `extends Services` from your copy.
 - Every name is in one Scala package. `@skmtc/gen-scala-circe` gives a
   model named as a type of the SDK (`Client`, `ApiError`, `ApiRequest`,
   `Services`, `Request`, `Method`) the suffix `Model`. These clashes
@@ -158,9 +177,10 @@ the backend, in the effect of the backend.
 
   | Clash | Example | What happens |
   |---|---|---|
-  | A service and a model | The tag `web` beside a model `WebService` | The run fails: `Registered definition mismatch` |
-  | Two operations and one method of a service | `GET /pets/{id}` and `GET /pets/id` | The run fails: `Registered definition mismatch` |
-  | Two tags and one member of the client | The tags `request` and `request api` | The run fails: `both give the member 'requestApi'` |
+  | A service and a model | The tag `web` beside a model `WebService` | The compiler says `WebService is already defined` |
+  | A type of a method and a model | The inline body of `POST /pets` beside a model `CreateApiPetsBody` | The compiler says `CreateApiPetsBody is already defined` |
+  | A tag and a member of the client | A tag named `request`, `baseUri` or `headers` | The compiler reports the two members of one name. Rename the member in your `Client.scala` |
+  | Two operations and one method of a service | `GET /pets/{id}` and `GET /pets/id`, or `/orders` and `/orders.` | The run fails: `Registered definition mismatch`. The name comes from core's `toEndpointName` |
 - A method name comes from the method and the path (`getApiPetsPetId`).
   Clone the generator and change `toMethodName` in `src/base.ts` to use
   other names.

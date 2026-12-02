@@ -5,9 +5,12 @@ by [circe](https://circe.github.io/circe/). The output needs `circe-core`
 only, and targets Scala 3.3 or later.
 
 ```scala
-/** An order. */
+/** An order.
+  *
+  * @param id
+  *   The id of the order.
+  */
 final case class Order(
-  /** The id of the order. */
   id: String,
   status: OrderStatus,
   items: List[OrderItem],
@@ -40,9 +43,11 @@ object Order:
     yield Order(id, status, items, shippingAddress, notes, placedAt)
 ```
 
-Its style follows hand-written circe code: a final case class with its
-codecs in its companion, names in camel case, and an `Option` for a value
-that can be absent.
+Its style follows hand-written circe code (the reference is
+`softwaremill/sttp-ai`): a final case class with its codecs in its
+companion, names in camel case, an `Option` for a value that can be
+absent, and a comment with a `@param` line for each field that has a
+description.
 
 ## What it writes
 
@@ -51,6 +56,7 @@ that can be absent.
 | An object with properties | `final case class Order( … )`, and a companion with an `Encoder` and a `Decoder` |
 | A property | A field. A property that can be absent is an `Option` with the default `None` |
 | A string with an `enum` | `enum OrderStatus(val value: String)`, with a case for each value (`OrderStatus.Pending`) and its codecs |
+| An inline object with properties, an inline string with an `enum` | A case class or an enum in the companion of the class that has the property: `Order.Gift`, `Order.Status` |
 | A string, a number, an integer, a boolean | `String`, `Double`, `Long`, `Boolean`. The formats `float` and `int32` give `Float` and `Int` |
 | A string with the format `date-time`, `date` or `uuid` | `OffsetDateTime`, `LocalDate`, `UUID` |
 | An array | `List[Pet]` |
@@ -100,13 +106,48 @@ alias has the codecs of its type.
 An enum is closed. The decoder fails for a value that the enum does not
 have, and the message names the value.
 
-### An inline object
+### An inline object and an inline enum
 
 Scala has no class that a field can declare in place and that a caller
-can name. An inline object is a case class of its own, in a file of its
-own (`OrderGift.generated.scala`), so that each file that uses it finds
-one declaration. Its name comes from its place in the document: the
-property `gift` of `Order` gives `OrderGift`.
+can name. The type of an inline property is declared in the companion of
+the class that has the property, and has the name of the property:
+
+```scala
+final case class Order(
+  id: String,
+  gift: Option[Order.Gift] = None,
+  status: Option[Order.Status] = None
+)
+
+object Order:
+  given Encoder.AsObject[Order] = …
+
+  given Decoder[Order] = …
+
+  final case class Gift(
+    wrap: Boolean
+  )
+
+  object Gift:
+    …
+
+  enum Status(val value: String):
+    case Pending extends Status("pending")
+    case Shipped extends Status("shipped")
+
+  object Status:
+    …
+```
+
+No component can have the name `Order.Gift`, so an inline type never
+clashes with a component, and two classes can each have a `Gift`. The
+items of an inline list get the name of the property with `Item`
+(`Order.LinesItem`), and the values of an inline map get it with
+`Value`.
+
+A type alias has no companion. The inline items of a component that is
+an array are a class of the same file, with the name of the component
+and `Item`: `type Batches = List[BatchesItem]`.
 
 ## Set up a project
 
@@ -122,16 +163,19 @@ property `gift` of `Order` gives `OrderGift`.
 
 ## Limits
 
-- A `oneOf` or an `anyOf` is `Json`: the JSON as the API sent it. circe
-  has no codec for a type that is one of several types, and a decoder
-  that tries each member in turn can read a value as the wrong member.
-  Read the value into the member you expect with `json.as[Cat]`.
+- A `oneOf` or an `anyOf` is `Json`: the JSON as the API sent it, also
+  when it has a `discriminator`. The generator writes no sealed type for
+  a union yet. Read the value into the member you expect with
+  `json.as[Cat]`. A decoder that tries each member in turn can read a
+  value as the wrong member.
+- An integer with no format is a `Long`: an `Int` fails to decode an id
+  above 2,147,483,647.
 - A case class of an object with `additionalProperties` keeps its
   declared properties only. The decoder leaves out a key that the class
   has no field for.
-- An inline enum is a `String`. Only a component that is an enum gets an
-  enum. An enum of integers is a `Long`.
-- An enum is closed: a value that the API adds later fails to decode.
+- An enum of integers is a `Long`.
+- An enum is closed: a value that the API adds later fails to decode,
+  and the message names the value. This is so for an inline enum too.
 - An `OffsetDateTime` needs an offset. A date and time with none
   (`2024-01-01T10:00:00`) fails to decode.
 - An `allOf` that keeps a `$ref` fails the run, and the message names
@@ -145,19 +189,21 @@ property `gift` of `Order` gives `OrderGift`.
   that refers to itself, which Scala refuses.
 - Every type is in one package, so each name must be different in the
   whole package. A model named as the generated files name a type of
-  Scala or of circe (`Option`, `List`, `Json`, `Decoder`) gets the suffix
-  `Model`: `OptionModel`. So does a model named as a type that an SDK of
-  `@skmtc/gen-scala-sttp` has in the package: `Client`, `ApiError`,
-  `ApiRequest`, `Services`, `Request` and `Method`. Two components that get one name are two
-  models, and the second one gets a number (`OptionModel2`). These
-  clashes remain. For each, give one of the two another name in the
-  document or with an overlay, or change the name in a clone of the
-  generator (`src/base.ts`).
+  Scala or of circe (`Option`, `Either`, `List`, `Json`, `Decoder`) gets
+  the suffix `Model`: `OptionModel`. So does a model named as a type
+  that an SDK of `@skmtc/gen-scala-sttp` has in the package: `Client`,
+  `ApiError`, `ApiRequest`, `Services`, `Request` and `Method`. Two
+  components that get one name are two models, and the second one gets a
+  number (`OptionModel2`). Two inline types of one class that get one
+  name get a number too (`Order.ShipTo`, `Order.ShipTo2`). These clashes
+  remain, and the Scala compiler reports each. Give one of the two
+  another name in the document or with an overlay, or change the name in
+  a clone of the generator (`src/base.ts`).
 
-  | Clash | Example | What happens |
+  | Clash | Example | What the compiler says |
   |---|---|---|
-  | An inline object and a component | The property `amount` of `Transfer`, beside a component `TransferAmount` | The run fails: `has two schemas for the type 'TransferAmount'` or `Registered definition mismatch`, with the name |
-  | Two inline objects | The properties `ship_to` and `shipTo` of one object | The run fails: `has two schemas for the type` |
+  | An inline type of a class and a model that the same class refers to | The inline property `address` of `Order`, and a property of `Order` that is a `$ref` to `Address` | `Found: Address, Required: Order.Address`: in the companion, `Address` is the inline type |
+  | The inline items of a type alias and a component | The component `Batches` (an array of inline objects) beside a component `BatchesItem` | `BatchesItem is already defined` |
 
 ## Change what it writes
 
@@ -165,4 +211,5 @@ property `gift` of `Order` gives `OrderGift`.
 your project. The names and the kind of each declaration are in
 `src/base.ts`. The Scala type of each schema type is one class behind the
 router in `src/ScalaCirce.ts`. The codecs of a case class are in
-`src/ScalaCirceClass.ts`.
+`src/ScalaCirceClass.ts`. Where an inline type is declared is in
+`src/ScalaCirceScope.ts`.
