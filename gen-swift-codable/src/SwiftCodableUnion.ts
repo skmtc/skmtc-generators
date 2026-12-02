@@ -6,6 +6,7 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createEnum } from '@skmtc/lang-swift/createIdentifier'
+import type { SwiftDefinition } from '@skmtc/lang-swift/SwiftDefinition'
 import { SwiftEnumCase } from '@skmtc/lang-swift/SwiftEnumCase'
 import { SwiftIndented } from '@skmtc/lang-swift/SwiftIndented'
 import { SwiftList } from '@skmtc/lang-swift/SwiftList'
@@ -180,6 +181,11 @@ type SwiftCodableUnionEnumArgs = {
  */
 class SwiftCodableUnionEnum extends SwiftSnippet {
   members: SwiftCodableUnionMember[]
+  // The four parts of the body, in the order that the body has them.
+  cases: SwiftList<SwiftCodableUnionMember>
+  decoder: SwiftCodableUnionDecoder
+  encoder: SwiftCodableUnionEncoder
+  nestedDeclarations: SwiftDefinition[]
   body: SwiftTypeBody
 
   constructor(
@@ -204,16 +210,26 @@ class SwiftCodableUnionEnum extends SwiftSnippet {
       })
     )
 
+    this.cases = SwiftList.toLines(this.members)
+
+    this.decoder = new SwiftCodableUnionDecoder(
+      this.members.map((member) => member.read),
+    )
+
+    this.encoder = new SwiftCodableUnionEncoder(
+      this.members.map((member) => member.write),
+    )
+
+    // Every member is built, so every nested type is in the list.
+    this.nestedDeclarations = nestedTypes.definitions
+
     this.body = new SwiftTypeBody({
       inherits: PROTOCOLS,
       members: [
-        SwiftList.toLines(this.members),
-        new SwiftCodableUnionDecoder(this.members.map((member) => member.read)),
-        new SwiftCodableUnionEncoder(
-          this.members.map((member) => member.write),
-        ),
-        // Every member is built, so every nested type is in the list.
-        ...nestedTypes.definitions,
+        this.cases,
+        this.decoder,
+        this.encoder,
+        ...this.nestedDeclarations,
       ],
     })
   }

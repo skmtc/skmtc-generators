@@ -63,6 +63,7 @@ Its style follows the Swift API Design Guidelines:
 | Any other `oneOf` or `anyOf`                           | `JSONValue`                                                                                                                                  |
 | A `$ref`                                               | The name of the model                                                                                                                        |
 | A `description`                                        | A documentation comment (`///`) above the declaration or the property                                                                        |
+| A property with `deprecated`                           | The line `- Important: Deprecated in the API document.` in the comment of the property. It gets no attribute: the initializer sets each property, and an attribute gives a warning there |
 
 Each model is in a file with its name (`Order.generated.swift`). The files of a
 module read each other's types with no import.
@@ -225,6 +226,8 @@ calls `Date.ISO8601FormatStyle`. Set these platforms in your `Package.swift`.
   of the value did not read it.
 - An enum has the values of the document only. `Codable` refuses a value that
   has no case. Thus a value that the API adds later fails the read of the model.
+- An enum that has a value two times gets one case for it. Swift refuses two
+  cases of one raw value. The parser does not report the second value.
 - Only an enum of strings is an enum. An integer or a number with an `enum` is
   `Int` or `Double`. The type does not hold the list of values.
 - The formats `date`, `uuid` and `uri` are a `String`. Foundation reads a `Date`

@@ -51,6 +51,9 @@ export const JSON_VALUE = 'JSONValue'
 /** The type that holds a model of its own cycle, from `base-files/Indirect.swift`. */
 export const INDIRECT = 'Indirect'
 
+/** The line in the comment of a property that the document marks `deprecated`. */
+export const DEPRECATION_NOTE = '- Important: Deprecated in the API document.'
+
 /** The enum of keys that each struct declares inside itself. */
 export const CODING_KEYS = 'CodingKeys'
 

@@ -50,7 +50,8 @@ extension APIClient {
 | A response with another status   | The error `APIError`, which the method throws                                                                   |
 | An inline object                 | A struct in the file of the service, named after the method: `GetApiStoreInventoryResponse`                     |
 | The `description` of a parameter | A line `- Parameter limit: …` in the comment of the method                                                      |
-| An operation with `deprecated`   | `@available(*, deprecated)` above the method. The compiler then gives a warning where code calls it             |
+| An operation with `deprecated`   | `@available(*, deprecated, message: "Deprecated in the API document.")` above the method. The compiler then gives a warning where code calls it |
+| An error response with a `$ref`  | A line `- Throws: …` in the comment of the method. It names the model of the body for each status: `` `ErrorBody` for 404 `` |
 
 Each type comes from `@skmtc/gen-swift-codable`, which this generator installs
 with it. That generator also declares the struct or the enum of an inline schema
@@ -101,6 +102,7 @@ your `Package.swift`.
 | `headers`                                    | The headers of every request, such as an API key. A value for `Accept` replaces the default, `application/json` |
 | `authorized(with:)`                          | A copy of the client that sends `Authorization: Bearer <token>`                                                 |
 | `send(_:)`                                   | Sends an `APIRequest` and reads the JSON of the response. Each method calls it                                  |
+| `data(for:)`                                 | Sends an `APIRequest` and gives the body of the response as `Data`. Use it for a response that the generator does not read, such as a download |
 | `urlRequest(for:)`                           | The `URLRequest` of an `APIRequest`, for a test or a log                                                        |
 | `APIClient.encoder()`, `APIClient.decoder()` | The JSON coders, from `JSONCoding`. A `Date` is RFC 3339 text, and keeps its fraction of a second               |
 
@@ -165,6 +167,10 @@ status, the body and the `HTTPURLResponse`.
 - A method name comes from the method and the path (`getApiPetsPetId`). To use
   other names, clone the generator and change `toMethodName` in `src/base.ts`.
 - A deprecated parameter gets no attribute.
+- The generator does not read `servers`. A document can have many servers, a
+  relative URL or a URL with variables. Give `baseURL` when you make the client.
+- The comment of a method names the model of an error response only when its
+  schema is a `$ref`. An inline error schema gets no model.
 
 ## Change what it writes
 
@@ -177,6 +183,7 @@ your project.
 | `src/Service.ts`          | The service and its property of the client   |
 | `src/ServiceMethod.ts`    | A method, its comment and its attribute      |
 | `src/MethodParameters.ts` | Each parameter, with its step of the request |
+| `src/MethodErrors.ts`     | The line of the comment that names the model of each error response |
 | `src/SendStatement.ts`    | The statement that sends the request         |
 
 The style of the output follows a hand-written SDK,

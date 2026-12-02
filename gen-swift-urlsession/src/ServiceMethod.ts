@@ -13,12 +13,14 @@ import { SwiftList } from '@skmtc/lang-swift/SwiftList'
 import { toSwiftOasOperationProjectionBase } from '@skmtc/lang-swift/toSwiftOasOperationProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import {
+  DEPRECATED_MESSAGE,
   toMethodIdentifierName,
   toMethodIdentifierType,
   toMethodIndex,
   toResponseTypeName,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
+import { MethodErrors } from './MethodErrors.ts'
 import { MethodParameters, type ParameterDoc } from './MethodParameters.ts'
 import { SendStatement } from './SendStatement.ts'
 
@@ -55,7 +57,8 @@ const ServiceMethodBase = toSwiftOasOperationProjectionBase<EnrichmentSchema>({
  * gen-swift-codable declares it: see its `SwiftCodableType`.
  *
  * An operation that the document marks `deprecated` gets
- * `@available(*, deprecated)` above the method.
+ * `@available(*, deprecated, message: "Deprecated in the API document.")`
+ * above the method.
  */
 export class ServiceMethod extends ServiceMethodBase
   implements SwiftDocumented, SwiftAttributed {
@@ -86,11 +89,19 @@ export class ServiceMethod extends ServiceMethodBase
       new MethodComment({
         operation,
         docs: parameters.signature.map(({ doc }) => doc),
+        errors: new MethodErrors({
+          context,
+          destinationPath,
+          operation,
+          methodName,
+        }),
       }),
     )
 
     this.attributes = new SwiftAttributes([
-      operation.deprecated === true ? new SwiftDeprecated() : undefined,
+      operation.deprecated === true
+        ? new SwiftDeprecated(DEPRECATED_MESSAGE)
+        : undefined,
     ])
 
     this.value = new SwiftFunctionValue({
@@ -122,6 +133,8 @@ type MethodCommentArgs = {
   operation: OasOperation
   /** The line of each parameter that the document describes. */
   docs: (ParameterDoc | undefined)[]
+  /** The line that names the model of each error response. */
+  errors: MethodErrors
 }
 
 /**
@@ -134,6 +147,7 @@ type MethodCommentArgs = {
  * /// GET /pets/{petId}
  * ///
  * /// - Parameter petId: The id of the pet.
+ * /// - Throws: `APIError` for a status outside 200 to 299. The document gives its body as `ErrorBody` for 404.
  * ```
  *
  * The comment leaves out a blank line at its start and at its end, so an
@@ -143,13 +157,18 @@ class MethodComment {
   summary: string
   method: string
   path: string
-  parameters: SwiftList<ParameterDoc>
+  // The lines that DocC reads as sections: each parameter, then what the
+  // method throws when the document names a model for it.
+  sections: SwiftList<ParameterDoc | MethodErrors>
 
-  constructor({ operation, docs }: MethodCommentArgs) {
+  constructor({ operation, docs, errors }: MethodCommentArgs) {
     this.summary = operation.summary ?? operation.description ?? ''
     this.method = operation.method.toUpperCase()
     this.path = operation.path
-    this.parameters = SwiftList.toLines(docs)
+    this.sections = SwiftList.toLines([
+      ...docs,
+      errors.bodies.values.length === 0 ? undefined : errors,
+    ])
   }
 
   toString(): string {
@@ -157,6 +176,6 @@ class MethodComment {
 
 ${this.method} ${this.path}
 
-${this.parameters}`
+${this.sections}`
   }
 }

@@ -189,8 +189,11 @@ Deno.test('the edge document gives a service for each tag, and none for an opera
   )
 })
 
-Deno.test('two parameters of one name, and one named body, get a number', () => {
+Deno.test('two parameters of one name, and one named body, get a number, and a cookie gets no parameter', () => {
   const { artifacts } = generate(edge)
+
+  // The operation also has the cookie `session`. The method has no
+  // parameter for it, and the request sets no cookie.
 
   assertStringIncludes(
     artifacts['Sources/PetStore/RequestService.generated.swift'],
@@ -330,7 +333,7 @@ Deno.test('a deprecated operation gets the attribute between its comment and its
   assertStringIncludes(
     artifacts['Sources/PetStore/StoreService.generated.swift'],
     `    /// GET /store/inventory
-    @available(*, deprecated)
+    @available(*, deprecated, message: "Deprecated in the API document.")
     public func getApiStoreInventory() async throws -> GetApiStoreInventoryResponse {`,
   )
   // An operation that is not deprecated has no attribute.
@@ -377,4 +380,40 @@ Deno.test('a model named as a service fails the run, and no file is written', ()
     JSON.stringify(manifest),
     "Registered definition mismatch: 'PetsService'",
   )
+})
+
+Deno.test('the comment of a method names the model of each error response that is a $ref', () => {
+  const document = structuredClone(petstore)
+
+  Object.assign(document.paths['/store/inventory'].get.responses, {
+    '404': {
+      description: 'Not found.',
+      content: {
+        'application/json': { schema: { $ref: '#/components/schemas/Pet' } },
+      },
+    },
+    '500': {
+      description: 'An inline error has no model to name.',
+      content: {
+        'application/json': {
+          schema: { type: 'object', properties: { code: { type: 'integer' } } },
+        },
+      },
+    },
+  })
+
+  const { artifacts } = generate(document)
+  const store = artifacts['Sources/PetStore/StoreService.generated.swift']
+
+  assertStringIncludes(
+    store,
+    `    /// GET /store/inventory
+    ///
+    /// - Throws: \`APIError\` for a status outside 200 to 299. The document gives its body as \`Pet\` for 404.
+    public func getApiStoreInventory()`,
+  )
+  // No type is declared for the inline error response.
+  assertEquals(store.includes('GetApiStoreInventoryError'), false)
+  // A method with no error response has no line.
+  assertEquals(artifacts[PETS].includes('- Throws:'), false)
 })

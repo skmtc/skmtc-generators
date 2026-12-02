@@ -16,6 +16,8 @@ export const edge = {
           { name: 'id', in: 'query', schema: { type: 'string' } },
           { name: 'list', in: 'query', schema: { type: 'string' } },
           { name: 'body', in: 'query', schema: { type: 'string' } },
+          // The client sends no cookie: the method has no parameter for it.
+          { name: 'session', in: 'cookie', schema: { type: 'string' } },
         ],
         responses: {
           '200': {

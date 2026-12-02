@@ -7,6 +7,7 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { SwiftAssignment } from '@skmtc/lang-swift/SwiftAssignment'
 import { SwiftBlock } from '@skmtc/lang-swift/SwiftBlock'
+import type { SwiftDefinition } from '@skmtc/lang-swift/SwiftDefinition'
 import { SwiftInheritance } from '@skmtc/lang-swift/SwiftInheritance'
 import { SwiftInitializer } from '@skmtc/lang-swift/SwiftInitializer'
 import { SwiftList } from '@skmtc/lang-swift/SwiftList'
@@ -23,6 +24,7 @@ import {
 import {
   CODING_KEY_PROTOCOLS,
   CODING_KEYS,
+  DEPRECATION_NOTE,
   PROTOCOLS,
   toMemberName,
   toTypeName,
@@ -74,6 +76,11 @@ export class SwiftCodableStruct extends SwiftSnippet {
   fields: SwiftCodableField[]
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
+  // The four parts of the body, in the order that the body has them.
+  storedProperties: SwiftList<SwiftCodableField>
+  initializer: SwiftInitializer
+  nestedDeclarations: SwiftDefinition[]
+  codingKeys: SwiftCodableCodingKeys
   body: SwiftTypeBody
 
   constructor(
@@ -115,17 +122,27 @@ export class SwiftCodableStruct extends SwiftSnippet {
       this.fields.map((field) => [field.key, field.type]),
     )
 
+    this.storedProperties = SwiftList.toLines(this.fields)
+
+    this.initializer = new SwiftInitializer({
+      parameters: this.fields.map((field) => field.parameter),
+      statements: this.fields.map((field) => field.assignment),
+    })
+
+    // Every field is built, so every nested type is in the list.
+    this.nestedDeclarations = nestedTypes.definitions
+
+    this.codingKeys = new SwiftCodableCodingKeys(
+      this.fields.map((field) => field.codingKey),
+    )
+
     this.body = new SwiftTypeBody({
       inherits: PROTOCOLS,
       members: [
-        SwiftList.toLines(this.fields),
-        new SwiftInitializer({
-          parameters: this.fields.map((field) => field.parameter),
-          statements: this.fields.map((field) => field.assignment),
-        }),
-        // Every field is built, so every nested type is in the list.
-        ...nestedTypes.definitions,
-        new SwiftCodableCodingKeys(this.fields.map((field) => field.codingKey)),
+        this.storedProperties,
+        this.initializer,
+        ...this.nestedDeclarations,
+        this.codingKeys,
       ],
     })
   }
@@ -189,7 +206,7 @@ class SwiftCodableField extends SwiftSnippet {
     this.property = new SwiftProperty({
       name,
       type: this.type,
-      description: 'description' in property ? property.description : undefined,
+      description: new SwiftCodableFieldDoc(property),
     })
 
     this.parameter = new SwiftParameter({
@@ -205,6 +222,40 @@ class SwiftCodableField extends SwiftSnippet {
 
   override toString(): string {
     return `${this.property}`
+  }
+}
+
+/**
+ * The comment of a property: its description, and a line for a property
+ * that the document marks `deprecated`.
+ *
+ * ```swift
+ * /// The old name of the pet.
+ * ///
+ * /// - Important: Deprecated in the API document.
+ * public var nickname: String?
+ * ```
+ *
+ * The property gets no `@available(*, deprecated)`: the initializer sets
+ * each property, and the attribute gives a warning there.
+ */
+class SwiftCodableFieldDoc {
+  description: string | undefined
+  deprecation: string | undefined
+
+  constructor(property: OasSchema | OasRef<'schema'> | CustomValue) {
+    this.description = 'description' in property
+      ? property.description
+      : undefined
+    this.deprecation = 'deprecated' in property && property.deprecated === true
+      ? DEPRECATION_NOTE
+      : undefined
+  }
+
+  toString(): string {
+    return `${this.description ?? ''}
+
+${this.deprecation ?? ''}`
   }
 }
 

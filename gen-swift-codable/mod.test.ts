@@ -613,3 +613,38 @@ Deno.test('a type alias declares the type of its inline items beside itself, nam
   )
   assertStringIncludes(pets, 'public typealias Pets = [PetsItem]\n')
 })
+
+Deno.test('a deprecated property gets a line in its comment, and no attribute', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Deprecated fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Pet: {
+          type: 'object',
+          properties: {
+            nickname: {
+              type: 'string',
+              deprecated: true,
+              description: 'The old name.',
+            },
+            tag: { type: 'string', deprecated: true },
+          },
+        },
+      },
+    },
+  })
+  const pet = artifacts['Sources/Orders/Pet.generated.swift']
+
+  assertStringIncludes(
+    pet,
+    `    /// The old name.
+    ///
+    /// - Important: Deprecated in the API document.
+    public var nickname: String?
+    /// - Important: Deprecated in the API document.
+    public var tag: String?`,
+  )
+  assertEquals(pet.includes('@available'), false)
+})

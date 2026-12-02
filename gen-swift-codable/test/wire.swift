@@ -63,6 +63,26 @@ checks.expect(
     "a date is written with the fraction that it has"
 )
 
+// A key that is absent and a key that is null both read as nil.
+let absent = try read(Order.self, #"{"id":"o1","status":"pending","items":[]}"#)
+let null = try read(Order.self, #"{"id":"o1","status":"pending","items":[],"notes":null}"#)
+
+checks.expect(absent.notes, nil, "an absent key reads as nil")
+checks.expect(null.notes, nil, "a null key reads as nil")
+checks.expect(absent, null, "an absent key and a null key give one value")
+
+// Indirect is on the wire the JSON of its value.
+let child = #"{"name":"b","parent":{"name":"a"}}"#
+let category = try read(Category.self, child)
+
+checks.expect(category.parent?.value.name, "a", "Indirect reads the value inside it")
+checks.expect(try write(category), child, "Indirect writes the JSON of its value")
+checks.expect(
+    try write(Category(name: "b", parent: Indirect(Category(name: "a")))),
+    child,
+    "a value made in code writes the same JSON"
+)
+
 if !checks.failures.isEmpty {
     print(checks.failures.joined(separator: "\n"))
     exit(1)

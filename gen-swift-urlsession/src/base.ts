@@ -17,6 +17,9 @@ import { Service } from './Service.ts'
 /** The hand-written client that sends each request. */
 export const CLIENT = 'APIClient'
 
+/** The hand-written error that the client throws for a status outside 200 to 299. */
+export const ERROR = 'APIError'
+
 /** The hand-written request that a method gives to the client. */
 export const REQUEST = 'APIRequest'
 
@@ -47,8 +50,14 @@ export const SELF = 'self'
 /** What a service inherits from. */
 export const SERVICE_PROTOCOLS = ['Sendable']
 
+/** The message of the attribute above a deprecated method. */
+export const DEPRECATED_MESSAGE = 'Deprecated in the API document.'
+
 /** The part of a type name for an inline body: `CreateApiPetsBody`. */
 export const BODY_TYPE = 'Body'
+
+/** The part of a type name for an inline error response: `GetApiPetsError`. */
+export const ERROR_TYPE = 'Error'
 
 /** The part of a type name for an inline response: `GetApiPetsResponse`. */
 export const RESPONSE_TYPE = 'Response'
@@ -163,6 +172,21 @@ const toInlineTypeName = (methodName: string, part: string): string =>
 /** The type of an inline response of a method: `GetApiPetsResponse`. */
 export const toResponseTypeName = (methodName: string): string =>
   toInlineTypeName(methodName, RESPONSE_TYPE)
+
+/**
+ * The type of an inline error response of a method: `GetApiPetsError`.
+ * The comment of a method names only an error response that is a
+ * `$ref`, so no type of this name is declared.
+ */
+export const toErrorTypeName = (methodName: string): string =>
+  toInlineTypeName(methodName, ERROR_TYPE)
+
+/**
+ * Whether a status of the document is one of an error response: `4XX`,
+ * `404`, `5XX`, `500` or `default`.
+ */
+export const isErrorStatus = (status: string): boolean =>
+  status === 'default' || /^[45]/.test(status)
 
 /** The type of an inline body of a method: `CreateApiPetsBody`. */
 export const toBodyTypeName = (methodName: string): string =>

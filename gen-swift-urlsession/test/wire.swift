@@ -1,6 +1,7 @@
 // The program of `wire.test.ts`: it makes requests with the hand-written
-// client and checks the URL, the headers and the body of each. It sends
-// nothing. It ends with a status of 1 when a check does not hold.
+// client and checks the URL, the headers and the body of each. A stub in
+// place of a server gives the responses that the client throws for. It
+// ends with a status of 1 when a check does not hold.
 
 import Foundation
 #if canImport(FoundationNetworking)
@@ -93,6 +94,57 @@ checks.expect(
     "a body with a date"
 )
 checks.expect(sent.value(forHTTPHeaderField: "Content-Type"), "application/json", "the media type of a body")
+
+// The client throws for a status outside 200 to 299, and for a response
+// that is not HTTP. A stub answers in place of a server: the path says
+// what it answers.
+final class Stub: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let url = request.url!
+        let body = Data(#"{"message":"gone"}"#.utf8)
+        let response: URLResponse = url.path.hasSuffix("/plain")
+            ? URLResponse(url: url, mimeType: nil, expectedContentLength: body.count, textEncodingName: nil)
+            : HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil)!
+
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+struct Gone: Codable, Equatable {
+    var message: String
+}
+
+let configuration = URLSessionConfiguration.ephemeral
+configuration.protocolClasses = [Stub.self]
+
+let stubbed = APIClient(baseURL: URL(string: base)!, session: URLSession(configuration: configuration))
+
+do {
+    _ = try await stubbed.data(for: get("/pets/7"))
+    checks.failures.append("a status of 404: no error")
+} catch let error as APIError {
+    checks.expect(error.statusCode, 404, "the status of an APIError")
+    checks.expect(error.response.statusCode, 404, "the response of an APIError")
+    checks.expect(String(decoding: error.body, as: UTF8.self), #"{"message":"gone"}"#, "the body of an APIError")
+    checks.expect(try error.decode(Gone.self), Gone(message: "gone"), "the body of an APIError as a model")
+} catch {
+    checks.failures.append("a status of 404: \(error) is no APIError")
+}
+
+do {
+    _ = try await stubbed.data(for: get("/plain"))
+    checks.failures.append("a response that is not HTTP: no error")
+} catch let error as URLError {
+    checks.expect(error.code, .badServerResponse, "a response that is not HTTP")
+} catch {
+    checks.failures.append("a response that is not HTTP: \(error) is no URLError")
+}
 
 if !checks.failures.isEmpty {
     print(checks.failures.joined(separator: "\n"))
