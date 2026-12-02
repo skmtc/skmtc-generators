@@ -249,18 +249,14 @@ type ScalaCirceCodecArgs = {
  */
 class ScalaCirceEncoder extends ScalaSnippet {
   typeName: string
-  /** What gives the entries of the object, with `++` between: the fields, and the map. */
-  sources: ScalaIndented
+  /** The entries of the object: the fields, and then the map of a class that has one. */
+  entries: ScalaIndented
 
   constructor({ context, destinationPath, typeName, fields, rest }: ScalaCirceCodecArgs) {
     super({ context })
 
     this.typeName = typeName
-
-    this.sources = new ScalaIndented(
-      new ScalaList([new FieldEntries(fields), rest?.entries], { separator: ' ++ ' }),
-      { levels: 2 },
-    )
+    this.entries = new ScalaIndented(new ObjectEntries({ fields, rest }), { levels: 2 })
 
     this.register({
       imports: { 'io.circe': ['Encoder', 'JsonObject'], 'io.circe.syntax': ['*'] },
@@ -271,8 +267,35 @@ class ScalaCirceEncoder extends ScalaSnippet {
   override toString(): string {
     return `given Encoder.AsObject[${this.typeName}] = Encoder.AsObject.instance: value =>
   JsonObject.fromIterable(
-${this.sources}
+${this.entries}
   )`
+  }
+}
+
+type ObjectEntriesArgs = {
+  fields: ScalaCirceField[]
+  rest: ScalaCirceRest | undefined
+}
+
+/**
+ * What gives the entries of the JSON object that the encoder writes: the
+ * entries of the fields, and then the entries of the map.
+ *
+ * ```scala
+ * List( … ).flatten ++ value.additionalProperties.map((key, item) => key -> item.asJson)
+ * ```
+ */
+class ObjectEntries {
+  fieldEntries: FieldEntries
+  restEntries: RestEntries | NoRestEntries
+
+  constructor({ fields, rest }: ObjectEntriesArgs) {
+    this.fieldEntries = new FieldEntries(fields)
+    this.restEntries = rest === undefined ? new NoRestEntries() : rest.entries
+  }
+
+  toString(): string {
+    return `${this.fieldEntries}${this.restEntries}`
   }
 }
 
@@ -508,7 +531,7 @@ class KeyLiteral {
   }
 }
 
-/** The entries of the map of a class, in the JSON object that the encoder writes. */
+/** The entries of the map of a class, after the entries of the fields in the JSON object that the encoder writes. */
 class RestEntries {
   name: string
 
@@ -517,7 +540,14 @@ class RestEntries {
   }
 
   toString(): string {
-    return `value.${this.name}.map((key, item) => key -> item.asJson)`
+    return ` ++ value.${this.name}.map((key, item) => key -> item.asJson)`
+  }
+}
+
+/** A class with no map: the fields give every entry of the JSON object. */
+class NoRestEntries {
+  toString(): string {
+    return ''
   }
 }
 

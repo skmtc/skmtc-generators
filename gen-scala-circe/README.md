@@ -251,6 +251,18 @@ component and `Item`: `type Batches = List[BatchesItem]`.
   meet the conditions of "A union with a discriminator". Read the value
   into the member you expect with `json.as[Cat]`. A decoder that tries
   each member in turn can read a value as the wrong member.
+- A union with a `discriminator` is `Json` when a member has no `enum`
+  on the discriminator property. Many documents have this form: they
+  give the values in `discriminator.mapping` only. Core's
+  `OasUnion.isDiscriminable()` does not read `mapping`, so the union does
+  not meet the conditions. Add an `enum` of one value to the property in
+  each member, in the document or with an overlay.
+- The class does not keep the `default` of a property. An optional
+  property is an `Option` with the default `None`, also when its schema
+  has a `default`. An absent key then reads as `None`, and not as the
+  value of the `default`. Use `getOrElse` where your code reads the
+  value. A clone of the generator can also give the field its default
+  (`src/ScalaCirceClass.ts`).
 - The files must be in a package for a union with a discriminator. A
   `basePath` whose last folder is `scala` gives no package. A case of
   the union then cannot name its model, and the compiler says

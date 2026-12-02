@@ -25,6 +25,8 @@ import io.circe.syntax.*
 
   assert(address.asJson.noSpaces == addressText, address.asJson.noSpaces)
   assert(decode[Address](addressText) == Right(address))
+  // An absent key for a required field that can be null reads as None too.
+  assert(decode[Address]("""{"line1":"1 Main St","city":"Leeds"}""") == Right(address))
 
   // A value that the enum does not have fails, and the message names it.
   assert(decode[OrderStatus]("\"lost\"").left.map(_.getMessage).left.exists(_.contains("lost")))
