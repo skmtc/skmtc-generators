@@ -74,6 +74,7 @@ output with real tools:
 - C# output: `gen-csharp-stj` and `gen-csharp-http`.
 - Erlang output: `gen-erlang-json` and `gen-erlang-httpc`.
 - PHP output: `gen-php-dto` and `gen-php-guzzle`.
+- Swift output: `gen-swift-codable`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -123,6 +124,9 @@ generated file, which compiles it, and reads and writes a JSON document
 with the generated classes. `gen-php-guzzle` needs `composer` on the `PATH`
 too. It runs `composer require` for Guzzle, which needs the network the
 first time, and calls its SDK against a fake server.
+
+`gen-swift-codable` needs `swiftc` (Swift 5.9 or later) on the `PATH`. It
+runs `swiftc -typecheck` on the output and the files of its `base-files/`.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -407,6 +411,7 @@ The repository uses Deno workspaces with the following generators:
 - `gen-erlang-httpc` - Erlang SDK on `httpc`: a module for each tag with a function for each operation (inserts gen-erlang-json)
 - `gen-php-dto` - PHP class or backed enum for each component, with `from` and `JsonSerializable` and no library (`@skmtc/lang-php`)
 - `gen-php-guzzle` - PHP SDK on Guzzle 7: a service for each tag, a method for each operation (uses gen-php-dto's router)
+- `gen-swift-codable` - Swift `Codable` struct or enum per component (`@skmtc/lang-swift`)
 
 ### Generator Pattern
 
