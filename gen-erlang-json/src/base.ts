@@ -8,22 +8,14 @@ import type { EnrichmentSchema } from './enrichments.ts'
 // application. Every generated file is in that one folder, as the modules
 // of an application are.
 
-/**
- * The type of a value that the schema says nothing about: what
- * `json:decode/1` gives for any JSON.
- */
-export const JSON_VALUE = 'json:decode_value()'
+/** The type of a model in its module: `pet_model:t()`. */
+export const TYPE_NAME = 't'
 
-/**
- * A variable of generated code, at a depth of nesting: `Value`, and
- * `Value1` inside an expression that already has a `Value`.
- *
- * The code that reads a nested object or array binds a variable at each
- * level. Erlang warns about a variable of an inner `fun` or comprehension
- * that has the name of an outer one, so each level has its own names.
- */
-export const toVariable = (name: string, depth: number): string =>
-  depth === 0 ? name : `${name}${depth}`
+/** The function of a model's module that reads what `json:decode/1` gave: `pet_model:from_json/1`. */
+export const FROM_JSON = 'from_json'
+
+/** The variable that holds the JSON value which a function reads. */
+export const JSON_VARIABLE = 'Json'
 
 export const ErlangJsonBase = toErlangModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,

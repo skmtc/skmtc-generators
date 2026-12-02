@@ -61,16 +61,30 @@ false = maps:is_key(<<"x-request-id">>, NoHeaders),
 {ok, #{path := <<"/api/health">>}} =
     fake_server:call(204, <<>>, fun(Client) -> default_api:get_api_health(Client) end),
 
-{{error, {http_error, 404, _, <<"{\\"message\\":\\"none\\"}">>}}, #{path := <<"/api/pets/9">>}} =
+{{error, {http_error, 404, #{<<"message">> := <<"none">>}}}, #{path := <<"/api/pets/9">>}} =
     fake_server:call(404, <<"{\\"message\\":\\"none\\"}">>, fun(Client) ->
         pets_api:get_api_pets_pet_id(Client, #{petId => 9})
     end),
 
-{{error, {http_error, 500, _, _}}, _} =
+{{error, {http_error, 500, <<>>}}, _} =
     fake_server:call(500, <<>>, fun(Client) -> pets_api:delete_api_pets_pet_id(Client, #{petId => 9}) end),
 
 {{error, {invalid_json, <<"not JSON">>}}, _} =
     fake_server:call(200, <<"not JSON">>, fun(Client) -> pets_api:get_api_pets_pet_id(Client, #{petId => 9}) end),
+
+{{error, {invalid_response, <<"[1]">>}}, _} =
+    fake_server:call(200, <<"[1]">>, fun(Client) -> pets_api:get_api_pets_pet_id(Client, #{petId => 9}) end),
+
+{{ok, #{status := <<"brand_new">>}}, _} =
+    fake_server:call(200, <<"{\\"id\\":1,\\"name\\":\\"Rex\\",\\"status\\":\\"brand_new\\"}">>, fun(Client) ->
+        pets_api:get_api_pets_pet_id(Client, #{petId => 9})
+    end),
+
+ok = try pets_api:get_api_pets(api_client:new(<<"http://localhost:1">>), #{limit => #{a => 1}}) of
+    _ -> sent
+catch
+    error:{unsupported_parameter, #{a := 1}} -> ok
+end,
 
 {error, {transport_error, _}} =
     pets_api:get_api_pets_pet_id(api_client:new(<<"http://localhost:1">>), #{petId => 9}),
@@ -78,7 +92,7 @@ false = maps:is_key(<<"x-request-id">>, NoHeaders),
 ok = try pets_api:get_api_pets_pet_id(api_client:new(<<"http://localhost:1">>), #{}) of
     _ -> sent
 catch
-    error:{missing_path_parameter, <<"petId">>} -> ok
+    error:{badkey, petId} -> ok
 end
 `
 
@@ -95,7 +109,9 @@ Deno.test({
       await checkErlang({
         artifacts: {
           ...artifacts,
-          'petstore/src/api_client.erl': await read('../base-files/api_client.erl'),
+          'petstore/src/api_client.erl': await read(
+            '../base-files/api_client.erl',
+          ),
           'petstore/test/fake_server.erl': await read('./fake_server.erl'),
         },
         evaluate: SDK_CALLS,

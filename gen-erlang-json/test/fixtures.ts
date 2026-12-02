@@ -219,6 +219,13 @@ export const edgeFixture = {
         nullable: true,
         enum: ['+1', '-1', '', 'end', null],
       },
+      // Values that are not safe as atoms: `json:encode/1` writes the atoms
+      // `true`, `false` and `null` as JSON of another type, and an atom
+      // holds 255 characters. And a value that the enum has twice.
+      Answer: {
+        type: 'string',
+        enum: ['yes', 'no', 'true', 'false', 'null', 'yes', 'x'.repeat(300)],
+      },
       // Names that are not module names as they are.
       '2fa': { type: 'object', properties: { code: { type: 'string' } } },
       'HTTP-Response': {

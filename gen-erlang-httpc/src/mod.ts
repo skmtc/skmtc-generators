@@ -1,4 +1,4 @@
-import type { DeclaredProjection } from '@skmtc/core'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { erlangJsonProjections } from '@skmtc/gen-erlang-json'
 import denoJson from '../deno.json' with { type: 'json' }

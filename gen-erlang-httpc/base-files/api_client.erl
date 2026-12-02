@@ -28,7 +28,11 @@ The options of `new/2`.
     http_options => [term()]
 }.
 
--doc "The value of a parameter. `undefined` is a parameter that is absent.".
+-doc """
+The value of a parameter. `undefined` is a parameter that is absent. A map
+is not a value: a parameter that is an object stops the call with the error
+`{unsupported_parameter, Value}`.
+""".
 -type value() :: binary() | atom() | number() | [value()].
 
 -doc "A request, as a generated function writes it.".
@@ -44,14 +48,18 @@ The options of `new/2`.
 -doc """
 Why a request gave no value.
 
-- `http_error`: the server answered with a status that is not 2xx.
+- `http_error`: the server answered with a status that is not 2xx. `Body`
+  is the JSON of the answer when it is JSON, and the bytes when it is not.
 - `transport_error`: no answer came, with the reason that `httpc` gives.
 - `invalid_json`: the body of the answer is not JSON.
+- `invalid_response`: the body of the answer is JSON, and it does not have
+  the shape that the document gives it.
 """.
 -type error() ::
-    {http_error, Status :: 100..599, Headers :: [{string(), string()}], Body :: binary()}
+    {http_error, Status :: 100..599, Body :: json:decode_value() | binary()}
     | {transport_error, Reason :: term()}
-    | {invalid_json, Body :: binary()}.
+    | {invalid_json, Body :: binary()}
+    | {invalid_response, Body :: binary()}.
 
 -doc "A client for the API at `BaseUrl`.".
 -spec new(binary()) -> client().
@@ -94,10 +102,19 @@ request(Client, Request, Decode) ->
 decode(Body, Decode) ->
     try json:decode(Body) of
         Json ->
-            {ok, Decode(Json)}
+            read(Json, Body, Decode)
     catch
         error:_ ->
             {error, {invalid_json, Body}}
+    end.
+
+%% `Decode` fails for JSON that does not have the shape of its schema.
+read(Json, Body, Decode) ->
+    try
+        {ok, Decode(Json)}
+    catch
+        error:_ ->
+            {error, {invalid_response, Body}}
     end.
 
 -spec send(client(), request()) -> {ok, binary()} | {error, error()}.
@@ -108,10 +125,19 @@ send(Client, #{method := Method, body := Body} = Request) ->
     case httpc:request(Method, http_request(Url, Headers, Body), HttpOptions, [{body_format, binary}]) of
         {ok, {{_, Status, _}, _, ResponseBody}} when Status >= 200, Status < 300 ->
             {ok, ResponseBody};
-        {ok, {{_, Status, _}, ResponseHeaders, ResponseBody}} ->
-            {error, {http_error, Status, ResponseHeaders, ResponseBody}};
+        {ok, {{_, Status, _}, _, ResponseBody}} ->
+            {error, {http_error, Status, error_body(ResponseBody)}};
         {error, Reason} ->
             {error, {transport_error, Reason}}
+    end.
+
+%% The body of an error: its JSON, or its bytes when it is not JSON.
+error_body(Body) ->
+    try
+        json:decode(Body)
+    catch
+        error:_ ->
+            Body
     end.
 
 http_request(Url, Headers, none) ->
@@ -154,4 +180,6 @@ text(Value) when is_integer(Value) ->
 text(Value) when is_float(Value) ->
     float_to_binary(Value, [short]);
 text(Values) when is_list(Values) ->
-    iolist_to_binary(lists:join(<<",">>, [text(Value) || Value <- Values])).
+    iolist_to_binary(lists:join(<<",">>, [text(Value) || Value <- Values]));
+text(Value) when is_map(Value) ->
+    error({unsupported_parameter, Value}).

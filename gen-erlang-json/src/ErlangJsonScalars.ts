@@ -1,16 +1,17 @@
+import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type {
-  OasBoolean,
-  OasInteger,
-  OasNumber,
-  OasRef,
-  OasSchema,
-} from '@skmtc/core/oas'
+import type { OasBoolean } from '@skmtc/core/OasBoolean'
+import type { OasInteger } from '@skmtc/core/OasInteger'
+import type { OasNumber } from '@skmtc/core/OasNumber'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { ErlangList } from '@skmtc/lang-erlang/ErlangList'
+import { ErlangLocalType } from '@skmtc/lang-erlang/ErlangLocalType'
+import { ErlangRemoteType } from '@skmtc/lang-erlang/ErlangRemoteType'
 import { ErlangSnippet } from '@skmtc/lang-erlang/ErlangSnippet'
-import { JSON_VALUE } from './base.ts'
 import { ErlangJsonNull } from './ErlangJsonNullable.ts'
 
 type ScalarArgs<Schema> = {
@@ -18,6 +19,26 @@ type ScalarArgs<Schema> = {
   schema: Schema
   modifiers: Modifiers
   generatorKey: GeneratorKey
+  /** The variable that holds the JSON value. */
+  subject: Stringable
+}
+
+/**
+ * The code that reads a value which is the same in JSON and in Erlang: a
+ * binary, a number, a boolean, and a value of no known type. It is the
+ * variable itself.
+ */
+export class ErlangJsonPass {
+  identity = true as const
+  subject: Stringable
+
+  constructor(subject: Stringable) {
+    this.subject = subject
+  }
+
+  toString(): string {
+    return `${this.subject}`
+  }
 }
 
 /**
@@ -30,15 +51,19 @@ export class ErlangJsonNumber extends ErlangSnippet {
   schema: OasNumber
   modifiers: Modifiers
   null: ErlangJsonNull
+  decoder: ErlangJsonPass
 
   constructor(
-    { context, schema, modifiers, generatorKey }: ScalarArgs<OasNumber>,
+    { context, schema, modifiers, generatorKey, subject }: ScalarArgs<
+      OasNumber
+    >,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.schema = schema
     this.modifiers = modifiers
     this.null = new ErlangJsonNull(modifiers)
+    this.decoder = new ErlangJsonPass(subject)
   }
 
   override toString(): string {
@@ -46,19 +71,22 @@ export class ErlangJsonNumber extends ErlangSnippet {
   }
 }
 
-/** The type of an integer with no enum. An Erlang integer has no size, so each format is this type. */
-const INTEGER = 'integer()'
-
-/** An integer: `integer()`, or its values for an enum (`1 | 2 | 3`). */
+/**
+ * An integer: `integer()`, or its values for an enum (`1 | 2 | 3`). An
+ * Erlang integer has no size, so each format is this type.
+ */
 export class ErlangJsonInteger extends ErlangSnippet {
   type = 'integer' as const
   schema: OasInteger
   modifiers: Modifiers
-  value: ErlangList<number> | typeof INTEGER
+  value: ErlangList<number> | ErlangLocalType
   null: ErlangJsonNull
+  decoder: ErlangJsonPass
 
   constructor(
-    { context, schema, modifiers, generatorKey }: ScalarArgs<OasInteger>,
+    { context, schema, modifiers, generatorKey, subject }: ScalarArgs<
+      OasInteger
+    >,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
@@ -67,8 +95,12 @@ export class ErlangJsonInteger extends ErlangSnippet {
 
     const values = ErlangList.toUnion(schema.enums ?? [])
 
-    this.value = values.values.length === 0 ? INTEGER : values
+    this.value = values.values.length === 0
+      ? new ErlangLocalType('integer')
+      : values
+
     this.null = new ErlangJsonNull(modifiers)
+    this.decoder = new ErlangJsonPass(subject)
   }
 
   override toString(): string {
@@ -82,15 +114,19 @@ export class ErlangJsonBoolean extends ErlangSnippet {
   schema: OasBoolean
   modifiers: Modifiers
   null: ErlangJsonNull
+  decoder: ErlangJsonPass
 
   constructor(
-    { context, schema, modifiers, generatorKey }: ScalarArgs<OasBoolean>,
+    { context, schema, modifiers, generatorKey, subject }: ScalarArgs<
+      OasBoolean
+    >,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.schema = schema
     this.modifiers = modifiers
     this.null = new ErlangJsonNull(modifiers)
+    this.decoder = new ErlangJsonPass(subject)
   }
 
   override toString(): string {
@@ -102,6 +138,8 @@ type ErlangJsonUnknownArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
   schema?: OasSchema | OasRef<'schema'>
+  /** The variable that holds the JSON value. */
+  subject: Stringable
 }
 
 /**
@@ -111,27 +149,39 @@ type ErlangJsonUnknownArgs = {
  */
 export class ErlangJsonUnknown extends ErlangSnippet {
   type = 'unknown' as const
+  value: ErlangRemoteType
+  decoder: ErlangJsonPass
 
-  constructor({ context, generatorKey, schema }: ErlangJsonUnknownArgs) {
+  constructor(
+    { context, generatorKey, schema, subject }: ErlangJsonUnknownArgs,
+  ) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+
+    this.value = new ErlangRemoteType({ module: 'json', name: 'decode_value' })
+    this.decoder = new ErlangJsonPass(subject)
   }
 
   override toString(): string {
-    return JSON_VALUE
+    return `${this.value}`
   }
 }
 
 type ErlangJsonVoidArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
+  /** The variable that holds the JSON value. */
+  subject: Stringable
 }
 
 /** No value: the atom `undefined`, which Erlang code uses for a value that is not there. */
 export class ErlangJsonVoid extends ErlangSnippet {
   type = 'void' as const
+  decoder: ErlangJsonPass
 
-  constructor({ context, generatorKey }: ErlangJsonVoidArgs) {
+  constructor({ context, generatorKey, subject }: ErlangJsonVoidArgs) {
     super({ context, generatorKey })
+
+    this.decoder = new ErlangJsonPass(subject)
   }
 
   override toString(): string {
@@ -139,25 +189,24 @@ export class ErlangJsonVoid extends ErlangSnippet {
   }
 }
 
-type ErlangJsonPassArgs = {
+type ErlangJsonCustomArgs = {
+  value: CustomValue
   /** The variable that holds the JSON value. */
-  subject: string
+  subject: Stringable
 }
 
-/**
- * The code that reads a value which is the same in JSON and in Erlang: a
- * binary, a number, a boolean, and a value of no known type. It is the
- * variable itself.
- */
-export class ErlangJsonPass {
-  identity = true as const
-  subject: string
+/** A value that another generator put in the place of a schema: it renders as it is. */
+export class ErlangJsonCustom {
+  type = 'custom' as const
+  value: CustomValue
+  decoder: ErlangJsonPass
 
-  constructor({ subject }: ErlangJsonPassArgs) {
-    this.subject = subject
+  constructor({ value, subject }: ErlangJsonCustomArgs) {
+    this.value = value
+    this.decoder = new ErlangJsonPass(subject)
   }
 
   toString(): string {
-    return this.subject
+    return `${this.value}`
   }
 }

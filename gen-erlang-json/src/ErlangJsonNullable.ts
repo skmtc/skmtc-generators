@@ -1,4 +1,5 @@
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { ErlangCase } from '@skmtc/lang-erlang/ErlangCase'
 import { ErlangClause } from '@skmtc/lang-erlang/ErlangClause'
 import type { ErlangJsonDecoder } from './ErlangJsonDecoder.ts'
@@ -25,7 +26,7 @@ export class ErlangJsonNull {
 
 type ErlangJsonNullableArgs = {
   /** The variable that holds the JSON value. */
-  subject: string
+  subject: Stringable
   modifiers: Modifiers
   decoder: ErlangJsonDecoder
 }
@@ -43,30 +44,28 @@ type ErlangJsonNullableArgs = {
  * end
  * ```
  *
- * A value that the decoder gives back as it is needs no `case`, and has
- * none.
+ * A value that cannot be `null`, and one that the decoder gives back as it
+ * is, need no `case`, and have none.
  */
 export class ErlangJsonNullable {
   identity: boolean
-  guarded: boolean
-  decoder: ErlangJsonDecoder
-  guard: ErlangCase
+  value: ErlangJsonDecoder | ErlangCase
 
   constructor({ subject, modifiers, decoder }: ErlangJsonNullableArgs) {
     this.identity = decoder.identity
-    this.guarded = modifiers.nullable === true && !decoder.identity
-    this.decoder = decoder
 
-    this.guard = new ErlangCase({
-      subject,
-      clauses: [
-        new ErlangClause({ head: 'null', body: 'null' }),
-        new ErlangClause({ head: '_', body: decoder }),
-      ],
-    })
+    this.value = modifiers.nullable === true && !decoder.identity
+      ? new ErlangCase({
+        subject,
+        clauses: [
+          new ErlangClause({ head: 'null', body: 'null' }),
+          new ErlangClause({ head: '_', body: decoder }),
+        ],
+      })
+      : decoder
   }
 
   toString(): string {
-    return `${this.guarded ? this.guard : this.decoder}`
+    return `${this.value}`
   }
 }

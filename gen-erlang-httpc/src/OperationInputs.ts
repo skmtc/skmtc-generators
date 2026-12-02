@@ -1,4 +1,4 @@
-import type { OasOperation } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { PARAMETER_LOCATIONS } from './base.ts'
 
 /**

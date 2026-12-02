@@ -37,7 +37,13 @@ Event = event_model:decode(<<"{\\"in-progress\\":true,\\"end\\":\\"e\\",\\"åå‰
 Event = event_model:decode(iolist_to_binary(event_model:encode(Event))),
 '+1' = reaction_model:decode(<<"\\"+1\\"">>),
 <<"\\"+1\\"">> = iolist_to_binary(reaction_model:encode('+1')),
-[[], [[]]] = tree_model:decode(<<"[[],[[]]]">>)
+[[], [[]]] = tree_model:decode(<<"[[],[[]]]">>),
+yes = answer_model:decode(<<"\\"yes\\"">>),
+<<"true">> = answer_model:decode(<<"\\"true\\"">>),
+<<"\\"true\\"">> = iolist_to_binary(answer_model:encode(<<"true">>)),
+<<"brand_new">> = answer_model:decode(<<"\\"brand_new\\"">>),
+<<"brand_new">> = reaction_model:decode(<<"\\"brand_new\\"">>),
+null = reaction_model:decode(<<"null">>)
 `
 
 Deno.test({
@@ -64,7 +70,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(edgeFixture)
 
-    assertEquals(Object.keys(artifacts).length, 18)
+    assertEquals(Object.keys(artifacts).length, 19)
 
     assertEquals(
       await checkErlang({ artifacts, evaluate: EDGE_ROUND_TRIP }),

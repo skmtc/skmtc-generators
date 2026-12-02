@@ -1,50 +1,40 @@
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/dsl'
-import type { OasOperation } from '@skmtc/core/oas'
-import { ErlangFunction } from '@skmtc/lang-erlang/ErlangFunction'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import { ErlangJsonType } from '@skmtc/gen-erlang-json'
+import { createModule } from '@skmtc/lang-erlang/createIdentifier'
+import { ErlangDefinition } from '@skmtc/lang-erlang/ErlangDefinition'
+import {
+  ErlangFunction,
+  ErlangParameter,
+} from '@skmtc/lang-erlang/ErlangFunction'
 import { ErlangList } from '@skmtc/lang-erlang/ErlangList'
-import { toErlangOasOperationProjectionBase } from '@skmtc/lang-erlang/toErlangOasOperationProjectionBase'
-import denoJson from '../deno.json' with { type: 'json' }
+import { ErlangRemoteType } from '@skmtc/lang-erlang/ErlangRemoteType'
 import {
   CLIENT_MODULE,
+  OperationNames,
   PARAMETER_LOCATIONS,
-  toBodyName,
-  toFunctionName,
-  toParamsName,
-  toResponseName,
+  Service,
+  ServiceFunctionBase,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { OperationInputs } from './OperationInputs.ts'
 import { Request } from './Request.ts'
 import { ResponseDecode, ResponseDiscard } from './Response.ts'
-import { SchemaType } from './SchemaType.ts'
-import { Service } from './Service.ts'
-
-const ServiceFunctionBase = toErlangOasOperationProjectionBase<
-  EnrichmentSchema
->({
-  id: denoJson.name,
-  toIdentifierName: ({ operation, variant }) =>
-    toFunctionName(operation, variant),
-  // Erlang knows a function by its name and the number of its arguments.
-  toIdentifierType: (operation) => ({
-    type: 'function',
-    typeName: `${new OperationInputs(operation).arity}`,
-  }),
-  toIndex: () => Service,
-})
+import { ServiceModule } from './ServiceModule.ts'
 
 /**
- * The function of an operation: a member of the module of its service.
+ * The function of an operation, in the module of its service.
  *
  * ```erlang
  * -doc "Find a pet by its id.\n\nGET /pets/{petId}".
- * -spec get_api_pets_pet_id(api_client:client(), get_api_pets_pet_id_params()) ->
- *     {ok, pet_model:t()} | {error, api_client:error()}.
+ * -spec get_api_pets_pet_id(Client, Params) ->
+ *     {ok, pet_model:t()} | {error, api_client:error()}
+ * when
+ *     Client :: api_client:client(),
+ *     Params :: get_api_pets_pet_id_params().
  * get_api_pets_pet_id(Client, Params) ->
  *     Request = #{ … },
- *     api_client:request(Client, Request, fun(Json) ->
- *         pet_model:from_json(Json)
- *     end).
+ *     api_client:request(Client, Request, fun pet_model:from_json/1).
  * ```
  *
  * The arguments are the client, a map with each path parameter, query
@@ -52,7 +42,12 @@ const ServiceFunctionBase = toErlangOasOperationProjectionBase<
  * the response when it has a body, or `ok`, or the error.
  */
 export class ServiceFunction extends ServiceFunctionBase {
-  value: ErlangFunction
+  description: ErlangList
+  params: ErlangJsonType | undefined
+  body: ErlangJsonType | undefined
+  request: Request
+  response: ResponseDecode | ResponseDiscard
+  function: ErlangFunction
 
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
     super(args)
@@ -60,58 +55,75 @@ export class ServiceFunction extends ServiceFunctionBase {
     const { context, operation } = args
     const destinationPath = this.settings.exportPath
     const name = this.settings.identifier.name
+    const names = new OperationNames(name)
+    const service = new Service(operation)
+    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
 
-    const inputs = new OperationInputs(operation)
+    this.description = ErlangList.toParagraphs([
+      operation.summary ?? operation.description,
+      new Route(operation),
+    ])
 
-    const params = inputs.hasParameters
-      ? new SchemaType({
+    this.params = new OperationInputs(operation).hasParameters
+      ? new ErlangJsonType({
         context,
         destinationPath,
         schema: operation.toParametersObject(PARAMETER_LOCATIONS),
-        fallbackName: toParamsName(name),
+        fallbackName: names.params,
       })
       : undefined
 
-    const body = operation.toRequestBody(({ schema }) =>
-      new SchemaType({
+    this.body = operation.toRequestBody(({ schema }) =>
+      new ErlangJsonType({
         context,
         destinationPath,
         schema,
-        fallbackName: toBodyName(name),
+        fallbackName: names.body,
       })
     )
 
-    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
+    this.request = new Request(operation)
 
-    const response = responseSchema === undefined
+    this.response = responseSchema === undefined
       ? new ResponseDiscard()
       : new ResponseDecode({
         context,
         destinationPath,
         schema: responseSchema,
-        fallbackName: toResponseName(name),
+        fallbackName: names.response,
       })
 
-    this.value = new ErlangFunction({
+    this.function = new ErlangFunction({
       name,
-      description: `${
-        ErlangList.toParagraphs([
-          operation.summary ?? operation.description,
-          new Route(operation),
-        ])
-      }`,
+      description: this.description,
       parameters: [
-        { name: 'Client', type: `${CLIENT_MODULE}:client()` },
-        params === undefined ? undefined : { name: 'Params', type: params },
-        body === undefined ? undefined : { name: 'Body', type: body },
+        new ErlangParameter({
+          name: 'Client',
+          type: new ErlangRemoteType({ module: CLIENT_MODULE, name: 'client' }),
+        }),
+        this.params &&
+        new ErlangParameter({ name: 'Params', type: this.params }),
+        this.body && new ErlangParameter({ name: 'Body', type: this.body }),
       ],
-      result: response.result,
-      expressions: [new Request(operation), response],
+      result: this.response.result,
+      expressions: [this.request, this.response],
+    })
+
+    // The module of the service, for its `-moduledoc`. The file keeps the
+    // first one that a function of the service registers.
+    this.register({
+      definitions: [
+        new ErlangDefinition({
+          context,
+          identifier: createModule(service.name),
+          value: new ServiceModule({ context, service }),
+        }),
+      ],
     })
   }
 
   override toString(): string {
-    return `${this.value}`
+    return `${this.function}`
   }
 }
 

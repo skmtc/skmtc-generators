@@ -1,10 +1,14 @@
-import { toModelRef } from '@skmtc/core'
 import { toModelGeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { toModelRef } from '@skmtc/core/ModelDriver'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasRef } from '@skmtc/core/oas'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { Stringable } from '@skmtc/core/Stringable'
+import { ErlangRemoteCall } from '@skmtc/lang-erlang/ErlangCall'
+import { ErlangRemoteType } from '@skmtc/lang-erlang/ErlangRemoteType'
 import { ErlangSnippet } from '@skmtc/lang-erlang/ErlangSnippet'
-import { ErlangJsonNull } from './ErlangJsonNullable.ts'
+import { FROM_JSON, TYPE_NAME } from './base.ts'
+import { ErlangJsonNull, ErlangJsonNullable } from './ErlangJsonNullable.ts'
 import { ErlangJsonProjection } from './ErlangJsonProjection.ts'
 import { erlangJsonEntry } from './mod.ts'
 
@@ -13,6 +17,8 @@ type ErlangJsonRefArgs = {
   destinationPath: string
   modifiers: Modifiers
   ref: OasRef<'schema'>
+  /** The variable that holds the JSON value. */
+  subject: Stringable
 }
 
 /**
@@ -26,10 +32,15 @@ type ErlangJsonRefArgs = {
 export class ErlangJsonRef extends ErlangSnippet {
   type = 'ref' as const
   modifiers: Modifiers
+  /** The module of the model. */
   name: string
+  value: ErlangRemoteType
   null: ErlangJsonNull
+  decoder: ErlangJsonNullable
 
-  constructor({ context, ref, destinationPath, modifiers }: ErlangJsonRefArgs) {
+  constructor(
+    { context, ref, destinationPath, modifiers, subject }: ErlangJsonRefArgs,
+  ) {
     super({
       context,
       generatorKey: toModelGeneratorKey({
@@ -51,19 +62,26 @@ export class ErlangJsonRef extends ErlangSnippet {
       projection: ErlangJsonProjection,
       variant: 'main',
     }).settings.identifier.name
+
+    this.value = new ErlangRemoteType({ module: this.name, name: TYPE_NAME })
+
+    this.decoder = new ErlangJsonNullable({
+      subject,
+      modifiers,
+      decoder: new ErlangJsonRefDecoder({ module: this.name, subject }),
+    })
   }
 
   override toString(): string {
-    return `${this.name}:t()${this.null}`
+    return `${this.value}${this.null}`
   }
 }
 
 type ErlangJsonRefDecoderArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  ref: OasRef<'schema'>
+  /** The module of the model. */
+  module: string
   /** The variable that holds the JSON value. */
-  subject: string
+  subject: Stringable
 }
 
 /**
@@ -73,26 +91,19 @@ type ErlangJsonRefDecoderArgs = {
  * address_model:from_json(Value)
  * ```
  */
-export class ErlangJsonRefDecoder {
+class ErlangJsonRefDecoder {
   identity = false as const
-  name: string
-  subject: string
+  call: ErlangRemoteCall
 
-  constructor(
-    { context, destinationPath, ref, subject }: ErlangJsonRefDecoderArgs,
-  ) {
-    this.subject = subject
-
-    this.name = toModelRef({
-      context,
-      ref,
-      destinationPath,
-      projection: ErlangJsonProjection,
-      variant: 'main',
-    }).settings.identifier.name
+  constructor({ module, subject }: ErlangJsonRefDecoderArgs) {
+    this.call = new ErlangRemoteCall({
+      module,
+      function: FROM_JSON,
+      arguments: [subject],
+    })
   }
 
   toString(): string {
-    return `${this.name}:from_json(${this.subject})`
+    return `${this.call}`
   }
 }
