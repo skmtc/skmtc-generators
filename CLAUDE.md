@@ -73,6 +73,7 @@ output with real tools:
 - Rust output: `gen-rust-serde` and `gen-rust-reqwest`.
 - C# output: `gen-csharp-stj` and `gen-csharp-http`.
 - Erlang output: `gen-erlang-json` and `gen-erlang-httpc`.
+- PHP output: `gen-php-dto`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -116,6 +117,10 @@ The two Erlang packages need `erlc` and `erl` (Erlang/OTP 27 or later) on
 the `PATH`. `gen-erlang-json` compiles each module, then reads and writes
 JSON with them. `gen-erlang-httpc` compiles its SDK, then calls it against
 a fake server.
+
+`gen-php-dto` needs `php` (8.2 or later) on the `PATH`. It loads each
+generated file, which compiles it, and reads and writes a JSON document
+with the generated classes.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -397,6 +402,7 @@ The repository uses Deno workspaces with the following generators:
 - `gen-csharp-http` - C# SDK on `HttpClient`: a service for each tag with a method for each operation (uses gen-csharp-stj's router)
 - `gen-erlang-json` - Erlang module for each component: its type, and `decode/1` and `encode/1` on the `json` module of OTP (`@skmtc/lang-erlang`)
 - `gen-erlang-httpc` - Erlang SDK on `httpc`: a module for each tag with a function for each operation (inserts gen-erlang-json)
+- `gen-php-dto` - PHP class or backed enum per component, with `fromArray` and `JsonSerializable` and no library (`@skmtc/lang-php`)
 
 ### Generator Pattern
 

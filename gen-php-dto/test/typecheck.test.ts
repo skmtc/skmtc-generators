@@ -1,0 +1,56 @@
+/**
+ * The ground-truth gate: load each generated file with `php`, which
+ * compiles it. A pinned string is just as happy to pin PHP that the
+ * compiler refuses.
+ *
+ * Opt-in (`deno task test:typecheck`) because it needs write and run, which
+ * the default test task does not grant, and `php` on the PATH.
+ */
+import { assertEquals } from '@std/assert'
+import { checkPhp } from '@skmtc/test-support'
+import { namesFixture } from './fixtures.ts'
+import { generate } from './generate.ts'
+
+Deno.test({
+  name:
+    'typecheck - the models of the fixture compile, and read and write their JSON',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate()
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 11)
+
+    assertEquals(
+      await checkPhp({
+        artifacts,
+        test: new URL('./roundtrip.php', import.meta.url),
+      }),
+      [],
+    )
+  },
+})
+
+Deno.test({
+  name: 'typecheck - each name that PHP cannot write as it is compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(namesFixture)
+
+    assertEquals(Object.keys(artifacts).length, 9)
+
+    assertEquals(await checkPhp({ artifacts }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - the default settings give files that compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(namesFixture, {})
+
+    assertEquals(Object.keys(artifacts).length, 9)
+
+    assertEquals(await checkPhp({ artifacts }), [])
+  },
+})
