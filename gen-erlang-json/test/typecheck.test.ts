@@ -1,0 +1,66 @@
+/**
+ * The ground-truth gate: compile each generated module with `erlc`, and
+ * read and write JSON with the compiled modules. A pinned string is just
+ * as happy to pin Erlang that the compiler refuses.
+ *
+ * Opt-in (`deno task test:typecheck`) because it needs write and run, which
+ * the default test task does not grant, and `erlc` and `erl` (OTP 27 or
+ * later) on the PATH.
+ */
+import { assertEquals } from '@std/assert'
+import { checkErlang } from '@skmtc/test-support'
+import { edgeFixture } from './fixtures.ts'
+import { generate } from './generate.ts'
+
+/**
+ * An order as JSON text, read and written back. `=` fails when the two
+ * sides differ, so each line is a check.
+ */
+const ORDER_ROUND_TRIP = `
+Json = <<"{\\"id\\":\\"o1\\",\\"status\\":\\"shipped\\",\\"items\\":[{\\"sku\\":\\"s\\",\\"quantity\\":2,\\"extra\\":7}],\\"notes\\":null,\\"gift\\":{\\"wrap\\":true,\\"other\\":1},\\"unknown\\":1}">>,
+Order = order_model:decode(Json),
+#{id := <<"o1">>, status := shipped, notes := null, gift := Gift, items := [Item]} = Order,
+true = (Gift =:= #{wrap => true}),
+true = (Item =:= #{sku => <<"s">>, quantity => 2, <<"extra">> => 7}),
+false = maps:is_key(<<"unknown">>, Order),
+Order = order_model:decode(iolist_to_binary(order_model:encode(Order)))
+`
+
+/** A nullable component, a nullable enum, a map of models, and keys that are not plain atoms. */
+const EDGE_ROUND_TRIP = `
+Holder = holder_model:decode(<<"{\\"owner\\":null,\\"owners\\":[{\\"name\\":\\"a\\"},null],\\"size\\":null,\\"level\\":2,\\"usersById\\":{\\"u\\":{\\"id\\":\\"1\\"}}}">>),
+#{owner := null, owners := [#{name := <<"a">>}, null], size := null, level := 2} = Holder,
+#{usersById := #{<<"u">> := #{id := <<"1">>}}} = Holder,
+Holder = holder_model:decode(iolist_to_binary(holder_model:encode(Holder))),
+Event = event_model:decode(<<"{\\"in-progress\\":true,\\"end\\":\\"e\\",\\"名前\\":\\"n\\"}"/utf8>>),
+#{'in-progress' := true, 'end' := <<"e">>, '名前' := <<"n">>} = Event,
+Event = event_model:decode(iolist_to_binary(event_model:encode(Event))),
+'+1' = reaction_model:decode(<<"\\"+1\\"">>),
+<<"\\"+1\\"">> = iolist_to_binary(reaction_model:encode('+1')),
+[[], [[]]] = tree_model:decode(<<"[[],[[]]]">>)
+`
+
+Deno.test({
+  name: 'typecheck - the models of the fixture compile, and read and write JSON',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate()
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 12)
+
+    assertEquals(await checkErlang({ artifacts, evaluate: ORDER_ROUND_TRIP }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - the models of the edge fixture compile, and read and write JSON',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(edgeFixture)
+
+    assertEquals(Object.keys(artifacts).length, 18)
+
+    assertEquals(await checkErlang({ artifacts, evaluate: EDGE_ROUND_TRIP }), [])
+  },
+})
