@@ -53,7 +53,9 @@ export const wire = {
           {
             name: 'ratio',
             in: 'query',
-            description: 'A number with the format `float`.',
+            // The trap: clippy warns about a line of a list item with no
+            // indent (`doc_lazy_continuation`).
+            description: 'A number with the format `float`.\nIt has no unit.',
             schema: { type: 'number', format: 'float' },
           },
         ],

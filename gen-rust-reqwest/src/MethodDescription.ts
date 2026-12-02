@@ -103,14 +103,19 @@ class NoArguments {
   }
 }
 
-/** One argument of a method, with the description of its parameter. */
+/**
+ * One argument of a method, with the description of its parameter on one
+ * line. Clippy warns about a second line of a list item that has no indent
+ * (`doc_lazy_continuation`), so the lines of the description join with a
+ * space.
+ */
 class Argument {
   name: string
   description: string | undefined
 
   constructor({ name, parameter }: NamedParameter) {
     this.name = name
-    this.description = parameter.description
+    this.description = parameter.description?.trim().replaceAll(/\s*[\r\n]+\s*/g, ' ')
   }
 
   toString(): string {

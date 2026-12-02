@@ -64,7 +64,7 @@ Deno.test('the comment of a method has the summary, the description, the request
     /// Sends a \`PATCH\` request to \`/things/{thing-name}/parts/{type}\`.
     ///
     /// Arguments:
-    /// - \`ratio\`: A number with the format \`float\`.
+    /// - \`ratio\`: A number with the format \`float\`. It has no unit.
     pub async fn patch_api_things_thing_name_parts_type(`,
   )
 })
