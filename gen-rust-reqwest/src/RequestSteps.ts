@@ -27,7 +27,9 @@ export class RequestStart {
 
 /**
  * The step that gives the request one parameter of the document, under
- * the name that the document has for it:
+ * the name that the document has for it. It starts with its own line
+ * break, so the steps of a request follow one another with nothing
+ * between them:
  *
  * ```rust
  * .path("petId", pet_id)
@@ -53,7 +55,8 @@ export class ParameterStep {
   }
 
   toString(): string {
-    return `.${this.method}(${this.key}, ${this.name})`
+    return `
+    .${this.method}(${this.key}, ${this.name})`
   }
 }
 
@@ -64,7 +67,10 @@ type BodyStepArgs = {
   name: string
 }
 
-/** The step that gives the request its body, as JSON: `.body("application/json", body)`. */
+/**
+ * The step that gives the request its body, as JSON, on its own line:
+ * `.body("application/json", body)`.
+ */
 export class BodyStep {
   contentType: RsStringLiteral
   name: string
@@ -75,7 +81,15 @@ export class BodyStep {
   }
 
   toString(): string {
-    return `.body(${this.contentType}, ${this.name})`
+    return `
+    .body(${this.contentType}, ${this.name})`
+  }
+}
+
+/** The operation has no body: the request has no step for it. */
+export class NoBody {
+  toString(): string {
+    return ''
   }
 }
 

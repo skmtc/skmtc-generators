@@ -1,8 +1,8 @@
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { RsAwait, RsChain } from '@skmtc/lang-rust/RsChain'
+import { RsList } from '@skmtc/lang-rust/RsList'
 import { BODY_PARAMETER } from './base.ts'
 import type { NamedParameter } from './OperationParameters.ts'
-import { BodyStep, FetchStep, ParameterStep, RequestStart, SendStep } from './RequestSteps.ts'
+import { BodyStep, FetchStep, NoBody, ParameterStep, RequestStart, SendStep } from './RequestSteps.ts'
 
 type ClientRequestArgs = {
   operation: OasOperation
@@ -26,34 +26,29 @@ type ClientRequestArgs = {
  */
 export class ClientRequest {
   start: RequestStart
-  /** One step for each parameter of the document, in the order of the arguments. */
-  parameters: ParameterStep[]
-  body: BodyStep | undefined
+  /** One step for each parameter of the document, in the order of the arguments, each on its own line. */
+  parameters: RsList<ParameterStep>
+  body: BodyStep | NoBody
   /** A response with no JSON has no value to read. */
   read: FetchStep | SendStep
-  /** The four parts as one chain of calls, with one call on each line. */
-  chain: RsChain
 
   constructor({ operation, parameters }: ClientRequestArgs) {
     this.start = new RequestStart(operation)
 
-    this.parameters = parameters.map((named) => new ParameterStep(named))
+    this.parameters = RsList.toSequence(parameters.map((named) => new ParameterStep(named)))
 
     this.body = operation.toRequestBody(({ contentType }) =>
       new BodyStep({ contentType, name: BODY_PARAMETER })
-    )
+    ) ?? new NoBody()
 
     this.read = operation.toSuccessResponse()?.resolve().toSchema() === undefined
       ? new SendStep()
       : new FetchStep()
-
-    this.chain = new RsChain({
-      receiver: this.start,
-      links: [...this.parameters, this.body, this.read, new RsAwait()],
-    })
   }
 
   toString(): string {
-    return `${this.chain}`
+    return `${this.start}${this.parameters}${this.body}
+    ${this.read}
+    .await`
   }
 }
