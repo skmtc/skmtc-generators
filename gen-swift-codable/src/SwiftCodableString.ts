@@ -2,12 +2,11 @@ import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasString } from '@skmtc/core/oas'
-import { SwiftEnumCase } from '@skmtc/lang-swift/SwiftEnumCase'
 import { SwiftList } from '@skmtc/lang-swift/SwiftList'
 import { SwiftNameScope } from '@skmtc/lang-swift/SwiftNameScope'
 import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
+import { SwiftStringCase } from '@skmtc/lang-swift/SwiftStringCase'
 import { SwiftTypeBody } from '@skmtc/lang-swift/SwiftTypeBody'
-import { toStringLiteral } from '@skmtc/lang-swift/toStringLiteral'
 import { FORMAT_TYPES, PROTOCOLS, toMemberName } from './base.ts'
 import { EnumValues } from './EnumValues.ts'
 import { SwiftCodableOptional } from './SwiftCodableOptional.ts'
@@ -135,7 +134,7 @@ type SwiftCodableEnumArgs = {
  *
  * ```swift
  * : String, Codable, Hashable, Sendable, CaseIterable {
- *     case pending = "pending"
+ *     case pending
  *     case inProgress = "in_progress"
  * }
  * ```
@@ -157,10 +156,7 @@ class SwiftCodableEnum extends SwiftSnippet {
       members: [
         SwiftList.toLines(
           values.values.map((value) =>
-            new SwiftEnumCase({
-              name: names.claim(toMemberName(value)),
-              rawValue: toStringLiteral(value),
-            })
+            new SwiftStringCase({ name: names.claim(toMemberName(value)), value })
           ),
         ),
       ],

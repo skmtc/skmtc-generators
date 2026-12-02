@@ -29,11 +29,11 @@ public struct Order: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id = "id"
-        case status = "status"
-        case items = "items"
+        case id
+        case status
+        case items
         case shippingAddress = "shipping_address"
-        case placedAt = "placedAt"
+        case placedAt
     }
 }
 ```

@@ -109,16 +109,16 @@ public struct Order: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id = "id"
-        case status = "status"
-        case items = "items"
+        case id
+        case status
+        case items
         case shippingAddress = "shipping_address"
-        case billingAddress = "billingAddress"
-        case notes = "notes"
-        case placedAt = "placedAt"
-        case gift = "gift"
-        case payment = "payment"
-        case channel = "channel"
+        case billingAddress
+        case notes
+        case placedAt
+        case gift
+        case payment
+        case channel
     }
 }
 `,
@@ -144,7 +144,7 @@ public struct OrderGift: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case wrap = "wrap"
+        case wrap
     }
 }
 `,
@@ -160,9 +160,9 @@ Deno.test('an enum is an enum of strings with a case for each value', () => {
 
 /// Where the order is.
 public enum OrderStatus: String, Codable, Hashable, Sendable, CaseIterable {
-    case pending = "pending"
+    case pending
     case inProgress = "in_progress"
-    case delivered = "delivered"
+    case delivered
 }
 `,
   )
@@ -247,8 +247,8 @@ Deno.test('two keys that give one Swift name get two properties, and no name is 
   assertStringIncludes(
     artifacts['Sources/Orders/Event.generated.swift'],
     `    private enum CodingKeys: String, CodingKey {
-        case date = "date"
-        case object = "object"
+        case date
+        case object
         case _1 = "+1"
         case _12 = "-1"
         case id = "_id"

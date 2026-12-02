@@ -4,14 +4,13 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasObject, OasRef, OasSchema } from '@skmtc/core/oas'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { SwiftBlock } from '@skmtc/lang-swift/SwiftBlock'
-import { SwiftEnumCase } from '@skmtc/lang-swift/SwiftEnumCase'
 import { SwiftInitializer, SwiftParameter } from '@skmtc/lang-swift/SwiftInitializer'
 import { SwiftList } from '@skmtc/lang-swift/SwiftList'
 import { SwiftNameScope } from '@skmtc/lang-swift/SwiftNameScope'
 import { SwiftProperty } from '@skmtc/lang-swift/SwiftProperty'
 import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
+import { SwiftStringCase } from '@skmtc/lang-swift/SwiftStringCase'
 import { SwiftTypeBody } from '@skmtc/lang-swift/SwiftTypeBody'
-import { toStringLiteral } from '@skmtc/lang-swift/toStringLiteral'
 import { PROTOCOLS, toMemberName } from './base.ts'
 import { toSwiftCodableStored } from './SwiftCodable.ts'
 
@@ -41,7 +40,7 @@ type SwiftCodableStructArgs = {
  *     }
  *
  *     private enum CodingKeys: String, CodingKey {
- *         case id = "id"
+ *         case id
  *         case shipTo = "ship_to"
  *     }
  * }
@@ -134,7 +133,7 @@ class SwiftCodableField extends SwiftSnippet {
   property: SwiftProperty
   parameter: SwiftParameter
   assignment: SwiftCodableAssignment
-  codingKey: SwiftEnumCase
+  codingKey: SwiftStringCase
 
   constructor({ context, destinationPath, key, name, property, required }: SwiftCodableFieldArgs) {
     super({ context })
@@ -162,7 +161,7 @@ class SwiftCodableField extends SwiftSnippet {
 
     this.assignment = new SwiftCodableAssignment({ name })
 
-    this.codingKey = new SwiftEnumCase({ name, rawValue: toStringLiteral(key) })
+    this.codingKey = new SwiftStringCase({ name, value: key })
   }
 
   override toString(): string {
@@ -188,7 +187,7 @@ class SwiftCodableAssignment {
 }
 
 type SwiftCodableCodingKeysArgs = {
-  keys: SwiftEnumCase[]
+  keys: SwiftStringCase[]
 }
 
 /**
