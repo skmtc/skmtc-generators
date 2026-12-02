@@ -1172,6 +1172,88 @@
         "fallbackTypes": null
       }
     },
+    "gen-swift-codable": {
+      "language": "swift",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 1,
+        "buckets": {
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 35,
+        "fallback": [
+          "EmptyObject",
+          "OpenMap",
+          "NoType",
+          "DiscriminatedUnion",
+          "PlainUnion",
+          "AnyOfUnion"
+        ],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 0,
+          "mintlify-llms/specs/developer-fin-com.json": 16,
+          "mintlify-llms/specs/developer-suki-ai.json": 4,
+          "mintlify-llms/specs/developers-dwolla-com.json": 196,
+          "mintlify-llms/specs/developers-particle-network.json": 45,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 23,
+          "mintlify-llms/specs/docs-aiornot-com.json": 5,
+          "mintlify-llms/specs/docs-architect-exchange.json": 8,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 82,
+          "mintlify-llms/specs/docs-brew-new.json": 74,
+          "mintlify-llms/specs/docs-capy-ai.json": 17,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 8,
+          "mintlify-llms/specs/docs-context-dev.json": 18,
+          "mintlify-llms/specs/docs-doofinder-com.json": 8,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 41,
+          "mintlify-llms/specs/docs-factory-ai.json": 459,
+          "mintlify-llms/specs/docs-fish-audio.json": 1,
+          "mintlify-llms/specs/docs-geekai-co.json": 28,
+          "mintlify-llms/specs/docs-givebutter-com.json": 23
+        }
+      }
+    },
+    "gen-swift-urlsession": {
+      "language": "swift",
+      "inserts": [
+        "gen-swift-codable"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 5,
+        "buckets": {
+          "Registered definition mismatch": 5
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      },
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": null
+      }
+    },
     "gen-tanstack-query-fetch-zod": {
       "language": "typescript",
       "inserts": [
