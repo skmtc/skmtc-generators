@@ -9,7 +9,12 @@ export const petstore = {
         tags: ['pets'],
         summary: 'List the pets.',
         parameters: [
-          { name: 'limit', in: 'query', schema: { type: 'integer' } },
+          {
+            name: 'limit',
+            in: 'query',
+            description: 'How many pets to return.',
+            schema: { type: 'integer' },
+          },
           {
             name: 'status',
             in: 'query',

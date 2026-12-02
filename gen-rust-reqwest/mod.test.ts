@@ -112,6 +112,7 @@ Deno.test('the parameters of a method are structs beside its service', () => {
     `/// The query parameters of \`PetsApi::get_api_pets\`.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct GetApiPetsQuery {
+    /// How many pets to return.
     #[serde(rename = "limit")]
     pub limit: Option<i64>,
     #[serde(rename = "status")]
