@@ -1,0 +1,42 @@
+{
+  "functions": 54,
+  "mean": 2.91,
+  "max": 8,
+  "over": 0,
+  "router": {
+    "name": "Effect.ts: toEffectValueImpl",
+    "score": 14
+  },
+  "outsideClass": {
+    "allowed": 8,
+    "other": [
+      "Effect.ts: rendersDefaults",
+      "Effect.ts: toDefaultValue",
+      "Effect.ts: toEffectValue",
+      "EffectScalars.ts: numericChecks",
+      "EffectScalars.ts: numericImports",
+      "EffectString.ts: toPatternLiteral",
+      "EffectString.ts: toSkippedPatternNote",
+      "EffectString.ts: tryRegExpLiteral",
+      "coercion.ts: needsCoercion",
+      "literals.ts: toLiterals",
+      "literals.ts: withNullMember",
+      "modifiers.ts: applyModifiers",
+      "modifiers.ts: libImports",
+      "options.ts: assertNotReserved",
+      "options.ts: coerceSuffix",
+      "options.ts: toOptions"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 3,
+    "push": 0
+  },
+  "templates": 11,
+  "imports": {
+    "barrel": 16,
+    "ownPath": 0
+  }
+}

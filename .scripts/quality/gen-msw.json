@@ -1,0 +1,24 @@
+{
+  "functions": 12,
+  "mean": 2.33,
+  "max": 10,
+  "over": 0,
+  "router": null,
+  "outsideClass": {
+    "allowed": 6,
+    "other": [
+      "MockRoute.ts: toExampleData"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 0,
+    "push": 0
+  },
+  "templates": 0,
+  "imports": {
+    "barrel": 7,
+    "ownPath": 0
+  }
+}

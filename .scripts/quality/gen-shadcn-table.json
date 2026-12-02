@@ -1,0 +1,26 @@
+{
+  "functions": 21,
+  "mean": 1.81,
+  "max": 9,
+  "over": 0,
+  "router": null,
+  "outsideClass": {
+    "allowed": 8,
+    "other": [
+      "TableColumn.ts: getCell",
+      "TableColumn.ts: getLabel",
+      "TanstackColumns.ts: TanstackColumns.toIdentifierName"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 2,
+    "push": 0
+  },
+  "templates": 7,
+  "imports": {
+    "barrel": 11,
+    "ownPath": 0
+  }
+}

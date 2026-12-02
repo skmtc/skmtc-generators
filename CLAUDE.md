@@ -86,27 +86,188 @@ failed, and for a generator with a checker, the documents whose output did
 not compile. Under the table it lists why runs fail, and the level where
 each fault is to be fixed: core, the language package, or the generator.
 
+A third stage, `coverage`, says how much of a document a generator renders.
+A generator that writes `unknown` for every schema passes the other two
+stages.
+
 ```bash
 deno task scorecard <documents-dir>            # the table
 deno task scorecard <documents-dir> --check    # fails when a number is worse than the record
 deno task scorecard <documents-dir> --update   # writes .scripts/scorecard.json
 deno task scorecard <documents-dir> --stages run --generators gen-zod   # a quick look at one generator
+deno task scorecard <documents-dir> --stages coverage                   # the coverage stage, with no tool
 ```
+
+The coverage stage:
+
+- The fixture is `test-support/coverage.openapi.json`. It has each schema
+  form as a component with a name of its own, and five operations. A new
+  form is a new component there. No component has a name that another
+  starts with, with case and separators left out.
+- A model generator runs once for each component. The document of that run
+  has only that component and the components it refers to.
+- An operation generator runs once for each operation. The document of that
+  run keeps what the path declares for its operations.
+- Thus a fault names its subject. A generator of another type (`webhook`)
+  has no subject in the fixture, and the stage records nothing for it.
+- Each subject has one of four states:
+  - **rendered**: the generator wrote code for it.
+  - **fallback**: the generator wrote a fallback type for it.
+  - **failed**: the run failed. The record has the buckets of the run. A
+    model generator takes every component, so a run with no file for the
+    component also has this state.
+  - **skipped**: an operation generator left the operation out, as a form
+    generator leaves out a `GET`. The record has its name.
+- The generator also runs once over the whole fixture. The record has the
+  buckets of that run (`fixture`). A fault that needs two components
+  together, such as two names that clash, shows only there.
+- A fallback is a type that a generator writes when it has no code for a
+  schema. Examples: `unknown` in TypeScript, `object` in Python, `any` and
+  `json.RawMessage` in Go, `Any?` and `JsonNode` in Kotlin.
+- `fallbacks` in `.scripts/scorecard-setups.ts` has them as regular
+  expressions, in two lists:
+  - `types` has each top type of the language and of the library (`any` and
+    `z.any()` too). Thus a second way to write the type is still a fallback.
+  - `values` has what holds a value and not a type, such as a text in
+    quotes. The stage removes these first, and then counts the types.
+- The stage does not count a line of imports or a line of comments. It also
+  leaves out a comment at the end of a line of code (`// …` or `# …` after
+  a space).
+- Each model generator must have `fallbacks`. Without them every component
+  counts as rendered. The stage then stops with an error that names the
+  generator.
+- `NoType`, `EmptyObject` and `OpenMap` say nothing about their value, so a
+  fallback is correct code for them. For each other component, a fallback
+  shows a form that the generator has no code for.
+- Do not compare the empty object between languages. `gen-typescript`
+  writes `Record<string, never>` for it, which is no fallback type.
+- **fallback types in documents** counts the same types in the output of
+  each document of the compile stage. The record has one number for each
+  document. The column shows their sum and the number of documents.
+- Do not compare that column between generators: one writes a line for each
+  type and another writes a class.
+- When the compile stage runs too, it also compiles the output of the
+  fixture.
+- `--check` fails for each of these:
+  - fewer rendered subjects;
+  - a subject that is new as a fallback, as failed or as skipped;
+  - a new bucket for a subject that failed before;
+  - a new bucket in the run of the whole fixture;
+  - a new error when the output of the fixture compiles;
+  - a document with more fallback types than the record has for it.
+- `--check` compares a document only with itself. The documents of the
+  compile stage are the first runs that completed, so a fixed run changes
+  the set.
+- The stage does not measure these:
+  - a part of a schema that a generator leaves out with nothing in its
+    place. `gen-go-json` writes no field for the `additionalProperties` of
+    `PropertiesAndMap`, and that component counts as rendered;
+  - a wrong type that compiles (`string` for a form with no code);
+  - a fallback type behind a local alias;
+  - the content of the files of an operation generator.
 
 - The documents are not in the repository. `.scripts/scorecard-documents.json`
   lists their paths in the folder, with a SHA-256 for each. The folder is
   the `aggregators` folder of the harvest data. `--pick <step>` writes the
   list again from a folder.
 - `.scripts/scorecard-setups.ts` has what each generator needs for a first
-  run, and its checker. Add an entry there for a new generator.
+  run, its checker and its fallback types. Add an entry there for a new
+  generator.
 - The compile stage needs `deno`, `go`, `python` and `pyright` (as for
   `test:typecheck` above) and `kotlinc` on the `PATH`. It also needs
   `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
   `jackson-databind` and `jackson-core` jars with `:` between them.
-  `--stages run` needs none of them.
-- CI does not run it: CI does not have the documents. Run `--check` before a
-  change to core's pin or to what a generator renders, and `--update` with
+  `--stages run` and `--stages coverage` need none of them.
+- CI does not run it: CI does not have the documents. Run `--check` before
+  you change core's pin or what a generator renders. Run `--update` with
   the change when a number moves.
+
+### The quality record
+`deno task quality` reads the source of each generator (`src/`, test files
+left out) and prints one row for each generator. The scorecard says whether
+the output is correct. The quality record says how simple the source is. It
+also says how close the source is to a tree of producer classes that write
+code only in `toString()`.
+
+```bash
+deno task quality            # the table
+deno task quality --check    # fails when the record is not equal to the source
+deno task quality --update --generators gen-zod   # writes .scripts/quality/gen-zod.json
+deno task quality --generators gen-zod            # one generator
+```
+
+The record is one file for each generator in `.scripts/quality/`, so two
+new generators never change the same file.
+
+The columns:
+
+- **functions, mean, max, over 10**: complexity, by the rules of the skill's
+  `scripts/complexity.ts`. The cases of a switch do not count toward `max`
+  and `over 10`.
+- **router**: the score of the router with its cases. A generator has one
+  router: a function with a `switch (schema.type)` whose cases return
+  `new …`. A function that answers yes or no about a schema is not a
+  router. The record has the name of the router.
+- **outside: allowed, outside: other**: functions outside a class. A static
+  method is a function outside a class. The record has the name of each
+  function that is not one of these allowed ones:
+  - a function in `base.ts`, `enrichments.ts` or `mod.ts` at the root of
+    `src`;
+  - a type guard that takes an `unknown`;
+  - the router;
+  - the static `schemaToValueFn` that core calls.
+- **`+`, `+=`, `.join(`, `.push(`**: code built by concatenation. `.join(`
+  also counts a `.reduce(` whose callback returns a string and a
+  `.concat(` of a string. `.push(` counts for a string in a function that
+  returns a string. It also counts onto a `string[]`, but only when a
+  `.join(` in the same file puts that array together. A `string[]` with no
+  `.join(` holds names and does not count. Not counted: a key (the argument
+  of `.get(`, `.set(`, `.has(` or `[…]`), and a `.join(` on a `.split(`.
+- **templates**: template literals that hold target code outside
+  `toString()`. A template counts when it has text beside its
+  interpolations (`${value}.optional()`). It also counts when it has more
+  than one line with a word in it. A template inside another template
+  counts in `toString()` too. A key does not count. The own text
+  of a template is the text outside its interpolations. A template does
+  not count when its own text is only a name or a path. `${name}Params`
+  and `${a}_${b}` are names. `@/${dir}/${name}.ts` has a `/`, so it is a
+  path. `${value}.optional()` and `${LIB}.Null` count.
+  In `base.ts` at the
+  root of `src`, a template builds a name or an export path. There, only a
+  template with more than one line counts.
+- **core root, core path**: imports from `@skmtc/core`, and from a path of
+  its own such as `@skmtc/core/Method`. An `export … from` and an `import(`
+  count too.
+
+Rules:
+
+- CI runs `--check` on each pull request. It fails when a number or a name
+  is not the one of the record, higher or lower. When you want the change,
+  run `deno task quality --update --generators <folder>` for the generator
+  you changed, and commit its file.
+- A generator with no record file fails `--check`. Run
+  `deno task quality --update --generators <folder>` for it, and commit the
+  file with the generator.
+- A new generator must meet the bar. The bar is the constant `BAR` in
+  `.scripts/quality.ts`:
+  - a mean of 3.0 or less;
+  - no function over 10;
+  - no other function outside a class;
+  - no concatenation;
+  - no template with target code outside `toString()`;
+  - no import from the root of `@skmtc/core`.
+- `--check` fails when a new generator does not meet the bar. Its record
+  does not change that. `--update` then prints the faults and writes
+  nothing.
+- The first record has 25 generators (`FIRST_RECORD`). It has each of them
+  as it was, and the bar does not apply to them. None of them meets it:
+  each one imports from the root of `@skmtc/core`. A new generator imports
+  core by path (`@skmtc/core/…`).
+- When you remove a generator, a full `--update` removes its record file.
+  `--check` then fails until its name is also out of `FIRST_RECORD`. A new
+  generator with an old name then meets the bar.
+- The counts read the syntax only, with no types. Not counted as code: what
+  is under a `throw`, and the message of `new Error(` and of `invariant(`.
 
 ### Publishing
 Publish all generators:

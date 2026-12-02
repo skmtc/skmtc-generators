@@ -1,0 +1,39 @@
+{
+  "functions": 50,
+  "mean": 2.48,
+  "max": 12,
+  "over": 1,
+  "router": {
+    "name": "Arktype.ts: toArktypeValue",
+    "score": 14
+  },
+  "outsideClass": {
+    "allowed": 7,
+    "other": [
+      "ArktypeObject.ts: toKeySyntax",
+      "ArktypeString.ts: toContent",
+      "ArktypeString.ts: toEnumMember",
+      "ArktypeString.ts: toPatternLiteral",
+      "ArktypeString.ts: toSkippedPatternNote",
+      "ArktypeString.ts: tryRegExpLiteral",
+      "applyModifiers.ts: applyModifiers",
+      "applyModifiers.ts: applyValueModifiers",
+      "toAtomicSyntax.ts: toAtomicSyntax",
+      "withNullable.ts: withNullable",
+      "withNullable.ts: withNullableValue",
+      "withOptional.ts: withOptional",
+      "withOptional.ts: withOptionalValue"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 5,
+    "push": 1
+  },
+  "templates": 14,
+  "imports": {
+    "barrel": 30,
+    "ownPath": 0
+  }
+}

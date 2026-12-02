@@ -17,6 +17,52 @@
         "buckets": {
           "TS2589 Type instantiation is excessively deep and possibly infinite.": 7
         }
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 36,
+        "fallback": [
+          "OpenMap",
+          "NoType"
+        ],
+        "failed": {
+          "SelfCycle": [
+            "… is recursive, which gen-… cannot render"
+          ],
+          "CycleFirst": [
+            "… is recursive, which gen-… cannot render"
+          ],
+          "CycleSecond": [
+            "… is recursive, which gen-… cannot render"
+          ]
+        },
+        "fixture": [
+          "… is recursive, which gen-… cannot render"
+        ],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
+          "mintlify-llms/specs/developer-fin-com.json": 4,
+          "mintlify-llms/specs/developer-suki-ai.json": 2,
+          "mintlify-llms/specs/developers-dwolla-com.json": 19,
+          "mintlify-llms/specs/developers-particle-network.json": 6,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 8,
+          "mintlify-llms/specs/docs-aiornot-com.json": 2,
+          "mintlify-llms/specs/docs-architect-exchange.json": 0,
+          "mintlify-llms/specs/docs-brew-new.json": 34,
+          "mintlify-llms/specs/docs-capy-ai.json": 2,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
+          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-doofinder-com.json": 2,
+          "mintlify-llms/specs/docs-factory-ai.json": 218,
+          "mintlify-llms/specs/docs-fish-audio.json": 1,
+          "mintlify-llms/specs/docs-geekai-co.json": 2,
+          "mintlify-llms/specs/docs-givebutter-com.json": 11,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 5,
+          "mintlify-llms/specs/docs-immutable-com.json": 0
+        }
       }
     },
     "gen-effect-http": {
@@ -33,7 +79,17 @@
           "Registered definition mismatch": 5
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-effect-schema": {
       "language": "typescript",
@@ -54,6 +110,40 @@
           "TS2323 Cannot redeclare exported variable '…'.": 1,
           "TS2484 Export declaration conflicts with exported declaration of '…'.": 1
         }
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 39,
+        "fallback": [
+          "OpenMap",
+          "NoType"
+        ],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
+          "mintlify-llms/specs/developer-fin-com.json": 4,
+          "mintlify-llms/specs/developer-suki-ai.json": 2,
+          "mintlify-llms/specs/developers-dwolla-com.json": 19,
+          "mintlify-llms/specs/developers-particle-network.json": 6,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 8,
+          "mintlify-llms/specs/docs-aiornot-com.json": 2,
+          "mintlify-llms/specs/docs-architect-exchange.json": 0,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 2,
+          "mintlify-llms/specs/docs-brew-new.json": 34,
+          "mintlify-llms/specs/docs-capy-ai.json": 2,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
+          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-doofinder-com.json": 2,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 1,
+          "mintlify-llms/specs/docs-factory-ai.json": 218,
+          "mintlify-llms/specs/docs-fish-audio.json": 1,
+          "mintlify-llms/specs/docs-geekai-co.json": 2,
+          "mintlify-llms/specs/docs-givebutter-com.json": 11
+        }
       }
     },
     "gen-express": {
@@ -69,7 +159,17 @@
           "Registered definition mismatch": 1
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-fetch-example": {
       "language": "typescript",
@@ -81,7 +181,21 @@
           "Registered definition mismatch": 3
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 2,
+        "skipped": [
+          "GET /pets/{petId}",
+          "DELETE /pets/{petId}",
+          "GET /owners/{ownerId}"
+        ],
+        "rendered": 2,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-go-http": {
       "language": "go",
@@ -97,7 +211,17 @@
           "Registered definition mismatch": 8
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-go-json": {
       "language": "go",
@@ -116,6 +240,44 @@
         "documents": 20,
         "failed": 0,
         "buckets": {}
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 35,
+        "fallback": [
+          "EmptyObject",
+          "OpenMap",
+          "NoType",
+          "DiscriminatedUnion",
+          "PlainUnion",
+          "AnyOfUnion"
+        ],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 0,
+          "mintlify-llms/specs/developer-fin-com.json": 8,
+          "mintlify-llms/specs/developer-suki-ai.json": 2,
+          "mintlify-llms/specs/developers-particle-network.json": 23,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 13,
+          "mintlify-llms/specs/docs-aiornot-com.json": 3,
+          "mintlify-llms/specs/docs-architect-exchange.json": 6,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 45,
+          "mintlify-llms/specs/docs-brew-new.json": 41,
+          "mintlify-llms/specs/docs-capy-ai.json": 9,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 5,
+          "mintlify-llms/specs/docs-context-dev.json": 12,
+          "mintlify-llms/specs/docs-doofinder-com.json": 4,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 23,
+          "mintlify-llms/specs/docs-factory-ai.json": 239,
+          "mintlify-llms/specs/docs-fish-audio.json": 1,
+          "mintlify-llms/specs/docs-geekai-co.json": 17,
+          "mintlify-llms/specs/docs-givebutter-com.json": 12,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 17
+        }
       }
     },
     "gen-hono": {
@@ -131,7 +293,17 @@
           "Registered definition mismatch": 5
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-httpx-pydantic": {
       "language": "python",
@@ -148,7 +320,17 @@
           "Registered definition mismatch": 5
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-kotlin-jackson": {
       "language": "kotlin",
@@ -168,6 +350,31 @@
         "failed": 1,
         "buckets": {
           "syntax error": 1
+        }
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 36,
+        "fallback": [
+          "EmptyObject",
+          "OpenMap",
+          "NoType",
+          "PlainUnion",
+          "AnyOfUnion"
+        ],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
+          "mintlify-llms/specs/developer-fin-com.json": 9,
+          "mintlify-llms/specs/developer-suki-ai.json": 2,
+          "mintlify-llms/specs/developers-particle-network.json": 23,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 18,
+          "mintlify-llms/specs/docs-aiornot-com.json": 3,
+          "mintlify-llms/specs/docs-architect-exchange.json": 6
         }
       }
     },
@@ -189,7 +396,17 @@
           "Synthesized declaration '…' (from […]) is already claimed by a different schema position […] — two inline schemas converge to one Kotlin cla": 3
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-md-docs": {
       "language": "markdown",
@@ -205,7 +422,17 @@
           "@/docs/envelopes-envelopeId-requirements-POST.generated.md": 1
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-md-types": {
       "language": "markdown",
@@ -215,7 +442,8 @@
         "failed": 0,
         "buckets": {}
       },
-      "compile": null
+      "compile": null,
+      "coverage": null
     },
     "gen-msw": {
       "language": "typescript",
@@ -229,7 +457,17 @@
           "Registered definition mismatch": 5
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-pydantic": {
       "language": "python",
@@ -245,6 +483,41 @@
         "documents": 20,
         "failed": 0,
         "buckets": {}
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 38,
+        "fallback": [
+          "EmptyObject",
+          "OpenMap",
+          "NoType"
+        ],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
+          "mintlify-llms/specs/developer-fin-com.json": 9,
+          "mintlify-llms/specs/developer-suki-ai.json": 2,
+          "mintlify-llms/specs/developers-dwolla-com.json": 97,
+          "mintlify-llms/specs/developers-particle-network.json": 18,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 9,
+          "mintlify-llms/specs/docs-aiornot-com.json": 2,
+          "mintlify-llms/specs/docs-architect-exchange.json": 3,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 45,
+          "mintlify-llms/specs/docs-brew-new.json": 34,
+          "mintlify-llms/specs/docs-capy-ai.json": 2,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
+          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-doofinder-com.json": 3,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 10,
+          "mintlify-llms/specs/docs-factory-ai.json": 222,
+          "mintlify-llms/specs/docs-fish-audio.json": 1,
+          "mintlify-llms/specs/docs-geekai-co.json": 9,
+          "mintlify-llms/specs/docs-givebutter-com.json": 18
+        }
       }
     },
     "gen-shadcn-form": {
@@ -262,7 +535,22 @@
           "Registered definition mismatch": 3
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 1,
+        "skipped": [
+          "GET /pets",
+          "GET /pets/{petId}",
+          "DELETE /pets/{petId}",
+          "GET /owners/{ownerId}"
+        ],
+        "rendered": 1,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-shadcn-select": {
       "language": "typescript",
@@ -278,7 +566,22 @@
           "Registered definition mismatch": 2
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 1,
+        "skipped": [
+          "POST /pets",
+          "GET /pets/{petId}",
+          "DELETE /pets/{petId}",
+          "GET /owners/{ownerId}"
+        ],
+        "rendered": 1,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-shadcn-table": {
       "language": "typescript",
@@ -294,7 +597,22 @@
           "Registered definition mismatch": 2
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 1,
+        "skipped": [
+          "POST /pets",
+          "GET /pets/{petId}",
+          "DELETE /pets/{petId}",
+          "GET /owners/{ownerId}"
+        ],
+        "rendered": 1,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-supabase-hono": {
       "language": "typescript",
@@ -309,7 +627,17 @@
           "Registered definition mismatch": 1
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-tanstack-query-fetch-zod": {
       "language": "typescript",
@@ -324,7 +652,17 @@
           "Registered definition mismatch": 4
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-tanstack-query-supabase-zod": {
       "language": "typescript",
@@ -339,7 +677,17 @@
           "Registered definition mismatch": 4
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
+      }
     },
     "gen-typeddict": {
       "language": "python",
@@ -355,6 +703,41 @@
         "documents": 20,
         "failed": 0,
         "buckets": {}
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 38,
+        "fallback": [
+          "EmptyObject",
+          "OpenMap",
+          "NoType"
+        ],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 0,
+          "mintlify-llms/specs/developer-fin-com.json": 8,
+          "mintlify-llms/specs/developer-suki-ai.json": 2,
+          "mintlify-llms/specs/developers-dwolla-com.json": 97,
+          "mintlify-llms/specs/developers-particle-network.json": 18,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 4,
+          "mintlify-llms/specs/docs-aiornot-com.json": 2,
+          "mintlify-llms/specs/docs-architect-exchange.json": 3,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 45,
+          "mintlify-llms/specs/docs-brew-new.json": 30,
+          "mintlify-llms/specs/docs-capy-ai.json": 2,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 5,
+          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-doofinder-com.json": 3,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 10,
+          "mintlify-llms/specs/docs-factory-ai.json": 221,
+          "mintlify-llms/specs/docs-fish-audio.json": 1,
+          "mintlify-llms/specs/docs-geekai-co.json": 9,
+          "mintlify-llms/specs/docs-givebutter-com.json": 18
+        }
       }
     },
     "gen-typescript": {
@@ -369,6 +752,40 @@
         "documents": 20,
         "failed": 0,
         "buckets": {}
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 39,
+        "fallback": [
+          "OpenMap",
+          "NoType"
+        ],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
+          "mintlify-llms/specs/developer-fin-com.json": 4,
+          "mintlify-llms/specs/developer-suki-ai.json": 2,
+          "mintlify-llms/specs/developers-dwolla-com.json": 19,
+          "mintlify-llms/specs/developers-particle-network.json": 6,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 8,
+          "mintlify-llms/specs/docs-aiornot-com.json": 2,
+          "mintlify-llms/specs/docs-architect-exchange.json": 0,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 2,
+          "mintlify-llms/specs/docs-brew-new.json": 34,
+          "mintlify-llms/specs/docs-capy-ai.json": 2,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
+          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-doofinder-com.json": 3,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 1,
+          "mintlify-llms/specs/docs-factory-ai.json": 218,
+          "mintlify-llms/specs/docs-fish-audio.json": 1,
+          "mintlify-llms/specs/docs-geekai-co.json": 2,
+          "mintlify-llms/specs/docs-givebutter-com.json": 11
+        }
       }
     },
     "gen-valibot": {
@@ -385,6 +802,40 @@
         "documents": 20,
         "failed": 0,
         "buckets": {}
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 39,
+        "fallback": [
+          "OpenMap",
+          "NoType"
+        ],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
+          "mintlify-llms/specs/developer-fin-com.json": 4,
+          "mintlify-llms/specs/developer-suki-ai.json": 2,
+          "mintlify-llms/specs/developers-dwolla-com.json": 19,
+          "mintlify-llms/specs/developers-particle-network.json": 6,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 8,
+          "mintlify-llms/specs/docs-aiornot-com.json": 2,
+          "mintlify-llms/specs/docs-architect-exchange.json": 0,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 2,
+          "mintlify-llms/specs/docs-brew-new.json": 34,
+          "mintlify-llms/specs/docs-capy-ai.json": 2,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
+          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-doofinder-com.json": 2,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 1,
+          "mintlify-llms/specs/docs-factory-ai.json": 218,
+          "mintlify-llms/specs/docs-fish-audio.json": 1,
+          "mintlify-llms/specs/docs-geekai-co.json": 2,
+          "mintlify-llms/specs/docs-givebutter-com.json": 11
+        }
       }
     },
     "gen-zod": {
@@ -401,6 +852,40 @@
         "documents": 20,
         "failed": 0,
         "buckets": {}
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 39,
+        "fallback": [
+          "OpenMap",
+          "NoType"
+        ],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
+          "mintlify-llms/specs/developer-fin-com.json": 4,
+          "mintlify-llms/specs/developer-suki-ai.json": 2,
+          "mintlify-llms/specs/developers-dwolla-com.json": 19,
+          "mintlify-llms/specs/developers-particle-network.json": 6,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 8,
+          "mintlify-llms/specs/docs-aiornot-com.json": 2,
+          "mintlify-llms/specs/docs-architect-exchange.json": 0,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 2,
+          "mintlify-llms/specs/docs-brew-new.json": 34,
+          "mintlify-llms/specs/docs-capy-ai.json": 2,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
+          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-doofinder-com.json": 2,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 1,
+          "mintlify-llms/specs/docs-factory-ai.json": 218,
+          "mintlify-llms/specs/docs-fish-audio.json": 1,
+          "mintlify-llms/specs/docs-geekai-co.json": 2,
+          "mintlify-llms/specs/docs-givebutter-com.json": 11
+        }
       }
     }
   }

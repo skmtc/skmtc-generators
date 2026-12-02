@@ -5,6 +5,7 @@
  * The generators a generator inserts are not here: the scorecard reads them
  * from the imports of the generator's `deno.json`.
  */
+import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
 export type Checker = 'deno' | 'python' | 'go' | 'kotlin'
@@ -18,7 +19,56 @@ export type Setup = {
   imports?: Record<string, string>
   /** A folder of hand-written files that the output imports, from the root of the repository. They go beside the output. */
   baseFiles?: string
+  /**
+   * The types a model generator writes when it gives up on a schema: for a
+   * schema with no type, and for a form it has no code for. The coverage
+   * stage counts them in the output. Each model generator must have them: a
+   * model generator with none would show every component as rendered. The
+   * list has each top type of the language and of the library, and not only
+   * the one the generator writes today, so another spelling is still a
+   * fallback.
+   */
+  fallbacks?: Fallbacks
+  /**
+   * `false`: the generator writes a file only when another generator inserts
+   * it, so the coverage stage has no subject for it.
+   */
+  standalone?: false
 }
+
+const SINGLE_QUOTED = /'(?:[^'\\\n]|\\.)*'/
+const DOUBLE_QUOTED = /"(?:[^"\\\n]|\\.)*"/
+
+/** A Python docstring, over any number of lines. */
+const DOCSTRING = /"""[\s\S]*?"""/
+
+/** The values of a Python `Literal[…]`. */
+const LITERAL = /Literal\[(?:"(?:[^"\\\n]|\\.)*"|[^\]"\n])*\]/
+
+/** A string holds a value in most output. A docstring goes first: it is three strings to the other two. */
+const STRINGS = [DOCSTRING, SINGLE_QUOTED, DOUBLE_QUOTED]
+
+/**
+ * `unknown` or `any` as a TypeScript type, and not as the name of a property
+ * (before a colon) or a part of a name. `TsUnknown`, `getCustomScalar` and
+ * the empty `TsIntersection` write `unknown`, and `ArktypeUnknown`.
+ */
+const TS_TOP = /(?<!['\w.])(?:unknown|any)(?!['\w]|\??['"]?:)/
+
+/**
+ * `object` or `Any` where Python has a type: after `=`, `:`, `[`, `,` or
+ * `|`. `PydanticUnknown` writes `object`.
+ */
+const PYTHON_TOP = /(?<=[=:[,|] ?)(?:object|Any)(?=$|[\],|)} \n])/m
+
+/**
+ * The same in the output of `gen-typeddict`, which also writes a type in
+ * quotes: `{"class": "object"}`. `TypedDictUnknown` writes `object`.
+ */
+const PYTHON_TOP_QUOTED = /(?<=[=:[,|] ?"?)(?:object|Any)(?="?(?:$|[\],|)} \n]))/m
+
+/** `any` as a Go type. `GoJsonUnknown` writes it, and the empty object as `map[string]any`. */
+const GO_ANY = /(?<![\w.])any(?!\w)/
 
 /** Python reads a dot in a file name as a package, so the suffix is off. */
 const python = { generatedSuffix: '' }
@@ -33,17 +83,57 @@ const kotlin = {
 
 /** By the folder of the generator. A generator with no entry needs nothing, and has no checker. */
 export const setups: Record<string, Setup> = {
-  'gen-typescript': { check: 'deno' },
-  'gen-zod': { check: 'deno', imports: { zod: 'npm:zod@4.6.7' } },
-  'gen-valibot': { check: 'deno', imports: { valibot: 'npm:valibot@1.5.0' } },
-  'gen-arktype': { check: 'deno', imports: { arktype: 'npm:arktype@2.2.3' } },
-  'gen-effect-schema': { check: 'deno', imports: { effect: 'npm:effect@4.1.4' } },
-  'gen-pydantic': { settings: python, check: 'python', baseFiles: 'gen-pydantic/base-files' },
-  'gen-typeddict': { settings: python, check: 'python' },
+  'gen-typescript': { check: 'deno', fallbacks: { types: [TS_TOP], values: STRINGS } },
+  // `ZodUnknown`, and the empty `ZodIntersection`.
+  'gen-zod': {
+    check: 'deno',
+    imports: { zod: 'npm:zod@4.6.7' },
+    fallbacks: { types: [/z\.(?:unknown|any)\(\)/], values: STRINGS }
+  },
+  // `ValibotUnknown`.
+  'gen-valibot': {
+    check: 'deno',
+    imports: { valibot: 'npm:valibot@1.5.0' },
+    fallbacks: { types: [/v\.(?:unknown|any)\(\)/], values: STRINGS }
+  },
+  // arktype has its types in double quotes, and the value of an enum in single quotes inside them.
+  'gen-arktype': {
+    check: 'deno',
+    imports: { arktype: 'npm:arktype@2.2.3' },
+    fallbacks: { types: [TS_TOP], values: [SINGLE_QUOTED] }
+  },
+  // `EffectUnknown`.
+  'gen-effect-schema': {
+    check: 'deno',
+    imports: { effect: 'npm:effect@4.1.4' },
+    fallbacks: { types: [/Schema\.(?:Unknown|Any)\b/], values: STRINGS }
+  },
+  'gen-pydantic': {
+    settings: python,
+    check: 'python',
+    baseFiles: 'gen-pydantic/base-files',
+    fallbacks: { types: [PYTHON_TOP], values: STRINGS }
+  },
+  'gen-typeddict': {
+    settings: python,
+    check: 'python',
+    fallbacks: { types: [PYTHON_TOP_QUOTED], values: [DOCSTRING, LITERAL] }
+  },
   'gen-httpx-pydantic': { settings: python },
-  'gen-go-json': { check: 'go' },
-  'gen-kotlin-jackson': { settings: kotlin, check: 'kotlin' },
-  'gen-kotlin-spring': { settings: kotlin }
+  // `GoJsonUnion` writes `json.RawMessage` for each union.
+  'gen-go-json': {
+    check: 'go',
+    fallbacks: { types: [GO_ANY, /\binterface\{\}/, /json\.RawMessage/], values: STRINGS }
+  },
+  // `KotlinUnknown` writes `Any?`, `KotlinObject` writes `Map<String, Any?>` for an object with no property, and `KotlinUnion` writes `JsonNode` for a union that is no sealed interface.
+  'gen-kotlin-jackson': {
+    settings: kotlin,
+    check: 'kotlin',
+    fallbacks: { types: [/\bAny\b/, /\bJson(?:Node|Element)\b/], values: STRINGS }
+  },
+  'gen-kotlin-spring': { settings: kotlin },
+  // A type is written by the generator that writes the document that links to it.
+  'gen-md-types': { standalone: false }
 }
 
 /** How many documents each checker compiles for one generator. `kotlinc` takes about 20 seconds for a document. */

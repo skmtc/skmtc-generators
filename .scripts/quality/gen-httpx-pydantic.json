@@ -1,0 +1,36 @@
+{
+  "functions": 53,
+  "mean": 1.43,
+  "max": 6,
+  "over": 0,
+  "router": null,
+  "outsideClass": {
+    "allowed": 9,
+    "other": [
+      "Client.ts: toClientClass",
+      "Resource.ts: toExportPath",
+      "Resource.ts: toExportPath",
+      "Resource.ts: toIdentifierName",
+      "Resource.ts: toIdentifierName",
+      "Resource.ts: toIdentifierType",
+      "Resource.ts: toIdentifierType",
+      "ResourceMethod.ts: toIdentifierName",
+      "ResourceMethod.ts: toIdentifierName",
+      "ResourceMethod.ts: toIdentifierType",
+      "ResourceMethod.ts: toIdentifierType",
+      "ResourceMethod.ts: toIndex",
+      "ResourceMethod.ts: toIndex"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 0,
+    "push": 0
+  },
+  "templates": 0,
+  "imports": {
+    "barrel": 16,
+    "ownPath": 0
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "functions": 63,
+  "mean": 1.38,
+  "max": 7,
+  "over": 0,
+  "router": null,
+  "outsideClass": {
+    "allowed": 14,
+    "other": [
+      "status.ts: isContentlessStatus",
+      "status.ts: isExactStatus"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 0,
+    "push": 0
+  },
+  "templates": 0,
+  "imports": {
+    "barrel": 39,
+    "ownPath": 0
+  }
+}
