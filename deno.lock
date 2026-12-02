@@ -390,6 +390,21 @@
           "jsr:@std/assert@^1.0.10"
         ]
       },
+      "gen-rust-reqwest": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.64.2",
+          "jsr:@skmtc/gen-rust-serde@0.1.0",
+          "jsr:@skmtc/lang-rust@0.2.0",
+          "jsr:@std/assert@^1.0.10"
+        ]
+      },
+      "gen-rust-serde": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.64.2",
+          "jsr:@skmtc/lang-rust@0.2.0",
+          "jsr:@std/assert@^1.0.10"
+        ]
+      },
       "gen-shadcn-form": {
         "dependencies": [
           "jsr:@skmtc/core@0.65.0",
