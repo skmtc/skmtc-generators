@@ -11,7 +11,7 @@
     "publish": "deno publish --allow-slow-types --allow-dirty"
   },
   "imports": {
-    "@skmtc/core": "jsr:@skmtc/core@^0.64.2",
+    "@skmtc/core": "jsr:@skmtc/core@0.64.3",
     "@skmtc/lang-java": "jsr:@skmtc/lang-java@0.1.0",
     "@std/assert": "jsr:@std/assert@^1.0.10"
   },

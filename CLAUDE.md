@@ -131,7 +131,8 @@ The coverage stage:
   together, such as two names that clash, shows only there.
 - A fallback is a type that a generator writes when it has no code for a
   schema. Examples: `unknown` in TypeScript, `object` in Python, `any` and
-  `json.RawMessage` in Go, `Any?` and `JsonNode` in Kotlin.
+  `json.RawMessage` in Go. Kotlin has `Any?` and `JsonNode`, and Java has
+  `Object` and `JsonNode`.
 - `fallbacks` in `.scripts/scorecard-setups.ts` has them as regular
   expressions, in two lists:
   - `types` has each top type of the language and of the library (`any` and
