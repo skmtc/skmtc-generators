@@ -2,20 +2,25 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
 import type { Stringable } from '@skmtc/core/Stringable'
-import { toJacksonValue } from '@skmtc/gen-java-jackson'
+import {
+  JacksonRef,
+  type JacksonType,
+  toJacksonValue,
+} from '@skmtc/gen-java-jackson'
 import { JavaChain } from '@skmtc/lang-java/JavaChain'
 import { JavaDocParam } from '@skmtc/lang-java/JavaDoc'
 import { JavaList } from '@skmtc/lang-java/JavaList'
 import { JavaParameter } from '@skmtc/lang-java/JavaMethod'
-import { JavaName } from '@skmtc/lang-java/JavaName'
+import type { JavaNameScope } from '@skmtc/lang-java/JavaNameScope'
 import { JavaPathTemplate } from '@skmtc/lang-java/JavaPathTemplate'
 import { JavaStringLiteral } from '@skmtc/lang-java/JavaStringLiteral'
 import {
-  BODY,
   BODY_NAME,
   JSON_MEDIA_TYPE,
   REQUEST_NAME,
   REQUEST_TYPE,
+  toBodyParameterName,
+  toBodyTypeName,
 } from './base.ts'
 import type { NamedParameter } from './OperationParameters.ts'
 
@@ -98,6 +103,8 @@ type RequestBodyArgs = {
   destinationPath: string
   /** The name of the method, which an inline body takes its name from. */
   methodName: string
+  /** The names of the parameters of the method, which the body takes its name in. */
+  names: JavaNameScope
   schema: SchemaType
   required: boolean
   contentType: string
@@ -118,34 +125,60 @@ export class RequestBody {
   step: BodyStep
 
   constructor(
-    { context, destinationPath, methodName, schema, required, contentType }:
-      RequestBodyArgs,
+    {
+      context,
+      destinationPath,
+      methodName,
+      names,
+      schema,
+      required,
+      contentType,
+    }: RequestBodyArgs,
   ) {
-    this.parameter = new JavaParameter({
-      name: BODY_NAME,
-      type: toJacksonValue({
-        context,
-        destinationPath,
-        schema,
-        inlineName: new JavaName(methodName, BODY).toTypeName(),
-      }),
+    const type = toJacksonValue({
+      context,
+      destinationPath,
+      schema,
+      inlineName: toBodyTypeName(methodName),
     })
 
+    const { name } = new BodyName(type, names)
+
+    this.parameter = new JavaParameter({ name, type })
+
     this.description = new JavaDocParam({
-      name: BODY_NAME,
+      name,
       text: new Requirement(required),
     })
-    this.step = new BodyStep({ required, contentType })
+
+    this.step = new BodyStep({ name, required, contentType })
+  }
+}
+
+/**
+ * The name of the parameter that holds the request body. A body that is
+ * a model has the name of the model: `Pet pet`. Any other body is `body`.
+ * A name that a parameter of the document has gets a number.
+ */
+class BodyName {
+  name: string
+
+  constructor(type: JacksonType, names: JavaNameScope) {
+    this.name = names.claim(
+      type instanceof JacksonRef ? toBodyParameterName(type.name) : BODY_NAME,
+    )
   }
 }
 
 type BodyStepArgs = {
+  /** The name of the parameter that holds the body. */
+  name: string
   required: boolean
   contentType: string
 }
 
 /**
- * The body of the request, from the parameter `body`.
+ * The body of the request, from the parameter that holds it.
  *
  * - A required body is always sent: `.body(body)`. A body that can be
  *   absent is left out when it is `null`: `.optionalBody(body)`.
@@ -156,11 +189,11 @@ export class BodyStep {
   required: boolean
   arguments: JavaList<Stringable>
 
-  constructor({ required, contentType }: BodyStepArgs) {
+  constructor({ name, required, contentType }: BodyStepArgs) {
     this.required = required
 
     this.arguments = JavaList.toArguments([
-      BODY_NAME,
+      name,
       contentType === JSON_MEDIA_TYPE
         ? undefined
         : new JavaStringLiteral(contentType),

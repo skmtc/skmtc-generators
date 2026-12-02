@@ -231,7 +231,31 @@ export const wire = {
         },
       },
     },
-    // A query parameter that is an object: no method.
+    // A body that is a sealed union, and a response with additionalProperties.
+    '/shapes': {
+      post: {
+        tags: ['things'],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/Shape' },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'The box of the shape.',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/Box' },
+              },
+            },
+          },
+        },
+      },
+    },
+    // A query parameter that is an object: a pair for each property.
     '/search': {
       get: {
         tags: ['things'],
@@ -241,7 +265,10 @@ export const wire = {
             in: 'query',
             schema: {
               type: 'object',
-              properties: { name: { type: 'string' } },
+              properties: {
+                name: { type: 'string' },
+                limit: { type: 'integer' },
+              },
             },
           },
         ],
@@ -286,6 +313,35 @@ export const wire = {
           name: { type: 'string' },
           deletedAt: { type: 'string', format: 'date-time', nullable: true },
         },
+      },
+      Circle: {
+        type: 'object',
+        required: ['type'],
+        properties: {
+          type: { type: 'string', enum: ['circle'] },
+          radius: { type: 'integer' },
+        },
+      },
+      Square: {
+        type: 'object',
+        required: ['type'],
+        properties: {
+          type: { type: 'string', enum: ['square'] },
+          side: { type: 'integer' },
+        },
+      },
+      Shape: {
+        oneOf: [
+          { $ref: '#/components/schemas/Circle' },
+          { $ref: '#/components/schemas/Square' },
+        ],
+        discriminator: { propertyName: 'type' },
+      },
+      Box: {
+        type: 'object',
+        required: ['shape'],
+        properties: { shape: { $ref: '#/components/schemas/Shape' } },
+        additionalProperties: { type: 'integer' },
       },
     },
   },

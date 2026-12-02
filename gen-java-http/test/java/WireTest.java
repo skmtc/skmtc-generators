@@ -12,13 +12,14 @@ import com.fasterxml.jackson.databind.node.TextNode;
 import java.io.IOException;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 
 final class WireTest {
   private static final OffsetDateTime AT = OffsetDateTime.parse("2024-05-01T10:00:00Z");
 
   private WireTest() {}
 
-  public static void main(String[] args) throws IOException {
+  public static void main(String[] args) throws Exception {
     try (FakeServer server = new FakeServer()) {
       Api api = new Api(server.client().header("Accept", "application/vnd.api+json").build());
 
@@ -31,12 +32,15 @@ final class WireTest {
       aLargeNumberHasNoExponent(server, api);
       aPathParameterNamedAsANameOfTheMethodGetsANumber(server, api);
       eachTagHasItsService(server, api);
+      anObjectIsSentInTheDefaultStyleOfItsPlace(server, api);
+      aDateTimeKeepsItsOffset(server, api);
+      aSealedUnionIsWrittenAndReadByItsDiscriminator(server, api);
     }
 
     System.out.println("ok");
   }
 
-  static void aPathParameterCannotLeaveItsPath(FakeServer server, Api api) {
+  static void aPathParameterCannotLeaveItsPath(FakeServer server, Api api) throws Exception {
     server.method = null;
 
     for (String id : List.of("", ".", "..")) {
@@ -52,7 +56,7 @@ final class WireTest {
     assertEquals("/v1/things/a%2Fb%20c%3Fd", server.path, "an escaped path");
   }
 
-  static void eachValueHasItsWireText(FakeServer server, Api api) {
+  static void eachValueHasItsWireText(FakeServer server, Api api) throws Exception {
     server.answer(200, "\"2024-05-01T10:00:00Z\"");
 
     OffsetDateTime result = api.things().getApiEventsAtIdsRef(
@@ -73,7 +77,7 @@ final class WireTest {
     assertEquals(AT, result, "result");
   }
 
-  static void aParameterThatIsNullIsNotSent(FakeServer server, Api api) {
+  static void aParameterThatIsNullIsNotSent(FakeServer server, Api api) throws Exception {
     server.answer(200, "");
 
     OffsetDateTime result = api.things().getApiEventsAtIdsRef(
@@ -92,18 +96,19 @@ final class WireTest {
     assertEquals(null, result, "a response with no body");
   }
 
-  static void aBodyOfAnotherJsonTypeNamesItsType(FakeServer server, Api api) {
+  static void aBodyOfAnotherJsonTypeNamesItsType(FakeServer server, Api api) throws Exception {
     server.answer(204, "");
 
     api.things().patchApiThingsId("7", new Thing("Rex", null));
 
     assertEquals("PATCH", server.method, "method");
     assertEquals("application/merge-patch+json", server.headers.getFirst("Content-Type"), "content type");
-    // A component that is `null` is left out of the body.
-    assertEquals("{\"name\":\"Rex\"}", server.body, "body");
+    // A component that is `null` is left out of the body. A component that
+    // is required and nullable is written.
+    assertEquals("{\"name\":\"Rex\",\"deletedAt\":null}", server.body, "body");
   }
 
-  static void aRequiredBodyThatIsNullIsSentAsNull(FakeServer server, Api api) {
+  static void aRequiredBodyThatIsNullIsSentAsNull(FakeServer server, Api api) throws Exception {
     server.answer(204, "");
 
     api.things().updateApiPatches(null);
@@ -116,7 +121,7 @@ final class WireTest {
     assertEquals("[]", server.body, "an empty list");
   }
 
-  static void aBodyThatIsNotSentHasNoContentType(FakeServer server, Api api) {
+  static void aBodyThatIsNotSentHasNoContentType(FakeServer server, Api api) throws Exception {
     server.answer(204, "");
 
     api.things().patchApiPatches(null);
@@ -130,7 +135,7 @@ final class WireTest {
     assertEquals("application/json", server.headers.getFirst("Content-Type"), "content type");
   }
 
-  static void aLargeNumberHasNoExponent(FakeServer server, Api api) {
+  static void aLargeNumberHasNoExponent(FakeServer server, Api api) throws Exception {
     server.answer(204, "");
 
     api.things().getApiNumN(1e7, 1e21);
@@ -143,17 +148,59 @@ final class WireTest {
     assertEquals("/v1/num/2.5", server.path, "a fraction");
   }
 
-  static void aPathParameterNamedAsANameOfTheMethodGetsANumber(FakeServer server, Api api) {
+  static void aPathParameterNamedAsANameOfTheMethodGetsANumber(FakeServer server, Api api) throws Exception {
     server.answer(200, "\"done\"");
 
     assertEquals(new TextNode("done"), api.things().getApiConvertRequest("x"), "result");
     assertEquals("/v1/convert/x", server.path, "path");
   }
 
-  static void eachTagHasItsService(FakeServer server, Api api) {
+  static void eachTagHasItsService(FakeServer server, Api api) throws Exception {
     server.answer(200, "{\"total\":2}");
 
     assertEquals(2L, api.things().getApiA().total(), "things");
     assertEquals(2L, api.services().getApiB().total(), "services");
+  }
+
+  static void anObjectIsSentInTheDefaultStyleOfItsPlace(FakeServer server, Api api) throws Exception {
+    server.answer(204, "");
+
+    api.things().getApiSearch(new ThingsService.GetApiSearchFilterParam("a b", 5L));
+
+    assertEquals("name=a%20b&limit=5", server.query, "an object in the query");
+
+    api.things().getApiSearch(new ThingsService.GetApiSearchFilterParam(null, null));
+
+    assertEquals(null, server.query, "an object with no value");
+
+    api.things().getApiObjects(new ThingsService.GetApiObjectsXObjParam("Rex"));
+
+    assertEquals("name,Rex", server.headers.getFirst("X-Obj"), "an object in a header");
+  }
+
+  static void aDateTimeKeepsItsOffset(FakeServer server, Api api) throws Exception {
+    server.answer(200, "\"2024-05-01T12:00:00+02:00\"");
+
+    OffsetDateTime result = api.things().getApiEventsAtIdsRef(AT, List.of("a"), new IntNode(1), null, null, null, null, null);
+
+    assertEquals(OffsetDateTime.parse("2024-05-01T12:00:00+02:00"), result, "the date-time");
+    assertEquals("+02:00", result.getOffset().getId(), "the offset");
+  }
+
+  static void aSealedUnionIsWrittenAndReadByItsDiscriminator(FakeServer server, Api api) throws Exception {
+    server.answer(200, "{\"shape\":{\"type\":\"square\",\"side\":3},\"width\":3,\"depth\":4}");
+
+    Box box = api.things().createApiShapes(new Circle(2L));
+
+    assertEquals("{\"type\":\"circle\",\"radius\":2}", server.body, "the body");
+    assertEquals(new Square(3L), box.shape(), "the member of the response");
+    assertEquals(Map.of("width", 3L, "depth", 4L), box.additionalProperties(), "the other properties");
+
+    // A value of the discriminator that the SDK does not know.
+    server.answer(200, "{\"shape\":{\"type\":\"star\",\"points\":5}}");
+
+    Shape shape = api.things().createApiShapes(new Square(1L)).shape();
+
+    assertEquals(new Shape.Unknown(), shape, "a member that the API added later");
   }
 }

@@ -39,6 +39,7 @@ Deno.test('a service imports each type it reads, and no model', () => {
 package api;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -62,13 +63,14 @@ Deno.test('each query parameter and each header is a parameter of the method', (
     `  /**
    * List the pets.
    *
-   * GET /pets
+   * <p>GET /pets
    *
    * @param limit How many pets to return. (optional)
    * @param status (optional)
    * @param xRequestId (optional)
+   * @return ok
    */
-  public List<Pet> getApiPets(Long limit, PetStatus status, String xRequestId) {
+  public List<Pet> getApiPets(Long limit, PetStatus status, String xRequestId) throws IOException, InterruptedException {
     ApiRequest request = new ApiRequest("GET", "/pets")
         .query("limit", limit)
         .query("status", status)
@@ -88,11 +90,12 @@ Deno.test('a path parameter is a parameter of the method, with its description',
     `  /**
    * Find a pet by its id.
    *
-   * GET /pets/{petId}
+   * <p>GET /pets/{petId}
    *
    * @param petId The id of the pet. (required)
+   * @return ok
    */
-  public Pet getApiPetsPetId(Long petId) {
+  public Pet getApiPetsPetId(Long petId) throws IOException, InterruptedException {
     ApiRequest request = new ApiRequest("GET", "/pets/{petId}")
         .path("petId", petId);
 
@@ -102,16 +105,17 @@ Deno.test('a path parameter is a parameter of the method, with its description',
   )
 })
 
-Deno.test('a required body is the last parameter', () => {
+Deno.test('a required body is the last parameter, and a body that is a model has the name of the model', () => {
   const { artifacts } = generate(petstore)
 
   assertStringIncludes(
     artifacts['api/PetsService.java'],
-    `   * @param body (required)
+    `   * @param newPet (required)
+   * @return created
    */
-  public Pet createApiPets(NewPet body) {
+  public Pet createApiPets(NewPet newPet) throws IOException, InterruptedException {
     ApiRequest request = new ApiRequest("POST", "/pets")
-        .body(body);
+        .body(newPet);
 
     return client.send(request, new TypeReference<Pet>() {});
   }
@@ -125,11 +129,11 @@ Deno.test('a response with no body gives a method that returns nothing', () => {
   assertStringIncludes(
     artifacts['api/PetsService.java'],
     `  /**
-   * DELETE /pets/{petId}
+   * <p>DELETE /pets/{petId}
    *
    * @param petId (required)
    */
-  public void deleteApiPetsPetId(Long petId) {
+  public void deleteApiPetsPetId(Long petId) throws IOException, InterruptedException {
     ApiRequest request = new ApiRequest("DELETE", "/pets/{petId}")
         .path("petId", petId);
 
@@ -154,9 +158,11 @@ Deno.test('an inline response is a record inside its service, named from the met
   }
 
   /**
-   * GET /store/inventory
+   * <p>GET /store/inventory
+   *
+   * @return ok
    */
-  public GetApiStoreInventoryResponse getApiStoreInventory() {
+  public GetApiStoreInventoryResponse getApiStoreInventory() throws IOException, InterruptedException {
     ApiRequest request = new ApiRequest("GET", "/store/inventory");
 
     return client.send(request, new TypeReference<GetApiStoreInventoryResponse>() {});
@@ -247,13 +253,13 @@ Deno.test('an inline body, an inline enum of a parameter and a deprecated operat
   assertStringIncludes(
     artifacts['api/PetsService.java'],
     `  /**
-   * POST /pets
+   * <p>POST /pets
    *
    * @param sort (required)
    * @param body (optional)
    */
   @Deprecated
-  public void createApiPets(CreateApiPetsSort sort, CreateApiPetsBody body) {
+  public void createApiPets(CreateApiPetsSortParam sort, CreateApiPetsBody body) throws IOException, InterruptedException {
     ApiRequest request = new ApiRequest("POST", "/pets")
         .query("sort", sort)
         .optionalBody(body);
@@ -267,7 +273,7 @@ Deno.test('an inline body, an inline enum of a parameter and a deprecated operat
     @JsonProperty("name") String name
   ) {}
 
-  public enum CreateApiPetsSort {
+  public enum CreateApiPetsSortParam {
     @JsonProperty("name") NAME,
     @JsonProperty("age") AGE,
     @JsonEnumDefaultValue UNDEFINED
@@ -280,15 +286,15 @@ Deno.test('an inline body, an inline enum of a parameter and a deprecated operat
 Deno.test('a path parameter and a query parameter of one name are two parameters', () => {
   const { artifacts } = generate(edge)
 
-  // A query parameter named `body` gets a number: the method reads `body`.
+  // The method has no body, so a query parameter can have the name `body`.
   assertStringIncludes(
     artifacts['api/RequestService.java'],
-    `  public List<String> getApiUsersId(String id, String id2, String list, String body2) {
+    `  public List<String> getApiUsersId(String id, String id2, String list, String body) throws IOException, InterruptedException {
     ApiRequest request = new ApiRequest("GET", "/users/{id}")
         .path("id", id)
         .query("id", id2)
         .query("list", list)
-        .query("body", body2);
+        .query("body", body);
 `,
   )
 })
@@ -302,7 +308,7 @@ Deno.test('an upload and a download that are not JSON get no method', () => {
 
   assertEquals(files.includes('createApiFiles'), false)
   assertEquals(files.includes('getApiFiles'), false)
-  assertStringIncludes(files, 'public void deleteApiFiles() {')
+  assertStringIncludes(files, 'public void deleteApiFiles() throws ')
 })
 
 Deno.test('a path parameter named as a name of the method gets a number', () => {
@@ -329,16 +335,17 @@ Deno.test('a path parameter named as a name of the method gets a number', () => 
     },
   })
 
-  // The wire name stays, and a word of Java gets an underscore.
+  // The wire name stays, and a word of Java gets an underscore. The body
+  // takes its name after the parameters of the document.
   assertStringIncludes(
     artifacts['api/NamesService.java'],
-    `(String body2, String request2, String client2, String class_, String body) {
+    `(String body, String request2, String client2, String class_, String body2) throws IOException, InterruptedException {
     ApiRequest request = new ApiRequest("POST", "/a/{body}/{request}/{client}/{class}")
-        .path("body", body2)
+        .path("body", body)
         .path("request", request2)
         .path("client", client2)
         .path("class", class_)
-        .body(body);`,
+        .body(body2);`,
   )
 })
 
@@ -349,7 +356,7 @@ Deno.test('a body of another JSON media type names its type', () => {
     artifacts['api/ThingsService.java'],
     `    ApiRequest request = new ApiRequest("PATCH", "/things/{id}")
         .path("id", id)
-        .body(body, "application/merge-patch+json");`,
+        .body(thing, "application/merge-patch+json");`,
   )
 })
 
@@ -365,7 +372,7 @@ Deno.test('a body that can be absent is left out when it is null', () => {
   assertStringIncludes(
     artifacts['api/ThingsService.java'],
     `    ApiRequest request = new ApiRequest("PATCH", "/patches")
-        .optionalBody(body, "application/merge-patch+json");`,
+        .optionalBody(thing, "application/merge-patch+json");`,
   )
 })
 
@@ -377,7 +384,7 @@ Deno.test('a response that is not a model is read into its Java type', () => {
   assertStringIncludes(things, 'import java.time.OffsetDateTime;')
   assertStringIncludes(
     things,
-    'public OffsetDateTime getApiEventsAtIdsRef(OffsetDateTime at, List<String> ids, JsonNode ref, OffsetDateTime since, JsonNode created, List<String> tags, OffsetDateTime xSince, String xName) {',
+    'public OffsetDateTime getApiEventsAtIdsRef(OffsetDateTime at, List<String> ids, JsonNode ref, OffsetDateTime since, JsonNode created, List<String> tags, OffsetDateTime xSince, String xName) throws IOException, InterruptedException {',
   )
   assertStringIncludes(
     things,
@@ -385,7 +392,7 @@ Deno.test('a response that is not a model is read into its Java type', () => {
   )
 })
 
-Deno.test('a parameter that is an object, or an array of objects, gives no method', () => {
+Deno.test('a parameter that is an object is a nested record of the service', () => {
   const { artifacts, manifest } = generate(wire)
 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
@@ -393,9 +400,95 @@ Deno.test('a parameter that is an object, or an array of objects, gives no metho
   // In the query, in a header, and as the items of an array.
   const things = artifacts['api/ThingsService.java']
 
-  assertEquals(things.includes('getApiSearch'), false)
-  assertEquals(things.includes('getApiObjects'), false)
-  assertEquals(things.includes('deleteApiObjects'), false)
+  assertStringIncludes(
+    things,
+    'public void getApiSearch(GetApiSearchFilterParam filter) throws ',
+  )
+  assertStringIncludes(things, '  public record GetApiSearchFilterParam(\n')
+  assertStringIncludes(
+    things,
+    'public void getApiObjects(GetApiObjectsXObjParam xObj) throws ',
+  )
+  assertStringIncludes(
+    things,
+    'public void deleteApiObjects(List<DeleteApiObjectsFiltersParamItem> filters) throws ',
+  )
+})
+
+Deno.test('a parameter named as the body or the response of its method keeps its own type', () => {
+  const toParameter = (name: string) => ({
+    name,
+    in: 'query',
+    schema: { type: 'string', enum: ['full', 'short'] },
+  })
+
+  const inline = {
+    'application/json': {
+      schema: { type: 'object', properties: { id: { type: 'string' } } },
+    },
+  }
+
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Roles', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        post: {
+          tags: ['pets'],
+          parameters: [toParameter('response'), toParameter('body')],
+          requestBody: { required: true, content: inline },
+          responses: { '200': { description: 'ok', content: inline } },
+        },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const pets = artifacts['api/PetsService.java']
+
+  assertStringIncludes(
+    pets,
+    'public CreateApiPetsResponse createApiPets(CreateApiPetsResponseParam response, CreateApiPetsBodyParam body, CreateApiPetsBody body2) throws ',
+  )
+  assertStringIncludes(pets, '  public enum CreateApiPetsResponseParam {\n')
+  assertStringIncludes(pets, '  public enum CreateApiPetsBodyParam {\n')
+  assertStringIncludes(pets, '  public record CreateApiPetsBody(\n')
+  assertStringIncludes(pets, '  public record CreateApiPetsResponse(\n')
+})
+
+Deno.test('the parameters of a method are in the order of the document', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Order', version: '1.0.0' },
+    paths: {
+      '/pets/{petId}': {
+        get: {
+          tags: ['pets'],
+          parameters: [
+            { name: 'X-Request-Id', in: 'header', schema: { type: 'string' } },
+            { name: 'limit', in: 'query', schema: { type: 'integer' } },
+            {
+              name: 'petId',
+              in: 'path',
+              required: true,
+              schema: { type: 'string' },
+            },
+          ],
+          responses: { '204': { description: 'done' } },
+        },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['api/PetsService.java'],
+    `(String xRequestId, Long limit, String petId) throws IOException, InterruptedException {
+    ApiRequest request = new ApiRequest("GET", "/pets/{petId}")
+        .header("X-Request-Id", xRequestId)
+        .query("limit", limit)
+        .path("petId", petId);`,
+  )
 })
 
 Deno.test('a path with a name that the operation does not declare gives no method', () => {
@@ -433,7 +526,7 @@ Deno.test('a method with a header and a body takes the header, then the body', (
 
   assertStringIncludes(
     artifacts['api/ThingsService.java'],
-    `  public void createApiThings(String idempotencyKey, String body) {
+    `  public void createApiThings(String idempotencyKey, String body) throws IOException, InterruptedException {
     ApiRequest request = new ApiRequest("POST", "/things")
         .header("Idempotency-Key", idempotencyKey)
         .body(body);`,
@@ -475,7 +568,7 @@ Deno.test('an operation with no tag is in the default service', () => {
 
   assertStringIncludes(
     artifacts['api/DefaultService.java'],
-    'public void getApiA() {',
+    'public void getApiA() throws ',
   )
   assertStringIncludes(
     artifacts['api/Api.java'],
@@ -498,8 +591,8 @@ Deno.test('two tags that give one service are one service', () => {
 
   const service = artifacts['api/PetStoreService.java']
 
-  assertStringIncludes(service, 'public void getApiA() {')
-  assertStringIncludes(service, 'public void getApiB() {')
+  assertStringIncludes(service, 'public void getApiA() throws ')
+  assertStringIncludes(service, 'public void getApiB() throws ')
   assertEquals(
     artifacts['api/Api.java'].match(/public PetStoreService petStore\(\)/g)
       ?.length,

@@ -1,57 +1,47 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { OasObject } from '@skmtc/core/OasObject'
-import type { JavaBlockItem } from '@skmtc/lang-java/JavaBlock'
-import { JavaName } from '@skmtc/lang-java/JavaName'
 import { JavaNestedType } from '@skmtc/lang-java/JavaNestedType'
-import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
-import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
-import { GENERATOR_KEY, VALUE } from './base.ts'
-import { type JacksonType, toJacksonValue } from './Jackson.ts'
+import { GENERATOR_KEY, toNestedName, toSealedUnions } from './base.ts'
+import type { JacksonModel } from './Jackson.ts'
+import { JacksonDeclarable } from './JacksonDeclarable.ts'
+import { JacksonMap } from './JacksonMap.ts'
 import { JacksonRecord } from './JacksonRecord.ts'
-import { JacksonUnknown } from './JacksonScalars.ts'
 import { JacksonValueRecord } from './JacksonValueRecord.ts'
-import { MAP } from './lib.ts'
 
 type JacksonObjectArgs = {
   context: GenerateContextType
   destinationPath: string
   objectSchema: OasObject
   inlineName: string
+  model: JacksonModel | undefined
 }
 
 /**
- * An object where a type is written: in a component, in a list.
+ * An object.
  *
- * With properties it is a record, which a type position can only name:
- * the record is a nested type of the file, named `inlineName`. With no
- * properties it is a map: `Map<String, T>`.
+ * Where a type is written, an object with properties is a record, which
+ * a type position can only name: the record is a nested type of the
+ * file. An object with no properties is a map: `Map<String, T>`.
+ *
+ * Where the object is the model of a file, it is the declaration: a
+ * record with a component for each property, or a record with the one
+ * component `value` for the map.
  */
-export class JacksonObject extends JavaSnippet {
-  type: JavaNestedType | JacksonMap
+export class JacksonObject extends JacksonDeclarable {
+  type: ObjectRecord | ObjectMap
 
-  constructor(
-    { context, destinationPath, objectSchema, inlineName }: JacksonObjectArgs,
-  ) {
+  constructor(args: JacksonObjectArgs) {
     super({
-      context,
+      context: args.context,
       generatorKey: GENERATOR_KEY,
-      stackTrail: objectSchema.stackTrail.clone(),
+      stackTrail: args.objectSchema.stackTrail.clone(),
     })
 
-    this.type = isEmpty(objectSchema.properties ?? {})
-      ? new JacksonMap({ context, destinationPath, objectSchema, inlineName })
-      : new JavaNestedType({
-        context,
-        destinationPath,
-        declaration: new JacksonRecord({
-          context,
-          destinationPath,
-          objectSchema,
-          name: inlineName,
-          nestedTypes: [],
-        }),
-      })
+    // `properties` is `null` on a nullable object with a `null` default.
+    this.type = isEmpty(args.objectSchema.properties ?? {})
+      ? new ObjectMap(args)
+      : new ObjectRecord(args)
   }
 
   override toString(): string {
@@ -59,96 +49,108 @@ export class JacksonObject extends JavaSnippet {
   }
 }
 
-type JacksonDeclaredObjectArgs = {
+/** An object with properties: the record of a model, or the name of a nested record. */
+class ObjectRecord {
+  record: ModelRecord | NestedRecord
+
+  constructor(
+    { context, destinationPath, objectSchema, inlineName, model }:
+      JacksonObjectArgs,
+  ) {
+    this.record = model === undefined
+      ? new NestedRecord({ context, destinationPath, objectSchema, inlineName })
+      : new ModelRecord({ context, destinationPath, objectSchema, model })
+  }
+
+  toString(): string {
+    return `${this.record}`
+  }
+}
+
+type ModelRecordArgs = {
   context: GenerateContextType
   destinationPath: string
   objectSchema: OasObject
-  /** The name of the record that the model declares. */
-  name: string
-  nestedTypes: JavaBlockItem
+  model: JacksonModel
 }
 
 /**
- * An object where it is declared: a model's own type.
- *
- * With properties it is a record with a component for each. With none it
- * is a record with the one component `value`, of the map that the type
- * position writes.
+ * The record of a model. It holds the nested types of its file, and it
+ * implements the sealed interface of the union that names the model.
  */
-export class JacksonDeclaredObject extends JavaSnippet {
-  declaration: JacksonRecord | JacksonValueRecord
-
+class ModelRecord extends JacksonRecord {
   constructor(
-    { context, destinationPath, objectSchema, name, nestedTypes }:
-      JacksonDeclaredObjectArgs,
+    { context, destinationPath, objectSchema, model }: ModelRecordArgs,
   ) {
     super({
       context,
-      generatorKey: GENERATOR_KEY,
-      stackTrail: objectSchema.stackTrail.clone(),
+      destinationPath,
+      objectSchema,
+      name: model.name,
+      // The record of the file adds no name to its inline types: `ShipTo`.
+      holder: '',
+      nestedTypes: model.nestedTypes,
+      membership: toSealedUnions(context).memberships.get(model.schemaName),
     })
+  }
+}
 
-    this.declaration = isEmpty(objectSchema.properties ?? {})
-      ? new JacksonValueRecord({
-        context,
-        destinationPath,
-        name,
-        nestedTypes,
-        description: objectSchema.description,
-        type: new JacksonMap({
-          context,
-          destinationPath,
-          objectSchema,
-          inlineName: name,
-        }),
-      })
-      : new JacksonRecord({
+type NestedRecordArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  objectSchema: OasObject
+  inlineName: string
+}
+
+/** An inline object with properties: a nested record of the file, and its name. */
+class NestedRecord extends JavaNestedType {
+  constructor(
+    { context, destinationPath, objectSchema, inlineName }: NestedRecordArgs,
+  ) {
+    const name = toNestedName(context, destinationPath, inlineName)
+
+    super({
+      context,
+      destinationPath,
+      declaration: new JacksonRecord({
         context,
         destinationPath,
         objectSchema,
         name,
-        nestedTypes,
-      })
-  }
-
-  override toString(): string {
-    return `${this.declaration}`
+        holder: name,
+        nestedTypes: [],
+        membership: undefined,
+      }),
+    })
   }
 }
 
-/**
- * A map with string keys: `Map<String, T>`, where `T` is the type of
- * `additionalProperties`. An object that says nothing about its values
- * gives `Map<String, Object>`.
- */
-class JacksonMap extends JavaSnippet {
-  map: JavaTypeName
-  value: JacksonType
+/** An object with no properties: a map, or the record of a model that is a map. */
+class ObjectMap {
+  map: JacksonValueRecord | JacksonMap
 
   constructor(
-    { context, destinationPath, objectSchema, inlineName }: JacksonObjectArgs,
+    { context, destinationPath, objectSchema, inlineName, model }:
+      JacksonObjectArgs,
   ) {
-    super({ context, generatorKey: GENERATOR_KEY })
-
-    const { additionalProperties } = objectSchema
-
-    this.map = new JavaTypeName({
+    const map = new JacksonMap({
       context,
       destinationPath,
-      qualifiedName: MAP,
+      objectSchema,
+      inlineName,
     })
 
-    this.value = typeof additionalProperties === 'object'
-      ? toJacksonValue({
-        context,
-        destinationPath,
-        schema: additionalProperties,
-        inlineName: new JavaName(inlineName, VALUE).toTypeName(),
-      })
-      : new JacksonUnknown({ context })
+    this.map = model === undefined ? map : new JacksonValueRecord({
+      context,
+      destinationPath,
+      name: model.name,
+      nestedTypes: model.nestedTypes,
+      description: objectSchema.description,
+      type: map,
+    })
   }
 
-  override toString(): string {
-    return `${this.map}<String, ${this.value}>`
+  toString(): string {
+    return `${this.map}`
   }
 }

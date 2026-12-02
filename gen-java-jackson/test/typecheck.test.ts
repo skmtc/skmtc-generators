@@ -8,7 +8,13 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkJava } from '@skmtc/test-support'
-import { edgeFixture, namesFixture, textFixture } from './fixtures.ts'
+import {
+  clashFixture,
+  edgeFixture,
+  namesFixture,
+  textFixture,
+  unionFixture,
+} from './fixtures.ts'
 import { generate } from './generate.ts'
 
 Deno.test({
@@ -18,7 +24,7 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 11)
+    assertEquals(Object.keys(artifacts).length, 12)
 
     assertEquals(await checkJava({ artifacts }), [])
   },
@@ -55,6 +61,30 @@ Deno.test({
     const { artifacts } = generate(textFixture)
 
     assertEquals(Object.keys(artifacts).length, 2)
+
+    assertEquals(await checkJava({ artifacts }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - nested types that ask for a taken name compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(clashFixture)
+
+    assertEquals(Object.keys(artifacts).length, 3)
+
+    assertEquals(await checkJava({ artifacts }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - sealed interfaces and their members compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(unionFixture)
+
+    assertEquals(Object.keys(artifacts).length, 9)
 
     assertEquals(await checkJava({ artifacts }), [])
   },

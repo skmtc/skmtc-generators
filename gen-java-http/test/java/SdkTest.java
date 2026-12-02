@@ -14,7 +14,7 @@ import java.util.Map;
 final class SdkTest {
   private SdkTest() {}
 
-  public static void main(String[] args) throws IOException {
+  public static void main(String[] args) throws Exception {
     try (FakeServer server = new FakeServer()) {
       Api api = new Api(server.client().authToken("secret").userAgent("sdk-test").build());
 
@@ -31,7 +31,7 @@ final class SdkTest {
     System.out.println("ok");
   }
 
-  static void listSendsTheQueryAndTheHeader(FakeServer server, Api api) {
+  static void listSendsTheQueryAndTheHeader(FakeServer server, Api api) throws Exception {
     server.answer(200, "[{\"id\":1,\"name\":\"Rex\",\"status\":\"sold\",\"bornAt\":\"2024-05-01T10:00:00Z\",\"extra\":true}]");
 
     List<Pet> pets = api.pets().getApiPets(10L, PetStatus.SOLD, "abc");
@@ -52,7 +52,7 @@ final class SdkTest {
     assertEquals(null, pets.get(0).ownerName(), "ownerName");
   }
 
-  static void listWithNullsSendsNoQuery(FakeServer server, Api api) {
+  static void listWithNullsSendsNoQuery(FakeServer server, Api api) throws Exception {
     server.answer(200, "[]");
 
     List<Pet> pets = api.pets().getApiPets(null, null, null);
@@ -62,7 +62,7 @@ final class SdkTest {
     assertEquals(List.of(), pets, "pets");
   }
 
-  static void getPutsThePathParameterInThePath(FakeServer server, Api api) {
+  static void getPutsThePathParameterInThePath(FakeServer server, Api api) throws Exception {
     server.answer(200, "{\"id\":7,\"name\":\"Rex\",\"status\":\"adopted\"}");
 
     Pet pet = api.pets().getApiPetsPetId(7L);
@@ -73,7 +73,7 @@ final class SdkTest {
     assertEquals(PetStatus.UNDEFINED, pet.status(), "a status that the enum does not know");
   }
 
-  static void createSendsTheBodyAsJson(FakeServer server, Api api) {
+  static void createSendsTheBodyAsJson(FakeServer server, Api api) throws Exception {
     server.answer(201, "{\"id\":8,\"name\":\"Tom\"}");
 
     Pet pet = api.pets().createApiPets(new NewPet("Tom", PetStatus.AVAILABLE, null));
@@ -84,7 +84,7 @@ final class SdkTest {
     assertEquals(8L, pet.id(), "id");
   }
 
-  static void deleteReadsNoBody(FakeServer server, Api api) {
+  static void deleteReadsNoBody(FakeServer server, Api api) throws Exception {
     server.answer(204, "");
 
     api.pets().deleteApiPetsPetId(7L);
@@ -94,7 +94,7 @@ final class SdkTest {
     assertEquals("", server.body, "body");
   }
 
-  static void anInlineResponseIsARecord(FakeServer server, Api api) {
+  static void anInlineResponseIsARecord(FakeServer server, Api api) throws Exception {
     server.answer(200, "{\"total\":3,\"byStatus\":{\"sold\":1}}");
 
     StoreService.GetApiStoreInventoryResponse inventory = api.store().getApiStoreInventory();
@@ -103,7 +103,7 @@ final class SdkTest {
     assertEquals(Map.of("sold", 1L), inventory.byStatus(), "byStatus");
   }
 
-  static void aStatusOutside2xxIsAnApiException(FakeServer server, Api api) {
+  static void aStatusOutside2xxIsAnApiException(FakeServer server, Api api) throws Exception {
     server.answer(404, "{\"message\":\"no such pet\"}");
 
     ApiException thrown = assertThrows(ApiException.class, () -> api.pets().getApiPetsPetId(7L), "404");

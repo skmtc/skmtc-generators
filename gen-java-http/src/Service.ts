@@ -6,17 +6,8 @@ import { JavaField } from '@skmtc/lang-java/JavaField'
 import { JavaParameter } from '@skmtc/lang-java/JavaMethod'
 import { JavaAssignment } from '@skmtc/lang-java/JavaStatement'
 import { toNestedTypes } from '@skmtc/lang-java/register'
-import { toJavaOasOperationIndexBase } from '@skmtc/lang-java/toJavaOasOperationIndexBase'
-import denoJson from '../deno.json' with { type: 'json' }
-import { CLIENT_NAME, CLIENT_TYPE, ServiceTag } from './base.ts'
+import { CLIENT_NAME, CLIENT_TYPE, ServiceBase, ServiceTag } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-
-const ServiceBase = toJavaOasOperationIndexBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: ({ operation }) => new ServiceTag(operation).serviceName,
-  toIdentifierType: () => ({ type: 'type' }),
-  toExportPath: ({ operation }) => new ServiceTag(operation).servicePath,
-})
 
 /**
  * The service of one tag: a class with one method for each of its

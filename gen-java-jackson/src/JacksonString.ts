@@ -1,10 +1,10 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasString } from '@skmtc/core/OasString'
-import type { JavaBlockItem } from '@skmtc/lang-java/JavaBlock'
 import { JavaNestedType } from '@skmtc/lang-java/JavaNestedType'
-import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
 import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
-import { EnumValues, FORMAT_TYPES, GENERATOR_KEY, STRING } from './base.ts'
+import { FORMAT_TYPES, GENERATOR_KEY, STRING, toNestedName } from './base.ts'
+import type { JacksonModel } from './Jackson.ts'
+import { JacksonDeclarable } from './JacksonDeclarable.ts'
 import { JacksonEnum } from './JacksonEnum.ts'
 import { JacksonValueRecord } from './JacksonValueRecord.ts'
 
@@ -13,42 +13,35 @@ type JacksonStringArgs = {
   destinationPath: string
   stringSchema: OasString
   inlineName: string
+  model: JacksonModel | undefined
 }
 
 /**
- * A string where a type is written.
+ * A string.
  *
- * With an enum it is an enum, which a type position can only name: the
- * enum is a nested type of the file, named `inlineName`. Any other string
- * is `String`, or the type of its format.
+ * Where a type is written, a string with an enum is an enum, which a
+ * type position can only name: the enum is a nested type of the file.
+ * Any other string is `String`, or the type of its format.
+ *
+ * Where the string is the model of a file, it is the declaration: an
+ * enum with a constant for each value, or a record with the one
+ * component `value`.
  */
-export class JacksonString extends JavaSnippet {
-  type: JavaNestedType | JacksonFormat
+export class JacksonString extends JacksonDeclarable {
+  type: StringEnum | StringFormat
 
-  constructor(
-    { context, destinationPath, stringSchema, inlineName }: JacksonStringArgs,
-  ) {
+  constructor(args: JacksonStringArgs) {
     super({
-      context,
+      context: args.context,
       generatorKey: GENERATOR_KEY,
-      stackTrail: stringSchema.stackTrail.clone(),
+      stackTrail: args.stringSchema.stackTrail.clone(),
     })
 
-    const { values } = new EnumValues(stringSchema)
+    const { values } = new EnumValues(args.stringSchema)
 
     this.type = values.length > 0
-      ? new JavaNestedType({
-        context,
-        destinationPath,
-        declaration: new JacksonEnum({
-          context,
-          destinationPath,
-          name: inlineName,
-          values,
-          description: stringSchema.description,
-        }),
-      })
-      : new JacksonFormat({ context, destinationPath, stringSchema })
+      ? new StringEnum({ ...args, values })
+      : new StringFormat(args)
   }
 
   override toString(): string {
@@ -56,52 +49,101 @@ export class JacksonString extends JavaSnippet {
   }
 }
 
-type JacksonDeclaredStringArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  stringSchema: OasString
-  /** The name of the type that the model declares. */
-  name: string
-  nestedTypes: JavaBlockItem
+/**
+ * The values of a string enum that are strings. `null` is a member of an
+ * OpenAPI 3.1 enum, and is not a string. A string schema with one value
+ * or more is an enum.
+ */
+class EnumValues {
+  values: string[]
+
+  constructor(schema: OasString) {
+    this.values = (schema.enums ?? []).filter((value) => value !== null)
+  }
 }
 
-/**
- * A string where it is declared: a model's own type.
- *
- * With an enum it is an enum with a constant for each value. Any other
- * string is a record with the one component `value`, of the type that
- * the type position writes.
- */
-export class JacksonDeclaredString extends JavaSnippet {
-  declaration: JacksonEnum | JacksonValueRecord
+/** A string with an enum: the enum of a model, or the name of a nested enum. */
+class StringEnum {
+  enum: JacksonEnum | NestedEnum
 
   constructor(
-    { context, destinationPath, stringSchema, name, nestedTypes }:
-      JacksonDeclaredStringArgs,
+    { context, destinationPath, stringSchema, inlineName, model, values }:
+      & JacksonStringArgs
+      & { values: string[] },
   ) {
-    super({
-      context,
-      generatorKey: GENERATOR_KEY,
-      stackTrail: stringSchema.stackTrail.clone(),
-    })
-
-    const { values } = new EnumValues(stringSchema)
     const { description } = stringSchema
 
-    this.declaration = values.length > 0
-      ? new JacksonEnum({ context, destinationPath, name, values, description })
-      : new JacksonValueRecord({
+    this.enum = model === undefined
+      ? new NestedEnum({
         context,
         destinationPath,
-        name,
-        nestedTypes,
+        inlineName,
+        values,
         description,
-        type: new JacksonFormat({ context, destinationPath, stringSchema }),
+      })
+      : new JacksonEnum({
+        context,
+        destinationPath,
+        name: model.name,
+        values,
+        description,
       })
   }
 
-  override toString(): string {
-    return `${this.declaration}`
+  toString(): string {
+    return `${this.enum}`
+  }
+}
+
+type NestedEnumArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  inlineName: string
+  values: string[]
+  description: string | undefined
+}
+
+/** An inline string with an enum: a nested enum of the file, and its name. */
+class NestedEnum extends JavaNestedType {
+  constructor(
+    { context, destinationPath, inlineName, values, description }:
+      NestedEnumArgs,
+  ) {
+    super({
+      context,
+      destinationPath,
+      declaration: new JacksonEnum({
+        context,
+        destinationPath,
+        name: toNestedName(context, destinationPath, inlineName),
+        values,
+        description,
+      }),
+    })
+  }
+}
+
+/** A string with no enum: its Java type, or the record of a model of that type. */
+class StringFormat {
+  format: JacksonValueRecord | JacksonFormat
+
+  constructor(
+    { context, destinationPath, stringSchema, model }: JacksonStringArgs,
+  ) {
+    const format = new JacksonFormat({ context, destinationPath, stringSchema })
+
+    this.format = model === undefined ? format : new JacksonValueRecord({
+      context,
+      destinationPath,
+      name: model.name,
+      nestedTypes: model.nestedTypes,
+      description: stringSchema.description,
+      type: format,
+    })
+  }
+
+  toString(): string {
+    return `${this.format}`
   }
 }
 

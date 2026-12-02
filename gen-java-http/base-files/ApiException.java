@@ -4,10 +4,15 @@
 
 package api;
 
+import java.io.IOException;
 import java.net.http.HttpHeaders;
 
 /**
  * A response of the API with a status outside 200 to 299.
+ *
+ * <p>It is an {@link IOException}, as a request that cannot be sent is. So
+ * one {@code catch (IOException e)} takes each failure of a call, and a
+ * {@code catch (ApiException e)} before it takes the answers of the API.
  *
  * <pre>{@code
  * try {
@@ -19,7 +24,7 @@ import java.net.http.HttpHeaders;
  * }
  * }</pre>
  */
-public final class ApiException extends RuntimeException {
+public final class ApiException extends IOException {
   private static final long serialVersionUID = 1L;
 
   /** The longest part of a body that the message holds. */

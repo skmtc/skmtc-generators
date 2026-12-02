@@ -72,8 +72,13 @@ final class FakeServer implements AutoCloseable {
     }
   }
 
+  /** Code of a test that can throw: a call of the SDK throws {@code IOException}. */
+  interface Code {
+    void run() throws Exception;
+  }
+
   /** Fails the test when the code does not throw the exception. */
-  static <T extends Throwable> T assertThrows(Class<T> type, Runnable code, String what) {
+  static <T extends Throwable> T assertThrows(Class<T> type, Code code, String what) {
     try {
       code.run();
     } catch (Throwable thrown) {

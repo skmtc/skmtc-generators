@@ -3,15 +3,21 @@
  *
  * Fixture coverage: an enum, an array of a ref, a shared ref (Address
  * twice, one definition), optional and nullable, an inline object, an
- * inline enum, additionalProperties alone and beside properties, a union,
- * string formats, self-recursion (Category), a cycle of two models
+ * inline enum, additionalProperties alone and beside properties, a union
+ * with a discriminator and one with none, string formats, self-recursion (Category), a cycle of two models
  * (Employee and Team), descriptions, and an allOf that keeps a reference
  * (in its own fixture).
  *
  * `test/typecheck.test.ts` compiles this same output with `javac`.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { edgeFixture, namesFixture, textFixture } from './test/fixtures.ts'
+import {
+  clashFixture,
+  edgeFixture,
+  namesFixture,
+  textFixture,
+  unionFixture,
+} from './test/fixtures.ts'
 import { generate } from './test/generate.ts'
 
 const intersectionFixture = {
@@ -101,6 +107,7 @@ Deno.test('every model renders to the file of its name, in one folder', () => {
     'orders/OrderItem.java',
     'orders/OrderStatus.java',
     'orders/Pet.java',
+    'orders/Shape.java',
     'orders/Team.java',
   ])
 })
@@ -139,11 +146,11 @@ public record Order(
   @JsonProperty("billingAddress") Address billingAddress,
   @JsonProperty("notes") String notes,
   @JsonProperty("placedAt") OffsetDateTime placedAt,
-  @JsonProperty("gift") OrderGift gift
+  @JsonProperty("gift") Gift gift
 ) {
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record OrderGift(
+  public record Gift(
     @JsonProperty("wrap") Boolean wrap
   ) {}
 }
@@ -170,15 +177,15 @@ Deno.test('an inline object and an inline enum are nested types, named from wher
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Parcel(
-  @JsonProperty("size") ParcelSize size,
-  @JsonProperty("shipTo") ParcelShipTo shipTo,
-  @JsonProperty("stops") List<ParcelStopsItem> stops,
-  @JsonProperty("labels") Map<String, ParcelLabelsValue> labels
+  @JsonProperty("size") Size size,
+  @JsonProperty("shipTo") ShipTo shipTo,
+  @JsonProperty("stops") List<StopsItem> stops,
+  @JsonProperty("labels") Map<String, LabelsValue> labels
 ) {
   /**
    * How large it is.
    */
-  public enum ParcelSize {
+  public enum Size {
     @JsonProperty("small") SMALL,
     @JsonProperty("large") LARGE,
     @JsonEnumDefaultValue UNDEFINED
@@ -186,26 +193,26 @@ public record Parcel(
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record ParcelShipToGeo(
+  public record ShipToGeo(
     @JsonProperty("lat") Double lat
   ) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record ParcelShipTo(
+  public record ShipTo(
     @JsonProperty("city") String city,
-    @JsonProperty("geo") ParcelShipToGeo geo
+    @JsonProperty("geo") ShipToGeo geo
   ) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record ParcelStopsItem(
+  public record StopsItem(
     @JsonProperty("at") OffsetDateTime at
   ) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record ParcelLabelsValue(
+  public record LabelsValue(
     @JsonProperty("color") String color
   ) {}
 }
@@ -216,14 +223,14 @@ public record Parcel(
   assertEquals(
     toDeclaration(artifacts['orders/Routes.java']),
     `public record Routes(
-  @JsonValue List<RoutesItem> value
+  @JsonValue List<Item> value
 ) {
   @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
   public Routes {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record RoutesItem(
+  public record Item(
     @JsonProperty("name") String name
   ) {}
 }
@@ -253,17 +260,29 @@ public enum OrderStatus {
   )
 })
 
-Deno.test('a required property and one that can be absent have one form', () => {
+Deno.test('a null is left out, and written for a property that is required and nullable', () => {
   const { artifacts } = generate()
 
-  const address = artifacts['orders/Address.java']
-
-  assertStringIncludes(
-    address,
-    '@JsonInclude(JsonInclude.Include.NON_NULL)\npublic record Address(',
+  // `line1` is required, `line2` is required and nullable, and `class`
+  // can be absent.
+  assertEquals(
+    toDeclaration(artifacts['orders/Address.java']),
+    `@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record Address(
+  @JsonProperty("line1") String line1,
+  @JsonInclude(JsonInclude.Include.ALWAYS) @JsonProperty("line2") String line2,
+  @JsonProperty("city") String city,
+  @JsonProperty("class") String class_
+) {}
+`,
   )
-  assertStringIncludes(address, '  @JsonProperty("line2") String line2,\n')
-  assertStringIncludes(address, '  @JsonProperty("class") String class_\n')
+
+  // Nullable and not required: `null` is the absent value.
+  assertStringIncludes(
+    artifacts['orders/Order.java'],
+    '  @JsonProperty("notes") String notes,\n',
+  )
 })
 
 Deno.test('a record refers to itself, and to a model of its own cycle, by name', () => {
@@ -280,7 +299,7 @@ Deno.test('a record refers to itself, and to a model of its own cycle, by name',
   )
 })
 
-Deno.test('a model that is a map or a union is a record with the one component value', () => {
+Deno.test('a model that is a map, or a union with no discriminator, is a record with the one component value', () => {
   const { artifacts } = generate()
 
   assertEquals(
@@ -305,13 +324,94 @@ public record Metadata(
 `,
   )
 
-  const pet = artifacts['orders/Pet.java']
+  const shape = artifacts['orders/Shape.java']
 
-  assertStringIncludes(pet, 'import com.fasterxml.jackson.databind.JsonNode;\n')
-  assertStringIncludes(pet, '  @JsonValue JsonNode value\n')
+  assertStringIncludes(
+    shape,
+    'import com.fasterxml.jackson.databind.JsonNode;\n',
+  )
+  assertStringIncludes(shape, ' * A union with no discriminator.\n')
+  assertStringIncludes(shape, '  @JsonValue JsonNode value\n')
 })
 
-Deno.test('a record with additionalProperties keeps its declared properties', () => {
+Deno.test('a union whose discriminator picks each member is a sealed interface that each member implements', () => {
+  const { artifacts } = generate()
+
+  assertEquals(
+    artifacts['orders/Pet.java'],
+    `// Code generated by Skmtc. DO NOT EDIT.
+
+package orders;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+
+/**
+ * A pet of a customer.
+ */
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "kind", defaultImpl = Pet.Unknown.class)
+@JsonSubTypes({@JsonSubTypes.Type(value = Cat.class, name = "cat"), @JsonSubTypes.Type(value = Dog.class, name = "dog")})
+public sealed interface Pet permits Cat, Dog, Pet.Unknown {
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record Unknown() implements Pet {}
+}
+`,
+  )
+
+  // The member has no component for the discriminator: Jackson writes it
+  // from the annotation.
+  assertEquals(
+    toDeclaration(artifacts['orders/Cat.java']),
+    `@JsonTypeName("cat")
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record Cat(
+  @JsonProperty("indoor") Boolean indoor
+) implements Pet {}
+`,
+  )
+})
+
+Deno.test('a union is not sealed when a member is inline, has two values, or is in a union before it', () => {
+  const { artifacts, manifest } = generate(unionFixture)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  // `Shape` has the member `Circle` first, so `Round` is not sealed.
+  assertStringIncludes(
+    artifacts['orders/Shape.java'],
+    'public sealed interface Shape permits Circle, Square, Shape.Unknown {',
+  )
+  assertStringIncludes(
+    artifacts['orders/Round.java'],
+    '  @JsonValue JsonNode value\n',
+  )
+  assertStringIncludes(
+    artifacts['orders/Circle.java'],
+    ') implements Shape {}',
+  )
+  assertStringIncludes(
+    artifacts['orders/Inline.java'],
+    '  @JsonValue JsonNode value\n',
+  )
+  assertStringIncludes(
+    artifacts['orders/TwoValues.java'],
+    '  @JsonValue JsonNode value\n',
+  )
+  // A model with no sealed union keeps its discriminator as a component.
+  assertStringIncludes(
+    artifacts['orders/Oval.java'],
+    '  @JsonProperty("type") Type type\n) {\n',
+  )
+  // A union where a type is written is not a model, so it is not sealed.
+  assertStringIncludes(
+    artifacts['orders/Canvas.java'],
+    '  @JsonProperty("shape") Shape shape,\n  @JsonProperty("other") JsonNode other\n',
+  )
+})
+
+Deno.test('a record with additionalProperties has a map for each key it has no component for', () => {
   const { artifacts } = generate()
 
   assertEquals(
@@ -321,8 +421,69 @@ Deno.test('a record with additionalProperties keeps its declared properties', ()
 public record OrderItem(
   @JsonProperty("sku") String sku,
   @JsonProperty("quantity") Long quantity,
-  @JsonProperty("unitPrice") Double unitPrice
+  @JsonProperty("unitPrice") Double unitPrice,
+  @JsonAnySetter @JsonAnyGetter Map<String, Long> additionalProperties
 ) {}
+`,
+  )
+
+  // A property of the same name keeps its name, and the map gets a number.
+  const { artifacts: clash } = generate(clashFixture)
+
+  assertStringIncludes(
+    clash['orders/Bag.java'],
+    `  @JsonProperty("additionalProperties") String additionalProperties,
+  @JsonAnySetter @JsonAnyGetter Map<String, Object> additionalProperties2
+`,
+  )
+})
+
+Deno.test('a nested type never has the name of a model, of a type the file reads, or of its own file', () => {
+  const { artifacts, manifest } = generate(clashFixture)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  // `Gift` is a model, `List` is a type that the file reads, and `Order`
+  // is the type of the file. A `$ref` to `Gift` still reads the model.
+  assertEquals(
+    toDeclaration(artifacts['orders/Order.java']),
+    `@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record Order(
+  @JsonProperty("gift") Gift2 gift,
+  @JsonProperty("saved") Gift saved,
+  @JsonProperty("list") List2 list,
+  @JsonProperty("order") Order2 order,
+  @JsonProperty("ship_to") ShipTo shipTo,
+  @JsonProperty("shipTo") ShipTo2 shipTo2
+) {
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record Gift2(
+    @JsonProperty("wrap") Boolean wrap
+  ) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record List2(
+    @JsonProperty("a") String a
+  ) {}
+
+  public enum Order2 {
+    @JsonProperty("asc") ASC,
+    @JsonEnumDefaultValue UNDEFINED
+  }
+
+  public enum ShipTo {
+    @JsonProperty("home") HOME,
+    @JsonEnumDefaultValue UNDEFINED
+  }
+
+  public enum ShipTo2 {
+    @JsonProperty("work") WORK,
+    @JsonEnumDefaultValue UNDEFINED
+  }
+}
 `,
   )
 })
@@ -397,6 +558,24 @@ Deno.test('a model that is not an object and not an enum is a record of its Java
     artifacts['orders/Anything.java'],
     '  @JsonValue Object value\n',
   )
+})
+
+Deno.test('a model that is one $ref is a copy of the model it names, and a second $ref wraps it', () => {
+  const { artifacts } = generate(namesFixture)
+
+  // `Animal` is `{ $ref: Client }`. The parser gives the schema of
+  // `Client` for it, so the record has the components of `Client`.
+  assertEquals(
+    toDeclaration(artifacts['orders/Animal.java']),
+    toDeclaration(artifacts['orders/Client.java']).replace(
+      'public record Client(',
+      'public record Animal(',
+    ),
+  )
+  assertStringIncludes(artifacts['orders/Animal.java'], 'public record Animal(')
+
+  // `Creature` is `{ $ref: Animal }`, and `Animal` is a `$ref` too. The
+  // parser then gives a reference, to the model at the end: `Client`.
   assertStringIncludes(
     artifacts['orders/Creature.java'],
     '  @JsonValue Client value\n',
@@ -409,10 +588,11 @@ Deno.test('a reference to a model is its name, and a format in place is its Java
   const holder = artifacts['orders/Holder.java']
 
   assertStringIncludes(holder, '  @JsonProperty("at") Timestamp at,\n')
-  assertStringIncludes(holder, '  @JsonProperty("goneAt") Timestamp goneAt,\n')
+  // Both are required and nullable.
+  assertStringIncludes(holder, ' @JsonProperty("goneAt") Timestamp goneAt,\n')
   assertStringIncludes(
     holder,
-    '  @JsonProperty("seenAt") OffsetDateTime seenAt,\n',
+    ' @JsonProperty("seenAt") OffsetDateTime seenAt,\n',
   )
   assertStringIncludes(holder, ' List<OffsetDateTime> stamps,\n')
   assertStringIncludes(holder, ' Float ratio,\n')

@@ -1,17 +1,17 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
-import { withVariant } from '@skmtc/core/withVariant'
 import { toJacksonValue } from '@skmtc/gen-java-jackson'
 import { JavaAnnotation } from '@skmtc/lang-java/JavaAnnotation'
 import { JavaDoc, JavaDocParam } from '@skmtc/lang-java/JavaDoc'
-import { JavaList } from '@skmtc/lang-java/JavaList'
 import { JavaMethod, JavaParameter } from '@skmtc/lang-java/JavaMethod'
-import { JavaName } from '@skmtc/lang-java/JavaName'
-import { toJavaOasOperationProjectionBase } from '@skmtc/lang-java/toJavaOasOperationProjectionBase'
-import denoJson from '../deno.json' with { type: 'json' }
-import { DEPRECATED } from './base.ts'
+import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
+import {
+  DEPRECATED,
+  EXCEPTIONS,
+  toParameterTypeName,
+  toServiceMethodBase,
+} from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import {
   type NamedParameter,
@@ -26,16 +26,7 @@ import {
 import { ResponseDecode, ResponseDiscard } from './ResponseSteps.ts'
 import { Service } from './Service.ts'
 
-const ServiceMethodBase = toJavaOasOperationProjectionBase<EnrichmentSchema>({
-  id: denoJson.name,
-  // From the method and the path, never from `operationId`:
-  // `GET /pets/{petId}` is `getApiPetsPetId`.
-  toIdentifierName: ({ operation, variant }) =>
-    new JavaName(withVariant(toEndpointName(operation), variant))
-      .toMemberName(),
-  toIdentifierType: () => ({ type: 'method' }),
-  toIndex: () => Service,
-})
+const ServiceMethodBase = toServiceMethodBase(Service)
 
 /**
  * The method of an operation: a member of its service.
@@ -44,11 +35,12 @@ const ServiceMethodBase = toJavaOasOperationProjectionBase<EnrichmentSchema>({
  * /**
  *  * Find a pet by its id.
  *  *
- *  * GET /pets/{petId}
+ *  * <p>GET /pets/{petId}
  *  *
  *  * @param petId The id of the pet. (required)
+ *  * @return The pet.
  *  *\/
- * public Pet getApiPetsPetId(Long petId) {
+ * public Pet getApiPetsPetId(Long petId) throws IOException, InterruptedException {
  *   ApiRequest request = new ApiRequest("GET", "/pets/{petId}")
  *       .path("petId", petId);
  *
@@ -56,8 +48,8 @@ const ServiceMethodBase = toJavaOasOperationProjectionBase<EnrichmentSchema>({
  * }
  * ```
  *
- * The parameters are each parameter of the document (path, then query,
- * then header) and the body last. A parameter that can be absent takes
+ * The parameters are each parameter of the document, in the order of the
+ * document, and the body last. A parameter that can be absent takes
  * `null`. The method returns the value of the response when it has a
  * body.
  */
@@ -80,13 +72,15 @@ export class ServiceMethod extends ServiceMethodBase {
         context,
         destinationPath,
         methodName,
+        names: parameters.names,
         schema,
         required: requestBody.required === true,
         contentType,
       })
     )
 
-    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
+    const success = operation.toSuccessResponse()?.resolve()
+    const responseSchema = success?.toSchema()
 
     const response = responseSchema === undefined
       ? new ResponseDiscard()
@@ -95,15 +89,14 @@ export class ServiceMethod extends ServiceMethodBase {
         destinationPath,
         methodName,
         schema: responseSchema,
+        description: success?.description,
       })
 
     this.method = new JavaMethod({
       name: methodName,
       javadoc: new JavaDoc({
-        text: JavaList.toParagraphs([
-          operation.summary ?? operation.description,
-          new Route(operation),
-        ]),
+        text: operation.summary ?? operation.description,
+        paragraphs: [new Route(operation)],
         params: [
           ...parameters.all.map(({ parameter, name }) =>
             new JavaDocParam({
@@ -116,6 +109,7 @@ export class ServiceMethod extends ServiceMethodBase {
           ),
           body?.description,
         ],
+        returns: response.description,
       }),
       annotations: [
         operation.deprecated === true
@@ -129,6 +123,9 @@ export class ServiceMethod extends ServiceMethodBase {
         ),
         body?.parameter,
       ],
+      exceptions: EXCEPTIONS.map((qualifiedName) =>
+        new JavaTypeName({ context, destinationPath, qualifiedName })
+      ),
       statements: [
         new RequestStatement({
           operation,
@@ -172,7 +169,7 @@ type MethodParameterArgs = {
 
 /**
  * One parameter of the document as a parameter of the method:
- * `Long petId`, `GetApiPetsStatus status`.
+ * `Long petId`, `GetApiPetsStatusParam status`.
  *
  * Its type is the one that gen-java-jackson writes for the schema, which
  * is a class, so the parameter can be `null`. An inline enum is a nested
@@ -188,7 +185,7 @@ class MethodParameter extends JavaParameter {
         context,
         destinationPath,
         schema: named.parameter.toSchema(),
-        inlineName: new JavaName(methodName, named.parameter.name).toTypeName(),
+        inlineName: toParameterTypeName(methodName, named.parameter.name),
       }),
     })
   }

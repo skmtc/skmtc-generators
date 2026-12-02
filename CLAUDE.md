@@ -82,7 +82,7 @@ The two Go packages need `go` (1.24 or later) on the `PATH`. They run
 
 The two Java packages need `javac` (JDK 17 or later) on the `PATH`, and
 `JAVA_CLASSPATH` set to the `jackson-annotations`, `jackson-databind` and
-`jackson-core` jars (2.15 or later), with `:` between them. They run
+`jackson-core` jars (2.18 or later), with `:` between them. They run
 `javac --release 17` with each lint warning as an error. `gen-java-http`
 also needs `java` on the `PATH` and the `jackson-datatype-jsr310` jar in
 `JAVA_CLASSPATH`: it runs its SDK against a fake server.
@@ -351,8 +351,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-httpx-pydantic` - Python SDK: a resource class per tag with a method per operation (uses gen-pydantic's router)
 - `gen-go-json` - Go type per component, for `encoding/json` (`@skmtc/lang-go`)
 - `gen-go-http` - Go SDK on `net/http`: a service per tag with a method per operation (uses gen-go-json's router)
-- `gen-java-jackson` - Java record per component, for Jackson (`@skmtc/lang-java`)
-- `gen-java-http` - Java SDK on `java.net.http.HttpClient`: a service class per tag with a method per operation (uses gen-java-jackson's router)
+- `gen-java-jackson` - Java record for each component, for Jackson (`@skmtc/lang-java`)
+- `gen-java-http` - Java SDK on `java.net.http.HttpClient`: a service class for each tag with a method for each operation (uses gen-java-jackson's router)
 
 ### Generator Pattern
 

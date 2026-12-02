@@ -10,8 +10,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import java.io.IOException;
-import java.io.InterruptedIOException;
-import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -20,7 +18,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,14 +75,16 @@ public final class ApiClient {
   /**
    * The mapper of a client that sets none. It finds each Jackson module on
    * the class path, such as {@code jackson-datatype-jsr310} for the types of
-   * {@code java.time}, and writes a date as text. It reads a value that an
-   * enum does not know as the constant {@code UNDEFINED} of the enum, so a
-   * value that the API adds later does not stop the read.
+   * {@code java.time}, and writes a date as text. It keeps the offset of a
+   * date-time as the API sent it. It reads a value that an enum does not
+   * know as the constant {@code UNDEFINED} of the enum, so a value that the
+   * API adds later does not stop the read.
    */
   private static ObjectMapper defaultObjectMapper() {
     return new ObjectMapper()
         .findAndRegisterModules()
         .enable(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE)
+        .disable(DeserializationFeature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE)
         .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
   }
 
@@ -106,20 +105,18 @@ public final class ApiClient {
    * @param type The type to read the body into.
    * @return The value of the response, or {@code null} when the response has no body.
    * @throws ApiException When the status of the response is outside 200 to 299.
-   * @throws UncheckedIOException When the request cannot be sent, or the body cannot be read.
+   * @throws IOException When the request cannot be sent, or the body cannot be read.
+   * @throws InterruptedException When the thread is interrupted before the response arrives.
    */
-  public <T> T send(ApiRequest request, TypeReference<T> type) {
+  public <T> T send(ApiRequest request, TypeReference<T> type)
+      throws IOException, InterruptedException {
     byte[] body = execute(request).body();
 
     if (new String(body, StandardCharsets.UTF_8).isBlank()) {
       return null;
     }
 
-    try {
-      return objectMapper.readValue(body, type);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
+    return objectMapper.readValue(body, type);
   }
 
   /**
@@ -127,13 +124,15 @@ public final class ApiClient {
    *
    * @param request The request.
    * @throws ApiException When the status of the response is outside 200 to 299.
-   * @throws UncheckedIOException When the request cannot be sent.
+   * @throws IOException When the request cannot be sent.
+   * @throws InterruptedException When the thread is interrupted before the response arrives.
    */
-  public void send(ApiRequest request) {
+  public void send(ApiRequest request) throws IOException, InterruptedException {
     execute(request);
   }
 
-  private HttpResponse<byte[]> execute(ApiRequest request) {
+  private HttpResponse<byte[]> execute(ApiRequest request)
+      throws IOException, InterruptedException {
     URI uri = toUri(request);
 
     HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
@@ -153,7 +152,8 @@ public final class ApiClient {
     headers.forEach(builder::setHeader);
     request.headers().forEach((name, value) -> builder.setHeader(name, toJoinedText(value)));
 
-    HttpResponse<byte[]> response = exchange(builder.build());
+    HttpResponse<byte[]> response =
+        httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
 
     if (response.statusCode() < 200 || response.statusCode() > 299) {
       throw new ApiException(
@@ -167,32 +167,12 @@ public final class ApiClient {
     return response;
   }
 
-  private HttpResponse<byte[]> exchange(HttpRequest httpRequest) {
-    try {
-      return httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofByteArray());
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    } catch (InterruptedException e) {
-      // The thread stays interrupted for its owner.
-      Thread.currentThread().interrupt();
-
-      InterruptedIOException interrupted = new InterruptedIOException("The request was interrupted");
-      interrupted.initCause(e);
-
-      throw new UncheckedIOException(interrupted);
-    }
-  }
-
-  private HttpRequest.BodyPublisher toBodyPublisher(ApiRequest request) {
+  private HttpRequest.BodyPublisher toBodyPublisher(ApiRequest request) throws IOException {
     if (!request.hasBody()) {
       return HttpRequest.BodyPublishers.noBody();
     }
 
-    try {
-      return HttpRequest.BodyPublishers.ofByteArray(objectMapper.writeValueAsBytes(request.body()));
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
+    return HttpRequest.BodyPublishers.ofByteArray(objectMapper.writeValueAsBytes(request.body()));
   }
 
   /** The URL of a request: the base URL, the path with its values, and the query. */
@@ -217,8 +197,8 @@ public final class ApiClient {
     List<String> pairs = new ArrayList<>();
 
     for (Map.Entry<String, Object> parameter : request.queryParameters()) {
-      for (String text : toTexts(parameter.getValue())) {
-        pairs.add(encode(parameter.getKey()) + "=" + encode(text));
+      for (Map.Entry<String, String> pair : toPairs(parameter.getKey(), parameter.getValue())) {
+        pairs.add(encode(pair.getKey()) + "=" + encode(pair.getValue()));
       }
     }
 
@@ -249,28 +229,54 @@ public final class ApiClient {
     return URLEncoder.encode(text, StandardCharsets.UTF_8).replace("+", "%20");
   }
 
-  /** The text of a value in a path or a header: a collection has commas between its items. */
-  private String toJoinedText(Object value) {
-    return String.join(",", toTexts(value));
-  }
+  /**
+   * The pairs of one query parameter, in the default style of OpenAPI for a
+   * query ({@code form} with {@code explode}). A collection gives a pair for
+   * each item: {@code tags=a&tags=b}. An object gives a pair for each of its
+   * properties: {@code color=red&size=2}. Any other value gives one pair.
+   */
+  private List<Map.Entry<String, String>> toPairs(String name, Object value) {
+    JsonNode node = objectMapper.valueToTree(value);
+    List<Map.Entry<String, String>> pairs = new ArrayList<>();
 
-  /** The text of each item of a collection, or of the one value. */
-  private List<String> toTexts(Object value) {
-    if (value instanceof Collection<?> items) {
-      return items.stream().map(this::toText).toList();
+    if (node.isObject()) {
+      node.fields().forEachRemaining(field -> pairs.add(Map.entry(field.getKey(), toText(field.getValue()))));
+    } else if (node.isArray()) {
+      node.forEach(item -> pairs.add(Map.entry(name, toText(item))));
+    } else {
+      pairs.add(Map.entry(name, toText(node)));
     }
 
-    return List.of(toText(value));
+    return pairs;
   }
 
   /**
-   * The text of a value in a path, a query or a header: the text of its
-   * JSON, so an enum and a date are written as the API reads them. A JSON
-   * string has no quotes, and a number has no exponent.
+   * The text of a value in a path or a header, in the default style of
+   * OpenAPI for both ({@code simple}). A collection has commas between its
+   * items: {@code a,b}. An object has commas between its keys and values:
+   * {@code color,red,size,2}.
    */
-  private String toText(Object value) {
+  private String toJoinedText(Object value) {
     JsonNode node = objectMapper.valueToTree(value);
+    List<String> texts = new ArrayList<>();
 
+    if (node.isObject()) {
+      node.fields().forEachRemaining(field -> texts.addAll(List.of(field.getKey(), toText(field.getValue()))));
+    } else if (node.isArray()) {
+      node.forEach(item -> texts.add(toText(item)));
+    } else {
+      texts.add(toText(node));
+    }
+
+    return String.join(",", texts);
+  }
+
+  /**
+   * The text of one JSON value in a path, a query or a header, so an enum
+   * and a date are written as the API reads them. A JSON string has no
+   * quotes, and a number has no exponent.
+   */
+  private static String toText(JsonNode node) {
     if (node.isTextual()) {
       return node.asText();
     }

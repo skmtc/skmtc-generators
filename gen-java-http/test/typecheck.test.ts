@@ -49,7 +49,11 @@ Deno.test({
 
     assertEquals(Object.keys(artifacts).toSorted(), [
       'api/Api.java',
+      'api/Box.java',
+      'api/Circle.java',
       'api/ServicesService.java',
+      'api/Shape.java',
+      'api/Square.java',
       'api/Thing.java',
       'api/ThingsService.java',
     ])

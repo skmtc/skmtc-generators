@@ -2,10 +2,15 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
 import { type JacksonType, toJacksonValue } from '@skmtc/gen-java-jackson'
 import { VOID } from '@skmtc/lang-java/JavaMethod'
-import { JavaName } from '@skmtc/lang-java/JavaName'
 import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
 import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
-import { CLIENT_NAME, REQUEST_NAME, RESPONSE, TYPE_REFERENCE } from './base.ts'
+import {
+  CLIENT_NAME,
+  REQUEST_NAME,
+  RETURN_DESCRIPTION,
+  toResponseTypeName,
+  TYPE_REFERENCE,
+} from './base.ts'
 
 type ResponseDecodeArgs = {
   context: GenerateContextType
@@ -13,6 +18,8 @@ type ResponseDecodeArgs = {
   /** The name of the method, which an inline response takes its name from. */
   methodName: string
   schema: SchemaType
+  /** What the document says about the response. */
+  description: string | undefined
 }
 
 /**
@@ -31,9 +38,12 @@ type ResponseDecodeArgs = {
 export class ResponseDecode extends JavaSnippet {
   type: JacksonType
   typeReference: JavaTypeName
+  /** What the method returns, for its doc comment. */
+  description: string
 
   constructor(
-    { context, destinationPath, methodName, schema }: ResponseDecodeArgs,
+    { context, destinationPath, methodName, schema, description }:
+      ResponseDecodeArgs,
   ) {
     super({ context })
 
@@ -41,7 +51,7 @@ export class ResponseDecode extends JavaSnippet {
       context,
       destinationPath,
       schema,
-      inlineName: new JavaName(methodName, RESPONSE).toTypeName(),
+      inlineName: toResponseTypeName(methodName),
     })
 
     this.typeReference = new JavaTypeName({
@@ -49,6 +59,8 @@ export class ResponseDecode extends JavaSnippet {
       destinationPath,
       qualifiedName: TYPE_REFERENCE,
     })
+
+    this.description = description ?? RETURN_DESCRIPTION
   }
 
   override toString(): string {
@@ -66,6 +78,8 @@ export class ResponseDecode extends JavaSnippet {
  */
 export class ResponseDiscard {
   type = VOID
+  /** A method that returns nothing says nothing about what it returns. */
+  description = undefined
 
   toString(): string {
     return `${CLIENT_NAME}.send(${REQUEST_NAME});`

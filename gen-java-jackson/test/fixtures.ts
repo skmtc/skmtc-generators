@@ -88,7 +88,10 @@ export const fixture = {
       Cat: {
         type: 'object',
         required: ['kind'],
-        properties: { kind: { type: 'string', enum: ['cat'] } },
+        properties: {
+          kind: { type: 'string', enum: ['cat'] },
+          indoor: { type: 'boolean' },
+        },
       },
       Dog: {
         type: 'object',
@@ -96,11 +99,19 @@ export const fixture = {
         properties: { kind: { type: 'string', enum: ['dog'] } },
       },
       Pet: {
+        description: 'A pet of a customer.',
         oneOf: [
           { $ref: '#/components/schemas/Cat' },
           { $ref: '#/components/schemas/Dog' },
         ],
         discriminator: { propertyName: 'kind' },
+      },
+      Shape: {
+        description: 'A union with no discriminator.',
+        oneOf: [
+          { $ref: '#/components/schemas/Cat' },
+          { type: 'string' },
+        ],
       },
     },
   },
@@ -265,6 +276,94 @@ export const textFixture = {
           'class',
           'CLASS',
         ],
+      },
+    },
+  },
+}
+
+/** Inline schemas that ask for a name that their file cannot give them. */
+export const clashFixture = {
+  openapi: '3.0.3',
+  info: { title: 'Clash fixture', version: '0.0.1' },
+  paths: {},
+  components: {
+    schemas: {
+      Order: {
+        type: 'object',
+        properties: {
+          gift: { type: 'object', properties: { wrap: { type: 'boolean' } } },
+          saved: { $ref: '#/components/schemas/Gift' },
+          list: { type: 'object', properties: { a: { type: 'string' } } },
+          order: { type: 'string', enum: ['asc'] },
+          ship_to: { type: 'string', enum: ['home'] },
+          shipTo: { type: 'string', enum: ['work'] },
+        },
+      },
+      Gift: { type: 'object', properties: { code: { type: 'string' } } },
+      Bag: {
+        type: 'object',
+        properties: { additionalProperties: { type: 'string' } },
+        additionalProperties: true,
+      },
+    },
+  },
+}
+
+/** A member of a union, with its one value of the discriminator `type`. */
+const toMember = (...values: string[]) => ({
+  type: 'object',
+  required: ['type'],
+  properties: { type: { type: 'string', enum: values } },
+})
+
+/** Unions with a discriminator that are sealed, and that are not. */
+export const unionFixture = {
+  openapi: '3.0.3',
+  info: { title: 'Union fixture', version: '0.0.1' },
+  paths: {},
+  components: {
+    schemas: {
+      Circle: toMember('circle'),
+      Square: toMember('square'),
+      Oval: toMember('oval'),
+      Blob: toMember('blob', 'drop'),
+      Shape: {
+        oneOf: [
+          { $ref: '#/components/schemas/Circle' },
+          { $ref: '#/components/schemas/Square' },
+        ],
+        discriminator: { propertyName: 'type' },
+      },
+      Round: {
+        oneOf: [
+          { $ref: '#/components/schemas/Circle' },
+          { $ref: '#/components/schemas/Oval' },
+        ],
+        discriminator: { propertyName: 'type' },
+      },
+      Inline: {
+        oneOf: [{ $ref: '#/components/schemas/Oval' }, toMember('line')],
+        discriminator: { propertyName: 'type' },
+      },
+      TwoValues: {
+        oneOf: [
+          { $ref: '#/components/schemas/Oval' },
+          { $ref: '#/components/schemas/Blob' },
+        ],
+        discriminator: { propertyName: 'type' },
+      },
+      Canvas: {
+        type: 'object',
+        properties: {
+          shape: { $ref: '#/components/schemas/Shape' },
+          other: {
+            oneOf: [
+              { $ref: '#/components/schemas/Oval' },
+              { $ref: '#/components/schemas/Blob' },
+            ],
+            discriminator: { propertyName: 'type' },
+          },
+        },
       },
     },
   },

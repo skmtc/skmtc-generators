@@ -21,34 +21,24 @@ export class NamedParameter {
  * Java name for each. The signature of a method, its doc comment and its
  * request read the same names from it.
  *
- * Each parameter of the document is a parameter of the method: the path
- * parameters first, then the query parameters, then the headers.
+ * Each parameter of the path, of the query and of the headers is a
+ * parameter of the method, in the order of the document: the parameters
+ * of the path item first, then the parameters of the operation.
  *
  * Two parameters can give one Java name (`user-id` and `user_id`). Java
  * refuses two parameters of one name, so the second gets a number.
  */
 export class OperationParameters {
-  path: NamedParameter[]
-  query: NamedParameter[]
-  header: NamedParameter[]
+  /** The names of the parameters of the method. The request body takes its name here too. */
+  names: JavaNameScope
   /** Every parameter, in the order of the signature. */
   all: NamedParameter[]
 
   constructor(operation: OasOperation) {
-    const names = new JavaNameScope(RESERVED_NAMES)
+    this.names = new JavaNameScope(RESERVED_NAMES)
 
-    this.path = operation.toParams(['path']).map((parameter) =>
-      new NamedParameter(parameter, names)
-    )
-
-    this.query = operation.toParams(['query']).map((parameter) =>
-      new NamedParameter(parameter, names)
-    )
-
-    this.header = operation.toParams(['header']).map((parameter) =>
-      new NamedParameter(parameter, names)
-    )
-
-    this.all = [...this.path, ...this.query, ...this.header]
+    this.all = operation
+      .toParams(['path', 'query', 'header'])
+      .map((parameter) => new NamedParameter(parameter, this.names))
   }
 }

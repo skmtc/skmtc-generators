@@ -1,16 +1,24 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Stringable } from '@skmtc/core/Stringable'
 import {
   JavaAnnotation,
+  JavaElementArray,
   JavaElementValue,
 } from '@skmtc/lang-java/JavaAnnotation'
+import { JavaList } from '@skmtc/lang-java/JavaList'
 import { JavaStringLiteral } from '@skmtc/lang-java/JavaStringLiteral'
 import { JavaMember, JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
 import {
+  JSON_ANY_GETTER,
+  JSON_ANY_SETTER,
   JSON_CREATOR,
   JSON_ENUM_DEFAULT_VALUE,
   JSON_IGNORE_PROPERTIES,
   JSON_INCLUDE,
   JSON_PROPERTY,
+  JSON_SUB_TYPES,
+  JSON_TYPE_INFO,
+  JSON_TYPE_NAME,
   JSON_VALUE,
 } from './lib.ts'
 
@@ -128,6 +136,161 @@ export class JacksonEnumDefault extends JavaAnnotation {
         destinationPath,
         qualifiedName: JSON_ENUM_DEFAULT_VALUE,
       }),
+    })
+  }
+}
+
+/**
+ * A component that is written also when it is `null`:
+ * `@JsonInclude(JsonInclude.Include.ALWAYS)`. It is on each property
+ * that is required and nullable, and replaces the rule of the record for
+ * that component.
+ */
+export class JacksonAlwaysInclude extends JavaAnnotation {
+  constructor({ context, destinationPath }: AnnotationArgs) {
+    const jsonInclude = new JavaTypeName({
+      context,
+      destinationPath,
+      qualifiedName: JSON_INCLUDE,
+    })
+
+    super({
+      name: jsonInclude,
+      arguments: new JavaMember({ owner: jsonInclude, name: 'Include.ALWAYS' }),
+    })
+  }
+}
+
+/** The map that gets each key the record has no component for: `@JsonAnySetter`. */
+export class JacksonAnySetter extends JavaAnnotation {
+  constructor({ context, destinationPath }: AnnotationArgs) {
+    super({
+      name: new JavaTypeName({
+        context,
+        destinationPath,
+        qualifiedName: JSON_ANY_SETTER,
+      }),
+    })
+  }
+}
+
+/** The map whose entries are written as properties of the object: `@JsonAnyGetter`. */
+export class JacksonAnyGetter extends JavaAnnotation {
+  constructor({ context, destinationPath }: AnnotationArgs) {
+    super({
+      name: new JavaTypeName({
+        context,
+        destinationPath,
+        qualifiedName: JSON_ANY_GETTER,
+      }),
+    })
+  }
+}
+
+/**
+ * The value of the discriminator that says the JSON is this record:
+ * `@JsonTypeName("cat")`. Jackson writes it for the record, and reads
+ * the record for it.
+ */
+export class JacksonTypeName extends JavaAnnotation {
+  constructor(
+    { context, destinationPath, value }: AnnotationArgs & { value: string },
+  ) {
+    super({
+      name: new JavaTypeName({
+        context,
+        destinationPath,
+        qualifiedName: JSON_TYPE_NAME,
+      }),
+      arguments: new JavaStringLiteral(value),
+    })
+  }
+}
+
+type JacksonTypeInfoArgs = AnnotationArgs & {
+  /** The property that is the discriminator: `kind`. */
+  property: string
+  /** The type that Jackson reads a value into when it does not know the discriminator. */
+  defaultType: Stringable
+}
+
+/**
+ * A sealed interface whose JSON names its type in a property:
+ *
+ * ```java
+ * @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "kind", defaultImpl = Pet.Unknown.class)
+ * ```
+ */
+export class JacksonTypeInfo extends JavaAnnotation {
+  constructor(
+    { context, destinationPath, property, defaultType }: JacksonTypeInfoArgs,
+  ) {
+    const jsonTypeInfo = new JavaTypeName({
+      context,
+      destinationPath,
+      qualifiedName: JSON_TYPE_INFO,
+    })
+
+    super({
+      name: jsonTypeInfo,
+      arguments: JavaList.toArguments([
+        new JavaElementValue({
+          name: 'use',
+          value: new JavaMember({ owner: jsonTypeInfo, name: 'Id.NAME' }),
+        }),
+        new JavaElementValue({
+          name: 'property',
+          value: new JavaStringLiteral(property),
+        }),
+        new JavaElementValue({
+          name: 'defaultImpl',
+          value: new JavaMember({ owner: defaultType, name: 'class' }),
+        }),
+      ]),
+    })
+  }
+}
+
+type JacksonSubTypesArgs = AnnotationArgs & {
+  /** The types that implement the interface, with the value of the discriminator of each. */
+  variants: { type: Stringable; value: string }[]
+}
+
+/**
+ * The types of a sealed interface, with the value of the discriminator
+ * of each:
+ *
+ * ```java
+ * @JsonSubTypes({@JsonSubTypes.Type(value = Cat.class, name = "cat")})
+ * ```
+ */
+export class JacksonSubTypes extends JavaAnnotation {
+  constructor({ context, destinationPath, variants }: JacksonSubTypesArgs) {
+    const jsonSubTypes = new JavaTypeName({
+      context,
+      destinationPath,
+      qualifiedName: JSON_SUB_TYPES,
+    })
+
+    super({
+      name: jsonSubTypes,
+      arguments: new JavaElementArray(
+        variants.map(({ type, value }) =>
+          new JavaAnnotation({
+            name: new JavaMember({ owner: jsonSubTypes, name: 'Type' }),
+            arguments: JavaList.toArguments([
+              new JavaElementValue({
+                name: 'value',
+                value: new JavaMember({ owner: type, name: 'class' }),
+              }),
+              new JavaElementValue({
+                name: 'name',
+                value: new JavaStringLiteral(value),
+              }),
+            ]),
+          })
+        ),
+      ),
     })
   }
 }
