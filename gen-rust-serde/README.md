@@ -147,8 +147,10 @@ takes it, in the order of the document.
   document or with an overlay, or change the name in a clone of the
   generator (`src/base.ts`).
 - A model named as generated code names a type (`Option`, `Vec`, `Box`,
-  `String`, `HashMap`, `Serialize`, `Deserialize`) gets the suffix
-  `Model`: `OptionModel`. A component named `OptionModel` beside
+  `String`, `HashMap`, `Serialize`, `Deserialize`, `Result`) gets the
+  suffix `Model`: `OptionModel`. So does a model named `ApiClient` or
+  `ApiError`, which a service of `@skmtc/gen-rust-reqwest` reads beside
+  its models. A component named `OptionModel` beside
   `Option` then fails the run with `Registered definition mismatch`.
 - `rustdoc` reads a doc comment as Markdown. A description with a code
   block in three backticks and no language is read as Rust code, and

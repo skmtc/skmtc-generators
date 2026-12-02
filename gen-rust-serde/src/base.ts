@@ -19,12 +19,18 @@ import { StringEnum } from './StringEnum.ts'
  * The names that each generated file reads from the prelude of Rust, from
  * `std` and from serde. A model of one of these names would hide it in
  * its own file and in each file that uses the model.
+ *
+ * `ApiClient`, `ApiError` and `Result` are the names that a service of
+ * `@skmtc/gen-rust-reqwest` reads beside its models.
  */
 const reservedNames: ReadonlySet<string> = new Set([
+  'ApiClient',
+  'ApiError',
   'Box',
   'Deserialize',
   'HashMap',
   'Option',
+  'Result',
   'Serialize',
   'String',
   'Vec',
