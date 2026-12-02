@@ -62,9 +62,13 @@ export class Service extends ServiceBase implements SwiftDocumented {
 
     const { context, operation } = args
 
-    const document = context.document.type === 'oas' ? context.document.value : undefined
+    const document = context.document.type === 'oas'
+      ? context.document.value
+      : undefined
 
-    const description = document?.tags?.find((tag) => tag.name === toTag(operation))?.description
+    const description = document?.tags?.find((tag) =>
+      tag.name === toTag(operation)
+    )?.description
 
     const serviceName = this.settings.identifier.name
 
@@ -75,7 +79,12 @@ export class Service extends ServiceBase implements SwiftDocumented {
     this.body = new SwiftTypeBody({
       inherits: SERVICE_PROTOCOLS,
       members: [
-        new SwiftProperty({ name: CLIENT_PROPERTY, type: CLIENT, exported: false, constant: true }),
+        new SwiftProperty({
+          name: CLIENT_PROPERTY,
+          type: CLIENT,
+          exported: false,
+          constant: true,
+        }),
         new SwiftMemberSet(this.definitions),
       ],
     })
@@ -88,7 +97,9 @@ export class Service extends ServiceBase implements SwiftDocumented {
           type: serviceName,
           value: new SwiftCall({
             callee: serviceName,
-            arguments: [new SwiftArgument({ label: CLIENT_PROPERTY, value: SELF })],
+            arguments: [
+              new SwiftArgument({ label: CLIENT_PROPERTY, value: SELF }),
+            ],
           }),
           description,
         }),

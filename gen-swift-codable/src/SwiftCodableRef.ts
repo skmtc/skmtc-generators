@@ -38,7 +38,9 @@ export class SwiftCodableRef extends SwiftSnippet {
   name: string
   annotation: SwiftCodableOptional
 
-  constructor({ context, ref, destinationPath, modifiers, stored }: SwiftCodableRefArgs) {
+  constructor(
+    { context, ref, destinationPath, modifiers, stored }: SwiftCodableRefArgs,
+  ) {
     super({
       context,
       generatorKey: toModelGeneratorKey({

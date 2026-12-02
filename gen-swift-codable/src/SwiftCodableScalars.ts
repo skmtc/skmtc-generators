@@ -24,7 +24,9 @@ export class SwiftCodableNumber extends SwiftSnippet {
   modifiers: Modifiers
   annotation: SwiftCodableOptional
 
-  constructor({ context, schema, modifiers, generatorKey }: ScalarArgs<OasNumber>) {
+  constructor(
+    { context, schema, modifiers, generatorKey }: ScalarArgs<OasNumber>,
+  ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.schema = schema
@@ -48,7 +50,9 @@ export class SwiftCodableInteger extends SwiftSnippet {
   modifiers: Modifiers
   annotation: SwiftCodableOptional
 
-  constructor({ context, schema, modifiers, generatorKey }: ScalarArgs<OasInteger>) {
+  constructor(
+    { context, schema, modifiers, generatorKey }: ScalarArgs<OasInteger>,
+  ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.schema = schema
@@ -71,7 +75,9 @@ export class SwiftCodableBoolean extends SwiftSnippet {
   modifiers: Modifiers
   annotation: SwiftCodableOptional
 
-  constructor({ context, schema, modifiers, generatorKey }: ScalarArgs<OasBoolean>) {
+  constructor(
+    { context, schema, modifiers, generatorKey }: ScalarArgs<OasBoolean>,
+  ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.schema = schema
@@ -99,7 +105,9 @@ export class SwiftCodableUnknown extends SwiftSnippet {
   type = 'unknown' as const
   annotation: SwiftCodableOptional
 
-  constructor({ context, generatorKey, modifiers, schema }: SwiftCodableUnknownArgs) {
+  constructor(
+    { context, generatorKey, modifiers, schema }: SwiftCodableUnknownArgs,
+  ) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
 
     this.annotation = new SwiftCodableOptional({ type: JSON_VALUE, modifiers })

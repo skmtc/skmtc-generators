@@ -1,6 +1,10 @@
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { SchemaType, TypeSystemArgs, TypeSystemOutput } from '@skmtc/core/TypeSystem'
+import type {
+  SchemaType,
+  TypeSystemArgs,
+  TypeSystemOutput,
+} from '@skmtc/core/TypeSystem'
 import type { SwiftTypeScope } from '@skmtc/lang-swift/SwiftTypeScope'
 import { swiftCodableEntry } from './mod.ts'
 import { SwiftCodableArray } from './SwiftCodableArray.ts'
@@ -43,7 +47,14 @@ export type SwiftCodableValueFn = <Schema extends SchemaType>(
  * the parameters of a client method.
  */
 export const toSwiftCodableValue: SwiftCodableValueFn = (
-  { schema: schemaNode, destinationPath, required, context, scope, stored = false },
+  {
+    schema: schemaNode,
+    destinationPath,
+    required,
+    context,
+    scope,
+    stored = false,
+  },
 ) => {
   // TypeScript does not narrow a type parameter by discriminant, so the
   // schema is widened to the union that the switch narrows.
@@ -60,9 +71,22 @@ export const toSwiftCodableValue: SwiftCodableValueFn = (
     case 'custom':
       return schema
     case 'ref':
-      return new SwiftCodableRef({ context, destinationPath, ref: schema, modifiers, stored })
+      return new SwiftCodableRef({
+        context,
+        destinationPath,
+        ref: schema,
+        modifiers,
+        stored,
+      })
     case 'array':
-      return new SwiftCodableArray({ context, destinationPath, modifiers, schema, generatorKey, scope })
+      return new SwiftCodableArray({
+        context,
+        destinationPath,
+        modifiers,
+        schema,
+        generatorKey,
+        scope,
+      })
     case 'object':
       return new SwiftCodableObject({
         context,
@@ -88,15 +112,35 @@ export const toSwiftCodableValue: SwiftCodableValueFn = (
         scope,
       })
     case 'number':
-      return new SwiftCodableNumber({ context, schema, modifiers, generatorKey })
+      return new SwiftCodableNumber({
+        context,
+        schema,
+        modifiers,
+        generatorKey,
+      })
     case 'integer':
-      return new SwiftCodableInteger({ context, schema, modifiers, generatorKey })
+      return new SwiftCodableInteger({
+        context,
+        schema,
+        modifiers,
+        generatorKey,
+      })
     case 'boolean':
-      return new SwiftCodableBoolean({ context, schema, modifiers, generatorKey })
+      return new SwiftCodableBoolean({
+        context,
+        schema,
+        modifiers,
+        generatorKey,
+      })
     case 'void':
       return new SwiftCodableVoid({ context, generatorKey })
     case 'unknown':
-      return new SwiftCodableUnknown({ context, generatorKey, modifiers, schema })
+      return new SwiftCodableUnknown({
+        context,
+        generatorKey,
+        modifiers,
+        schema,
+      })
     // A variant that core adds fails to compile here until it has a case.
     default: {
       const _exhaustive: never = schema
@@ -106,4 +150,3 @@ export const toSwiftCodableValue: SwiftCodableValueFn = (
     }
   }
 }
-

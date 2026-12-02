@@ -26,6 +26,13 @@
     }
   },
   "publish": {
-    "exclude": ["**/*.test.ts", "test/", "deno.lock", "**/CLAUDE.md", "coverage/", "coverage.lcov"]
+    "exclude": [
+      "**/*.test.ts",
+      "test/",
+      "deno.lock",
+      "**/CLAUDE.md",
+      "coverage/",
+      "coverage.lcov"
+    ]
   }
 }

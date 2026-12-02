@@ -43,16 +43,27 @@ export class SwiftCodableObject extends SwiftSnippet {
   annotation: SwiftCodableOptional
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, modifiers, scope }: SwiftCodableObjectArgs,
+    { context, generatorKey, destinationPath, objectSchema, modifiers, scope }:
+      SwiftCodableObjectArgs,
   ) {
-    super({ context, generatorKey, stackTrail: objectSchema.stackTrail.clone() })
+    super({
+      context,
+      generatorKey,
+      stackTrail: objectSchema.stackTrail.clone(),
+    })
 
     this.modifiers = modifiers
 
     const hasProperties = !isEmpty(objectSchema.properties ?? {})
 
     this.objectProperties = hasProperties
-      ? new SwiftCodableInlineStruct({ context, generatorKey, destinationPath, objectSchema, scope })
+      ? new SwiftCodableInlineStruct({
+        context,
+        generatorKey,
+        destinationPath,
+        objectSchema,
+        scope,
+      })
       : null
 
     // `false` and no value both give `true`: the object names no schema
@@ -97,11 +108,17 @@ class SwiftCodableInlineStruct extends SwiftSnippet {
   properties: Record<string, TypeSystemValue>
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, scope }: SwiftCodableInlineStructArgs,
+    { context, generatorKey, destinationPath, objectSchema, scope }:
+      SwiftCodableInlineStructArgs,
   ) {
     super({ context, generatorKey })
 
-    const struct = new SwiftCodableStruct({ context, generatorKey, destinationPath, objectSchema })
+    const struct = new SwiftCodableStruct({
+      context,
+      generatorKey,
+      destinationPath,
+      objectSchema,
+    })
 
     this.properties = struct.properties
     this.name = scope.declare({ createIdentifier: createStruct, value: struct })
@@ -130,12 +147,17 @@ export class SwiftCodableDictionary extends SwiftSnippet {
   type: SwiftDictionaryType
 
   constructor(
-    { context, generatorKey, destinationPath, schema, scope }: SwiftCodableDictionaryArgs,
+    { context, generatorKey, destinationPath, schema, scope }:
+      SwiftCodableDictionaryArgs,
   ) {
     super({ context, generatorKey })
 
     this.value = schema === true
-      ? new SwiftCodableUnknown({ context, generatorKey, modifiers: { required: true } })
+      ? new SwiftCodableUnknown({
+        context,
+        generatorKey,
+        modifiers: { required: true },
+      })
       : toSwiftCodableValue({
         destinationPath,
         schema,

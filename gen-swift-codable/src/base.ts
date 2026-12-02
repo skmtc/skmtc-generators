@@ -83,7 +83,8 @@ export const toTypeName = (text: string): string => {
 }
 
 /** The name of a property, a parameter or an enum case: `shipTo`. */
-export const toMemberName = (text: string): string => new SwiftName(text).toMember()
+export const toMemberName = (text: string): string =>
+  new SwiftName(text).toMember()
 
 export const SwiftCodableBase = toSwiftModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,

@@ -9,7 +9,12 @@ import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
 import { SwiftStringCase } from '@skmtc/lang-swift/SwiftStringCase'
 import { SwiftTypeBody } from '@skmtc/lang-swift/SwiftTypeBody'
 import type { SwiftTypeScope } from '@skmtc/lang-swift/SwiftTypeScope'
-import { ENUM_PROTOCOLS, FORMAT_TYPES, STRING_TYPE, toMemberName } from './base.ts'
+import {
+  ENUM_PROTOCOLS,
+  FORMAT_TYPES,
+  STRING_TYPE,
+  toMemberName,
+} from './base.ts'
 import { EnumValues } from './EnumValues.ts'
 import { SwiftCodableOptional } from './SwiftCodableOptional.ts'
 
@@ -42,9 +47,14 @@ export class SwiftCodableString extends SwiftSnippet {
   annotation: SwiftCodableOptional
 
   constructor(
-    { context, stringSchema, generatorKey, destinationPath, modifiers, scope }: SwiftCodableStringArgs,
+    { context, stringSchema, generatorKey, destinationPath, modifiers, scope }:
+      SwiftCodableStringArgs,
   ) {
-    super({ context, generatorKey, stackTrail: stringSchema.stackTrail.clone() })
+    super({
+      context,
+      generatorKey,
+      stackTrail: stringSchema.stackTrail.clone(),
+    })
 
     this.stringSchema = stringSchema
     this.format = stringSchema.format
@@ -55,8 +65,18 @@ export class SwiftCodableString extends SwiftSnippet {
 
     this.annotation = new SwiftCodableOptional({
       type: values.isEmpty
-        ? new SwiftCodableFormat({ context, destinationPath, format: stringSchema.format })
-        : new SwiftCodableInlineEnum({ context, generatorKey, stringSchema, values, scope }),
+        ? new SwiftCodableFormat({
+          context,
+          destinationPath,
+          format: stringSchema.format,
+        })
+        : new SwiftCodableInlineEnum({
+          context,
+          generatorKey,
+          stringSchema,
+          values,
+          scope,
+        }),
       modifiers,
     })
   }
@@ -117,8 +137,14 @@ type SwiftCodableEnumArgs = {
 class SwiftCodableEnum extends SwiftSnippet {
   body: SwiftTypeBody
 
-  constructor({ context, generatorKey, stringSchema, values }: SwiftCodableEnumArgs) {
-    super({ context, generatorKey, stackTrail: stringSchema.stackTrail.clone() })
+  constructor(
+    { context, generatorKey, stringSchema, values }: SwiftCodableEnumArgs,
+  ) {
+    super({
+      context,
+      generatorKey,
+      stackTrail: stringSchema.stackTrail.clone(),
+    })
 
     // Two values can give one name: `+1` and `-1`.
     const names = new SwiftNameScope()
@@ -128,7 +154,10 @@ class SwiftCodableEnum extends SwiftSnippet {
       members: [
         SwiftList.toLines(
           values.values.map((value) =>
-            new SwiftStringCase({ name: names.claim(toMemberName(value)), value })
+            new SwiftStringCase({
+              name: names.claim(toMemberName(value)),
+              value,
+            })
           ),
         ),
       ],
@@ -148,12 +177,20 @@ type SwiftCodableInlineEnumArgs = SwiftCodableEnumArgs & {
 class SwiftCodableInlineEnum extends SwiftSnippet {
   name: string
 
-  constructor({ context, generatorKey, stringSchema, values, scope }: SwiftCodableInlineEnumArgs) {
+  constructor(
+    { context, generatorKey, stringSchema, values, scope }:
+      SwiftCodableInlineEnumArgs,
+  ) {
     super({ context, generatorKey })
 
     this.name = scope.declare({
       createIdentifier: createEnum,
-      value: new SwiftCodableEnum({ context, generatorKey, stringSchema, values }),
+      value: new SwiftCodableEnum({
+        context,
+        generatorKey,
+        stringSchema,
+        values,
+      }),
     })
   }
 

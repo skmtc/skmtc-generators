@@ -52,7 +52,8 @@ export const BODY_TYPE = 'Body'
 export const RESPONSE_TYPE = 'Response'
 
 /** The service of an operation: its first tag. */
-export const toTag = (operation: OasOperation): string => operation.tags?.[0] ?? 'default'
+export const toTag = (operation: OasOperation): string =>
+  operation.tags?.[0] ?? 'default'
 
 /**
  * The members of the hand-written `APIClient`, which a service of the
@@ -96,15 +97,23 @@ export const toServicePath = (operation: OasOperation): string =>
  * The method of an operation, from its method and path, never from
  * `operationId`: `GET /pets/{petId}` is `getApiPetsPetId`.
  */
-export const toMethodName = (operation: OasOperation, variant: string): string =>
+export const toMethodName = (
+  operation: OasOperation,
+  variant: string,
+): string =>
   new SwiftName(withVariant(toEndpointName(operation), variant)).toMember()
 
 /** The Swift name of a parameter of a method: `X-Request-Id` is `xRequestId`. */
-export const toParameterName = (name: string): string => new SwiftName(name).toMember()
+export const toParameterName = (name: string): string =>
+  new SwiftName(name).toMember()
 
 /**
  * The names that a parameter of the document cannot have: the body, the
  * property that each method reads the client from, and the name that
  * would give its inline type the name of the response type.
  */
-export const RESERVED_NAMES: readonly string[] = [BODY, CLIENT_PROPERTY, 'response']
+export const RESERVED_NAMES: readonly string[] = [
+  BODY,
+  CLIENT_PROPERTY,
+  'response',
+]

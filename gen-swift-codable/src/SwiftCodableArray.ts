@@ -27,7 +27,8 @@ export class SwiftCodableArray extends SwiftSnippet {
   annotation: SwiftCodableOptional
 
   constructor(
-    { context, generatorKey, destinationPath, modifiers, schema, scope }: SwiftCodableArrayArgs,
+    { context, generatorKey, destinationPath, modifiers, schema, scope }:
+      SwiftCodableArrayArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 

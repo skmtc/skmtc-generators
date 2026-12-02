@@ -1,6 +1,9 @@
 // This file is written by hand and is not generated. Copy it into the
 // module of the generated services, and change it as you need: add
 // retries, logging and other authentication here.
+//
+// It needs macOS 12, iOS 15, tvOS 15 or watchOS 8, or later: it calls
+// `URLSession.data(for:)` and `Date.ISO8601FormatStyle`.
 
 import Foundation
 #if canImport(FoundationNetworking)
@@ -122,10 +125,7 @@ public struct APIClient: Sendable {
             let container = try decoder.singleValueContainer()
             let text = try container.decode(String.self)
 
-            let fractional = ISO8601DateFormatter()
-            fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-
-            guard let date = fractional.date(from: text) ?? ISO8601DateFormatter().date(from: text) else {
+            guard let date = (try? APIRequest.fractionalDateStyle.parse(text)) ?? (try? APIRequest.dateStyle.parse(text)) else {
                 throw DecodingError.dataCorruptedError(
                     in: container,
                     debugDescription: "'\(text)' is not an RFC 3339 date and time"
@@ -239,9 +239,16 @@ public struct APIRequest: Sendable {
         return [(try? JSONDecoder().decode(String.self, from: json)) ?? String(decoding: json, as: UTF8.self)]
     }
 
+    /// The form of a date and time with no fraction of a second: `2024-05-01T10:00:00Z`.
+    /// A format style is a value: it is made once, and is safe to use from many tasks.
+    static let dateStyle = Date.ISO8601FormatStyle()
+
+    /// The form of a date and time with a fraction of a second: `2024-05-01T10:00:00.250Z`.
+    static let fractionalDateStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
     /// A date and time as RFC 3339 text: `2024-05-01T10:00:00Z`.
     static func text(of date: Date) -> String {
-        ISO8601DateFormatter().string(from: date)
+        dateStyle.format(date)
     }
 }
 

@@ -39,15 +39,17 @@ extension APIClient {
 }
 ```
 
-| Part of the document           | Swift                                                                                                           |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| The first tag of an operation  | A service: `PetsService.swift` with `struct PetsService`, and the property `client.pets`                        |
-| An operation                   | A method of the service, named from its method and path                                                         |
-| A path parameter               | A parameter of the method, which `path` puts in the place of `{name}`                                           |
-| A query parameter, a header    | A parameter of the method. One that is not required is an optional with the default `nil`, and `nil` sends none |
-| A request body                 | The parameter `body`, last                                                                                      |
-| The success response           | The result of the method. A response with no body gives a method with no result                                 |
-| A response with another status | The error `APIError`, which the method throws                                                                   |
+| Part of the document             | Swift                                                                                                           |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| The first tag of an operation    | A service: `PetsService.swift` with `struct PetsService`, and the property `client.pets`                        |
+| An operation                     | A method of the service, named from its method and path                                                         |
+| A path parameter                 | A parameter of the method, which `path` puts in the place of `{name}`                                           |
+| A query parameter, a header      | A parameter of the method. One that is not required is an optional with the default `nil`, and `nil` sends none |
+| A request body                   | The parameter `body`. Required parameters come first, in the order path, query, header, body                    |
+| The success response             | The result of the method. A response with no body gives a method with no result                                 |
+| A response with another status   | The error `APIError`, which the method throws                                                                   |
+| An inline object                 | A struct in the file of the service, named after the method: `GetApiStoreInventoryResponse`                     |
+| The `description` of a parameter | A line `- Parameter limit: …` in the comment of the method                                                      |
 
 Each type comes from `@skmtc/gen-swift-codable`, which this generator installs
 with it.
@@ -61,6 +63,7 @@ with it.
 | A `Date`                              | RFC 3339: `2024-05-01T10:00:00Z`                |
 | A `Data` (the format `byte`)          | Base64                                          |
 | A `oneOf` or an `anyOf` (`JSONValue`) | Its JSON. A JSON string has no quotes           |
+| An object                             | Its JSON                                        |
 | An array in the query                 | One parameter for each item: `tags=a&tags=b`    |
 | An array in a path or a header        | The items with commas between them: `a,b`       |
 
@@ -81,6 +84,10 @@ A body is sent when it is not `nil`. A body of a JSON media type other than
 No formatter runs. To format the output, set `settings.formatter` in
 `skmtc.config.json` to the command of your formatter, such as
 `swift-format format --in-place`.
+
+The client needs macOS 12, iOS 15, tvOS 15 or watchOS 8, or later: it calls
+`URLSession.data(for:)` and `Date.ISO8601FormatStyle`. Set these platforms in
+your `Package.swift`.
 
 ## The client
 
@@ -119,11 +126,11 @@ status, the body and the `HTTPURLResponse`.
 - The methods are `get`, `post`, `put`, `patch` and `delete`.
 - A request body and a response are JSON. An operation with another body or
   response (a multipart upload, a binary download) gets no method.
-- An operation with a parameter that is an object, or an array of objects, gets
-  no method: in the path, in the query or in a header. The form of an object
-  there depends on its `style`, which the client does not write.
 - The `style` and `explode` of a parameter are not read. An array has the form
-  that is the default of OpenAPI for its place.
+  that is the default of OpenAPI for its place. A parameter that is an object is
+  sent as its JSON, in the path, in the query or in a header: change
+  `APIRequest` in your copy of `APIClient.swift` for an API that reads another
+  form.
 - A `{name}` of a path that the operation does not declare as a parameter stays
   in the path as it is.
 - A method has the result of the first success response. For an operation that
@@ -131,12 +138,16 @@ status, the body and the `HTTPURLResponse`.
   throws a `DecodingError` for the empty one.
 - Cookie parameters are not sent.
 - Two parameters that give one Swift name get a number (`id`, `id2`). So does a
-  parameter named `body` or `client`.
+  parameter named `body`, `client` or `response`.
+- Two paths of a document that give one method name fail the run with
+  `Registered definition mismatch`: `/orders` and `/orders...`, or
+  `/envelopes/{envelope_id}` and `/envelopes/{envelopeID}`. The message names
+  both operations. Remove one of them with an overlay.
 - A tag named as a member of the client (`session`, `headers`, `send`) gets a
   property with the suffix `API`: `client.sessionAPI`.
-- An inline body or response is a struct in a file of its own.
-  `@skmtc/gen-swift-codable` names it from its place in the document: see the
-  limits in its README.
+- An inline body, response or parameter is a struct or an enum in the file of
+  the service, named after the method: `CreateApiPetsBody`,
+  `GetApiPetsResponse`, `GetApiPetsStatus`.
 - Every name is in one Swift module. A model named `APIClient`, `APIRequest`,
   `APIError` or `APIQueryItem`, or named as a service (`PetsService` beside the
   tag `pets`), is declared two times, and `swiftc` reports it. Give one of the
@@ -149,6 +160,11 @@ status, the body and the `HTTPURLResponse`.
 
 `skmtc clone <project> -g @skmtc/gen-swift-urlsession` copies the source into
 your project. The names are in `src/base.ts`. The service and its property of
-the client are in `src/Service.ts`, the signature of a method is in
-`src/ServiceMethod.ts`, and each call that builds the request is one class in
-`src/RequestSteps.ts`.
+the client are in `src/Service.ts`, a method and its comment are in
+`src/ServiceMethod.ts`, each parameter with its step of the request is in
+`src/MethodParameters.ts`, and the statement that sends the request is in
+`src/SendStatement.ts`.
+
+The style of the output follows a hand-written SDK,
+[MacPaw/OpenAI](https://github.com/MacPaw/OpenAI). The skill `skmtc-lang-swift`
+lists its conventions, and where this generator differs from them.

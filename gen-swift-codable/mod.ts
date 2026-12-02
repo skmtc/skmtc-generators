@@ -1,4 +1,7 @@
-export { swiftCodableEntry as default, swiftCodableProjections } from './src/mod.ts'
+export {
+  swiftCodableEntry as default,
+  swiftCodableProjections,
+} from './src/mod.ts'
 export { SwiftCodableProjection } from './src/SwiftCodableProjection.ts'
 // For a generator that writes Swift types of its own, such as the
 // parameters of a client method: the router, and the name rule that a

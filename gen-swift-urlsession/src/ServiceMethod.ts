@@ -1,6 +1,9 @@
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
-import { toSwiftCodableTypeName, toSwiftCodableValue } from '@skmtc/gen-swift-codable'
+import {
+  toSwiftCodableTypeName,
+  toSwiftCodableValue,
+} from '@skmtc/gen-swift-codable'
 import { SwiftComment } from '@skmtc/lang-swift/SwiftComment'
 import type { SwiftDocumented } from '@skmtc/lang-swift/SwiftDefinition'
 import { SwiftFunctionValue } from '@skmtc/lang-swift/SwiftFunctionValue'
@@ -16,7 +19,8 @@ import { Service } from './Service.ts'
 
 const ServiceMethodBase = toSwiftOasOperationProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
-  toIdentifierName: ({ operation, variant }) => toMethodName(operation, variant),
+  toIdentifierName: ({ operation, variant }) =>
+    toMethodName(operation, variant),
   toIdentifierType: () => ({ type: 'func' }),
   toIndex: () => Service,
 })
@@ -45,7 +49,8 @@ const ServiceMethodBase = toSwiftOasOperationProjectionBase<EnrichmentSchema>({
  * An inline object of the operation is a struct in the file of the
  * service, named after the method: `GetApiPetsResponse`.
  */
-export class ServiceMethod extends ServiceMethodBase implements SwiftDocumented {
+export class ServiceMethod extends ServiceMethodBase
+  implements SwiftDocumented {
   // The comment above the declaration: Swift's definition reads it here.
   comment: SwiftComment
   value: SwiftFunctionValue
@@ -63,12 +68,20 @@ export class ServiceMethod extends ServiceMethodBase implements SwiftDocumented 
       parts: [this.settings.identifier.name],
     })
 
-    const parameters = new MethodParameters({ context, destinationPath, operation, types })
+    const parameters = new MethodParameters({
+      context,
+      destinationPath,
+      operation,
+      types,
+    })
 
     const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
 
     this.comment = new SwiftComment(
-      new MethodComment({ operation, docs: parameters.signature.map(({ doc }) => doc) }),
+      new MethodComment({
+        operation,
+        docs: parameters.signature.map(({ doc }) => doc),
+      }),
     )
 
     this.value = new SwiftFunctionValue({
@@ -83,7 +96,10 @@ export class ServiceMethod extends ServiceMethodBase implements SwiftDocumented 
         scope: types.toChild(RESPONSE_TYPE),
       }),
       statements: [
-        new SendStatement({ operation, steps: parameters.all.map(({ step }) => step) }),
+        new SendStatement({
+          operation,
+          steps: parameters.all.map(({ step }) => step),
+        }),
       ],
     })
   }

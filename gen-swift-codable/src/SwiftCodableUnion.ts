@@ -33,7 +33,9 @@ export class SwiftCodableUnion extends SwiftSnippet {
   modifiers: Modifiers
   annotation: SwiftCodableOptional
 
-  constructor({ context, generatorKey, schema, modifiers }: SwiftCodableUnionArgs) {
+  constructor(
+    { context, generatorKey, schema, modifiers }: SwiftCodableUnionArgs,
+  ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.discriminator = schema.discriminator?.propertyName

@@ -32,7 +32,8 @@ type ConstructorArgs = {
  * public typealias Metadata = [String: String]
  * ```
  */
-export class SwiftCodableProjection extends SwiftCodableBase implements SwiftDocumented {
+export class SwiftCodableProjection extends SwiftCodableBase
+  implements SwiftDocumented {
   // The comment above the declaration: Swift's definition reads it here.
   comment: SwiftComment
   value: GeneratedValue
@@ -42,7 +43,9 @@ export class SwiftCodableProjection extends SwiftCodableBase implements SwiftDoc
 
     const schema = context.resolveSchemaRefOnce(ref)
 
-    this.comment = new SwiftComment('description' in schema ? schema.description : undefined)
+    this.comment = new SwiftComment(
+      'description' in schema ? schema.description : undefined,
+    )
 
     // An object with properties and a string with an `enum` declare a
     // type in the scope, and the model is that type. Any other schema
@@ -54,7 +57,13 @@ export class SwiftCodableProjection extends SwiftCodableBase implements SwiftDoc
       name: settings.identifier.name,
     })
 
-    const type = toSwiftCodableValue({ schema, destinationPath, required: true, context, scope: own })
+    const type = toSwiftCodableValue({
+      schema,
+      destinationPath,
+      required: true,
+      context,
+      scope: own,
+    })
 
     this.value = own.value ?? type
 
@@ -65,7 +74,9 @@ export class SwiftCodableProjection extends SwiftCodableBase implements SwiftDoc
   // `insertNormalizedModel`. Its definition is a type alias, and a type
   // that the alias needs is named from where the schema is in the
   // document.
-  static schemaToValueFn: SchemaToValueFn = ({ schema, destinationPath, required, context }) => {
+  static schemaToValueFn: SchemaToValueFn = (
+    { schema, destinationPath, required, context },
+  ) => {
     return toSwiftCodableValue({
       schema,
       destinationPath,

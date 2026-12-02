@@ -16,7 +16,10 @@ import { SwiftProperty } from '@skmtc/lang-swift/SwiftProperty'
 import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
 import { SwiftStringCase } from '@skmtc/lang-swift/SwiftStringCase'
 import { SwiftTypeBody } from '@skmtc/lang-swift/SwiftTypeBody'
-import { SwiftNestedTypes, type SwiftTypeScope } from '@skmtc/lang-swift/SwiftTypeScope'
+import {
+  SwiftNestedTypes,
+  type SwiftTypeScope,
+} from '@skmtc/lang-swift/SwiftTypeScope'
 import {
   CODING_KEY_PROTOCOLS,
   CODING_KEYS,
@@ -73,8 +76,15 @@ export class SwiftCodableStruct extends SwiftSnippet {
   properties: Record<string, TypeSystemValue>
   body: SwiftTypeBody
 
-  constructor({ context, generatorKey, destinationPath, objectSchema }: SwiftCodableStructArgs) {
-    super({ context, generatorKey, stackTrail: objectSchema.stackTrail.clone() })
+  constructor(
+    { context, generatorKey, destinationPath, objectSchema }:
+      SwiftCodableStructArgs,
+  ) {
+    super({
+      context,
+      generatorKey,
+      stackTrail: objectSchema.stackTrail.clone(),
+    })
 
     const { properties, required = [] } = objectSchema
 
@@ -95,12 +105,15 @@ export class SwiftCodableStruct extends SwiftSnippet {
         // One struct serves the request and the response. A `readOnly`
         // property is in responses only and a `writeOnly` one in requests
         // only, so neither can be required in the struct.
-        required: required.includes(key) && !property.isReadOnly() && !property.isWriteOnly(),
+        required: required.includes(key) && !property.isReadOnly() &&
+          !property.isWriteOnly(),
         nestedTypes,
       })
     )
 
-    this.properties = Object.fromEntries(this.fields.map((field) => [field.key, field.type]))
+    this.properties = Object.fromEntries(
+      this.fields.map((field) => [field.key, field.type]),
+    )
 
     this.body = new SwiftTypeBody({
       inherits: PROTOCOLS,
@@ -156,7 +169,8 @@ class SwiftCodableField extends SwiftSnippet {
   codingKey: SwiftStringCase
 
   constructor(
-    { context, destinationPath, key, name, property, required, nestedTypes }: SwiftCodableFieldArgs,
+    { context, destinationPath, key, name, property, required, nestedTypes }:
+      SwiftCodableFieldArgs,
   ) {
     super({ context })
 
@@ -178,7 +192,11 @@ class SwiftCodableField extends SwiftSnippet {
       description: 'description' in property ? property.description : undefined,
     })
 
-    this.parameter = new SwiftParameter({ name, type: this.type, optional: !required })
+    this.parameter = new SwiftParameter({
+      name,
+      type: this.type,
+      optional: !required,
+    })
 
     this.assignment = new SwiftAssignment(name)
 

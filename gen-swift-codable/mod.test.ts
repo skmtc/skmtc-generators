@@ -353,9 +353,18 @@ Deno.test('the kind of a declaration follows the Swift type of the schema', () =
     artifacts['Sources/Orders/Blob.generated.swift'],
     'import Foundation\n\npublic typealias Blob = Data\n',
   )
-  assertStringIncludes(artifacts['Sources/Orders/Count.generated.swift'], 'public typealias Count = Int32\n')
-  assertStringIncludes(artifacts['Sources/Orders/Total.generated.swift'], 'public typealias Total = Int64\n')
-  assertStringIncludes(artifacts['Sources/Orders/Tags.generated.swift'], 'public typealias Tags = [String]\n')
+  assertStringIncludes(
+    artifacts['Sources/Orders/Count.generated.swift'],
+    'public typealias Count = Int32\n',
+  )
+  assertStringIncludes(
+    artifacts['Sources/Orders/Total.generated.swift'],
+    'public typealias Total = Int64\n',
+  )
+  assertStringIncludes(
+    artifacts['Sources/Orders/Tags.generated.swift'],
+    'public typealias Tags = [String]\n',
+  )
   assertStringIncludes(
     artifacts['Sources/Orders/Anything.generated.swift'],
     'public typealias Anything = JSONValue\n',
@@ -365,7 +374,10 @@ Deno.test('the kind of a declaration follows the Swift type of the schema', () =
     'public typealias Settings = [String: JSONValue]\n',
   )
   // The parser reads a component that is a $ref as a copy of its target.
-  assertStringIncludes(artifacts['Sources/Orders/Animal.generated.swift'], 'public struct Animal: ')
+  assertStringIncludes(
+    artifacts['Sources/Orders/Animal.generated.swift'],
+    'public struct Animal: ',
+  )
   // A $ref to a component that is a $ref is a second name of the target of both.
   assertStringIncludes(
     artifacts['Sources/Orders/Creature.generated.swift'],
@@ -449,13 +461,19 @@ Deno.test('a nested type does not meet a component of the same name, and each le
             gift: {
               type: 'object',
               properties: {
-                wrap: { type: 'object', properties: { color: { type: 'string' } } },
+                wrap: {
+                  type: 'object',
+                  properties: { color: { type: 'string' } },
+                },
               },
             },
             Gift: { type: 'object', properties: { note: { type: 'string' } } },
             lines: {
               type: 'array',
-              items: { type: 'object', properties: { sku: { type: 'string' } } },
+              items: {
+                type: 'object',
+                properties: { sku: { type: 'string' } },
+              },
             },
             labels: {
               type: 'object',
@@ -472,16 +490,34 @@ Deno.test('a nested type does not meet a component of the same name, and each le
 
   const order = artifacts['Sources/Orders/Order.generated.swift']
 
-  assertStringIncludes(order, '    public var gift: Gift?\n    public var gift2: Gift2?\n')
+  assertStringIncludes(
+    order,
+    '    public var gift: Gift?\n    public var gift2: Gift2?\n',
+  )
   assertStringIncludes(order, '    public var lines: [LinesItem]?\n')
   assertStringIncludes(order, '    public var labels: [String: LabelsValue]?\n')
   // The trap: a nested type named `Date` would hide Foundation's in the struct.
   assertStringIncludes(order, '    public var date: DateModel?\n')
-  assertStringIncludes(order, '    public struct Gift: Codable, Hashable, Sendable {\n        public var wrap: Wrap?\n')
-  assertStringIncludes(order, '        public struct Wrap: Codable, Hashable, Sendable {\n')
-  assertStringIncludes(order, '    public struct Gift2: Codable, Hashable, Sendable {\n')
-  assertStringIncludes(order, '    public struct LinesItem: Codable, Hashable, Sendable {\n')
-  assertStringIncludes(order, '    public enum LabelsValue: String, Codable, Hashable, Sendable, CaseIterable {\n')
+  assertStringIncludes(
+    order,
+    '    public struct Gift: Codable, Hashable, Sendable {\n        public var wrap: Wrap?\n',
+  )
+  assertStringIncludes(
+    order,
+    '        public struct Wrap: Codable, Hashable, Sendable {\n',
+  )
+  assertStringIncludes(
+    order,
+    '    public struct Gift2: Codable, Hashable, Sendable {\n',
+  )
+  assertStringIncludes(
+    order,
+    '    public struct LinesItem: Codable, Hashable, Sendable {\n',
+  )
+  assertStringIncludes(
+    order,
+    '    public enum LabelsValue: String, Codable, Hashable, Sendable, CaseIterable {\n',
+  )
   assertStringIncludes(
     artifacts['Sources/Orders/OrderGift.generated.swift'],
     'public struct OrderGift: Codable, Hashable, Sendable {',
@@ -505,6 +541,9 @@ Deno.test('a type alias declares the type of its inline items beside itself, nam
 
   const pets = artifacts['Sources/Orders/Pets.generated.swift']
 
-  assertStringIncludes(pets, 'public struct PetsItem: Codable, Hashable, Sendable {\n')
+  assertStringIncludes(
+    pets,
+    'public struct PetsItem: Codable, Hashable, Sendable {\n',
+  )
   assertStringIncludes(pets, 'public typealias Pets = [PetsItem]\n')
 })

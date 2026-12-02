@@ -42,10 +42,14 @@ export class MethodParameters {
   /** In the order of the signature: the required parameters come first. */
   signature: (MethodParameter | BodyParameter)[]
 
-  constructor({ context, destinationPath, operation, types }: MethodParametersArgs) {
+  constructor(
+    { context, destinationPath, operation, types }: MethodParametersArgs,
+  ) {
     const names = new SwiftNameScope(RESERVED_NAMES)
 
-    const body = operation.toRequestBody(({ schema, requestBody, contentType }) =>
+    const body = operation.toRequestBody((
+      { schema, requestBody, contentType },
+    ) =>
       new BodyParameter({
         context,
         destinationPath,
@@ -102,7 +106,9 @@ export class MethodParameter extends SwiftSnippet {
   step: SwiftCall
   doc: ParameterDoc | undefined
 
-  constructor({ context, destinationPath, parameter, name, types }: MethodParameterArgs) {
+  constructor(
+    { context, destinationPath, parameter, name, types }: MethodParameterArgs,
+  ) {
     super({ context })
 
     this.required = parameter.location === 'path' || parameter.required === true
@@ -157,7 +163,8 @@ export class BodyParameter extends SwiftSnippet {
   doc: undefined
 
   constructor(
-    { context, destinationPath, schema, required, contentType, types }: BodyParameterArgs,
+    { context, destinationPath, schema, required, contentType, types }:
+      BodyParameterArgs,
   ) {
     super({ context })
 

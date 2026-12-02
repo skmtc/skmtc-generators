@@ -1,9 +1,19 @@
 import type { Stringable } from '@skmtc/core/Stringable'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { SwiftArgument, SwiftCall, SwiftChain } from '@skmtc/lang-swift/SwiftCall'
+import {
+  SwiftArgument,
+  SwiftCall,
+  SwiftChain,
+} from '@skmtc/lang-swift/SwiftCall'
 import { SwiftIndented } from '@skmtc/lang-swift/SwiftIndented'
 import { SwiftStringLiteral } from '@skmtc/lang-swift/SwiftStringLiteral'
-import { CLIENT_PROPERTY, METHOD_LABEL, PATH_LABEL, REQUEST, SEND } from './base.ts'
+import {
+  CLIENT_PROPERTY,
+  METHOD_LABEL,
+  PATH_LABEL,
+  REQUEST,
+  SEND,
+} from './base.ts'
 
 type SendStatementArgs = {
   operation: OasOperation
