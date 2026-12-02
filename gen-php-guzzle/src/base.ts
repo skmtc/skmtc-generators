@@ -1,8 +1,8 @@
-// No own-path export in core: toEndpointName, withVariant.
-import { toEndpointName, withVariant } from '@skmtc/core'
+import { toEndpointName } from '@skmtc/core/naming'
+import { withVariant } from '@skmtc/core/withVariant'
 import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { PhpName } from '@skmtc/lang-php/PhpName'
 
 // '@/' is the project's basePath. Every generated file of the SDK is in

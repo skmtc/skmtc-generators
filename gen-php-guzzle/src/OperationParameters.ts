@@ -1,4 +1,5 @@
-import type { OasOperation, OasParameter } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameter } from '@skmtc/core/OasParameter'
 import { PhpNameScope } from '@skmtc/lang-php/PhpNameScope'
 import { RESERVED_NAMES, toParameterName } from './base.ts'
 

@@ -1,6 +1,7 @@
-import type { Stringable } from '@skmtc/core/dsl'
+import type { Stringable } from '@skmtc/core/Stringable'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import {
   toPhpDtoDocValue,
   toPhpDtoReadValue,

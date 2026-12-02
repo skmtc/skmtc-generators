@@ -1,5 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { createClass } from '@skmtc/lang-php/createIdentifier'
 import { PhpClassValue } from '@skmtc/lang-php/PhpClassValue'
 import { PhpMethod } from '@skmtc/lang-php/PhpMethod'

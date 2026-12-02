@@ -1,4 +1,4 @@
-import type { Stringable } from '@skmtc/core/dsl'
+import type { Stringable } from '@skmtc/core/Stringable'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import { PhpNullable } from '@skmtc/lang-php/PhpNullable'
 

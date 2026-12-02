@@ -1,7 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasUnion } from '@skmtc/core/oas'
+import type { OasUnion } from '@skmtc/core/OasUnion'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 
 type PhpDtoUnionArgs = {

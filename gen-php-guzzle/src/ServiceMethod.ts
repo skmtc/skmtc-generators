@@ -1,5 +1,5 @@
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/dsl'
-import type { OasOperation } from '@skmtc/core/oas'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
 import { PhpFunctionValue } from '@skmtc/lang-php/PhpFunctionValue'
 import { PhpList, type PhpListItem } from '@skmtc/lang-php/PhpList'

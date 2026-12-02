@@ -1,14 +1,12 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type {
-  OasBoolean,
-  OasInteger,
-  OasNumber,
-  OasRef,
-  OasSchema,
-  OasString,
-} from '@skmtc/core/oas'
+import type { OasBoolean } from '@skmtc/core/OasBoolean'
+import type { OasInteger } from '@skmtc/core/OasInteger'
+import type { OasNumber } from '@skmtc/core/OasNumber'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasString } from '@skmtc/core/OasString'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpDtoNullable } from './PhpDtoNullable.ts'
 

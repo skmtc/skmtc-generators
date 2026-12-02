@@ -1,5 +1,4 @@
-// No own-path export in core: DeclaredProjection.
-import type { DeclaredProjection } from '@skmtc/core'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { PhpDtoProjection } from '@skmtc/gen-php-dto'
 import denoJson from '../deno.json' with { type: 'json' }

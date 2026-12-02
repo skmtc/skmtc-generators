@@ -1,7 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasString } from '@skmtc/core/oas'
+import type { OasString } from '@skmtc/core/OasString'
 import { PhpEnumCase, PhpEnumValue } from '@skmtc/lang-php/PhpEnumValue'
 import { PhpNameScope } from '@skmtc/lang-php/PhpNameScope'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'

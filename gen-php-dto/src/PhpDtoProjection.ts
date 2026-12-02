@@ -1,4 +1,4 @@
-import type { ContentSettings } from '@skmtc/core/dsl'
+import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { RefParts } from '@skmtc/core/refFns'
 import { PhpDtoBase } from './base.ts'

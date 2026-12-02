@@ -1,5 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { PhpArray, PhpArrayEntry } from '@skmtc/lang-php/PhpArray'
 import { PhpCall, PhpNamedArgument } from '@skmtc/lang-php/PhpCall'
 import { PhpList } from '@skmtc/lang-php/PhpList'

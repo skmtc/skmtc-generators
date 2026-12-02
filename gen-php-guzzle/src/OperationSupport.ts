@@ -1,5 +1,6 @@
 import { isEmpty } from '@skmtc/core/isEmpty'
-import type { OasOperation, OasParameter } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameter } from '@skmtc/core/OasParameter'
 import { PhpPathFormat } from '@skmtc/lang-php/PhpPathFormat'
 
 /** The HTTP methods that the client sends. */

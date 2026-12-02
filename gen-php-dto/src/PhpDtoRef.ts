@@ -1,10 +1,9 @@
-// No own-path export in core: toModelRef.
-import { toModelRef } from '@skmtc/core'
-import type { Stringable } from '@skmtc/core/dsl'
+import { toModelRef } from '@skmtc/core/ModelDriver'
+import type { Stringable } from '@skmtc/core/Stringable'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toModelGeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasRef } from '@skmtc/core/oas'
+import type { OasRef } from '@skmtc/core/OasRef'
 import { isPhpIdentifier } from '@skmtc/lang-php/PhpIdentifier'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { GENERATOR_ID } from './base.ts'

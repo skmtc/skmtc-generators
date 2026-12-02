@@ -1,5 +1,4 @@
-// No own-path export in core: OasOperationIndexConstructorArgs.
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
+import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { PhpClassValue } from '@skmtc/lang-php/PhpClassValue'
 import { PhpMethodSet } from '@skmtc/lang-php/PhpMethodSet'
 import { toPhpOasOperationIndexBase } from '@skmtc/lang-php/toPhpOasOperationIndexBase'
