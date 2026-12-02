@@ -86,24 +86,62 @@ failed, and for a generator with a checker, the documents whose output did
 not compile. Under the table it lists why runs fail, and the level where
 each fault is to be fixed: core, the language package, or the generator.
 
+A third stage, `coverage`, says how much of a document a generator renders.
+A generator that writes `unknown` for every schema passes the other two
+stages.
+
 ```bash
 deno task scorecard <documents-dir>            # the table
 deno task scorecard <documents-dir> --check    # fails when a number is worse than the record
 deno task scorecard <documents-dir> --update   # writes .scripts/scorecard.json
 deno task scorecard <documents-dir> --stages run --generators gen-zod   # a quick look at one generator
+deno task scorecard <documents-dir> --stages coverage                   # the coverage stage, with no tool
 ```
+
+The coverage stage:
+
+- The fixture is `test-support/coverage.openapi.json`. It has each schema
+  form as a component with a name of its own, and five operations. A new
+  form is a new component there. No component has a name that another
+  starts with.
+- A model generator runs once for each component, on a document with only
+  that component and the components it refers to. An operation generator
+  runs once for each operation. Thus a fault names its subject.
+- Each subject is **rendered**, is rendered **as a fallback**, or **failed**
+  with the buckets of its run. A subject whose run writes no file is
+  skipped: the generator does not take it, as a form generator does not take
+  a `GET`.
+- A fallback is a type that a generator writes when it gives up on a schema:
+  `unknown` in TypeScript, `object` in Python, `any` and `json.RawMessage`
+  in Go, `Any?` and `JsonNode` in Kotlin. `fallbacks` in
+  `.scripts/scorecard-setups.ts` has them as regular expressions, for each
+  model generator with a checker. Take them from the source of the
+  generator. A line of imports or of comments is not counted.
+- `NoType` and `EmptyObject` say nothing about their value, so a fallback
+  is correct code for them. Each other component that is a fallback is a
+  form the generator has no code for.
+- **fallbacks per 1,000 lines** counts the same types in the output of the
+  documents of the compile stage.
+- When the compile stage runs too, the output of the fixture is compiled.
+- `--check` fails for fewer rendered subjects, a subject that is new as a
+  fallback or as failed, a new error in the compile of the fixture, and more
+  fallbacks per 1,000 lines.
+- Not measured: a part of a schema that a generator leaves out with nothing
+  in its place. `gen-go-json` writes no field for the `additionalProperties`
+  of `PropertiesAndMap`, and that component counts as rendered.
 
 - The documents are not in the repository. `.scripts/scorecard-documents.json`
   lists their paths in the folder, with a SHA-256 for each. The folder is
   the `aggregators` folder of the harvest data. `--pick <step>` writes the
   list again from a folder.
 - `.scripts/scorecard-setups.ts` has what each generator needs for a first
-  run, and its checker. Add an entry there for a new generator.
+  run, its checker and its fallback types. Add an entry there for a new
+  generator.
 - The compile stage needs `deno`, `go`, `python` and `pyright` (as for
   `test:typecheck` above) and `kotlinc` on the `PATH`. It also needs
   `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
   `jackson-databind` and `jackson-core` jars with `:` between them.
-  `--stages run` needs none of them.
+  `--stages run` and `--stages coverage` need none of them.
 - CI does not run it: CI does not have the documents. Run `--check` before a
   change to core's pin or to what a generator renders, and `--update` with
   the change when a number moves.
