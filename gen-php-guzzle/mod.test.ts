@@ -135,7 +135,7 @@ Deno.test('a method sends its query parameters and its headers by their names on
             ],
         );
 
-        return array_map(static fn (mixed $item): Pet => Pet::from($item), $data);
+        return array_values(array_map(static fn (mixed $item): Pet => Pet::from($item), $data));
     }
 `,
   )
@@ -592,4 +592,48 @@ Deno.test('a path parameter is required, and an inline body is a class named aft
     'src/Model/CreateApiPetsPetIdBodyOwner.php',
     'src/Model/Transport.php',
   ])
+})
+
+Deno.test('a JSON response with no schema gives a method that returns the decoded value', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Examples only', version: '1.0.0' },
+    paths: {
+      '/appointments': {
+        get: {
+          responses: {
+            '200': {
+              description: 'The appointments.',
+              content: { 'application/json': { example: [{ id: 1 }] } },
+            },
+          },
+        },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['src/Api/DefaultService.php'],
+    `    public function getApiAppointments(): mixed
+    {
+        return $this->transport->request(
+            method: 'GET',
+            path: 'appointments',
+        );
+    }
+`,
+  )
+})
+
+Deno.test('a parameter that is an inline enum is an enum named after the method', () => {
+  const { artifacts } = generate(edge)
+
+  assertStringIncludes(
+    artifacts['src/Api/FilesService.php'],
+    '?GetApiFilesOrder $order = null',
+  )
+  assertStringIncludes(
+    artifacts['src/Model/GetApiFilesOrder.php'],
+    "enum GetApiFilesOrder: string\n{\n    case Asc = 'asc';\n    case Desc = 'desc';\n}\n",
+  )
 })

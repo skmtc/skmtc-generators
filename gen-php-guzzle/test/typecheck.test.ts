@@ -55,6 +55,7 @@ Deno.test({
       'src/Api/PetStoreService.php',
       'src/Api/ThingsService.php',
       'src/Model/GetApiFilesFilter.php',
+      'src/Model/GetApiFilesOrder.php',
       'src/Model/Kind.php',
       'src/Model/Thing.php',
     ])

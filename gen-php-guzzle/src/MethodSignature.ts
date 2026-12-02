@@ -8,7 +8,7 @@ import { PhpParameter } from '@skmtc/lang-php/PhpMethod'
 import type { PhpName } from '@skmtc/lang-php/PhpName'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
-import { BODY_NAME, BODY_WORD } from './base.ts'
+import { BODY_NAME, toBodyClassName, toParameterClassName } from './base.ts'
 import type {
   NamedParameter,
   OperationParameters,
@@ -20,7 +20,7 @@ type MethodSignatureArgs = {
   operation: OasOperation
   parameters: OperationParameters
   /** The name of the method. An inline object of a parameter takes it first. */
-  methodName: PhpName
+  methodName: string
 }
 
 /**
@@ -47,7 +47,7 @@ export class MethodSignature {
         name,
         schema: parameter.toSchema(),
         required,
-        inlineName: methodName.with(parameter.name),
+        inlineName: toParameterClassName(methodName, parameter.name),
       })
 
     const body = operation.toRequestBody(({ schema, requestBody }) =>
@@ -57,7 +57,7 @@ export class MethodSignature {
         name: BODY_NAME,
         schema,
         required: requestBody.required === true,
-        inlineName: methodName.with(BODY_WORD),
+        inlineName: toBodyClassName(methodName),
       })
     )
 

@@ -1,6 +1,15 @@
+import type { GenerateContextType } from '@skmtc/core/generate'
+import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasOperationIndexProjection } from '@skmtc/core/oasOperationTypes'
+import { withVariant } from '@skmtc/core/withVariant'
+import { finalReadonlyClass } from '@skmtc/lang-php/createIdentifier'
 import { PhpName } from '@skmtc/lang-php/PhpName'
+import { toGeneratedPath } from '@skmtc/lang-php/toGeneratedPath'
+import { toPhpOasOperationIndexBase } from '@skmtc/lang-php/toPhpOasOperationIndexBase'
+import { toPhpOasOperationProjectionBase } from '@skmtc/lang-php/toPhpOasOperationProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
+import type { EnrichmentSchema } from './enrichments.ts'
 
 /** The id of this generator: the `name` in its `deno.json`. */
 export const GENERATOR_ID = denoJson.name
@@ -19,7 +28,8 @@ export const CLIENT_NAME = 'Client'
  * The file of the client. The engine adds the suffix of generated files to
  * the path of a service, and `toGeneratedPath` adds it to this one.
  */
-export const CLIENT_PATH = `@/${API_FOLDER}/${CLIENT_NAME}.php`
+export const toClientPath = (context: GenerateContextType): string =>
+  toGeneratedPath(context, `@/${API_FOLDER}/${CLIENT_NAME}.php`)
 
 /**
  * The hand-written class that sends each request. Its name starts with
@@ -74,11 +84,22 @@ export const DATA_NAME = 'data'
  */
 export const RESERVED_NAMES: readonly string[] = [BODY_NAME, DATA_NAME]
 
-/** What the class of an inline body adds to the name of its method: `CreateApiPetsBody`. */
-export const BODY_WORD = 'body'
+/** The name of the class of an inline body, from the name of its method: `CreateApiPetsBody`. */
+export const toBodyClassName = (methodName: string): PhpName =>
+  new PhpName(methodName).with('body')
 
-/** What the class of an inline response adds to the name of its method: `GetApiPetsResponse`. */
-export const RESPONSE_WORD = 'response'
+/** The name of the class of an inline response, from the name of its method: `GetApiPetsResponse`. */
+export const toResponseClassName = (methodName: string): PhpName =>
+  new PhpName(methodName).with('response')
+
+/**
+ * The name of the class of an inline object or enum of a parameter, from
+ * the name of its method and the name of the parameter: `GetApiPetsFilter`.
+ */
+export const toParameterClassName = (
+  methodName: string,
+  parameterName: string,
+): PhpName => new PhpName(methodName).with(parameterName)
 
 /**
  * The service of an operation: what its first tag gives to the class of
@@ -104,3 +125,34 @@ export class OperationService {
     this.accessor = new PhpName(this.tag).toVariableName()
   }
 }
+
+/**
+ * The base of the service of a tag: the Index that holds the method of
+ * each operation of the tag. `OperationService` has its name and its file.
+ */
+export const ServiceBase = toPhpOasOperationIndexBase<EnrichmentSchema>({
+  id: GENERATOR_ID,
+  toIdentifierName: ({ operation }) =>
+    new OperationService(operation).className,
+  toIdentifierType: () => finalReadonlyClass,
+  toExportPath: ({ operation }) => new OperationService(operation).path,
+})
+
+/**
+ * The base of the method of an operation, as a member of `index`.
+ *
+ * The method is named from the HTTP method and the path, never from
+ * `operationId`: `GET /pets/{petId}` is `getApiPetsPetId`.
+ *
+ * It takes the Index as an argument, so this file does not import the
+ * class of the service, which is built on `ServiceBase` above.
+ */
+export const toServiceMethodBase = (index: OasOperationIndexProjection) =>
+  toPhpOasOperationProjectionBase<EnrichmentSchema>({
+    id: GENERATOR_ID,
+    toIdentifierName: ({ operation, variant }) =>
+      new PhpName(withVariant(toEndpointName(operation), variant))
+        .toVariableName(),
+    toIdentifierType: () => ({ type: 'method', typeName: 'public' }),
+    toIndex: () => index,
+  })

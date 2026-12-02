@@ -1,37 +1,27 @@
-import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
-import { withVariant } from '@skmtc/core/withVariant'
 import { PhpClassName } from '@skmtc/lang-php/PhpClassName'
 import { PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
 import { PhpFunctionValue } from '@skmtc/lang-php/PhpFunctionValue'
 import { PhpList, type PhpListItem } from '@skmtc/lang-php/PhpList'
-import { PhpName } from '@skmtc/lang-php/PhpName'
-import { toPhpOasOperationProjectionBase } from '@skmtc/lang-php/toPhpOasOperationProjectionBase'
 import {
   API_EXCEPTION_NAME,
   API_EXCEPTION_PATH,
-  GENERATOR_ID,
   GUZZLE_EXCEPTION,
   JSON_EXCEPTION,
+  toServiceMethodBase,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodSignature } from './MethodSignature.ts'
 import { OperationParameters } from './OperationParameters.ts'
-import { ResponseRead, ResponseVoid } from './Response.ts'
+import { OperationResult } from './OperationSupport.ts'
+import { ResponseOpen, ResponseRead, ResponseVoid } from './Response.ts'
 import { Service } from './Service.ts'
 import { TransportRequest } from './TransportRequest.ts'
 
-const ServiceMethodBase = toPhpOasOperationProjectionBase<EnrichmentSchema>({
-  id: GENERATOR_ID,
-  // From the method and the path, never from `operationId`:
-  // `GET /pets/{petId}` is `getApiPetsPetId`.
-  toIdentifierName: ({ operation, variant }) =>
-    new PhpName(withVariant(toEndpointName(operation), variant))
-      .toVariableName(),
-  toIdentifierType: () => ({ type: 'method', typeName: 'public' }),
-  toIndex: () => Service,
-})
+// `base.ts` has the name of a method. It takes the Index here, so it does
+// not import the class of the service.
+const ServiceMethodBase = toServiceMethodBase(Service)
 
 /**
  * The method of an operation: a member of its service.
@@ -75,7 +65,7 @@ export class ServiceMethod extends ServiceMethodBase {
     const destinationPath = this.settings.exportPath
 
     // An inline body and an inline response are classes named after the method.
-    const methodName = new PhpName(this.settings.identifier.name)
+    const methodName = this.settings.identifier.name
 
     const parameters = new OperationParameters(operation)
 
@@ -89,17 +79,19 @@ export class ServiceMethod extends ServiceMethodBase {
 
     const request = new TransportRequest({ operation, parameters })
 
-    const schema = operation.toSuccessResponse()?.resolve().toSchema()
+    const { schema, hasBody } = new OperationResult(operation)
 
-    const response = schema === undefined
-      ? new ResponseVoid(request)
-      : new ResponseRead({
-        context,
-        destinationPath,
-        schema,
-        request,
-        methodName,
-      })
+    const unread = hasBody
+      ? new ResponseOpen(request)
+      : new ResponseVoid(request)
+
+    const response = schema === undefined ? unread : new ResponseRead({
+      context,
+      destinationPath,
+      schema,
+      request,
+      methodName,
+    })
 
     this.description = new MethodDescription(operation)
 
@@ -146,19 +138,31 @@ export class ServiceMethod extends ServiceMethodBase {
  * ```
  */
 class MethodDescription {
-  summary: string | undefined
+  paragraphs: PhpList
+
+  constructor(operation: OasOperation) {
+    this.paragraphs = PhpList.toParagraphs([
+      operation.summary ?? operation.description,
+      new RequestLine(operation),
+    ])
+  }
+
+  toString(): string {
+    return `${this.paragraphs}`
+  }
+}
+
+/** The method and the path of an operation, as the document writes them: `GET /pets/{petId}`. */
+class RequestLine {
   method: string
   path: string
 
   constructor(operation: OasOperation) {
-    this.summary = operation.summary ?? operation.description
     this.method = operation.method.toUpperCase()
     this.path = operation.path
   }
 
   toString(): string {
-    return `${
-      PhpList.toParagraphs([this.summary, `${this.method} ${this.path}`])
-    }`
+    return `${this.method} ${this.path}`
   }
 }

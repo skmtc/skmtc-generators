@@ -84,8 +84,8 @@ final readonly class ApiTransport
 
     /**
      * Writes each value into the path, in the order of its `%s`. A value
-     * is escaped, so it is always one part of the path. The items of an
-     * array have a comma between them.
+     * is escaped, so it is always one part of the path. The items of a
+     * list have a comma between them.
      *
      * @throws InvalidArgumentException For a value that a server reads as
      *     another path: an empty one, `.` and `..`.
@@ -111,7 +111,7 @@ final readonly class ApiTransport
     {
         $text = implode(',', array_map(
             static fn (mixed $item): string => rawurlencode(self::toText($item)),
-            is_array($value) ? $value : [$value],
+            self::isList($value) ? $value : [$value],
         ));
 
         if ($text === '' || $text === '.' || $text === '..') {
@@ -123,9 +123,9 @@ final readonly class ApiTransport
 
     /**
      * The query in the form that Guzzle builds, which is the default form
-     * of OpenAPI (`style: form`, `explode: true`): an array is one pair for
-     * each item (`tag=a&tag=b`), and an object is one pair for each of its
-     * properties (`color=red&size=3`).
+     * of OpenAPI (`style: form`, `explode: true`): a list is one pair for
+     * each item (`tag=a&tag=b`), and an object or a map is one pair for
+     * each of its keys (`color=red&size=3`).
      *
      * @param array<string, mixed> $query
      * @return array<string, string|list<string>>
@@ -138,7 +138,8 @@ final readonly class ApiTransport
             $pairs += match (true) {
                 $value === null => [],
                 $value instanceof JsonSerializable => self::toQuery((array) $value->jsonSerialize()),
-                is_array($value) => [$name => array_map(self::toText(...), array_values($value))],
+                self::isList($value) => [$name => array_map(self::toText(...), $value)],
+                is_array($value) => self::toQuery($value),
                 default => [$name => self::toText($value)],
             };
         }
@@ -147,7 +148,7 @@ final readonly class ApiTransport
     }
 
     /**
-     * The headers as text: the items of an array have a comma between them.
+     * The headers as text: the items of a list have a comma between them.
      *
      * @param array<string, mixed> $headers
      * @return array<string, string>
@@ -155,11 +156,22 @@ final readonly class ApiTransport
     private static function toHeaders(array $headers): array
     {
         return array_map(
-            static fn (mixed $value): string => is_array($value)
+            static fn (mixed $value): string => self::isList($value)
                 ? implode(',', array_map(self::toText(...), $value))
                 : self::toText($value),
             array_filter($headers, static fn (mixed $value): bool => $value !== null),
         );
+    }
+
+    /**
+     * Whether a value is a JSON array: a PHP array with the keys 0, 1, 2.
+     * An array with other keys is a map, which is a JSON object.
+     *
+     * @phpstan-assert-if-true list<mixed> $value
+     */
+    private static function isList(mixed $value): bool
+    {
+        return is_array($value) && array_is_list($value);
     }
 
     /**

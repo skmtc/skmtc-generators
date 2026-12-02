@@ -1,5 +1,7 @@
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { PhpPathFormat } from '@skmtc/lang-php/PhpPathFormat'
 
 /** The HTTP methods that the client sends. */
@@ -26,7 +28,10 @@ export class OperationSupport {
   hasMethod: boolean
   /** The body is JSON, or absent. A multipart upload is not. */
   hasJsonBody: boolean
-  /** The response is JSON, or has no body. A binary download is not. */
+  /**
+   * The response is JSON, or has no body. A binary download is not. JSON
+   * with no schema is JSON: the method then returns the decoded value.
+   */
   hasJsonResponse: boolean
   /**
    * Each `{name}` of the path is a parameter of the operation. A method
@@ -46,7 +51,7 @@ export class OperationSupport {
     this.hasJsonBody = body === undefined || body.toSchema() !== undefined
 
     this.hasJsonResponse = isEmpty(response?.content ?? {}) ||
-      response?.toSchema() !== undefined
+      response?.toJsonContent() !== undefined
 
     this.hasDeclaredPath = new PhpPathFormat(operation.path).placeholders
       .every((name) => pathNames.has(name))
@@ -56,5 +61,24 @@ export class OperationSupport {
   get isSupported(): boolean {
     return this.hasMethod && this.hasJsonBody && this.hasJsonResponse &&
       this.hasDeclaredPath
+  }
+}
+
+/**
+ * What the document says about the result of an operation: the schema of
+ * its success response, and whether that response has a body.
+ *
+ * A JSON response with no schema has a body and no schema. The document
+ * says nothing about the value, so the method returns it as it is.
+ */
+export class OperationResult {
+  schema: OasSchema | OasRef<'schema'> | undefined
+  hasBody: boolean
+
+  constructor(operation: OasOperation) {
+    const content = operation.toSuccessResponse()?.resolve().toJsonContent()
+
+    this.schema = content?.schema
+    this.hasBody = content !== undefined
   }
 }

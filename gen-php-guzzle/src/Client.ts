@@ -1,6 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { createClass, FINAL_READONLY } from '@skmtc/lang-php/createIdentifier'
 import { PhpPropertyAccess } from '@skmtc/lang-php/PhpAccess'
 import { PhpNew } from '@skmtc/lang-php/PhpCall'
 import { PhpClassValue } from '@skmtc/lang-php/PhpClassValue'
@@ -9,12 +8,9 @@ import { PhpMethod } from '@skmtc/lang-php/PhpMethod'
 import { PhpMethodSet } from '@skmtc/lang-php/PhpMethodSet'
 import { PhpReturn } from '@skmtc/lang-php/PhpReturn'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
-import { defineAndRegister } from '@skmtc/lang-php/register'
-import { toGeneratedPath } from '@skmtc/lang-php/toGeneratedPath'
 import {
-  CLIENT_NAME,
-  CLIENT_PATH,
   OperationService,
+  toClientPath,
   TRANSPORT_NAME,
   TRANSPORT_PATH,
   TRANSPORT_PROPERTY,
@@ -45,8 +41,8 @@ import { TransportConstructor } from './TransportConstructor.ts'
  * ```
  *
  * Many operations share a tag, so this is an accumulator: the entry finds
- * or makes it ({@link Client.of}), and gives it each operation. The first
- * operation of a tag adds the service.
+ * or makes it (`transform` in `mod.ts`), and gives it each operation. The
+ * first operation of a tag adds the service.
  */
 export class Client extends PhpSnippet {
   // The doc comment above the declaration: PHP's definition reads it here.
@@ -59,7 +55,7 @@ export class Client extends PhpSnippet {
   constructor({ context }: { context: GenerateContextType }) {
     super({ context })
 
-    this.destinationPath = toGeneratedPath(context, CLIENT_PATH)
+    this.destinationPath = toClientPath(context)
 
     this.value = new PhpClassValue({
       members: [
@@ -74,20 +70,6 @@ export class Client extends PhpSnippet {
       imports: [{ name: TRANSPORT_NAME, path: TRANSPORT_PATH }],
       destinationPath: this.destinationPath,
     })
-  }
-
-  /** The client of this run: found, or made on the first call. */
-  static of(context: GenerateContextType): Client {
-    const exportPath = toGeneratedPath(context, CLIENT_PATH)
-    const existing = context.findDefinition({ name: CLIENT_NAME, exportPath })
-
-    return existing?.value instanceof Client
-      ? existing.value
-      : defineAndRegister(context, {
-        identifier: createClass(CLIENT_NAME, { modifiers: FINAL_READONLY }),
-        value: new Client({ context }),
-        destinationPath: exportPath,
-      }).value
   }
 
   /**

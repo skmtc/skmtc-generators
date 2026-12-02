@@ -1,24 +1,14 @@
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
-import { finalReadonlyClass } from '@skmtc/lang-php/createIdentifier'
 import { PhpClassValue } from '@skmtc/lang-php/PhpClassValue'
 import { PhpMethodSet } from '@skmtc/lang-php/PhpMethodSet'
-import { toPhpOasOperationIndexBase } from '@skmtc/lang-php/toPhpOasOperationIndexBase'
 import {
-  GENERATOR_ID,
   OperationService,
+  ServiceBase,
   TRANSPORT_NAME,
   TRANSPORT_PATH,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { TransportConstructor } from './TransportConstructor.ts'
-
-const ServiceBase = toPhpOasOperationIndexBase<EnrichmentSchema>({
-  id: GENERATOR_ID,
-  toIdentifierName: ({ operation }) =>
-    new OperationService(operation).className,
-  toIdentifierType: () => finalReadonlyClass,
-  toExportPath: ({ operation }) => new OperationService(operation).path,
-})
 
 /**
  * The service of one tag: a class with one method for each of its

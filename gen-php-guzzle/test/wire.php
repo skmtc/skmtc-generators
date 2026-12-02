@@ -6,6 +6,7 @@ declare(strict_types=1);
 // wire, and the names that PHP cannot write as they are.
 
 use Acme\Shop\Model\GetApiFilesFilter;
+use Acme\Shop\Model\GetApiFilesOrder;
 use Acme\Shop\Model\Kind;
 use Acme\Shop\Model\Thing;
 use GuzzleHttp\Psr7\Response;
@@ -44,6 +45,13 @@ $server = new FakeServer(new Response(204));
 $server->client->files()->getApiFiles(new GetApiFilesFilter(name: 'a b'));
 
 same('https://api.example.test/v1/files?name=a%20b', (string) $server->request()->getUri(), 'a query parameter that is an object');
+
+// A map keeps its keys: one pair for each. A list in the same query is one pair for each item.
+$server = new FakeServer(new Response(204));
+$server->client->files()->getApiFiles(meta: ['k1' => 'v1', 'k2' => 'v 2'], xLabels: ['a' => 'b'], order: GetApiFilesOrder::Desc);
+
+same('https://api.example.test/v1/files?k1=v1&k2=v%202&order=desc', (string) $server->request()->getUri(), 'a query parameter that is a map');
+same('{"a":"b"}', $server->request()->getHeaderLine('X-Labels'), 'a header that is a map');
 
 // A body that is not given is not sent.
 $server = new FakeServer(new Response(204));

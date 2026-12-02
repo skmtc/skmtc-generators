@@ -165,6 +165,30 @@ export const edge = {
               properties: { name: { type: 'string' } },
             },
           },
+          // A map is one pair for each key, as an object is.
+          {
+            name: 'meta',
+            in: 'query',
+            schema: {
+              type: 'object',
+              additionalProperties: { type: 'string' },
+            },
+          },
+          // A map in a header has no pairs: it is its JSON.
+          {
+            name: 'X-Labels',
+            in: 'header',
+            schema: {
+              type: 'object',
+              additionalProperties: { type: 'string' },
+            },
+          },
+          // An inline enum is an enum named after the method.
+          {
+            name: 'order',
+            in: 'query',
+            schema: { type: 'string', enum: ['asc', 'desc'] },
+          },
         ],
         responses: { '204': { description: 'none' } },
       },

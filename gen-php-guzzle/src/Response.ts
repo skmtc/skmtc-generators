@@ -3,11 +3,10 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { type PhpDtoValue, toPhpDtoValue } from '@skmtc/gen-php-dto'
 import { PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
-import type { PhpName } from '@skmtc/lang-php/PhpName'
 import { PhpReturn } from '@skmtc/lang-php/PhpReturn'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
-import { DATA_NAME, RESPONSE_WORD } from './base.ts'
+import { DATA_NAME, toResponseClassName } from './base.ts'
 import type { TransportRequest } from './TransportRequest.ts'
 
 type ResponseReadArgs = {
@@ -16,7 +15,7 @@ type ResponseReadArgs = {
   schema: OasSchema | OasRef<'schema'>
   request: TransportRequest
   /** The name of the method. An inline object of the response takes it first. */
-  methodName: PhpName
+  methodName: string
 }
 
 /**
@@ -55,7 +54,7 @@ export class ResponseRead extends PhpSnippet {
       destinationPath,
       schema,
       required: true,
-      inlineName: methodName.with(RESPONSE_WORD),
+      inlineName: toResponseClassName(methodName),
       expression: this.data,
     })
 
@@ -92,5 +91,28 @@ export class ResponseVoid {
 
   toString(): string {
     return `${this.request};`
+  }
+}
+
+/**
+ * The body of a method whose response is JSON that the document gives no
+ * schema for: the request is sent, and the decoded JSON is returned as it
+ * is.
+ *
+ * ```php
+ * return $this->transport->request(…);
+ * ```
+ */
+export class ResponseOpen {
+  returnType = 'mixed'
+  tag = undefined
+  value: PhpReturn
+
+  constructor(request: TransportRequest) {
+    this.value = new PhpReturn(request)
+  }
+
+  toString(): string {
+    return `${this.value}`
   }
 }
