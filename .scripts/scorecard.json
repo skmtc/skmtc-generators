@@ -17,6 +17,31 @@
         "buckets": {
           "TS2589 Type instantiation is excessively deep and possibly infinite.": 7
         }
+      },
+      "coverage": {
+        "subjects": 40,
+        "skipped": 0,
+        "rendered": 36,
+        "fallback": [
+          "NoType"
+        ],
+        "failed": {
+          "SelfCycle": [
+            "… is recursive, which gen-… cannot render"
+          ],
+          "CycleFirst": [
+            "… is recursive, which gen-… cannot render"
+          ],
+          "CycleSecond": [
+            "… is recursive, which gen-… cannot render"
+          ]
+        },
+        "compile": [],
+        "density": {
+          "matches": 330,
+          "lines": 6471,
+          "perThousand": 51
+        }
       }
     },
     "gen-effect-http": {
@@ -33,7 +58,16 @@
           "Registered definition mismatch": 5
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": 0,
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-effect-schema": {
       "language": "typescript",
@@ -54,6 +88,21 @@
           "TS2323 Cannot redeclare exported variable '…'.": 1,
           "TS2484 Export declaration conflicts with exported declaration of '…'.": 1
         }
+      },
+      "coverage": {
+        "subjects": 40,
+        "skipped": 0,
+        "rendered": 39,
+        "fallback": [
+          "NoType"
+        ],
+        "failed": {},
+        "compile": [],
+        "density": {
+          "matches": 328,
+          "lines": 8718,
+          "perThousand": 37.62
+        }
       }
     },
     "gen-express": {
@@ -69,7 +118,16 @@
           "Registered definition mismatch": 1
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": 0,
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-fetch-example": {
       "language": "typescript",
@@ -81,7 +139,16 @@
           "Registered definition mismatch": 3
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 2,
+        "skipped": 3,
+        "rendered": 2,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-go-http": {
       "language": "go",
@@ -97,7 +164,16 @@
           "Registered definition mismatch": 8
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": 0,
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-go-json": {
       "language": "go",
@@ -116,6 +192,25 @@
         "documents": 20,
         "failed": 0,
         "buckets": {}
+      },
+      "coverage": {
+        "subjects": 40,
+        "skipped": 0,
+        "rendered": 35,
+        "fallback": [
+          "EmptyObject",
+          "NoType",
+          "DiscriminatedUnion",
+          "PlainUnion",
+          "AnyOfUnion"
+        ],
+        "failed": {},
+        "compile": [],
+        "density": {
+          "matches": 480,
+          "lines": 30348,
+          "perThousand": 15.82
+        }
       }
     },
     "gen-hono": {
@@ -131,7 +226,16 @@
           "Registered definition mismatch": 5
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": 0,
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-httpx-pydantic": {
       "language": "python",
@@ -148,7 +252,16 @@
           "Registered definition mismatch": 5
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": 0,
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-kotlin-jackson": {
       "language": "kotlin",
@@ -168,6 +281,24 @@
         "failed": 1,
         "buckets": {
           "syntax error": 1
+        }
+      },
+      "coverage": {
+        "subjects": 40,
+        "skipped": 0,
+        "rendered": 36,
+        "fallback": [
+          "EmptyObject",
+          "NoType",
+          "PlainUnion",
+          "AnyOfUnion"
+        ],
+        "failed": {},
+        "compile": [],
+        "density": {
+          "matches": 65,
+          "lines": 7460,
+          "perThousand": 8.71
         }
       }
     },
@@ -189,7 +320,16 @@
           "Synthesized declaration '…' (from […]) is already claimed by a different schema position […] — two inline schemas converge to one Kotlin cla": 3
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": 0,
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-md-docs": {
       "language": "markdown",
@@ -205,7 +345,16 @@
           "@/docs/envelopes-envelopeId-requirements-POST.generated.md": 1
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": 0,
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-md-types": {
       "language": "markdown",
@@ -215,7 +364,16 @@
         "failed": 0,
         "buckets": {}
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 0,
+        "skipped": 40,
+        "rendered": 0,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-msw": {
       "language": "typescript",
@@ -229,7 +387,16 @@
           "Registered definition mismatch": 5
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": 0,
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-pydantic": {
       "language": "python",
@@ -245,6 +412,22 @@
         "documents": 20,
         "failed": 0,
         "buckets": {}
+      },
+      "coverage": {
+        "subjects": 40,
+        "skipped": 0,
+        "rendered": 38,
+        "fallback": [
+          "EmptyObject",
+          "NoType"
+        ],
+        "failed": {},
+        "compile": [],
+        "density": {
+          "matches": 502,
+          "lines": 40935,
+          "perThousand": 12.26
+        }
       }
     },
     "gen-shadcn-form": {
@@ -262,7 +445,16 @@
           "Registered definition mismatch": 3
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 1,
+        "skipped": 4,
+        "rendered": 1,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-shadcn-select": {
       "language": "typescript",
@@ -278,7 +470,16 @@
           "Registered definition mismatch": 2
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 1,
+        "skipped": 4,
+        "rendered": 1,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-shadcn-table": {
       "language": "typescript",
@@ -294,7 +495,16 @@
           "Registered definition mismatch": 2
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 1,
+        "skipped": 4,
+        "rendered": 1,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-supabase-hono": {
       "language": "typescript",
@@ -309,7 +519,16 @@
           "Registered definition mismatch": 1
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": 0,
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-tanstack-query-fetch-zod": {
       "language": "typescript",
@@ -324,7 +543,16 @@
           "Registered definition mismatch": 4
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": 0,
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-tanstack-query-supabase-zod": {
       "language": "typescript",
@@ -339,7 +567,16 @@
           "Registered definition mismatch": 4
         }
       },
-      "compile": null
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": 0,
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "compile": null,
+        "density": null
+      }
     },
     "gen-typeddict": {
       "language": "python",
@@ -355,6 +592,22 @@
         "documents": 20,
         "failed": 0,
         "buckets": {}
+      },
+      "coverage": {
+        "subjects": 40,
+        "skipped": 0,
+        "rendered": 38,
+        "fallback": [
+          "EmptyObject",
+          "NoType"
+        ],
+        "failed": {},
+        "compile": [],
+        "density": {
+          "matches": 486,
+          "lines": 38983,
+          "perThousand": 12.47
+        }
       }
     },
     "gen-typescript": {
@@ -369,6 +622,21 @@
         "documents": 20,
         "failed": 0,
         "buckets": {}
+      },
+      "coverage": {
+        "subjects": 40,
+        "skipped": 0,
+        "rendered": 39,
+        "fallback": [
+          "NoType"
+        ],
+        "failed": {},
+        "compile": [],
+        "density": {
+          "matches": 329,
+          "lines": 4343,
+          "perThousand": 75.75
+        }
       }
     },
     "gen-valibot": {
@@ -385,6 +653,21 @@
         "documents": 20,
         "failed": 0,
         "buckets": {}
+      },
+      "coverage": {
+        "subjects": 40,
+        "skipped": 0,
+        "rendered": 39,
+        "fallback": [
+          "NoType"
+        ],
+        "failed": {},
+        "compile": [],
+        "density": {
+          "matches": 328,
+          "lines": 7110,
+          "perThousand": 46.13
+        }
       }
     },
     "gen-zod": {
@@ -401,6 +684,21 @@
         "documents": 20,
         "failed": 0,
         "buckets": {}
+      },
+      "coverage": {
+        "subjects": 40,
+        "skipped": 0,
+        "rendered": 39,
+        "fallback": [
+          "NoType"
+        ],
+        "failed": {},
+        "compile": [],
+        "density": {
+          "matches": 328,
+          "lines": 7094,
+          "perThousand": 46.24
+        }
       }
     }
   }
