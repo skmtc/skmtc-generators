@@ -1067,6 +1067,140 @@
       ]
     },
     {
+      "name": "gen-java-jackson",
+      "type": "registry:item",
+      "title": "@skmtc/gen-java-jackson",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-java-jackson",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
+            "@skmtc/lang-java": "jsr:@skmtc/lang-java@0.1.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-java-jackson/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/deno.json"
+        },
+        {
+          "path": "gen-java-jackson/README.md",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/README.md"
+        },
+        {
+          "path": "gen-java-jackson/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/mod.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/Jackson.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/Jackson.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonAnnotations.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonAnnotations.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonArray.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonDeclarable.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonDeclarable.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonEnum.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonEnum.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonMap.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonMap.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonObject.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonProjection.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonRecord.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonRecord.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonRef.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonScalars.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonSealedUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonSealedUnion.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonString.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonString.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonUnion.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/JacksonValueRecord.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/JacksonValueRecord.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/SealedUnions.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/SealedUnions.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/base.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/enrichments.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/lib.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/lib.ts"
+        },
+        {
+          "path": "gen-java-jackson/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-jackson/src/mod.ts"
+        }
+      ]
+    },
+    {
       "name": "gen-md-docs",
       "type": "registry:item",
       "title": "@skmtc/gen-md-docs",
