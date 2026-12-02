@@ -1,11 +1,11 @@
 import { FunctionParameter, createVariable } from '@skmtc/lang-typescript'
 import invariant from 'tiny-invariant'
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { TanstackQuery, toListKeyAndItem } from '@skmtc/gen-tanstack-query-supabase-zod'
 import { ShadcnSelectApiBase } from './base.ts'
 import { toProperties, type EnrichmentSchema } from './enrichments.ts'
 import { PathParams } from './PathParams.ts'
-import { CustomValue } from '@skmtc/core'
+import { CustomValue } from '@skmtc/core/CustomValue'
 import { TsProjection } from '@skmtc/gen-typescript'
 import { InputOption } from './InputOption.ts'
 export class ShadcnSelectInput extends ShadcnSelectApiBase {

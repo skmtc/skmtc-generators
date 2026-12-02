@@ -1,4 +1,4 @@
-import type { Stringable } from '@skmtc/core'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { ErrorCheck, ReturnStatement } from './RequestSteps.ts'
 
 /**

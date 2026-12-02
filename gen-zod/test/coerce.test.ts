@@ -4,7 +4,8 @@
  * real requests; these tests pin the text.
  */
 import { assertEquals } from "@std/assert";
-import { StackTrail, toSchemaV3 } from "@skmtc/core";
+import { StackTrail } from "@skmtc/core/StackTrail";
+import { toSchemaV3 } from "@skmtc/core/toSchemasV3";
 import type { OpenAPIV3 } from "openapi-types";
 import { toZodValue } from "../src/Zod.ts";
 import { toGenerateContext } from "./helpers/toGenerateContext.ts";

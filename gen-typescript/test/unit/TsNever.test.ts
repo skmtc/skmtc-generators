@@ -1,6 +1,6 @@
 import { assertEquals } from '@std/assert'
 import { TsNever } from '../../src/TsNever.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 
 Deno.test('TsNever - basic never type', () => {

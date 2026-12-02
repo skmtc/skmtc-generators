@@ -45,7 +45,8 @@
  * whether a value serializes correctly, and each document that is not in
  * the list.
  */
-import { StackTrail, toArtifacts } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
 import { encodeHex } from '@std/encoding/hex'
 import { join, relative } from '@std/path'
 import { walk } from '@std/fs/walk'

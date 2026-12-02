@@ -1,4 +1,5 @@
-import type { Modifiers, Stringable } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { withNullable, withNullableValue } from './withNullable.ts'
 import { withOptional, withOptionalValue } from './withOptional.ts'
 

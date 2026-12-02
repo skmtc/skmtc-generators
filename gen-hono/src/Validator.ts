@@ -1,4 +1,4 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { DEPS_PATH } from './base.ts'
 import type { ValidationTarget } from './RouteInputs.ts'

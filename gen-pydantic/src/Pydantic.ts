@@ -1,5 +1,6 @@
-import { toGeneratorOnlyKey } from '@skmtc/core'
-import type { Modifiers, SchemaToValueFn, SchemaType } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import { pydanticEntry } from './mod.ts'
 import { PydanticArray } from './PydanticArray.ts'
 import { PydanticDeclaredObject, PydanticObject } from './PydanticObject.ts'

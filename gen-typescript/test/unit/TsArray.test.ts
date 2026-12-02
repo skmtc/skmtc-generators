@@ -1,6 +1,8 @@
 import { assertEquals } from '@std/assert'
 import { TsArray } from '../../src/TsArray.ts'
-import { toGeneratorOnlyKey, OasNumber, OasString } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { OasNumber } from '@skmtc/core/OasNumber'
+import { OasString } from '@skmtc/core/OasString'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 
 Deno.test('TsArray - array of strings', () => {

@@ -1,5 +1,6 @@
 import { assertEquals } from '@std/assert'
-import { StackTrail, toArtifacts } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
 import type { OpenAPIV3 } from 'openapi-types'
 import { mdTypesEntry } from '../src/mod.ts'
 

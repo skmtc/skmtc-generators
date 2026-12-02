@@ -1,4 +1,6 @@
-import { camelCase, capitalize, toMethodVerb, withVariant } from '@skmtc/core'
+import { camelCase, capitalize } from '@skmtc/core/strings'
+import { toMethodVerb } from '@skmtc/core/naming'
+import { withVariant } from '@skmtc/core/withVariant'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }

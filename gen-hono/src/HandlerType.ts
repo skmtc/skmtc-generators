@@ -1,5 +1,6 @@
-import { SnippetBase } from '@skmtc/core'
-import type { GenerateContextType, OasOperation } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { toInputName, toResultName } from './base.ts'
 
 type HandlerTypeArgs = {

@@ -1,4 +1,6 @@
-import type { GenerateContextType, OasRef, OasSchema } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { TsSnippet } from '@skmtc/lang-typescript'
 
 type NumberInputArgs = {

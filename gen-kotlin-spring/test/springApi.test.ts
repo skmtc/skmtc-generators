@@ -6,8 +6,9 @@
  */
 import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
 import * as v from 'valibot'
-import { StackTrail, toArtifacts } from '@skmtc/core'
-import type { GeneratorEnrichments } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
+import type { GeneratorEnrichments } from '@skmtc/core/Enrichments'
 import type { OpenAPIV3 } from 'openapi-types'
 import springEntry from '../src/mod.ts'
 import kotlinJacksonEntry from '@skmtc/gen-kotlin-jackson'

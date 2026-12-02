@@ -6,7 +6,8 @@
  * consumer composition; unreferenced schemas appear only here).
  */
 import { assertEquals } from '@std/assert'
-import { StackTrail, toArtifacts } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
 import kotlinEntry from '@skmtc/gen-kotlin-jackson'
 import { assertNoResultErrors, queryDocument, runE2eFixture } from '@skmtc/test-support'
 import { peers } from './helpers/peers.ts'

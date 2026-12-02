@@ -1,8 +1,8 @@
 import { assertEquals } from "@std/assert";
 import { ZodInteger } from "../../src/ZodInteger.ts";
-import { OasInteger } from "@skmtc/core";
+import { OasInteger } from "@skmtc/core/OasInteger";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
-import { toGeneratorOnlyKey } from "@skmtc/core";
+import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 
 Deno.test("ZodInteger - basic integer type", () => {
   const zodInteger = new ZodInteger({

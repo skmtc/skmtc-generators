@@ -1,4 +1,4 @@
-import { SnippetBase } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
 
 /**
  * `body: ReadableStream<Uint8Array> | null`: a body the route does not read.

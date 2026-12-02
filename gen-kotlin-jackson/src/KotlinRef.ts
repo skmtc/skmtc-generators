@@ -1,12 +1,11 @@
-import { toModelGeneratorKey, toModelRef } from '@skmtc/core'
+import { toModelGeneratorKey } from '@skmtc/core/GeneratorKeys'
+import { toModelRef } from '@skmtc/core/ModelDriver'
 import { KtSnippet } from '@skmtc/lang-kotlin'
-import type {
-  GenerateContextType,
-  Modifiers,
-  OasRef,
-  OasSchema,
-  RefParts,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { RefParts } from '@skmtc/core/refFns'
 import { applyModifiers } from './modifiers.ts'
 import { KotlinProjection } from './KotlinProjection.ts'
 import denoJson from '../deno.json' with { type: 'json' }

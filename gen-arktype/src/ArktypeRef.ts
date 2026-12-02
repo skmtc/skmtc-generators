@@ -1,10 +1,14 @@
-import type { OasRef, OasSchema } from '@skmtc/core'
-import { toModelGeneratorKey, toModelRef } from '@skmtc/core'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import { toModelGeneratorKey } from '@skmtc/core/GeneratorKeys'
+import { toModelRef } from '@skmtc/core/ModelDriver'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyValueModifiers } from './applyModifiers.ts'
 import { ArktypeProjection } from './ArktypeProjection.ts'
 import denoJson from '../deno.json' with { type: 'json' }
-import type { GenerateContextType, RefParts, Modifiers } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { RefParts } from '@skmtc/core/refFns'
+import type { Modifiers } from '@skmtc/core/Modifiers'
 
 type ArktypeRefArgs = {
   /** Originating schema node — for fine-grained attribution. */

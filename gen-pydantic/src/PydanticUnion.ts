@@ -1,13 +1,11 @@
 import { PyList, PySnippet } from '@skmtc/lang-python'
-import type {
-  GenerateContextType,
-  GeneratorKey,
-  Modifiers,
-  OasDiscriminator,
-  OasRef,
-  OasSchema,
-  TypeSystemValue,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toPydanticType } from './Pydantic.ts'
 import { applyModifiers } from './modifiers.ts'
 

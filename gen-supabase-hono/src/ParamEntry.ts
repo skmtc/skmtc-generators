@@ -1,5 +1,5 @@
-import { SnippetBase } from '@skmtc/core'
-import type { GenerateContextType } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { sanitize, toParameterVariable } from '@skmtc/lang-typescript'
 
 type ParamEntryArgs = {

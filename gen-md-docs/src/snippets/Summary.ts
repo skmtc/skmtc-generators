@@ -1,4 +1,5 @@
-import { SnippetBase, type GenerateContextType } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { List } from '@skmtc/lang-typescript'
 import { Description, Heading } from '@skmtc/gen-md-types'
 

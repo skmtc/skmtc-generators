@@ -1,10 +1,9 @@
-import { isDefaultRefPath, toGeneratorOnlyKey, toModelKey, toModelRef } from '@skmtc/core'
-import type {
-  ContentSettings,
-  GeneratedValue,
-  GenerateContextType,
-  RefParts,
-} from '@skmtc/core'
+import { isDefaultRefPath, toModelKey, type RefParts } from '@skmtc/core/refFns'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { toModelRef } from '@skmtc/core/ModelDriver'
+import type { ContentSettings } from '@skmtc/core/ContentSettings'
+import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { createDataClass } from '@skmtc/lang-kotlin'
 import type { KtAnnotation } from '@skmtc/lang-kotlin'
 import { toKotlinValue } from './Kotlin.ts'

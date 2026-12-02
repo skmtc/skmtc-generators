@@ -1,5 +1,7 @@
-import type { GenerateContextType, Stringable, ModuleExport } from '@skmtc/core'
-import { CustomValue } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Stringable } from '@skmtc/core/Stringable'
+import type { ModuleExport } from '@skmtc/core/ModuleExport'
+import { CustomValue } from '@skmtc/core/CustomValue'
 import { TsSnippet, List, createVariable, TsDefinition, toStringLiteral, type ListObject } from '@skmtc/lang-typescript'
 import { Column } from './Column.ts'
 type ConstructorArgs = {

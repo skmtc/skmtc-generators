@@ -1,5 +1,6 @@
 import { PyClassValue, PySnippet } from '@skmtc/lang-python'
-import type { GenerateContextType, Stringable } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Stringable } from '@skmtc/core/Stringable'
 
 type ApiClassArgs = {
   context: GenerateContextType

@@ -1,5 +1,9 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
-import type { GenerateContextType, GeneratorKey, OasIntersection, Modifiers, TypeSystemValue } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasIntersection } from '@skmtc/core/OasIntersection'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toTsValue } from './Ts.ts'
 import { applyModifiers } from './applyModifiers.ts'
 

@@ -1,4 +1,4 @@
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { QueryEndpoint } from './QueryEndpoint.ts'
 import { PaginatedQueryEndpoint } from './PaginatedQueryEndpoint.ts'
 import { MutationEndpoint } from './MutationEndpoint.ts'

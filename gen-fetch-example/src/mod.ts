@@ -1,4 +1,4 @@
-import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core'
+import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import { FetchFn } from './FetchFn.ts'
 import { PostFn } from './PostFn.ts'

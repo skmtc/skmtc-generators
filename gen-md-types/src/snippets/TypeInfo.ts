@@ -1,4 +1,8 @@
-import { SnippetBase, type GenerateContextType, type OasSchema, type OasRef, type RefParts } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { RefParts } from '@skmtc/core/refFns'
 import { List } from '@skmtc/lang-typescript'
 import { Enums } from './Enums.ts'
 import {

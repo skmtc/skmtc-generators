@@ -1,4 +1,8 @@
-import type { GeneratorKey, Modifiers, GenerateContextType, OasRef, OasSchema } from '@skmtc/core'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
 

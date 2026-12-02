@@ -1,5 +1,6 @@
-import { toEndpointName, withVariant } from '@skmtc/core'
-import type { OasOperation } from '@skmtc/core'
+import { toEndpointName } from '@skmtc/core/naming'
+import { withVariant } from '@skmtc/core/withVariant'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { GoName } from '@skmtc/lang-go'
 
 // '@/' is the project's basePath: the folder of the Go package. Every

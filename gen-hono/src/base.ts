@@ -1,5 +1,7 @@
-import { camelCase, capitalize, decapitalize, toEndpointName, withVariant } from '@skmtc/core'
-import type { OasOperation } from '@skmtc/core'
+import { camelCase, capitalize, decapitalize } from '@skmtc/core/strings'
+import { toEndpointName } from '@skmtc/core/naming'
+import { withVariant } from '@skmtc/core/withVariant'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'

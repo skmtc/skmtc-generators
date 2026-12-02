@@ -1,4 +1,7 @@
-import type { OasOperation, OasParameter, OasRef, OasSchema } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameter } from '@skmtc/core/OasParameter'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { toParameterName } from './base.ts'
 
 /** The Spring annotation that binds an input to a controller parameter. */

@@ -1,4 +1,4 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { toKotlinValue } from '@skmtc/gen-kotlin-jackson'
 import { KtFunctionParameter } from '@skmtc/lang-kotlin'
 import type { OperationInput } from './OperationInputs.ts'

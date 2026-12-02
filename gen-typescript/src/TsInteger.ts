@@ -1,6 +1,9 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
-import type { OasInteger, GeneratorKey, Modifiers, GenerateContextType } from '@skmtc/core'
+import type { OasInteger } from '@skmtc/core/OasInteger'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { GenerateContextType } from '@skmtc/core/generate'
 
 type TsIntegerArgs = {
   context: GenerateContextType

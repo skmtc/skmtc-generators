@@ -24,8 +24,9 @@
  * sealed-union coverage graduated from the kotlin-debug rig 2026-08-04
  * (compiler- and Jackson-round-trip-verified there).
  */
-import { StackTrail, toArtifacts } from '@skmtc/core'
-import type { ResultsItem, ResultType } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
+import type { ResultsItem, ResultType } from '@skmtc/core/Results'
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import entry from './mod.ts'
 

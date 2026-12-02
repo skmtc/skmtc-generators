@@ -4,7 +4,9 @@
  * documents they are defined in, and where each document is written.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { StackTrail, toArtifacts, type SystemSettings } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
+import type { SystemSettings } from '@skmtc/core/Settings'
 import type { OpenAPIV3 } from 'openapi-types'
 import { mdDocsEntry } from '../src/mod.ts'
 import { mdTypesEntry } from '@skmtc/gen-md-types'

@@ -5,13 +5,14 @@ import { ArktypeObject } from './ArktypeObject.ts'
 import { ArktypeUnion } from './ArktypeUnion.ts'
 import { ArktypeIntersection } from './ArktypeIntersection.ts'
 import { ArktypeCustom } from './ArktypeCustom.ts'
-import type { SchemaToValueFn, SchemaType, TypeSystemArgs, Modifiers } from '@skmtc/core'
+import type { SchemaToValueFn, SchemaType, TypeSystemArgs } from '@skmtc/core/TypeSystem'
+import type { Modifiers } from '@skmtc/core/Modifiers'
 import { ArktypeNumber } from './ArktypeNumber.ts'
 import { ArktypeInteger } from './ArktypeInteger.ts'
 import { ArktypeBoolean } from './ArktypeBoolean.ts'
 import { ArktypeVoid } from './ArktypeVoid.ts'
 import { ArktypeUnknown } from './ArktypeUnknown.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import denoJson from '../deno.json' with { type: 'json' }
 
 /**

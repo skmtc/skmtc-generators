@@ -6,7 +6,8 @@
  * GitHub REST spec to exercise the same invariants at scale.
  */
 import { assertEquals } from '@std/assert'
-import { StackTrail, toArtifacts } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
 import { mdDocsEntry } from '../src/mod.ts'
 import { mdTypesEntry } from '@skmtc/gen-md-types'
 import { runKitchenSink } from './helpers/kitchenSink.ts'

@@ -1,11 +1,8 @@
-import {
-  SnippetBase,
-  type GenerateContextType,
-  type OasResponse,
-  type OasHeader,
-  type OasLink,
-  type OasRef
-} from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasResponse } from '@skmtc/core/OasResponse'
+import type { OasHeader, OasLink } from '@skmtc/core'
+import type { OasRef } from '@skmtc/core/OasRef'
 import { List } from '@skmtc/lang-typescript'
 import { Bullet } from './Bullet.ts'
 import { Name, Schema, DocumentSchema, DescriptionClause, Heading, InlineCode, UnresolvedMarker, safeResolve } from '@skmtc/gen-md-types'

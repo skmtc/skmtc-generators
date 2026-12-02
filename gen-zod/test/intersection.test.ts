@@ -3,7 +3,9 @@
  * renders each member, joined with `.and(…)`.
  */
 import { assertEquals, assertStringIncludes } from "@std/assert";
-import { OasIntersection, OasObject, toGeneratorOnlyKey } from "@skmtc/core";
+import { OasIntersection } from "@skmtc/core/OasIntersection";
+import { OasObject } from "@skmtc/core/OasObject";
+import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 import { ZodIntersection } from "../src/ZodIntersection.ts";
 import {
   intersectionCycleDocument,

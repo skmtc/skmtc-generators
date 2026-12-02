@@ -1,10 +1,8 @@
-import type {
-  GenerateContextType,
-  OasOperation,
-  OasParameterLocation,
-  OasRef,
-  OasSchema,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameterLocation } from '@skmtc/core/OasParameterTypes'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { toZodValue, ZodProjection } from '@skmtc/gen-zod'
 import { createVariable, defineAndRegister } from '@skmtc/lang-typescript'
 import { toInputSchemaName } from './base.ts'

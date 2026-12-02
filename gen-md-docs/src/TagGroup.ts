@@ -1,4 +1,4 @@
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
+import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { toMdOasOperationIndexBase } from '@skmtc/gen-md-types'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { OperationCount } from './snippets/DocsContents.ts'

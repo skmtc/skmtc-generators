@@ -1,6 +1,10 @@
-import { toModelGeneratorKey, toModelRef } from '@skmtc/core'
+import { toModelGeneratorKey } from '@skmtc/core/GeneratorKeys'
+import { toModelRef } from '@skmtc/core/ModelDriver'
 import { TsSnippet } from "@skmtc/lang-typescript";
-import type { GenerateContextType, OasRef, OasSchema, RefParts } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { RefParts } from '@skmtc/core/refFns'
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
 import { ZodProjection } from "./ZodProjection.ts";
 import denoJson from "../deno.json" with { type: "json" };

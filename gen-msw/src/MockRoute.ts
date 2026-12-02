@@ -1,12 +1,9 @@
-import {
-  type OasExample,
-  type OasOperationProjectionConstructorArgs,
-  type TypeSystemValue,
-  collateExamples
-} from '@skmtc/core'
+import { type OasExample, collateExamples } from '@skmtc/core'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toStringLiteral } from '@skmtc/lang-typescript'
 import { MswBase } from './base.ts'
-import { isEmpty } from '@skmtc/core'
+import { isEmpty } from '@skmtc/core/isEmpty'
 import { toTsValue, TsNever } from '@skmtc/gen-typescript'
 import type { EnrichmentSchema } from './enrichments.ts'
 

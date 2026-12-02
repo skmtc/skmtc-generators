@@ -1,4 +1,4 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { KtParameterList, KtSnippet } from '@skmtc/lang-kotlin'
 
 /**

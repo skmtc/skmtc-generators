@@ -1,4 +1,5 @@
-import { type GenerateContextType, SnippetBase } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
 import { List } from '@skmtc/lang-typescript'
 import { LIB } from './lib.ts'
 

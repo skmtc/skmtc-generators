@@ -1,4 +1,4 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { List } from '@skmtc/lang-typescript'
 import { InlineCode } from './InlineCode.ts'
 

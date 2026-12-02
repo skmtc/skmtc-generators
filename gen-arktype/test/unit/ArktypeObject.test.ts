@@ -1,8 +1,10 @@
 import { assertEquals } from '@std/assert'
 import { ArktypeObject } from '@skmtc/gen-arktype'
-import { OasObject, OasString, OasNumber } from '@skmtc/core'
+import { OasObject } from '@skmtc/core/OasObject'
+import { OasString } from '@skmtc/core/OasString'
+import { OasNumber } from '@skmtc/core/OasNumber'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import arktypeEntry from '@skmtc/gen-arktype'
 
 Deno.test('ArktypeObject - simple object with required properties', () => {

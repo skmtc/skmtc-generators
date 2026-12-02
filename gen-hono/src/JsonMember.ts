@@ -1,4 +1,5 @@
-import type { GenerateContextType, Stringable } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { TsSnippet } from '@skmtc/lang-typescript'
 
 type JsonMemberArgs = {

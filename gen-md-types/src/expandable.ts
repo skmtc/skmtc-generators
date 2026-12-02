@@ -1,4 +1,8 @@
-import { toModelKey, toRefParts, type GenerateContextType, type OasDocument, type OasRef, type OasSchema, type RefParts } from '@skmtc/core'
+import { toModelKey, toRefParts, type RefParts } from '@skmtc/core/refFns'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasDocument } from '@skmtc/core/OasDocument'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 
 type IsExpandableArgs = {
   context: GenerateContextType

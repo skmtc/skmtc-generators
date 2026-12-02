@@ -1,4 +1,5 @@
-import type { GenerateContextType, ModuleExport } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { ModuleExport } from '@skmtc/core/ModuleExport'
 import { TsSnippet } from '@skmtc/lang-typescript'
 
 type TableColumnProps = {

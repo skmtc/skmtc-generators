@@ -1,4 +1,5 @@
-import { capitalize, toEndpointName } from '@skmtc/core'
+import { capitalize } from '@skmtc/core/strings'
+import { toEndpointName } from '@skmtc/core/naming'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }

@@ -1,5 +1,6 @@
-import { toOasOperationProjectionBase } from '@skmtc/core'
-import type { IdentifierType, OasOperationProjectionConstructorArgs } from '@skmtc/core'
+import { toOasOperationProjectionBase } from '@skmtc/core/toOasOperationProjectionBase'
+import type { IdentifierType } from '@skmtc/core/IdentifierType'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { MdSnippet } from '@skmtc/gen-md-types'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { OperationLink } from './snippets/DocsContents.ts'

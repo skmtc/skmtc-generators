@@ -1,6 +1,10 @@
 import { assertEquals } from '@std/assert'
 import { TsUnion } from '../../src/TsUnion.ts'
-import { toGeneratorOnlyKey, OasString, OasNumber, OasBoolean, OasDiscriminator } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { OasString } from '@skmtc/core/OasString'
+import { OasNumber } from '@skmtc/core/OasNumber'
+import { OasBoolean } from '@skmtc/core/OasBoolean'
+import { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 
 Deno.test('TsUnion - simple union with two types', () => {

@@ -1,4 +1,5 @@
-import { toOasOperationProjectionBase, type IdentifierType } from '@skmtc/core'
+import { toOasOperationProjectionBase } from '@skmtc/core/toOasOperationProjectionBase'
+import type { IdentifierType } from '@skmtc/core/IdentifierType'
 import { MdSnippet } from '@skmtc/gen-md-types'
 import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }

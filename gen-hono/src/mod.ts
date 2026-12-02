@@ -1,4 +1,6 @@
-import { type DeclaredProjection, type Method, toOasOperationEntry } from '@skmtc/core'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
+import type { Method } from '@skmtc/core/Method'
+import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { zodProjections } from '@skmtc/gen-zod'
 import denoJson from '../deno.json' with { type: 'json' }
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'

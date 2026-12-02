@@ -1,4 +1,4 @@
-import { ParseContext } from "@skmtc/core";
+import { ParseContext } from "@skmtc/core/ParseContext";
 import type { OpenAPIV3 } from "openapi-types";
 import * as log from "@std/log";
 

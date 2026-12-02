@@ -1,8 +1,6 @@
-import type {
-  OasOperation,
-  OasParameter,
-  OasParameterLocation,
-} from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameter } from '@skmtc/core/OasParameter'
+import type { OasParameterLocation } from '@skmtc/core/OasParameterTypes'
 import { PyNameScope } from '@skmtc/lang-python'
 import { toParameterName } from './base.ts'
 

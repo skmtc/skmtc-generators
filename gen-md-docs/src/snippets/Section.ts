@@ -1,10 +1,8 @@
-import {
-  SnippetBase,
-  type GenerateContextType,
-  type OasRequestBody,
-  type OasSchema,
-  type OasRef
-} from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasRequestBody } from '@skmtc/core'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasRef } from '@skmtc/core/OasRef'
 import { List } from '@skmtc/lang-typescript'
 import { Schema, DocumentSchema, Description, Heading, InlineCode, UnresolvedMarker, safeResolve } from '@skmtc/gen-md-types'
 import { toExampleBlock, type InlineExample, type JsonExample } from './Example.ts'

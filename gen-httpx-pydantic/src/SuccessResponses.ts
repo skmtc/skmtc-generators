@@ -1,5 +1,7 @@
-import { isEmpty } from '@skmtc/core'
-import type { OasOperation, OasRef, OasSchema } from '@skmtc/core'
+import { isEmpty } from '@skmtc/core/isEmpty'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 
 /** One success response of the document. */
 export type SuccessResponse = {

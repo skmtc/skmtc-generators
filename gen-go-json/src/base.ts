@@ -1,5 +1,8 @@
-import { applyGeneratedSuffix, isEmpty, toModelName } from '@skmtc/core'
-import type { GenerateContextType, RefParts, StackTrail } from '@skmtc/core'
+import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
+import { isEmpty } from '@skmtc/core/isEmpty'
+import { toModelName, type RefParts } from '@skmtc/core/refFns'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { StackTrail } from '@skmtc/core/StackTrail'
 import {
   type GoIdentifierType,
   GoName,

@@ -1,16 +1,16 @@
 import { assertEquals } from "@std/assert";
 import { ZodUnion } from "../../src/ZodUnion.ts";
-import {
-  OasBoolean,
-  OasDiscriminator,
-  OasNumber,
-  OasObject,
-  OasString,
-  OasUnion,
-} from "@skmtc/core";
-import type { Modifiers, OasRef, OasSchema } from "@skmtc/core";
+import { OasBoolean } from "@skmtc/core/OasBoolean";
+import { OasDiscriminator } from "@skmtc/core/OasDiscriminator";
+import { OasNumber } from "@skmtc/core/OasNumber";
+import { OasObject } from "@skmtc/core/OasObject";
+import { OasString } from "@skmtc/core/OasString";
+import { OasUnion } from "@skmtc/core/OasUnion";
+import type { Modifiers } from "@skmtc/core/Modifiers";
+import type { OasRef } from "@skmtc/core/OasRef";
+import type { OasSchema } from "@skmtc/core/OasSchema";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
-import { toGeneratorOnlyKey } from "@skmtc/core";
+import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 
 const toZodUnion = ({
   members,

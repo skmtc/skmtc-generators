@@ -1,4 +1,6 @@
-import { toModelKey, toModelName, toModelProjectionBase, type IdentifierType } from '@skmtc/core'
+import { toModelKey, toModelName } from '@skmtc/core/refFns'
+import { toModelProjectionBase } from '@skmtc/core/toModelProjectionBase'
+import type { IdentifierType } from '@skmtc/core/IdentifierType'
 import { MdSnippet } from './lang/MdSnippet.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }

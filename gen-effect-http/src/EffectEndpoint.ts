@@ -1,8 +1,7 @@
-import { capitalize, OasVoid } from '@skmtc/core'
-import type {
-  IdentifierBase,
-  OasOperationProjectionConstructorArgs,
-} from '@skmtc/core'
+import { capitalize } from '@skmtc/core/strings'
+import { OasVoid } from '@skmtc/core/OasVoid'
+import type { IdentifierBase } from '@skmtc/core/IdentifierBase'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { EffectProjection } from '@skmtc/gen-effect-schema'
 import { List, type ListParams, toTsIdentifier } from '@skmtc/lang-typescript'
 import { BARREL_PATH, EffectHttpBase } from './base.ts'

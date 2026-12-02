@@ -1,4 +1,7 @@
-import { DanglingRefError, type OasRef, type OasRefData, type OasSchema, type ResolvedRef } from '@skmtc/core'
+import { DanglingRefError } from '@skmtc/core/DanglingRefError'
+import type { OasRef, ResolvedRef } from '@skmtc/core/OasRef'
+import type { OasRefData } from '@skmtc/core'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 
 /** A component, or a `$ref` to one. */
 type Resolvable<K extends OasRefData['refType']> = OasRef<K> | ResolvedRef<K>

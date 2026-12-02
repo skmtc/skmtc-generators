@@ -1,8 +1,11 @@
-import type { OasRef, OasSchema } from '@skmtc/core'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
 import { toAtomicSyntax } from './toAtomicSyntax.ts'
-import type { Modifiers, GeneratorKey, GenerateContextType } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { GenerateContextType } from '@skmtc/core/generate'
 
 type ArktypeBooleanArgs = {
   /** Originating schema node — for fine-grained attribution. */

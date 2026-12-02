@@ -1,4 +1,5 @@
-import { StackTrail, toSchemaV3 } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toSchemaV3 } from '@skmtc/core/toSchemasV3'
 import { toZodValue } from '@skmtc/gen-zod'
 import type { OpenAPIV3 } from 'openapi-types'
 // Test helpers are deliberately not part of gen-zod's public exports, so these

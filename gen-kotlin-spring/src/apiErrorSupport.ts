@@ -1,4 +1,4 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { toExportPathInPackage } from '@skmtc/gen-kotlin-jackson'
 import { createClass, createDataClass, defineAndRegister } from '@skmtc/lang-kotlin'
 import { ApiErrorValue } from './ApiErrorValue.ts'

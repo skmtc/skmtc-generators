@@ -5,13 +5,11 @@ import {
   PySnippet,
   toStringLiteral,
 } from '@skmtc/lang-python'
-import type {
-  CustomValue,
-  GenerateContextType,
-  OasRef,
-  OasSchema,
-  TypeSystemValue,
-} from '@skmtc/core'
+import type { CustomValue } from '@skmtc/core/CustomValue'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toPydanticType } from './Pydantic.ts'
 
 type PydanticFieldArgs = {

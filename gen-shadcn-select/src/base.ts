@@ -1,4 +1,4 @@
-import { camelCase } from '@skmtc/core'
+import { camelCase } from '@skmtc/core/strings'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }

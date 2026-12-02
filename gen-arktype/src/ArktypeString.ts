@@ -2,7 +2,10 @@ import { toRegExpLiteral, toStringLiteral, TsSnippet, withDescription } from '@s
 import { applyModifiers, applyValueModifiers } from './applyModifiers.ts'
 import { ArktypeStringBounds } from './ArktypeStringBounds.ts'
 import { toAtomicSyntax } from './toAtomicSyntax.ts'
-import type { Modifiers, GeneratorKey, GenerateContextType, OasString } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasString } from '@skmtc/core/OasString'
 
 type ArktypeStringArgs = {
   context: GenerateContextType

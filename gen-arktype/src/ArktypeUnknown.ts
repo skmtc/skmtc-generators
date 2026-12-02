@@ -1,6 +1,8 @@
-import type { OasRef, OasSchema } from '@skmtc/core'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { TsSnippet } from '@skmtc/lang-typescript'
-import type { GeneratorKey, GenerateContextType } from '@skmtc/core'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { GenerateContextType } from '@skmtc/core/generate'
 
 type ArktypeUnknownArgs = {
   /** Originating schema node — for fine-grained attribution. */

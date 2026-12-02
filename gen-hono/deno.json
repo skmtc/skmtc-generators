@@ -1,12 +1,12 @@
 {
   "name": "@skmtc/gen-hono",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "MIT",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.14",
-    "@skmtc/core": "jsr:@skmtc/core@0.64.0",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.5"
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.15",
+    "@skmtc/core": "jsr:@skmtc/core@0.64.2",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.7"
   },
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read",

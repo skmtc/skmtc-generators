@@ -4,13 +4,14 @@ import { TsRef } from './TsRef.ts'
 import { TsObject } from './TsObject.ts'
 import { TsUnion } from './TsUnion.ts'
 import { TsIntersection } from './TsIntersection.ts'
-import type { Modifiers, SchemaToValueFn, SchemaType } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import { TsNumber } from './TsNumber.ts'
 import { TsInteger } from './TsInteger.ts'
 import { TsBoolean } from './TsBoolean.ts'
 import { TsVoid } from './TsVoid.ts'
 import { TsUnknown } from './TsUnknown.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import denoJson from '../deno.json' with { type: 'json' }
 
 /**

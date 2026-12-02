@@ -1,4 +1,7 @@
-import type { GenerateContextType, OasRef, OasSchema, Stringable } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { TsSnippet, List, type ListLines } from '@skmtc/lang-typescript'
 
 type SelectInputArgs = {

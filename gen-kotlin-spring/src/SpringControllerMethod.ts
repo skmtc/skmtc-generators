@@ -1,4 +1,4 @@
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { KtAnnotation, KtFunctionValue } from '@skmtc/lang-kotlin'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { HTTP_PACKAGE, isSpringMethod, WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'

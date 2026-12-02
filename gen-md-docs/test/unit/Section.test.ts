@@ -1,5 +1,7 @@
 import { assert, assertEquals } from '@std/assert'
-import { OasNumber, OasObject, OasString } from '@skmtc/core'
+import { OasNumber } from '@skmtc/core/OasNumber'
+import { OasObject } from '@skmtc/core/OasObject'
+import { OasString } from '@skmtc/core/OasString'
 import { Section } from '../../src/snippets/Section.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'

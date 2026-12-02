@@ -1,9 +1,12 @@
 import { List, type ListArray } from '@skmtc/lang-typescript'
-import { capitalize } from '@skmtc/core'
+import { capitalize } from '@skmtc/core/strings'
 import { TsProjection } from '@skmtc/gen-typescript'
 import invariant from 'tiny-invariant'
 import { TableColumn } from './TableColumn.ts'
-import type { OasOperationProjectionConstructorArgs, ToOasOperationIdentifierNameArgs } from '@skmtc/core'
+import type {
+  OasOperationProjectionConstructorArgs,
+  ToOasOperationIdentifierNameArgs
+} from '@skmtc/core/oasOperationTypes'
 import { toListKeyAndItem } from '@skmtc/gen-tanstack-query-supabase-zod'
 import { ShadcnTableBase } from './base.ts'
 import { toProperties, type EnrichmentSchema } from './enrichments.ts'

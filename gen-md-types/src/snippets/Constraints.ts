@@ -1,12 +1,10 @@
-import {
-  SnippetBase,
-  type GenerateContextType,
-  type OasArray,
-  type OasInteger,
-  type OasNumber,
-  type OasObject,
-  type OasString
-} from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasArray } from '@skmtc/core/OasArray'
+import type { OasInteger } from '@skmtc/core/OasInteger'
+import type { OasNumber } from '@skmtc/core/OasNumber'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasString } from '@skmtc/core/OasString'
 import { List } from '@skmtc/lang-typescript'
 import { InlineCode } from './InlineCode.ts'
 

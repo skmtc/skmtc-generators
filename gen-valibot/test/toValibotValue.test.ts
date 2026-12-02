@@ -1,5 +1,6 @@
 import { assertEquals } from '@std/assert'
-import { toSchemaV3, StackTrail } from '@skmtc/core'
+import { toSchemaV3 } from '@skmtc/core/toSchemasV3'
+import { StackTrail } from '@skmtc/core/StackTrail'
 import { toValibotValue } from '../src/Valibot.ts'
 import type { OpenAPIV3 } from 'openapi-types'
 import { toParseContext } from './helpers/toParseContext.ts'

@@ -1,4 +1,5 @@
-import type { GenerateContextType, OasOperation } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { List, type ListLines, TsSnippet } from '@skmtc/lang-typescript'
 import { toHandlerName, toHandlersPath } from './base.ts'
 import { EmptyCase } from './EmptyCase.ts'

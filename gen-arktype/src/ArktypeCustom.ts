@@ -1,4 +1,7 @@
-import type { CustomValue, GenerateContextType, GeneratorKey, Stringable } from '@skmtc/core'
+import type { CustomValue } from '@skmtc/core/CustomValue'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { TsSnippet } from '@skmtc/lang-typescript'
 
 type ArktypeCustomArgs = {

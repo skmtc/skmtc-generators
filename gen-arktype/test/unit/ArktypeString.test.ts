@@ -1,10 +1,10 @@
 import { assertEquals } from '@std/assert'
 import { ArktypeString } from '@skmtc/gen-arktype'
-import { OasString } from '@skmtc/core'
+import { OasString } from '@skmtc/core/OasString'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import arktypeEntry from '@skmtc/gen-arktype'
-import type { Modifiers } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
 import { formatKeywords } from '../../src/formats.ts'
 
 Deno.test('ArktypeString - basic string type', () => {

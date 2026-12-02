@@ -1,7 +1,7 @@
 import { assertEquals } from '@std/assert'
 import { TsNumber } from '../../src/TsNumber.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 
 Deno.test('TsNumber - basic number type', () => {
   const tsNumber = new TsNumber({

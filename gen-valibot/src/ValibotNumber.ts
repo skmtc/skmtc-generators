@@ -1,7 +1,10 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
 import { toNumberEnum } from './numberEnum.ts'
-import type { Modifiers, GeneratorKey, GenerateContextType, OasNumber } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasNumber } from '@skmtc/core/OasNumber'
 
 type ValibotNumberArgs = {
   context: GenerateContextType

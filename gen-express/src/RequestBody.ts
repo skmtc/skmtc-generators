@@ -1,5 +1,7 @@
-import { decapitalize } from '@skmtc/core'
-import type { GenerateContextType, OasSchema, OasRef } from '@skmtc/core'
+import { decapitalize } from '@skmtc/core/strings'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasRef } from '@skmtc/core/OasRef'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { ValibotProjection } from '@skmtc/gen-valibot'
 

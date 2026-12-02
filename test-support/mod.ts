@@ -6,8 +6,10 @@
  * members — so it holds test code only.
  */
 import { assert, assertEquals } from '@std/assert'
-import { StackTrail, toArtifacts } from '@skmtc/core'
-import type { ResultsItem, ResultType, SystemSettings } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
+import type { ResultsItem, ResultType } from '@skmtc/core/Results'
+import type { SystemSettings } from '@skmtc/core/Settings'
 import type { OpenAPIV3 } from 'openapi-types'
 
 type ToArtifactsArgs = Parameters<typeof toArtifacts>[0]

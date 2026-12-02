@@ -1,11 +1,8 @@
-import {
-  isIndex,
-  SnippetBase,
-  type DefinitionBase,
-  type GenerateContextType,
-  type OasSecurityScheme,
-  type OasRef
-} from '@skmtc/core'
+import { isIndex, type OasSecurityScheme } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import type { DefinitionBase } from '@skmtc/core/Definition'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasRef } from '@skmtc/core/OasRef'
 import { List } from '@skmtc/lang-typescript'
 import { Bullet } from './Bullet.ts'
 import { Description, DescriptionClause, ExternalDocs, type ExternalDocsData, Heading, InlineCode, UnresolvedMarker, safeResolve } from '@skmtc/gen-md-types'

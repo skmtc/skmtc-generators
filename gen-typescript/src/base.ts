@@ -1,4 +1,4 @@
-import { capitalize, decapitalize, camelCase } from '@skmtc/core'
+import { capitalize, decapitalize, camelCase } from '@skmtc/core/strings'
 import { sanitize, toTsModelProjectionBase } from '@skmtc/lang-typescript'
 import type { EnrichmentSchema } from './enrichments.ts'
 

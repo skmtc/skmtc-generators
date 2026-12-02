@@ -4,13 +4,11 @@ import {
   assertStrictEquals,
   assertThrows,
 } from "@std/assert";
-import {
-  CustomValue,
-  OasString,
-  OasVoid,
-  StackTrail,
-  toSchemaV3,
-} from "@skmtc/core";
+import { CustomValue } from "@skmtc/core/CustomValue";
+import { OasString } from "@skmtc/core/OasString";
+import { OasVoid } from "@skmtc/core/OasVoid";
+import { StackTrail } from "@skmtc/core/StackTrail";
+import { toSchemaV3 } from "@skmtc/core/toSchemasV3";
 import { toZodValue } from "../src/Zod.ts";
 import { ZodVoid } from "../src/ZodVoid.ts";
 import type { OpenAPIV3 } from "openapi-types";

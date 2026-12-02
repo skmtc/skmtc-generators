@@ -7,7 +7,8 @@
  * behind in the tag file.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { StackTrail, toArtifacts } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
 import kotlinEntry from '@skmtc/gen-kotlin-jackson'
 import type { OpenAPIV3 } from 'openapi-types'
 import springEntry from '../src/mod.ts'

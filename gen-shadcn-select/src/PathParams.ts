@@ -1,8 +1,9 @@
 import { List, type ListObject } from '@skmtc/lang-typescript'
 import { ShadcnSelectApiBase } from './base.ts'
 import { TsProjection } from '@skmtc/gen-typescript'
-import { capitalize, isEmpty } from '@skmtc/core'
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
+import { capitalize } from '@skmtc/core/strings'
+import { isEmpty } from '@skmtc/core/isEmpty'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import type { EnrichmentSchema } from './enrichments.ts'
 
 export class PathParams extends ShadcnSelectApiBase {

@@ -1,4 +1,4 @@
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { toPyOasOperationProjectionBase } from '@skmtc/lang-python'
 import denoJson from '../deno.json' with { type: 'json' }
 import { ASYNC, SYNC, toMethodName } from './base.ts'

@@ -1,4 +1,4 @@
-import type { OasOperation } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { ContentsEntry } from './snippets/DocsContents.ts'
 import { toKebabCase } from './paths.ts'
 

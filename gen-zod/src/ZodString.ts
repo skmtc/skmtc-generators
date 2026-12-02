@@ -1,6 +1,8 @@
 import { List, toRegExpLiteral, toStringLiteral, TsSnippet, withDescription } from '@skmtc/lang-typescript'
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
-import type { GenerateContextType, GeneratorKey, OasString } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasString } from '@skmtc/core/OasString'
 import { ZodConstraint } from "./ZodConstraints.ts";
 import { formatSchemas } from "./formats.ts";
 

@@ -1,11 +1,9 @@
-import type {
-  GenerateContextType,
-  OasOperation,
-  OasOperationProjectionConstructorArgs,
-  OasRef,
-  OasSchema,
-  TypeSystemValue,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toGoJsonType } from '@skmtc/gen-go-json'
 import {
   GoFunctionValue,

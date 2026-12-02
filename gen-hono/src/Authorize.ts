@@ -1,4 +1,5 @@
-import type { GenerateContextType, OasSecurityRequirement } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasSecurityRequirement } from '@skmtc/core'
 import { List, type ListArray, TsSnippet } from '@skmtc/lang-typescript'
 import { DEPS_PATH } from './base.ts'
 import { Requirement } from './Requirement.ts'

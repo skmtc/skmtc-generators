@@ -1,5 +1,6 @@
 import invariant from 'tiny-invariant'
-import type { Method, OasOperationProjectionConstructorArgs } from '@skmtc/core'
+import type { Method } from '@skmtc/core/Method'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import {
   createType,
   createVariable,

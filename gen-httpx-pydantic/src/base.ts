@@ -1,5 +1,7 @@
-import { camelCase, toEndpointName, withVariant } from '@skmtc/core'
-import type { OasOperation } from '@skmtc/core'
+import { camelCase } from '@skmtc/core/strings'
+import { toEndpointName } from '@skmtc/core/naming'
+import { withVariant } from '@skmtc/core/withVariant'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { sanitizeIdentifier, snakeCase } from '@skmtc/lang-python'
 
 // '@/' is the project's basePath: the folder of the Python package.

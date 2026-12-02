@@ -1,5 +1,6 @@
-import { isEmpty } from '@skmtc/core'
-import type { OasOperation, OasParameter } from '@skmtc/core'
+import { isEmpty } from '@skmtc/core/isEmpty'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameter } from '@skmtc/core/OasParameter'
 import { GoPathFormat } from '@skmtc/lang-go'
 
 /** The HTTP methods that the client sends. */

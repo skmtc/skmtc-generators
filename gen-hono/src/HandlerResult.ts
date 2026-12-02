@@ -1,4 +1,4 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { List, TsSnippet } from '@skmtc/lang-typescript'
 import { EmptyMember } from './EmptyMember.ts'
 import { JsonMember } from './JsonMember.ts'

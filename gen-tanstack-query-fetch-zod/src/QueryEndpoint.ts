@@ -1,5 +1,6 @@
 import { List, type ListArray, toStringLiteral } from '@skmtc/lang-typescript'
-import type { Stringable, OasOperationProjectionConstructorArgs } from '@skmtc/core'
+import type { Stringable } from '@skmtc/core/Stringable'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { TanstackQueryBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { QueryFn } from './QueryFn.ts'

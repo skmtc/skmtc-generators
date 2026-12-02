@@ -1,7 +1,8 @@
 import { assertEquals } from '@std/assert'
 import { ValibotNumber } from '../../src/ValibotNumber.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
-import { OasNumber, toGeneratorOnlyKey } from '@skmtc/core'
+import { OasNumber } from '@skmtc/core/OasNumber'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 
 Deno.test('ValibotNumber - basic number type', () => {
   const valibotNumber = new ValibotNumber({

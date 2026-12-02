@@ -1,4 +1,5 @@
-import { StackTrail, toArtifacts } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
 import pydanticEntry from '@skmtc/gen-pydantic'
 import httpxPydanticEntry from '../mod.ts'
 

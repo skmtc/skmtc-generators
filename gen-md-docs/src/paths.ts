@@ -1,4 +1,7 @@
-import { camelCase, type GenerateContextType, type OasDocument, type OasOperation } from '@skmtc/core'
+import { camelCase } from '@skmtc/core/strings'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasDocument } from '@skmtc/core/OasDocument'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 
 type ToDocumentPathArgs = {
   context: GenerateContextType

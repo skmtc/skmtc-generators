@@ -8,8 +8,8 @@
  * (Category), a cycle of two models (Employee and Team), and an allOf
  * that keeps a reference (in its own fixture).
  */
-import { OasString } from '@skmtc/core'
-import type { GenerateContextType } from '@skmtc/core'
+import { OasString } from '@skmtc/core/OasString'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
 import pydanticEntry from './mod.ts'
 import { toPydanticType } from './src/Pydantic.ts'
