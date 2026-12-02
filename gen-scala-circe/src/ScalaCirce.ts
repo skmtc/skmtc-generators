@@ -1,10 +1,10 @@
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
-import type { ScalaEntityType } from '@skmtc/lang-scala/createIdentifier'
 import { scalaCirceEntry } from './mod.ts'
 import { ScalaCirceArray } from './ScalaCirceArray.ts'
 import { ScalaCirceDeclaredObject, ScalaCirceObject } from './ScalaCirceObject.ts'
+import type { ScalaCircePlace } from './ScalaCircePlace.ts'
 import { ScalaCirceDeclaredRef, ScalaCirceRef } from './ScalaCirceRef.ts'
 import { ScalaCirceDeclaredString, ScalaCirceString } from './ScalaCirceString.ts'
 import { ScalaCirceUnion } from './ScalaCirceUnion.ts'
@@ -17,31 +17,16 @@ import {
 } from './ScalaCirceScalars.ts'
 
 /**
- * The declaration that a schema is the value of: its name, and its kind
- * from `toIdentifierType` in `base.ts`.
- */
-export type Declaration = {
-  name: string
-  kind: ScalaEntityType
-}
-
-/**
- * Where a schema renders. Scala writes three schemas in two ways:
+ * The router: the one place where the type of a schema chooses its
+ * producer. It takes the place where the schema renders, and gives the
+ * function that renders a schema there.
  *
- * - An object with properties is a case class where it is declared, and
- *   the name of that class where a type is written.
- * - A string with an enum is an enum where it is declared, and `String`
- *   where a type is written.
- * - A `$ref` is the name of its target where it is declared, and an
- *   `Option` of it where a type is written and the value can be absent.
+ * It is exported for generators that write types of their own, such as
+ * the parameters of a client method. Such a generator gives the scope
+ * that declares the type of an inline object or of an inline enum, and
+ * the name of that type.
  */
-type Position = Declaration | undefined
-
-/**
- * The router for one position. It is the one place where the type of a
- * schema chooses its producer.
- */
-const toScalaCirceValue = (position: Position): SchemaToValueFn =>
+export const toScalaCirceValue = (place: ScalaCircePlace): SchemaToValueFn =>
 (
   { schema: schemaNode, destinationPath, required, context },
 ) => {
@@ -53,7 +38,7 @@ const toScalaCirceValue = (position: Position): SchemaToValueFn =>
     required,
     // A declared type is never an `Option`: `null` is a fact of where it
     // is used, and each reference to the declaration says it.
-    nullable: position === undefined && 'nullable' in schema ? schema.nullable : undefined,
+    nullable: place.declares === undefined && 'nullable' in schema ? schema.nullable : undefined,
   }
 
   const generatorKey = toGeneratorOnlyKey({ generatorId: scalaCirceEntry.id })
@@ -62,7 +47,7 @@ const toScalaCirceValue = (position: Position): SchemaToValueFn =>
     case 'custom':
       return schema
     case 'ref':
-      return position === undefined
+      return place.declares === undefined
         ? new ScalaCirceRef({ context, destinationPath, ref: schema, modifiers })
         : new ScalaCirceDeclaredRef({ context, destinationPath, ref: schema, modifiers })
     case 'array':
@@ -73,15 +58,17 @@ const toScalaCirceValue = (position: Position): SchemaToValueFn =>
         items: schema.items,
         generatorKey,
         schema,
+        place,
       })
     case 'object':
-      return position === undefined
+      return place.declares === undefined
         ? new ScalaCirceObject({
           context,
           destinationPath,
           objectSchema: schema,
           modifiers,
           generatorKey,
+          place,
         })
         : new ScalaCirceDeclaredObject({
           context,
@@ -89,7 +76,7 @@ const toScalaCirceValue = (position: Position): SchemaToValueFn =>
           objectSchema: schema,
           modifiers,
           generatorKey,
-          declaration: position,
+          place,
         })
     case 'union':
       return new ScalaCirceUnion({
@@ -106,13 +93,14 @@ const toScalaCirceValue = (position: Position): SchemaToValueFn =>
         `${schema.stackTrail.toSchemaPointer()} is an allOf that keeps a $ref, which gen-scala-circe cannot render: a case class has no intersection with another type. Set settings.parse.intersections to "merge" in skmtc.config.json, and the parser merges each allOf into one schema.`,
       )
     case 'string':
-      return position === undefined
+      return place.declares === undefined
         ? new ScalaCirceString({
           context,
           stringSchema: schema,
           modifiers,
           destinationPath,
           generatorKey,
+          place,
         })
         : new ScalaCirceDeclaredString({
           context,
@@ -120,7 +108,7 @@ const toScalaCirceValue = (position: Position): SchemaToValueFn =>
           modifiers,
           destinationPath,
           generatorKey,
-          declaration: position,
+          place,
         })
     case 'number':
       return new ScalaCirceNumber({ context, schema, modifiers, generatorKey })
@@ -141,16 +129,3 @@ const toScalaCirceValue = (position: Position): SchemaToValueFn =>
     }
   }
 }
-
-/**
- * The producer of a schema's Scala type, as it is written in a field or
- * in a type argument (`String`, `List[Pet]`, `Option[Pet]`).
- *
- * It is exported for generators that write types of their own, such as
- * the parameters of a client method.
- */
-export const toScalaCirceType: SchemaToValueFn = toScalaCirceValue(undefined)
-
-/** The router for a schema as the value of a declaration. */
-export const toScalaCirceDeclaration = (declaration: Declaration): SchemaToValueFn =>
-  toScalaCirceValue(declaration)

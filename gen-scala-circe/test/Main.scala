@@ -13,7 +13,7 @@ import io.circe.syntax.*
   val order = decode[Order](text)
 
   assert(order.map(_.status) == Right(OrderStatus.Shipped), order)
-  assert(order.map(_.gift) == Right(Some(OrderGift(true))), order)
+  assert(order.map(_.gift) == Right(Some(Order.Gift(true))), order)
   assert(order.map(_.notes) == Right(None), order)
 
   // A field that is not required and has no value is left out.

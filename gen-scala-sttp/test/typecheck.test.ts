@@ -27,7 +27,7 @@ Deno.test({
     const { artifacts } = generate(petstore)
 
     // Also fails when a file that `SdkCheck.scala` does not need is missing.
-    assertEquals(Object.keys(artifacts).length, 7)
+    assertEquals(Object.keys(artifacts).length, 6)
 
     assertEquals(
       await checkScala({
@@ -48,8 +48,8 @@ Deno.test({
 
     assertEquals(Object.keys(artifacts).toSorted(), [
       'api/Kind.generated.scala',
-      'api/RequestService.generated.scala',
-      'api/Services.scala',
+      'api/ReportsService.generated.scala',
+      'api/Services.generated.scala',
       'api/Thing.generated.scala',
       'api/ThingsService.generated.scala',
     ])
@@ -74,8 +74,8 @@ Deno.test({
     // A failed run renders no files, and nothing then fails the check.
     assertEquals(Object.keys(artifacts).toSorted(), [
       'api/FilesService.generated.scala',
-      'api/RequestService.generated.scala',
-      'api/Services.scala',
+      'api/ReportsService.generated.scala',
+      'api/Services.generated.scala',
     ])
 
     assertEquals(await checkScala({ ...project, artifacts }), [])

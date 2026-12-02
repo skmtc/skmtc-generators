@@ -1,9 +1,8 @@
-// No own-path export in @skmtc/core: toModelRef.
-import { toModelRef } from '@skmtc/core'
+import { toModelRef } from '@skmtc/core/ModelDriver'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toModelGeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasRef } from '@skmtc/core/oas'
+import type { OasRef } from '@skmtc/core/OasRef'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
 import { ScalaCirceOptional } from './ScalaCirceOptional.ts'
 import { ScalaCirceProjection } from './ScalaCirceProjection.ts'

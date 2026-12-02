@@ -1,4 +1,4 @@
-import type { OasOperation } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { toStringLiteral } from '@skmtc/lang-scala/toStringLiteral'
 import { BODY } from './base.ts'
 import type { NamedParameter } from './OperationParameters.ts'

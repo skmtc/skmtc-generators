@@ -1,7 +1,7 @@
-// No own-path export in @skmtc/core: OasOperationIndexConstructorArgs.
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
+import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { ScalaClass } from '@skmtc/lang-scala/ScalaClass'
-import { ScalaParameter } from '@skmtc/lang-scala/ScalaMethod'
+import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
+import { ScalaParameter } from '@skmtc/lang-scala/ScalaParameter'
 import { toScalaOasOperationIndexBase } from '@skmtc/lang-scala/toScalaOasOperationIndexBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import { CLIENT, CLIENT_NAME, toServiceName, toServicePath, toTag } from './base.ts'
@@ -29,7 +29,7 @@ const ServiceBase = toScalaOasOperationIndexBase<EnrichmentSchema>({
  */
 export class Service extends ServiceBase {
   // The comment above the declaration: Scala's definition reads it here.
-  description: string | undefined
+  doc: ScalaDoc
   value: ScalaClass
 
   constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
@@ -39,7 +39,9 @@ export class Service extends ServiceBase {
 
     const document = context.document.type === 'oas' ? context.document.value : undefined
 
-    this.description = document?.tags?.find((tag) => tag.name === toTag(operation))?.description
+    this.doc = new ScalaDoc({
+      description: document?.tags?.find((tag) => tag.name === toTag(operation))?.description,
+    })
 
     // The class reads `definitions` when it renders: the methods arrive
     // after this constructor.

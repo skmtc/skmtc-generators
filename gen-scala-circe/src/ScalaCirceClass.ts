@@ -1,17 +1,24 @@
-import type { CustomValue } from '@skmtc/core/dsl'
+import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import type { OasObject, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { Stringable } from '@skmtc/core/Stringable'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { ScalaCaseClass, ScalaField } from '@skmtc/lang-scala/ScalaCaseClass'
+import { ScalaCaseClass } from '@skmtc/lang-scala/ScalaCaseClass'
+import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaIndented } from '@skmtc/lang-scala/ScalaIndented'
 import { ScalaList } from '@skmtc/lang-scala/ScalaList'
 import { ScalaNameScope } from '@skmtc/lang-scala/ScalaNameScope'
 import { ScalaObject } from '@skmtc/lang-scala/ScalaObject'
+import { ScalaParameter } from '@skmtc/lang-scala/ScalaParameter'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
 import { toStringLiteral } from '@skmtc/lang-scala/toStringLiteral'
-import { toFieldName } from './base.ts'
-import { toScalaCirceType } from './ScalaCirce.ts'
+import { toFieldName, toPropertyTypeName } from './base.ts'
+import { toScalaCirceValue } from './ScalaCirce.ts'
+import { ScalaCircePlace } from './ScalaCircePlace.ts'
+import { CompanionScope } from './ScalaCirceScope.ts'
 
 /** The name of the value that the decoder reads from. No value that it reads gets this name. */
 const CURSOR = 'cursor'
@@ -23,6 +30,8 @@ type ScalaCirceClassArgs = {
   generatorKey: GeneratorKey
   /** The name of the case class that the declaration declares. */
   typeName: string
+  /** The class as code outside its scope writes it: `Order`, `Order.ShipTo`. */
+  reference: Stringable
 }
 
 /**
@@ -31,15 +40,16 @@ type ScalaCirceClassArgs = {
  *
  * ```scala
  * (
- *   /** The id of the order. *\/
  *   id: String,
- *   shipTo: Option[Address] = None
+ *   shipTo: Option[Order.ShipTo] = None
  * )
  *
  * object Order:
  *   given Encoder.AsObject[Order] = …
  *
  *   given Decoder[Order] = …
+ *
+ *   final case class ShipTo( … )
  * ```
  *
  * The codecs are written out, and not derived: the key on the wire then
@@ -49,18 +59,22 @@ type ScalaCirceClassArgs = {
  * The decoder leaves out a key that the class has no field for, so a
  * class reads an object with `additionalProperties` and keeps its
  * declared properties only.
+ *
+ * The type of an inline property (an object with properties, or an enum)
+ * is declared in the companion, after the codecs.
  */
 export class ScalaCirceClass extends ScalaSnippet {
   fields: ScalaCirceField[]
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
   // The comment above the declaration: Scala's definition reads it here.
-  description: string | undefined
+  doc: ScalaDoc
   parameters: ScalaCaseClass
   companion: ScalaObject
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, typeName }: ScalaCirceClassArgs,
+    { context, generatorKey, destinationPath, objectSchema, typeName, reference }:
+      ScalaCirceClassArgs,
   ) {
     super({
       context,
@@ -70,11 +84,11 @@ export class ScalaCirceClass extends ScalaSnippet {
 
     const { properties, required = [] } = objectSchema
 
-    this.description = objectSchema.description
-
     // Two keys can give one Scala name (`user-id` and `user_id`), and a
     // case class cannot have two fields of one name.
     const names = new ScalaNameScope()
+
+    const scope = new CompanionScope({ owner: reference, ownerName: typeName })
 
     // `properties` is `null` on a nullable object with a `null` default.
     this.fields = Object.entries(properties ?? {}).map(([key, property]) =>
@@ -84,6 +98,7 @@ export class ScalaCirceClass extends ScalaSnippet {
         key,
         name: names.claim(toFieldName(key)),
         property,
+        place: new ScalaCircePlace({ scope, name: toPropertyTypeName(key) }),
         // One class serves the request and the response. A `readOnly`
         // property is in responses only and a `writeOnly` one in requests
         // only, so neither can be required in the class.
@@ -96,6 +111,7 @@ export class ScalaCirceClass extends ScalaSnippet {
       this.fields.map((field) => [field.key, field.type]),
     )
 
+    this.doc = new ScalaDoc({ description: objectSchema.description, params: this.fields })
     this.parameters = new ScalaCaseClass(this.fields)
 
     this.companion = new ScalaObject({
@@ -103,6 +119,7 @@ export class ScalaCirceClass extends ScalaSnippet {
       members: [
         new ScalaCirceEncoder({ context, destinationPath, typeName, fields: this.fields }),
         new ScalaCirceDecoder({ context, destinationPath, typeName, fields: this.fields }),
+        ...scope.definitions,
       ],
     })
   }
@@ -122,47 +139,47 @@ type ScalaCirceFieldArgs = {
   name: string
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean
+  /** Where the type of the property is written: the companion declares an inline type. */
+  place: ScalaCircePlace
 }
 
 /**
  * One property of a case class: its field.
  *
  * ```scala
- * /** Where the order goes. *\/
  * shipTo: Option[Address] = None
  * ```
  *
  * A field that can be absent is `None` when the caller gives no value.
+ * The description of the property is a `@param` line in the comment of
+ * the class.
  */
 class ScalaCirceField extends ScalaSnippet {
   key: string
   name: string
   required: boolean
+  description: string | undefined
   type: TypeSystemValue
-  field: ScalaField
+  field: ScalaParameter
 
   constructor(
-    { context, destinationPath, key, name, property, required }: ScalaCirceFieldArgs,
+    { context, destinationPath, key, name, property, required, place }: ScalaCirceFieldArgs,
   ) {
     super({ context })
 
     this.key = key
     this.name = name
     this.required = required
+    this.description = 'description' in property ? property.description : undefined
 
-    this.type = toScalaCirceType({
+    this.type = toScalaCirceValue(place)({
       destinationPath,
       schema: property,
       required,
       context,
     })
 
-    this.field = new ScalaField({
-      name,
-      type: this.type,
-      defaultValue: required ? undefined : 'None',
-      description: 'description' in property ? property.description : undefined,
-    })
+    this.field = new ScalaParameter({ name, type: this.type, required })
   }
 
   override toString(): string {
@@ -201,7 +218,9 @@ class ScalaCirceEncoder extends ScalaSnippet {
     this.typeName = typeName
 
     this.entries = new ScalaIndented(
-      ScalaList.toParameters(fields.map((field) => new ScalaCirceEntry(field))),
+      ScalaList.toParameters(
+        fields.map((field) => field.required ? new RequiredEntry(field) : new OptionalEntry(field)),
+      ),
       { levels: 3 },
     )
 
@@ -221,35 +240,45 @@ ${this.entries}
   }
 }
 
-type ScalaCirceEntryArgs = {
+type EntryArgs = {
   key: string
   name: string
-  required: boolean
 }
 
 /**
- * One entry of the JSON object that the encoder writes.
- *
- * - A required field is always written. When it can be `null`, its
- *   `None` is written as `null`: `Some("line2" -> value.line2.asJson)`.
- * - A field that is not required is left out when it is `None`:
- *   `value.shipTo.map(item => "ship_to" -> item.asJson)`.
+ * The entry of a required field in the JSON object that the encoder
+ * writes. It is always written. When the field can be `null`, its `None`
+ * is written as `null`: `Some("line2" -> value.line2.asJson)`.
  */
-class ScalaCirceEntry {
+class RequiredEntry {
   key: string
   name: string
-  required: boolean
 
-  constructor({ key, name, required }: ScalaCirceEntryArgs) {
+  constructor({ key, name }: EntryArgs) {
     this.key = toStringLiteral(key)
     this.name = name
-    this.required = required
   }
 
   toString(): string {
-    return this.required
-      ? `Some(${this.key} -> value.${this.name}.asJson)`
-      : `value.${this.name}.map(item => ${this.key} -> item.asJson)`
+    return `Some(${this.key} -> value.${this.name}.asJson)`
+  }
+}
+
+/**
+ * The entry of a field that is not required. It is left out when the
+ * field is `None`: `value.shipTo.map(item => "ship_to" -> item.asJson)`.
+ */
+class OptionalEntry {
+  key: string
+  name: string
+
+  constructor({ key, name }: EntryArgs) {
+    this.key = toStringLiteral(key)
+    this.name = name
+  }
+
+  toString(): string {
+    return `value.${this.name}.map(item => ${this.key} -> item.asJson)`
   }
 }
 

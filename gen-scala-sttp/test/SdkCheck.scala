@@ -83,5 +83,5 @@ import sttp.model.*
   // An inline response is a model of its own.
   assert(
     client.store.getApiStoreInventory().send(backend).body ==
-      Right(StoreInventoryGetResponse200(3, Some(Map("sold" -> 1L))))
+      Right(GetApiStoreInventoryResponse(3, Some(Map("sold" -> 1L))))
   )

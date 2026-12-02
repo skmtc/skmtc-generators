@@ -5,7 +5,7 @@ export const edge = {
   paths: {
     '/users/{id}': {
       get: {
-        tags: ['Request'],
+        tags: ['Reports'],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'id', in: 'query', schema: { type: 'string' } },

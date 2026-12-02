@@ -1,14 +1,11 @@
-import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
-import { isEmpty } from '@skmtc/core/isEmpty'
 import { type RefParts, toModelName } from '@skmtc/core/refFns'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { StackTrail } from '@skmtc/core/StackTrail'
 import type { ScalaIdentifierType } from '@skmtc/lang-scala/ScalaIdentifier'
 import { ScalaName } from '@skmtc/lang-scala/ScalaName'
-import { toInlineTypeName } from '@skmtc/lang-scala/toInlineTypeName'
 import { toScalaModelProjectionBase } from '@skmtc/lang-scala/toScalaModelProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
+import { EnumValues, ObjectProperties } from './SchemaFacts.ts'
 
 // '@/' is the project's basePath: the folder of the Scala package. Every
 // generated file is in that one folder, because the files of one folder
@@ -30,6 +27,12 @@ export const FORMAT_TYPES: ReadonlyMap<string, FormatType> = new Map([
   ['uuid', { name: 'UUID', module: 'java.util' }],
 ])
 
+/** The type of a value that the document says nothing about: the JSON as the API sent it. */
+export const JSON_TYPE: FormatType = { name: 'Json', module: 'io.circe' }
+
+/** The member of an enum that holds the value on the wire: `status.value`. */
+export const ENUM_VALUE = 'value'
+
 /**
  * The names that the generated files write with no package: the types of
  * Scala, of circe and of the string formats, and the types that an SDK of
@@ -45,20 +48,26 @@ const reservedNames: ReadonlySet<string> = new Set([
   'Client',
   'Decoder',
   'Double',
+  'Either',
   'Encoder',
+  'Exception',
   'Float',
   'Int',
   'Json',
   'JsonObject',
+  'Left',
   'List',
   'LocalDate',
   'Long',
   'Map',
   'Method',
+  'Nil',
   'None',
   'OffsetDateTime',
   'Option',
   'Request',
+  'Right',
+  'Seq',
   'Services',
   'Some',
   'String',
@@ -66,34 +75,28 @@ const reservedNames: ReadonlySet<string> = new Set([
   'Unit',
 ])
 
+/**
+ * The names that the companion of an enum reads. A case of one of these
+ * names would hide it there, so the case gets a number: `Encoder2`.
+ */
+export const ENUM_RESERVED_NAMES: readonly string[] = ['Decoder', 'Encoder']
+
 /** A type named as the generated files name another type gets the suffix `Model`. */
-const toTypeName = (name: string): string => reservedNames.has(name) ? `${name}Model` : name
+export const toTypeName = (name: string): string =>
+  reservedNames.has(name) ? `${name}Model` : name
 
 /**
- * The type name of an inline object, from where it is in the document:
- * `OrderShipTo`.
+ * The name of the type of an inline property, in the companion of the
+ * class that has the property: `ship_to` is `ShipTo`, and code writes
+ * `Order.ShipTo`.
  */
-export const toInlineClassName = (stackTrail: StackTrail): string =>
-  toTypeName(toInlineTypeName(stackTrail))
+export const toPropertyTypeName = (key: string): string => toTypeName(new ScalaName(key).toType())
 
-/**
- * The file of an inline case class: one file for each, named after the
- * class, as a model has. Every file of the folder is one package, so the
- * class is declared once for each file that uses it. A component of the
- * same name has the same file, and the run then fails with a message
- * that names both schemas.
- *
- * The engine adds the suffix of generated files to the path of a model.
- * This path gets the same one.
- */
-export const toInlineClassPath = (
-  name: string,
-  context: GenerateContextType,
-): string =>
-  applyGeneratedSuffix(
-    `@/${name}.scala`,
-    context.settings?.generatedSuffix ?? '.generated',
-  )
+/** The name of the type of the items of an array: the items of `Lines` are `LinesItem`. */
+export const toItemTypeName = (name: string): string => `${name}Item`
+
+/** The name of the type of the values of a map: the values of `Prices` are `PricesValue`. */
+export const toValueTypeName = (name: string): string => `${name}Value`
 
 /** The name of the case of an enum value: `shipped` is `Shipped`. */
 export const toCaseName = (value: string): string => new ScalaName(value).toType()
@@ -102,8 +105,8 @@ export const toCaseName = (value: string): string => new ScalaName(value).toType
 export const toFieldName = (key: string): string => new ScalaName(key).toTerm()
 
 /**
- * The kind of a model's declaration. `toScalaCirceDeclaration` in
- * `ScalaCirce.ts` renders the value of that kind.
+ * The kind of a model's declaration. The producers in `ScalaCirce.ts`
+ * render the value of that kind.
  *
  * - An object with properties is a case class.
  * - A string with values is an enum.
@@ -115,10 +118,9 @@ const toIdentifierType = (ref: RefParts, context: GenerateContextType): ScalaIde
 
   switch (schema.type) {
     case 'object':
-      return { type: isEmpty(schema.properties ?? {}) ? 'type' : 'caseClass' }
+      return { type: new ObjectProperties(schema).hasProperties ? 'caseClass' : 'type' }
     case 'string':
-      // `null` is a member of an OpenAPI 3.1 enum. It is not a value of the enum.
-      return { type: (schema.enums ?? []).some((value) => value !== null) ? 'enum' : 'type' }
+      return { type: new EnumValues(schema).hasValues ? 'enum' : 'type' }
     default:
       return { type: 'type' }
   }

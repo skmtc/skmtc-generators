@@ -1,4 +1,4 @@
-import type { Stringable } from '@skmtc/core/dsl'
+import type { Stringable } from '@skmtc/core/Stringable'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import { ScalaOption } from '@skmtc/lang-scala/ScalaOption'
 

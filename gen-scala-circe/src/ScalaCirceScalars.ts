@@ -1,8 +1,14 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasBoolean, OasInteger, OasNumber, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasBoolean } from '@skmtc/core/OasBoolean'
+import type { OasInteger } from '@skmtc/core/OasInteger'
+import type { OasNumber } from '@skmtc/core/OasNumber'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
+import { scalaTypes } from '@skmtc/lang-scala/scalaTypes'
+import { JSON_TYPE } from './base.ts'
 import { ScalaCirceOptional } from './ScalaCirceOptional.ts'
 
 type ScalarArgs<Schema> = {
@@ -28,7 +34,7 @@ export class ScalaCirceNumber extends ScalaSnippet {
     this.modifiers = modifiers
 
     this.annotation = new ScalaCirceOptional({
-      type: schema.format === 'float' ? 'Float' : 'Double',
+      type: schema.format === 'float' ? scalaTypes.float : scalaTypes.double,
       modifiers,
     })
   }
@@ -54,7 +60,7 @@ export class ScalaCirceInteger extends ScalaSnippet {
     this.modifiers = modifiers
 
     this.annotation = new ScalaCirceOptional({
-      type: schema.format === 'int32' ? 'Int' : 'Long',
+      type: schema.format === 'int32' ? scalaTypes.int : scalaTypes.long,
       modifiers,
     })
   }
@@ -77,7 +83,7 @@ export class ScalaCirceBoolean extends ScalaSnippet {
 
     this.schema = schema
     this.modifiers = modifiers
-    this.annotation = new ScalaCirceOptional({ type: 'Boolean', modifiers })
+    this.annotation = new ScalaCirceOptional({ type: scalaTypes.boolean, modifiers })
   }
 
   override toString(): string {
@@ -106,9 +112,9 @@ export class ScalaCirceUnknown extends ScalaSnippet {
   ) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
 
-    this.annotation = new ScalaCirceOptional({ type: 'Json', modifiers })
+    this.annotation = new ScalaCirceOptional({ type: JSON_TYPE.name, modifiers })
 
-    this.register({ imports: { 'io.circe': ['Json'] }, destinationPath })
+    this.register({ imports: { [JSON_TYPE.module]: [JSON_TYPE.name] }, destinationPath })
   }
 
   override toString(): string {
@@ -130,6 +136,6 @@ export class ScalaCirceVoid extends ScalaSnippet {
   }
 
   override toString(): string {
-    return 'Unit'
+    return scalaTypes.unit
   }
 }

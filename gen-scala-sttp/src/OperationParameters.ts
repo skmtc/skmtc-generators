@@ -1,6 +1,7 @@
-import type { OasOperation, OasParameter } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameter } from '@skmtc/core/OasParameter'
 import { ScalaNameScope } from '@skmtc/lang-scala/ScalaNameScope'
-import { RESERVED_NAMES, toParameterName } from './base.ts'
+import { BODY, CLIENT, toParameterName } from './base.ts'
 
 /** A parameter of the document with its name in the Scala code. */
 export type NamedParameter = {
@@ -9,24 +10,30 @@ export type NamedParameter = {
 }
 
 /**
- * What the document says about the parameters of an operation, with one
+ * What the document says about the inputs of an operation, with one
  * Scala name for each. The signature of a method and its request read the
  * same names from it.
  *
- * A path parameter, a query parameter and a header are each a parameter
- * of the method: `petId`, `limit`, `xRequestId`.
+ * The body, a path parameter, a query parameter and a header are each a
+ * parameter of the method: `body`, `petId`, `limit`, `xRequestId`.
  *
  * Two parameters can give one Scala name (`user-id` and `user_id`, or a
  * path parameter and a query parameter that are both `id`). Scala refuses
- * two parameters of one name, so the second gets a number.
+ * two parameters of one name, so the second gets a number. A parameter
+ * named `client` would hide the client of the service, and one named
+ * `body` would hide the body of an operation that has one.
  */
 export class OperationParameters {
+  /** The name of the parameter that takes the body, when the operation has one. */
+  body: string | undefined
   path: NamedParameter[]
   query: NamedParameter[]
   header: NamedParameter[]
 
   constructor(operation: OasOperation) {
-    const names = new ScalaNameScope(RESERVED_NAMES)
+    const names = new ScalaNameScope([CLIENT])
+
+    this.body = operation.toRequestBody(() => names.claim(BODY))
 
     this.path = operation.toParams(['path']).map((parameter) => ({
       parameter,

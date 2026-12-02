@@ -1,6 +1,6 @@
-// No own-path export in @skmtc/core: toEndpointName, withVariant.
-import { toEndpointName, withVariant } from '@skmtc/core'
-import type { OasOperation } from '@skmtc/core/oas'
+import { toEndpointName } from '@skmtc/core/naming'
+import { withVariant } from '@skmtc/core/withVariant'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { ScalaName } from '@skmtc/lang-scala/ScalaName'
 
 // '@/' is the project's basePath: the folder of the Scala package. Every
@@ -9,7 +9,7 @@ import { ScalaName } from '@skmtc/lang-scala/ScalaName'
 // start from). The files of one folder are one package, and refer to each
 // other with no import.
 
-/** The file of the trait that holds one service for each tag. */
+/** The file of the trait that holds one service for each tag, before the suffix of generated files. */
 export const SERVICES_PATH = '@/Services.scala'
 
 /** The trait that the hand-written `Client` extends: `client.pets`. */
@@ -17,6 +17,21 @@ export const SERVICES_NAME = 'Services'
 
 /** The hand-written class that each service gets, and that makes each request. */
 export const CLIENT_NAME = 'Client'
+
+/** The hand-written type of a call that gave no value. */
+export const API_ERROR_NAME = 'ApiError'
+
+/** A type of sttp, and the package it is imported from. */
+export type SttpType = {
+  name: string
+  module: string
+}
+
+/** The request that a method gives, and that the caller sends. */
+export const REQUEST_TYPE: SttpType = { name: 'Request', module: 'sttp.client4' }
+
+/** The HTTP method of a request: `Method.GET`. */
+export const METHOD_TYPE: SttpType = { name: 'Method', module: 'sttp.model' }
 
 /** The name of the client in a service: the parameter of its constructor. */
 export const CLIENT = 'client'
@@ -27,22 +42,9 @@ export const BODY = 'body'
 /** The service of an operation: its first tag. */
 export const toTag = (operation: OasOperation): string => operation.tags?.[0] ?? 'default'
 
-/**
- * The members of the hand-written `Client` that a service of the same
- * name would hide.
- */
-const clientMembers: ReadonlySet<string> = new Set(['baseUri', 'headers', 'request'])
-
-/**
- * The member of `Services` that holds a service: `client.pets`. A tag
- * named as a member of the client gets the suffix `Api`:
- * `client.requestApi`.
- */
-export const toAccessorName = (operation: OasOperation): string => {
-  const name = new ScalaName(toTag(operation)).toTerm()
-
-  return clientMembers.has(name) ? `${name}Api` : name
-}
+/** The member of `Services` that holds a service: `client.pets`. */
+export const toAccessorName = (operation: OasOperation): string =>
+  new ScalaName(toTag(operation)).toTerm()
 
 /**
  * The class of a service: `PetsService`. The suffix keeps it apart from a
@@ -66,8 +68,19 @@ export const toMethodName = (operation: OasOperation, variant: string): string =
 export const toParameterName = (name: string): string => new ScalaName(name).toTerm()
 
 /**
- * The names that a parameter of the document cannot have: the two names
- * that each method reads. A parameter named `client` would hide the
- * client of the service.
+ * The type of an inline request body, from the name of its method:
+ * `CreateApiPetsBody`. It is declared in the file of the service.
  */
-export const RESERVED_NAMES: readonly string[] = [CLIENT, BODY]
+export const toBodyTypeName = (methodName: string): string =>
+  `${new ScalaName(methodName).toType()}Body`
+
+/** The type of an inline response, from the name of its method: `GetApiPetsResponse`. */
+export const toResponseTypeName = (methodName: string): string =>
+  `${new ScalaName(methodName).toType()}Response`
+
+/**
+ * The type of an inline parameter (an enum, an object), from the name of
+ * its method and its own name: `GetApiPetsSort`.
+ */
+export const toParameterTypeName = (methodName: string, name: string): string =>
+  `${new ScalaName(methodName).toType()}${new ScalaName(name).toType()}`

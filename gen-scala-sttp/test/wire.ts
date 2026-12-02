@@ -121,7 +121,7 @@ export const wire = {
     // A tag with the name of a member of the client.
     '/requests': {
       get: {
-        tags: ['request'],
+        tags: ['reports'],
         responses: { '204': { description: 'done' } },
       },
     },

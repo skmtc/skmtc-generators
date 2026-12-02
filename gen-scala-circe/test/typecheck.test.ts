@@ -8,7 +8,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkScala } from '@skmtc/test-support'
-import { edgeFixture, namesFixture } from './fixtures.ts'
+import { edgeFixture, inlineFixture, namesFixture } from './fixtures.ts'
 import { generate } from './generate.ts'
 
 Deno.test({
@@ -18,7 +18,7 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 12)
+    assertEquals(Object.keys(artifacts).length, 11)
 
     assertEquals(
       await checkScala({ artifacts, main: new URL('./Main.scala', import.meta.url) }),
@@ -33,7 +33,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(edgeFixture)
 
-    assertEquals(Object.keys(artifacts).length, 8)
+    assertEquals(Object.keys(artifacts).length, 7)
 
     assertEquals(await checkScala({ artifacts }), [])
   },
@@ -46,6 +46,18 @@ Deno.test({
     const { artifacts } = generate(namesFixture)
 
     assertEquals(Object.keys(artifacts).length, 14)
+
+    assertEquals(await checkScala({ artifacts }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - inline objects and enums compile in the companion of their owner',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(inlineFixture)
+
+    assertEquals(Object.keys(artifacts).length, 4)
 
     assertEquals(await checkScala({ artifacts }), [])
   },

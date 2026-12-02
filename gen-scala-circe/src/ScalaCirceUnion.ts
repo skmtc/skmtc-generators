@@ -1,8 +1,11 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasDiscriminator, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
+import { JSON_TYPE } from './base.ts'
 import { ScalaCirceOptional } from './ScalaCirceOptional.ts'
 
 type ScalaCirceUnionArgs = {
@@ -42,9 +45,9 @@ export class ScalaCirceUnion extends ScalaSnippet {
 
     this.discriminator = discriminator?.propertyName
     this.modifiers = modifiers
-    this.annotation = new ScalaCirceOptional({ type: 'Json', modifiers })
+    this.annotation = new ScalaCirceOptional({ type: JSON_TYPE.name, modifiers })
 
-    this.register({ imports: { 'io.circe': ['Json'] }, destinationPath })
+    this.register({ imports: { [JSON_TYPE.module]: [JSON_TYPE.name] }, destinationPath })
   }
 
   override toString(): string {

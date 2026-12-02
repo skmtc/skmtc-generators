@@ -1,13 +1,21 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { Stringable } from '@skmtc/core/Stringable'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { toScalaCirceType } from '@skmtc/gen-scala-circe'
+import { toScalaCirceValue } from '@skmtc/gen-scala-circe/ScalaCirce'
+import type { ScalaCircePlace } from '@skmtc/gen-scala-circe/ScalaCircePlace'
+import { ScalaGeneric } from '@skmtc/lang-scala/ScalaGeneric'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
+import { scalaTypes } from '@skmtc/lang-scala/scalaTypes'
+import { API_ERROR_NAME, REQUEST_TYPE } from './base.ts'
 
 type ResponseReadArgs = {
   context: GenerateContextType
   destinationPath: string
   schema: OasSchema | OasRef<'schema'>
+  /** Where the type is written: the file of the service declares an inline type. */
+  place: ScalaCircePlace
 }
 
 /**
@@ -22,10 +30,10 @@ type ResponseReadArgs = {
 export class ResponseRead extends ScalaSnippet {
   type: TypeSystemValue
 
-  constructor({ context, destinationPath, schema }: ResponseReadArgs) {
+  constructor({ context, destinationPath, schema, place }: ResponseReadArgs) {
     super({ context })
 
-    this.type = toScalaCirceType({ schema, required: true, destinationPath, context })
+    this.type = toScalaCirceValue(place)({ schema, required: true, destinationPath, context })
   }
 
   override toString(): string {
@@ -41,7 +49,7 @@ export class ResponseRead extends ScalaSnippet {
  * ```
  */
 export class ResponseDiscard {
-  type = 'Unit'
+  type = scalaTypes.unit
 
   toString(): string {
     return '.asUnit'
@@ -57,13 +65,18 @@ export class ResponseDiscard {
  * ```
  */
 export class RequestType {
-  response: ResponseRead | ResponseDiscard
+  request: ScalaGeneric
 
-  constructor(response: ResponseRead | ResponseDiscard) {
-    this.response = response
+  constructor(value: Stringable) {
+    this.request = new ScalaGeneric({
+      name: REQUEST_TYPE.name,
+      arguments: [
+        new ScalaGeneric({ name: scalaTypes.either, arguments: [API_ERROR_NAME, value] }),
+      ],
+    })
   }
 
   toString(): string {
-    return `Request[Either[ApiError, ${this.response.type}]]`
+    return `${this.request}`
   }
 }

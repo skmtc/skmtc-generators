@@ -26,7 +26,7 @@ import sttp.model.*
     created = Some(Json.fromInt(5)),
     tags = Some(List("red", "blue")),
     ratio = Some(1e21),
-    body2 = Some("b"),
+    body = Some("b"),
     client2 = Some("c"),
     `type` = Some("t"),
     xSince = Some(at),
@@ -81,5 +81,4 @@ import sttp.model.*
 
   assert(refused)
 
-  // A tag with the name of a member of the client.
-  assert(client.requestApi.getApiRequests().uri.toString == "https://example.com/v1/requests")
+  assert(client.reports.getApiRequests().uri.toString == "https://example.com/v1/requests")

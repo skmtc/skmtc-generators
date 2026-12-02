@@ -1,9 +1,11 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { createTrait } from '@skmtc/lang-scala/createIdentifier'
 import { defineAndRegister } from '@skmtc/lang-scala/register'
+import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
 import { ScalaTrait } from '@skmtc/lang-scala/ScalaTrait'
+import { toGeneratedPath } from '@skmtc/lang-scala/toGeneratedPath'
 import {
   CLIENT_NAME,
   SERVICES_NAME,
@@ -31,9 +33,9 @@ import {
  */
 export class Services extends ScalaSnippet {
   // The comment above the declaration: Scala's definition reads it here.
-  description = `One service for each tag of the API. A ${CLIENT_NAME} extends it.`
-  /** The class of each service, by its member. */
-  services: Map<string, string> = new Map()
+  doc: ScalaDoc = new ScalaDoc({ description: new ServicesSummary() })
+  /** The members that the trait has. */
+  names: Set<string> = new Set()
   accessors: ServiceAccessor[] = []
   value: ScalaTrait
 
@@ -44,33 +46,38 @@ export class Services extends ScalaSnippet {
     this.value = new ScalaTrait({ selfType: CLIENT_NAME, members: this.accessors })
   }
 
-  /**
-   * Adds the service of the operation's tag, unless the trait has it.
-   * Two tags can give one member (`request` and `request api` both give
-   * `requestApi`), and the trait can hold one of them only, so that stops
-   * the run.
-   */
+  /** The services of this run: found, or made on the first call. */
+  static of(context: GenerateContextType): Services {
+    const destinationPath = toGeneratedPath(context, SERVICES_PATH)
+
+    const existing = context.findDefinition({ name: SERVICES_NAME, exportPath: destinationPath })
+
+    return existing?.value instanceof Services ? existing.value : defineAndRegister(context, {
+      identifier: createTrait(SERVICES_NAME),
+      value: new Services({ context }),
+      destinationPath,
+    }).value
+  }
+
+  /** Adds the service of the operation's tag, unless the trait has its member. */
   add(operation: OasOperation): void {
     const name = toAccessorName(operation)
-    const serviceName = toServiceName(operation)
-    const existing = this.services.get(name)
 
-    if (existing !== undefined && existing !== serviceName) {
-      throw new Error(
-        `The tags of '${existing}' and '${serviceName}' both give the member '${name}' of the ` +
-          `client. Give one of the two tags another name: in the document, or with an overlay ` +
-          `when the document is not yours.`,
-      )
-    }
-
-    if (existing === undefined) {
-      this.services.set(name, serviceName)
-      this.accessors.push(new ServiceAccessor({ name, serviceName }))
+    if (!this.names.has(name)) {
+      this.names.add(name)
+      this.accessors.push(new ServiceAccessor({ name, serviceName: toServiceName(operation) }))
     }
   }
 
   override toString(): string {
     return `${this.value}`
+  }
+}
+
+/** What the trait is, for its comment. */
+class ServicesSummary {
+  toString(): string {
+    return `One service for each tag of the API. A ${CLIENT_NAME} extends it.`
   }
 }
 
@@ -95,19 +102,4 @@ class ServiceAccessor {
   toString(): string {
     return `lazy val ${this.name}: ${this.serviceName} = ${this.serviceName}(this)`
   }
-}
-
-/** The services of this run: found, or made on the first call. */
-export const toServices = (context: GenerateContextType): Services => {
-  const existing = context.findDefinition({ name: SERVICES_NAME, exportPath: SERVICES_PATH })
-
-  if (existing?.value instanceof Services) {
-    return existing.value
-  }
-
-  return defineAndRegister(context, {
-    identifier: createTrait(SERVICES_NAME),
-    value: new Services({ context }),
-    destinationPath: SERVICES_PATH,
-  }).value
 }

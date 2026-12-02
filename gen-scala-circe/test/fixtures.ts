@@ -219,3 +219,47 @@ export const namesFixture = {
     },
   },
 }
+
+/**
+ * Inline objects and enums: each is a type in the companion of the class
+ * that has it, and a component can have the name that the type had when
+ * its name came from its place in the document.
+ */
+export const inlineFixture = {
+  openapi: '3.0.3',
+  info: { title: 'Inline fixture', version: '0.0.1' },
+  paths: {},
+  components: {
+    schemas: {
+      Transfer: {
+        type: 'object',
+        required: ['amount'],
+        properties: {
+          amount: {
+            type: 'object',
+            required: ['value'],
+            properties: {
+              value: { type: 'string' },
+              currency: { type: 'string', enum: ['usd', 'eur'] },
+            },
+          },
+          legs: {
+            type: 'array',
+            items: { type: 'object', properties: { from: { type: 'string' } } },
+          },
+          transfer: { type: 'object', properties: { id: { type: 'string' } } },
+        },
+      },
+      // The trap: a component with the name that the inline object of
+      // Transfer had when its name came from its place in the document.
+      TransferAmount: { type: 'object', properties: { cents: { type: 'integer' } } },
+      // The trap: a case named as its enum hides the enum in its companion.
+      Kind: { type: 'string', enum: ['kind', 'encoder', 'string'] },
+      Batches: {
+        type: 'array',
+        items: { type: 'object', properties: { size: { type: 'integer' } } },
+      },
+    },
+  },
+}
+
