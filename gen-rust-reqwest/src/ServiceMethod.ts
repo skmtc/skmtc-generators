@@ -23,7 +23,6 @@ import { ParametersStruct, TypedParameter } from './MethodParameters.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import {
   BodyStep,
-  ParametersStep,
   PathStep,
   RequestStart,
   ResponseDecode,
@@ -153,12 +152,8 @@ export class ServiceMethod extends ServiceMethodBase {
             operation.toRequestBody(({ contentType }) =>
               new BodyStep(contentType)
             ),
-            query === undefined
-              ? undefined
-              : new ParametersStep(QUERY_PARAMETER),
-            headers === undefined
-              ? undefined
-              : new ParametersStep(HEADERS_PARAMETER),
+            query?.step,
+            headers?.step,
             response,
             '.await',
           ],

@@ -8,6 +8,7 @@ import { RsParameter } from '@skmtc/lang-rust/RsFunction'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
 import { RsField, RsStruct } from '@skmtc/lang-rust/RsStruct'
 import type { NamedParameter } from './OperationParameters.ts'
+import { ParametersStep } from './RequestSteps.ts'
 
 type TypedParameterArgs = {
   context: GenerateContextType
@@ -61,7 +62,7 @@ type ParametersStructArgs = {
 /**
  * The query parameters of a method, or its headers: a struct with a field
  * for each, declared beside the method. It renders the parameter that
- * takes it.
+ * takes it, and holds the call of the request that reads it.
  *
  * ```rust
  * /// The query parameters of `PetsApi::get_api_pets`.
@@ -78,6 +79,8 @@ type ParametersStructArgs = {
  */
 export class ParametersStruct extends RsSnippet {
   parameter: RsParameter
+  /** The call of the request that reads the struct: `.query(&query)`. */
+  step: ParametersStep
 
   constructor(
     {
@@ -93,6 +96,7 @@ export class ParametersStruct extends RsSnippet {
     super({ context })
 
     this.parameter = new RsParameter({ name: parameterName, type: name })
+    this.step = new ParametersStep(parameterName)
 
     this.defineAndRegister({
       identifier: createStruct(name),
