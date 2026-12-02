@@ -69,17 +69,17 @@ C# has one absent value, `null`. A property that can be absent, or that can be
 public DateTimeOffset? PlacedAt { get; init; }
 ```
 
-- A property that can be absent has `JsonIgnore` with `WhenWritingNull`: a
-  `null` is left out of the JSON.
+- A property that can be absent has `JsonIgnore` with `WhenWritingNull`: the
+  serializer leaves a `null` out of the JSON.
 - A required property that can be `null` has `required`, `?` and `JsonIgnore`
-  with `Never`: a `null` is written as `null`. The key stays in the JSON also
-  when your serializer options leave out each `null`
+  with `Never`. The serializer then writes a `null` as `null`. The key stays in
+  the JSON also when your serializer options leave out each `null`
   (`DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull`).
 - A required property that cannot be `null` has no `JsonIgnore`.
-- A required property stops the build when an object initializer leaves it out,
-  and `System.Text.Json` refuses JSON that has no value for it.
-- A `readOnly` or `writeOnly` property is never required: one record serves the
-  request and the response.
+- A required property stops the build when an object initializer leaves it out.
+  `System.Text.Json` also refuses JSON that has no value for it.
+- A `readOnly` or `writeOnly` property never has `required`: one record serves
+  the request and the response.
 
 ### Which components are models
 
@@ -100,7 +100,7 @@ file. A property that refers to `PetId` is a `string`, and one that refers to
 
 `System.Text.Json` leaves out a key that a record has no property for. When the
 object also has `additionalProperties` (a schema, or `true`), the record has one
-more member, which keeps those keys when the JSON is read and writes them back:
+more member. `System.Text.Json` reads those keys into it and writes them back:
 
 ```csharp
 [JsonExtensionData]
@@ -115,7 +115,7 @@ a number.
 ### An inline object
 
 C# has no record that a property can declare in place. An inline object is a
-record of its own, in a file of its own (`OrderGift.generated.cs`), so that each
+record of its own, in a file of its own (`OrderGift.generated.cs`). Thus each
 file that uses it finds one declaration. Its name comes from its place in the
 document: the property `gift` of `Order` gives `OrderGift`.
 
@@ -133,31 +133,31 @@ document: the property `gift` of `Order` gives `OrderGift`.
 - A `oneOf` or an `anyOf` is `JsonElement`: the JSON as the API sent it. The
   generator writes no union type. Read the value into the member you expect with
   `element.Deserialize<Cat>()`.
-- A `oneOf` with a `discriminator` is `JsonElement` too. .NET has a form for it
-  (`[JsonPolymorphic]` on an abstract record, with `[JsonDerivedType]` for each
-  member), and the generator does not write it. With that form, a member that is
-  written as its own type, such as a request body `Cat`, has no discriminator in
-  its JSON. Also, .NET 9 reads the discriminator only when it is the first key
-  of the JSON, unless the serializer options set
-  `AllowOutOfOrderMetadataProperties`.
+- A `oneOf` with a `discriminator` is `JsonElement` too. .NET has a form for it,
+  and the generator does not write it. The form is `[JsonPolymorphic]` on an
+  abstract record, with `[JsonDerivedType]` for each member. With that form, a
+  member that you write as its own type has no discriminator in its JSON. An
+  example is a request body `Cat`. Also, .NET 9 reads the discriminator only as
+  the first key of the JSON. The serializer option
+  `AllowOutOfOrderMetadataProperties` changes that.
 - An inline enum is a `string`. Only a component that is an enum gets a type.
-- An enum is closed: `System.Text.Json` refuses a value that the document does
-  not list. For an API that adds values, change the component to a string with
-  an overlay.
+- An enum has a fixed set of values: `System.Text.Json` refuses a value that the
+  document does not list. For an API that adds values, change the component to a
+  string with an overlay.
 - An integer with no format is a `long`: the document sets no limit.
 - A record compares a list or a dictionary by reference. Two records with equal
   lists are not equal.
-- An `allOf` that keeps a `$ref` fails the run, and the message names the
-  setting that makes the parser merge it (`settings.parse.intersections`).
-- A component that is a `$ref` to a model is a record of its own, with the
+- An `allOf` that keeps a `$ref` fails the run. The message names the setting
+  that makes the parser merge it (`settings.parse.intersections`).
+- A component that is a `$ref` to a model is a record of its own. It has the
   properties of that model.
-- A component with no declaration that refers to itself has no C# type: an array
-  of itself, or a map of itself. A reference to it does not end, and the run
+- A component with no declaration can refer to itself: an array of itself, or a
+  map of itself. It has no C# type. A reference to it does not end, and the run
   fails.
 - Every type is in one namespace, so each name must be different. The generator
   makes no check for these clashes. For each, give one of the two another name
-  in the document or with an overlay, or change the name in a clone of the
-  generator (`src/base.ts`).
+  in the document or with an overlay. You can also change the name in a clone of
+  the generator (`src/base.ts`).
 
   | Clash                            | Example                                                                  | What happens                                                                                        |
   | -------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
@@ -171,9 +171,9 @@ document: the property `gift` of `Order` gives `OrderGift`.
 - `settings.ejected` does not reach the record of an inline object: the file
   keeps the suffix of generated files. The engine applies that setting to the
   file of a model only.
-- A property that has the name of its record, or of a member that every record
-  has (`Equals`, `ToString`), gets a number: `Equals2`. The key on the wire does
-  not change.
+- A property can have the name of its record, or of a member that every record
+  has (`Equals`, `ToString`). It then gets a number: `Equals2`. The key on the
+  wire does not change.
 
 ## Change what it writes
 
