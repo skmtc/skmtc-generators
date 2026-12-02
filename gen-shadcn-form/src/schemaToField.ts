@@ -30,6 +30,7 @@ type SchemaToFieldArgs = {
   input?: ModuleExport
 }
 
+// deno-lint-ignore skmtc/complexity -- predates the rule (lint-plugin 0.1.3); split it in its own change
 export const schemaToField = ({
   isRequired,
   schema,

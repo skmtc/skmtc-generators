@@ -85,6 +85,7 @@ const toInterpreter = async (cwd: string): Promise<string> => {
  * Needs write, and `run=python,pyright`, which the default test tasks do
  * not grant: call it from a `test:typecheck` task.
  */
+// deno-lint-ignore skmtc/complexity -- predates the rule (lint-plugin 0.1.3); split it in its own change
 export const checkPython = async ({ name, artifacts, baseFiles, script }: CheckPythonArgs): Promise<string[]> => {
   const root = await Deno.makeTempDir({ prefix: 'skmtc-generated-' })
 

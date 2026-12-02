@@ -182,6 +182,7 @@ type ParameterBlock =
 class Parameter extends SnippetBase {
   blocks: List<ParameterBlock[], '\n\n', 'none'>
 
+  // deno-lint-ignore skmtc/complexity -- predates the rule (lint-plugin 0.1.3); split it in its own change
   constructor({ context, parameter, destinationPath }: ParameterArgs) {
     super({ context, stackTrail: parameter.stackTrail.clone() })
 
@@ -252,6 +253,7 @@ type ParameterNoteArgs = {
 class ParameterNote extends SnippetBase {
   parts: List<(string | ParameterStyle | Explode)[], ', ', 'none'>
 
+  // deno-lint-ignore skmtc/complexity -- predates the rule (lint-plugin 0.1.3); split it in its own change
   constructor({ context, parameter, serializes }: ParameterNoteArgs) {
     super({ context })
 

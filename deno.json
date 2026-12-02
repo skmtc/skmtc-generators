@@ -82,7 +82,7 @@
   "minimumDependencyAge": "0",
   "lint": {
     "plugins": [
-      "jsr:@skmtc/lint-plugin@0.1.0"
+      "jsr:@skmtc/lint-plugin@0.1.3"
     ]
   }
 }
