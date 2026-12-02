@@ -343,6 +343,133 @@ const checkCsharp = async ({ root }: CheckArgs): Promise<string[]> => {
   return code === 0 ? [] : errors.length > 0 ? errors : [`dotnet build failed with no compiler error`]
 }
 
+/**
+ * A script that loads each file, with each warning as an error, and then
+ * reads the type of each parameter and each result of the loaded classes.
+ * PHP resolves the name of a class only when code runs, so a type that no
+ * file declares loads with no error. The classes of Guzzle and of PSR-7 are
+ * not there: the scorecard does not install them.
+ *
+ * It prints one line for each fault. A fatal error stops PHP, so it is
+ * printed when the script shuts down.
+ */
+const PHP_LOADER = String.raw`<?php
+
+declare(strict_types=1);
+
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+
+set_error_handler(static function (int $level, string $message, string $file, int $line): bool {
+    throw new ErrorException($message, 0, $level, $file, $line);
+});
+
+register_shutdown_function(static function (): void {
+    $error = error_get_last();
+
+    if ($error !== null) {
+        echo 'LOAD ', strtok($error['message'], "\n"), "\n";
+    }
+});
+
+$failed = false;
+
+foreach (json_decode(file_get_contents(__DIR__ . '/_files.json'), true) as $file) {
+    try {
+        require_once __DIR__ . '/' . $file;
+    } catch (Throwable $error) {
+        $failed = true;
+        echo 'LOAD ', get_class($error), ': ', strtok($error->getMessage(), "\n"), "\n";
+    }
+}
+
+$toNames = static function (?ReflectionType $type) use (&$toNames): array {
+    return match (true) {
+        $type instanceof ReflectionNamedType => $type->isBuiltin() ? [] : [$type->getName()],
+        $type instanceof ReflectionUnionType, $type instanceof ReflectionIntersectionType
+            => array_merge(...array_map($toNames, $type->getTypes())),
+        default => [],
+    };
+};
+
+$isKnown = static fn (string $name): bool => in_array($name, ['self', 'static'], true)
+    || str_starts_with($name, 'GuzzleHttp\\')
+    || str_starts_with($name, 'Psr\\')
+    || class_exists($name, false)
+    || interface_exists($name, false)
+    || enum_exists($name, false);
+
+foreach ([...get_declared_classes(), ...get_declared_interfaces()] as $class) {
+    $reflection = new ReflectionClass($class);
+
+    if (!str_starts_with((string) $reflection->getFileName(), __DIR__ . '/')) {
+        continue;
+    }
+
+    foreach ($reflection->getMethods() as $method) {
+        $types = [$method->getReturnType(), ...array_map(
+            static fn (ReflectionParameter $parameter): ?ReflectionType => $parameter->getType(),
+            $method->getParameters(),
+        )];
+
+        foreach (array_merge(...array_map($toNames, $types)) as $name) {
+            if (!$isKnown($name)) {
+                $failed = true;
+                echo "TYPE A method names a class that no file declares: '", $name, "' in '", $class, '::', $method->getName(), "'\n";
+            }
+        }
+    }
+}
+
+exit($failed ? 1 : 0);
+`
+
+/** A line of PHP's output with the file and the line removed: they differ from one document to the next. */
+const toPhpFault = (line: string): string =>
+  line.replace(/^PHP /, '').replace(/ in \S+\.php(:\d+| on line \d+)$/, '')
+
+/**
+ * Parses each file with `php -l`, and then loads them all in one process.
+ * PHP 8.3 or later: `php -l` takes more than one file from that version on.
+ */
+const checkPhp = async ({ root, paths }: CheckArgs): Promise<string[]> => {
+  const files: string[] = []
+
+  for await (const entry of Deno.readDir(join(root, OUTPUT_FOLDER))) {
+    if (entry.isFile && entry.name.endsWith('.php')) {
+      files.push(join(OUTPUT_FOLDER, entry.name))
+    }
+  }
+
+  const sources = [...new Set([...files.toSorted(), ...paths.filter(path => path.endsWith('.php'))])]
+
+  const lint = await run({
+    command: 'php',
+    args: ['-d', 'display_errors=stderr', '-d', 'log_errors=0', '-l', ...sources],
+    cwd: root
+  })
+
+  if (lint.code !== 0) {
+    return lint.output
+      .split('\n')
+      .filter(line => /error: /.test(line))
+      .map(line => `LINT ${toPhpFault(line)}`)
+  }
+
+  await Deno.writeTextFile(join(root, '_files.json'), JSON.stringify(sources))
+  await Deno.writeTextFile(join(root, '_load.php'), PHP_LOADER)
+
+  const load = await run({ command: 'php', args: ['_load.php'], cwd: root })
+
+  const faults = load.output
+    .split('\n')
+    .filter(line => line.startsWith('LOAD ') || line.startsWith('TYPE '))
+    .map(toPhpFault)
+
+  // A script that stops with no line of its own is a fault too: a check that cannot tell must not pass.
+  return load.code === 0 || faults.length > 0 ? faults : [`LOAD php stopped with the code ${load.code}`]
+}
+
 const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   deno: checkDeno,
   python: checkPython,
@@ -351,7 +478,8 @@ const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   java: checkJava,
   rust: checkRust,
   csharp: checkCsharp,
-  erlang: checkErlang
+  erlang: checkErlang,
+  php: checkPhp
 }
 
 type CompileArgs = {

@@ -8,7 +8,7 @@
 import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
-export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp' | 'erlang'
+export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp' | 'erlang' | 'php'
 
 export type Setup = {
   /** `settings` of `skmtc.config.json` that a run fails without. */
@@ -84,6 +84,9 @@ const CSHARP_JSON = /\bJson(?:Element|Node|Document)\b/
  * fallback, so the parameter of a spec does not count.
  */
 const ERLANG_JSON_VALUE = /(?<!\w :: )json:decode_value\(\)/
+
+/** `mixed` as a PHP type. `PhpDtoUnknown` writes it. */
+const PHP_MIXED = /(?<![\w$\\])mixed(?!\w)/
 
 /** Python reads a dot in a file name as a package, so the suffix is off. */
 const python = { generatedSuffix: '' }
@@ -172,6 +175,9 @@ export const setups: Record<string, Setup> = {
     fallbacks: { types: [ERLANG_JSON_VALUE, /\b(?:term|any|map)\(\)/], values: STRINGS }
   },
   'gen-erlang-httpc': { settings: erlang, check: 'erlang', baseFiles: 'gen-erlang-httpc/base-files' },
+  // `PhpDtoUnknown` writes `mixed`, and `PhpDtoUnion` writes it for a union with no native form.
+  'gen-php-dto': { check: 'php', fallbacks: { types: [PHP_MIXED], values: STRINGS } },
+  'gen-php-guzzle': { check: 'php', baseFiles: 'gen-php-guzzle/base-files' },
   // `KotlinUnknown` writes `Any?`, `KotlinObject` writes `Map<String, Any?>` for an object with no property, and `KotlinUnion` writes `JsonNode` for a union that is no sealed interface.
   'gen-kotlin-jackson': {
     settings: kotlin,
@@ -198,7 +204,7 @@ export const setups: Record<string, Setup> = {
 }
 
 /** How many documents each checker compiles for one generator. `kotlinc` takes about 20 seconds for a document. */
-export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20, erlang: 20 }
+export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20, erlang: 20, php: 20 }
 
 /** A run with more files than this is not compiled: one such document takes minutes. */
 export const MAX_COMPILED_FILES = 400
