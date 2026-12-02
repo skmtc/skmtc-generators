@@ -6,14 +6,20 @@ type CheckScalaArgs = {
   artifacts: Record<string, string>
   /** A Scala file that goes beside the artifacts, with a `@main` method that `scala-cli run` runs. */
   main?: URL
+  /** Folders of hand-written files. Each `.scala` file in them goes into the folder `name`. */
+  baseFiles?: URL[]
+  /** The folder of the package of the hand-written files, from the root of the project. */
+  name?: string
+  /** The libraries that the hand-written files read, beside circe. */
+  dependencies?: string[]
 }
 
 const SETUP =
   'Install Scala CLI 1.5 or later (https://scala-cli.virtuslab.org/install), and put `scala-cli` on the PATH.'
 
 /**
- * The build of the project: the version of Scala, and the one library
- * that the generated code reads. This file is the one place for their
+ * The build of the project: the version of Scala, and the libraries that
+ * the generated code reads. This file is the one place for their
  * versions. A warning fails the build.
  */
 const PROJECT = `//> using scala 3.3.6
@@ -22,6 +28,9 @@ const PROJECT = `//> using scala 3.3.6
 //> using option -Werror
 //> using option -deprecation
 `
+
+/** sttp client 4, which the SDK of gen-scala-sttp gives its requests to. */
+export const STTP_CLIENT = 'com.softwaremill.sttp.client4::core:4.0.13'
 
 type RunResult = {
   code: number
@@ -58,7 +67,7 @@ const run = async (args: string[], cwd: string): Promise<RunResult> => {
 /**
  * Write a run's artifacts to a Scala project of their own, then:
  *
- * - run `scala-cli compile`, which gets circe and compiles every file;
+ * - run `scala-cli compile`, which gets the libraries and compiles every file;
  * - run `scala-cli run`, when there is a `main` file.
  *
  * Returns what failed, so a passing run is `[]`. Throws when `scala-cli`
@@ -68,7 +77,9 @@ const run = async (args: string[], cwd: string): Promise<RunResult> => {
  * grant: call it from a `test:typecheck` task. `scala-cli` needs the
  * network the first time, for the compiler and for circe.
  */
-export const checkScala = async ({ artifacts, main }: CheckScalaArgs): Promise<string[]> => {
+export const checkScala = async (
+  { artifacts, main, baseFiles = [], name = '', dependencies = [] }: CheckScalaArgs
+): Promise<string[]> => {
   const root = await Deno.makeTempDir({ prefix: 'skmtc-generated-' })
 
   try {
@@ -78,7 +89,18 @@ export const checkScala = async ({ artifacts, main }: CheckScalaArgs): Promise<s
       sources.set('Main.scala', await Deno.readTextFile(main))
     }
 
-    sources.set('project.scala', PROJECT)
+    for (const folder of baseFiles) {
+      for await (const entry of Deno.readDir(folder)) {
+        if (entry.isFile && entry.name.endsWith('.scala')) {
+          sources.set(join(name, entry.name), await Deno.readTextFile(new URL(entry.name, folder)))
+        }
+      }
+    }
+
+    sources.set(
+      'project.scala',
+      `${PROJECT}${dependencies.map(dependency => `//> using dep ${dependency}\n`).join('')}`
+    )
 
     for (const [path, source] of sources) {
       const target = join(root, path)

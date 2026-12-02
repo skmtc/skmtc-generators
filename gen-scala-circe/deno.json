@@ -12,7 +12,7 @@
   },
   "imports": {
     "@skmtc/core": "jsr:@skmtc/core@^0.64.0",
-    "@skmtc/lang-scala": "jsr:@skmtc/lang-scala@0.1.0",
+    "@skmtc/lang-scala": "jsr:@skmtc/lang-scala@0.2.0",
     "@std/assert": "jsr:@std/assert@^1.0.10"
   },
   "fmt": {

@@ -337,7 +337,7 @@ type Anything = Json
   // The parser reads a component that is a $ref as a copy of its target.
   assertStringIncludes(artifacts['orders/Animal.generated.scala'], 'final case class Animal(')
   // A $ref to a component that is a $ref is a second name of the target of both.
-  assertStringIncludes(artifacts['orders/Creature.generated.scala'], 'type Creature = Client')
+  assertStringIncludes(artifacts['orders/Creature.generated.scala'], 'type Creature = ClientModel')
 })
 
 Deno.test('a value that can be absent is one Option, in a field and in a list', () => {
@@ -354,7 +354,7 @@ Deno.test('a value that can be absent is one Option, in a field and in a list', 
   tags: Tags,
   maybeTags: Option[Tags] = None,
   count: Option[Count] = None,
-  client: Client,
+  client: ClientModel,
   animal: Option[Animal] = None,
   anything: Option[Anything] = None,
   ratio: Option[Float] = None

@@ -146,7 +146,9 @@ property `gift` of `Order` gives `OrderGift`.
 - Every type is in one package, so each name must be different in the
   whole package. A model named as the generated files name a type of
   Scala or of circe (`Option`, `List`, `Json`, `Decoder`) gets the suffix
-  `Model`: `OptionModel`. Two components that get one name are two
+  `Model`: `OptionModel`. So does a model named as a type that an SDK of
+  `@skmtc/gen-scala-sttp` has in the package: `Client`, `ApiError`,
+  `ApiRequest`, `Services`, `Request` and `Method`. Two components that get one name are two
   models, and the second one gets a number (`OptionModel2`). These
   clashes remain. For each, give one of the two another name in the
   document or with an overlay, or change the name in a clone of the

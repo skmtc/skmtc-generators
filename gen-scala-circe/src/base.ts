@@ -32,12 +32,17 @@ export const FORMAT_TYPES: ReadonlyMap<string, FormatType> = new Map([
 
 /**
  * The names that the generated files write with no package: the types of
- * Scala, of circe and of the string formats. The models are in one
- * package, where a model of one of these names would hide the type in
- * every file.
+ * Scala, of circe and of the string formats, and the types that an SDK of
+ * `@skmtc/gen-scala-sttp` has in the same package (`Client`, `ApiError`,
+ * `ApiRequest`, `Services`, and `Request` and `Method` of sttp). The
+ * models are in one package, where a model of one of these names would
+ * hide the type in every file.
  */
 const reservedNames: ReadonlySet<string> = new Set([
+  'ApiError',
+  'ApiRequest',
   'Boolean',
+  'Client',
   'Decoder',
   'Double',
   'Encoder',
@@ -49,9 +54,12 @@ const reservedNames: ReadonlySet<string> = new Set([
   'LocalDate',
   'Long',
   'Map',
+  'Method',
   'None',
   'OffsetDateTime',
   'Option',
+  'Request',
+  'Services',
   'Some',
   'String',
   'UUID',
