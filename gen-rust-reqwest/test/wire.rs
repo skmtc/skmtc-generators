@@ -8,7 +8,7 @@ use std::thread;
 
 use sdk::api::operations::ThingsThingNamePartsTypePatchParameters6;
 use sdk::api::types::{PartType, Thing};
-use sdk::api::Client;
+use sdk::api::{Client, Error};
 
 /// What the fake server got.
 struct Recorded {
@@ -93,6 +93,7 @@ async fn each_value_has_its_form_on_the_wire() {
             Some(true),
             None,
             Some(ThingsThingNamePartsTypePatchParameters6::CreatedAt),
+            Some(0.1),
             Some(vec![1, 2]),
             Some(thing()),
         )
@@ -102,10 +103,11 @@ async fn each_value_has_its_form_on_the_wire() {
     let request = requests.recv().unwrap();
 
     // The path parameter is one segment, and the enum is its value in the
-    // document. An array gives one query parameter for each item.
+    // document. An array gives one query parameter for each item. The
+    // trap: an `f32` that is read as an `f64` is `0.10000000149011612`.
     assert_eq!(
         request.line,
-        "PATCH /things/a%2Fb%20c/parts/wheel?tags=red&tags=big+one&page%5Bsize%5D=20&dry_run=true&sort=created-at HTTP/1.1"
+        "PATCH /things/a%2Fb%20c/parts/wheel?tags=red&tags=big+one&page%5Bsize%5D=20&dry_run=true&sort=created-at&ratio=0.1 HTTP/1.1"
     );
     assert!(request.headers.contains(&"x-trace: 1,2".to_string()));
     assert!(request
@@ -129,6 +131,7 @@ async fn a_body_that_is_absent_is_not_sent() {
             None,
             None,
             None,
+            None,
         )
         .await
         .unwrap();
@@ -138,6 +141,32 @@ async fn a_body_that_is_absent_is_not_sent() {
     assert_eq!(request.line, "PATCH /things/cart/parts/door HTTP/1.1");
     assert!(!request.headers.iter().any(|header| header.starts_with("content-type")));
     assert_eq!(request.body, "");
+}
+
+#[tokio::test]
+async fn a_second_success_response_with_no_body_is_not_read() {
+    // The limit that the README states: the method reads the JSON of the
+    // first success response, and a `204` has none.
+    let (client, _requests) = serve(204, "");
+
+    let result = client.create_api_things_thing_name("cart".to_string()).await;
+
+    assert!(matches!(result, Err(Error::InvalidResponsePayload(_))));
+}
+
+#[tokio::test]
+async fn the_body_of_an_error_response_is_read_as_a_model() {
+    let (client, _requests) = serve(409, r#"{"name": "cart"}"#);
+
+    let error = client
+        .create_api_things_thing_name("cart".to_string())
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.status().map(|status| status.as_u16()), Some(409));
+    assert_eq!(error.error_body::<Thing>().map(|thing| thing.name), Some("cart".to_string()));
+    // A body that is not the JSON of the model gives no value.
+    assert!(error.error_body::<Vec<Thing>>().is_none());
 }
 
 #[tokio::test]

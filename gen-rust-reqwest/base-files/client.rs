@@ -38,6 +38,16 @@ impl Error {
             Error::InvalidRequest(_) | Error::InvalidResponsePayload(_) => None,
         }
     }
+
+    /// The body of an error response as `E`: the model that the document
+    /// gives for the status. It is `None` for each other error, and for a
+    /// body that is not the JSON of `E`.
+    pub fn error_body<E: DeserializeOwned>(&self) -> Option<E> {
+        match self {
+            Error::ErrorResponse { body, .. } => serde_json::from_str(body).ok(),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for Error {
@@ -241,8 +251,14 @@ impl Request {
 }
 
 /// A value of a request as JSON, which has one form for each Rust type.
+///
+/// The value is written as JSON text and read again. `serde_json::to_value`
+/// would keep an `f32` as an `f64`, and `0.1` would then be sent as
+/// `0.10000000149011612`.
 fn to_wire(value: &impl Serialize) -> Result<Value> {
-    serde_json::to_value(value).map_err(|error| Error::InvalidRequest(error.to_string()))
+    serde_json::to_vec(value)
+        .and_then(|bytes| serde_json::from_slice(&bytes))
+        .map_err(|error| Error::InvalidRequest(error.to_string()))
 }
 
 /// The text of one value: a string with no quotes, a number or a boolean

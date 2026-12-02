@@ -13,30 +13,52 @@ type MethodDescriptionArgs = {
  * its arguments.
  *
  * ```rust
- * /// List the pets.
+ * /// List the pets.                          summary
  * ///
- * /// Sends a `GET` request to `/pets`.
+ * /// Each page has 20 pets.                  description
  * ///
- * /// Arguments:
+ * /// Sends a `GET` request to `/pets`.       route
+ * ///
+ * /// Arguments:                              arguments
  * /// - `limit`: The most pets to return.
  * ```
  */
 export class MethodDescription {
-  paragraphs: RsList
+  summary: Paragraph
+  description: Paragraph
+  route: Route
+  arguments: Arguments | NoArguments
 
   constructor({ operation, parameters }: MethodDescriptionArgs) {
     const described = parameters.filter(({ parameter }) => parameter.description !== undefined)
 
-    this.paragraphs = RsList.toParagraphs([
-      operation.summary,
-      operation.description,
-      new Route(operation),
-      described.length === 0 ? undefined : new Arguments(described),
-    ])
+    this.summary = new Paragraph(operation.summary)
+    this.description = new Paragraph(operation.description)
+    this.route = new Route(operation)
+    this.arguments = described.length === 0 ? new NoArguments() : new Arguments(described)
   }
 
   toString(): string {
-    return `${this.paragraphs}`
+    return `${this.summary}${this.description}${this.route}${this.arguments}`
+  }
+}
+
+/**
+ * A text of the document as a paragraph that another one follows: the
+ * text and a blank line. A text that the document does not have renders
+ * nothing.
+ */
+class Paragraph {
+  text: string | undefined
+
+  constructor(text: string | undefined) {
+    this.text = text
+  }
+
+  toString(): string {
+    return this.text === undefined ? '' : `${this.text}
+
+`
   }
 }
 
@@ -55,7 +77,10 @@ class Route {
   }
 }
 
-/** The arguments of a method that the document describes, one on each line. */
+/**
+ * The arguments of a method that the document describes, one on each
+ * line, after a blank line.
+ */
 class Arguments {
   lines: RsList<Argument>
 
@@ -64,8 +89,17 @@ class Arguments {
   }
 
   toString(): string {
-    return `Arguments:
+    return `
+
+Arguments:
 ${this.lines}`
+  }
+}
+
+/** The document describes no argument of the method: the comment ends with the request. */
+class NoArguments {
+  toString(): string {
+    return ''
   }
 }
 

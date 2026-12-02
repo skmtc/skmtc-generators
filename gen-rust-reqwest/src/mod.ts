@@ -2,6 +2,10 @@ import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { rsSerdeProjections } from '@skmtc/gen-rust-serde'
 import denoJson from '../deno.json' with { type: 'json' }
+// The first file of the generator to load: `base.ts` and `ClientMethods.ts`
+// import each other, and `ClientMethods.ts` must load first (see
+// `ClientMethodBase` in `base.ts`).
+import './ClientMethods.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { OperationSupport } from './OperationSupport.ts'
 import { ClientMethod } from './ClientMethod.ts'

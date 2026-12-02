@@ -1,32 +1,21 @@
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
+import { RsAttribute } from '@skmtc/lang-rust/RsAttribute'
 import { RsBlock } from '@skmtc/lang-rust/RsBlock'
-import { toRsOasOperationIndexBase } from '@skmtc/lang-rust/toRsOasOperationIndexBase'
-import denoJson from '../deno.json' with { type: 'json' }
 import {
   CLIENT_MODULE,
   CLIENT_NAMES,
   CLIENT_PATH,
-  CLIENT_TYPE,
-  OPERATIONS_NAME,
-  OPERATIONS_PATH,
+  ClientMethodsBase,
   ROOT_MODULE_PATH,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-
-const ClientMethodsBase = toRsOasOperationIndexBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: () => OPERATIONS_NAME,
-  // The methods of the client, which the hand-written file declares.
-  toIdentifierType: () => ({ type: 'impl', typeName: CLIENT_TYPE }),
-  // One file for every operation.
-  toExportPath: () => OPERATIONS_PATH,
-})
 
 /**
  * The methods of the client: one `impl` block that gets an async method
  * for each operation of the document.
  *
  * ```rust
+ * #[allow(clippy::too_many_arguments)]
  * impl client::Client {
  *     pub async fn get_pets(&self, limit: Option<i64>) -> client::Result<Vec<Pet>> { … }
  *
@@ -38,10 +27,18 @@ const ClientMethodsBase = toRsOasOperationIndexBase<EnrichmentSchema>({
  * `definitions` as the engine builds it.
  */
 export class ClientMethods extends ClientMethodsBase {
+  // The attributes above the block: Rust's definition reads them here. A
+  // method has one argument for each parameter of its operation, and
+  // `cargo clippy` warns about a function with more than seven.
+  attributes: RsAttribute[]
   methods: RsBlock
 
   constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
     super(args)
+
+    this.attributes = [
+      new RsAttribute({ name: 'allow', arguments: ['clippy::too_many_arguments'] }),
+    ]
 
     // The block reads `definitions` when it renders: the methods arrive
     // after this constructor.

@@ -1,6 +1,5 @@
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { RsStringLiteral } from '@skmtc/lang-rust/toStringLiteral'
-import { BODY_PARAMETER } from './base.ts'
+import { RsStringLiteral } from '@skmtc/lang-rust/RsStringLiteral'
 import type { NamedParameter } from './OperationParameters.ts'
 
 /**
@@ -58,16 +57,25 @@ export class ParameterStep {
   }
 }
 
+type BodyStepArgs = {
+  /** The media type of the body in the document. */
+  contentType: string
+  /** The parameter of the Rust method that holds the body. */
+  name: string
+}
+
 /** The step that gives the request its body, as JSON: `.body("application/json", body)`. */
 export class BodyStep {
   contentType: RsStringLiteral
+  name: string
 
-  constructor(contentType: string) {
+  constructor({ contentType, name }: BodyStepArgs) {
     this.contentType = new RsStringLiteral(contentType)
+    this.name = name
   }
 
   toString(): string {
-    return `.body(${this.contentType}, ${BODY_PARAMETER})`
+    return `.body(${this.contentType}, ${this.name})`
   }
 }
 

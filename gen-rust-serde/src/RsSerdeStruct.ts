@@ -6,11 +6,10 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { RsAttribute, RsNameValue } from '@skmtc/lang-rust/RsAttribute'
-import { RsName } from '@skmtc/lang-rust/RsName'
 import { RsNameScope } from '@skmtc/lang-rust/RsNameScope'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
 import { RsField, RsStruct } from '@skmtc/lang-rust/RsStruct'
-import { ADDITIONAL_PROPERTIES_FIELD } from './base.ts'
+import { ADDITIONAL_PROPERTIES_FIELD, toFieldName } from './base.ts'
 import { toRsSerdeType } from './RsSerde.ts'
 import { RsSerdeDerive, VALUE_TRAITS } from './RsSerdeDerive.ts'
 import { RsSerdeMap } from './RsSerdeObject.ts'
@@ -77,7 +76,7 @@ export class RsSerdeStruct extends RsSnippet {
         context,
         destinationPath,
         key,
-        name: names.claim(new RsName(key).toSnake()),
+        name: names.claim(toFieldName(key)),
         property,
         // One struct serves the request and the response. A `readOnly`
         // property is in responses only and a `writeOnly` one in requests

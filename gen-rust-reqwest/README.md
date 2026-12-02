@@ -19,7 +19,9 @@ let page = client.get_api_pets(Some(10), None, None).await?;
 use super::client;
 use super::types::new_pet::NewPet;
 use super::types::pet::Pet;
+use super::types::pet_status::PetStatus;
 
+#[allow(clippy::too_many_arguments)]
 impl client::Client {
     /// List the pets.
     ///
@@ -53,8 +55,8 @@ impl client::Client {
 | An operation | An async method of `Client`, named from its method and path |
 | A path parameter | An argument of the method. The request escapes it and puts it in the path |
 | A query parameter, a header | An argument of the method. One that is not required is an `Option`, and `None` is not sent |
-| A request body | The last argument, `body`. A body that can be absent is an `Option` |
-| The success response | The value of the result. A response with no body gives `client::Result<()>` |
+| A request body | The last argument, `body`. A body that can be absent or `null` is an `Option`, and `None` is not sent |
+| The success response | The value of the result: the JSON of the first success response of the document. A response with no body gives `client::Result<()>` |
 | The summary, the description and the description of each parameter | The doc comment of the method |
 
 The arguments of a method are in one order: the parameters of the path,
@@ -156,7 +158,9 @@ match client.get_api_pets_pet_id(7).await {
 | `Error::InvalidResponsePayload(error)` | The body of the response is not the JSON that the document describes |
 
 `error.status()` gives the status of the response, when the server sent
-one.
+one. `error.error_body::<E>()` reads the body of an error response as
+the model `E` that the document gives for the status. It gives `None`
+for each other error, and for a body that is not the JSON of `E`.
 
 ## Limits
 
@@ -165,7 +169,19 @@ one.
   An operation with the method `QUERY` of OpenAPI 3.2 gets none too:
   reqwest has no constant for it.
 - The body of an error response is text. The method does not read it
-  into the model that the document gives for the status.
+  into the model that the document gives for the status: call
+  `error.error_body::<E>()` with that model.
+- A method reads the first success response of the document. When that
+  response is JSON and the server answers with another success status
+  that has no body (a `204` beside a `200`), the method returns
+  `Error::InvalidResponsePayload`.
+- A body that is `None` is not sent, also when the document says that
+  the body is required and can be `null`. The method cannot send `null`
+  as a body.
+- `Client::new` calls `reqwest::Client::new()`, which panics when the
+  TLS backend does not load. To get the error as a value, build the
+  `reqwest::Client` with `reqwest::Client::builder().build()` and give it
+  to `Client::new_with_client`.
 - The `style` and `explode` of a parameter are not read. An array and an
   object have the form that is the default of OpenAPI for their place.
   An object in a path or a header gives `Error::InvalidRequest`.
@@ -175,9 +191,9 @@ one.
 - Each argument is a value that the method owns: a path parameter that
   is a string is a `String`, and not a `&str`. The method gives the
   value to the request.
-- A method has one argument for each parameter. An operation with more
-  than seven gets a warning from `cargo clippy`
-  (`too_many_arguments`), and none from `cargo check`.
+- A method has one argument for each parameter, with no limit. The
+  `impl` block has `#[allow(clippy::too_many_arguments)]`, so
+  `cargo clippy` gives no warning for a method with more than seven.
 - Two parameters that give one Rust name get a number (`id`, `id2`). So
   does a parameter named `body`.
 - An inline body, response or parameter that is an object or an enum is
@@ -189,14 +205,18 @@ one.
   case give one name (`/orders` and `/orders.`, `/a.changeStage` and
   `/a.change_stage`), and the run fails with
   `Registered definition mismatch`. Clone the generator and change
-  `toIdentifierName` in `src/ClientMethod.ts` to use other names.
+  `toIdentifierName` of `ClientMethodBase` in `src/base.ts` to use
+  other names.
 - `rustdoc` reads a doc comment as Markdown: see the limits of
   `@skmtc/gen-rust-serde`.
 
 ## Change what it writes
 
 `skmtc clone <project> -g @skmtc/gen-rust-reqwest` copies the source
-into your project. The paths and the names of the client are in
-`src/base.ts`. The method is in `src/ClientMethod.ts`, and each call of
-its chain is one class in `src/RequestSteps.ts`. The block that holds
-the methods is in `src/ClientMethods.ts`.
+into your project. The paths, the names of the client, and the name of
+each method and of each parameter are in `src/base.ts`. The method is in
+`src/ClientMethod.ts`, and its comment in `src/MethodDescription.ts`.
+The request of a method is in `src/ClientRequest.ts`, with one field for
+each part, and each call of its chain is one class in
+`src/RequestSteps.ts`. The block that holds the methods is in
+`src/ClientMethods.ts`.

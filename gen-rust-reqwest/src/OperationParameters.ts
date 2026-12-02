@@ -1,8 +1,7 @@
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasParameter } from '@skmtc/core/OasParameter'
-import { RsName } from '@skmtc/lang-rust/RsName'
 import { RsNameScope } from '@skmtc/lang-rust/RsNameScope'
-import { RESERVED_PARAMETERS } from './base.ts'
+import { RESERVED_PARAMETERS, toParameterName } from './base.ts'
 
 /** A parameter of the document, with what the method needs to know about it. */
 export type NamedParameter = {
@@ -40,7 +39,7 @@ export class OperationParameters {
     ].map(({ parameter, required }) => ({
       parameter,
       required,
-      name: names.claim(new RsName(parameter.name).toSnake()),
+      name: names.claim(toParameterName(parameter.name)),
     }))
   }
 }

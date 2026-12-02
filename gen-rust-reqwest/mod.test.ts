@@ -45,9 +45,42 @@ use super::types::new_pet::NewPet;
 use super::types::pet::Pet;
 use super::types::pet_status::PetStatus;
 
+#[allow(clippy::too_many_arguments)]
 impl client::Client {
     /// List the pets.
 `,
+  )
+})
+
+Deno.test('the comment of a method has the summary, the description, the request and the arguments, with one blank line between', () => {
+  const { artifacts } = generate(wire)
+
+  assertStringIncludes(
+    artifacts['api/operations.rs'],
+    `    /// Change a part.
+    ///
+    /// Only the values of the body change.
+    ///
+    /// Sends a \`PATCH\` request to \`/things/{thing-name}/parts/{type}\`.
+    ///
+    /// Arguments:
+    /// - \`ratio\`: A number with the format \`float\`.
+    pub async fn patch_api_things_thing_name_parts_type(`,
+  )
+})
+
+Deno.test('an operation with a JSON response and a response with no body reads the JSON', () => {
+  const { artifacts } = generate(wire)
+
+  // \`test/wire.rs\` pins what the method returns for the 204.
+  assertStringIncludes(
+    artifacts['api/operations.rs'],
+    `    pub async fn create_api_things_thing_name(&self, thing_name: String) -> client::Result<Thing> {
+        self.request(reqwest::Method::POST, "/things/{thing-name}")
+            .path("thing-name", thing_name)
+            .fetch()
+            .await
+    }`,
   )
 })
 
@@ -156,7 +189,7 @@ Deno.test('the values are in one order: path, query, headers and body, with the 
   // own name on the wire.
   assertStringIncludes(
     artifacts['api/operations.rs'],
-    `    pub async fn patch_api_things_thing_name_parts_type(&self, thing_name: String, type_: PartType, tags: Vec<String>, page_size: Option<i32>, dry_run: Option<bool>, dry_run2: Option<bool>, sort: Option<ThingsThingNamePartsTypePatchParameters6>, x_trace: Option<Vec<i64>>, body: Option<Thing>) -> client::Result<Thing> {
+    `    pub async fn patch_api_things_thing_name_parts_type(&self, thing_name: String, type_: PartType, tags: Vec<String>, page_size: Option<i32>, dry_run: Option<bool>, dry_run2: Option<bool>, sort: Option<ThingsThingNamePartsTypePatchParameters6>, ratio: Option<f32>, x_trace: Option<Vec<i64>>, body: Option<Thing>) -> client::Result<Thing> {
         self.request(reqwest::Method::PATCH, "/things/{thing-name}/parts/{type}")
             .path("thing-name", thing_name)
             .path("type", type_)
@@ -165,6 +198,7 @@ Deno.test('the values are in one order: path, query, headers and body, with the 
             .query("dry_run", dry_run)
             .query("dry-run", dry_run2)
             .query("sort", sort)
+            .query("ratio", ratio)
             .header("X-Trace", x_trace)
             .body("application/merge-patch+json", body)
             .fetch()

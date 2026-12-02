@@ -134,7 +134,8 @@ impl<'de> Deserialize<'de> for Shape {
 
 The values of a member are the keys of `discriminator.mapping` that
 point at it. A member with no key has the name of its schema as its
-value, as OpenAPI has it. Each member declares the discriminator as a
+value, as OpenAPI has it. A member that is not a `$ref` has no name, so
+no value names it, and the `match` has no arm for it. Each member declares the discriminator as a
 property and writes it, so the union is written as the member is.
 
 A union whose members each allow only their own value for the
@@ -168,11 +169,14 @@ discriminator (an `enum` of one value in each) keeps the derived
   JSON. Two members with the same required properties are then both
   read as the first one. Give the union a `discriminator`.
 - A union with a `discriminator` reads a value only when the value is a
-  key of `mapping`, or the name of the schema of a member. A member of
-  such a union that is not a `$ref` has the name of its type (`object`)
-  as its value.
-- Every string format is a `String`: `date-time`, `uuid`, `byte`. The
-  output needs no crate for dates.
+  key of `mapping`, or the name of the schema of a member. The generator
+  matches a target of `mapping` with a member by the name of the
+  member's `$ref`. A member of such a union that is not a `$ref` is
+  never read: make it a component.
+- Every string format is a `String`: `date-time`, `date`, `uuid`,
+  `byte`. The output needs no crate for dates. To use `chrono` or `uuid`
+  types, clone the generator and change `RsSerdeString` in
+  `src/RsSerdeString.ts`.
 - A property that can be absent and can also be `null` is one `Option`.
   `None` is left out of the JSON, so the generator cannot write `null`
   for such a property.
@@ -194,15 +198,20 @@ discriminator (an `enum` of one value in each) keeps the derived
   `#[serde(rename = "type")]`.
 - A name in a script with no case (`参数`) is the same as a type and as a
   module. Its module gets `_mod` at its end: `参数_mod.rs`.
-- `rustdoc` reads a doc comment as Markdown. A description with a code
-  block in three backticks and no language is read as Rust code, and
-  `cargo test` compiles it. `cargo build` and `cargo check` do not read
-  it.
+- A field whose key starts with a digit starts with `x` (`2fa` is
+  `x2fa`), with the key in `#[serde(rename = "2fa")]`.
+- `rustdoc` reads a doc comment as Markdown. A code block of a
+  description with no language gets the language `text`, so that
+  `cargo test` does not compile it. A block that says `rust` is compiled
+  as a doc test. `cargo doc` warns about a `[word]` that is not a link,
+  and `cargo clippy` warns about a list whose second line has no indent
+  (`doc_lazy_continuation`): each line of a description starts at its
+  first character.
 
 ## Change what it writes
 
 `skmtc clone <project> -g @skmtc/gen-rust-serde` copies the source into
-your project. The names, the folder and the kind of each declaration
-are in `src/base.ts`. The traits that each type derives are in
+your project. The names of the types, the fields and the variants, the
+folder and the kind of each declaration are in `src/base.ts`. The traits that each type derives are in
 `src/RsSerdeDerive.ts`. The Rust type of each schema type is one class
 behind the router in `src/RsSerde.ts`.

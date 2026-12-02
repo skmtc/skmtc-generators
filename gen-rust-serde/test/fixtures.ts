@@ -231,6 +231,21 @@ export const namesFixture = {
           },
         },
       },
+      // A member that is not a `$ref` has no name, so no value of the
+      // discriminator names it. The description has a code block with no
+      // language, which `cargo test` would compile as Rust.
+      Figure: {
+        description: 'A figure. Example:\n```\n{"shape": "Square"}\n```',
+        oneOf: [
+          {
+            type: 'object',
+            required: ['shape'],
+            properties: { shape: { type: 'string' }, points: { type: 'integer' } },
+          },
+          { $ref: '#/components/schemas/Square' },
+        ],
+        discriminator: { propertyName: 'shape' },
+      },
       // Two properties whose places give one name to their inline types.
       Message: {
         type: 'object',

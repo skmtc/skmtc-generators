@@ -8,10 +8,10 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createEnum } from '@skmtc/lang-rust/createIdentifier'
 import { RsAttribute } from '@skmtc/lang-rust/RsAttribute'
 import { RsEnum, RsTupleVariant } from '@skmtc/lang-rust/RsEnum'
-import { RsName } from '@skmtc/lang-rust/RsName'
 import { RsNameScope } from '@skmtc/lang-rust/RsNameScope'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
 import type { RsTraitImpl } from '@skmtc/lang-rust/RsTraitImpl'
+import { toVariantName } from './base.ts'
 import { toRsSerdeType } from './RsSerde.ts'
 import { RsSerdeDerive, VALUE_TRAITS } from './RsSerdeDerive.ts'
 import { RsSerdeInline } from './RsSerdeInline.ts'
@@ -164,7 +164,7 @@ export class RsSerdeUnionEnum extends RsSnippet {
         member,
         // A member that is a `$ref` has the name of its component, and
         // any other member the name of its type.
-        name: names.claim(new RsName(member.isRef() ? member.refName : member.type).toVariant()),
+        name: names.claim(toVariantName(member.isRef() ? member.refName : member.type)),
       })
     )
 

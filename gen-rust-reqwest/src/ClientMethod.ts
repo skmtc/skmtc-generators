@@ -1,33 +1,14 @@
-import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
-import { OasVoid } from '@skmtc/core/OasVoid'
-import { withVariant } from '@skmtc/core/withVariant'
-import { toRsSerdeType } from '@skmtc/gen-rust-serde'
-import { RsAwait, RsChain } from '@skmtc/lang-rust/RsChain'
-import { RsFunctionValue, RsReceiver } from '@skmtc/lang-rust/RsFunction'
-import { RsGeneric } from '@skmtc/lang-rust/RsGeneric'
-import { RsName } from '@skmtc/lang-rust/RsName'
-import { toRsOasOperationProjectionBase } from '@skmtc/lang-rust/toRsOasOperationProjectionBase'
-import denoJson from '../deno.json' with { type: 'json' }
-import { BODY_PARAMETER, RESULT_TYPE } from './base.ts'
-import { ClientMethods } from './ClientMethods.ts'
+import { RsBlock } from '@skmtc/lang-rust/RsBlock'
+import { RsReceiver } from '@skmtc/lang-rust/RsFunction'
+import { RsList } from '@skmtc/lang-rust/RsList'
+import { BODY_PARAMETER, ClientMethodBase } from './base.ts'
+import { ClientRequest } from './ClientRequest.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodDescription } from './MethodDescription.ts'
 import { MethodParameter } from './MethodParameter.ts'
+import { MethodResult } from './MethodResult.ts'
 import { OperationParameters } from './OperationParameters.ts'
-import { BodyStep, FetchStep, ParameterStep, RequestStart, SendStep } from './RequestSteps.ts'
-
-const ClientMethodBase = toRsOasOperationProjectionBase<EnrichmentSchema>({
-  id: denoJson.name,
-  // The name of the method, from the method and the path of the operation
-  // (`GET /pets/{petId}` is `get_pets_pet_id`). `operationId` is the
-  // document author's, and changes without notice.
-  toIdentifierName: ({ operation, variant }) =>
-    new RsName(withVariant(toEndpointName(operation), variant)).toSnake(),
-  // The caller awaits each method.
-  toIdentifierType: () => ({ type: 'asyncFn' }),
-  toIndex: () => ClientMethods,
-})
 
 /**
  * One operation, as an async method of the client.
@@ -58,7 +39,12 @@ const ClientMethodBase = toRsOasOperationProjectionBase<EnrichmentSchema>({
 export class ClientMethod extends ClientMethodBase {
   // The comment above the declaration: Rust's definition reads it here.
   description: MethodDescription
-  value: RsFunctionValue
+  /** `&self`, then one parameter for each value of the request. */
+  parameters: RsList<RsReceiver | MethodParameter>
+  result: MethodResult
+  request: ClientRequest
+  /** The braces of the method, around the request. */
+  body: RsBlock
 
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
     super(args)
@@ -68,59 +54,38 @@ export class ClientMethod extends ClientMethodBase {
 
     const parameters = new OperationParameters(operation).all
 
-    const response = operation.toSuccessResponse()?.resolve().toSchema()
-
     this.description = new MethodDescription({ operation, parameters })
 
-    this.value = new RsFunctionValue({
-      parameters: [
-        new RsReceiver(),
-        ...parameters.map(({ parameter, name, required }) =>
-          new MethodParameter({
-            context,
-            destinationPath,
-            name,
-            schema: parameter.toSchema(),
-            required,
-          })
-        ),
-        operation.toRequestBody(({ schema, requestBody }) =>
-          new MethodParameter({
-            context,
-            destinationPath,
-            name: BODY_PARAMETER,
-            schema,
-            required: requestBody.required === true,
-          })
-        ),
-      ],
-      result: new RsGeneric({
-        name: RESULT_TYPE,
-        arguments: [
-          toRsSerdeType({
-            schema: response ?? OasVoid.empty(),
-            required: true,
-            destinationPath,
-            context,
-          }),
-        ],
-      }),
-      statements: [
-        new RsChain({
-          receiver: new RequestStart(operation),
-          links: [
-            ...parameters.map((named) => new ParameterStep(named)),
-            operation.toRequestBody(({ contentType }) => new BodyStep(contentType)),
-            // A response with no JSON has no value to read.
-            response === undefined ? new SendStep() : new FetchStep(),
-            new RsAwait(),
-          ],
-        }),
-      ],
-    })
+    this.parameters = RsList.toArguments([
+      new RsReceiver(),
+      ...parameters.map(({ parameter, name, required }) =>
+        new MethodParameter({
+          context,
+          destinationPath,
+          name,
+          schema: parameter.toSchema(),
+          required,
+        })
+      ),
+      operation.toRequestBody(({ schema, requestBody }) =>
+        new MethodParameter({
+          context,
+          destinationPath,
+          name: BODY_PARAMETER,
+          schema,
+          required: requestBody.required === true,
+        })
+      ),
+    ])
+
+    this.result = new MethodResult({ context, destinationPath, operation })
+
+    this.request = new ClientRequest({ operation, parameters })
+
+    this.body = new RsBlock([this.request])
   }
 
   override toString(): string {
-    return `${this.value}`
+    return `(${this.parameters}) -> ${this.result} ${this.body}`
   }
 }

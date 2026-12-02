@@ -1,7 +1,17 @@
 //! Reads and writes the models of the names fixture as JSON, as a project
 //! that uses them does.
 
-use sdk::models::types::{Message, Shape};
+use sdk::models::types::{Figure, Message, Shape};
+
+#[test]
+fn a_member_that_is_not_a_ref_is_named_by_no_value() {
+    let square: Figure = serde_json::from_str(r#"{"shape":"Square","side":2.0}"#).unwrap();
+
+    assert!(matches!(square, Figure::Square(_)));
+
+    // The trap: `object` is the type of the schema, and not a value of the property.
+    assert!(serde_json::from_str::<Figure>(r#"{"shape":"object","points":3}"#).is_err());
+}
 
 #[test]
 fn a_union_reads_the_member_that_its_discriminator_names() {

@@ -250,7 +250,7 @@ Deno.test('two keys that give one Rust name get two fields', () => {
   // A keyword with no raw form, a name that starts with a digit, and a
   // quote in a key.
   assertStringIncludes(event, 'pub self_: Option<String>,')
-  assertStringIncludes(event, 'pub _2fa: Option<bool>,')
+  assertStringIncludes(event, 'pub x2fa: Option<bool>,')
   assertStringIncludes(event, String.raw`#[serde(rename = "quote\"d", skip_serializing_if`)
   // The field of the other keys does not take the name of a property.
   assertStringIncludes(
@@ -435,6 +435,29 @@ impl<'de> Deserialize<'de> for Shape {
     }
 }
 `,
+  )
+})
+
+Deno.test('a member of a union that is not a $ref gets no value of the discriminator', () => {
+  const { artifacts } = generate(namesFixture)
+
+  // The trap: the type of the schema (`object`) is not a value that the
+  // document gives for the property.
+  assertStringIncludes(
+    artifacts['models/types/figure.rs'],
+    `        match value.get("shape").and_then(serde_json::Value::as_str) {
+            Some("Square") => serde_json::from_value(value).map(Self::Square).map_err(serde::de::Error::custom),
+            _ => Err(serde::de::Error::custom("\`shape\` names no member of the union")),
+        }`,
+  )
+})
+
+Deno.test('a code block of a description with no language is not Rust code', () => {
+  const { artifacts } = generate(namesFixture)
+
+  assertStringIncludes(
+    artifacts['models/types/figure.rs'],
+    '/// A figure. Example:\n/// ```text\n/// {"shape": "Square"}\n/// ```\n#[derive(',
   )
 })
 

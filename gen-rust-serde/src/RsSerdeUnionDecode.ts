@@ -3,8 +3,8 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { RsBlock } from '@skmtc/lang-rust/RsBlock'
 import { RsList } from '@skmtc/lang-rust/RsList'
+import { RsStringLiteral } from '@skmtc/lang-rust/RsStringLiteral'
 import { RsTraitImpl } from '@skmtc/lang-rust/RsTraitImpl'
-import { toStringLiteral } from '@skmtc/lang-rust/toStringLiteral'
 import { SERDE_TRAITS } from './RsSerdeDerive.ts'
 
 /**
@@ -94,16 +94,22 @@ class JsonRead {
   }
 }
 
-/** The `match` on the value of the property, with an arm for each member. */
+/**
+ * The `match` on the value of the property, with an arm for each member
+ * that a value names. A member that no value names gets no arm.
+ */
 class TagMatch {
-  property: string
+  property: RsStringLiteral
   arms: RsBlock
 
   constructor({ discriminator, variants }: TagDecodeFunctionArgs) {
-    this.property = toStringLiteral(discriminator.propertyName)
+    this.property = new RsStringLiteral(discriminator.propertyName)
 
     this.arms = new RsBlock([
-      ...variants.map((variant) => new TagArm({ discriminator, variant })),
+      ...variants
+        .map(({ name, member }) => new DiscriminatorValues({ discriminator, member, variant: name }))
+        .filter(({ values }) => values.length > 0)
+        .map((named) => new TagArm(named)),
       new TagMismatchArm(discriminator.propertyName),
     ])
   }
@@ -113,23 +119,18 @@ class TagMatch {
   }
 }
 
-type TagArmArgs = {
-  discriminator: OasDiscriminator
-  variant: TaggedVariant
-}
-
 /** The arm of one member: the values of the property that name it, and its variant. */
 class TagArm {
-  values: RsList<string>
+  values: RsList<RsStringLiteral>
   variant: string
 
-  constructor({ discriminator, variant }: TagArmArgs) {
+  constructor({ values, variant }: DiscriminatorValues) {
     this.values = new RsList(
-      new DiscriminatorValues({ discriminator, member: variant.member }).values.map(toStringLiteral),
+      values.map((value) => new RsStringLiteral(value)),
       { separator: ' | ' },
     )
 
-    this.variant = variant.name
+    this.variant = variant
   }
 
   toString(): string {
@@ -139,10 +140,10 @@ class TagArm {
 
 /** The arm of a value that names no member, and of a JSON value with no such property. */
 class TagMismatchArm {
-  message: string
+  message: RsStringLiteral
 
   constructor(propertyName: string) {
-    this.message = toStringLiteral(`\`${propertyName}\` names no member of the union`)
+    this.message = new RsStringLiteral(new MismatchMessage(propertyName))
   }
 
   toString(): string {
@@ -150,9 +151,24 @@ class TagMismatchArm {
   }
 }
 
+/** What the error says when the value of the property names no member. */
+class MismatchMessage {
+  propertyName: string
+
+  constructor(propertyName: string) {
+    this.propertyName = propertyName
+  }
+
+  toString(): string {
+    return `\`${this.propertyName}\` names no member of the union`
+  }
+}
+
 type DiscriminatorValuesArgs = {
   discriminator: OasDiscriminator
   member: OasSchema | OasRef<'schema'>
+  /** The name of the variant of the member. */
+  variant: string
 }
 
 /**
@@ -160,19 +176,27 @@ type DiscriminatorValuesArgs = {
  * that name it. They are the keys of `mapping` that point at the member.
  * With no such key, the name of the member's schema is the one value, as
  * OpenAPI has it.
+ *
+ * A member that is not a `$ref` has no name, and `mapping` cannot point at
+ * it. No value names it.
  */
 class DiscriminatorValues {
   values: string[]
+  variant: string
 
-  constructor({ discriminator, member }: DiscriminatorValuesArgs) {
-    const name = member.isRef() ? member.refName : member.type
+  constructor({ discriminator, member, variant }: DiscriminatorValuesArgs) {
+    this.variant = variant
+
+    const names = member.isRef() ? [member.refName] : []
 
     // A target is a `$ref` or the name of a schema. Some documents write
     // an object there: as text it names no member, so the run goes on.
     const mapped = Object.entries(discriminator.mapping ?? {})
-      .filter(([, target]) => target === name || `${target}`.endsWith(`/${name}`))
+      .filter(([, target]) =>
+        names.some((name) => target === name || `${target}`.endsWith(`/${name}`))
+      )
       .map(([value]) => value)
 
-    this.values = mapped.length === 0 ? [name] : mapped
+    this.values = mapped.length === 0 ? names : mapped
   }
 }

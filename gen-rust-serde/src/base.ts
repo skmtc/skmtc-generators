@@ -14,6 +14,15 @@ import { StringEnum } from './StringEnum.ts'
 /** The name of the field that holds the properties that the schema does not name. */
 export const ADDITIONAL_PROPERTIES_FIELD = 'additional_properties'
 
+/** The Rust name of a property of the document, as a field of a struct: `shipTo` is `ship_to`. */
+export const toFieldName = (key: string): string => new RsName(key).toSnake()
+
+/**
+ * The Rust name of a variant of an enum, from a value of a string `enum`
+ * (`in-transit` is `InTransit`) or from the name of a member of a union.
+ */
+export const toVariantName = (value: string): string => new RsName(value).toVariant()
+
 export const RsSerdeBase = toRsModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
 

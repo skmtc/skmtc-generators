@@ -5,10 +5,10 @@ import type { OasString } from '@skmtc/core/OasString'
 import { createEnum } from '@skmtc/lang-rust/createIdentifier'
 import { RsAttribute, RsNameValue } from '@skmtc/lang-rust/RsAttribute'
 import { RsEnum, RsUnitVariant } from '@skmtc/lang-rust/RsEnum'
-import { RsName } from '@skmtc/lang-rust/RsName'
 import { RsNameScope } from '@skmtc/lang-rust/RsNameScope'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
 import { RsOption } from '@skmtc/lang-rust/RsType'
+import { toVariantName } from './base.ts'
 import { ENUM_TRAITS, RsSerdeDerive } from './RsSerdeDerive.ts'
 import { RsSerdeInline } from './RsSerdeInline.ts'
 import { StringEnum } from './StringEnum.ts'
@@ -166,7 +166,7 @@ export class RsSerdeEnum extends RsSnippet {
     const names = new RsNameScope()
 
     this.variants = values.map((value) =>
-      new RsSerdeEnumVariant({ name: names.claim(new RsName(value).toVariant()), value })
+      new RsSerdeEnumVariant({ name: names.claim(toVariantName(value)), value })
     )
 
     this.value = new RsEnum(this.variants)

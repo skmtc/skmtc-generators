@@ -10,6 +10,8 @@ export const wire = {
     '/things/{thing-name}/parts/{type}': {
       patch: {
         tags: ['things'],
+        summary: 'Change a part.',
+        description: 'Only the values of the body change.',
         parameters: [
           {
             name: 'thing-name',
@@ -46,6 +48,14 @@ export const wire = {
             in: 'header',
             schema: { type: 'array', items: { type: 'integer' } },
           },
+          // The trap: JSON has one number type, and `0.1` as an `f32` is
+          // not `0.1` as an `f64`.
+          {
+            name: 'ratio',
+            in: 'query',
+            description: 'A number with the format `float`.',
+            schema: { type: 'number', format: 'float' },
+          },
         ],
         requestBody: {
           content: {
@@ -63,6 +73,30 @@ export const wire = {
               },
             },
           },
+        },
+      },
+    },
+    // Two success responses: one with JSON and one with no body.
+    '/things/{thing-name}': {
+      post: {
+        parameters: [
+          {
+            name: 'thing-name',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'changed',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/Thing' },
+              },
+            },
+          },
+          '204': { description: 'not changed' },
         },
       },
     },
