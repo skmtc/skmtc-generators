@@ -55,6 +55,8 @@ jobs:
           - gen-md-docs
           - gen-md-types
           - gen-msw
+          - gen-php-dto
+          - gen-php-guzzle
           - gen-pydantic
           - gen-rust-serde
           - gen-rust-reqwest
@@ -155,6 +157,15 @@ jobs:
       uses: erlef/setup-beam@v1
       with:
         otp-version: '27'
+    # The PHP generators load their output with the php of this environment,
+    # and gen-php-guzzle installs Guzzle with composer. PHP 8.3 or later:
+    # `php -l` takes more than one file from that version on.
+    - name: Setup PHP for ${{ matrix.generator }}
+      if: contains(fromJSON('["gen-php-dto", "gen-php-guzzle"]'), matrix.generator)
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.3'
+        tools: composer
 
     # gen-arktype compiles its own generated output against real arktype, whose
     # definition parser is type-level — so `deno check` over the emitted files
@@ -176,9 +187,12 @@ jobs:
     # gen-erlang-json runs erlc, then reads and writes JSON with the compiled
     # modules. gen-erlang-httpc runs erlc, then calls its SDK against a fake
     # server.
+    # gen-php-dto and gen-php-guzzle load each PHP file, gen-php-dto reads and
+    # writes JSON with its classes, and gen-php-guzzle calls its SDK against a
+    # fake server.
     # Opt-in because it needs write and run, and net for the TypeScript ones.
     - name: Typecheck generated output for ${{ matrix.generator }}
-      if: contains(fromJSON('["gen-arktype", "gen-zod", "gen-valibot", "gen-effect-schema", "gen-typescript", "gen-hono", "gen-pydantic", "gen-httpx-pydantic", "gen-typeddict", "gen-go-json", "gen-go-http", "gen-java-jackson", "gen-java-http", "gen-rust-serde", "gen-rust-reqwest", "gen-csharp-stj", "gen-csharp-http", "gen-erlang-json", "gen-erlang-httpc"]'), matrix.generator)
+      if: contains(fromJSON('["gen-arktype", "gen-zod", "gen-valibot", "gen-effect-schema", "gen-typescript", "gen-hono", "gen-pydantic", "gen-httpx-pydantic", "gen-typeddict", "gen-go-json", "gen-go-http", "gen-java-jackson", "gen-java-http", "gen-rust-serde", "gen-rust-reqwest", "gen-csharp-stj", "gen-csharp-http", "gen-erlang-json", "gen-erlang-httpc", "gen-php-dto", "gen-php-guzzle"]'), matrix.generator)
       working-directory: ${{ matrix.generator }}
       run: deno task test:typecheck
 
@@ -242,6 +256,8 @@ jobs:
           - gen-md-docs
           - gen-md-types
           - gen-msw
+          - gen-php-dto
+          - gen-php-guzzle
           - gen-pydantic
           - gen-rust-serde
           - gen-rust-reqwest
