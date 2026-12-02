@@ -279,7 +279,7 @@ Deno.test('a declaration is never an Option, and each reference to it is', () =>
     paths: {},
     components: {
       schemas: {
-        Nickname: { type: 'string', nullable: true },
+        Nickname: { type: 'integer', nullable: true },
         Scores: { type: 'object', additionalProperties: {} },
         Player: {
           type: 'object',
@@ -290,8 +290,8 @@ Deno.test('a declaration is never an Option, and each reference to it is', () =>
     },
   })
 
-  // The trap: `type Nickname = Option[String]` gives `Option[Option[String]]` here.
-  assertStringIncludes(artifacts['orders/Nickname.generated.scala'], 'type Nickname = String\n')
+  // The trap: `type Nickname = Option[Long]` gives `Option[Option[Long]]` here.
+  assertStringIncludes(artifacts['orders/Nickname.generated.scala'], 'type Nickname = Long\n')
   assertStringIncludes(artifacts['orders/Player.generated.scala'], '  nickname: Option[Nickname]\n')
   // An empty schema says nothing about the values of the map.
   assertStringIncludes(
@@ -375,6 +375,30 @@ Deno.test('an enum leaves out null, and no case has the name of another', () => 
   case X2 extends Reaction("=")
 `,
   )
+})
+
+Deno.test('null in the values of an OpenAPI 3.1 enum is not a case', () => {
+  const { artifacts } = generate({
+    openapi: '3.1.0',
+    info: { title: 'Null', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Mood: { type: ['string', 'null'], enum: ['happy', null] },
+        OnlyNull: { type: ['string', 'null'], enum: [null] },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['orders/Mood.generated.scala'],
+    `enum Mood(val value: String):
+  case Happy extends Mood("happy")
+
+object Mood:`,
+  )
+  // An enum with no value of its own is a String.
+  assertStringIncludes(artifacts['orders/OnlyNull.generated.scala'], 'type OnlyNull = String\n')
 })
 
 Deno.test('an allOf that keeps a $ref fails the run, and names the setting', () => {
