@@ -188,23 +188,23 @@
       }
     },
     "/owners/{ownerId}": {
+      "parameters": [
+        {
+          "name": "ownerId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
       "get": {
         "operationId": "getOwner",
         "tags": [
           "owners"
         ],
         "summary": "Get one owner.",
-        "parameters": [
-          {
-            "name": "ownerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "The owner.",

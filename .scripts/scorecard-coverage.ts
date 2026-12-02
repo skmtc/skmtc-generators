@@ -85,14 +85,35 @@ type OperationDocumentArgs = {
   method: string
 }
 
-/** The document with one operation and each component: a generator that inserts models writes only those the operation uses. */
-export const toOperationDocument = ({ document, path, method }: OperationDocumentArgs): unknown => ({
-  ...toRecord(document),
-  paths: { [path]: { [method]: toRecord(toRecord(toRecord(document).paths)[path])[method] } }
-})
+/**
+ * The document with one operation and each component: a generator that
+ * inserts models writes only those the operation uses. The path keeps what
+ * it declares for each of its operations (`parameters`, `servers`,
+ * `summary`), and loses only its other methods.
+ */
+export const toOperationDocument = ({ document, path, method }: OperationDocumentArgs): unknown => {
+  const item = toRecord(toRecord(toRecord(document).paths)[path])
+
+  return {
+    ...toRecord(document),
+    paths: {
+      [path]: Object.fromEntries(Object.entries(item).filter(([key]) => key === method || !METHODS.includes(key)))
+    }
+  }
+}
 
 /** What an entry gives as its `type` when its subjects are the schemas of a document. */
 export const MODEL = 'model'
+
+/** What an entry gives as its `type` when its subjects are the operations of a document. */
+export const OPERATION = 'oasOperation'
+
+/**
+ * Whether the fixture has subjects for a type of entry. It has none for a
+ * `webhook` entry, so the stage does not run for one: each operation would
+ * show as skipped.
+ */
+export const hasSubjects = (type: string): boolean => type === MODEL || type === OPERATION
 
 type SubjectsArgs = {
   document: unknown
@@ -100,24 +121,37 @@ type SubjectsArgs = {
   type: string
 }
 
-/** The subjects of a document for a generator: each component for a model generator, and each operation for any other. */
-export const toSubjects = ({ document, type }: SubjectsArgs): Subject[] =>
-  type === MODEL
-    ? Object.keys(toSchemas(document)).map(component => ({
-        name: component,
-        document: toComponentDocument({ document, component })
+const toComponentSubjects = (document: unknown): Subject[] =>
+  Object.keys(toSchemas(document)).map(component => ({
+    name: component,
+    document: toComponentDocument({ document, component })
+  }))
+
+const toOperationSubjects = (document: unknown): Subject[] =>
+  Object.entries(toRecord(toRecord(document).paths)).flatMap(([path, item]) =>
+    Object.keys(toRecord(item))
+      .filter(method => METHODS.includes(method))
+      .map(method => ({
+        name: `${method.toUpperCase()} ${path}`,
+        document: toOperationDocument({ document, path, method })
       }))
-    : Object.entries(toRecord(toRecord(document).paths)).flatMap(([path, item]) =>
-        Object.keys(toRecord(item))
-          .filter(method => METHODS.includes(method))
-          .map(method => ({
-            name: `${method.toUpperCase()} ${path}`,
-            document: toOperationDocument({ document, path, method })
-          }))
-      )
+  )
+
+/**
+ * The subjects of a document for a generator: each component for a model
+ * generator, and each operation for an operation generator. An entry of
+ * another type (`webhook`) has none.
+ */
+export const toSubjects = ({ document, type }: SubjectsArgs): Subject[] => {
+  if (type === MODEL) {
+    return toComponentSubjects(document)
+  }
+
+  return type === OPERATION ? toOperationSubjects(document) : []
+}
 
 /** A name with only its letters and digits, in lower case: `Int32Integer` and `int_32_integer` are then one name. */
-const toPlainName = (name: string): string => name.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
+export const toPlainName = (name: string): string => name.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
 
 type SubjectFilesArgs = {
   component: string
@@ -164,30 +198,34 @@ export const countFallbacks = ({ text, fallbacks }: CountArgs): number => {
   return types.reduce((sum, type) => sum + (code.match(type)?.length ?? 0), 0)
 }
 
-export type Density = {
-  /** The runs that the count is over: the documents of the compile stage. */
-  documents: number
-  /** The fallback types in the output of those runs. */
-  matches: number
+/** The fallback types in the output of each document, by the path of the document. */
+export type FallbackTypes = Record<string, number>
+
+/** The output of one document. */
+export type DocumentOutput = {
+  /** The path of the document in the documents folder. */
+  path: string
+  artifacts: Record<string, string>
 }
 
-type DensityArgs = {
-  /** The artifacts of each run. */
-  runs: Record<string, string>[]
+type FallbackTypesArgs = {
+  runs: DocumentOutput[]
   fallbacks: Fallbacks
 }
 
 /**
- * The fallback types in the output of some runs. The count is a plain
- * number, and not a share of the lines: a blank line or a comment more in
- * the output then changes nothing.
+ * The fallback types in the output of each document. The count is a plain
+ * number for each document, and not a share of the lines of all of them: a
+ * blank line or a comment more in the output changes nothing, and a
+ * document is compared only with itself.
  */
-export const toDensity = ({ runs, fallbacks }: DensityArgs): Density => ({
-  documents: runs.length,
-  matches: runs
-    .flatMap(artifacts => Object.values(artifacts))
-    .reduce((sum, text) => sum + countFallbacks({ text, fallbacks }), 0)
-})
+export const toFallbackTypes = ({ runs, fallbacks }: FallbackTypesArgs): FallbackTypes =>
+  Object.fromEntries(
+    runs.map(({ path, artifacts }) => [
+      path,
+      Object.values(artifacts).reduce((sum, text) => sum + countFallbacks({ text, fallbacks }), 0)
+    ])
+  )
 
 /** What one subject of the fixture came to. */
 export type Outcome =
@@ -250,19 +288,26 @@ export type CoverageRecord = {
   fallback: string[]
   /** The subjects whose run failed, each with the buckets of its run. */
   failed: Record<string, string[]>
+  /**
+   * The buckets of the run over the whole fixture. A fault that needs two
+   * components together, such as a clash of two names, is only here: the
+   * run of each subject has one component and those it refers to.
+   */
+  fixture: string[]
   /** The buckets of the compile of the fixture's output. `null`: no checker, or the compile stage did not run. */
   compile: string[] | null
-  /** Over the documents of the compile stage. `null`: no model generator, or no checker. */
-  density: Density | null
+  /** For each document of the compile stage. `null`: no model generator, or no checker. */
+  fallbackTypes: FallbackTypes | null
 }
 
 type CoverageArgs = {
   outcomes: Outcome[]
+  fixture: string[]
   compile: string[] | null
-  density: Density | null
+  fallbackTypes: FallbackTypes | null
 }
 
-export const toCoverageRecord = ({ outcomes, compile, density }: CoverageArgs): CoverageRecord => ({
+export const toCoverageRecord = ({ outcomes, fixture, compile, fallbackTypes }: CoverageArgs): CoverageRecord => ({
   subjects: outcomes.filter(({ state }) => state !== 'skipped').length,
   skipped: outcomes.filter(({ state }) => state === 'skipped').map(({ name }) => name),
   rendered: outcomes.filter(({ state }) => state === 'rendered').length,
@@ -270,34 +315,45 @@ export const toCoverageRecord = ({ outcomes, compile, density }: CoverageArgs): 
   failed: Object.fromEntries(
     outcomes.flatMap(outcome => (outcome.state === 'failed' ? [[outcome.name, outcome.buckets]] : []))
   ),
+  fixture,
   compile,
-  density
+  fallbackTypes
 })
 
-type DensityRegressionsArgs = {
+type FallbackTypesRegressionsArgs = {
   folder: string
-  then: Density | null
-  now: Density | null
+  then: FallbackTypes | null
+  now: FallbackTypes | null
 }
 
 /**
- * Fewer documents in the count, and more fallback types over the same
- * documents. With more documents the two counts are not of the same output,
- * so they are not compared.
+ * Each document with more fallback types than the record has for it. A
+ * document that only one of the two has is not compared: the documents of
+ * the compile stage are the first runs that completed, so a run that is
+ * fixed or that breaks changes which documents they are.
  */
-const toDensityRegressions = ({ folder, then, now }: DensityRegressionsArgs): string[] => {
-  if (then === null || now === null) {
-    return []
-  }
+const toFallbackTypesRegressions = ({ folder, then, now }: FallbackTypesRegressionsArgs): string[] =>
+  Object.entries(now ?? {})
+    .filter(([path, count]) => count > (then?.[path] ?? Infinity))
+    .map(([path, count]) => `${folder}: ${count} fallback types in ${path}, and the record has ${then?.[path]}`)
 
-  if (now.documents < then.documents) {
-    return [`${folder}: fallback types are counted in ${now.documents} documents, and the record has ${then.documents}`]
-  }
-
-  return now.documents === then.documents && now.matches > then.matches
-    ? [`${folder}: ${now.matches} fallback types in ${now.documents} documents, and the record has ${then.matches}`]
-    : []
+type FailedRegressionsArgs = {
+  folder: string
+  then: Record<string, string[]>
+  now: Record<string, string[]>
 }
+
+/** A subject that is new as failed, and a subject that failed before and now has a bucket that the record does not have. */
+const toFailedRegressions = ({ folder, then, now }: FailedRegressionsArgs): string[] =>
+  Object.entries(now).flatMap(([name, buckets]) => {
+    const before = then[name]
+
+    return before === undefined
+      ? [`${folder}: new as failed in coverage: ${name}: ${buckets.join('; ')}`]
+      : buckets
+          .filter(bucket => !before.includes(bucket))
+          .map(bucket => `${folder}: new for ${name}, which failed before, in coverage: ${bucket}`)
+  })
 
 type CoverageRegressionsArgs = {
   folder: string
@@ -307,8 +363,9 @@ type CoverageRegressionsArgs = {
 
 /**
  * What is worse than the record: fewer subjects rendered, a subject that is
- * new as a fallback, as failed or as skipped, a new bucket in the compile of
- * the fixture, and what `toDensityRegressions` gives.
+ * new as a fallback, as failed or as skipped, a new bucket for a subject
+ * that failed before, a new bucket in the run or in the compile of the
+ * whole fixture, and a document with more fallback types.
  */
 export const toCoverageRegressions = ({ folder, then, now }: CoverageRegressionsArgs): string[] => [
   ...(now.rendered < then.rendered
@@ -317,14 +374,15 @@ export const toCoverageRegressions = ({ folder, then, now }: CoverageRegressions
   ...now.fallback
     .filter(name => !then.fallback.includes(name))
     .map(name => `${folder}: new as a fallback in coverage: ${name}`),
-  ...Object.entries(now.failed)
-    .filter(([name]) => !(name in then.failed))
-    .map(([name, buckets]) => `${folder}: new as failed in coverage: ${name}: ${buckets.join('; ')}`),
+  ...toFailedRegressions({ folder, then: then.failed, now: now.failed }),
   ...now.skipped
     .filter(name => !then.skipped.includes(name))
     .map(name => `${folder}: new as skipped in coverage: ${name}`),
+  ...now.fixture
+    .filter(bucket => !then.fixture.includes(bucket))
+    .map(bucket => `${folder}: new in the run of the whole fixture: ${bucket}`),
   ...(now.compile ?? [])
     .filter(bucket => then.compile !== null && !then.compile.includes(bucket))
     .map(bucket => `${folder}: new in the compile of the fixture: ${bucket}`),
-  ...toDensityRegressions({ folder, then: then.density, now: now.density })
+  ...toFallbackTypesRegressions({ folder, then: then.fallbackTypes, now: now.fallbackTypes })
 ]

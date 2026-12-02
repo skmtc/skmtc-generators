@@ -20,8 +20,10 @@ import {
   toComponentFiles,
   toCoverageRecord,
   toCoverageRegressions,
-  toDensity,
+  toFallbackTypes,
+  toPlainName,
   toOutcome,
+  hasSubjects,
   toSubjects,
   type CoverageRecord,
   type Fallbacks
@@ -179,7 +181,7 @@ const small = {
   openapi: '3.0.3',
   tags: [{ name: 'pets' }],
   paths: {
-    '/pets': { parameters: [], get: { responses: {} }, post: { responses: {} } },
+    '/pets': { parameters: [{ name: 'shop', in: 'query' }], summary: 'Pets', get: { responses: {} }, post: { responses: {} } },
     '/pets/{id}': { delete: { responses: {} } }
   },
   components: {
@@ -217,7 +219,7 @@ Deno.test('toComponentDocument - one component, what it refers to, and no operat
   })
 })
 
-Deno.test('toSubjects - each component for a model generator, and each operation for any other', () => {
+Deno.test('toSubjects - each component for a model generator, each operation for an operation generator, and none for another type', () => {
   assertEquals(
     toSubjects({ document: small, type: 'model' }).map(({ name }) => name),
     ['Pet', 'Owner', 'Animal', 'Cat', 'Dog', 'Lone']
@@ -231,7 +233,14 @@ Deno.test('toSubjects - each component for a model generator, and each operation
     ['GET /pets', 'POST /pets', 'DELETE /pets/{id}']
   )
   // Each component stays: a generator that inserts models writes only those the operation uses.
-  assertEquals(operations[1].document, { ...small, paths: { '/pets': { post: { responses: {} } } } })
+  // The trap: what the path declares for each of its operations stays too, and only the other method goes.
+  assertEquals(operations[1].document, {
+    ...small,
+    paths: { '/pets': { parameters: [{ name: 'shop', in: 'query' }], summary: 'Pets', post: { responses: {} } } }
+  })
+  // The fixture has no subject for a webhook entry.
+  assertEquals(toSubjects({ document: small, type: 'webhook' }), [])
+  assertEquals(['model', 'oasOperation', 'webhook'].map(hasSubjects), [true, true, false])
 })
 
 Deno.test('toComponentFiles - the files with the name of the component, in the form of any language', () => {
@@ -329,6 +338,19 @@ Deno.test('countFallbacks - a value of an enum and the prose of a docstring are 
   )
 })
 
+Deno.test('countFallbacks - a string enum with the value `object` and a docstring on one line are not types', () => {
+  assertEquals(count('gen-pydantic', ['    type: Literal["object", "array"]']), 0)
+  assertEquals(count('gen-pydantic', ['    """Possible values: object, array."""']), 0)
+  assertEquals(count('gen-typeddict', ['    type: Literal["object", "array"]']), 0)
+  assertEquals(count('gen-typeddict', ['    """Possible values: object, array."""']), 0)
+})
+
+Deno.test('countFallbacks - a pattern keeps its own flags', () => {
+  const fallbacks: Fallbacks = { types: [/\bany\b/i], values: [] }
+
+  assertEquals(countFallbacks({ text: 'a: Any, b: any, c: ANY', fallbacks }), 3)
+})
+
 Deno.test('countFallbacks - another spelling of the top type of a language is a fallback too', () => {
   assertEquals(count('gen-typescript', ['export type A = {a: any, b: Array<any>};']), 2)
   assertEquals(count('gen-zod', ['export const a = z.object({a: z.any()});']), 1)
@@ -357,19 +379,25 @@ Deno.test('toModelSetup - a model generator with no fallback types is an error, 
   )
 })
 
-Deno.test('toDensity - the fallback types of each run, and the runs they are counted in', () => {
+Deno.test('toFallbackTypes - the fallback types in the output of each document', () => {
   const fallbacks: Fallbacks = { types: [/\bunknown\b/], values: [] }
 
   assertEquals(
-    toDensity({
-      runs: [{ 'a.ts': 'type A = unknown\ntype B = string\n' }, { 'b.ts': 'type C = unknown' }],
+    toFallbackTypes({
+      runs: [
+        { path: 'a.json', artifacts: { 'a.ts': 'type A = unknown\ntype B = unknown\n', 'b.ts': 'type C = unknown' } },
+        { path: 'b.json', artifacts: { 'c.ts': 'type D = string' } }
+      ],
       fallbacks
     }),
-    { documents: 2, matches: 2 }
+    { 'a.json': 3, 'b.json': 0 }
   )
   // The trap: a blank line or a comment more in the output changes nothing.
-  assertEquals(toDensity({ runs: [{ 'a.ts': '// unknown\n\ntype A = unknown\n\n' }], fallbacks }), { documents: 1, matches: 1 })
-  assertEquals(toDensity({ runs: [], fallbacks }), { documents: 0, matches: 0 })
+  assertEquals(
+    toFallbackTypes({ runs: [{ path: 'a.json', artifacts: { 'a.ts': '// unknown\n\ntype A = unknown\n\n' } }], fallbacks }),
+    { 'a.json': 1 }
+  )
+  assertEquals(toFallbackTypes({ runs: [], fallbacks }), {})
 })
 
 Deno.test('toOutcome - failed, skipped, as a fallback, or rendered', () => {
@@ -409,8 +437,9 @@ const toCoverage = (override: Partial<CoverageRecord> = {}): CoverageRecord => (
   rendered: 3,
   fallback: ['NoType'],
   failed: { SelfCycle: ['recursive'] },
+  fixture: [],
   compile: [],
-  density: { documents: 20, matches: 10 },
+  fallbackTypes: { 'a.json': 4, 'b.json': 6 },
   ...override
 })
 
@@ -425,8 +454,9 @@ Deno.test('toCoverageRecord - the counts and the names of the outcomes', () => {
         { name: 'SelfCycle', state: 'failed', buckets: ['recursive'] },
         { name: 'Other', state: 'skipped' }
       ],
+      fixture: [],
       compile: [],
-      density: { documents: 20, matches: 10 }
+      fallbackTypes: { 'a.json': 4, 'b.json': 6 }
     }),
     toCoverage({ skipped: ['Other'] })
   )
@@ -445,7 +475,7 @@ Deno.test('toCoverageRegressions - fewer rendered, a new fallback, a new failure
         rendered: 5,
         fallback: [],
         failed: {},
-        density: { documents: 20, matches: 9 }
+        fallbackTypes: { 'a.json': 4, 'b.json': 5 }
       })
     }),
     []
@@ -459,8 +489,9 @@ Deno.test('toCoverageRegressions - fewer rendered, a new fallback, a new failure
         fallback: ['NoType', 'PlainUnion'],
         failed: { SelfCycle: ['recursive'], CycleFirst: ['recursive', 'clash'] },
         skipped: ['GET /pets'],
+        fixture: ['Registered definition mismatch'],
         compile: ['TS2304 Cannot find name'],
-        density: { documents: 20, matches: 11 }
+        fallbackTypes: { 'a.json': 5, 'b.json': 6 }
       })
     }),
     [
@@ -468,26 +499,54 @@ Deno.test('toCoverageRegressions - fewer rendered, a new fallback, a new failure
       'gen-a: new as a fallback in coverage: PlainUnion',
       'gen-a: new as failed in coverage: CycleFirst: recursive; clash',
       'gen-a: new as skipped in coverage: GET /pets',
+      'gen-a: new in the run of the whole fixture: Registered definition mismatch',
       'gen-a: new in the compile of the fixture: TS2304 Cannot find name',
-      'gen-a: 11 fallback types in 20 documents, and the record has 10'
+      'gen-a: 5 fallback types in a.json, and the record has 4'
     ]
   )
-  // Fewer documents in the count is worse. With more documents the counts are not compared.
+})
+
+Deno.test('toCoverageRegressions - a subject that failed before and now fails for another reason is worse', () => {
+  const then = toCoverage()
+
   assertEquals(
-    toCoverageRegressions({
-      folder: 'gen-a',
-      then,
-      now: toCoverage({ density: { documents: 19, matches: 5 } })
-    }),
-    ['gen-a: fallback types are counted in 19 documents, and the record has 20']
+    toCoverageRegressions({ folder: 'gen-a', then, now: toCoverage({ failed: { SelfCycle: ['crash'] } }) }),
+    ['gen-a: new for SelfCycle, which failed before, in coverage: crash']
   )
+  // One of two buckets gone is not worse.
   assertEquals(
     toCoverageRegressions({
       folder: 'gen-a',
-      then: toCoverage({ density: { documents: 19, matches: 5 } }),
-      now: toCoverage({ density: { documents: 20, matches: 50 } })
+      then: toCoverage({ failed: { SelfCycle: ['recursive', 'clash'] } }),
+      now: then
     }),
     []
+  )
+})
+
+Deno.test('toCoverageRegressions - a fault that only the run of the whole fixture has is worse', () => {
+  // The trap: each subject still completes, so nothing else in the record changes.
+  assertEquals(
+    toCoverageRegressions({ folder: 'gen-a', then: toCoverage(), now: toCoverage({ fixture: ['two names clash'] }) }),
+    ['gen-a: new in the run of the whole fixture: two names clash']
+  )
+  assertEquals(
+    toCoverageRegressions({ folder: 'gen-a', then: toCoverage({ fixture: ['two names clash'] }), now: toCoverage() }),
+    []
+  )
+})
+
+Deno.test('toCoverageRegressions - a document is compared only with itself', () => {
+  const then = toCoverage({ fallbackTypes: { 'a.json': 4, 'b.json': 1 } })
+
+  // The trap: a run that is fixed brings a new document into the count and pushes another out. The sum is higher and nothing is worse.
+  assertEquals(
+    toCoverageRegressions({ folder: 'gen-a', then, now: toCoverage({ fallbackTypes: { 'new.json': 90, 'a.json': 4 } }) }),
+    []
+  )
+  assertEquals(
+    toCoverageRegressions({ folder: 'gen-a', then, now: toCoverage({ fallbackTypes: { 'new.json': 0, 'a.json': 5 } }) }),
+    ['gen-a: 5 fallback types in a.json, and the record has 4']
   )
   // The compile of the fixture is not compared when the record does not have it.
   assertEquals(
@@ -533,16 +592,22 @@ Deno.test('toStages - the run stage always runs, and a name that is not a stage 
 })
 
 Deno.test('toCoverageCells - rendered, as a fallback, failed and the fallback types in the documents', () => {
-  assertEquals(toCoverageCells(toCoverage()), ['3 of 5', '1', '1', '10 in 20'])
-  assertEquals(toCoverageCells(toCoverage({ density: null })), ['3 of 5', '1', '1', '-'])
+  assertEquals(toCoverageCells(toCoverage()), ['3 of 5', '1', '1', '10 in 2'])
+  assertEquals(toCoverageCells(toCoverage({ fallbackTypes: null })), ['3 of 5', '1', '1', '-'])
   assertEquals(toCoverageCells(null), ['-', '-', '-', '-'])
+})
+
+Deno.test('toPlainName - two names that differ only in case and separators are one name', () => {
+  assertEquals(['Pet_Owner', 'petOwner', 'pet-owner'].map(toPlainName), ['petowner', 'petowner', 'petowner'])
+  // The trap: neither name starts with the other until the separators are gone.
+  assertEquals(toPlainName('PetOwnerList').startsWith(toPlainName('Pet_Owner')), true)
 })
 
 Deno.test('the fixture - no component has a name that another starts with, so a file has one component', async () => {
   const fixture: unknown = JSON.parse(
     await Deno.readTextFile(new URL('../test-support/coverage.openapi.json', import.meta.url))
   )
-  const names = toSubjects({ document: fixture, type: 'model' }).map(({ name }) => name.toLowerCase())
+  const names = toSubjects({ document: fixture, type: 'model' }).map(({ name }) => toPlainName(name))
 
   assertEquals(names.length, 41)
   assertEquals(
