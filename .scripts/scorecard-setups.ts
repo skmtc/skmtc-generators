@@ -8,7 +8,7 @@
 import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
-export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp'
+export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp' | 'erlang'
 
 export type Setup = {
   /** `settings` of `skmtc.config.json` that a run fails without. */
@@ -84,6 +84,9 @@ const python = { generatedSuffix: '' }
 /** A public Java type is in the file of its name, so the suffix is off. */
 const java = { generatedSuffix: '' }
 
+/** The file of an Erlang module has the name of the module, and a module name has no dot, so the suffix is off. */
+const erlang = { generatedSuffix: '' }
+
 /** The Kotlin generators need the package of the classes they write. */
 const kotlin = {
   enrichments: {
@@ -155,6 +158,8 @@ export const setups: Record<string, Setup> = {
     check: 'go',
     fallbacks: { types: [GO_ANY, /\binterface\{\}/, /json\.RawMessage/], values: STRINGS }
   },
+  'gen-erlang-json': { settings: erlang, check: 'erlang' },
+  'gen-erlang-httpc': { settings: erlang, check: 'erlang', baseFiles: 'gen-erlang-httpc/base-files' },
   // `KotlinUnknown` writes `Any?`, `KotlinObject` writes `Map<String, Any?>` for an object with no property, and `KotlinUnion` writes `JsonNode` for a union that is no sealed interface.
   'gen-kotlin-jackson': {
     settings: kotlin,
@@ -181,7 +186,7 @@ export const setups: Record<string, Setup> = {
 }
 
 /** How many documents each checker compiles for one generator. `kotlinc` takes about 20 seconds for a document. */
-export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20 }
+export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20, erlang: 20 }
 
 /** A run with more files than this is not compiled: one such document takes minutes. */
 export const MAX_COMPILED_FILES = 400
