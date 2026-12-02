@@ -3,9 +3,8 @@ import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { scalaCirceProjections } from '@skmtc/gen-scala-circe/entry'
 import { createTrait } from '@skmtc/lang-scala/createIdentifier'
 import { defineAndRegister } from '@skmtc/lang-scala/register'
-import { toGeneratedPath } from '@skmtc/lang-scala/toGeneratedPath'
 import denoJson from '../deno.json' with { type: 'json' }
-import { SERVICES_NAME, SERVICES_PATH } from './base.ts'
+import { SERVICES_NAME, toServicesPath } from './base.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { OperationSupport } from './OperationSupport.ts'
 import { ServiceMethod } from './ServiceMethod.ts'
@@ -28,7 +27,7 @@ export const scalaSttpEntry = toOasOperationEntry<EnrichmentSchema>({
   transform({ context, operation, variant }) {
     context.insertOperation({ projection: ServiceMethod, operation, variant })
 
-    const destinationPath = toGeneratedPath(context, SERVICES_PATH)
+    const destinationPath = toServicesPath(context)
     const existing = context.findDefinition({ name: SERVICES_NAME, exportPath: destinationPath })
 
     const services = existing?.value instanceof Services ? existing.value : defineAndRegister(context, {

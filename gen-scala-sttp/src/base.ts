@@ -1,6 +1,8 @@
 import { toEndpointName } from '@skmtc/core/naming'
 import { withVariant } from '@skmtc/core/withVariant'
 import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import { toGeneratedPath } from '@skmtc/lang-scala/toGeneratedPath'
 import { ScalaName } from '@skmtc/lang-scala/ScalaName'
 import { toScalaOasOperationIndexBase } from '@skmtc/lang-scala/toScalaOasOperationIndexBase'
 import { toScalaOasOperationProjectionBase } from '@skmtc/lang-scala/toScalaOasOperationProjectionBase'
@@ -16,6 +18,10 @@ import type { Service } from './Service.ts'
 
 /** The file of the trait that holds one service for each tag, before the suffix of generated files. */
 export const SERVICES_PATH = '@/Services.scala'
+
+/** The file of the trait that holds one service for each tag, as the run writes it. */
+export const toServicesPath = (context: GenerateContextType): string =>
+  toGeneratedPath(context, SERVICES_PATH)
 
 /** The trait that the hand-written `Client` extends: `client.pets`. */
 export const SERVICES_NAME = 'Services'

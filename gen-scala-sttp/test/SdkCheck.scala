@@ -85,3 +85,7 @@ import sttp.model.*
     client.store.getApiStoreInventory().send(backend).body ==
       Right(GetApiStoreInventoryResponse(3, Some(Map("sold" -> 1L))))
   )
+
+  // A `{name}` of the path with no parameter has no value, so the method throws.
+  val missing = scala.util.Try(client.request(Method.GET, "/pets/{petId}").asUnit)
+  assert(missing.failed.toOption.exists(_.isInstanceOf[NoSuchElementException]), missing)

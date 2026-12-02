@@ -291,6 +291,24 @@ Deno.test('an operation with a body or a response that is not JSON gets no metho
   assertEquals(files.includes('getApiFiles'), false)
 })
 
+Deno.test('a response whose media type has no schema has no body, and the method reads nothing', () => {
+  const { artifacts } = generate(
+    toDocument('/products/batch', 'put', {
+      tags: ['products'],
+      responses: { '204': { description: 'Done', content: { 'application/json; version=1': {} } } },
+    }),
+  )
+
+  assertStringIncludes(
+    artifacts['api/ProductsService.generated.scala'],
+    `  def updateApiProductsBatch(): Request[Either[ApiError, Unit]] =
+    client
+      .request(Method.PUT, "/products/batch")
+      .asUnit
+`,
+  )
+})
+
 Deno.test('an operation with a method that the client does not send gets no method', () => {
   const { artifacts, manifest } = generate(toDocument('/a', 'head', {}))
 

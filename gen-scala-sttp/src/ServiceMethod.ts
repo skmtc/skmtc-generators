@@ -3,7 +3,6 @@ import type { OasOperation } from '@skmtc/core/OasOperation'
 import { ScalaCircePlace } from '@skmtc/gen-scala-circe/ScalaCircePlace'
 import { FileScope } from '@skmtc/gen-scala-circe/ScalaCirceScope'
 import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
-import { ScalaList } from '@skmtc/lang-scala/ScalaList'
 import { ScalaMethod } from '@skmtc/lang-scala/ScalaMethod'
 import {
   BODY,
@@ -122,19 +121,41 @@ export class ServiceMethod extends ServiceMethodBase {
  * then its method and path.
  */
 class MethodSummary {
-  summary: string | undefined
+  /** The summary and a blank line, or nothing for an operation with no summary. */
+  summary: SummaryText | NoSummary
   route: Route
-  /** The summary and the route, with a blank line between them. */
-  paragraphs: ScalaList
 
   constructor(operation: OasOperation) {
-    this.summary = operation.summary ?? operation.description
+    const text = operation.summary ?? operation.description
+
+    this.summary = text === undefined ? new NoSummary() : new SummaryText(text)
     this.route = new Route(operation)
-    this.paragraphs = ScalaList.toParagraphs([this.summary, this.route])
   }
 
   toString(): string {
-    return `${this.paragraphs}`
+    return `${this.summary}${this.route}`
+  }
+}
+
+/** The summary of an operation, and a blank line before its route. */
+class SummaryText {
+  text: string
+
+  constructor(text: string) {
+    this.text = text
+  }
+
+  toString(): string {
+    return `${this.text}
+
+`
+  }
+}
+
+/** An operation with no summary or description: the comment holds its route only. */
+class NoSummary {
+  toString(): string {
+    return ''
   }
 }
 
