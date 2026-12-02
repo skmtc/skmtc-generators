@@ -374,6 +374,10 @@
       "EmptyObject": {
         "type": "object"
       },
+      "OpenMap": {
+        "type": "object",
+        "additionalProperties": true
+      },
       "NoType": {},
       "RefAlias": {
         "$ref": "#/components/schemas/RequiredAndOptional"

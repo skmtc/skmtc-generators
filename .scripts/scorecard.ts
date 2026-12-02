@@ -17,7 +17,8 @@
  *    operation, for an operation generator). A component is rendered, is
  *    rendered as a fallback type (`unknown`, `any`, `object`), or its run
  *    failed. The fallback types are also counted in the output of the
- *    documents of the compile stage (`scorecard-coverage.ts`).
+ *    documents of the compile stage (`scorecard-coverage.ts`). A model
+ *    generator must have its fallback types in `scorecard-setups.ts`.
  *
  * The record is `scorecard.json`. The documents are not in the repository:
  * `scorecard-documents.json` lists their paths in a folder, with a SHA-256
@@ -377,7 +378,33 @@ const toCompileRecord = async ({ checker, runs, setup }: CompileStageArgs): Prom
   return toStageRecord(bucketsOfEach)
 }
 
+type ModelSetupArgs = {
+  folder: string
+  entry: Entry
+  setup: Setup
+}
+
+/**
+ * The checker and the fallback types that the coverage stage reads. A model
+ * generator with no fallback types is an error: every component would count
+ * as rendered. An operation generator has none: its files are not read.
+ */
+export const toModelSetup = ({ folder, entry, setup }: ModelSetupArgs): Pick<Setup, 'check' | 'fallbacks'> => {
+  if (entry.type !== MODEL) {
+    return { check: setup.check, fallbacks: undefined }
+  }
+
+  if (setup.fallbacks === undefined) {
+    throw new Error(
+      `'${folder}' is a model generator with no \`fallbacks\` in .scripts/scorecard-setups.ts. Add the types it writes when it gives up on a schema.`
+    )
+  }
+
+  return { check: setup.check, fallbacks: setup.fallbacks }
+}
+
 type CoverageStageArgs = {
+  folder: string
   entry: Entry
   /** One generator over one document. */
   run: (document: unknown) => RunResult
@@ -394,6 +421,7 @@ type CoverageStageArgs = {
  * compile takes the output of each subject whose run completed.
  */
 const toCoverage = async ({
+  folder,
   entry,
   run,
   runs,
@@ -401,7 +429,7 @@ const toCoverage = async ({
   fixture,
   compiles
 }: CoverageStageArgs): Promise<CoverageRecord> => {
-  const { check: checker, fallbacks } = setup
+  const { check: checker, fallbacks } = toModelSetup({ folder, entry, setup })
   const results = toSubjects({ document: fixture, type: entry.type }).map(({ name, document }) => ({
     name,
     ...run(document)
@@ -411,7 +439,7 @@ const toCoverage = async ({
 
   return toCoverageRecord({
     outcomes: results.map(result =>
-      toOutcome({ ...result, fallbacks: entry.type === MODEL ? fallbacks : undefined })
+      toOutcome({ ...result, fallbacks })
     ),
     compile:
       compiles && checker !== undefined && Object.keys(artifacts).length > 0
@@ -457,9 +485,10 @@ const scoreGenerator = async ({
       compiles && setup.check !== undefined
         ? await toCompileRecord({ checker: setup.check, runs, setup })
         : null,
-    coverage: stages.includes('coverage')
-      ? await toCoverage({ entry, run, runs, setup, fixture, compiles })
-      : null
+    coverage:
+      stages.includes('coverage') && setup.standalone !== false
+        ? await toCoverage({ folder: generator.folder, entry, run, runs, setup, fixture, compiles })
+        : null
   }
 }
 
@@ -584,7 +613,7 @@ export const toUpdated = (recorded: ScorecardRecord, current: ScorecardRecord): 
   )
 })
 
-/** The cells of the coverage stage: rendered, as a fallback, failed, and the fallback types for each 1,000 lines. */
+/** The cells of the coverage stage: rendered, as a fallback, failed, and the fallback types in the documents of the compile stage. */
 export const toCoverageCells = (coverage: CoverageRecord | null): string[] =>
   coverage === null
     ? ['-', '-', '-', '-']
@@ -592,7 +621,7 @@ export const toCoverageCells = (coverage: CoverageRecord | null): string[] =>
         `${coverage.rendered} of ${coverage.subjects}`,
         `${coverage.fallback.length}`,
         `${Object.keys(coverage.failed).length}`,
-        coverage.density === null ? '-' : coverage.density.perThousand.toFixed(2)
+        coverage.density === null ? '-' : `${coverage.density.matches} in ${coverage.density.documents}`
       ]
 
 const toRow = (folder: string, { language, run, compile, coverage }: GeneratorRecord): string => {
@@ -632,7 +661,7 @@ const printTable = ({ generators }: ScorecardRecord): void => {
       'rendered'.padEnd(9),
       'fallback'.padEnd(9),
       'failed'.padEnd(7),
-      'fallbacks per 1,000 lines'
+      'fallback types in documents'
     ].join(' ')
   )
 

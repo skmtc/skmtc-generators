@@ -132,42 +132,62 @@ export const toComponentFiles = ({ component, paths }: SubjectFilesArgs): string
 /** A line that is an import or a comment: a fallback type there is not a type the generator gave to a schema. */
 const NOT_CODE = /^\s*(import\b|from\b|\/\/|\/\*|\*|#)/
 
-type CountArgs = {
-  text: string
-  fallbacks: RegExp[]
+/** What a generator writes when it gives up on a schema, and how to find it in the output. */
+export type Fallbacks = {
+  /** The fallback types of the language, and those of the library. */
+  types: RegExp[]
+  /**
+   * What holds a value and not a type: a string, a docstring. It is removed
+   * before the types are counted, so the value `'an unknown error'` of an
+   * enum is not a fallback.
+   */
+  values: RegExp[]
 }
 
-/** How often a fallback type is in the code of a text. Lines of imports and of comments do not count. */
-export const countFallbacks = ({ text, fallbacks }: CountArgs): number =>
-  text
+type CountArgs = {
+  text: string
+  fallbacks: Fallbacks
+}
+
+const toGlobal = ({ source, flags }: RegExp): RegExp => new RegExp(source, flags.includes('g') ? flags : `${flags}g`)
+
+/** How often a fallback type is in the code of a text. Values, and lines of imports and of comments, do not count. */
+export const countFallbacks = ({ text, fallbacks }: CountArgs): number => {
+  const types = fallbacks.types.map(toGlobal)
+  const code = fallbacks.values
+    .map(toGlobal)
+    .reduce((rest, value) => rest.replace(value, ''), text)
     .split('\n')
     .filter(line => !NOT_CODE.test(line))
-    .flatMap(line => fallbacks.map(fallback => line.match(new RegExp(fallback.source, 'g'))?.length ?? 0))
-    .reduce((sum, count) => sum + count, 0)
+    .join('\n')
+
+  return types.reduce((sum, type) => sum + (code.match(type)?.length ?? 0), 0)
+}
 
 export type Density = {
-  /** The fallback types in the output. */
+  /** The runs that the count is over: the documents of the compile stage. */
+  documents: number
+  /** The fallback types in the output of those runs. */
   matches: number
-  /** The lines of the output. */
-  lines: number
-  /** `matches` for each 1,000 `lines`, to two decimal places. */
-  perThousand: number
 }
 
 type DensityArgs = {
   /** The artifacts of each run. */
   runs: Record<string, string>[]
-  fallbacks: RegExp[]
+  fallbacks: Fallbacks
 }
 
-/** The fallback types in the output of some runs, against the lines of that output. */
-export const toDensity = ({ runs, fallbacks }: DensityArgs): Density => {
-  const texts = runs.flatMap(artifacts => Object.values(artifacts))
-  const matches = texts.reduce((sum, text) => sum + countFallbacks({ text, fallbacks }), 0)
-  const lines = texts.reduce((sum, text) => sum + text.split('\n').length, 0)
-
-  return { matches, lines, perThousand: lines === 0 ? 0 : Math.round((matches * 100_000) / lines) / 100 }
-}
+/**
+ * The fallback types in the output of some runs. The count is a plain
+ * number, and not a share of the lines: a blank line or a comment more in
+ * the output then changes nothing.
+ */
+export const toDensity = ({ runs, fallbacks }: DensityArgs): Density => ({
+  documents: runs.length,
+  matches: runs
+    .flatMap(artifacts => Object.values(artifacts))
+    .reduce((sum, text) => sum + countFallbacks({ text, fallbacks }), 0)
+})
 
 /** What one subject of the fixture came to. */
 export type Outcome =
@@ -180,18 +200,24 @@ type OutcomeArgs = {
   artifacts: Record<string, string> | undefined
   /** The buckets of a run that failed. */
   buckets: string[]
-  /** `undefined`: the generator is not a model generator with fallback types, so no file is read. */
-  fallbacks: RegExp[] | undefined
+  /** For a model generator. `undefined`: an operation generator, whose files are not read. */
+  fallbacks: Fallbacks | undefined
 }
 
-/** The bucket of a run that wrote files, and none for its subject. */
+/** The bucket of a run that completed with no file for its subject. */
 export const NO_FILE = 'the run completed with no file for the subject'
+
+const NO_FALLBACKS: Fallbacks = { types: [], values: [] }
 
 /**
  * What the run of one subject came to: `failed` with the buckets of the run,
- * `skipped` when the run wrote no file at all (the generator does not take
- * the subject, as a form generator does not take a `GET`), `fallback` when
- * the files of the component have a fallback type, and else `rendered`.
+ * `fallback` when the files of the component have a fallback type, and else
+ * `rendered`.
+ *
+ * A model generator takes every component, so a run with no file for the
+ * component is `failed`. An operation generator can leave an operation out,
+ * as a form generator leaves out a `GET`: its run with no file at all is
+ * `skipped`.
  */
 export const toOutcome = ({ name, artifacts, buckets, fallbacks }: OutcomeArgs): Outcome => {
   if (artifacts === undefined) {
@@ -199,19 +225,14 @@ export const toOutcome = ({ name, artifacts, buckets, fallbacks }: OutcomeArgs):
   }
 
   const paths = Object.keys(artifacts)
-
-  if (paths.length === 0) {
-    return { name, state: 'skipped' }
-  }
-
   const files = fallbacks === undefined ? paths : toComponentFiles({ component: name, paths })
 
   if (files.length === 0) {
-    return { name, state: 'failed', buckets: [NO_FILE] }
+    return fallbacks === undefined ? { name, state: 'skipped' } : { name, state: 'failed', buckets: [NO_FILE] }
   }
 
   const matches = files.reduce(
-    (sum, path) => sum + countFallbacks({ text: artifacts[path], fallbacks: fallbacks ?? [] }),
+    (sum, path) => sum + countFallbacks({ text: artifacts[path], fallbacks: fallbacks ?? NO_FALLBACKS }),
     0
   )
 
@@ -221,8 +242,8 @@ export const toOutcome = ({ name, artifacts, buckets, fallbacks }: OutcomeArgs):
 export type CoverageRecord = {
   /** The subjects of the fixture that the generator takes: components for a model generator, and operations for any other. */
   subjects: number
-  /** The subjects that the generator does not take: their run wrote no file. */
-  skipped: number
+  /** The operations that an operation generator does not take: their run wrote no file. */
+  skipped: string[]
   /** The subjects with code that has no fallback type. */
   rendered: number
   /** The components whose code has a fallback type. */
@@ -231,7 +252,7 @@ export type CoverageRecord = {
   failed: Record<string, string[]>
   /** The buckets of the compile of the fixture's output. `null`: no checker, or the compile stage did not run. */
   compile: string[] | null
-  /** Over the documents of the compile stage. `null`: the generator has no fallback types. */
+  /** Over the documents of the compile stage. `null`: no model generator, or no checker. */
   density: Density | null
 }
 
@@ -243,7 +264,7 @@ type CoverageArgs = {
 
 export const toCoverageRecord = ({ outcomes, compile, density }: CoverageArgs): CoverageRecord => ({
   subjects: outcomes.filter(({ state }) => state !== 'skipped').length,
-  skipped: outcomes.filter(({ state }) => state === 'skipped').length,
+  skipped: outcomes.filter(({ state }) => state === 'skipped').map(({ name }) => name),
   rendered: outcomes.filter(({ state }) => state === 'rendered').length,
   fallback: outcomes.filter(({ state }) => state === 'fallback').map(({ name }) => name),
   failed: Object.fromEntries(
@@ -253,6 +274,31 @@ export const toCoverageRecord = ({ outcomes, compile, density }: CoverageArgs): 
   density
 })
 
+type DensityRegressionsArgs = {
+  folder: string
+  then: Density | null
+  now: Density | null
+}
+
+/**
+ * Fewer documents in the count, and more fallback types over the same
+ * documents. With more documents the two counts are not of the same output,
+ * so they are not compared.
+ */
+const toDensityRegressions = ({ folder, then, now }: DensityRegressionsArgs): string[] => {
+  if (then === null || now === null) {
+    return []
+  }
+
+  if (now.documents < then.documents) {
+    return [`${folder}: fallback types are counted in ${now.documents} documents, and the record has ${then.documents}`]
+  }
+
+  return now.documents === then.documents && now.matches > then.matches
+    ? [`${folder}: ${now.matches} fallback types in ${now.documents} documents, and the record has ${then.matches}`]
+    : []
+}
+
 type CoverageRegressionsArgs = {
   folder: string
   then: CoverageRecord
@@ -261,8 +307,8 @@ type CoverageRegressionsArgs = {
 
 /**
  * What is worse than the record: fewer subjects rendered, a subject that is
- * new as a fallback or as failed, a new bucket in the compile of the fixture,
- * and more fallback types for each 1,000 lines.
+ * new as a fallback, as failed or as skipped, a new bucket in the compile of
+ * the fixture, and what `toDensityRegressions` gives.
  */
 export const toCoverageRegressions = ({ folder, then, now }: CoverageRegressionsArgs): string[] => [
   ...(now.rendered < then.rendered
@@ -274,12 +320,11 @@ export const toCoverageRegressions = ({ folder, then, now }: CoverageRegressions
   ...Object.entries(now.failed)
     .filter(([name]) => !(name in then.failed))
     .map(([name, buckets]) => `${folder}: new as failed in coverage: ${name}: ${buckets.join('; ')}`),
+  ...now.skipped
+    .filter(name => !then.skipped.includes(name))
+    .map(name => `${folder}: new as skipped in coverage: ${name}`),
   ...(now.compile ?? [])
     .filter(bucket => then.compile !== null && !then.compile.includes(bucket))
     .map(bucket => `${folder}: new in the compile of the fixture: ${bucket}`),
-  ...(now.density !== null && then.density !== null && now.density.perThousand > then.density.perThousand
-    ? [
-        `${folder}: ${now.density.perThousand} fallback types for each 1,000 lines, and the record has ${then.density.perThousand}`
-      ]
-    : [])
+  ...toDensityRegressions({ folder, then: then.density, now: now.density })
 ]
