@@ -72,7 +72,7 @@ output with real tools:
 - Java output: `gen-java-jackson` and `gen-java-http`.
 - Rust output: `gen-rust-serde` and `gen-rust-reqwest`.
 - C# output: `gen-csharp-stj` and `gen-csharp-http`.
-- Erlang output: `gen-erlang-json`.
+- Erlang output: `gen-erlang-json` and `gen-erlang-httpc`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -112,8 +112,10 @@ The two C# packages need `dotnet` (the .NET SDK 9 or later) on the `PATH`.
 They run `dotnet build` on the output, with warnings as errors, and
 `gen-csharp-http` runs its SDK against a fake server with `dotnet run`.
 
-`gen-erlang-json` needs `erlc` and `erl` (Erlang/OTP 27 or later) on the
-`PATH`. It compiles each module, then reads and writes JSON with them.
+The two Erlang packages need `erlc` and `erl` (Erlang/OTP 27 or later) on
+the `PATH`. `gen-erlang-json` compiles each module, then reads and writes
+JSON with them. `gen-erlang-httpc` compiles its SDK, then calls it against
+a fake server.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -394,6 +396,7 @@ The repository uses Deno workspaces with the following generators:
 - `gen-csharp-stj` - C# record for each component, for `System.Text.Json` (`@skmtc/lang-csharp`)
 - `gen-csharp-http` - C# SDK on `HttpClient`: a service for each tag with a method for each operation (uses gen-csharp-stj's router)
 - `gen-erlang-json` - Erlang module per component: its type, and `decode/1` and `encode/1` on the `json` module of OTP (`@skmtc/lang-erlang`)
+- `gen-erlang-httpc` - Erlang SDK on `httpc`: a module per tag with a function per operation (inserts gen-erlang-json)
 
 ### Generator Pattern
 
