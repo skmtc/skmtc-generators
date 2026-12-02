@@ -621,7 +621,10 @@ Deno.test('an inline object and a component of the same words get two classes', 
   // component `TransferAmount` keeps its own name and its own file.
   const transfer = artifacts['orders/models/transfer.generated.rb']
 
-  assertStringIncludes(transfer, 'Transfer::Amount = ::Data.define(:value) do')
+  assertStringIncludes(
+    transfer,
+    'Transfer::Amount = ::Data.define(:value, :unit) do',
+  )
   assertStringIncludes(
     transfer,
     'amount: hash["amount"] && Transfer::Amount.from_hash(hash["amount"])',
