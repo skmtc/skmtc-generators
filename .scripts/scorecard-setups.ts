@@ -171,7 +171,12 @@ export const setups: Record<string, Setup> = {
   'gen-java-http': { settings: java, check: 'java', baseFiles: 'gen-java-http/base-files' },
   // A type is written by the generator that writes the document that links to it.
   'gen-md-types': { standalone: false },
-  'gen-csharp-stj': { settings: csharp, check: 'csharp', fallbacks: { types: [CSHARP_TOP, CSHARP_JSON], values: STRINGS } },
+  // `CsStjUnknown` and `CsStjUnion` write `JsonElement`, and a record has it for the keys with no property. A C# text is in double quotes only.
+  'gen-csharp-stj': {
+    settings: csharp,
+    check: 'csharp',
+    fallbacks: { types: [CSHARP_TOP, CSHARP_JSON], values: [DOUBLE_QUOTED] }
+  },
   'gen-csharp-http': { settings: csharp, check: 'csharp', baseFiles: 'gen-csharp-http/base-files' }
 }
 

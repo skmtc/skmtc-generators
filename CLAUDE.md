@@ -155,8 +155,11 @@ The coverage stage:
   together, such as two names that clash, shows only there.
 - A fallback is a type that a generator writes when it has no code for a
   schema. Examples: `unknown` in TypeScript, `object` in Python, `any` and
-  `json.RawMessage` in Go. Kotlin has `Any?` and `JsonNode`, and Java has
-  `Object` and `JsonNode`.
+  `json.RawMessage` in Go. Kotlin has `Any?` and `JsonNode`, Java has
+  `Object` and `JsonNode`, and C# has `JsonElement`.
+- `gen-csharp-stj` writes no file for a component that has no C#
+  declaration, such as a string or an array. The stage records such a
+  component as failed. C# has no second name for a type.
 - `fallbacks` in `.scripts/scorecard-setups.ts` has them as regular
   expressions, in two lists:
   - `types` has each top type of the language and of the library (`any` and
@@ -384,8 +387,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-java-http` - Java SDK on `java.net.http.HttpClient`: a service class for each tag with a method for each operation (uses gen-java-jackson's router)
 - `gen-rust-serde` - Rust struct or enum for each component, for serde (`@skmtc/lang-rust`)
 - `gen-rust-reqwest` - Rust SDK on reqwest: one client with an async method for each operation (uses gen-rust-serde's router)
-- `gen-csharp-stj` - C# record per component, for `System.Text.Json` (`@skmtc/lang-csharp`)
-- `gen-csharp-http` - C# SDK on `HttpClient`: a service per tag with a method per operation (uses gen-csharp-stj's router)
+- `gen-csharp-stj` - C# record for each component, for `System.Text.Json` (`@skmtc/lang-csharp`)
+- `gen-csharp-http` - C# SDK on `HttpClient`: a service for each tag with a method for each operation (uses gen-csharp-stj's router)
 
 ### Generator Pattern
 

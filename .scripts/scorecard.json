@@ -65,6 +65,161 @@
         }
       }
     },
+    "gen-csharp-http": {
+      "language": "csharp",
+      "inserts": [
+        "gen-csharp-stj"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 7,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file. `settings.generate": 1,
+          "Registered definition mismatch": 7
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      },
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": null
+      }
+    },
+    "gen-csharp-stj": {
+      "language": "csharp",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 5,
+        "buckets": {
+          "'…' has two schemas for the type '…'": 1,
+          "Registered definition mismatch": 4
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 15,
+        "fallback": [
+          "PropertiesAndMap"
+        ],
+        "failed": {
+          "PlainString": [
+            "the run completed with no file for the subject"
+          ],
+          "DateTimeString": [
+            "the run completed with no file for the subject"
+          ],
+          "DateString": [
+            "the run completed with no file for the subject"
+          ],
+          "UuidString": [
+            "the run completed with no file for the subject"
+          ],
+          "ByteString": [
+            "the run completed with no file for the subject"
+          ],
+          "BinaryString": [
+            "the run completed with no file for the subject"
+          ],
+          "EmailString": [
+            "the run completed with no file for the subject"
+          ],
+          "UriString": [
+            "the run completed with no file for the subject"
+          ],
+          "PlainInteger": [
+            "the run completed with no file for the subject"
+          ],
+          "Int32Integer": [
+            "the run completed with no file for the subject"
+          ],
+          "Int64Integer": [
+            "the run completed with no file for the subject"
+          ],
+          "PlainNumber": [
+            "the run completed with no file for the subject"
+          ],
+          "FloatNumber": [
+            "the run completed with no file for the subject"
+          ],
+          "DoubleNumber": [
+            "the run completed with no file for the subject"
+          ],
+          "IntegerEnum": [
+            "the run completed with no file for the subject"
+          ],
+          "PlainBoolean": [
+            "the run completed with no file for the subject"
+          ],
+          "StringArray": [
+            "the run completed with no file for the subject"
+          ],
+          "RefArray": [
+            "the run completed with no file for the subject"
+          ],
+          "MapOnly": [
+            "the run completed with no file for the subject"
+          ],
+          "EmptyObject": [
+            "the run completed with no file for the subject"
+          ],
+          "OpenMap": [
+            "the run completed with no file for the subject"
+          ],
+          "NoType": [
+            "the run completed with no file for the subject"
+          ],
+          "DiscriminatedUnion": [
+            "the run completed with no file for the subject"
+          ],
+          "PlainUnion": [
+            "the run completed with no file for the subject"
+          ],
+          "AnyOfUnion": [
+            "the run completed with no file for the subject"
+          ]
+        },
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
+          "mintlify-llms/specs/developer-fin-com.json": 9,
+          "mintlify-llms/specs/developer-suki-ai.json": 2,
+          "mintlify-llms/specs/developers-particle-network.json": 23,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 16,
+          "mintlify-llms/specs/docs-aiornot-com.json": 2,
+          "mintlify-llms/specs/docs-architect-exchange.json": 2,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 46,
+          "mintlify-llms/specs/docs-brew-new.json": 37,
+          "mintlify-llms/specs/docs-capy-ai.json": 8,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 4,
+          "mintlify-llms/specs/docs-context-dev.json": 15,
+          "mintlify-llms/specs/docs-doofinder-com.json": 4,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 21,
+          "mintlify-llms/specs/docs-factory-ai.json": 221,
+          "mintlify-llms/specs/docs-fish-audio.json": 0,
+          "mintlify-llms/specs/docs-geekai-co.json": 15,
+          "mintlify-llms/specs/docs-givebutter-com.json": 11,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 17
+        }
+      }
+    },
     "gen-effect-http": {
       "language": "typescript",
       "inserts": [
