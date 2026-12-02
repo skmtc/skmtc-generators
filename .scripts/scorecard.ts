@@ -2,7 +2,8 @@
 /**
  * The scorecard: each stock generator over a fixed list of real documents.
  *
- * For each generator and each document it answers two questions:
+ * For each generator and each document it answers two questions, and for
+ * each generator a third:
  *
  * 1. Does the run complete? The generator runs through `toArtifacts`, with
  *    the generators it inserts and the settings it needs
@@ -11,6 +12,12 @@
  * 2. Does the output compile? For a generator with a checker, and a run
  *    that completed: `deno check`, `pyright` with an import of each module,
  *    `go vet` or `kotlinc` (`scorecard-checks.ts`).
+ * 3. How much of a document does it render? The generator runs over each
+ *    component of the fixture `test-support/coverage.openapi.json` (each
+ *    operation, for an operation generator). A component is rendered, is
+ *    rendered as a fallback type (`unknown`, `any`, `object`), or its run
+ *    failed. The fallback types are also counted in the output of the
+ *    documents of the compile stage (`scorecard-coverage.ts`).
  *
  * The record is `scorecard.json`. The documents are not in the repository:
  * `scorecard-documents.json` lists their paths in a folder, with a SHA-256
@@ -23,20 +30,32 @@
  *   deno task scorecard <documents-dir> --update   writes the record
  *   deno task scorecard <documents-dir> --pick 13  writes the list: every 13th document of the folder
  *
- * `--stages run` leaves out the compile stage. `--generators a,b` takes only
- * those folders. Both are for a quick look: `--check` and `--update` then
- * compare and write only what ran.
+ * `--stages` takes the stages to run, with a comma between them: `run`,
+ * `compile` and `coverage`. The run stage always runs. `--stages run` needs
+ * no tool, and `--stages coverage` needs none either: the fixture's output
+ * is compiled only when the compile stage runs. `--generators a,b` takes
+ * only those folders. Both are for a quick look: `--check` and `--update`
+ * then compare and write only what ran.
  *
- * Not covered, so a green check is not read as more than it is: how much of
- * a document is in the output (a generator can write `unknown` for a schema
- * and pass), whether a value serializes correctly, and each document that is
- * not in the list.
+ * Not covered, so a green check is not read as more than it is: a part of a
+ * schema that a generator leaves out with no fallback type in its place,
+ * whether a value serializes correctly, and each document that is not in
+ * the list.
  */
 import { StackTrail, toArtifacts } from '@skmtc/core'
 import { encodeHex } from '@std/encoding/hex'
 import { join, relative } from '@std/path'
 import { walk } from '@std/fs/walk'
 import { compile } from './scorecard-checks.ts'
+import {
+  MODEL,
+  toCoverageRecord,
+  toCoverageRegressions,
+  toDensity,
+  toOutcome,
+  toSubjects,
+  type CoverageRecord
+} from './scorecard-coverage.ts'
 import {
   compileLimits,
   MAX_COMPILED_FILES,
@@ -48,6 +67,7 @@ import {
 const ROOT = new URL('../', import.meta.url)
 const DOCUMENTS_FILE = new URL('./scorecard-documents.json', import.meta.url)
 const RECORD_FILE = new URL('./scorecard.json', import.meta.url)
+const FIXTURE_FILE = new URL('test-support/coverage.openapi.json', ROOT)
 
 /** A document larger than this is not in the list: a run of it takes too long for a check. */
 const MAX_DOCUMENT_BYTES = 3_000_000
@@ -79,6 +99,8 @@ export type GeneratorRecord = {
   run: StageRecord
   /** `null`: the generator has no checker, or the stage did not run. */
   compile: StageRecord | null
+  /** `null`: the stage did not run. */
+  coverage: CoverageRecord | null
 }
 
 export type ScorecardRecord = {
@@ -230,9 +252,14 @@ const listGenerators = async (only: string[] | undefined): Promise<Generator[]> 
   )
 }
 
-type Entry = { id: string }
+type Entry = {
+  id: string
+  /** `model` for a model generator. */
+  type: string
+}
 
-const isEntry = (value: unknown): value is Entry => isRecord(value) && typeof value.id === 'string'
+const isEntry = (value: unknown): value is Entry =>
+  isRecord(value) && typeof value.id === 'string' && typeof value.type === 'string'
 
 /** The entry of a generator: the default export of its `mod.ts`. */
 const loadEntry = async (folder: string): Promise<Entry> => {
@@ -300,15 +327,14 @@ const toStageRecord = (bucketsOfEach: string[][]): StageRecord => ({
   )
 })
 
-type CompileStageArgs = {
+type CompiledArgs = {
   checker: Checker
   runs: RunResult[]
-  setup: Setup
 }
 
-/** Compiles the first runs that completed and that are small enough, up to the limit of the checker. */
-const toCompileRecord = async ({ checker, runs, setup }: CompileStageArgs): Promise<StageRecord> => {
-  const compiled = runs
+/** The output of the documents of the compile stage: the first runs that completed and that are small enough, up to the limit of the checker. */
+const toCompiled = ({ checker, runs }: CompiledArgs): Record<string, string>[] =>
+  runs
     .flatMap(({ artifacts }) => (artifacts === undefined ? [] : [artifacts]))
     .filter(artifacts => {
       const files = Object.keys(artifacts).length
@@ -317,45 +343,123 @@ const toCompileRecord = async ({ checker, runs, setup }: CompileStageArgs): Prom
     })
     .slice(0, compileLimits[checker])
 
+type CompileBucketsArgs = {
+  checker: Checker
+  artifacts: Record<string, string>
+  setup: Setup
+}
+
+/** The buckets of the compile of one run's output. */
+const toCompileBuckets = async ({ checker, artifacts, setup }: CompileBucketsArgs): Promise<string[]> => {
+  const errors = await compile({
+    checker,
+    artifacts,
+    imports: setup.imports ?? {},
+    baseFiles: setup.baseFiles === undefined ? undefined : new URL(`${setup.baseFiles}/`, ROOT)
+  })
+
+  return [...new Set(errors.map(toBucket))].toSorted()
+}
+
+type CompileStageArgs = {
+  checker: Checker
+  runs: RunResult[]
+  setup: Setup
+}
+
+const toCompileRecord = async ({ checker, runs, setup }: CompileStageArgs): Promise<StageRecord> => {
   const bucketsOfEach: string[][] = []
 
-  for (const artifacts of compiled) {
-    const errors = await compile({
-      checker,
-      artifacts,
-      imports: setup.imports ?? {},
-      baseFiles: setup.baseFiles === undefined ? undefined : new URL(`${setup.baseFiles}/`, ROOT)
-    })
-
-    bucketsOfEach.push([...new Set(errors.map(toBucket))])
+  for (const artifacts of toCompiled({ checker, runs })) {
+    bucketsOfEach.push(await toCompileBuckets({ checker, artifacts, setup }))
   }
 
   return toStageRecord(bucketsOfEach)
 }
 
-type ScoreArgs = {
-  generator: Generator
-  documents: unknown[]
+type CoverageStageArgs = {
+  entry: Entry
+  /** One generator over one document. */
+  run: (document: unknown) => RunResult
+  /** The runs of the run stage. */
+  runs: RunResult[]
+  setup: Setup
+  fixture: unknown
   compiles: boolean
 }
 
-const scoreGenerator = async ({ generator, documents, compiles }: ScoreArgs): Promise<GeneratorRecord> => {
+/**
+ * The generator over each subject of the fixture, and over the whole
+ * fixture for the compile. When the run of the whole fixture fails, the
+ * compile takes the output of each subject whose run completed.
+ */
+const toCoverage = async ({
+  entry,
+  run,
+  runs,
+  setup,
+  fixture,
+  compiles
+}: CoverageStageArgs): Promise<CoverageRecord> => {
+  const { check: checker, fallbacks } = setup
+  const results = toSubjects({ document: fixture, type: entry.type }).map(({ name, document }) => ({
+    name,
+    ...run(document)
+  }))
+  const artifacts: Record<string, string> =
+    run(fixture).artifacts ?? Object.assign({}, ...results.map(result => result.artifacts))
+
+  return toCoverageRecord({
+    outcomes: results.map(result =>
+      toOutcome({ ...result, fallbacks: entry.type === MODEL ? fallbacks : undefined })
+    ),
+    compile:
+      compiles && checker !== undefined && Object.keys(artifacts).length > 0
+        ? await toCompileBuckets({ checker, artifacts, setup })
+        : null,
+    density:
+      checker === undefined || fallbacks === undefined
+        ? null
+        : toDensity({ runs: toCompiled({ checker, runs }), fallbacks })
+  })
+}
+
+export type Stage = 'run' | 'compile' | 'coverage'
+
+type ScoreArgs = {
+  generator: Generator
+  documents: unknown[]
+  fixture: unknown
+  stages: Stage[]
+}
+
+const scoreGenerator = async ({
+  generator,
+  documents,
+  fixture,
+  stages
+}: ScoreArgs): Promise<GeneratorRecord> => {
   const entry = await loadEntry(generator.folder)
   const peers = await Promise.all(generator.peers.map(loadEntry))
   const { setup } = generator
 
   // The settings of each generator it inserts are needed too.
   const settings = Object.assign({}, ...generator.peers.map(peer => setups[peer]?.settings), setup.settings)
-  const runs = documents.map(document => runGenerator({ entry, peers, setup: { settings }, document }))
+  const run = (document: unknown): RunResult => runGenerator({ entry, peers, setup: { settings }, document })
+  const runs = documents.map(run)
+  const compiles = stages.includes('compile')
 
   return {
     language: generator.language,
     inserts: generator.peers,
-    run: toStageRecord(runs.map(run => run.buckets)),
+    run: toStageRecord(runs.map(({ buckets }) => buckets)),
     compile:
       compiles && setup.check !== undefined
         ? await toCompileRecord({ checker: setup.check, runs, setup })
-        : null
+        : null,
+    coverage: stages.includes('coverage')
+      ? await toCoverage({ entry, run, runs, setup, fixture, compiles })
+      : null
   }
 }
 
@@ -387,9 +491,30 @@ export const toLevel = (bucket: string, generators: Record<string, GeneratorReco
   return origins.length > 1 && origins.length === roots.length ? 'language package' : 'generator'
 }
 
-const STAGES: ('run' | 'compile')[] = ['run', 'compile']
+/** The stages with a fault for each document. */
+const DOCUMENT_STAGES: ('run' | 'compile')[] = ['run', 'compile']
 
-/** What is worse than the record: a stage with more faults, or a bucket that the record does not have. */
+/** Every stage. The run stage always runs: the other two read its runs. */
+export const STAGES: Stage[] = ['run', 'compile', 'coverage']
+
+/** The stages of `--stages a,b`. With no flag, every stage. A name that is not a stage is an error that names it. */
+export const toStages = (flag: string | undefined): Stage[] => {
+  const names = flag?.split(',') ?? STAGES
+  const unknown = names.filter(name => !STAGES.some(stage => stage === name))
+
+  if (unknown.length > 0) {
+    throw new Error(`'${unknown.join("', '")}' is not a stage. The stages are ${STAGES.join(', ')}.`)
+  }
+
+  return STAGES.filter(stage => stage === 'run' || names.includes(stage))
+}
+
+/**
+ * What is worse than the record: a stage with more faults, a bucket that the
+ * record does not have, and for the coverage stage what
+ * `toCoverageRegressions` gives. A stage that did not run, or that the
+ * record does not have, is not compared.
+ */
 export const toRegressions = (recorded: ScorecardRecord, current: ScorecardRecord): string[] =>
   Object.entries(current.generators).flatMap(([folder, generator]) => {
     const before = recorded.generators[folder]
@@ -398,15 +523,26 @@ export const toRegressions = (recorded: ScorecardRecord, current: ScorecardRecor
       return [`${folder}: not in the record`]
     }
 
-    return STAGES.flatMap(stage => {
-      const now = generator[stage]
-      const then = before[stage]
+    const then = before.coverage ?? null
+    const now = generator.coverage
 
-      if (now === null || then === null) {
-        return []
-      }
+    return [
+      ...DOCUMENT_STAGES.flatMap(stage => toStageRegressions({ folder, stage, then: before[stage], now: generator[stage] })),
+      ...(now === null || then === null ? [] : toCoverageRegressions({ folder, then, now }))
+    ]
+  })
 
-      return [
+type StageRegressionsArgs = {
+  folder: string
+  stage: string
+  then: StageRecord | null
+  now: StageRecord | null
+}
+
+const toStageRegressions = ({ folder, stage, then, now }: StageRegressionsArgs): string[] =>
+  now === null || then === null
+    ? []
+    : [
         ...(now.failed > then.failed
           ? [`${folder}: ${stage} failed for ${now.failed} documents, and the record has ${then.failed}`]
           : []),
@@ -414,15 +550,20 @@ export const toRegressions = (recorded: ScorecardRecord, current: ScorecardRecor
           .filter(bucket => !(bucket in then.buckets))
           .map(bucket => `${folder}: new in ${stage}: ${bucket}`)
       ]
-    })
-  })
 
 const readRecord = async (): Promise<ScorecardRecord> =>
   JSON.parse(await Deno.readTextFile(RECORD_FILE).catch(() => '{"core":"","generators":{}}'))
 
+/** The coverage that ran, with the compile of the fixture of the record when the compile stage did not run. */
+const toUpdatedCoverage = (
+  then: CoverageRecord | null,
+  now: CoverageRecord | null
+): CoverageRecord | null => (now === null ? then : { ...now, compile: now.compile ?? then?.compile ?? null })
+
 /**
  * The record with what ran: a generator that did not run keeps its entry,
- * and one whose compile stage did not run keeps that stage.
+ * and one whose compile stage or coverage stage did not run keeps that
+ * stage.
  */
 export const toUpdated = (recorded: ScorecardRecord, current: ScorecardRecord): ScorecardRecord => ({
   core: current.core,
@@ -432,27 +573,79 @@ export const toUpdated = (recorded: ScorecardRecord, current: ScorecardRecord): 
       ...Object.fromEntries(
         Object.entries(current.generators).map(([folder, generator]) => [
           folder,
-          { ...generator, compile: generator.compile ?? recorded.generators[folder]?.compile ?? null }
+          {
+            ...generator,
+            compile: generator.compile ?? recorded.generators[folder]?.compile ?? null,
+            coverage: toUpdatedCoverage(recorded.generators[folder]?.coverage ?? null, generator.coverage)
+          }
         ])
       )
     }).toSorted(([first], [second]) => first.localeCompare(second))
   )
 })
 
-const toRow = (folder: string, { language, run, compile }: GeneratorRecord): string =>
-  [
+/** The cells of the coverage stage: rendered, as a fallback, failed, and the fallback types for each 1,000 lines. */
+export const toCoverageCells = (coverage: CoverageRecord | null): string[] =>
+  coverage === null
+    ? ['-', '-', '-', '-']
+    : [
+        `${coverage.rendered} of ${coverage.subjects}`,
+        `${coverage.fallback.length}`,
+        `${Object.keys(coverage.failed).length}`,
+        coverage.density === null ? '-' : coverage.density.perThousand.toFixed(2)
+      ]
+
+const toRow = (folder: string, { language, run, compile, coverage }: GeneratorRecord): string => {
+  const [rendered, fallback, failed, density] = toCoverageCells(coverage)
+
+  return [
     folder.padEnd(34),
     language.padEnd(11),
     `${run.failed} of ${run.documents}`.padEnd(12),
-    compile === null ? '-' : `${compile.failed} of ${compile.documents}`
+    (compile === null ? '-' : `${compile.failed} of ${compile.documents}`).padEnd(16),
+    rendered.padEnd(9),
+    fallback.padEnd(9),
+    failed.padEnd(7),
+    density
   ].join(' ')
+}
+
+/** The lines under the table for one generator: its fallbacks, its failed subjects, and the compile of the fixture. */
+const toCoverageLines = (folder: string, coverage: CoverageRecord | null): string[] =>
+  coverage === null
+    ? []
+    : [
+        ...(coverage.fallback.length > 0 ? [`  ${folder}: as a fallback: ${coverage.fallback.join(', ')}`] : []),
+        ...Object.entries(coverage.failed).map(
+          ([name, buckets]) => `  ${folder}: failed: ${name}: ${buckets.join('; ')}`
+        ),
+        ...(coverage.compile ?? []).map(bucket => `  ${folder}: the fixture does not compile: ${bucket}`)
+      ]
 
 const printTable = ({ generators }: ScorecardRecord): void => {
   console.log(
-    ['generator'.padEnd(34), 'language'.padEnd(11), 'runs failed'.padEnd(12), 'compiles failed'].join(' ')
+    [
+      'generator'.padEnd(34),
+      'language'.padEnd(11),
+      'runs failed'.padEnd(12),
+      'compiles failed'.padEnd(16),
+      'rendered'.padEnd(9),
+      'fallback'.padEnd(9),
+      'failed'.padEnd(7),
+      'fallbacks per 1,000 lines'
+    ].join(' ')
   )
 
   Object.entries(generators).forEach(([folder, generator]) => console.log(toRow(folder, generator)))
+
+  const coverageLines = Object.entries(generators).flatMap(([folder, { coverage }]) =>
+    toCoverageLines(folder, coverage)
+  )
+
+  if (coverageLines.length > 0) {
+    console.log('\nThe fixture: what each generator does not render in full:')
+    coverageLines.forEach(line => console.log(line))
+  }
 
   const buckets = [...new Set(Object.values(generators).flatMap(({ run }) => Object.keys(run.buckets)))]
 
@@ -500,11 +693,12 @@ const main = async (args: string[]): Promise<number> => {
 
   const documents = await readDocuments(folder)
   const generators = await listGenerators(toFlag(args, '--generators')?.split(','))
-  const compiles = toFlag(args, '--stages') !== 'run'
+  const stages = toStages(toFlag(args, '--stages'))
+  const fixture: unknown = JSON.parse(await Deno.readTextFile(FIXTURE_FILE))
   const scored: [string, GeneratorRecord][] = []
 
   for (const generator of generators) {
-    scored.push([generator.folder, await scoreGenerator({ generator, documents, compiles })])
+    scored.push([generator.folder, await scoreGenerator({ generator, documents, fixture, stages })])
   }
 
   const current: ScorecardRecord = { core: await readCorePin(), generators: Object.fromEntries(scored) }

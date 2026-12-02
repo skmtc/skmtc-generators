@@ -18,7 +18,31 @@ export type Setup = {
   imports?: Record<string, string>
   /** A folder of hand-written files that the output imports, from the root of the repository. They go beside the output. */
   baseFiles?: string
+  /**
+   * The types a model generator writes when it gives up on a schema: for a
+   * schema with no type, and for a form it has no code for. Each is in the
+   * source of the generator. The coverage stage counts them in the output.
+   */
+  fallbacks?: RegExp[]
 }
+
+/**
+ * `unknown` as a type, and not as the value of an enum (in quotes) or the
+ * name of a property (before a colon). `TsUnknown`, `getCustomScalar` and
+ * the empty `TsIntersection` write it, and `ArktypeUnknown`.
+ */
+const UNKNOWN = /(?<!['\w.])unknown(?!['\w]|\??['"]?:)/
+
+/**
+ * `object` where Python has a type: after `=`, `:`, `[`, `,` or `|`, and in
+ * quotes after all but `=`. A docstring has the word as prose, and
+ * `alias="object"` has it as the name of a property. `PydanticUnknown` and
+ * `TypedDictUnknown` write it.
+ */
+const PYTHON_OBJECT = /(?<=[=:[,|] ?|[:[,|] ?")object(?="?(?:$|[\],| ]))/
+
+/** `any` as a Go type, and not in the tag of a field. `GoJsonUnknown` writes it, and the empty object as `map[string]any`. */
+const GO_ANY = /(?<!["\w.])any(?!["\w])/
 
 /** Python reads a dot in a file name as a package, so the suffix is off. */
 const python = { generatedSuffix: '' }
@@ -33,16 +57,26 @@ const kotlin = {
 
 /** By the folder of the generator. A generator with no entry needs nothing, and has no checker. */
 export const setups: Record<string, Setup> = {
-  'gen-typescript': { check: 'deno' },
-  'gen-zod': { check: 'deno', imports: { zod: 'npm:zod@4.6.7' } },
-  'gen-valibot': { check: 'deno', imports: { valibot: 'npm:valibot@1.5.0' } },
-  'gen-arktype': { check: 'deno', imports: { arktype: 'npm:arktype@2.2.3' } },
-  'gen-effect-schema': { check: 'deno', imports: { effect: 'npm:effect@4.1.4' } },
-  'gen-pydantic': { settings: python, check: 'python', baseFiles: 'gen-pydantic/base-files' },
-  'gen-typeddict': { settings: python, check: 'python' },
+  'gen-typescript': { check: 'deno', fallbacks: [UNKNOWN] },
+  // `ZodUnknown`, and the empty `ZodIntersection`.
+  'gen-zod': { check: 'deno', imports: { zod: 'npm:zod@4.6.7' }, fallbacks: [/z\.unknown\(\)/] },
+  // `ValibotUnknown`.
+  'gen-valibot': { check: 'deno', imports: { valibot: 'npm:valibot@1.5.0' }, fallbacks: [/v\.unknown\(\)/] },
+  'gen-arktype': { check: 'deno', imports: { arktype: 'npm:arktype@2.2.3' }, fallbacks: [UNKNOWN] },
+  // `EffectUnknown`.
+  'gen-effect-schema': { check: 'deno', imports: { effect: 'npm:effect@4.1.4' }, fallbacks: [/Schema\.Unknown\b/] },
+  'gen-pydantic': {
+    settings: python,
+    check: 'python',
+    baseFiles: 'gen-pydantic/base-files',
+    fallbacks: [PYTHON_OBJECT]
+  },
+  'gen-typeddict': { settings: python, check: 'python', fallbacks: [PYTHON_OBJECT] },
   'gen-httpx-pydantic': { settings: python },
-  'gen-go-json': { check: 'go' },
-  'gen-kotlin-jackson': { settings: kotlin, check: 'kotlin' },
+  // `GoJsonUnion` writes `json.RawMessage` for each union.
+  'gen-go-json': { check: 'go', fallbacks: [GO_ANY, /json\.RawMessage/] },
+  // `KotlinUnknown` writes `Any?`, `KotlinObject` writes `Map<String, Any?>` for an object with no property, and `KotlinUnion` writes `JsonNode` for a union that is no sealed interface.
+  'gen-kotlin-jackson': { settings: kotlin, check: 'kotlin', fallbacks: [/\bAny\?/, /\bJsonNode\b/] },
   'gen-kotlin-spring': { settings: kotlin }
 }
 
