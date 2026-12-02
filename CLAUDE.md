@@ -407,7 +407,7 @@ The repository uses Deno workspaces with the following generators:
 - `gen-erlang-json` - Erlang module for each component: its type, and `decode/1` and `encode/1` on the `json` module of OTP (`@skmtc/lang-erlang`)
 - `gen-erlang-httpc` - Erlang SDK on `httpc`: a module for each tag with a function for each operation (inserts gen-erlang-json)
 - `gen-php-dto` - PHP class or backed enum for each component, with `from` and `JsonSerializable` and no library (`@skmtc/lang-php`)
-- `gen-php-guzzle` - PHP SDK on Guzzle 7: a service class for each tag with a method for each operation (uses gen-php-dto's router)
+- `gen-php-guzzle` - PHP SDK on Guzzle 7: a service for each tag, a method for each operation (uses gen-php-dto's router)
 
 ### Generator Pattern
 
