@@ -42,13 +42,13 @@ deno fmt
 deno lint
 ```
 
-Each member's `deno.json` pins `jsr:@skmtc/lint-plugin` at the same version
-as the root. A member gets the root plugins too, so a second version
-registers the plugin `skmtc` again, and `deno lint` stops. Change the
-version in all of them in one change.
+Change the `jsr:@skmtc/lint-plugin` version in the root and every member in
+one change: two versions register the plugin `skmtc` twice, and `deno lint`
+stops.
 
 The complexity of a function: `skmtc/complexity` in `deno lint` is the source
-of truth. `deno task quality` records the same count for each generator.
+of truth. The skill's `scripts/complexity.ts` and `deno task quality` give
+the same count.
 
 ### Testing
 Run tests for a specific generator:

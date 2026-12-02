@@ -8,6 +8,11 @@ concatenation, templates outside `toString()` and imports from the root of
 `@skmtc/core`. Run `deno lint` and `deno task quality --check`, and do not
 check these rules by hand.
 
+A change can pass the tools with a worse record or a new ignore. Read the
+diff of `.scripts/quality/<generator>.json`, and search the diff for
+`deno-lint-ignore`. A number that goes up, a new name or a new ignore is a
+fault.
+
 ## Levels
 
 Each piece of logic has one level:
@@ -52,7 +57,9 @@ Each piece of logic has one level:
 
 - [ ] Read the generated code as a senior developer of the target language.
   Compare it with the reference SDK that the `skmtc-lang-<language>` skill
-  names. Check: each difference is a fault or has a reason.
+  names. When the skill names no SDK, choose a well-known SDK of the
+  language with the same libraries. Name it in the review. Check:
+  each difference is a fault or has a reason.
 - [ ] The worst fault is wrong output that compiles. Check behavior at run
   time, not only the compile:
   - a round trip of JSON through a model;
