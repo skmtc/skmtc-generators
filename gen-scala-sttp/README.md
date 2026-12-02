@@ -50,7 +50,7 @@ final class PetsService(client: Client):
 | A request body | The parameter `body` |
 | A query parameter, a header | A parameter of the method |
 | A parameter or a body that is not required | An `Option` with the default `None`, after the required parameters. `None` is not sent |
-| The success response | The value of the request: `Request[Either[ApiError, Pet]]`. A response with no body gives `Unit`. A media type with no schema is no body too |
+| The success response | The value of the request: `Request[Either[ApiError, Pet]]`. A response with no body gives `Unit`. A JSON media type with no schema is no body too. Another media type with no schema gets no method |
 | An inline body, response or parameter (an object, an enum) | A case class or an enum in the file of the service, named from the method: `CreateApiPetsBody`, `GetApiPetsResponse`, `GetApiPetsSort` |
 | Each service | A member of `Services` in `Services.generated.scala`, which the client extends: `client.pets` |
 
