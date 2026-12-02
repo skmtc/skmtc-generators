@@ -11,7 +11,7 @@
  *    with the names removed.
  * 2. Does the output compile? For a generator with a checker, and a run
  *    that completed: `deno check`, `pyright` with an import of each module,
- *    `go vet` or `kotlinc` (`scorecard-checks.ts`).
+ *    `go vet`, `kotlinc` or `dotnet build` (`scorecard-checks.ts`).
  * 3. How much of a document does it render? The generator runs over each
  *    component of the fixture `test-support/coverage.openapi.json` (each
  *    operation, for an operation generator). A component is rendered, is
@@ -136,8 +136,8 @@ export const toBucket = (message: string): string =>
     .replace(/#\/\S*/g, '#/…')
     .replace(/\bgen-[a-z-]+/g, 'gen-…')
     .replace(/^\S+ (?=.*, which )/, '… ')
-    // The code of a compiler error stays: `TS2589`.
-    .replace(/(?<!TS\d*)\d+/g, 'N')
+    // The code of a compiler error stays: `TS2589`, `CS0246`.
+    .replace(/(?<!(?:TS|CS)\d*)\d+/g, 'N')
     .split(': ')[0]
     .slice(0, 140)
 

@@ -24,7 +24,7 @@ const run = async ({ command, args, cwd }: CommandArgs): Promise<CommandResult> 
     const result = await new Deno.Command(command, {
       args,
       cwd,
-      env: { NO_COLOR: '1' },
+      env: { NO_COLOR: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' },
       stdout: 'piped',
       stderr: 'piped'
     }).output()
@@ -277,13 +277,51 @@ const checkRust = async ({ root, crates }: CheckArgs): Promise<string[]> => {
   return result.code === 0 || errors.length > 0 ? errors : ['cargo check failed with no error line']
 }
 
+/**
+ * The project of the C# output: a library that the compiler checks as a
+ * careful project does. A warning is an error, nullable reference types are
+ * on, and the project gives no `using` that a file does not write itself.
+ * CS1591 is off: a member with no description in the document has no comment.
+ */
+const CSHARP_PROJECT = `<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>CS1591</NoWarn>
+  </PropertyGroup>
+</Project>
+`
+
+/** `dotnet build` compiles every `.cs` file under the folder of the project. */
+const checkCsharp = async ({ root }: CheckArgs): Promise<string[]> => {
+  await Deno.writeTextFile(join(root, 'Generated.csproj'), CSHARP_PROJECT)
+
+  const { code, output } = await run({
+    command: 'dotnet',
+    args: ['build', '--nologo', '--verbosity', 'quiet'],
+    cwd: root
+  })
+
+  const errors = [...output.matchAll(/: error (\w+): (.*?)(?: \[[^\]]*\])?$/gm)].map(
+    match => `${match[1]} ${match[2]}`
+  )
+
+  // A build that fails with no error of the compiler (no SDK, no restore) must not pass.
+  return code === 0 ? [] : errors.length > 0 ? errors : [`dotnet build failed with no compiler error`]
+}
+
 const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   deno: checkDeno,
   python: checkPython,
   go: checkGo,
   kotlin: checkKotlin,
   java: checkJava,
-  rust: checkRust
+  rust: checkRust,
+  csharp: checkCsharp
 }
 
 type CompileArgs = {
@@ -297,6 +335,9 @@ type CompileArgs = {
 }
 
 const copyBaseFiles = async (baseFiles: URL, root: string): Promise<void> => {
+  // A generator can write to another folder (`basePath` of its setup), and this one is then not there yet.
+  await Deno.mkdir(join(root, OUTPUT_FOLDER), { recursive: true })
+
   for await (const entry of Deno.readDir(baseFiles)) {
     if (entry.isFile) {
       await Deno.copyFile(new URL(entry.name, baseFiles), join(root, OUTPUT_FOLDER, entry.name))
