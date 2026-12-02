@@ -208,6 +208,10 @@ The coverage stage:
   `JAVA_CLASSPATH` too, set to those three jars and the
   `jackson-datatype-jsr310` jar.
   `--stages run` and `--stages coverage` need none of them.
+- The compile stage of a Rust generator needs `cargo`. It builds into
+  one folder, `skmtc-scorecard-cargo-target` in the temp folder of the
+  system, so that the crates are compiled once. The scorecard does not
+  remove it: delete it when you need the space.
 - CI does not run it: CI does not have the documents. Run `--check` before
   you change core's pin or what a generator renders. Run `--update` with
   the change when a number moves.
@@ -374,7 +378,7 @@ The repository uses Deno workspaces with the following generators:
 - `gen-java-jackson` - Java record for each component, for Jackson (`@skmtc/lang-java`)
 - `gen-java-http` - Java SDK on `java.net.http.HttpClient`: a service class for each tag with a method for each operation (uses gen-java-jackson's router)
 - `gen-rust-serde` - Rust struct or enum per component, for serde (`@skmtc/lang-rust`)
-- `gen-rust-reqwest` - Rust SDK on reqwest: a service per tag with an async method per operation (uses gen-rust-serde's router)
+- `gen-rust-reqwest` - Rust SDK on reqwest: one client with an async method per operation (uses gen-rust-serde's router)
 
 ### Generator Pattern
 

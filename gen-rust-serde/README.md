@@ -36,14 +36,14 @@ the wire is another one, and an `Option` for a value that can be absent.
 | An object with `additionalProperties` only | `HashMap<String, T>` |
 | An object with properties and `additionalProperties` | A struct with one more field, `#[serde(flatten)] pub additional_properties: HashMap<String, T>` |
 | An object with no properties, a schema with no type | `HashMap<String, serde_json::Value>`, `serde_json::Value` |
-| A `oneOf` or an `anyOf` | `#[serde(untagged)] pub enum Pet { Cat(Cat), Dog(Dog) }` |
+| A `oneOf` or an `anyOf` | `#[serde(untagged)] pub enum Pet { Cat(Cat), Dog(Dog) }`. With a `discriminator`, the value of that property names the variant |
 | A `$ref` | The name of the model, with its `use` |
 | A `description` | A doc comment (`///`) above the type or the field |
 
-Each model is in a file of its own (`order.rs`), and every file is in
-one folder. A file is a Rust module. The generator also writes the
-`mod.rs` of the folder, which declares each file and makes each model
-public from the folder:
+Each model is in a file of its own, in the folder `types` below
+`basePath` (`types/order.rs`). A file is a Rust module. The generator
+also writes the `mod.rs` of `types`, which declares each file and makes
+each model public from the folder:
 
 ```rust
 pub mod order;
@@ -53,9 +53,15 @@ pub use order::Order;
 pub use order_status::OrderStatus;
 ```
 
+The `mod.rs` of `basePath` declares the folder: `pub mod types;`. A
+project reads a model as `types::Order`.
+
 ### A value that can be absent
 
-A property that can be absent, or that can be `null`, is an `Option`:
+A property that can be absent, or that can be `null`, is an `Option`.
+So is a required property that is `readOnly` or `writeOnly`: one struct
+serves the request and the response, and such a property is in only one
+of the two.
 
 ```rust
 #[serde(skip_serializing_if = "Option::is_none")]
@@ -84,8 +90,11 @@ Rust has no struct and no enum that a field can declare in place. An
 inline object, an inline string with an `enum` and an inline union are a
 declaration of their own, in the file of the model that uses them. The
 name comes from the place in the document: the property `gift` of
-`Order` gives `OrderGift`. The type is public from the module of its
-file: `models::order::OrderGift`.
+`Order` gives `OrderGift`, and member 2 of a union gives `…Variant2`.
+The type is public from the module of its file:
+`types::order::OrderGift`. When two places give one name (the
+properties `type` and `_type` both give `MessageType`), the second type
+gets a number: `MessageType2`.
 
 ### A union
 
@@ -95,6 +104,42 @@ A member that is a `$ref` gives a variant with the name of its
 component, and any other member a variant with the name of its type
 (`String`, `Object`). serde reads the JSON into the first variant that
 takes it, in the order of the document.
+
+A struct takes any JSON object that has its required properties. So
+with a `discriminator` that is a plain string in a member, the first
+member would take the JSON of each other member. The union then reads
+the value of the discriminator first, and the member that the value
+names reads the JSON:
+
+```rust
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum Shape {
+    Circle(Circle),
+    Square(Square),
+}
+
+impl<'de> Deserialize<'de> for Shape {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+
+        match value.get("shape").and_then(serde_json::Value::as_str) {
+            Some("round") => serde_json::from_value(value).map(Self::Circle).map_err(serde::de::Error::custom),
+            Some("box" | "cube") => serde_json::from_value(value).map(Self::Square).map_err(serde::de::Error::custom),
+            _ => Err(serde::de::Error::custom("`shape` names no member of the union")),
+        }
+    }
+}
+```
+
+The values of a member are the keys of `discriminator.mapping` that
+point at it. A member with no key has the name of its schema as its
+value, as OpenAPI has it. Each member declares the discriminator as a
+property and writes it, so the union is written as the member is.
+
+A union whose members each allow only their own value for the
+discriminator (an `enum` of one value in each) keeps the derived
+`Deserialize`: a member then refuses the JSON of the others.
 
 ## Set up a project
 
@@ -106,9 +151,9 @@ takes it, in the order of the document.
    serde_json = "1"
    ```
 
-2. Point `basePath` at a folder below `src`, such as `./src/models`, and
+2. Point `basePath` at a folder below `src`, such as `./src/api`, and
    declare that folder once in your `lib.rs` or `main.rs`:
-   `pub mod models;`.
+   `pub mod api;`. The models are then `api::types::Order`.
 3. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. The
    files are then `order.rs`, which is where Rust looks for the module
    `order`. With the default suffix the output compiles too: the files
@@ -119,11 +164,13 @@ takes it, in the order of the document.
 
 ## Limits
 
-- A union is `untagged`, with or without a `discriminator`. serde takes
-  the first member that reads the JSON, so two members with the same
-  required properties are both read as the first one. Give the property
-  of the discriminator an `enum` of one value in each member, and each
-  member then refuses the JSON of the others.
+- A union with no `discriminator` takes the first member that reads the
+  JSON. Two members with the same required properties are then both
+  read as the first one. Give the union a `discriminator`.
+- A union with a `discriminator` reads a value only when the value is a
+  key of `mapping`, or the name of the schema of a member. A member of
+  such a union that is not a `$ref` has the name of its type (`object`)
+  as its value.
 - Every string format is a `String`: `date-time`, `uuid`, `byte`. The
   output needs no crate for dates.
 - A property that can be absent and can also be `null` is one `Option`.
@@ -140,30 +187,22 @@ takes it, in the order of the document.
   (`Tree: { type: array, items: { $ref: Tree } }`) gives an alias that
   refers to itself, which Rust refuses. Clone the generator and declare
   that model as a struct with one field.
-- Two inline schemas of one model can give one name: the properties
-  `type` and `_type` both give `MessageType`. The run fails with
-  `has two schemas for the type 'MessageType'`, and the message names
-  the place of each. Move one of them to `components.schemas`, in the
-  document or with an overlay, or change the name in a clone of the
-  generator (`src/base.ts`).
-- A model named as generated code names a type (`Option`, `Vec`, `Box`,
-  `String`, `HashMap`, `Serialize`, `Deserialize`, `Result`) gets the
-  suffix `Model`: `OptionModel`. So does a model named `ApiClient` or
-  `ApiError`, which a service of `@skmtc/gen-rust-reqwest` reads beside
-  its models. A component named `OptionModel` beside
-  `Option` then fails the run with `Registered definition mismatch`.
+- A model named as Rust code names a type with no path (`Option`,
+  `Vec`, `Box`, `String`, `Result`, `HashMap`, `Serialize`,
+  `Deserialize`) gets a trailing underscore: `Option_`, in the file
+  `option.rs`. A field that is a keyword gets one too (`type_`), with
+  `#[serde(rename = "type")]`.
+- A name in a script with no case (`参数`) is the same as a type and as a
+  module. Its module gets `_mod` at its end: `参数_mod.rs`.
 - `rustdoc` reads a doc comment as Markdown. A description with a code
   block in three backticks and no language is read as Rust code, and
   `cargo test` compiles it. `cargo build` and `cargo check` do not read
   it.
-- Every generated file must be in one folder. A model refers to another
-  one through `super`, and the engine does not know the path of a file
-  from the root of the crate.
 
 ## Change what it writes
 
 `skmtc clone <project> -g @skmtc/gen-rust-serde` copies the source into
-your project. The names and the kind of each declaration are in
-`src/base.ts`. The traits that each type derives are in
+your project. The names, the folder and the kind of each declaration
+are in `src/base.ts`. The traits that each type derives are in
 `src/RsSerdeDerive.ts`. The Rust type of each schema type is one class
 behind the router in `src/RsSerde.ts`.

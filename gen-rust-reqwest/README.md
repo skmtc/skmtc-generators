@@ -1,48 +1,47 @@
 # @skmtc/gen-rust-reqwest
 
 A Rust SDK for an OpenAPI document, on
-[reqwest](https://docs.rs/reqwest) and serde. It writes a service for
-each tag, and a typed async method for each operation. A hand-written
-client sends each request. The output targets the 2021 edition of Rust or
-later.
+[reqwest](https://docs.rs/reqwest) and serde. It writes a typed async
+method of one `Client` for each operation. A hand-written file has the
+client and sends each request. The output targets the 2021 edition of
+Rust or later.
 
 ```rust
-let client = ApiClient::new("https://api.example.com");
-let pets = PetsApi::new(client.clone());
+let client = Client::new("https://api.example.com");
 
-let pet = pets.get_api_pets_pet_id(7).await?;
-let page = pets
-    .get_api_pets(
-        GetApiPetsQuery { limit: Some(10), ..Default::default() },
-        GetApiPetsHeaders::default(),
-    )
-    .await?;
+let pet = client.get_api_pets_pet_id(7).await?;
+let page = client.get_api_pets(Some(10), None, None).await?;
 ```
 
 ## What it writes
 
 ```rust
-/// Everything about your pets.
-#[derive(Debug, Clone)]
-pub struct PetsApi {
-    client: ApiClient,
-}
+use super::client;
+use super::types::new_pet::NewPet;
+use super::types::pet::Pet;
 
-impl PetsApi {
-    /// The service, which sends its requests with `client`.
-    pub fn new(client: ApiClient) -> Self {
-        Self { client }
-    }
-}
-
-impl PetsApi {
-    /// Find a pet by its id.
+impl client::Client {
+    /// List the pets.
     ///
-    /// `GET /pets/{petId}`
-    pub async fn get_api_pets_pet_id(&self, pet_id: i64) -> Result<Pet, ApiError> {
-        self.client
-            .request("GET", "/pets/{petId}")
-            .path("petId", &pet_id)
+    /// Sends a `GET` request to `/pets`.
+    ///
+    /// Arguments:
+    /// - `limit`: How many pets to return.
+    pub async fn get_api_pets(&self, limit: Option<i64>, status: Option<PetStatus>, x_request_id: Option<String>) -> client::Result<Vec<Pet>> {
+        self.request(reqwest::Method::GET, "/pets")
+            .query("limit", limit)
+            .query("status", status)
+            .header("X-Request-Id", x_request_id)
+            .fetch()
+            .await
+    }
+
+    /// Add a pet.
+    ///
+    /// Sends a `POST` request to `/pets`.
+    pub async fn create_api_pets(&self, body: NewPet) -> client::Result<Pet> {
+        self.request(reqwest::Method::POST, "/pets")
+            .body("application/json", body)
             .fetch()
             .await
     }
@@ -51,25 +50,32 @@ impl PetsApi {
 
 | Part of the document | Rust |
 |---|---|
-| The first tag of an operation | A service: `pets_api.rs` with `pub struct PetsApi`. An operation with no tag is in `DefaultApi` |
-| An operation | An async method of the service, named from its method and path |
-| A path parameter | A parameter of the method. The client escapes it and puts it in the path |
-| A request body | The parameter `body`. A body that can be absent is an `Option` |
-| The query parameters | The fields of a struct beside the service (`GetApiPetsQuery`), which the method takes as `query` |
-| The headers | The fields of a second struct (`GetApiPetsHeaders`), which the method takes as `headers` |
-| The success response | The value of the result. A response with no body gives `Result<(), ApiError>` |
-| Each service and each model | A `pub mod` line and a `pub use` line in the `mod.rs` of the folder |
+| An operation | An async method of `Client`, named from its method and path |
+| A path parameter | An argument of the method. The request escapes it and puts it in the path |
+| A query parameter, a header | An argument of the method. One that is not required is an `Option`, and `None` is not sent |
+| A request body | The last argument, `body`. A body that can be absent is an `Option` |
+| The success response | The value of the result. A response with no body gives `client::Result<()>` |
+| The summary, the description and the description of each parameter | The doc comment of the method |
 
-Each type comes from `@skmtc/gen-rust-serde`, which this generator
-installs with it.
+The arguments of a method are in one order: the parameters of the path,
+of the query and of the headers, and then the body.
 
-A parameters struct derives `Default` when each of its fields can be
-absent. A struct with a required field does not, so the compiler asks for
-each field.
+The generated files are in three places below `basePath`:
+
+| File | What it has |
+|---|---|
+| `operations.rs` | The methods: one `impl` block of the client |
+| `types/` | The models, one file for each. `@skmtc/gen-rust-serde` writes them, and this generator installs it |
+| `mod.rs` | A `pub mod` line for `client`, `operations` and `types`, and `pub use client::{Client, Error};` |
+
+A generated file reads the client through its module (`client::Client`,
+`client::Result`). A model of the document can thus have any name:
+`types::Error` and `types::Client` are not the `Error` and the `Client`
+of the SDK.
 
 ### The text of a value in a request
 
-The client reads each parameter through serde, so a value has the text
+The request reads each value through serde, so a value has the text
 that it has in JSON.
 
 | Value | In a path, a query or a header |
@@ -77,7 +83,7 @@ that it has in JSON.
 | A string | The string, with no quotes |
 | A number, a boolean | As JSON writes it: `7`, `true` |
 | An enum of strings | Its value in the document: `in-transit` |
-| A field that is `None` | Not sent |
+| A value that is `None` | Not sent |
 | An array in the query | One parameter for each item: `tags=a&tags=b` |
 | An object in the query | One parameter for each property |
 | An array in a path or a header | The items with commas between them: `a,b` |
@@ -86,7 +92,8 @@ A path parameter is one segment of the path: each character that is not
 a letter, a digit, `-`, `.`, `_` or `~` is written as `%XX`.
 
 A body is sent as JSON with the media type of the document, such as
-`application/merge-patch+json`. A body that is `None` is not sent.
+`application/merge-patch+json`. A body that is `None` is not sent. Each
+request asks for `application/json`.
 
 ## Set up a project
 
@@ -103,14 +110,14 @@ A body is sent as JSON with the media type of the document, such as
 2. Point `basePath` at a folder below `src`, such as `./src/api`, and
    declare that folder once in your `lib.rs` or `main.rs`:
    `pub mod api;`.
-3. Copy `base-files/api_client.rs` into that folder. It holds
-   `ApiClient`, `ApiError` and the request that each method builds. This
-   code is the same for every document, so the generator does not write
-   it. The `mod.rs` of the folder declares it: `pub mod api_client;`.
-   Add retries, logging and authentication there.
+3. Copy `base-files/client.rs` into that folder. It holds `Client`,
+   `Error`, `Result` and the request that each method builds. This code
+   is the same for every document, so the generator does not write it.
+   The `mod.rs` of the folder declares it: `pub mod client;`. Add
+   retries, logging and a timeout there.
 4. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. The
-   files are then `pets_api.rs`, which is where Rust looks for the module
-   `pets_api`. With the default suffix the output compiles too.
+   file is then `operations.rs`, which is where Rust looks for the module
+   `operations`. With the default suffix the output compiles too.
 5. Set `settings.formatter` to `"rustfmt --edition 2021"`. The generator
    does not wrap a long line, and `rustfmt` does.
 
@@ -118,18 +125,23 @@ A body is sent as JSON with the media type of the document, such as
 
 | Call | What it does |
 |---|---|
-| `ApiClient::new(base_url)` | Makes a client. A clone is cheap, and shares the connections of the first client |
-| `ApiClient::with_http(http, base_url)` | Makes a client on your `reqwest::Client`: a timeout, a proxy, and the headers that each request needs, such as `Authorization` |
+| `Client::new(base_url)` | Makes a client. A clone is cheap, and shares the connections of the first client |
+| `Client::new_with_client(base_url, client)` | Makes a client on your `reqwest::Client`: a timeout, a proxy, and the headers that each request needs, such as `Authorization` |
 | `client.request(method, path)` | Starts a request. The generated methods call it |
+
+A request has one method for each place of a value: `path`, `query`,
+`header` and `body`. `fetch` sends the request and reads the JSON of the
+response, and `send` reads no value.
 
 ## Errors
 
-Each method returns `Result<T, ApiError>`:
+Each method returns `client::Result<T>`, which is
+`Result<T, client::Error>`:
 
 ```rust
-match pets.get_api_pets_pet_id(7).await {
+match client.get_api_pets_pet_id(7).await {
     Ok(pet) => println!("{}", pet.name),
-    Err(ApiError::Status { status, body }) if status.as_u16() == 404 => {
+    Err(Error::ErrorResponse { status, body }) if status.as_u16() == 404 => {
         // `body` is the body of the response, as the API sent it.
     }
     Err(error) => return Err(error.into()),
@@ -138,45 +150,53 @@ match pets.get_api_pets_pet_id(7).await {
 
 | Variant | When |
 |---|---|
-| `ApiError::Status { status, body }` | The response has a status outside 200 to 299 |
-| `ApiError::Transport(error)` | The request did not reach the server, or its response did not arrive |
-| `ApiError::Encode(message)` | A value of the request has no form on the wire. No request is sent |
-| `ApiError::Decode(error)` | The body of the response is not the JSON that the document describes |
+| `Error::InvalidRequest(message)` | A value of the request has no form on the wire. No request is sent |
+| `Error::Communication(error)` | The request did not reach the server, or its response did not arrive |
+| `Error::ErrorResponse { status, body }` | The response has a status outside 200 to 299 |
+| `Error::InvalidResponsePayload(error)` | The body of the response is not the JSON that the document describes |
+
+`error.status()` gives the status of the response, when the server sent
+one.
 
 ## Limits
 
 - A request body and a response are JSON. An operation with another body
   or response (a multipart upload, a binary download) gets no method.
+  An operation with the method `QUERY` of OpenAPI 3.2 gets none too:
+  reqwest has no constant for it.
+- The body of an error response is text. The method does not read it
+  into the model that the document gives for the status.
 - The `style` and `explode` of a parameter are not read. An array and an
   object have the form that is the default of OpenAPI for their place.
-  An object in a path or a header gives `ApiError::Encode`.
+  An object in a path or a header gives `Error::InvalidRequest`.
 - A `{name}` in a path that the operation does not declare as a
   parameter stays in the path as it is.
 - A cookie parameter is not sent.
 - Each argument is a value that the method owns: a path parameter that
-  is a string is a `String`, and not a `&str`.
+  is a string is a `String`, and not a `&str`. The method gives the
+  value to the request.
+- A method has one argument for each parameter. An operation with more
+  than seven gets a warning from `cargo clippy`
+  (`too_many_arguments`), and none from `cargo check`.
 - Two parameters that give one Rust name get a number (`id`, `id2`). So
-  does a path parameter named `body`, `query` or `headers`.
+  does a parameter named `body`.
 - An inline body, response or parameter that is an object or an enum is
-  a type beside the service. `@skmtc/gen-rust-serde` names it from its
-  place in the document: see the limits in its README. An inline
-  parameter gets the number of its place: `PetsGetParameters2`.
-- Every name is in one folder. A service and a model of one name (the
-  tag `web` beside a model `WebApi`) fail the run with
-  `Registered definition mismatch`. Give one of the two another name in
-  the document or with an overlay, or change the name in a clone of the
-  generator (`src/base.ts`).
-- A model named `ApiClient`, `ApiError` or `Result` gets the suffix
-  `Model` from `@skmtc/gen-rust-serde`.
+  a type in `operations.rs`. `@skmtc/gen-rust-serde` names it from its
+  place in the document: see its README. An inline parameter gets the
+  number of its place: `PetsGetParameters2`.
 - A method name comes from the method and the path
-  (`get_api_pets_pet_id`). Clone the generator and change `toMethodName`
-  in `src/base.ts` to use other names.
-- Every generated file must be in one folder, with `api_client.rs`.
+  (`get_api_pets_pet_id`). Two paths that differ only by signs or by
+  case give one name (`/orders` and `/orders.`, `/a.changeStage` and
+  `/a.change_stage`), and the run fails with
+  `Registered definition mismatch`. Clone the generator and change
+  `toIdentifierName` in `src/ClientMethod.ts` to use other names.
+- `rustdoc` reads a doc comment as Markdown: see the limits of
+  `@skmtc/gen-rust-serde`.
 
 ## Change what it writes
 
 `skmtc clone <project> -g @skmtc/gen-rust-reqwest` copies the source
-into your project. The names are in `src/base.ts`. Each call of a method
-is one class in `src/RequestSteps.ts`. The parameters of a method and
-its parameter structs are in `src/MethodParameters.ts`, and the service
-is in `src/Service.ts`.
+into your project. The paths and the names of the client are in
+`src/base.ts`. The method is in `src/ClientMethod.ts`, and each call of
+its chain is one class in `src/RequestSteps.ts`. The block that holds
+the methods is in `src/ClientMethods.ts`.

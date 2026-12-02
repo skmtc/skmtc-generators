@@ -167,8 +167,10 @@ class DiscriminatorValues {
   constructor({ discriminator, member }: DiscriminatorValuesArgs) {
     const name = member.isRef() ? member.refName : member.type
 
+    // A target is a `$ref` or the name of a schema. Some documents write
+    // an object there: as text it names no member, so the run goes on.
     const mapped = Object.entries(discriminator.mapping ?? {})
-      .filter(([, target]) => target === name || target.endsWith(`/${name}`))
+      .filter(([, target]) => target === name || `${target}`.endsWith(`/${name}`))
       .map(([value]) => value)
 
     this.values = mapped.length === 0 ? [name] : mapped

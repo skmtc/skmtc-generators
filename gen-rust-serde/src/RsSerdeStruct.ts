@@ -113,7 +113,7 @@ type RsSerdeFieldArgs = {
   context: GenerateContextType
   destinationPath: string
   key: string
-  /** The Rust name: from `toFieldName`, and unique in its struct. */
+  /** The Rust name: the key in snake case, and unique in its struct. */
   name: string
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean
