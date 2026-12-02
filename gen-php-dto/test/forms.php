@@ -13,8 +13,6 @@ use Acme\Shop\Model\Level;
 use Acme\Shop\Model\Open;
 use Acme\Shop\Model\Preferences;
 use Acme\Shop\Model\Settings;
-use Acme\Shop\Model\SettingsMode;
-use Acme\Shop\Model\SettingsSizesItem;
 
 function same(mixed $expected, mixed $actual, string $what): void
 {
@@ -40,8 +38,8 @@ $json = '{"flags":{"a":true},"level":2,"nickname":null,"mode":"dark","sizes":[1,
 $settings = Settings::from(json_decode($json, true, flags: JSON_THROW_ON_ERROR));
 
 same(Level::Value2, $settings->level, 'an integer enum');
-same(SettingsMode::Dark, $settings->mode, 'an inline enum');
-same([SettingsSizesItem::Value1, SettingsSizesItem::Value2], $settings->sizes, 'a list of an inline enum');
+same('dark', $settings->mode, 'an inline enum');
+same([1, 2], $settings->sizes, 'a list of an inline enum');
 same(7, $settings->reference, 'a union of scalars');
 same(true, $settings->pet instanceof Dog && $settings->pet->trained === true, 'a member of a union with a discriminator');
 same(true, $settings->pets[0] instanceof Cat && $settings->pets[1] instanceof Dog, 'a list of a union');

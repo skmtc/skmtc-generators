@@ -17,8 +17,8 @@ import type { PhpDtoValueArgs } from './types.ts'
  * be absent. A string with a format is a `string` too: `json_decode`
  * gives one, and `json_encode` writes one.
  *
- * A string with an `enum` is not written here. It is a backed enum: see
- * `PhpDtoEnum`.
+ * An inline string with an `enum` is a `string` too. A component that is
+ * one is a backed enum: see `PhpDtoEnum`.
  */
 export class PhpDtoString extends PhpSnippet {
   type = 'string' as const
@@ -82,9 +82,9 @@ export class PhpDtoNumber extends PhpSnippet {
 }
 
 /**
- * An integer: `int`, which has 64 bits on a 64-bit build of PHP. An
- * integer with an `enum` is not written here. It is a backed enum: see
- * `PhpDtoEnum`.
+ * An integer: `int`, which has 64 bits on a 64-bit build of PHP. An inline
+ * integer with an `enum` is an `int` too. A component that is one is a
+ * backed enum: see `PhpDtoEnum`.
  */
 export class PhpDtoInteger extends PhpSnippet {
   type = 'integer' as const

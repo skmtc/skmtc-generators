@@ -4,16 +4,17 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { createClass, FINAL_READONLY } from '@skmtc/lang-php/createIdentifier'
+import { findInlineType } from '@skmtc/lang-php/findInlineType'
+import { PhpStaticCall } from '@skmtc/lang-php/PhpCall'
 import { PhpDocMap } from '@skmtc/lang-php/PhpDocType'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
-import { ITEM, PhpDtoInlineIdentity, toValueClassName } from './base.ts'
+import { FROM, ITEM, PhpDtoInlineIdentity, toValueClassName } from './base.ts'
 import { type PhpDtoValue, toPhpDtoValue } from './PhpDto.ts'
 import { PhpDtoClass } from './PhpDtoClass.ts'
-import { PhpDtoInline } from './PhpDtoInline.ts'
 import { PhpDtoNullable } from './PhpDtoNullable.ts'
 import {
-  type PhpDtoDecodedRead,
+  PhpDtoDecodedRead,
   PhpDtoItemsRead,
   PhpDtoMapWrite,
   PhpDtoPlainRead,
@@ -124,12 +125,16 @@ export class PhpDtoMap extends PhpSnippet {
 /**
  * An inline object with properties: a class declared in a file of its
  * own, and where a type is written, the name of that class
- * (`?OrderShipTo` where it can be absent). `PhpDtoInline` has the rule
- * for the name and the file.
+ * (`?OrderShipTo` where it can be absent).
  *
  * ```php
  * OrderShipTo::from($attributes['shipTo'])
  * ```
+ *
+ * The class is named after its parent (`PhpDtoInlineIdentity`), so each
+ * walk of one schema gives one class, from any file. A second schema with
+ * the same name stops the run (`findInlineType`): a component of that
+ * name has the same file.
  */
 export class PhpDtoObject extends PhpSnippet {
   type = 'object' as const
@@ -138,7 +143,6 @@ export class PhpDtoObject extends PhpSnippet {
   objectProperties: { properties: Record<string, PhpDtoValue> }
   recordProperties = null
   modifiers: Modifiers
-  inline: PhpDtoInline
   annotation: PhpDtoNullable
   /** The PHP type says all there is. */
   doc = undefined
@@ -160,34 +164,45 @@ export class PhpDtoObject extends PhpSnippet {
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
-    const identity = new PhpDtoInlineIdentity({ context, inlineName })
+    const { name, path } = new PhpDtoInlineIdentity({ context, inlineName })
 
     const value = new PhpDtoClass({
       context,
       generatorKey,
-      destinationPath: identity.path,
+      destinationPath: path,
       objectSchema: schema,
       name: inlineName,
       inPlace,
     })
 
-    this.inline = new PhpDtoInline({
-      context,
-      generatorKey,
-      destinationPath,
-      identity,
-      identifier: createClass(identity.name, { modifiers: FINAL_READONLY }),
-      value,
+    findInlineType(context, {
+      name,
       stackTrail: schema.stackTrail,
-      modifiers,
-      expression,
-    })
+      destinationPath: path,
+    }) ??
+      this.defineAndRegister({
+        identifier: createClass(name, { modifiers: FINAL_READONLY }),
+        value,
+        destinationPath: path,
+      })
 
     this.modifiers = modifiers
     this.objectProperties = { properties: value.properties }
-    this.annotation = this.inline.annotation
-    this.read = this.inline.read
+    this.annotation = new PhpDtoNullable({ type: name, modifiers })
+
+    this.read = new PhpDtoDecodedRead({
+      expression,
+      modifiers,
+      decoded: new PhpStaticCall({
+        className: name,
+        method: FROM,
+        arguments: [expression],
+      }),
+    })
+
     this.write = output
+
+    this.register({ imports: [{ name, path }], destinationPath })
   }
 
   override toString(): string {

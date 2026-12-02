@@ -78,18 +78,18 @@ export const ADDITIONAL_PROPERTIES = 'additionalProperties'
 export const toModelPhpName = (ref: RefParts): PhpName =>
   new PhpName(toModelName(ref))
 
-/** The name of the class of an inline object or enum of a property: `OrderShipTo`. */
+/** The name of the class of an inline object of a property: `OrderShipTo`. */
 export const toPropertyClassName = (parent: PhpName, key: string): PhpName =>
   parent.with(key)
 
-/** The name of the class of an inline object or enum in an array: `OrderLinesItem`. */
+/** The name of the class of an inline object in an array: `OrderLinesItem`. */
 export const toItemClassName = (parent: PhpName): PhpName => parent.with('item')
 
-/** The name of the class of an inline object or enum in a map: `OrderLabelsValue`. */
+/** The name of the class of an inline object in a map: `OrderLabelsValue`. */
 export const toValueClassName = (parent: PhpName): PhpName =>
   parent.with('value')
 
-/** The name of the class of an inline member of a union, by its number from 1: `PetOwnerOption1`. */
+/** The name of the class of an inline object that is a member of a union, by its number from 1: `PetOwnerOption1`. */
 export const toMemberClassName = (parent: PhpName, index: number): PhpName =>
   parent.with(`option ${index + 1}`)
 
@@ -296,8 +296,7 @@ type PhpDtoInlineIdentityArgs = {
 }
 
 /**
- * The name and the file of the class of an inline object, or of the enum
- * of an inline `enum`.
+ * The name and the file of the class of an inline object.
  *
  * The class takes the name of its parent first, as a hand-written SDK
  * names a nested type: the property `ship_to` of `Order` is `OrderShipTo`.

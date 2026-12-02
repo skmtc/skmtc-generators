@@ -624,16 +624,3 @@ Deno.test('a JSON response with no schema gives a method that returns the decode
 `,
   )
 })
-
-Deno.test('a parameter that is an inline enum is an enum named after the method', () => {
-  const { artifacts } = generate(edge)
-
-  assertStringIncludes(
-    artifacts['src/Api/FilesService.php'],
-    '?GetApiFilesOrder $order = null',
-  )
-  assertStringIncludes(
-    artifacts['src/Model/GetApiFilesOrder.php'],
-    "enum GetApiFilesOrder: string\n{\n    case Asc = 'asc';\n    case Desc = 'desc';\n}\n",
-  )
-})

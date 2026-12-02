@@ -38,7 +38,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(formsFixture)
 
-    assertEquals(Object.keys(artifacts).length, 9)
+    assertEquals(Object.keys(artifacts).length, 7)
 
     assertEquals(
       await checkPhp({

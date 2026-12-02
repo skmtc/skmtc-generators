@@ -3,13 +3,8 @@ import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { Stringable } from '@skmtc/core/Stringable'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
 import type { PhpName } from '@skmtc/lang-php/PhpName'
-import {
-  GENERATOR_ID,
-  PhpDtoEnumDeclaration,
-  toPhpDtoDeclarationValue,
-} from './base.ts'
+import { GENERATOR_ID, toPhpDtoDeclarationValue } from './base.ts'
 import { PhpDtoArray } from './PhpDtoArray.ts'
-import { PhpDtoInlineEnum } from './PhpDtoEnum.ts'
 import { PhpDtoMap, PhpDtoObject } from './PhpDtoObject.ts'
 import { PhpDtoRef } from './PhpDtoRef.ts'
 import { PhpDtoRefTarget } from './PhpDtoRefTarget.ts'
@@ -57,7 +52,6 @@ export type PhpDtoValue =
   | PhpDtoArray
   | PhpDtoMap
   | PhpDtoObject
-  | PhpDtoInlineEnum
   | PhpDtoUnion
   | PhpDtoString
   | PhpDtoNumber
@@ -80,8 +74,9 @@ export type PhpDtoValue =
  * - `write`: the code that gives `output` to `json_encode`.
  *
  * `base.ts` says which schemas have a declaration of their own
- * (`toPhpDtoDeclarationValue`). An object and an enum with one are a class and
- * an enum in a file of their own, and the producer here is their name.
+ * (`toPhpDtoDeclarationValue`). A `$ref` to one is the name of its class or
+ * of its enum. An inline object with properties is a class in a file of
+ * its own, and the producer here is its name.
  *
  * It is exported for generators that write types of their own, such as
  * the parameters and the result of a client method.
@@ -154,15 +149,11 @@ export const toPhpDtoValue = (args: PhpDtoArgs): PhpDtoValue => {
         `${schema.stackTrail.toSchemaPointer()} is an allOf that keeps a $ref, which gen-php-dto cannot render: PHP has no type that is two classes at once. Set settings.parse.intersections to "merge" in skmtc.config.json, and the parser merges each allOf into one schema.`,
       )
     case 'string':
-      return declaration instanceof PhpDtoEnumDeclaration
-        ? new PhpDtoInlineEnum({ ...common, schema, declaration })
-        : new PhpDtoString({ ...common, schema })
+      return new PhpDtoString({ ...common, schema })
     case 'number':
       return new PhpDtoNumber({ ...common, schema })
     case 'integer':
-      return declaration instanceof PhpDtoEnumDeclaration
-        ? new PhpDtoInlineEnum({ ...common, schema, declaration })
-        : new PhpDtoInteger({ ...common, schema })
+      return new PhpDtoInteger({ ...common, schema })
     case 'boolean':
       return new PhpDtoBoolean({ ...common, schema })
     case 'void':

@@ -85,8 +85,11 @@ const CSHARP_JSON = /\bJson(?:Element|Node|Document)\b/
  */
 const ERLANG_JSON_VALUE = /(?<!\w :: )json:decode_value\(\)/
 
-/** `mixed` as a PHP type. `PhpDtoUnknown` writes it. */
-const PHP_MIXED = /(?<![\w$\\])mixed(?!\w)/
+/**
+ * `mixed` as a PHP type. `PhpDtoUnknown` writes it. Not the parameter of an
+ * arrow function (`fn (mixed $item)`): each read of a list has one.
+ */
+const PHP_MIXED = /(?<![\w$\\]|fn \()mixed(?!\w)/
 
 /** Python reads a dot in a file name as a package, so the suffix is off. */
 const python = { generatedSuffix: '' }

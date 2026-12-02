@@ -93,7 +93,7 @@ export const toResponseClassName = (methodName: string): PhpName =>
   new PhpName(methodName).with('response')
 
 /**
- * The name of the class of an inline object or enum of a parameter, from
+ * The name of the class of an inline object of a parameter, from
  * the name of its method and the name of the parameter: `GetApiPetsFilter`.
  */
 export const toParameterClassName = (

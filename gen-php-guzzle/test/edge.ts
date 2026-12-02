@@ -183,7 +183,7 @@ export const edge = {
               additionalProperties: { type: 'string' },
             },
           },
-          // An inline enum is an enum named after the method.
+          // An inline enum is a string.
           {
             name: 'order',
             in: 'query',

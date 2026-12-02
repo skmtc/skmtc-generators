@@ -1,11 +1,11 @@
 {
-  "functions": 83,
-  "mean": 1.77,
+  "functions": 79,
+  "mean": 1.78,
   "max": 8,
   "over": 0,
   "router": {
     "name": "PhpDto.ts: toPhpDtoValue",
-    "score": 19
+    "score": 17
   },
   "outsideClass": {
     "allowed": 19,
@@ -20,6 +20,6 @@
   "templates": 0,
   "imports": {
     "barrel": 0,
-    "ownPath": 75
+    "ownPath": 66
   }
 }

@@ -736,29 +736,20 @@ Deno.test('an integer with an enum is a backed enum of int, and a case has a nam
   )
 })
 
-Deno.test('an inline enum is an enum in a file of its own, named after its parent', () => {
+Deno.test('an inline enum is a string or an int, and has no file', () => {
   const { artifacts } = generate(formsFixture)
 
-  assertStringIncludes(
-    artifacts['src/Model/SettingsMode.php'],
-    `enum SettingsMode: string
-{
-    case Light = 'light';
-    case Dark = 'dark';
-}
-`,
-  )
-  assertStringIncludes(
-    artifacts['src/Model/SettingsSizesItem.php'],
-    'enum SettingsSizesItem: int\n',
+  assertEquals(
+    Object.keys(artifacts).includes('src/Model/SettingsMode.php'),
+    false,
   )
   assertStringIncludes(
     artifacts['src/Model/Settings.php'],
-    "            mode: isset($attributes['mode']) ? SettingsMode::from($attributes['mode']) : null,\n",
+    '        public ?string $mode = null,\n',
   )
   assertStringIncludes(
     artifacts['src/Model/Settings.php'],
-    '         * @var list<SettingsSizesItem>|null\n',
+    '         * @var list<int>|null\n',
   )
 })
 
