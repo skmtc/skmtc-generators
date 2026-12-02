@@ -619,3 +619,10 @@ Deno.test('the fixture - no component has a name that another starts with, so a 
     ['GET /pets', 'POST /pets', 'GET /pets/{petId}', 'DELETE /pets/{petId}', 'GET /owners/{ownerId}']
   )
 })
+
+Deno.test('countFallbacks - a fallback word in a comment at the end of a line does not count', () => {
+  assertEquals(count('gen-typescript', ['export type A = string // or any value']), 0)
+  assertEquals(count('gen-go-json', ['\tName string `json:"name"` // any name']), 0)
+  assertEquals(count('gen-pydantic', ['    name: str  # any object']), 0)
+  assertEquals(count('gen-typescript', ["export type A = unknown // 'a' value"]), 1)
+})

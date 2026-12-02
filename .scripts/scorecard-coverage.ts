@@ -183,9 +183,15 @@ type CountArgs = {
   fallbacks: Fallbacks
 }
 
+/**
+ * A comment at the end of a line of code: `// …` or `# …` after a space.
+ * The values are removed first, so a `//` or a `#` in a string is gone.
+ */
+const TRAILING_COMMENT = /\s(?:\/\/|#).*$/
+
 const toGlobal = ({ source, flags }: RegExp): RegExp => new RegExp(source, flags.includes('g') ? flags : `${flags}g`)
 
-/** How often a fallback type is in the code of a text. Values, and lines of imports and of comments, do not count. */
+/** How often a fallback type is in the code of a text. Values, lines of imports, and comments do not count. */
 export const countFallbacks = ({ text, fallbacks }: CountArgs): number => {
   const types = fallbacks.types.map(toGlobal)
   const code = fallbacks.values
@@ -193,6 +199,7 @@ export const countFallbacks = ({ text, fallbacks }: CountArgs): number => {
     .reduce((rest, value) => rest.replace(value, ''), text)
     .split('\n')
     .filter(line => !NOT_CODE.test(line))
+    .map(line => line.replace(TRAILING_COMMENT, ''))
     .join('\n')
 
   return types.reduce((sum, type) => sum + (code.match(type)?.length ?? 0), 0)
