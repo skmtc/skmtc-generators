@@ -11,10 +11,10 @@ import {
   ErlangParameter,
 } from '@skmtc/lang-erlang/ErlangFunction'
 import { ErlangLocalType } from '@skmtc/lang-erlang/ErlangLocalType'
-import { ErlangRemoteType } from '@skmtc/lang-erlang/ErlangRemoteType'
 import { type ErlangJsonValue, toErlangJsonValue } from './ErlangJson.ts'
 import { ErlangJsonBase, FROM_JSON, JSON_VARIABLE, TYPE_NAME } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
+import { ErlangJsonDecodeValue } from './ErlangJsonScalars.ts'
 
 type ConstructorArgs = {
   context: GenerateContextType
@@ -109,7 +109,7 @@ export class ErlangJsonProjection extends ErlangJsonBase {
       parameters: [
         new ErlangParameter({
           name: JSON_VARIABLE,
-          type: new ErlangRemoteType({ module: 'json', name: 'decode_value' }),
+          type: new ErlangJsonDecodeValue(),
         }),
       ],
       result: model,

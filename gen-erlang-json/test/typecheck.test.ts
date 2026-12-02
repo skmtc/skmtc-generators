@@ -23,14 +23,25 @@ Order = order_model:decode(Json),
 true = (Gift =:= #{wrap => true}),
 true = (Item =:= #{sku => <<"s">>, quantity => 2, <<"extra">> => 7}),
 false = maps:is_key(<<"unknown">>, Order),
-Order = order_model:decode(iolist_to_binary(order_model:encode(Order)))
+Order = order_model:decode(iolist_to_binary(order_model:encode(Order))),
+ok = try order_model:decode(<<"{}">>), no_error catch error:{badmatch, _} -> ok end,
+ok = try order_model:decode(<<"{\\"id\\":\\"o1\\",\\"status\\":\\"shipped\\",\\"items\\":[],\\"gift\\":{}}">>), no_error catch error:{badmatch, _} -> ok end,
+#{kind := cat} = animal_model:decode(<<"{\\"kind\\":\\"cat\\"}">>),
+#{kind := dog} = animal_model:decode(<<"{\\"kind\\":\\"dog\\"}">>),
+#{kind := <<"puppy">>} = animal_model:decode(<<"{\\"kind\\":\\"puppy\\"}">>),
+ok = try animal_model:decode(<<"{\\"kind\\":\\"bird\\"}">>), no_error catch error:{case_clause, _} -> ok end,
+#{animals := [#{kind := cat}], mascot := null} = shelter_model:decode(<<"{\\"animals\\":[{\\"kind\\":\\"cat\\"}],\\"mascot\\":null}">>),
+#{mascot := #{kind := dog}} = shelter_model:decode(<<"{\\"mascot\\":{\\"kind\\":\\"dog\\"}}">>),
+true = (#{} =:= closed_model:decode(<<"{}">>)),
+true = (#{id => <<"s">>} =:= sealed_model:decode(<<"{\\"id\\":\\"s\\",\\"other\\":1}">>))
 `
 
 /** A nullable component, a nullable enum, a map of models, and keys that are not plain atoms. */
 const EDGE_ROUND_TRIP = `
-Holder = holder_model:decode(<<"{\\"owner\\":null,\\"owners\\":[{\\"name\\":\\"a\\"},null],\\"size\\":null,\\"level\\":2,\\"usersById\\":{\\"u\\":{\\"id\\":\\"1\\"}}}">>),
+Holder = holder_model:decode(<<"{\\"owner\\":null,\\"owners\\":[{\\"name\\":\\"a\\"},null],\\"size\\":null,\\"level\\":2,\\"usersById\\":{\\"u\\":{\\"id\\":\\"1\\",\\"name\\":\\"n\\"}}}">>),
 #{owner := null, owners := [#{name := <<"a">>}, null], size := null, level := 2} = Holder,
-#{usersById := #{<<"u">> := #{id := <<"1">>}}} = Holder,
+#{usersById := #{<<"u">> := #{id := <<"1">>, name := <<"n">>}}} = Holder,
+ok = try holder_model:decode(<<"{\\"owner\\":null,\\"usersById\\":{\\"u\\":{\\"id\\":\\"1\\"}}}">>), no_error catch error:{badmatch, _} -> ok end,
 Holder = holder_model:decode(iolist_to_binary(holder_model:encode(Holder))),
 Event = event_model:decode(<<"{\\"in-progress\\":true,\\"end\\":\\"e\\",\\"名前\\":\\"n\\"}"/utf8>>),
 #{'in-progress' := true, 'end' := <<"e">>, '名前' := <<"n">>} = Event,
@@ -54,7 +65,7 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 12)
+    assertEquals(Object.keys(artifacts).length, 17)
 
     assertEquals(
       await checkErlang({ artifacts, evaluate: ORDER_ROUND_TRIP }),

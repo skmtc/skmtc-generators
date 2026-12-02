@@ -42,8 +42,10 @@ Deno.test('every model renders to its own module, in one folder', () => {
 
   assertEquals(Object.keys(artifacts).toSorted(), [
     'orders/src/address_model.erl',
+    'orders/src/animal_model.erl',
     'orders/src/cat_model.erl',
     'orders/src/category_model.erl',
+    'orders/src/closed_model.erl',
     'orders/src/dog_model.erl',
     'orders/src/employee_model.erl',
     'orders/src/metadata_model.erl',
@@ -52,6 +54,9 @@ Deno.test('every model renders to its own module, in one folder', () => {
     'orders/src/order_status_model.erl',
     'orders/src/owner_model.erl',
     'orders/src/pet_model.erl',
+    'orders/src/sealed_model.erl',
+    'orders/src/shelter_model.erl',
+    'orders/src/stray_model.erl',
     'orders/src/team_model.erl',
   ])
 })
@@ -68,7 +73,11 @@ Deno.test('order model pins the full render', () => {
 -module(order_model).
 -moduledoc "An order.".
 
--export([decode/1, encode/1, from_json/1]).
+-export([
+    decode/1,
+    encode/1,
+    from_json/1
+]).
 -export_type([t/0]).
 
 -doc "An order.".
@@ -109,7 +118,7 @@ encode(Value) ->
 when
     Json :: json:decode_value().
 from_json(Json) ->
-    maps:fold(
+    #{id := _, status := _, items := _} = maps:fold(
         fun
             (<<"id">>, Value, Map) ->
                 Map#{id => Value};
@@ -128,7 +137,7 @@ from_json(Json) ->
             (<<"tags">>, Value, Map) ->
                 Map#{tags => Value};
             (<<"gift">>, Value, Map) ->
-                Map#{gift => maps:fold(
+                Map#{gift => #{wrap := _} = maps:fold(
                     fun
                         (<<"wrap">>, Value1, Map1) ->
                             Map1#{wrap => Value1};
@@ -216,6 +225,101 @@ Deno.test('a union is read as json:decode/1 gave it, and names its members when 
   assertStringIncludes(pet, 'from_json(Json) ->\n    Json.')
   assertStringIncludes(owner, 'contact => binary() | integer()')
   assertStringIncludes(owner, 'Map#{contact => Value}')
+})
+
+Deno.test('a union with a discriminator mapping reads each value with the decoder of its member', () => {
+  const { artifacts } = generate()
+  const animal = artifacts['orders/src/animal_model.erl']
+  const shelter = artifacts['orders/src/shelter_model.erl']
+
+  assertStringIncludes(animal, '-type t() :: cat_model:t() | dog_model:t().')
+
+  // A mapping names a schema by its pointer or by its name, and two
+  // values can name one member.
+  assertStringIncludes(
+    animal,
+    `from_json(Json) ->
+    case Json of
+        #{<<"kind">> := <<"cat">>} ->
+            cat_model:from_json(Json);
+        #{<<"kind">> := <<"dog">>} ->
+            dog_model:from_json(Json);
+        #{<<"kind">> := <<"puppy">>} ->
+            dog_model:from_json(Json)
+    end.`,
+  )
+
+  assertStringIncludes(shelter, 'animals => [animal_model:t()]')
+  assertStringIncludes(
+    shelter,
+    'mascot => cat_model:t() | dog_model:t() | null',
+  )
+
+  // A union that can be null keeps null.
+  assertStringIncludes(
+    shelter,
+    `                Map#{mascot => case Value of
+                    null ->
+                        null;
+                    _ ->
+                        case Value of
+                            #{<<"kind">> := <<"cat">>} ->
+                                cat_model:from_json(Value);
+                            #{<<"kind">> := <<"dog">>} ->
+                                dog_model:from_json(Value)
+                        end
+                end};`,
+  )
+})
+
+Deno.test('a mapping that names no member leaves the union as json:decode/1 gave it', () => {
+  const { artifacts } = generate()
+  const stray = artifacts['orders/src/stray_model.erl']
+
+  // The trap: a `case` with no clause, which is a syntax error.
+  assertStringIncludes(stray, '-type t() :: json:decode_value().')
+  assertStringIncludes(stray, 'from_json(Json) ->\n    Json.')
+})
+
+Deno.test('an object reads its required keys, and fails for JSON that has not all of them', () => {
+  const { artifacts } = generate()
+
+  assertStringIncludes(
+    artifacts['orders/src/order_model.erl'],
+    `from_json(Json) ->
+    #{id := _, status := _, items := _} = maps:fold(`,
+  )
+
+  // An inline object checks its own keys.
+  assertStringIncludes(
+    artifacts['orders/src/order_model.erl'],
+    `                Map#{gift => #{wrap := _} = maps:fold(`,
+  )
+
+  // An object with no required key has no check.
+  assertStringIncludes(
+    artifacts['orders/src/owner_model.erl'],
+    'from_json(Json) ->\n    maps:fold(',
+  )
+})
+
+Deno.test('additionalProperties: false allows no other key', () => {
+  const { artifacts } = generate()
+
+  // The trap: `false` read as absent gives `binary() => json:decode_value()`.
+  assertStringIncludes(
+    artifacts['orders/src/closed_model.erl'],
+    '-type t() :: #{}.',
+  )
+  assertStringIncludes(
+    artifacts['orders/src/sealed_model.erl'],
+    '-type t() :: #{\n    id => binary()\n}.',
+  )
+  assertStringIncludes(
+    artifacts['orders/src/sealed_model.erl'],
+    `            (_, _, Map) ->
+                Map`,
+  )
 })
 
 Deno.test('a model of a cycle names itself and its peer as any other model', () => {

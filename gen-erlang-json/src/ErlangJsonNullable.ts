@@ -1,5 +1,6 @@
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { Stringable } from '@skmtc/core/Stringable'
+import { ErlangAtom } from '@skmtc/lang-erlang/ErlangAtom'
 import { ErlangCase } from '@skmtc/lang-erlang/ErlangCase'
 import { ErlangClause } from '@skmtc/lang-erlang/ErlangClause'
 import type { ErlangJsonDecoder } from './ErlangJsonDecoder.ts'
@@ -54,11 +55,13 @@ export class ErlangJsonNullable {
   constructor({ subject, modifiers, decoder }: ErlangJsonNullableArgs) {
     this.identity = decoder.identity
 
+    const none = new ErlangAtom('null')
+
     this.value = modifiers.nullable === true && !decoder.identity
       ? new ErlangCase({
         subject,
         clauses: [
-          new ErlangClause({ head: 'null', body: 'null' }),
+          new ErlangClause({ head: none, body: none }),
           new ErlangClause({ head: '_', body: decoder }),
         ],
       })

@@ -108,6 +108,59 @@ export const fixture = {
           contact: { anyOf: [{ type: 'string' }, { type: 'integer' }] },
         },
       },
+      // A union whose discriminator says which value is which member.
+      Animal: {
+        oneOf: [
+          { $ref: '#/components/schemas/Cat' },
+          { $ref: '#/components/schemas/Dog' },
+        ],
+        discriminator: {
+          propertyName: 'kind',
+          mapping: {
+            cat: '#/components/schemas/Cat',
+            dog: '#/components/schemas/Dog',
+            puppy: 'Dog',
+          },
+        },
+      },
+      Shelter: {
+        type: 'object',
+        properties: {
+          animals: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/Animal' },
+          },
+          mascot: {
+            nullable: true,
+            oneOf: [
+              { $ref: '#/components/schemas/Cat' },
+              { $ref: '#/components/schemas/Dog' },
+            ],
+            discriminator: {
+              propertyName: 'kind',
+              mapping: { cat: 'Cat', dog: 'Dog' },
+            },
+          },
+        },
+      },
+      // A mapping that names no member: the union is read as one with no mapping.
+      Stray: {
+        oneOf: [
+          { $ref: '#/components/schemas/Cat' },
+          { type: 'object', properties: { kind: { type: 'string' } } },
+        ],
+        discriminator: {
+          propertyName: 'kind',
+          mapping: { fish: '#/components/schemas/Fish' },
+        },
+      },
+      // An object that allows no key.
+      Closed: { type: 'object', additionalProperties: false },
+      Sealed: {
+        type: 'object',
+        properties: { id: { type: 'string' } },
+        additionalProperties: false,
+      },
     },
   },
 }

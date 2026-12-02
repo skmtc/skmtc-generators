@@ -42,6 +42,23 @@ export class ErlangJsonPass {
 }
 
 /**
+ * `json:decode_value()`: any value that `json:decode/1` of OTP gives. It
+ * is the type of a value that the document says nothing about, and of the
+ * JSON that a `from_json/1` reads.
+ */
+export class ErlangJsonDecodeValue {
+  type: ErlangRemoteType
+
+  constructor() {
+    this.type = new ErlangRemoteType({ module: 'json', name: 'decode_value' })
+  }
+
+  toString(): string {
+    return `${this.type}`
+  }
+}
+
+/**
  * A number: `number()`, for each format. `json:decode/1` gives `1` as an
  * integer and `1.0` as a float, so a JSON number is not always a
  * `float()`.
@@ -149,7 +166,7 @@ type ErlangJsonUnknownArgs = {
  */
 export class ErlangJsonUnknown extends ErlangSnippet {
   type = 'unknown' as const
-  value: ErlangRemoteType
+  value: ErlangJsonDecodeValue
   decoder: ErlangJsonPass
 
   constructor(
@@ -157,7 +174,7 @@ export class ErlangJsonUnknown extends ErlangSnippet {
   ) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
 
-    this.value = new ErlangRemoteType({ module: 'json', name: 'decode_value' })
+    this.value = new ErlangJsonDecodeValue()
     this.decoder = new ErlangJsonPass(subject)
   }
 

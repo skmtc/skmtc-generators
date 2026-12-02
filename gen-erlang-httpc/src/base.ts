@@ -19,12 +19,26 @@ import { OperationInputs } from './OperationInputs.ts'
  */
 export const CLIENT_MODULE = 'api_client'
 
-/** Where a parameter of a generated function can be: a cookie is not sent. */
-export const PARAMETER_LOCATIONS: OasParameterLocation[] = [
-  'path',
-  'query',
-  'header',
-]
+/** The variables of a generated function. A path parameter has a variable of its own: see {@link toPathVariable}. */
+export const CLIENT_VARIABLE = 'Client'
+export const BODY_VARIABLE = 'Body'
+export const OPTIONS_VARIABLE = 'Opts'
+export const REQUEST_VARIABLE = 'Request'
+
+/**
+ * The parameters that are keys of the options map of a function. A path
+ * parameter is an argument of its own, and a cookie is not sent.
+ */
+export const OPTION_LOCATIONS: OasParameterLocation[] = ['query', 'header']
+
+/**
+ * The variable of a path parameter: `petId` is `PetId`.
+ *
+ * A path parameter named `client`, `body`, `opts` or `request` gives the
+ * name of a variable above.
+ */
+export const toPathVariable = (name: string): string =>
+  new ErlangName(name).toVariable()
 
 /**
  * The service of an operation: the module of its first tag.
@@ -49,18 +63,20 @@ export class Service {
 
 /**
  * The names of the types of a function, when the document gives the
- * schema none: `get_api_pets_params`, `create_api_pets_body`,
- * `get_api_pets_response`.
+ * schema none: `get_api_pets_opts`, `create_api_pets_body`,
+ * `get_api_pets_response`, `get_api_pets_error`.
  */
 export class OperationNames {
-  params: string
+  options: string
   body: string
   response: string
+  error: string
 
   constructor(functionName: string) {
-    this.params = `${functionName}_params`
+    this.options = `${functionName}_opts`
     this.body = `${functionName}_body`
     this.response = `${functionName}_response`
+    this.error = `${functionName}_error`
   }
 }
 

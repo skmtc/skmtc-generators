@@ -8,7 +8,11 @@ output needs no package outside OTP, and targets Erlang/OTP 27 or later.
 -module(order_model).
 -moduledoc "An order.".
 
--export([decode/1, encode/1, from_json/1]).
+-export([
+    decode/1,
+    encode/1,
+    from_json/1
+]).
 -export_type([t/0]).
 
 -doc "An order.".
@@ -57,7 +61,9 @@ keys, and not a record.
 | An array                                                                | A list: `[order_item_model:t()]`                                                                                 |
 | An object with `additionalProperties`                                   | Binary keys: `#{binary() => integer()}`, after the properties when it has both                                   |
 | An object with no properties, a schema with no type                     | `#{binary() => json:decode_value()}`, `json:decode_value()`                                                      |
+| `additionalProperties: false`                                           | No binary key. With no properties, the map is `#{}`                                                              |
 | A `oneOf` or an `anyOf` of strings, numbers, booleans and lists of them | The union of the members: `binary() \| integer()`                                                                |
+| A `oneOf` or an `anyOf` with a `discriminator` that has a `mapping`     | The union of the members: `cat_model:t() \| dog_model:t()`                                                       |
 | Any other `oneOf` or `anyOf`                                            | `json:decode_value()`                                                                                            |
 | A `$ref`                                                                | The type of the model's module: `address_model:t()`                                                              |
 | `nullable`                                                              | `\| null` after the type                                                                                         |
@@ -115,6 +121,45 @@ So JSON from outside never makes a new atom, and cannot fill the atom table.
   `true`, `false` and `null` as JSON of another type. A value of more than 255
   characters stays a binary, because an atom cannot hold it.
 
+### What `from_json/1` checks
+
+`from_json/1` fails with an error for JSON that is not a value of `t()` in one
+of these ways. `@skmtc/gen-erlang-httpc` gives each of them as
+`{error, {invalid_response, Body}}`.
+
+- A required property that the JSON does not have (`badmatch`). The map that the
+  fold gives must have each required key:
+
+  ```erlang
+  from_json(Json) ->
+      #{id := _, status := _, items := _} = maps:fold(…).
+  ```
+
+- JSON of another shape, such as a list where the schema has an object
+  (`badmap`, `function_clause`).
+- A value of a `discriminator` that its `mapping` does not have (`case_clause`).
+
+### A union with a discriminator
+
+When the `discriminator` of a `oneOf` or an `anyOf` has a `mapping`, the
+document says which value is which member. `from_json/1` reads each value with
+the function of its member, so the value has atom keys, as the member has:
+
+```erlang
+-type t() :: cat_model:t() | dog_model:t().
+
+from_json(Json) ->
+    case Json of
+        #{<<"kind">> := <<"cat">>} ->
+            cat_model:from_json(Json);
+        #{<<"kind">> := <<"dog">>} ->
+            dog_model:from_json(Json)
+    end.
+```
+
+A `mapping` names a member by its pointer (`#/components/schemas/Cat`) or by its
+name (`Cat`).
+
 ### The module names
 
 A model named `OrderStatus` is the module `order_status_model`. Erlang has one
@@ -126,17 +171,22 @@ of the suffix, clone the generator and change `toIdentifierName` in
 
 ## Limits
 
-- `from_json/1` does not check that a required property is there. A property
-  that the JSON does not have is not in the map, and the type `t()` says that it
-  is. Match on the key where you need it (`#{id := Id} = Order`).
-- `from_json/1` fails with an error (`badmap`, `function_clause`) for JSON of
-  another shape, such as a list where the schema has an object.
-  `@skmtc/gen-erlang-httpc` gives that error as
-  `{error, {invalid_response, Body}}`.
-- A `oneOf` or an `anyOf` with a model or an enum as a member is
-  `json:decode_value()`: the value as `json:decode/1` gave it, with binary keys.
-  The JSON does not say which member a value is. Read it with the `from_json/1`
-  of the member you expect. A `discriminator` is not read.
+- `from_json/1` does not check the type of a string, a number or a boolean. A
+  string where the schema has an integer is read as it is, and the type `t()`
+  says that it is an integer. Check the value where you need it
+  (`is_integer(Id)`).
+- A `readOnly` or a `writeOnly` property is not required in the type, and
+  `from_json/1` does not check that it is there: one type is for the request and
+  the response.
+- A `oneOf` or an `anyOf` with a model or an enum as a member, and no `mapping`
+  in its `discriminator`, is `json:decode_value()`: the value as `json:decode/1`
+  gave it, with binary keys. The JSON does not say which member a value is. Read
+  it with the `from_json/1` of the member you expect.
+- A `discriminator` with no `mapping` is not read. The values of its members are
+  then their names in the document, and many documents write other values there.
+- A member of a union that its `mapping` does not name, or that is no `$ref`,
+  has no clause in `from_json/1`. When the `mapping` names no member, the union
+  is read as one with no `mapping`.
 - A string with a format is a `binary()`. Erlang has no type for a date or a
   UUID in its standard library: `calendar:rfc3339_to_system_time/1` reads a
   `date-time`.
@@ -163,6 +213,13 @@ fallbackName }`.
 | ------------------ | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ErlangJsonType`   | A schema that the generator only sends: parameters, a request body | The type: `pet_model:t()` for a `$ref`, or a type named `fallbackName` in the file at `destinationPath`                                                                    |
 | `ErlangJsonReader` | A schema whose JSON the generator reads: a response                | `type`, as above, and `decoder`: `fun pet_model:from_json/1` for a `$ref`, or `fun <fallbackName>_from_json/1`, a function beside the type that the module does not export |
+
+Two more exports are for a type with no name of its own:
+
+- `toErlangJsonValue`, the router, renders the type of a schema in the place
+  where it is used, such as a path parameter in a spec: `integer()`.
+- `ErlangJsonDecodeValue` renders `json:decode_value()`, for JSON that the
+  document gives no schema.
 
 ## Change what it writes
 

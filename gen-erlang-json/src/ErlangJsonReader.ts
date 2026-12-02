@@ -13,11 +13,12 @@ import {
   ErlangRemoteFunRef,
 } from '@skmtc/lang-erlang/ErlangFunRef'
 import { ErlangLocalType } from '@skmtc/lang-erlang/ErlangLocalType'
-import { ErlangRemoteType } from '@skmtc/lang-erlang/ErlangRemoteType'
+import type { ErlangRemoteType } from '@skmtc/lang-erlang/ErlangRemoteType'
 import { register } from '@skmtc/lang-erlang/register'
-import { FROM_JSON, JSON_VARIABLE } from './base.ts'
+import { FROM_JSON, JSON_VARIABLE, toFromJsonName } from './base.ts'
 import { toErlangJsonValue } from './ErlangJson.ts'
 import { ErlangJsonRef } from './ErlangJsonRef.ts'
+import { ErlangJsonDecodeValue } from './ErlangJsonScalars.ts'
 
 /** Constructor arguments for {@link ErlangJsonReader}. */
 export type ErlangJsonReaderArgs = {
@@ -130,11 +131,11 @@ class ErlangJsonInlineReader {
     })
 
     const fromJson = new ErlangFunction({
-      name: `${fallbackName}_${FROM_JSON}`,
+      name: toFromJsonName(fallbackName),
       parameters: [
         new ErlangParameter({
           name: JSON_VARIABLE,
-          type: new ErlangRemoteType({ module: 'json', name: 'decode_value' }),
+          type: new ErlangJsonDecodeValue(),
         }),
       ],
       result: new ErlangLocalType(fallbackName),
@@ -149,6 +150,15 @@ class ErlangJsonInlineReader {
       arity: 1,
     })
 
+    // These lines do what the inline branch of core's
+    // `insertNormalizedModel` does: the router gives the value, and the
+    // value is registered as a type under `fallbackName`. They are here
+    // because of a gap in core. `insertNormalizedModel` gives the value
+    // back as `TypeSystemOutput`, so its `decoder` cannot be read with no
+    // cast, and it has no way to register the function beside the type.
+    // It also looks the definition up first (`findDefinition`), and this
+    // code does not: the name comes from one operation, so nothing else
+    // asks for it.
     register(context, {
       destinationPath,
       definitions: [

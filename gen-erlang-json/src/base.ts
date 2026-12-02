@@ -14,6 +14,10 @@ export const TYPE_NAME = 't'
 /** The function of a model's module that reads what `json:decode/1` gave: `pet_model:from_json/1`. */
 export const FROM_JSON = 'from_json'
 
+/** The function that reads a type with no model: `get_pets_response_from_json`. */
+export const toFromJsonName = (typeName: string): string =>
+  `${typeName}_${FROM_JSON}`
+
 /** The variable that holds the JSON value which a function reads. */
 export const JSON_VARIABLE = 'Json'
 

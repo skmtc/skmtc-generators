@@ -3,6 +3,12 @@ import { ErlangAtom } from '@skmtc/lang-erlang/ErlangAtom'
 import { ErlangBinary } from '@skmtc/lang-erlang/ErlangBinary'
 import { ErlangList } from '@skmtc/lang-erlang/ErlangList'
 import { ErlangTuple } from '@skmtc/lang-erlang/ErlangTuple'
+import {
+  BODY_VARIABLE,
+  OPTIONS_VARIABLE,
+  REQUEST_VARIABLE,
+  toPathVariable,
+} from './base.ts'
 
 /**
  * The first expression of a function: the request, as the map that the
@@ -12,8 +18,8 @@ import { ErlangTuple } from '@skmtc/lang-erlang/ErlangTuple'
  * Request = #{
  *     method => get,
  *     path => <<"/pets/{petId}">>,
- *     path_params => [{<<"petId">>, maps:get(petId, Params)}],
- *     query => [{<<"expand">>, maps:get(expand, Params, undefined)}],
+ *     path_params => [{<<"petId">>, PetId}],
+ *     query => [{<<"expand">>, maps:get(expand, Opts, undefined)}],
  *     headers => [],
  *     body => none
  * }
@@ -24,6 +30,7 @@ import { ErlangTuple } from '@skmtc/lang-erlang/ErlangTuple'
  * parameter and a header that is `undefined`.
  */
 export class Request {
+  variable: string
   method: string
   path: ErlangBinary
   pathParameters: ErlangList<PathParameter>
@@ -32,6 +39,7 @@ export class Request {
   body: RequestBody | NoBody
 
   constructor(operation: OasOperation) {
+    this.variable = REQUEST_VARIABLE
     this.method = operation.method
     this.path = new ErlangBinary(operation.path)
 
@@ -58,7 +66,7 @@ export class Request {
   }
 
   toString(): string {
-    return `Request = #{
+    return `${this.variable} = #{
     method => ${this.method},
     path => ${this.path},
     path_params => [${this.pathParameters}],
@@ -71,30 +79,24 @@ export class Request {
 
 /**
  * One path parameter of a request, with its name on the wire and its
- * value from the map of the function:
- * `{<<"petId">>, maps:get(petId, Params)}`.
- *
- * A path has a place for each of its parameters, so the map must have
- * the key: its type says so (`petId := integer()`).
+ * value, which is an argument of the function: `{<<"petId">>, PetId}`.
  */
 class PathParameter {
-  name: ErlangBinary
-  key: ErlangAtom
+  value: ErlangTuple
 
   constructor(name: string) {
-    this.name = new ErlangBinary(name)
-    this.key = new ErlangAtom(name)
+    this.value = new ErlangTuple([new ErlangBinary(name), toPathVariable(name)])
   }
 
   toString(): string {
-    return `{${this.name}, maps:get(${this.key}, Params)}`
+    return `${this.value}`
   }
 }
 
 /**
  * One query parameter or header of a request, with its name on the wire
- * and its value from the map of the function:
- * `{<<"X-Request-Id">>, maps:get('X-Request-Id', Params, undefined)}`.
+ * and its value from the options of the function:
+ * `{<<"X-Request-Id">>, maps:get('X-Request-Id', Opts, undefined)}`.
  *
  * The key of the map is the atom of the name, as gen-erlang-json writes
  * it in the type of the map. A key that the map does not have gives
@@ -103,14 +105,16 @@ class PathParameter {
 class OptionalParameter {
   name: ErlangBinary
   key: ErlangAtom
+  options: string
 
   constructor(name: string) {
     this.name = new ErlangBinary(name)
     this.key = new ErlangAtom(name)
+    this.options = OPTIONS_VARIABLE
   }
 
   toString(): string {
-    return `{${this.name}, maps:get(${this.key}, Params, undefined)}`
+    return `{${this.name}, maps:get(${this.key}, ${this.options}, undefined)}`
   }
 }
 
@@ -122,7 +126,10 @@ class RequestBody {
   value: ErlangTuple
 
   constructor(contentType: string) {
-    this.value = new ErlangTuple([new ErlangBinary(contentType), 'Body'])
+    this.value = new ErlangTuple([
+      new ErlangBinary(contentType),
+      BODY_VARIABLE,
+    ])
   }
 
   toString(): string {

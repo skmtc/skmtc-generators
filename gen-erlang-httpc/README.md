@@ -10,7 +10,7 @@ Client = api_client:new(<<"https://api.example.com">>, #{
 }),
 
 {ok, Pets} = pets_api:get_api_pets(Client, #{limit => 10}),
-{ok, Pet} = pets_api:get_api_pets_pet_id(Client, #{petId => 7}).
+{ok, Pet} = pets_api:get_api_pets_pet_id(Client, 7).
 ```
 
 Its style follows `erlef/oidcc`, a hand-written Erlang client on `httpc` and the
@@ -24,9 +24,9 @@ Its style follows `erlef/oidcc`, a hand-written Erlang client on `httpc` and the
    and the message names the setting.
 2. Point `basePath` at the `src` folder of your Erlang application.
 3. Copy `base-files/api_client.erl` into that folder. It holds the client:
-   `new/1`, `new/2`, `request/2`, `request/3` and the error type. This code is
-   the same for every document, so the generator does not write it. Add retries,
-   logging and other authentication there.
+   `new/1`, `new/2`, `request/4` and the error type. This code is the same for
+   every document, so the generator does not write it. Add retries, logging and
+   other authentication there.
 4. Add `inets` to the `applications` of your `.app.src` file, and `ssl` for an
    `https` URL. `httpc` needs them to be started.
 
@@ -37,54 +37,80 @@ Its style follows `erlef/oidcc`, a hand-written Erlang client on `httpc` and the
 -moduledoc "Everything about your pets.".
 
 -export([get_api_pets_pet_id/2]).
--export_type([get_api_pets_pet_id_params/0]).
-
--type get_api_pets_pet_id_params() :: #{
-    petId := integer()
-}.
 
 -doc "Find a pet by its id.\n\nGET /pets/{petId}".
--spec get_api_pets_pet_id(Client, Params) ->
-    {ok, pet_model:t()} | {error, api_client:error()}
+-spec get_api_pets_pet_id(Client, PetId) ->
+    {ok, pet_model:t()} | {error, api_client:error(problem_model:t())}
 when
     Client :: api_client:client(),
-    Params :: get_api_pets_pet_id_params().
-get_api_pets_pet_id(Client, Params) ->
+    PetId :: integer().
+get_api_pets_pet_id(Client, PetId) ->
     Request = #{
         method => get,
         path => <<"/pets/{petId}">>,
-        path_params => [{<<"petId">>, maps:get(petId, Params)}],
+        path_params => [{<<"petId">>, PetId}],
         query => [],
         headers => [],
         body => none
     },
-    api_client:request(Client, Request, fun pet_model:from_json/1).
+    api_client:request(Client, Request, fun pet_model:from_json/1, fun problem_model:from_json/1).
 ```
 
-| Part of the document                                      | Erlang                                                                                                                                                                                                                       |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The first tag of an operation                             | A service: the module `pets_api`, in `pets_api.erl`. An operation with no tag is in `default_api`                                                                                                                            |
-| The description of the tag                                | The `-moduledoc` of the module                                                                                                                                                                                               |
-| An operation                                              | A function of that module, named from its method and path                                                                                                                                                                    |
-| The client                                                | The first argument of each function: `Client`                                                                                                                                                                                |
-| The path parameters, the query parameters and the headers | One map, `Params`, with the name of each parameter as an atom key: `#{petId => 7, 'X-Request-Id' => <<"r1">>}`. A path parameter is a key that the map must have (`:=`). An operation with no parameter has no such argument |
-| A request body                                            | The argument `Body`, after `Params`                                                                                                                                                                                          |
-| The success response                                      | `{ok, Value}`. A response with no body gives `ok`                                                                                                                                                                            |
-| Any other response                                        | `{error, Reason}`: see "Errors"                                                                                                                                                                                              |
+| Part of the document                 | Erlang                                                                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| The first tag of an operation        | A service: the module `pets_api`, in `pets_api.erl`. An operation with no tag is in `default_api`                                     |
+| The description of the tag           | The `-moduledoc` of the module                                                                                                        |
+| An operation                         | A function of that module, named from its method and path                                                                             |
+| The client                           | The first argument of each function: `Client`                                                                                         |
+| A path parameter                     | An argument of its own, after the client, with the name of the parameter as a variable: `petId` is `PetId`                            |
+| A request body                       | The argument `Body`, after the path parameters                                                                                        |
+| The query parameters and the headers | One map, `Opts`, the last argument: `#{limit => 10, 'X-Request-Id' => <<"r1">>}`. An operation with none of them has no such argument |
+| The success response                 | `{ok, Value}`. A response with no body gives `ok`                                                                                     |
+| Any other response                   | `{error, Reason}`: see "Errors"                                                                                                       |
 
 Each type comes from `@skmtc/gen-erlang-json`, which this generator installs
 with it:
 
 - A schema with a name (a `$ref`) is the type of its model: `pet_model:t()`. The
   model reads the response: `fun pet_model:from_json/1`.
-- A schema with no name is a type of the service module:
-  `get_api_pets_params()`, `create_api_pets_body()`, `get_api_pets_response()`.
+- A schema with no name is a type of the service module: `get_api_pets_opts()`,
+  `create_api_pets_body()`, `get_api_pets_response()`, `get_api_pets_error()`.
   The module exports each of them. A response with no name also has a function
   that reads it, `get_api_pets_response_from_json/1`, which the module does not
   export.
+- The type of a path parameter is written in the spec of the function, with no
+  name of its own: `PetId :: integer()`.
 
-The keys of `Params` are the names of the document (`petId`, `'X-Request-Id'`),
-as the keys of a model are.
+### The options
+
+The keys of `Opts` are the names of the document (`limit`, `'X-Request-Id'`), as
+the keys of a model are.
+
+- A required parameter (a query parameter or a header with `required: true`) is
+  a key that the map must have (`:=`). Any other is a key that the map can have
+  (`=>`).
+- When the map has no required key, the service also has the function with one
+  argument less, which sends no option:
+
+  ```erlang
+  {ok, Pets} = pets_api:get_api_pets(Client),
+  {ok, Pets} = pets_api:get_api_pets(Client, #{limit => 10}).
+  ```
+
+- A query parameter or a header that the map does not have is not sent. This is
+  also true for a required one: only the type of the map says that the key is
+  there.
+
+### The response
+
+| Success response of the operation                       | What the function gives                                  |
+| ------------------------------------------------------- | -------------------------------------------------------- |
+| JSON with a schema                                      | `{ok, Value}`, with the type of the schema               |
+| JSON with no schema                                     | `{ok, Value}`, with the value as `json:decode/1` gave it |
+| No body                                                 | `ok`                                                     |
+| A body, and another success status with no body (`204`) | `{ok, Value}`, or `ok` for an answer with an empty body  |
+
+The success response is the one of the lowest `2xx` status of the operation.
 
 ### The text of a value in a request
 
@@ -97,49 +123,64 @@ as the keys of a model are.
 | An array in a path or a header                | The items with commas between them: `a,b`                            |
 | A map                                         | None. The call stops with the error `{unsupported_parameter, Value}` |
 
-A query parameter or a header that the map does not have is not sent. A path
-parameter that the map does not have stops the call with the error
-`{badkey, Name}`: the path has no place for it.
-
 The body is sent as JSON, with the media type that the document gives it.
 
 ## The client
 
-| Call                                          | What it does                                                                                                                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api_client:new(BaseUrl)`                     | Makes a client. It is a map, so many processes can use it                                                                                                                 |
-| `api_client:new(BaseUrl, Options)`            | Makes a client with `headers`, which are sent with each request, and `http_options`, which are the `HttpOptions` of `httpc:request/4` (`{timeout, 5000}`, `{ssl, [...]}`) |
-| `api_client:request(Client, Request)`         | Sends a request and reads no body                                                                                                                                         |
-| `api_client:request(Client, Request, Decode)` | Sends a request, and gives the JSON of the response to `Decode`                                                                                                           |
+| Call                                                   | What it does                                                                                                                                                              |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api_client:new(BaseUrl)`                              | Makes a client. It is a map, so many processes can use it                                                                                                                 |
+| `api_client:new(BaseUrl, Options)`                     | Makes a client with `headers`, which are sent with each request, and `http_options`, which are the `HttpOptions` of `httpc:request/4` (`{timeout, 5000}`, `{ssl, [...]}`) |
+| `api_client:request(Client, Request, Read, ReadError)` | Sends a request. `Read` makes the value from the JSON of a success, and `ReadError` makes the body of an error from its JSON. Each is a function, or `none`               |
 
 ## Errors
 
 A function gives `{error, Reason}` when it has no value to give. It does not
-raise for an answer of the server. `Reason` has the type `api_client:error()`:
+raise for an answer of the server. `Reason` has the type `api_client:error()`,
+or `api_client:error(ErrorBody)` when the document gives the body of an error a
+schema:
 
 ```erlang
-case pets_api:get_api_pets_pet_id(Client, #{petId => 7}) of
+case pets_api:get_api_pets_pet_id(Client, 7) of
     {ok, Pet} ->
         Pet;
-    {error, {http_error, 404, _Body}} ->
-        not_found;
+    {error, {http_error, 404, #{message := Message}}} ->
+        {not_found, Message};
     {error, Reason} ->
         error(Reason)
 end.
 ```
 
-| Reason                       | When                                                                                                                                                             |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{http_error, Status, Body}` | The status of the response is outside 200 to 299. `Body` is the JSON of the response (as `json:decode/1` gives it) when it is JSON, and its bytes when it is not |
-| `{transport_error, Reason}`  | No response came. `Reason` is what `httpc` gives                                                                                                                 |
-| `{invalid_json, Body}`       | The body of the response is not JSON                                                                                                                             |
-| `{invalid_response, Body}`   | The body of the response is JSON, and it does not have the shape of its schema: a list where the schema has an object                                            |
+| Reason                       | When                                                                                                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{http_error, Status, Body}` | The status of the response is outside 200 to 299. See "The body of an error"                                                                                            |
+| `{transport_error, Reason}`  | No response came. `Reason` is what `httpc` gives                                                                                                                        |
+| `{invalid_json, Body}`       | The body of the response is not JSON                                                                                                                                    |
+| `{invalid_response, Body}`   | The body of the response is JSON, and it does not have the shape of its schema: it has no value for a required property, or it is a list where the schema has an object |
+
+### The body of an error
+
+The schema of the body of an error is the one of the `default` response of the
+operation. With no `default`, it is the one of the first `4xx` or `5xx` status
+of the document. The client reads the body of each error with that one schema.
+
+| Body of the response                  | `Body` of `{http_error, Status, Body}`                                  |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| JSON that has the shape of the schema | A value of the type of the schema: `#{code => 404, message => <<"…">>}` |
+| Any other JSON, or no schema          | The JSON as `json:decode/1` gave it, with binary keys                   |
+| Not JSON                              | The bytes                                                               |
 
 ## Limits
 
 - The methods are `get`, `post`, `put`, `patch` and `delete`.
 - A request body and a response are JSON. An operation with another body or
   response (a multipart upload, a binary download) gets no function.
+- Each status from 200 to 299 is a success, and the client reads its body with
+  the schema of the success response. It does not look at which statuses the
+  document has. An answer with an empty body gives `ok`, also for an operation
+  that has no such status.
+- The body of each error is read with one schema. An operation with a schema for
+  `404` and another for `422` gives the second as JSON with binary keys.
 - A parameter that is an object, or an array of objects, has no form in a
   request: the client stops the call with `{unsupported_parameter,
   Value}`
@@ -148,12 +189,16 @@ end.
 - The `style` and `explode` of a parameter are not read. An array has the form
   that is the default of OpenAPI for its place.
 - A cookie parameter is not sent.
-- Two parameters of one name in two places (a path parameter `id` and a query
-  parameter `id`) are one key of `Params`, so both get one value.
+- A path parameter named `client`, `body`, `opts` or `request` has the variable
+  of another argument of the function. Give the parameter another name in the
+  document or with an overlay, or change the variables in a clone
+  (`src/base.ts`).
+- A query parameter and a header of one name are one key of `Opts`, so both get
+  one value.
 - A body that the document says can be absent is still an argument of the
   function.
-- A response is read by `@skmtc/gen-erlang-json`, which does not check that a
-  required property is there. See the limits of that package.
+- A response is read by `@skmtc/gen-erlang-json`, which does not check the type
+  of a string, a number or a boolean. See the limits of that package.
 - The name of a module is one name in the whole Erlang system. A service has the
   suffix `_api`, and a model of `@skmtc/gen-erlang-json` has the suffix
   `_model`. A tag named `api_client` gives `api_client_api`.
@@ -171,7 +216,9 @@ end.
 ## Change what it writes
 
 `skmtc clone <project> -g @skmtc/gen-erlang-httpc` copies the source into your
-project. The names are in `src/base.ts`. Each part of a function is one class:
-the function in `src/ServiceFunction.ts`, the request in `src/Request.ts`, the
-response in `src/Response.ts`, and the `-moduledoc` of a service in
-`src/ServiceModule.ts`.
+project. The names and the variables are in `src/base.ts`. Each part of a
+function is one class: the function in `src/ServiceFunction.ts`, its arguments
+in `src/Arguments.ts`, the request in `src/Request.ts`, the response in
+`src/Response.ts`, and the `-moduledoc` of a service in `src/ServiceModule.ts`.
+What the document says about the responses of an operation is in
+`src/OperationResponses.ts`.

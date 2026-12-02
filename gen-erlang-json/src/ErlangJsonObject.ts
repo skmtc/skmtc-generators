@@ -17,6 +17,7 @@ import { ErlangClause } from '@skmtc/lang-erlang/ErlangClause'
 import { ErlangComment } from '@skmtc/lang-erlang/ErlangComment'
 import { ErlangFun } from '@skmtc/lang-erlang/ErlangFun'
 import { ErlangIndented } from '@skmtc/lang-erlang/ErlangIndented'
+import { ErlangList } from '@skmtc/lang-erlang/ErlangList'
 import { ErlangLocalType } from '@skmtc/lang-erlang/ErlangLocalType'
 import { ErlangMap, ErlangMapUpdate } from '@skmtc/lang-erlang/ErlangMap'
 import { ErlangSnippet } from '@skmtc/lang-erlang/ErlangSnippet'
@@ -52,11 +53,13 @@ type ErlangJsonObjectArgs = {
  * An object schema has four forms. Its properties are atom keys. Its
  * `additionalProperties` are binary keys, after them. With both it has
  * both. With neither it is a map of any JSON value by binary keys, which
- * is what `json:decode/1` gives.
+ * is what `json:decode/1` gives. `additionalProperties: false` allows no
+ * binary key: with no property, the map is `#{}`.
  *
  * `json:decode/1` gives a map with binary keys. With properties, the
- * decoder is a fold that makes the map with atom keys. With
- * `additionalProperties` only, each value is read by its decoder.
+ * decoder is a fold that makes the map with atom keys, and a match on
+ * the required keys. With `additionalProperties` only, each value is read
+ * by its decoder.
  */
 export class ErlangJsonObject extends ErlangSnippet {
   type = 'object' as const
@@ -87,20 +90,14 @@ export class ErlangJsonObject extends ErlangSnippet {
     this.modifiers = modifiers
     this.null = new ErlangJsonNull(modifiers)
 
-    const { additionalProperties } = objectSchema
     const hasProperties = !isEmpty(objectSchema.properties ?? {})
+    const otherKeys = new ErlangJsonOtherKeys({ objectSchema, hasProperties })
 
     const scope = { context, generatorKey, destinationPath, subject, depth }
 
-    const record = new ErlangJsonRecord({
-      ...scope,
-      schema: additionalProperties || true,
-    })
+    const record = new ErlangJsonRecord({ ...scope, schema: otherKeys.schema })
 
-    // An object that names no property says nothing against other keys.
-    this.recordProperties = additionalProperties || !hasProperties
-      ? record
-      : null
+    this.recordProperties = otherKeys.allowed ? record : null
 
     this.objectProperties = hasProperties
       ? new ErlangJsonFields({
@@ -128,6 +125,41 @@ export class ErlangJsonObject extends ErlangSnippet {
   }
 }
 
+type ErlangJsonOtherKeysArgs = {
+  objectSchema: OasObject
+  /** The object names one property or more. */
+  hasProperties: boolean
+}
+
+/**
+ * What an object schema says about a key that is no property.
+ *
+ * | `additionalProperties` | A key that is no property |
+ * |---|---|
+ * | a schema | allowed, and its value has that schema |
+ * | `true` | allowed, with any value |
+ * | `false` | not allowed |
+ * | absent | allowed, with any value, when the object names no property |
+ */
+class ErlangJsonOtherKeys {
+  /** The object can have a key that is no property. */
+  allowed: boolean
+  /** The schema of the value of such a key. `true` says nothing about the value. */
+  schema: true | OasSchema | OasRef<'schema'>
+
+  constructor({ objectSchema, hasProperties }: ErlangJsonOtherKeysArgs) {
+    const { additionalProperties } = objectSchema
+
+    // An object that names no property, and does not close itself, says
+    // nothing against other keys.
+    this.allowed = (additionalProperties ?? !hasProperties) !== false
+
+    this.schema = typeof additionalProperties === 'object'
+      ? additionalProperties
+      : true
+  }
+}
+
 type ErlangJsonFieldsArgs = {
   context: GenerateContextType
   destinationPath: string
@@ -147,7 +179,7 @@ class ErlangJsonFields {
   fields: ErlangJsonField[]
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, ErlangJsonValue>
-  decoder: ErlangJsonFold
+  decoder: ErlangJsonFold | ErlangJsonRequired
 
   constructor(
     { context, destinationPath, objectSchema, rest, subject, depth }:
@@ -175,10 +207,16 @@ class ErlangJsonFields {
       this.fields.map((field) => [field.name, field.value]),
     )
 
-    this.decoder = new ErlangJsonFold({
+    const fold = new ErlangJsonFold({
       subject,
       clauses: [...this.fields.map((field) => field.clause), rest],
     })
+
+    const keys = this.fields.flatMap((field) => field.required)
+
+    this.decoder = keys.length === 0
+      ? fold
+      : new ErlangJsonRequired({ keys, decoder: fold })
   }
 }
 
@@ -202,6 +240,8 @@ class ErlangJsonField {
   comment: ErlangComment
   value: ErlangJsonValue
   association: ErlangAssociation | ErlangExactAssociation
+  /** The key as a pattern that a map must have, when the property is required: `id := _`. */
+  required: ErlangExactAssociation[]
   clause: ErlangClause
 
   constructor(
@@ -230,6 +270,10 @@ class ErlangJsonField {
     this.association = required
       ? new ErlangExactAssociation({ key: atom, value: this.value })
       : new ErlangAssociation({ key: atom, value: this.value })
+
+    this.required = required
+      ? [new ErlangExactAssociation({ key: atom, value: '_' })]
+      : []
 
     this.clause = new ErlangClause({
       head: new ErlangJsonFoldHead({
@@ -349,7 +393,8 @@ type ErlangJsonFoldArgs = {
  * The atoms are written out, so a key from outside never makes a new
  * atom. A key that is no property is left out, or kept with its binary
  * key when the object has `additionalProperties`. A property that the
- * JSON does not have is not in the map.
+ * JSON does not have is not in the map: `ErlangJsonRequired` checks the
+ * required ones.
  */
 class ErlangJsonFold {
   identity = false as const
@@ -367,6 +412,40 @@ ${this.function},
     #{},
     ${this.subject}
 )`
+  }
+}
+
+type ErlangJsonRequiredArgs = {
+  /** Each required key, as a pattern: `id := _`. */
+  keys: ErlangExactAssociation[]
+  /** The code that reads the object. */
+  decoder: ErlangJsonFold
+}
+
+/**
+ * The code that reads an object with required properties: the map that
+ * the fold gives must have each of their keys.
+ *
+ * ```erlang
+ * #{id := _, name := _} = maps:fold(…)
+ * ```
+ *
+ * The match gives the map. JSON that does not have a required key fails
+ * it (`badmatch`), so `from_json/1` never gives a value that is not of
+ * its type for that reason.
+ */
+class ErlangJsonRequired {
+  identity = false as const
+  keys: ErlangList<ErlangExactAssociation>
+  decoder: ErlangJsonFold
+
+  constructor({ keys, decoder }: ErlangJsonRequiredArgs) {
+    this.keys = ErlangList.toArguments(keys)
+    this.decoder = decoder
+  }
+
+  toString(): string {
+    return `#{${this.keys}} = ${this.decoder}`
   }
 }
 

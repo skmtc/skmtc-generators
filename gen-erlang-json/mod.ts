@@ -13,3 +13,4 @@ export {
   ErlangJsonReader,
   type ErlangJsonReaderArgs,
 } from './src/ErlangJsonReader.ts'
+export { ErlangJsonDecodeValue } from './src/ErlangJsonScalars.ts'

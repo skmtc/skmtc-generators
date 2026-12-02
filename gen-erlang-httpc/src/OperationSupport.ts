@@ -1,5 +1,5 @@
-import { isEmpty } from '@skmtc/core/isEmpty'
 import type { OasOperation } from '@skmtc/core/OasOperation'
+import { SuccessResponse } from './OperationResponses.ts'
 
 /** The HTTP methods that the client sends. */
 const METHODS: ReadonlySet<string> = new Set([
@@ -21,20 +21,18 @@ export class OperationSupport {
   hasMethod: boolean
   /** The body is JSON, or absent. A multipart upload is not. */
   hasJsonBody: boolean
-  /** The response is JSON, or has no body. A binary download is not. */
+  /** The response is JSON, with a schema or with none, or has no body. A binary download is not. */
   hasJsonResponse: boolean
   /** Whether the operation gets a function. */
   isSupported: boolean
 
   constructor(operation: OasOperation) {
     const body = operation.requestBody?.resolve()
-    const response = operation.toSuccessResponse()?.resolve()
+    const response = new SuccessResponse(operation)
 
     this.hasMethod = METHODS.has(operation.method)
     this.hasJsonBody = body === undefined || body.toSchema() !== undefined
-
-    this.hasJsonResponse = isEmpty(response?.content ?? {}) ||
-      response?.toSchema() !== undefined
+    this.hasJsonResponse = !response.hasBody || response.isJson
 
     this.isSupported = this.hasMethod && this.hasJsonBody &&
       this.hasJsonResponse

@@ -68,7 +68,7 @@ export class ErlangJsonString extends ErlangSnippet {
     const values = Array.from(new Set(stringSchema.enums ?? [])).filter(
       (value): value is string =>
         value !== null && !JSON_ATOMS.has(value) &&
-        value.length <= ErlangAtom.MAX_LENGTH,
+        ErlangAtom.toLength(value) <= ErlangAtom.MAX_LENGTH,
     )
 
     this.value = values.length === 0

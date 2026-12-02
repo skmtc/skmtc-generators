@@ -80,6 +80,15 @@ export const petstore = {
               },
             },
           },
+          // The body of each error has a schema with a name.
+          default: {
+            description: 'An error.',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/Problem' },
+              },
+            },
+          },
         },
       },
       patch: {
@@ -127,7 +136,61 @@ export const petstore = {
             schema: { type: 'integer' },
           },
         ],
-        responses: { '204': { description: 'gone' } },
+        responses: {
+          '204': { description: 'gone' },
+          // The body of an error has a schema with no name, and the
+          // operation has no `default`.
+          '404': {
+            description: 'No such pet.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['reason'],
+                  properties: { reason: { type: 'string' } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/pets/{petId}/checkups/{checkup-id}': {
+      // Two path parameters, a query parameter that the document requires,
+      // and a success status with no body beside the one with a body.
+      get: {
+        tags: ['pets'],
+        parameters: [
+          {
+            name: 'petId',
+            in: 'path',
+            required: true,
+            schema: { type: 'integer' },
+          },
+          {
+            name: 'checkup-id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
+          {
+            name: 'format',
+            in: 'query',
+            required: true,
+            schema: { type: 'string' },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'ok',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/Pet' },
+              },
+            },
+          },
+          '202': { description: 'Not ready.' },
+        },
       },
     },
     '/store/inventory': {
@@ -151,6 +214,18 @@ export const petstore = {
                 },
               },
             },
+          },
+        },
+      },
+    },
+    // A JSON response that the document gives no schema.
+    '/store/report': {
+      get: {
+        tags: ['store'],
+        responses: {
+          '200': {
+            description: 'ok',
+            content: { 'application/json': { example: { total: 3 } } },
           },
         },
       },
@@ -188,6 +263,14 @@ export const petstore = {
   components: {
     schemas: {
       PetStatus: { type: 'string', enum: ['available', 'sold'] },
+      Problem: {
+        type: 'object',
+        required: ['code', 'message'],
+        properties: {
+          code: { type: 'integer' },
+          message: { type: 'string' },
+        },
+      },
       NewPet: {
         type: 'object',
         required: ['name'],

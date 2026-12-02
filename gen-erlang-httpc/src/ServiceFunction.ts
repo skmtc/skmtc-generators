@@ -1,25 +1,20 @@
+import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
-import { ErlangJsonType } from '@skmtc/gen-erlang-json'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { createModule } from '@skmtc/lang-erlang/createIdentifier'
+import { ErlangCall } from '@skmtc/lang-erlang/ErlangCall'
 import { ErlangDefinition } from '@skmtc/lang-erlang/ErlangDefinition'
 import {
   ErlangFunction,
-  ErlangParameter,
+  type ErlangParameter,
 } from '@skmtc/lang-erlang/ErlangFunction'
-import { ErlangList } from '@skmtc/lang-erlang/ErlangList'
-import { ErlangRemoteType } from '@skmtc/lang-erlang/ErlangRemoteType'
-import {
-  CLIENT_MODULE,
-  OperationNames,
-  PARAMETER_LOCATIONS,
-  Service,
-  ServiceFunctionBase,
-} from './base.ts'
+import { Arguments } from './Arguments.ts'
+import { OperationNames, Service, ServiceFunctionBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { OperationInputs } from './OperationInputs.ts'
 import { Request } from './Request.ts'
-import { ResponseDecode, ResponseDiscard } from './Response.ts'
+import { Response } from './Response.ts'
 import { ServiceModule } from './ServiceModule.ts'
 
 /**
@@ -27,26 +22,28 @@ import { ServiceModule } from './ServiceModule.ts'
  *
  * ```erlang
  * -doc "Find a pet by its id.\n\nGET /pets/{petId}".
- * -spec get_api_pets_pet_id(Client, Params) ->
+ * -spec get_api_pets_pet_id(Client, PetId) ->
  *     {ok, pet_model:t()} | {error, api_client:error()}
  * when
  *     Client :: api_client:client(),
- *     Params :: get_api_pets_pet_id_params().
- * get_api_pets_pet_id(Client, Params) ->
+ *     PetId :: integer().
+ * get_api_pets_pet_id(Client, PetId) ->
  *     Request = #{ … },
- *     api_client:request(Client, Request, fun pet_model:from_json/1).
+ *     api_client:request(Client, Request, fun pet_model:from_json/1, none).
  * ```
  *
- * The arguments are the client, a map with each path parameter, query
- * parameter and header, and the body. The function gives the value of
- * the response when it has a body, or `ok`, or the error.
+ * The arguments are the client, each path parameter, the body, and one
+ * map with the query parameters and the headers. The function gives the
+ * value of the response when it has a body, or `ok`, or the error.
+ *
+ * When the caller can leave each option out, the service also has the
+ * function with one argument less: `WithoutOptions`.
  */
 export class ServiceFunction extends ServiceFunctionBase {
-  description: ErlangList
-  params: ErlangJsonType | undefined
-  body: ErlangJsonType | undefined
+  description: FunctionDoc
+  arguments: Arguments
   request: Request
-  response: ResponseDecode | ResponseDiscard
+  response: Response
   function: ErlangFunction
 
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
@@ -57,56 +54,34 @@ export class ServiceFunction extends ServiceFunctionBase {
     const name = this.settings.identifier.name
     const names = new OperationNames(name)
     const service = new Service(operation)
-    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
 
-    this.description = ErlangList.toParagraphs([
-      operation.summary ?? operation.description,
-      new Route(operation),
-    ])
+    this.description = new FunctionDoc(operation)
 
-    this.params = new OperationInputs(operation).hasParameters
-      ? new ErlangJsonType({
-        context,
-        destinationPath,
-        schema: operation.toParametersObject(PARAMETER_LOCATIONS),
-        fallbackName: names.params,
-      })
-      : undefined
-
-    this.body = operation.toRequestBody(({ schema }) =>
-      new ErlangJsonType({
-        context,
-        destinationPath,
-        schema,
-        fallbackName: names.body,
-      })
-    )
+    this.arguments = new Arguments({
+      context,
+      destinationPath,
+      operation,
+      names,
+    })
 
     this.request = new Request(operation)
-
-    this.response = responseSchema === undefined
-      ? new ResponseDiscard()
-      : new ResponseDecode({
-        context,
-        destinationPath,
-        schema: responseSchema,
-        fallbackName: names.response,
-      })
+    this.response = new Response({ context, destinationPath, operation, names })
 
     this.function = new ErlangFunction({
       name,
       description: this.description,
-      parameters: [
-        new ErlangParameter({
-          name: 'Client',
-          type: new ErlangRemoteType({ module: CLIENT_MODULE, name: 'client' }),
-        }),
-        this.params &&
-        new ErlangParameter({ name: 'Params', type: this.params }),
-        this.body && new ErlangParameter({ name: 'Body', type: this.body }),
-      ],
+      parameters: [...this.arguments.required.values, this.arguments.options],
       result: this.response.result,
       expressions: [this.request, this.response],
+    })
+
+    const withoutOptions = new WithoutOptions({
+      context,
+      inputs: new OperationInputs(operation),
+      name,
+      description: this.description,
+      parameters: this.arguments.required.values,
+      result: this.response.result,
     })
 
     // The module of the service, for its `-moduledoc`. The file keeps the
@@ -118,6 +93,7 @@ export class ServiceFunction extends ServiceFunctionBase {
           identifier: createModule(service.name),
           value: new ServiceModule({ context, service }),
         }),
+        ...withoutOptions.definitions,
       ],
     })
   }
@@ -127,17 +103,90 @@ export class ServiceFunction extends ServiceFunctionBase {
   }
 }
 
-/** The method and the path of an operation, as the document writes them: `GET /pets/{petId}`. */
-class Route {
+type WithoutOptionsArgs = {
+  context: GenerateContextType
+  inputs: OperationInputs
+  /** The name of the function of the operation. */
+  name: string
+  description: Stringable
+  /** Each argument of the function of the operation but its options. */
+  parameters: ErlangParameter[]
+  /** The type that the function of the operation gives. */
+  result: Stringable
+}
+
+/**
+ * The function of an operation with no options: it has each argument but
+ * the last, and calls the function of the operation with no option.
+ *
+ * ```erlang
+ * -doc "List the pets.\n\nGET /pets".
+ * -spec get_api_pets(Client) ->
+ *     {ok, get_api_pets_response()} | {error, api_client:error()}
+ * when
+ *     Client :: api_client:client().
+ * get_api_pets(Client) ->
+ *     get_api_pets(Client, #{}).
+ * ```
+ */
+class WithoutOptions {
+  function: ErlangFunction
+  /** The function as a definition of the service, when the operation has options and requires none of them. */
+  definitions: ErlangDefinition[]
+
+  constructor(
+    { context, inputs, name, description, parameters, result }:
+      WithoutOptionsArgs,
+  ) {
+    this.function = new ErlangFunction({
+      name,
+      description,
+      parameters,
+      result,
+      expressions: [
+        new ErlangCall({
+          function: name,
+          arguments: [...parameters.map((parameter) => parameter.name), '#{}'],
+        }),
+      ],
+    })
+
+    this.definitions = inputs.hasOptionalOptions
+      ? [
+        new ErlangDefinition({
+          context,
+          identifier: this.function.identifier,
+          value: this.function,
+        }),
+      ]
+      : []
+  }
+}
+
+/**
+ * The documentation of a function: the summary of the operation, and its
+ * method and path as the document writes them.
+ *
+ * ```
+ * Find a pet by its id.
+ *
+ * GET /pets/{petId}
+ * ```
+ */
+class FunctionDoc {
+  summary: string | undefined
   method: string
   path: string
 
   constructor(operation: OasOperation) {
+    this.summary = operation.summary ?? operation.description
     this.method = operation.method.toUpperCase()
     this.path = operation.path
   }
 
   toString(): string {
-    return `${this.method} ${this.path}`
+    return this.summary === undefined
+      ? `${this.method} ${this.path}`
+      : `${this.summary}\n\n${this.method} ${this.path}`
   }
 }

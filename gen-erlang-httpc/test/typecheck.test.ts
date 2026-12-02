@@ -33,7 +33,7 @@ const SDK_CALLS = `
 #{headers := #{<<"x-request-id">> := <<"r1">>, <<"authorization">> := <<"Bearer t">>}} = Listed,
 
 {{ok, []}, #{path := <<"/api/pets">>, headers := NoHeaders}} =
-    fake_server:call(200, <<"[]">>, fun(Client) -> pets_api:get_api_pets(Client, #{}) end),
+    fake_server:call(200, <<"[]">>, fun(Client) -> pets_api:get_api_pets(Client) end),
 false = maps:is_key(<<"x-request-id">>, NoHeaders),
 
 {{ok, #{id := 2, name := <<"Bo">>}}, Created} =
@@ -45,39 +45,75 @@ false = maps:is_key(<<"x-request-id">>, NoHeaders),
 
 {{ok, #{id := 2}}, Patched} =
     fake_server:call(200, <<"{\\"id\\":2,\\"name\\":\\"Bo\\"}">>, fun(Client) ->
-        pets_api:patch_api_pets_pet_id(Client, #{petId => 2, 'dry-run' => true}, #{name => <<"Bo">>})
+        pets_api:patch_api_pets_pet_id(Client, 2, #{name => <<"Bo">>}, #{'dry-run' => true})
     end),
 #{method := <<"PATCH">>, path := <<"/api/pets/2?dry-run=true">>, body := <<"{\\"name\\":\\"Bo\\"}">>} = Patched,
 #{headers := #{<<"content-type">> := <<"application/merge-patch+json">>}} = Patched,
 
+{{ok, #{id := 2}}, #{path := <<"/api/pets/2">>}} =
+    fake_server:call(200, <<"{\\"id\\":2,\\"name\\":\\"Bo\\"}">>, fun(Client) ->
+        pets_api:patch_api_pets_pet_id(Client, 2, #{name => <<"Bo">>})
+    end),
+
 {ok, #{method := <<"DELETE">>, path := <<"/api/pets/2">>}} =
-    fake_server:call(204, <<>>, fun(Client) -> pets_api:delete_api_pets_pet_id(Client, #{petId => 2}) end),
+    fake_server:call(204, <<>>, fun(Client) -> pets_api:delete_api_pets_pet_id(Client, 2) end),
+
+{{ok, #{id := 2}}, #{path := <<"/api/pets/2/checkups/a%2Fb%20c?format=short">>}} =
+    fake_server:call(200, <<"{\\"id\\":2,\\"name\\":\\"Bo\\"}">>, fun(Client) ->
+        pets_api:get_api_pets_pet_id_checkups_checkup_id(Client, 2, <<"a/b c">>, #{format => <<"short">>})
+    end),
+
+{ok, _} =
+    fake_server:call(202, <<>>, fun(Client) ->
+        pets_api:get_api_pets_pet_id_checkups_checkup_id(Client, 2, <<"c1">>, #{format => <<"short">>})
+    end),
 
 {{ok, #{total := 3, byStatus := #{<<"sold">> := 1}}}, #{path := <<"/api/store/inventory">>}} =
     fake_server:call(200, <<"{\\"total\\":3,\\"byStatus\\":{\\"sold\\":1}}">>, fun(Client) ->
         store_api:get_api_store_inventory(Client)
     end),
 
+{{error, {invalid_response, <<"{}">>}}, _} =
+    fake_server:call(200, <<"{}">>, fun(Client) -> store_api:get_api_store_inventory(Client) end),
+
+{{ok, #{<<"total">> := 3}}, #{path := <<"/api/store/report">>}} =
+    fake_server:call(200, <<"{\\"total\\":3}">>, fun(Client) -> store_api:get_api_store_report(Client) end),
+
 {ok, #{path := <<"/api/health">>}} =
     fake_server:call(204, <<>>, fun(Client) -> default_api:get_api_health(Client) end),
 
-{{error, {http_error, 404, #{<<"message">> := <<"none">>}}}, #{path := <<"/api/pets/9">>}} =
-    fake_server:call(404, <<"{\\"message\\":\\"none\\"}">>, fun(Client) ->
-        pets_api:get_api_pets_pet_id(Client, #{petId => 9})
+{{error, {http_error, 404, #{code := 404, message := <<"none">>}}}, #{path := <<"/api/pets/9">>}} =
+    fake_server:call(404, <<"{\\"code\\":404,\\"message\\":\\"none\\"}">>, fun(Client) ->
+        pets_api:get_api_pets_pet_id(Client, 9)
     end),
 
+{{error, {http_error, 502, #{<<"message">> := <<"none">>}}}, _} =
+    fake_server:call(502, <<"{\\"message\\":\\"none\\"}">>, fun(Client) -> pets_api:get_api_pets_pet_id(Client, 9) end),
+
+{{error, {http_error, 503, <<"down">>}}, _} =
+    fake_server:call(503, <<"down">>, fun(Client) -> pets_api:get_api_pets_pet_id(Client, 9) end),
+
+{{error, {http_error, 404, #{reason := <<"gone">>}}}, _} =
+    fake_server:call(404, <<"{\\"reason\\":\\"gone\\"}">>, fun(Client) -> pets_api:delete_api_pets_pet_id(Client, 9) end),
+
+{{error, {http_error, 404, #{<<"message">> := <<"none">>}}}, _} =
+    fake_server:call(404, <<"{\\"message\\":\\"none\\"}">>, fun(Client) -> pets_api:create_api_pets(Client, #{name => <<"Bo">>}) end),
+
 {{error, {http_error, 500, <<>>}}, _} =
-    fake_server:call(500, <<>>, fun(Client) -> pets_api:delete_api_pets_pet_id(Client, #{petId => 9}) end),
+    fake_server:call(500, <<>>, fun(Client) -> pets_api:delete_api_pets_pet_id(Client, 9) end),
 
 {{error, {invalid_json, <<"not JSON">>}}, _} =
-    fake_server:call(200, <<"not JSON">>, fun(Client) -> pets_api:get_api_pets_pet_id(Client, #{petId => 9}) end),
+    fake_server:call(200, <<"not JSON">>, fun(Client) -> pets_api:get_api_pets_pet_id(Client, 9) end),
 
 {{error, {invalid_response, <<"[1]">>}}, _} =
-    fake_server:call(200, <<"[1]">>, fun(Client) -> pets_api:get_api_pets_pet_id(Client, #{petId => 9}) end),
+    fake_server:call(200, <<"[1]">>, fun(Client) -> pets_api:get_api_pets_pet_id(Client, 9) end),
+
+{{error, {invalid_response, <<"{}">>}}, _} =
+    fake_server:call(200, <<"{}">>, fun(Client) -> pets_api:get_api_pets_pet_id(Client, 9) end),
 
 {{ok, #{status := <<"brand_new">>}}, _} =
     fake_server:call(200, <<"{\\"id\\":1,\\"name\\":\\"Rex\\",\\"status\\":\\"brand_new\\"}">>, fun(Client) ->
-        pets_api:get_api_pets_pet_id(Client, #{petId => 9})
+        pets_api:get_api_pets_pet_id(Client, 9)
     end),
 
 ok = try pets_api:get_api_pets(api_client:new(<<"http://localhost:1">>), #{limit => #{a => 1}}) of
@@ -87,13 +123,7 @@ catch
 end,
 
 {error, {transport_error, _}} =
-    pets_api:get_api_pets_pet_id(api_client:new(<<"http://localhost:1">>), #{petId => 9}),
-
-ok = try pets_api:get_api_pets_pet_id(api_client:new(<<"http://localhost:1">>), #{}) of
-    _ -> sent
-catch
-    error:{badkey, petId} -> ok
-end
+    pets_api:get_api_pets_pet_id(api_client:new(<<"http://localhost:1">>), 9)
 `
 
 Deno.test({
@@ -103,7 +133,7 @@ Deno.test({
     const { artifacts } = generate(petstore)
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 6)
+    assertEquals(Object.keys(artifacts).length, 7)
 
     assertEquals(
       await checkErlang({

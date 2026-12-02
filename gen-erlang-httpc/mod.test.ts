@@ -1,8 +1,11 @@
 /**
  * Engine gate: the pet store runs through the real pipeline with both
- * generators. It covers path, query and header parameters, a `$ref` body
- * and a body with no name, a `$ref` and an inline response, an operation
- * with no response body, and three services.
+ * generators. It covers path, query and header parameters, options that
+ * the caller can leave out and options that the document requires, a
+ * `$ref` body and a body with no name, a `$ref` and an inline response, a
+ * JSON response with no schema, an operation with no response body, one
+ * with a second success status that has no body, the body of an error
+ * with a `$ref` and with no name, and three services.
  *
  * `test/typecheck.test.ts` calls this same output against a server.
  */
@@ -21,6 +24,7 @@ Deno.test('one module for each service, and the models', () => {
     'petstore/src/pet_model.erl',
     'petstore/src/pet_status_model.erl',
     'petstore/src/pets_api.erl',
+    'petstore/src/problem_model.erl',
     'petstore/src/store_api.erl',
   ])
 })
@@ -34,10 +38,26 @@ Deno.test('the file of a service is its module: documentation, exports, types, t
 -module(pets_api).
 -moduledoc "Everything about your pets.".
 
--export([get_api_pets/2, create_api_pets/2, get_api_pets_pet_id/2, patch_api_pets_pet_id/3, delete_api_pets_pet_id/2]).
--export_type([get_api_pets_params/0, get_api_pets_response/0, get_api_pets_pet_id_params/0, patch_api_pets_pet_id_params/0, patch_api_pets_pet_id_body/0, delete_api_pets_pet_id_params/0]).
+-export([
+    get_api_pets/1,
+    get_api_pets/2,
+    create_api_pets/2,
+    get_api_pets_pet_id/2,
+    patch_api_pets_pet_id/3,
+    patch_api_pets_pet_id/4,
+    delete_api_pets_pet_id/2,
+    get_api_pets_pet_id_checkups_checkup_id/4
+]).
+-export_type([
+    get_api_pets_opts/0,
+    get_api_pets_response/0,
+    patch_api_pets_pet_id_body/0,
+    patch_api_pets_pet_id_opts/0,
+    delete_api_pets_pet_id_error/0,
+    get_api_pets_pet_id_checkups_checkup_id_opts/0
+]).
 
--type get_api_pets_params() :: #{
+-type get_api_pets_opts() :: #{
 `,
   )
 })
@@ -66,65 +86,116 @@ get_api_health(Client) ->
         headers => [],
         body => none
     },
-    api_client:request(Client, Request).
+    api_client:request(Client, Request, none, none).
 `,
   )
 })
 
-Deno.test('the parameters of a function are one map, and each goes to its place in the request', () => {
+Deno.test('the query parameters and the headers are one map, the last argument, and each goes to its place in the request', () => {
   const { artifacts } = generate(petstore)
 
   assertStringIncludes(
     artifacts['petstore/src/pets_api.erl'],
     `-doc "List the pets.\\n\\nGET /pets".
--spec get_api_pets(Client, Params) ->
+-spec get_api_pets(Client, Opts) ->
     {ok, get_api_pets_response()} | {error, api_client:error()}
 when
     Client :: api_client:client(),
-    Params :: get_api_pets_params().
-get_api_pets(Client, Params) ->
+    Opts :: get_api_pets_opts().
+get_api_pets(Client, Opts) ->
     Request = #{
         method => get,
         path => <<"/pets">>,
         path_params => [],
-        query => [{<<"limit">>, maps:get(limit, Params, undefined)}, {<<"status">>, maps:get(status, Params, undefined)}, {<<"tags">>, maps:get(tags, Params, undefined)}],
-        headers => [{<<"X-Request-Id">>, maps:get('X-Request-Id', Params, undefined)}],
+        query => [{<<"limit">>, maps:get(limit, Opts, undefined)}, {<<"status">>, maps:get(status, Opts, undefined)}, {<<"tags">>, maps:get(tags, Opts, undefined)}],
+        headers => [{<<"X-Request-Id">>, maps:get('X-Request-Id', Opts, undefined)}],
         body => none
     },
 `,
   )
 })
 
-Deno.test('the type of the parameters is a map that gen-erlang-json writes', () => {
+Deno.test('options that the caller can leave out give a second function with one argument less', () => {
+  const { artifacts } = generate(petstore)
+  const pets = artifacts['petstore/src/pets_api.erl']
+
+  // The trap: a function that has only optional parameters, and still
+  // makes the caller write `#{}`.
+  assertStringIncludes(
+    pets,
+    `-doc "List the pets.\\n\\nGET /pets".
+-spec get_api_pets(Client) ->
+    {ok, get_api_pets_response()} | {error, api_client:error()}
+when
+    Client :: api_client:client().
+get_api_pets(Client) ->
+    get_api_pets(Client, #{}).`,
+  )
+
+  // The options are after each path parameter and the body.
+  assertStringIncludes(
+    pets,
+    `patch_api_pets_pet_id(Client, PetId, Body) ->
+    patch_api_pets_pet_id(Client, PetId, Body, #{}).`,
+  )
+})
+
+Deno.test('an option that the document requires leaves no function without the options', () => {
+  const { artifacts } = generate(petstore)
+  const pets = artifacts['petstore/src/pets_api.erl']
+
+  assertStringIncludes(
+    pets,
+    `-type get_api_pets_pet_id_checkups_checkup_id_opts() :: #{
+    format := binary()
+}.`,
+  )
+  assertEquals(
+    pets.includes('get_api_pets_pet_id_checkups_checkup_id/3'),
+    false,
+  )
+})
+
+Deno.test('the type of the options is a map that gen-erlang-json writes, with no path parameter', () => {
   const { artifacts } = generate(petstore)
 
   assertStringIncludes(
     artifacts['petstore/src/pets_api.erl'],
-    `-type get_api_pets_params() :: #{
+    `-type get_api_pets_opts() :: #{
     limit => integer(),
     status => pet_status_model:t(),
     tags => [binary()],
     'X-Request-Id' => binary()
 }.`,
   )
-  // A path parameter is a key that the map must have.
   assertStringIncludes(
     artifacts['petstore/src/pets_api.erl'],
-    `-type patch_api_pets_pet_id_params() :: #{
-    petId := integer(),
+    `-type patch_api_pets_pet_id_opts() :: #{
     'dry-run' => boolean()
 }.`,
   )
 })
 
-Deno.test('a path parameter is a key that the map must have, and the path is the text of the document', () => {
+Deno.test('a path parameter is an argument of its own, with its type, and the path is the text of the document', () => {
   const { artifacts } = generate(petstore)
 
+  // The trap: a path parameter in a map, which the caller can leave out
+  // (`badkey` at run time, and not an error of the compiler).
   assertStringIncludes(
     artifacts['petstore/src/pets_api.erl'],
-    `        path => <<"/pets/{petId}">>,
-        path_params => [{<<"petId">>, maps:get(petId, Params)}],
-        query => [{<<"dry-run">>, maps:get('dry-run', Params, undefined)}],`,
+    `-spec get_api_pets_pet_id_checkups_checkup_id(Client, PetId, CheckupId, Opts) ->
+    {ok, pet_model:t()} | ok | {error, api_client:error()}
+when
+    Client :: api_client:client(),
+    PetId :: integer(),
+    CheckupId :: binary(),
+    Opts :: get_api_pets_pet_id_checkups_checkup_id_opts().
+get_api_pets_pet_id_checkups_checkup_id(Client, PetId, CheckupId, Opts) ->
+    Request = #{
+        method => get,
+        path => <<"/pets/{petId}/checkups/{checkup-id}">>,
+        path_params => [{<<"petId">>, PetId}, {<<"checkup-id">>, CheckupId}],
+        query => [{<<"format">>, maps:get(format, Opts, undefined)}],`,
   )
 })
 
@@ -148,24 +219,25 @@ create_api_pets(Client, Body) ->
         headers => [],
         body => {<<"application/json">>, Body}
     },
-    api_client:request(Client, Request, fun pet_model:from_json/1).`,
+    api_client:request(Client, Request, fun pet_model:from_json/1, none).`,
   )
 })
 
-Deno.test('a body with no name is a type of the service, after the parameters, with its media type', () => {
+Deno.test('a body with no name is a type of the service, after the path parameters, with its media type', () => {
   const { artifacts } = generate(petstore)
   const pets = artifacts['petstore/src/pets_api.erl']
 
   assertStringIncludes(
     pets,
     `-doc "Change the name of a pet.\\n\\nPATCH /pets/{petId}".
--spec patch_api_pets_pet_id(Client, Params, Body) ->
+-spec patch_api_pets_pet_id(Client, PetId, Body, Opts) ->
     {ok, pet_model:t()} | {error, api_client:error()}
 when
     Client :: api_client:client(),
-    Params :: patch_api_pets_pet_id_params(),
-    Body :: patch_api_pets_pet_id_body().
-patch_api_pets_pet_id(Client, Params, Body) ->`,
+    PetId :: integer(),
+    Body :: patch_api_pets_pet_id_body(),
+    Opts :: patch_api_pets_pet_id_opts().
+patch_api_pets_pet_id(Client, PetId, Body, Opts) ->`,
   )
   assertStringIncludes(
     pets,
@@ -185,33 +257,83 @@ Deno.test('a response with no body gives a function with no value', () => {
   assertStringIncludes(
     artifacts['petstore/src/pets_api.erl'],
     `-doc "DELETE /pets/{petId}".
--spec delete_api_pets_pet_id(Client, Params) ->
-    ok | {error, api_client:error()}
+-spec delete_api_pets_pet_id(Client, PetId) ->
+    ok | {error, api_client:error(delete_api_pets_pet_id_error())}
 when
     Client :: api_client:client(),
-    Params :: delete_api_pets_pet_id_params().
-delete_api_pets_pet_id(Client, Params) ->
+    PetId :: integer().
+delete_api_pets_pet_id(Client, PetId) ->
     Request = #{
         method => delete,
         path => <<"/pets/{petId}">>,
-        path_params => [{<<"petId">>, maps:get(petId, Params)}],
+        path_params => [{<<"petId">>, PetId}],
         query => [],
         headers => [],
         body => none
     },
-    api_client:request(Client, Request).`,
+    api_client:request(Client, Request, none, fun delete_api_pets_pet_id_error_from_json/1).`,
+  )
+})
+
+Deno.test('a second success status with no body adds ok to what the function gives', () => {
+  const { artifacts } = generate(petstore)
+  const pets = artifacts['petstore/src/pets_api.erl']
+
+  // `200` with a pet, and `202` with no body.
+  assertStringIncludes(
+    pets,
+    '    {ok, pet_model:t()} | ok | {error, api_client:error()}',
+  )
+  // One success status: no `ok`.
+  assertStringIncludes(
+    pets,
+    `-spec create_api_pets(Client, Body) ->
+    {ok, pet_model:t()} | {error, api_client:error()}`,
+  )
+})
+
+Deno.test('the body of an error is read with its schema: the default response, or the first 4xx', () => {
+  const { artifacts } = generate(petstore)
+  const pets = artifacts['petstore/src/pets_api.erl']
+
+  // A `$ref`: the type and the function of the model.
+  assertStringIncludes(
+    pets,
+    `-spec get_api_pets_pet_id(Client, PetId) ->
+    {ok, pet_model:t()} | {error, api_client:error(problem_model:t())}`,
+  )
+  assertStringIncludes(
+    pets,
+    'api_client:request(Client, Request, fun pet_model:from_json/1, fun problem_model:from_json/1).',
+  )
+
+  // A schema with no name: a type of the service, and a function that reads it.
+  assertStringIncludes(
+    pets,
+    `-type delete_api_pets_pet_id_error() :: #{
+    reason := binary()
+}.`,
+  )
+  assertStringIncludes(
+    pets,
+    `delete_api_pets_pet_id_error_from_json(Json) ->
+    #{reason := _} = maps:fold(`,
   )
 })
 
 Deno.test('an inline response is a type of the service, with a function of the service that reads it', () => {
   const { artifacts } = generate(petstore)
+  const store = artifacts['petstore/src/store_api.erl']
 
-  assertEquals(
-    artifacts['petstore/src/store_api.erl'],
+  assertStringIncludes(
+    store,
     `%% Code generated by Skmtc. DO NOT EDIT.
 -module(store_api).
 
--export([get_api_store_inventory/1]).
+-export([
+    get_api_store_inventory/1,
+    get_api_store_report/1
+]).
 -export_type([get_api_store_inventory_response/0]).
 
 -type get_api_store_inventory_response() :: #{
@@ -226,7 +348,7 @@ Deno.test('an inline response is a type of the service, with a function of the s
 when
     Json :: json:decode_value().
 get_api_store_inventory_response_from_json(Json) ->
-    maps:fold(
+    #{total := _} = maps:fold(
         fun
             (<<"total">>, Value, Map) ->
                 Map#{total => Value};
@@ -253,8 +375,37 @@ get_api_store_inventory(Client) ->
         headers => [],
         body => none
     },
-    api_client:request(Client, Request, fun get_api_store_inventory_response_from_json/1).
+    api_client:request(Client, Request, fun get_api_store_inventory_response_from_json/1, none).
 `,
+  )
+})
+
+Deno.test('a JSON response with no schema gives a function, and the value as json:decode/1 gave it', () => {
+  const { artifacts, manifest } = generate(petstore)
+
+  // The trap: no function for the operation (`notSupported`), because
+  // the response has no schema to read.
+  assertStringIncludes(
+    artifacts['petstore/src/store_api.erl'],
+    `-doc "GET /store/report".
+-spec get_api_store_report(Client) ->
+    {ok, json:decode_value()} | {error, api_client:error()}
+when
+    Client :: api_client:client().
+get_api_store_report(Client) ->
+    Request = #{
+        method => get,
+        path => <<"/store/report">>,
+        path_params => [],
+        query => [],
+        headers => [],
+        body => none
+    },
+    api_client:request(Client, Request, fun(Json) -> Json end, none).`,
+  )
+  assertEquals(
+    JSON.stringify(manifest.results).split('"notSupported"').length - 1,
+    1,
   )
 })
 
@@ -269,14 +420,14 @@ Deno.test('an array response is read item by item, in a function that the module
   )
   assertStringIncludes(
     pets,
-    'api_client:request(Client, Request, fun get_api_pets_response_from_json/1).',
+    'api_client:request(Client, Request, fun get_api_pets_response_from_json/1, none).',
   )
   assertStringIncludes(
     pets,
     '-type get_api_pets_response() :: [pet_model:t()].',
   )
-  assertEquals(pets.includes('get_api_pets_response_from_json/1,'), false)
-  assertEquals(pets.includes('get_api_pets_response_from_json/1]'), false)
+  // A line of the export attribute is a signature with four spaces before it.
+  assertEquals(pets.includes('    get_api_pets_response_from_json/1'), false)
 })
 
 Deno.test('an upload that is not JSON gets no function', () => {
@@ -331,7 +482,7 @@ Deno.test('a parameter that is an object gets a function: the client stops the c
 
   assertStringIncludes(
     artifacts['petstore/src/things_api.erl'],
-    `query => [{<<"filter">>, maps:get(filter, Params, undefined)}],`,
+    `query => [{<<"filter">>, maps:get(filter, Opts, undefined)}],`,
   )
 })
 
@@ -346,9 +497,15 @@ Deno.test('a cookie is not a parameter of a function', () => {
 
   assertStringIncludes(
     artifacts['petstore/src/things_api.erl'],
-    `-type get_api_things_id_params() :: #{
-    id := binary()
-}.`,
+    '-export([get_api_things_id/2]).',
+  )
+  assertStringIncludes(
+    artifacts['petstore/src/things_api.erl'],
+    `-spec get_api_things_id(Client, Id) ->
+    ok | {error, api_client:error()}
+when
+    Client :: api_client:client(),
+    Id :: binary().`,
   )
 })
 
@@ -373,11 +530,11 @@ Deno.test('a name of the document that is not a plain atom is written with quote
 
   assertStringIncludes(
     artifacts['petstore/src/order_items_api.erl'],
-    '-export([get_api_v_2_order_items/2]).',
+    '    get_api_v_2_order_items/1,\n    get_api_v_2_order_items/2\n',
   )
   assertStringIncludes(
     artifacts['petstore/src/order_items_api.erl'],
-    `query => [{<<"end">>, maps:get('end', Params, undefined)}],`,
+    `query => [{<<"end">>, maps:get('end', Opts, undefined)}],`,
   )
 })
 
