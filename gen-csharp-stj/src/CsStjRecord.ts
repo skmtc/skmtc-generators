@@ -7,13 +7,16 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { CsAttribute } from '@skmtc/lang-csharp/CsAttribute'
+import { CsGeneric } from '@skmtc/lang-csharp/CsGeneric'
 import { CsNameScope } from '@skmtc/lang-csharp/CsNameScope'
+import { CsNullable } from '@skmtc/lang-csharp/CsNullable'
 import { CsProperty } from '@skmtc/lang-csharp/CsProperty'
 import { CsRecord } from '@skmtc/lang-csharp/CsRecord'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import { csRecordMembers } from '@skmtc/lang-csharp/keywords'
 import { CsName } from '@skmtc/lang-csharp/CsName'
 import { CsStringLiteral } from '@skmtc/lang-csharp/CsStringLiteral'
+import { EXTENSION_DATA_NAME, JSON_ELEMENT } from './base.ts'
 import { toCsStjType } from './CsStj.ts'
 
 type CsStjRecordArgs = {
@@ -44,8 +47,8 @@ type CsStjRecordArgs = {
  * ```
  *
  * `System.Text.Json` leaves out a key that the record has no property
- * for, so a record reads an object with `additionalProperties` and keeps
- * its declared properties only.
+ * for. An object with `additionalProperties` beside its properties gets
+ * one more member, which keeps those keys: see `CsStjExtensionData`.
  */
 export class CsStjRecord extends CsSnippet {
   type = 'object' as const
@@ -54,6 +57,9 @@ export class CsStjRecord extends CsSnippet {
   recordProperties = null
   modifiers: Modifiers = { required: true }
   members: CsStjProperty[]
+  // The member for the keys that no property has. `undefined` for an
+  // object that allows none, or says nothing about them.
+  extensionData: CsStjExtensionData | undefined
   // The type of each property by its key.
   properties: Record<string, TypeSystemValue>
   // The comment above the declaration: C#'s definition reads it here.
@@ -70,7 +76,7 @@ export class CsStjRecord extends CsSnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required = [] } = objectSchema
+    const { properties, required = [], additionalProperties } = objectSchema
 
     this.description = objectSchema.description
 
@@ -100,7 +106,17 @@ export class CsStjRecord extends CsSnippet {
       this.members.map((member) => [member.key, member.type]),
     )
 
-    this.value = new CsRecord(this.members)
+    // It claims its name after each property has one.
+    this.extensionData =
+      additionalProperties === undefined || additionalProperties === false
+        ? undefined
+        : new CsStjExtensionData({
+          context,
+          destinationPath,
+          name: names.claim(EXTENSION_DATA_NAME),
+        })
+
+    this.value = new CsRecord([...this.members, this.extensionData])
     this.objectProperties = this
   }
 
@@ -124,7 +140,7 @@ type CsStjPropertyArgs = {
  *
  * A property that can be absent is written only when it has a value:
  * `System.Text.Json` leaves a `null` out. A required property that can be
- * `null` is written as `null`.
+ * `null` is written as `null`. `CsStjJsonIgnore` says which.
  */
 class CsStjProperty extends CsSnippet {
   key: string
@@ -156,10 +172,7 @@ class CsStjProperty extends CsSnippet {
           name: 'JsonPropertyName',
           arguments: [new CsStringLiteral(key)],
         }),
-        required ? undefined : new CsAttribute({
-          name: 'JsonIgnore',
-          arguments: [new CsStjWhenWritingNull()],
-        }),
+        new CsStjJsonIgnore({ required, type: this.type }).attribute,
       ],
     })
 
@@ -174,12 +187,112 @@ class CsStjProperty extends CsSnippet {
   }
 }
 
+type CsStjJsonIgnoreArgs = {
+  required: boolean
+  /** The type of the property, which says if its value can be `null`. */
+  type: TypeSystemValue
+}
+
 /**
- * The argument of `JsonIgnore` that leaves a property out of the JSON
- * when its value is `null`.
+ * When `System.Text.Json` writes a `null` of a property. It is the one
+ * place that decides the `JsonIgnore` attribute, and it renders nothing:
+ * the property reads `attribute`.
+ *
+ * | Property | Attribute | A `null` is |
+ * |---|---|---|
+ * | Can be absent | `WhenWritingNull` | left out |
+ * | Required, can be `null` | `Never` | written as `null` |
+ * | Required, cannot be `null` | none | not a value of the property |
+ *
+ * The caller of the SDK can give serializer options that leave out each
+ * `null`. `Never` keeps the key of a required property in the JSON with
+ * those options too.
  */
-class CsStjWhenWritingNull {
+class CsStjJsonIgnore {
+  attribute: CsAttribute | undefined
+
+  constructor({ required, type }: CsStjJsonIgnoreArgs) {
+    const nullable = 'modifiers' in type && type.modifiers.nullable === true
+
+    const condition = required
+      ? (nullable ? 'Never' : undefined)
+      : 'WhenWritingNull'
+
+    this.attribute = condition === undefined ? undefined : new CsAttribute({
+      name: 'JsonIgnore',
+      arguments: [new CsStjIgnoreCondition(condition)],
+    })
+  }
+}
+
+/**
+ * The argument of `JsonIgnore`:
+ * `Condition = JsonIgnoreCondition.WhenWritingNull`.
+ */
+class CsStjIgnoreCondition {
+  condition: 'Never' | 'WhenWritingNull'
+
+  constructor(condition: 'Never' | 'WhenWritingNull') {
+    this.condition = condition
+  }
+
   toString(): string {
-    return 'Condition = JsonIgnoreCondition.WhenWritingNull'
+    return `Condition = JsonIgnoreCondition.${this.condition}`
+  }
+}
+
+type CsStjExtensionDataArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  /** The C# name, which no property of the record has. */
+  name: string
+}
+
+/**
+ * The member of a record that keeps each key of the JSON that the record
+ * has no property for: the `additionalProperties` of an object that also
+ * has properties.
+ *
+ * ```csharp
+ * [JsonExtensionData]
+ * public IDictionary<string, JsonElement>? AdditionalProperties { get; init; }
+ * ```
+ *
+ * `System.Text.Json` reads those keys into it, and writes them back
+ * beside the properties. The attribute takes a dictionary of
+ * `JsonElement` or of `object` only, so the type that the document gives
+ * the values is not in the C# type.
+ */
+class CsStjExtensionData extends CsSnippet {
+  property: CsProperty
+
+  constructor({ context, destinationPath, name }: CsStjExtensionDataArgs) {
+    super({ context })
+
+    this.property = new CsProperty({
+      name,
+      type: new CsNullable({
+        type: new CsGeneric({
+          name: 'IDictionary',
+          arguments: ['string', JSON_ELEMENT.name],
+        }),
+        nullable: true,
+      }),
+      required: false,
+      attributes: [new CsAttribute({ name: 'JsonExtensionData' })],
+    })
+
+    this.register({
+      imports: [
+        'System.Collections.Generic',
+        JSON_ELEMENT.namespace,
+        'System.Text.Json.Serialization',
+      ],
+      destinationPath,
+    })
+  }
+
+  override toString(): string {
+    return `${this.property}`
   }
 }

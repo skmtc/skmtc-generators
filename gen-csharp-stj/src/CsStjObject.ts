@@ -1,7 +1,5 @@
-import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import { isEmpty } from '@skmtc/core/isEmpty'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
@@ -11,7 +9,11 @@ import { createRecord } from '@skmtc/lang-csharp/createIdentifier'
 import { CsGeneric } from '@skmtc/lang-csharp/CsGeneric'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import { findInlineType } from '@skmtc/lang-csharp/findInlineType'
-import { toInlineTypeName } from '@skmtc/lang-csharp/toInlineTypeName'
+import {
+  CsStjDeclarationKind,
+  toInlineRecordName,
+  toInlineRecordPath,
+} from './base.ts'
 import { toCsStjType } from './CsStj.ts'
 import { CsStjOptional } from './CsStjOptional.ts'
 import { CsStjRecord } from './CsStjRecord.ts'
@@ -50,7 +52,8 @@ export class CsStjObject extends CsSnippet {
 
     this.modifiers = modifiers
 
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
+    const hasProperties =
+      new CsStjDeclarationKind(objectSchema).kind === 'record'
 
     this.objectProperties = hasProperties
       ? new CsStjInlineRecord({
@@ -102,16 +105,10 @@ class CsStjInlineRecord extends CsSnippet {
   ) {
     super({ context, generatorKey })
 
-    this.name = toInlineTypeName(objectSchema.stackTrail)
+    this.name = toInlineRecordName(objectSchema.stackTrail)
     this.annotation = new CsStjOptional({ type: this.name, modifiers })
 
-    // One file for each record, named after it, as a model has. The
-    // engine adds the suffix of generated files to the path of a model,
-    // and this path gets the same one.
-    const destinationPath = applyGeneratedSuffix(
-      `@/${this.name}.cs`,
-      context.settings?.generatedSuffix ?? '.generated',
-    )
+    const destinationPath = toInlineRecordPath(this.name, context)
 
     const declared = findInlineType(context, {
       name: this.name,

@@ -67,6 +67,21 @@ export const fixture = {
           },
         },
       },
+      // Two records that hold each other.
+      Author: {
+        type: 'object',
+        properties: {
+          books: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/Book' },
+          },
+        },
+      },
+      Book: {
+        type: 'object',
+        required: ['author'],
+        properties: { author: { $ref: '#/components/schemas/Author' } },
+      },
       Metadata: { type: 'object', additionalProperties: { type: 'string' } },
       Card: {
         type: 'object',
@@ -131,6 +146,12 @@ export const edgeFixture = {
         type: 'object',
         required: ['owner'],
         properties: { owner: { $ref: '#/components/schemas/Owner' } },
+      },
+      // A property with the name that the other keys of the JSON get.
+      Extras: {
+        type: 'object',
+        properties: { additionalProperties: { type: 'string' } },
+        additionalProperties: true,
       },
       // A name of the document that is not a C# type name.
       shipping_method: {

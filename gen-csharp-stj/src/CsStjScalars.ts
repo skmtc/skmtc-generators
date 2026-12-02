@@ -164,6 +164,7 @@ type CsStjUnknownArgs = {
  */
 export class CsStjUnknown extends CsSnippet {
   type = 'unknown' as const
+  modifiers: Modifiers
   annotation: CsStjLeaf
 
   constructor(
@@ -171,6 +172,8 @@ export class CsStjUnknown extends CsSnippet {
       CsStjUnknownArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+
+    this.modifiers = modifiers
 
     this.annotation = new CsStjLeaf({
       context,

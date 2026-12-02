@@ -4,9 +4,9 @@ import { toModelRef } from '@skmtc/core/ModelDriver'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
+import { GENERATOR_ID } from './base.ts'
 import { CsStjOptional } from './CsStjOptional.ts'
 import { CsStjProjection } from './CsStjProjection.ts'
-import { csStjEntry } from './mod.ts'
 
 type CsStjRefArgs = {
   context: GenerateContextType
@@ -34,7 +34,7 @@ export class CsStjRef extends CsSnippet {
     super({
       context,
       generatorKey: toModelGeneratorKey({
-        generatorId: csStjEntry.id,
+        generatorId: GENERATOR_ID,
         ref,
         variant: 'main',
       }),

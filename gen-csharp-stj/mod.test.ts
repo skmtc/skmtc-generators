@@ -41,6 +41,8 @@ Deno.test('every model renders to its own file, in one folder', () => {
 
   assertEquals(Object.keys(artifacts).toSorted(), [
     'Orders/Address.generated.cs',
+    'Orders/Author.generated.cs',
+    'Orders/Book.generated.cs',
     'Orders/Card.generated.cs',
     'Orders/Category.generated.cs',
     'Orders/Order.generated.cs',
@@ -95,6 +97,7 @@ public sealed record Order
     public Address? BillingAddress { get; init; }
 
     [JsonPropertyName("notes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public required string? Notes { get; init; }
 
     [JsonPropertyName("placedAt")]
@@ -176,13 +179,22 @@ public enum OrderStatus
   )
 })
 
-Deno.test('a required value that can be null has the mark and no JsonIgnore', () => {
+Deno.test('a required value that can be null is always written, and its null too', () => {
   const { artifacts } = generate()
 
+  // The trap: with the option `WhenWritingNull` of the caller, a `null`
+  // of this property would be left out, and the API gets no `line2`.
   assertStringIncludes(
     artifacts['Orders/Address.generated.cs'],
     `    [JsonPropertyName("line2")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public required string? Line2 { get; init; }`,
+  )
+  // A required value that cannot be null has no JsonIgnore.
+  assertStringIncludes(
+    artifacts['Orders/Address.generated.cs'],
+    `    [JsonPropertyName("line1")]
+    public required string Line1 { get; init; }`,
   )
 })
 
@@ -199,12 +211,33 @@ Deno.test('a record holds itself, alone and in a list', () => {
   )
 })
 
-Deno.test('a record with additionalProperties keeps its declared properties', () => {
+Deno.test('two records hold each other', () => {
   const { artifacts } = generate()
 
   assertStringIncludes(
+    artifacts['Orders/Author.generated.cs'],
+    'public IReadOnlyList<Book>? Books { get; init; }',
+  )
+  assertStringIncludes(
+    artifacts['Orders/Book.generated.cs'],
+    'public required Author Author { get; init; }',
+  )
+})
+
+Deno.test('a record with additionalProperties keeps each other key of the JSON', () => {
+  const { artifacts } = generate()
+
+  // The trap: with no member for them, the other keys are lost when the
+  // record is read, and are not sent back.
+  assertStringIncludes(
     artifacts['Orders/OrderItem.generated.cs'],
-    `public sealed record OrderItem
+    `using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Orders;
+
+public sealed record OrderItem
 {
     [JsonPropertyName("sku")]
     public required string Sku { get; init; }
@@ -215,8 +248,23 @@ Deno.test('a record with additionalProperties keeps its declared properties', ()
     [JsonPropertyName("unitPrice")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? UnitPrice { get; init; }
+
+    [JsonExtensionData]
+    public IDictionary<string, JsonElement>? AdditionalProperties { get; init; }
 }
 `,
+  )
+})
+
+Deno.test('the member for the other keys does not take the name of a property', () => {
+  const { artifacts } = generate(edgeFixture)
+
+  assertStringIncludes(
+    artifacts['Orders/Extras.generated.cs'],
+    `    public string? AdditionalProperties { get; init; }
+
+    [JsonExtensionData]
+    public IDictionary<string, JsonElement>? AdditionalProperties2 { get; init; }`,
   )
 })
 
@@ -327,6 +375,7 @@ Deno.test('a reference to a component that says nullable has the mark', () => {
   assertStringIncludes(
     artifacts['Orders/Pet.generated.cs'],
     `    [JsonPropertyName("owner")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public required Owner? Owner { get; init; }`,
   )
 })
@@ -374,7 +423,7 @@ Deno.test('a model is named in Pascal case, and its file after it', () => {
   )
 })
 
-Deno.test('a model named as a type that the SDK reads gets a suffix, where it is declared and where it is read', () => {
+Deno.test('a model named as a type of .NET that the SDK reads gets a suffix, where it is declared and where it is read', () => {
   const { artifacts } = generate({
     openapi: '3.0.3',
     info: { title: 'Tasks', version: '1.0.0' },
@@ -402,4 +451,24 @@ Deno.test('a model named as a type that the SDK reads gets a suffix, where it is
     artifacts['Orders/TaskModel.generated.cs'],
     'public TaskModel? Next { get; init; }',
   )
+})
+
+Deno.test('a model named as a hand-written class of gen-csharp-http keeps its name', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Clients', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        ApiClient: {
+          type: 'object',
+          properties: { name: { type: 'string' } },
+        },
+      },
+    },
+  })
+
+  // This generator knows the names of .NET, and not the names of another
+  // generator.
+  assertEquals(Object.keys(artifacts), ['Orders/ApiClient.generated.cs'])
 })

@@ -2,7 +2,11 @@
   "name": "@skmtc/gen-csharp-stj",
   "version": "0.1.0",
   "license": "MIT",
-  "exports": "./mod.ts",
+  "exports": {
+    ".": "./mod.ts",
+    "./CsStj": "./src/CsStj.ts",
+    "./CsStjProjection": "./src/CsStjProjection.ts"
+  },
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read",
     "test:typecheck": "TYPECHECK=1 deno test --allow-env --allow-sys --allow-read --allow-write --allow-run=dotnet test/typecheck.test.ts",

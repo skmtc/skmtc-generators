@@ -23,6 +23,7 @@ public sealed record Order
     public required IReadOnlyList<OrderItem> Items { get; init; }
 
     [JsonPropertyName("notes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public required string? Notes { get; init; }
 
     [JsonPropertyName("placedAt")]
@@ -46,6 +47,7 @@ skill `skmtc-lang-csharp` lists each convention.
 | A string with the format `date-time`, `date`, `uuid` or `byte` | `DateTimeOffset`, `DateOnly`, `Guid`, `byte[]`                                             |
 | An array                                                       | `IReadOnlyList<Pet>`                                                                       |
 | An object with `additionalProperties` only                     | `IReadOnlyDictionary<string, T>`                                                           |
+| An object with properties and `additionalProperties`           | A record with one more member, which keeps each other key of the JSON                      |
 | An object with no properties, a schema with no type            | `IReadOnlyDictionary<string, JsonElement>`, `JsonElement`                                  |
 | A `oneOf` or an `anyOf`                                        | `JsonElement`                                                                              |
 | A `$ref` to a model                                            | The name of the model                                                                      |
@@ -67,10 +69,13 @@ C# has one absent value, `null`. A property that can be absent, or that can be
 public DateTimeOffset? PlacedAt { get; init; }
 ```
 
-- A property that can be absent has `JsonIgnore`: a `null` is left out of the
-  JSON.
-- A required property that can be `null` has `required` and `?`, and no
-  `JsonIgnore`: a `null` is written as `null`.
+- A property that can be absent has `JsonIgnore` with `WhenWritingNull`: a
+  `null` is left out of the JSON.
+- A required property that can be `null` has `required`, `?` and `JsonIgnore`
+  with `Never`: a `null` is written as `null`. The key stays in the JSON also
+  when your serializer options leave out each `null`
+  (`DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull`).
+- A required property that cannot be `null` has no `JsonIgnore`.
 - A required property stops the build when an object initializer leaves it out,
   and `System.Text.Json` refuses JSON that has no value for it.
 - A `readOnly` or `writeOnly` property is never required: one record serves the
@@ -89,7 +94,23 @@ component such as `PetId` (a string) or `Tags` (an array of strings) gets no
 file. A property that refers to `PetId` is a `string`, and one that refers to
 `Tags` is an `IReadOnlyList<string>`.
 
-`isSupported` in `src/mod.ts` has this rule.
+`CsStjDeclarationKind` in `src/base.ts` has this rule.
+
+### An object with properties and `additionalProperties`
+
+`System.Text.Json` leaves out a key that a record has no property for. When the
+object also has `additionalProperties` (a schema, or `true`), the record has one
+more member, which keeps those keys when the JSON is read and writes them back:
+
+```csharp
+[JsonExtensionData]
+public IDictionary<string, JsonElement>? AdditionalProperties { get; init; }
+```
+
+`JsonExtensionData` takes a dictionary of `JsonElement` or of `object` only. So
+the type that the document gives the values is not in the C# type. A property of
+the document with the name `AdditionalProperties` keeps it, and the member gets
+a number.
 
 ### An inline object
 
@@ -112,9 +133,13 @@ document: the property `gift` of `Order` gives `OrderGift`.
 - A `oneOf` or an `anyOf` is `JsonElement`: the JSON as the API sent it. The
   generator writes no union type. Read the value into the member you expect with
   `element.Deserialize<Cat>()`.
-- A record of an object with `additionalProperties` keeps its declared
-  properties only. `System.Text.Json` leaves out a key that the record has no
-  property for.
+- A `oneOf` with a `discriminator` is `JsonElement` too. .NET has a form for it
+  (`[JsonPolymorphic]` on an abstract record, with `[JsonDerivedType]` for each
+  member), and the generator does not write it. With that form, a member that is
+  written as its own type, such as a request body `Cat`, has no discriminator in
+  its JSON. Also, .NET 9 reads the discriminator only when it is the first key
+  of the JSON, unless the serializer options set
+  `AllowOutOfOrderMetadataProperties`.
 - An inline enum is a `string`. Only a component that is an enum gets a type.
 - An enum is closed: `System.Text.Json` refuses a value that the document does
   not list. For an API that adds values, change the component to a string with
@@ -139,10 +164,13 @@ document: the property `gift` of `Order` gives `OrderGift`.
   | An inline object and a component | The property `amount` of `Transfer`, beside a component `TransferAmount` | The run fails: `has two schemas for the type 'TransferAmount'`, or `Registered definition mismatch` |
   | Two inline objects               | The properties `ship_to` and `shipTo` of one object                      | The run fails: `has two schemas for the type`                                                       |
   | A model and a type of .NET       | A component `Guid`, `Uri` or `JsonElement`                               | The model hides the type of .NET in the namespace, and the compiler reports it                      |
-- A model named as a type in the signatures of `@skmtc/gen-csharp-http` gets the
-  suffix `Model`: `Task` is `TaskModel`. Real documents have a component `Task`,
-  and it would hide the `Task` that each method returns. The names are in
-  `RESERVED_NAMES` in `src/base.ts`.
+- A model named as a type of .NET in the signatures of an SDK on `HttpClient`
+  gets the suffix `Model`: `Task` is `TaskModel`. Real documents have a
+  component `Task`, and it would hide the `Task` that each method returns. The
+  names are in `RESERVED_NAMES` in `src/base.ts`.
+- `settings.ejected` does not reach the record of an inline object: the file
+  keeps the suffix of generated files. The engine applies that setting to the
+  file of a model only.
 - A property that has the name of its record, or of a member that every record
   has (`Equals`, `ToString`), gets a number: `Equals2`. The key on the wire does
   not change.
@@ -151,5 +179,9 @@ document: the property `gift` of `Order` gives `OrderGift`.
 
 `skmtc clone <project> -g @skmtc/gen-csharp-stj` copies the source into your
 project. The names and the C# type of each format are in `src/base.ts`. The rule
-for which components are models is `isSupported` in `src/mod.ts`. The C# type of
-each schema type is one class behind the router in `src/CsStj.ts`.
+for which components are models is `CsStjDeclarationKind` in `src/base.ts`. The
+C# type of each schema type is one class behind the router in `src/CsStj.ts`.
+
+A generator that writes C# types of its own imports the router and the
+projection by their own paths: `@skmtc/gen-csharp-stj/CsStj` and
+`@skmtc/gen-csharp-stj/CsStjProjection`.

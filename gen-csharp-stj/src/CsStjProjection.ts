@@ -5,7 +5,7 @@ import type { Stringable } from '@skmtc/core/Stringable'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import type { CsAttributes } from '@skmtc/lang-csharp/CsAttribute'
 import { type CsDeclared, isCsDeclared } from '@skmtc/lang-csharp/CsDefinition'
-import { toCsStjDeclaration, toCsStjType } from './CsStj.ts'
+import { toCsStjType, toCsStjValue } from './CsStj.ts'
 import { CsStjBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 
@@ -40,7 +40,7 @@ export class CsStjProjection extends CsStjBase implements CsDeclared {
   constructor({ context, ref, settings, destinationPath }: ConstructorArgs) {
     super({ context, ref, settings })
 
-    this.value = toCsStjDeclaration(settings.identifier.name)({
+    this.value = toCsStjValue({ declares: settings.identifier.name })({
       schema: context.resolveSchemaRefOnce(ref),
       required: true,
       destinationPath,

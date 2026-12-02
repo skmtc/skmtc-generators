@@ -1,7 +1,6 @@
 import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
-import { isEmpty } from '@skmtc/core/isEmpty'
 import { toModelEntry } from '@skmtc/core/toModelEntry'
-import denoJson from '../deno.json' with { type: 'json' }
+import { CsStjDeclarationKind, GENERATOR_ID } from './base.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { CsStjProjection } from './CsStjProjection.ts'
 
@@ -11,7 +10,7 @@ export const csStjProjections: readonly DeclaredProjection[] = [
 ]
 
 export const csStjEntry = toModelEntry<EnrichmentSchema>({
-  id: denoJson.name,
+  id: GENERATOR_ID,
   toEnrichmentSchema,
   projections: csStjProjections,
   // A component is a model when C# has a declaration for it: a record
@@ -19,19 +18,12 @@ export const csStjEntry = toModelEntry<EnrichmentSchema>({
   // C# has no second name for a type that the compiled assembly keeps, so
   // every other component (a string, a number, an array, a map, a union)
   // gets no file, and each use of it writes its type: `string`,
-  // `IReadOnlyList<Pet>`. The router asks this function which of the two
-  // a `$ref` is.
+  // `IReadOnlyList<Pet>`. `CsStjDeclarationKind` has the rule, and the
+  // router reads it too, to know which of the two a `$ref` is.
   isSupported({ context, ref }) {
-    const schema = context.resolveSchemaRefOnce(ref)
+    const { kind } = new CsStjDeclarationKind(context.resolveSchemaRefOnce(ref))
 
-    switch (schema.type) {
-      case 'object':
-        return !isEmpty(schema.properties ?? {})
-      case 'string':
-        return schema.enums !== undefined
-      default:
-        return false
-    }
+    return kind !== undefined
   },
   transform({ context, ref }) {
     context.insertModel(CsStjProjection, ref)

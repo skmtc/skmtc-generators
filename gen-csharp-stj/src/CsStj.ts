@@ -1,7 +1,7 @@
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
-import { csStjEntry } from './mod.ts'
+import { CsStjDeclarationKind, GENERATOR_ID } from './base.ts'
 import { CsStjArray } from './CsStjArray.ts'
 import { CsStjEnum } from './CsStjEnum.ts'
 import { CsStjObject } from './CsStjObject.ts'
@@ -31,8 +31,11 @@ type Position = { declares: string } | undefined
 /**
  * The router for one position. It is the one place where the type of a
  * schema chooses its producer.
+ *
+ * `toCsStjValue({ declares: 'Order' })` is the router for a schema as the
+ * value of the declaration of `Order`.
  */
-const toCsStjValue = (position: Position): SchemaToValueFn =>
+export const toCsStjValue = (position: Position): SchemaToValueFn =>
 (
   { schema: schemaNode, destinationPath, required, context },
 ) => {
@@ -45,14 +48,17 @@ const toCsStjValue = (position: Position): SchemaToValueFn =>
     nullable: 'nullable' in schema ? schema.nullable : undefined,
   }
 
-  const generatorKey = toGeneratorOnlyKey({ generatorId: csStjEntry.id })
+  const generatorKey = toGeneratorOnlyKey({ generatorId: GENERATOR_ID })
 
   switch (schema.type) {
     case 'custom':
       return schema
     case 'ref': {
-      // A component that is a model is written as its name.
-      if (csStjEntry.isSupported({ context, ref: schema, variant: 'main' })) {
+      const target = context.resolveSchemaRefOnce(schema)
+
+      // A component that is a model is written as its name. A model is a
+      // component with a declaration, as `isSupported` of the entry says.
+      if (new CsStjDeclarationKind(target).kind !== undefined) {
         return new CsStjRef({
           context,
           destinationPath,
@@ -63,8 +69,6 @@ const toCsStjValue = (position: Position): SchemaToValueFn =>
 
       // A component that is no model is its own type at each use, with
       // what this use adds next to its `$ref` (`nullable`).
-      const target = context.resolveSchemaRefOnce(schema)
-
       return toCsStjType({
         schema: schema.hasSiblings() ? target.clone(schema) : target,
         destinationPath,
@@ -180,7 +184,3 @@ const toCsStjValue = (position: Position): SchemaToValueFn =>
  * the parameters of a client method.
  */
 export const toCsStjType: SchemaToValueFn = toCsStjValue(undefined)
-
-/** The router for a schema as the value of the declaration of `typeName`. */
-export const toCsStjDeclaration = (typeName: string): SchemaToValueFn =>
-  toCsStjValue({ declares: typeName })
