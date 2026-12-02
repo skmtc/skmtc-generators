@@ -1,0 +1,51 @@
+/**
+ * The ground-truth gate: compile each generated SDK with the hand-written
+ * client and the hand-written files of the models, with
+ * `swiftc -typecheck`. A pinned string is just as happy to pin Swift
+ * that the compiler refuses.
+ *
+ * Opt-in (`deno task test:typecheck`) because it needs write and run,
+ * which the default test task does not grant, and `swiftc` on the PATH.
+ */
+import { assertEquals } from '@std/assert'
+import { checkSwift } from '@skmtc/test-support'
+import { edge } from './edge.ts'
+import { generate } from './generate.ts'
+import { petstore } from './petstore.ts'
+
+/** The hand-written files that the output reads: the client, `JSONValue` and `Indirect`. */
+const baseFiles = [
+  new URL('../base-files/', import.meta.url),
+  new URL('../../gen-swift-codable/base-files/', import.meta.url),
+]
+
+Deno.test({
+  name: 'typecheck - the pet store SDK compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(petstore)
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 6)
+
+    assertEquals(await checkSwift({ artifacts, baseFiles }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - the edge SDK compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(edge)
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'Sources/PetStore/DefaultService.generated.swift',
+      'Sources/PetStore/FilesService.generated.swift',
+      'Sources/PetStore/RequestService.generated.swift',
+      'Sources/PetStore/SessionService.generated.swift',
+      'Sources/PetStore/UsersIdNotesPatchBodyApplicationMergePatchJson.generated.swift',
+    ])
+
+    assertEquals(await checkSwift({ artifacts, baseFiles }), [])
+  },
+})
