@@ -470,6 +470,39 @@ const checkPhp = async ({ root, paths }: CheckArgs): Promise<string[]> => {
   return load.code === 0 || faults.length > 0 ? faults : [`LOAD php stopped with the code ${load.code}`]
 }
 
+/** Each `.swift` file in a folder and the folders in it, as a path from `root`. */
+const toSwiftFiles = async (root: string, folder: string): Promise<string[]> => {
+  const files: string[] = []
+
+  for await (const entry of Deno.readDir(join(root, folder))) {
+    const path = join(folder, entry.name)
+
+    if (entry.isDirectory) {
+      files.push(...(await toSwiftFiles(root, path)))
+    } else if (entry.name.endsWith('.swift')) {
+      files.push(path)
+    }
+  }
+
+  return files.toSorted()
+}
+
+/** The output and the hand-written files are one module: `swiftc` checks each file against the others, and writes no binary. */
+const checkSwift = async ({ root }: CheckArgs): Promise<string[]> => {
+  const { code, output } = await run({
+    command: 'swiftc',
+    args: ['-typecheck', ...(await toSwiftFiles(root, OUTPUT_FOLDER))],
+    cwd: root
+  })
+
+  return code === 0
+    ? []
+    : output
+        .split('\n')
+        .filter(line => line.includes(': error: '))
+        .map(line => line.slice(line.indexOf(': error: ') + ': error: '.length))
+}
+
 const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   deno: checkDeno,
   python: checkPython,
@@ -479,15 +512,16 @@ const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   rust: checkRust,
   csharp: checkCsharp,
   erlang: checkErlang,
-  php: checkPhp
+  php: checkPhp,
+  swift: checkSwift
 }
 
 type CompileArgs = {
   checker: Checker
   artifacts: Record<string, string>
   imports: Record<string, string>
-  /** A folder of hand-written files that the output imports. They go into the folder of the output. */
-  baseFiles: URL | undefined
+  /** Folders of hand-written files that the output needs. They go into the folder of the output. */
+  baseFiles: URL[]
   /** Lines of `[dependencies]`, for `cargo check`. */
   crates: string[]
 }
@@ -521,8 +555,8 @@ export const compile = async ({
       await Deno.writeTextFile(join(root, path), artifacts[path])
     }
 
-    if (baseFiles !== undefined) {
-      await copyBaseFiles(baseFiles, root)
+    for (const folder of baseFiles) {
+      await copyBaseFiles(folder, root)
     }
 
     return await checks[checker]({ root, paths, imports, crates })
