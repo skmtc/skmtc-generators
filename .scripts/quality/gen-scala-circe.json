@@ -1,0 +1,25 @@
+{
+  "functions": 113,
+  "mean": 1.61,
+  "max": 7,
+  "over": 0,
+  "router": {
+    "name": "ScalaCirce.ts: toScalaCirceValue",
+    "score": 19
+  },
+  "outsideClass": {
+    "allowed": 13,
+    "other": []
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 0,
+    "push": 0
+  },
+  "templates": 0,
+  "imports": {
+    "barrel": 0,
+    "ownPath": 73
+  }
+}

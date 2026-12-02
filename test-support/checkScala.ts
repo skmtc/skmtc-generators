@@ -23,14 +23,14 @@ const SETUP =
  * versions. A warning fails the build.
  */
 const PROJECT = `//> using scala 3.3.6
-//> using dep io.circe::circe-core:0.14.14
-//> using dep io.circe::circe-parser:0.14.14
+//> using dep io.circe::circe-core:0.14.17
+//> using dep io.circe::circe-parser:0.14.17
 //> using option -Werror
 //> using option -deprecation
 `
 
 /** sttp client 4, which the SDK of gen-scala-sttp gives its requests to. */
-export const STTP_CLIENT = 'com.softwaremill.sttp.client4::core:4.0.13'
+export const STTP_CLIENT = 'com.softwaremill.sttp.client4::core:4.0.27'
 
 type RunResult = {
   code: number

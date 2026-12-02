@@ -509,9 +509,9 @@ const checkSwift = async ({ root }: CheckArgs): Promise<string[]> => {
  * fails the build, as in the `test:typecheck` tasks.
  */
 const SCALA_PROJECT = `//> using scala 3.3.6
-//> using dep io.circe::circe-core:0.14.14
-//> using dep io.circe::circe-parser:0.14.14
-//> using dep com.softwaremill.sttp.client4::core:4.0.13
+//> using dep io.circe::circe-core:0.14.17
+//> using dep io.circe::circe-parser:0.14.17
+//> using dep com.softwaremill.sttp.client4::core:4.0.27
 //> using option -Werror
 //> using option -deprecation
 //> using option -color:never
