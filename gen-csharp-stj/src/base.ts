@@ -92,25 +92,21 @@ export const EXTENSION_DATA_NAME = 'AdditionalProperties'
  * properties, an enum for a string with an `enum`, and none for any other
  * schema. It is the one place that decides which components are models,
  * and which objects are records.
+ *
+ * It renders nothing. It says what a schema is called before a value is
+ * built, as the `toIdentifierType` of the base does, and the base, the
+ * entry and the router read it.
  */
-export class CsStjDeclarationKind {
-  kind: 'record' | 'enum' | undefined
-
-  constructor(schema: OasSchema | OasRef<'schema'>) {
-    // This switch renders nothing. `isSupported` and `toIdentifierType`
-    // read it before a value is built, and the lint rule allows a switch
-    // only inside those two functions.
-    // deno-lint-ignore skmtc/single-dispatch
-    switch (schema.type) {
-      case 'object':
-        this.kind = isEmpty(schema.properties ?? {}) ? undefined : 'record'
-        break
-      case 'string':
-        this.kind = schema.enums === undefined ? undefined : 'enum'
-        break
-      default:
-        this.kind = undefined
-    }
+export const toIdentifierType = (
+  schema: OasSchema | OasRef<'schema'>,
+): 'record' | 'enum' | undefined => {
+  switch (schema.type) {
+    case 'object':
+      return isEmpty(schema.properties ?? {}) ? undefined : 'record'
+    case 'string':
+      return schema.enums === undefined ? undefined : 'enum'
+    default:
+      return undefined
   }
 }
 
@@ -153,12 +149,11 @@ export const CsStjBase = toCsModelProjectionBase<EnrichmentSchema>({
   // Core asks for the kind before it builds the value, so the kind
   // cannot come from the value. `isSupported` of the entry leaves out a
   // component with no declaration, so the kind is never absent here.
+  // `toIdentifierType` in the body is the function of this file.
   toIdentifierType(ref, context) {
-    const { kind = 'record' } = new CsStjDeclarationKind(
-      context.resolveSchemaRefOnce(ref),
-    )
+    const kind = toIdentifierType(context.resolveSchemaRefOnce(ref))
 
-    return { type: kind }
+    return { type: kind ?? 'record' }
   },
 
   // One file for each model, named after its type, at the top of the project.

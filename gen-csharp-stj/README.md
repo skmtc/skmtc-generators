@@ -94,7 +94,7 @@ component such as `PetId` (a string) or `Tags` (an array of strings) gets no
 file. A property that refers to `PetId` is a `string`, and one that refers to
 `Tags` is an `IReadOnlyList<string>`.
 
-`CsStjDeclarationKind` in `src/base.ts` has this rule.
+`toIdentifierType` in `src/base.ts` has this rule.
 
 ### An object with properties and `additionalProperties`
 
@@ -179,8 +179,8 @@ document: the property `gift` of `Order` gives `OrderGift`.
 
 `skmtc clone <project> -g @skmtc/gen-csharp-stj` copies the source into your
 project. The names and the C# type of each format are in `src/base.ts`. The rule
-for which components are models is `CsStjDeclarationKind` in `src/base.ts`. The
-C# type of each schema type is one class behind the router in `src/CsStj.ts`.
+for which components are models is `toIdentifierType` in `src/base.ts`. The C#
+type of each schema type is one class behind the router in `src/CsStj.ts`.
 
 A generator that writes C# types of its own imports the router and the
 projection by their own paths: `@skmtc/gen-csharp-stj/CsStj` and

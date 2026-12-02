@@ -10,7 +10,7 @@ import { CsGeneric } from '@skmtc/lang-csharp/CsGeneric'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import { findInlineType } from '@skmtc/lang-csharp/findInlineType'
 import {
-  CsStjDeclarationKind,
+  toIdentifierType,
   toInlineRecordName,
   toInlineRecordPath,
 } from './base.ts'
@@ -52,8 +52,7 @@ export class CsStjObject extends CsSnippet {
 
     this.modifiers = modifiers
 
-    const hasProperties =
-      new CsStjDeclarationKind(objectSchema).kind === 'record'
+    const hasProperties = toIdentifierType(objectSchema) === 'record'
 
     this.objectProperties = hasProperties
       ? new CsStjInlineRecord({

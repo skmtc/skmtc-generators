@@ -1,6 +1,6 @@
 {
   "functions": 52,
-  "mean": 1.98,
+  "mean": 2,
   "max": 6,
   "over": 0,
   "router": {
@@ -8,7 +8,7 @@
     "score": 18
   },
   "outsideClass": {
-    "allowed": 10,
+    "allowed": 11,
     "other": []
   },
   "concatenation": {

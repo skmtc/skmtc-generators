@@ -579,3 +579,21 @@ Deno.test('a service and a model of one name stop the run', () => {
     `Registered definition mismatch: 'PetsService' in file '@/PetsService.generated.cs'`,
   )
 })
+
+Deno.test('the source turns off no lint rule of Skmtc', async () => {
+  const ignores: string[] = []
+
+  for await (const entry of Deno.readDir(new URL('./src/', import.meta.url))) {
+    const text = await Deno.readTextFile(
+      new URL(`./src/${entry.name}`, import.meta.url),
+    )
+
+    // The trap: a `switch` that is moved out of `isSupported` keeps the
+    // rule quiet only with an ignore, and the ignore hides the next fault.
+    if (text.includes('deno-lint-ignore skmtc/')) {
+      ignores.push(entry.name)
+    }
+  }
+
+  assertEquals(ignores, [])
+})

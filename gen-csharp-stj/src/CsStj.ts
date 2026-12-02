@@ -1,7 +1,7 @@
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
-import { CsStjDeclarationKind, GENERATOR_ID } from './base.ts'
+import { GENERATOR_ID, toIdentifierType } from './base.ts'
 import { CsStjArray } from './CsStjArray.ts'
 import { CsStjEnum } from './CsStjEnum.ts'
 import { CsStjObject } from './CsStjObject.ts'
@@ -58,7 +58,7 @@ export const toCsStjValue = (position: Position): SchemaToValueFn =>
 
       // A component that is a model is written as its name. A model is a
       // component with a declaration, as `isSupported` of the entry says.
-      if (new CsStjDeclarationKind(target).kind !== undefined) {
+      if (toIdentifierType(target) !== undefined) {
         return new CsStjRef({
           context,
           destinationPath,

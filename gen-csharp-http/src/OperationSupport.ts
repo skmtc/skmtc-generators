@@ -1,7 +1,6 @@
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasParameter } from '@skmtc/core/OasParameter'
-import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 
 /** The HTTP methods that the client sends. */
@@ -77,49 +76,41 @@ const DEFAULT_STYLES: ReadonlyMap<string, string> = new Map([
  * `explode`. Any other form gets no method.
  */
 class ParameterSupport {
-  isSupported: boolean
+  /** The schema of the value, with its `$ref` resolved. */
+  schema: OasSchema
+  /** The `style` is the default of the place of the parameter. */
+  hasDefaultStyle: boolean
+  /** A list is one query parameter for each item, or is not in the query. */
+  hasRepeatedList: boolean
 
   constructor(parameter: OasParameter) {
-    const value = new ParameterValue(parameter.toSchema())
     const defaultStyle = DEFAULT_STYLES.get(parameter.location)
 
-    const hasDefaultStyle = (parameter.style ?? defaultStyle) === defaultStyle
+    this.schema = parameter.toSchema().resolve()
+    this.hasDefaultStyle = (parameter.style ?? defaultStyle) === defaultStyle
 
     // `explode: false` puts the items of a list in one query parameter.
-    const hasRepeatedList = parameter.location !== 'query' ||
+    this.hasRepeatedList = parameter.location !== 'query' ||
       parameter.explode !== false
-
-    this.isSupported = hasDefaultStyle &&
-      (value.isText || (value.isTextList && hasRepeatedList))
   }
-}
 
-/** What the schema of a parameter says about the form of its value. */
-class ParameterValue {
-  /** The value is one text: a string, a number, a boolean. */
-  isText: boolean
-  /** The value is a list of texts. */
-  isTextList: boolean
-
-  constructor(schema: OasSchema | OasRef<'schema'>) {
-    const resolved = schema.resolve()
-
-    // This switch decides if an operation gets a method, as `isSupported`
-    // of the entry does. It renders nothing: the router of
-    // gen-csharp-stj writes the type of each parameter.
-    // deno-lint-ignore skmtc/single-dispatch
-    switch (resolved.type) {
+  /**
+   * Whether the client writes the parameter: one text (a string, a number,
+   * a boolean), or a list of texts. It renders nothing: the router of
+   * gen-csharp-stj writes the type of each parameter.
+   */
+  get isSupported(): boolean {
+    switch (this.schema.type) {
       case 'object':
-        this.isText = false
-        this.isTextList = false
-        break
-      case 'array':
-        this.isText = false
-        this.isTextList = new ParameterValue(resolved.items).isText
-        break
+        return false
+      case 'array': {
+        const items = this.schema.items.resolve()
+
+        return this.hasDefaultStyle && this.hasRepeatedList &&
+          items.type !== 'object' && items.type !== 'array'
+      }
       default:
-        this.isText = true
-        this.isTextList = false
+        return this.hasDefaultStyle
     }
   }
 }

@@ -1,6 +1,6 @@
 import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toModelEntry } from '@skmtc/core/toModelEntry'
-import { CsStjDeclarationKind, GENERATOR_ID } from './base.ts'
+import { GENERATOR_ID, toIdentifierType } from './base.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { CsStjProjection } from './CsStjProjection.ts'
 
@@ -18,12 +18,10 @@ export const csStjEntry = toModelEntry<EnrichmentSchema>({
   // C# has no second name for a type that the compiled assembly keeps, so
   // every other component (a string, a number, an array, a map, a union)
   // gets no file, and each use of it writes its type: `string`,
-  // `IReadOnlyList<Pet>`. `CsStjDeclarationKind` has the rule, and the
+  // `IReadOnlyList<Pet>`. `toIdentifierType` of the base has the rule, and the
   // router reads it too, to know which of the two a `$ref` is.
   isSupported({ context, ref }) {
-    const { kind } = new CsStjDeclarationKind(context.resolveSchemaRefOnce(ref))
-
-    return kind !== undefined
+    return toIdentifierType(context.resolveSchemaRefOnce(ref)) !== undefined
   },
   transform({ context, ref }) {
     context.insertModel(CsStjProjection, ref)
