@@ -225,11 +225,10 @@ The coverage stage:
 - The compile stage needs `deno`, `go`, `dotnet`, `python`, `pyright`, `javac`
   and `php` (as for `test:typecheck` above) and `kotlinc` on the `PATH`. `php`
   must be 8.3 or later, because the stage checks many files in one
-  `php -l`. It also needs
-  `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
-  `jackson-databind` and `jackson-core` jars with `:` between them. It needs
-  `JAVA_CLASSPATH` too, set to those three jars and the
-  `jackson-datatype-jsr310` jar.
+  `php -l`. It also needs `SCORECARD_KOTLIN_CLASSPATH`, set to the
+  `jackson-annotations`, `jackson-databind` and `jackson-core` jars with `:`
+  between them. It needs `JAVA_CLASSPATH` too, set to those three jars and
+  the `jackson-datatype-jsr310` jar.
   `--stages run` and `--stages coverage` need none of them.
 - The compile stage of a Rust generator needs `cargo`. It builds into
   one folder, `skmtc-scorecard-cargo-target` in the temp folder of the
