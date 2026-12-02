@@ -1,15 +1,13 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type {
-  OasBoolean,
-  OasDiscriminator,
-  OasInteger,
-  OasNumber,
-  OasRef,
-  OasSchema,
-  OasString,
-} from '@skmtc/core/oas'
+import type { OasBoolean } from '@skmtc/core/OasBoolean'
+import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
+import type { OasInteger } from '@skmtc/core/OasInteger'
+import type { OasNumber } from '@skmtc/core/OasNumber'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasString } from '@skmtc/core/OasString'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import {
   BOOL,
@@ -21,14 +19,13 @@ import {
   STRING,
   STRING_FORMATS,
 } from './base.ts'
-import { CsStjLeaf, type Position } from './CsStjLeaf.ts'
+import { CsStjLeaf } from './CsStjLeaf.ts'
 
 type ScalarArgs<Schema> = {
   context: GenerateContextType
   destinationPath: string
   schema: Schema
   modifiers: Modifiers
-  position: Position
   generatorKey: GeneratorKey
 }
 
@@ -48,7 +45,7 @@ export class CsStjString extends CsSnippet {
   annotation: CsStjLeaf
 
   constructor(
-    { context, destinationPath, schema, modifiers, position, generatorKey }:
+    { context, destinationPath, schema, modifiers, generatorKey }:
       ScalarArgs<OasString>,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
@@ -62,7 +59,6 @@ export class CsStjString extends CsSnippet {
       destinationPath,
       leaf: STRING_FORMATS.get(schema.format ?? '') ?? STRING,
       modifiers,
-      position,
     })
   }
 
@@ -78,7 +74,7 @@ export class CsStjNumber extends CsSnippet {
   annotation: CsStjLeaf
 
   constructor(
-    { context, destinationPath, schema, modifiers, position, generatorKey }:
+    { context, destinationPath, schema, modifiers, generatorKey }:
       ScalarArgs<OasNumber>,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
@@ -90,7 +86,6 @@ export class CsStjNumber extends CsSnippet {
       destinationPath,
       leaf: NUMBER_FORMATS.get(schema.format ?? '') ?? DOUBLE,
       modifiers,
-      position,
     })
   }
 
@@ -106,7 +101,7 @@ export class CsStjInteger extends CsSnippet {
   annotation: CsStjLeaf
 
   constructor(
-    { context, destinationPath, schema, modifiers, position, generatorKey }:
+    { context, destinationPath, schema, modifiers, generatorKey }:
       ScalarArgs<OasInteger>,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
@@ -118,7 +113,6 @@ export class CsStjInteger extends CsSnippet {
       destinationPath,
       leaf: INTEGER_FORMATS.get(schema.format ?? '') ?? LONG,
       modifiers,
-      position,
     })
   }
 
@@ -133,7 +127,7 @@ export class CsStjBoolean extends CsSnippet {
   annotation: CsStjLeaf
 
   constructor(
-    { context, destinationPath, schema, modifiers, position, generatorKey }:
+    { context, destinationPath, schema, modifiers, generatorKey }:
       ScalarArgs<OasBoolean>,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
@@ -144,7 +138,6 @@ export class CsStjBoolean extends CsSnippet {
       destinationPath,
       leaf: BOOL,
       modifiers,
-      position,
     })
   }
 
@@ -157,7 +150,6 @@ type CsStjUnknownArgs = {
   context: GenerateContextType
   destinationPath: string
   modifiers: Modifiers
-  position: Position
   generatorKey: GeneratorKey
   schema?: OasSchema | OasRef<'schema'>
 }
@@ -171,7 +163,7 @@ export class CsStjUnknown extends CsSnippet {
   annotation: CsStjLeaf
 
   constructor(
-    { context, destinationPath, modifiers, position, generatorKey, schema }:
+    { context, destinationPath, modifiers, generatorKey, schema }:
       CsStjUnknownArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
@@ -181,7 +173,6 @@ export class CsStjUnknown extends CsSnippet {
       destinationPath,
       leaf: JSON_ELEMENT,
       modifiers,
-      position,
     })
   }
 
@@ -195,7 +186,6 @@ type CsStjUnionArgs = {
   destinationPath: string
   discriminator?: OasDiscriminator
   modifiers: Modifiers
-  position: Position
   generatorKey: GeneratorKey
   schema: OasSchema | OasRef<'schema'>
 }
@@ -223,7 +213,6 @@ export class CsStjUnion extends CsSnippet {
       destinationPath,
       discriminator,
       modifiers,
-      position,
       generatorKey,
       schema,
     }: CsStjUnionArgs,
@@ -238,7 +227,6 @@ export class CsStjUnion extends CsSnippet {
       destinationPath,
       leaf: JSON_ELEMENT,
       modifiers,
-      position,
     })
   }
 

@@ -1,5 +1,5 @@
-import type { Stringable } from '@skmtc/core/dsl'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { CsNullable } from '@skmtc/lang-csharp/CsNullable'
 
 type CsStjOptionalArgs = {

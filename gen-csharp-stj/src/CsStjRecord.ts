@@ -1,7 +1,10 @@
-import type { CustomValue } from '@skmtc/core/dsl'
+import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import type { OasObject, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { CsAttribute } from '@skmtc/lang-csharp/CsAttribute'
 import { CsNameScope } from '@skmtc/lang-csharp/CsNameScope'
@@ -9,8 +12,8 @@ import { CsProperty } from '@skmtc/lang-csharp/CsProperty'
 import { CsRecord } from '@skmtc/lang-csharp/CsRecord'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import { csRecordMembers } from '@skmtc/lang-csharp/keywords'
-import { toStringLiteral } from '@skmtc/lang-csharp/toStringLiteral'
-import { toPropertyName } from './base.ts'
+import { CsName } from '@skmtc/lang-csharp/CsName'
+import { CsStringLiteral } from '@skmtc/lang-csharp/CsStringLiteral'
 import { toCsStjType } from './CsStj.ts'
 
 type CsStjRecordArgs = {
@@ -24,7 +27,7 @@ type CsStjRecordArgs = {
 
 /**
  * An object with properties, as a record is declared: what follows
- * `public sealed partial record Order`.
+ * `public sealed record Order`.
  *
  * ```csharp
  * {
@@ -45,8 +48,13 @@ type CsStjRecordArgs = {
  * its declared properties only.
  */
 export class CsStjRecord extends CsSnippet {
+  type = 'object' as const
+  // The fields of the TypeSystemObject contract that peers read.
+  objectProperties: CsStjRecord
+  recordProperties = null
+  modifiers: Modifiers = { required: true }
   members: CsStjProperty[]
-  // The type of each property by its key: the contract that peers read.
+  // The type of each property by its key.
   properties: Record<string, TypeSystemValue>
   // The comment above the declaration: C#'s definition reads it here.
   description: string | undefined
@@ -77,7 +85,8 @@ export class CsStjRecord extends CsSnippet {
         context,
         destinationPath,
         key,
-        name: names.claim(toPropertyName(key)),
+        // `shipTo` is `ShipTo`.
+        name: names.claim(new CsName(key).toPascal()),
         property,
         // One record serves the request and the response. A `readOnly`
         // property is in responses only and a `writeOnly` one in requests
@@ -92,6 +101,7 @@ export class CsStjRecord extends CsSnippet {
     )
 
     this.value = new CsRecord(this.members)
+    this.objectProperties = this
   }
 
   override toString(): string {
@@ -144,7 +154,7 @@ class CsStjProperty extends CsSnippet {
       attributes: [
         new CsAttribute({
           name: 'JsonPropertyName',
-          arguments: [toStringLiteral(key)],
+          arguments: [new CsStringLiteral(key)],
         }),
         required ? undefined : new CsAttribute({
           name: 'JsonIgnore',

@@ -1,14 +1,14 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasString } from '@skmtc/core/oas'
+import type { OasString } from '@skmtc/core/OasString'
 import { CsAttribute, CsAttributes } from '@skmtc/lang-csharp/CsAttribute'
 import { CsEnum, CsEnumMember } from '@skmtc/lang-csharp/CsEnum'
 import { CsGeneric } from '@skmtc/lang-csharp/CsGeneric'
 import { CsNameScope } from '@skmtc/lang-csharp/CsNameScope'
+import { CsName } from '@skmtc/lang-csharp/CsName'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
-import { toStringLiteral } from '@skmtc/lang-csharp/toStringLiteral'
-import { toMemberName } from './base.ts'
+import { CsStringLiteral } from '@skmtc/lang-csharp/CsStringLiteral'
 
 type CsStjEnumArgs = {
   context: GenerateContextType
@@ -36,8 +36,8 @@ type CsStjEnumArgs = {
  * }
  * ```
  *
- * The attribute above the head is in `attributes`: C#'s definition reads
- * it there. `JsonStringEnumMemberName` is in .NET 9 and later.
+ * `JsonStringEnumMemberName` is in .NET 9 and later. A value that is not
+ * a member stops the read of the JSON.
  */
 export class CsStjEnum extends CsSnippet {
   type = 'string' as const
@@ -45,6 +45,9 @@ export class CsStjEnum extends CsSnippet {
   format: string | undefined
   enums: string[] | (string | null)[] | undefined
   modifiers: Modifiers
+  // The comment and the attribute above the head: C#'s definition reads
+  // them here.
+  description: string | undefined
   attributes: CsAttributes
   value: CsEnum
 
@@ -57,6 +60,7 @@ export class CsStjEnum extends CsSnippet {
     this.format = schema.format
     this.enums = schema.enums
     this.modifiers = modifiers
+    this.description = schema.description
 
     this.attributes = new CsAttributes([
       new CsAttribute({
@@ -74,11 +78,12 @@ export class CsStjEnum extends CsSnippet {
         .filter((value) => value !== null)
         .map((value) =>
           new CsEnumMember({
-            name: names.claim(toMemberName(value)),
+            // `in_progress` is `InProgress`.
+            name: names.claim(new CsName(value).toPascal()),
             attributes: [
               new CsAttribute({
                 name: 'JsonStringEnumMemberName',
-                arguments: [toStringLiteral(value)],
+                arguments: [new CsStringLiteral(value)],
               }),
             ],
           })

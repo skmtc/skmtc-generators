@@ -2,11 +2,11 @@ import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import { csStjEntry } from './mod.ts'
-import { CsStjArray, CsStjDeclaredArray } from './CsStjArray.ts'
+import { CsStjArray } from './CsStjArray.ts'
 import { CsStjEnum } from './CsStjEnum.ts'
-import type { Position } from './CsStjLeaf.ts'
-import { CsStjDeclaredObject, CsStjObject } from './CsStjObject.ts'
-import { CsStjDeclaredRef, CsStjRef } from './CsStjRef.ts'
+import { CsStjObject } from './CsStjObject.ts'
+import { CsStjRecord } from './CsStjRecord.ts'
+import { CsStjRef } from './CsStjRef.ts'
 import {
   CsStjBoolean,
   CsStjInteger,
@@ -15,6 +15,18 @@ import {
   CsStjUnion,
   CsStjUnknown,
 } from './CsStjScalars.ts'
+
+/**
+ * Where a schema renders. C# writes a schema in two ways:
+ *
+ * - where a type is written (a property, a type argument), it is the name
+ *   of the type, with `?` where the value can be absent;
+ * - where it is declared, it is what follows the head of the declaration:
+ *   the body of a record or of an enum. `declares` is the name of the
+ *   type. Only an object with properties and a string with an `enum` have
+ *   a declaration (`isSupported` of the entry).
+ */
+type Position = { declares: string } | undefined
 
 /**
  * The router for one position. It is the one place where the type of a
@@ -38,31 +50,31 @@ const toCsStjValue = (position: Position): SchemaToValueFn =>
   switch (schema.type) {
     case 'custom':
       return schema
-    case 'ref':
-      return position === undefined
-        ? new CsStjRef({ context, destinationPath, ref: schema, modifiers })
-        : new CsStjDeclaredRef({
-          context,
-          destinationPath,
-          ref: schema,
-          modifiers,
-        })
+    case 'ref': {
+      // A component that is a model is written as its name.
+      if (csStjEntry.isSupported({ context, ref: schema, variant: 'main' })) {
+        return new CsStjRef({ context, destinationPath, ref: schema, modifiers })
+      }
+
+      // A component that is no model is its own type at each use, with
+      // what this use adds next to its `$ref` (`nullable`).
+      const target = context.resolveSchemaRefOnce(schema)
+
+      return toCsStjType({
+        schema: schema.hasSiblings() ? target.clone(schema) : target,
+        destinationPath,
+        required,
+        context,
+      })
+    }
     case 'array':
-      return position === undefined
-        ? new CsStjArray({
-          context,
-          destinationPath,
-          schema,
-          modifiers,
-          generatorKey,
-        })
-        : new CsStjDeclaredArray({
-          context,
-          destinationPath,
-          schema,
-          modifiers,
-          generatorKey,
-        })
+      return new CsStjArray({
+        context,
+        destinationPath,
+        schema,
+        modifiers,
+        generatorKey,
+      })
     case 'object':
       return position === undefined
         ? new CsStjObject({
@@ -72,13 +84,12 @@ const toCsStjValue = (position: Position): SchemaToValueFn =>
           modifiers,
           generatorKey,
         })
-        : new CsStjDeclaredObject({
+        : new CsStjRecord({
           context,
           destinationPath,
           objectSchema: schema,
-          modifiers,
-          generatorKey,
           typeName: position.declares,
+          generatorKey,
         })
     case 'union':
       return new CsStjUnion({
@@ -86,7 +97,6 @@ const toCsStjValue = (position: Position): SchemaToValueFn =>
         destinationPath,
         discriminator: schema.discriminator,
         modifiers,
-        position,
         generatorKey,
         schema,
       })
@@ -95,22 +105,20 @@ const toCsStjValue = (position: Position): SchemaToValueFn =>
         `${schema.stackTrail.toSchemaPointer()} is an allOf that keeps a $ref, which gen-csharp-stj cannot render: C# has no intersection of types. Set settings.parse.intersections to "merge" in skmtc.config.json, and the parser merges each allOf into one schema.`,
       )
     case 'string':
-      // An inline enum has no type of its own, and is a string.
-      return position !== undefined && schema.enums !== undefined
-        ? new CsStjEnum({
+      return position === undefined
+        ? new CsStjString({
+          context,
+          destinationPath,
+          schema,
+          modifiers,
+          generatorKey,
+        })
+        : new CsStjEnum({
           context,
           destinationPath,
           schema,
           modifiers,
           typeName: position.declares,
-          generatorKey,
-        })
-        : new CsStjString({
-          context,
-          destinationPath,
-          schema,
-          modifiers,
-          position,
           generatorKey,
         })
     case 'number':
@@ -119,7 +127,6 @@ const toCsStjValue = (position: Position): SchemaToValueFn =>
         destinationPath,
         schema,
         modifiers,
-        position,
         generatorKey,
       })
     case 'integer':
@@ -128,7 +135,6 @@ const toCsStjValue = (position: Position): SchemaToValueFn =>
         destinationPath,
         schema,
         modifiers,
-        position,
         generatorKey,
       })
     case 'boolean':
@@ -137,7 +143,6 @@ const toCsStjValue = (position: Position): SchemaToValueFn =>
         destinationPath,
         schema,
         modifiers,
-        position,
         generatorKey,
       })
     case 'void':
@@ -149,7 +154,6 @@ const toCsStjValue = (position: Position): SchemaToValueFn =>
         context,
         destinationPath,
         modifiers,
-        position,
         generatorKey,
         schema,
       })

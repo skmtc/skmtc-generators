@@ -18,7 +18,7 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 10)
+    assertEquals(Object.keys(artifacts).length, 8)
 
     assertEquals(await checkCsharp({ artifacts }), [])
   },
@@ -37,12 +37,12 @@ Deno.test({
 })
 
 Deno.test({
-  name: 'typecheck - each kind of declaration compiles',
+  name: 'typecheck - each use of a component with no declaration compiles',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = generate(kindsFixture)
 
-    assertEquals(Object.keys(artifacts).length, 23)
+    assertEquals(Object.keys(artifacts).length, 4)
 
     assertEquals(await checkCsharp({ artifacts }), [])
   },

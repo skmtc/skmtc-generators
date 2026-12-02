@@ -1,9 +1,10 @@
-import type { ContentSettings } from '@skmtc/core/dsl'
+import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { RefParts } from '@skmtc/core/refFns'
+import type { Stringable } from '@skmtc/core/Stringable'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { CsAttributes } from '@skmtc/lang-csharp/CsAttribute'
-import { isCsAttributed } from '@skmtc/lang-csharp/CsDefinition'
+import type { CsAttributes } from '@skmtc/lang-csharp/CsAttribute'
+import { type CsDeclared, isCsDeclared } from '@skmtc/lang-csharp/CsDefinition'
 import { toCsStjDeclaration, toCsStjType } from './CsStj.ts'
 import { CsStjBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -16,47 +17,40 @@ type ConstructorArgs = {
 }
 
 /**
- * One model: a record for an object with properties, an enum for a
- * string with an `enum`, a class for an array or a dictionary, and an
- * alias for any other schema.
+ * One model: a record for an object with properties, and an enum for a
+ * string with an `enum`.
  *
  * ```csharp
  * /// <summary>
  * /// An order.
  * /// </summary>
- * public sealed partial record Order { … }
+ * public sealed record Order { … }
  *
+ * [JsonConverter(typeof(JsonStringEnumConverter<OrderStatus>))]
  * public enum OrderStatus { … }
- *
- * public sealed partial class Tags : List<string>;
- *
- * global using OrderId = string;
  * ```
  */
-export class CsStjProjection extends CsStjBase {
+export class CsStjProjection extends CsStjBase implements CsDeclared {
   value: TypeSystemValue
   // The comment and the attributes above the declaration: C#'s
-  // definition reads them here.
-  description: string | undefined
-  attributes: CsAttributes
+  // definition reads them here. The value states them.
+  description: Stringable | undefined
+  attributes: CsAttributes | undefined
 
   constructor({ context, ref, settings, destinationPath }: ConstructorArgs) {
     super({ context, ref, settings })
 
-    const schema = context.resolveSchemaRefOnce(ref)
-
-    this.description = 'description' in schema ? schema.description : undefined
-
     this.value = toCsStjDeclaration(settings.identifier.name)({
-      schema,
+      schema: context.resolveSchemaRefOnce(ref),
       required: true,
       destinationPath,
       context,
     })
 
-    this.attributes = isCsAttributed(this.value)
-      ? this.value.attributes
-      : new CsAttributes([])
+    const declared: CsDeclared = isCsDeclared(this.value) ? this.value : {}
+
+    this.description = declared.description
+    this.attributes = declared.attributes
   }
 
   // This static lets a generator that writes types of its own render a

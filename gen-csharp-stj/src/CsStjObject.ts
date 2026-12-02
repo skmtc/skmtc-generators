@@ -1,15 +1,17 @@
+import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasObject, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createRecord } from '@skmtc/lang-csharp/createIdentifier'
 import { CsGeneric } from '@skmtc/lang-csharp/CsGeneric'
-import { CsHeritage } from '@skmtc/lang-csharp/CsHeritage'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import { findInlineType } from '@skmtc/lang-csharp/findInlineType'
-import { toInlineRecordName, toInlineRecordPath } from './base.ts'
+import { toInlineTypeName } from '@skmtc/lang-csharp/toInlineTypeName'
 import { toCsStjType } from './CsStj.ts'
 import { CsStjOptional } from './CsStjOptional.ts'
 import { CsStjRecord } from './CsStjRecord.ts'
@@ -33,7 +35,7 @@ type CsStjObjectArgs = {
 export class CsStjObject extends CsSnippet {
   type = 'object' as const
   objectProperties: CsStjInlineRecord | null
-  recordProperties: CsStjReadOnlyDictionary | null
+  recordProperties: CsStjDictionary | null
   modifiers: Modifiers
 
   constructor(
@@ -59,73 +61,12 @@ export class CsStjObject extends CsSnippet {
       })
       : null
 
-    this.recordProperties = hasProperties ? null : new CsStjReadOnlyDictionary({
-      context,
-      generatorKey,
-      destinationPath,
-      schema: objectSchema.additionalProperties,
-      modifiers,
-    })
-  }
-
-  override toString(): string {
-    return `${this.objectProperties ?? this.recordProperties}`
-  }
-}
-
-type CsStjDeclaredObjectArgs = CsStjObjectArgs & {
-  /** The name of the type that the declaration declares. */
-  typeName: string
-}
-
-/**
- * An object where it is declared: the value of a model's own definition.
- *
- * With properties it is the body of a record. With none it is the base of
- * a class that extends a dictionary. `toIdentifierType` in `base.ts`
- * gives the definition its kind by the same rule: a record, or a class.
- */
-export class CsStjDeclaredObject extends CsSnippet {
-  type = 'object' as const
-  objectProperties: CsStjRecord | null
-  recordProperties: CsStjDictionary | null
-  modifiers: Modifiers
-
-  constructor(
-    {
-      context,
-      generatorKey,
-      destinationPath,
-      objectSchema,
-      modifiers,
-      typeName,
-    }: CsStjDeclaredObjectArgs,
-  ) {
-    super({
-      context,
-      generatorKey,
-      stackTrail: objectSchema.stackTrail.clone(),
-    })
-
-    this.modifiers = modifiers
-
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
-
-    this.objectProperties = hasProperties
-      ? new CsStjRecord({
-        context,
-        generatorKey,
-        destinationPath,
-        objectSchema,
-        typeName,
-      })
-      : null
-
     this.recordProperties = hasProperties ? null : new CsStjDictionary({
       context,
       generatorKey,
       destinationPath,
       schema: objectSchema.additionalProperties,
+      modifiers,
     })
   }
 
@@ -145,11 +86,14 @@ type CsStjInlineRecordArgs = {
  * An inline object with properties: a record declared in a file of its
  * own, and its name. The name comes from where the schema is in the
  * document, so each walk of one schema gives one record, from any file.
+ * The first walk declares the record, and each later one finds it.
+ *
  * A second schema with the same name stops the run (`findInlineType`): a
  * component of that name has the same file.
  */
 class CsStjInlineRecord extends CsSnippet {
   name: string
+  // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
   annotation: CsStjOptional
 
@@ -158,31 +102,38 @@ class CsStjInlineRecord extends CsSnippet {
   ) {
     super({ context, generatorKey })
 
-    this.name = toInlineRecordName(objectSchema.stackTrail)
+    this.name = toInlineTypeName(objectSchema.stackTrail)
     this.annotation = new CsStjOptional({ type: this.name, modifiers })
 
-    const recordPath = toInlineRecordPath(this.name, context)
+    // One file for each record, named after it, as a model has. The
+    // engine adds the suffix of generated files to the path of a model,
+    // and this path gets the same one.
+    const destinationPath = applyGeneratedSuffix(
+      `@/${this.name}.cs`,
+      context.settings?.generatedSuffix ?? '.generated',
+    )
 
-    const record = new CsStjRecord({
-      context,
-      generatorKey,
-      destinationPath: recordPath,
-      objectSchema,
-      typeName: this.name,
-    })
-
-    this.properties = record.properties
-
-    findInlineType(context, {
+    const declared = findInlineType(context, {
       name: this.name,
       stackTrail: objectSchema.stackTrail,
-      destinationPath: recordPath,
-    }) ??
-      this.defineAndRegister({
+      destinationPath,
+    })?.value
+
+    const record = declared instanceof CsStjRecord
+      ? declared
+      : this.defineAndRegister({
         identifier: createRecord(this.name),
-        value: record,
-        destinationPath: recordPath,
-      })
+        value: new CsStjRecord({
+          context,
+          generatorKey,
+          destinationPath,
+          objectSchema,
+          typeName: this.name,
+        }),
+        destinationPath,
+      }).value
+
+    this.properties = record.properties
   }
 
   override toString(): string {
@@ -190,64 +141,40 @@ class CsStjInlineRecord extends CsSnippet {
   }
 }
 
-type CsStjAdditionalPropertiesArgs = {
+type CsStjDictionaryArgs = {
   context: GenerateContextType
   destinationPath: string
   /** The `additionalProperties` of the object. */
   schema: boolean | OasSchema | OasRef<'schema'> | undefined
+  modifiers: Modifiers
   generatorKey: GeneratorKey
 }
 
 /**
- * What an object says about the values of its other keys. It renders
- * nothing: the two dictionaries read `value`.
+ * An object with no properties: `IReadOnlyDictionary<string, T>`.
  *
- * No `additionalProperties`, a boolean and an empty schema say nothing
- * about the values, and give `JsonElement`.
+ * No `additionalProperties` and a boolean say nothing about the values,
+ * and give `JsonElement`.
  */
-class CsStjAdditionalProperties {
-  value: TypeSystemValue
-
-  constructor(
-    { context, generatorKey, destinationPath, schema }:
-      CsStjAdditionalPropertiesArgs,
-  ) {
-    this.value =
-      schema === undefined || typeof schema === 'boolean' || isEmpty(schema)
-        ? new CsStjUnknown({
-          context,
-          generatorKey,
-          destinationPath,
-          modifiers: { required: true },
-          position: undefined,
-        })
-        : toCsStjType({ destinationPath, schema, required: true, context })
-  }
-}
-
-type CsStjReadOnlyDictionaryArgs = CsStjAdditionalPropertiesArgs & {
-  modifiers: Modifiers
-}
-
-/** An object with no properties where a type is written: `IReadOnlyDictionary<string, T>`. */
-export class CsStjReadOnlyDictionary extends CsSnippet {
+export class CsStjDictionary extends CsSnippet {
   // The type of the values: the contract that peers read.
   value: TypeSystemValue
   annotation: CsStjOptional
 
   constructor(
     { context, generatorKey, destinationPath, schema, modifiers }:
-      CsStjReadOnlyDictionaryArgs,
+      CsStjDictionaryArgs,
   ) {
     super({ context, generatorKey })
 
-    this.value = new CsStjAdditionalProperties({
-      context,
-      generatorKey,
-      destinationPath,
-      schema,
-    })
-      .value
+    this.value = schema === undefined || typeof schema === 'boolean'
+      ? new CsStjUnknown({
+        context,
+        generatorKey,
+        destinationPath,
+        modifiers: { required: true },
+      })
+      : toCsStjType({ destinationPath, schema, required: true, context })
 
     this.annotation = new CsStjOptional({
       type: new CsGeneric({
@@ -262,40 +189,5 @@ export class CsStjReadOnlyDictionary extends CsSnippet {
 
   override toString(): string {
     return `${this.annotation}`
-  }
-}
-
-/**
- * An object with no properties where it is declared: the base of a class,
- * `public sealed partial class Metadata : Dictionary<string, string>;`.
- */
-export class CsStjDictionary extends CsSnippet {
-  // The type of the values: the contract that peers read.
-  value: TypeSystemValue
-  heritage: CsHeritage
-
-  constructor(
-    { context, generatorKey, destinationPath, schema }:
-      CsStjAdditionalPropertiesArgs,
-  ) {
-    super({ context, generatorKey })
-
-    this.value = new CsStjAdditionalProperties({
-      context,
-      generatorKey,
-      destinationPath,
-      schema,
-    })
-      .value
-
-    this.heritage = new CsHeritage([
-      new CsGeneric({ name: 'Dictionary', arguments: ['string', this.value] }),
-    ])
-
-    this.register({ imports: ['System.Collections.Generic'], destinationPath })
-  }
-
-  override toString(): string {
-    return `${this.heritage}`
   }
 }
