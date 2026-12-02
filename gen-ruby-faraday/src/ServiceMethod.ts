@@ -1,27 +1,12 @@
-import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
-import { withVariant } from '@skmtc/core/withVariant'
 import { RubyMethodValue } from '@skmtc/lang-ruby/RubyMethod'
-import { RubyName } from '@skmtc/lang-ruby/RubyName'
-import { toRubyOasOperationProjectionBase } from '@skmtc/lang-ruby/toRubyOasOperationProjectionBase'
-import denoJson from '../deno.json' with { type: 'json' }
+import { ServiceMethodBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodDocumentation } from './MethodDocumentation.ts'
 import { MethodSignature } from './MethodSignature.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { RequestBody, RequestCall } from './Request.ts'
 import { ResponseValue, ResponseVoid } from './Response.ts'
-import { Service } from './Service.ts'
-
-const ServiceMethodBase = toRubyOasOperationProjectionBase<EnrichmentSchema>({
-  id: denoJson.name,
-  // From the method and the path, never from `operationId`:
-  // `GET /pets/{petId}` is `get_api_pets_pet_id`.
-  toIdentifierName: ({ operation, variant }) =>
-    new RubyName(withVariant(toEndpointName(operation), variant)).toSnake(),
-  toIdentifierType: () => ({ type: 'method' }),
-  toIndex: () => Service,
-})
 
 /**
  * The method of an operation: a member of its service.

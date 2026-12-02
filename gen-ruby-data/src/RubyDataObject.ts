@@ -6,18 +6,17 @@ import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { Stringable } from '@skmtc/core/Stringable'
-import { createConstant } from '@skmtc/lang-ruby/createIdentifier'
-import { findInlineDefinition } from '@skmtc/lang-ruby/findInlineDefinition'
 import {
   RubyConstantRef,
   RubyNestedConstant,
 } from '@skmtc/lang-ruby/RubyConstant'
+import { RubyHash } from '@skmtc/lang-ruby/RubyHash'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
 import { RubyYardHash, RubyYardNilable } from '@skmtc/lang-ruby/RubyYard'
-import { toInlineConstantName } from '@skmtc/lang-ruby/toInlineConstantName'
 import {
   RubyDataIndexFile,
   RubyDataInlineFile,
+  RubyDataNestedName,
   type RubyDataSubject,
   VALUE,
 } from './base.ts'
@@ -29,6 +28,7 @@ import {
   type RubyDataValue,
 } from './RubyDataConversion.ts'
 import { RubyDataInstance } from './RubyDataInstance.ts'
+import { RubyDataProjection } from './RubyDataProjection.ts'
 import { RubyDataUnknown } from './RubyDataScalars.ts'
 
 type RubyDataObjectArgs = {
@@ -131,7 +131,10 @@ export class RubyDataNestedClass extends RubySnippet {
   ) {
     super({ context, generatorKey })
 
-    const name = toInlineConstantName(objectSchema.stackTrail, nest.stackTrail)
+    const { name } = new RubyDataNestedName({
+      stackTrail: objectSchema.stackTrail,
+      owner: nest.stackTrail,
+    })
 
     this.name = new RubyNestedConstant({ owner: nest.name, name })
 
@@ -162,10 +165,11 @@ export class RubyDataNestedClass extends RubySnippet {
 
 /**
  * An inline object that no class holds, such as the body of a request: a
- * `Data` class declared in a file of its own, and its name. The name
- * comes from where the schema is in the document, so each walk of one
- * schema gives one class, from any file. A second schema with the same
- * name stops the run (`findInlineDefinition`).
+ * `Data` class declared in a file of its own, and its name.
+ *
+ * The engine makes the declaration (`insertNormalizedModel`), under the
+ * name that the place of the schema gives. So each walk of one schema
+ * gives one class, from any file.
  */
 class RubyDataInlineClass extends RubySnippet {
   instance: RubyDataInstance
@@ -203,22 +207,11 @@ class RubyDataInlineClass extends RubySnippet {
     this.decode = this.instance.decode
     this.encode = this.instance.encode
 
-    findInlineDefinition(context, {
-      name: file.name,
-      stackTrail: objectSchema.stackTrail,
+    context.insertNormalizedModel(RubyDataProjection, {
+      schema: objectSchema,
+      fallbackName: file.name,
       destinationPath: file.path,
-    }) ??
-      this.defineAndRegister({
-        identifier: createConstant(file.name),
-        value: new RubyDataClass({
-          context,
-          generatorKey,
-          destinationPath: file.path,
-          objectSchema,
-          name: file.name,
-        }),
-        destinationPath: file.path,
-      })
+    })
 
     this.register({
       imports: [{ path: file.path, name: file.name }],
@@ -236,20 +229,54 @@ class RubyDataInlineClass extends RubySnippet {
   }
 }
 
-type RubyDataMapArgs = {
+type RubyDataMapValuesArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: boolean | OasSchema | OasRef<'schema'> | undefined
-  modifiers: Modifiers
   generatorKey: GeneratorKey
-  subject: RubyDataSubject
+  destinationPath: string
+  /** `additionalProperties` of the object. */
+  schema: boolean | OasSchema | OasRef<'schema'> | undefined
   nest: RubyDataNest | undefined
 }
 
 /**
+ * The value of each key of a map, inside the block of
+ * `transform_values`. An object that says nothing about its values
+ * (`additionalProperties: true`, an empty schema, or none) gives
+ * `Object`.
+ */
+export class RubyDataMapValues {
+  value: RubyDataValue
+
+  constructor(
+    { context, generatorKey, destinationPath, schema, nest }:
+      RubyDataMapValuesArgs,
+  ) {
+    this.value = typeof schema !== 'object' || isEmpty(schema)
+      ? new RubyDataUnknown({
+        context,
+        generatorKey,
+        modifiers: { required: true },
+        subject: VALUE,
+      })
+      : toRubyDataValue({
+        context,
+        destinationPath,
+        schema,
+        required: true,
+        subject: VALUE,
+        nest,
+      })
+  }
+}
+
+type RubyDataMapArgs = RubyDataMapValuesArgs & {
+  modifiers: Modifiers
+  subject: RubyDataSubject
+}
+
+/**
  * A hash with string keys: `Hash{String => Integer}`. An object that
- * says nothing about its values (`additionalProperties: true`, an empty
- * schema, or none) gives `Hash{String => Object}`.
+ * says nothing about its values gives `Hash{String => Object}`.
  */
 class RubyDataMap extends RubySnippet {
   values: RubyDataValue
@@ -273,21 +300,13 @@ class RubyDataMap extends RubySnippet {
 
     const presence = new RubyDataPresence(modifiers)
 
-    this.values = typeof schema !== 'object' || isEmpty(schema)
-      ? new RubyDataUnknown({
-        context,
-        generatorKey,
-        modifiers: { required: true },
-        subject: VALUE,
-      })
-      : toRubyDataValue({
-        context,
-        destinationPath,
-        schema,
-        required: true,
-        subject: VALUE,
-        nest,
-      })
+    this.values = new RubyDataMapValues({
+      context,
+      generatorKey,
+      destinationPath,
+      schema,
+      nest,
+    }).value
 
     this.yard = new RubyYardNilable({
       type: new RubyYardHash(this.values),
@@ -300,6 +319,7 @@ class RubyDataMap extends RubySnippet {
       method: 'transform_values',
       elementSubject: VALUE,
       element: this.values,
+      empty: new RubyHash([]),
     })
 
     this.decode = elements.decode

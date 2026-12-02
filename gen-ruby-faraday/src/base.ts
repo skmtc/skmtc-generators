@@ -1,10 +1,17 @@
 import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
+import { withVariant } from '@skmtc/core/withVariant'
 import type { RubyDataSubject } from '@skmtc/gen-ruby-data'
 import { rubyObjectMethods } from '@skmtc/lang-ruby/keywords'
 import { RubyLocal } from '@skmtc/lang-ruby/RubyExpression'
 import { RubyName } from '@skmtc/lang-ruby/RubyName'
+import { toRubyOasOperationIndexBase } from '@skmtc/lang-ruby/toRubyOasOperationIndexBase'
+import { toRubyOasOperationProjectionBase } from '@skmtc/lang-ruby/toRubyOasOperationProjectionBase'
+import denoJson from '../deno.json' with { type: 'json' }
+import type { EnrichmentSchema } from './enrichments.ts'
+import { Service } from './Service.ts'
 
 // '@/' is the project's basePath: the folder of the root module of the
 // SDK. The services and the hand-written `client.rb`
@@ -98,3 +105,33 @@ export class OperationService {
     this.path = `@/${new RubyName(this.className).toFileName()}.rb`
   }
 }
+
+/**
+ * The base of a service: the class of one tag, in a file of its own. Its
+ * superclass is the hand-written class that holds the client.
+ */
+export const ServiceBase = toRubyOasOperationIndexBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation }) =>
+    new OperationService(operation).className,
+  toIdentifierType: () => ({ type: 'class', typeName: SERVICE_BASE }),
+  toExportPath: ({ operation }) => new OperationService(operation).path,
+})
+
+/**
+ * The base of the method of an operation: a member of the service of its
+ * tag. The name is from the method and the path, never from
+ * `operationId`: `GET /pets/{petId}` is `get_api_pets_pet_id`.
+ *
+ * `Service` is read when the engine asks for the Index, and not when
+ * this file loads: `Service.ts` loads this file for its own base.
+ */
+export const ServiceMethodBase = toRubyOasOperationProjectionBase<
+  EnrichmentSchema
+>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation, variant }) =>
+    new RubyName(withVariant(toEndpointName(operation), variant)).toSnake(),
+  toIdentifierType: () => ({ type: 'method' }),
+  toIndex: () => Service,
+})

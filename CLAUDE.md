@@ -204,9 +204,9 @@ The coverage stage:
   generator.
 - The compile stage needs `deno`, `go`, `python`, `pyright` and `javac` (as
   for `test:typecheck` above) and `kotlinc` on the `PATH`. It also needs
-- The compile stage needs `deno`, `go`, `python`, `pyright` and `ruby`
-  with the gem of Faraday 2 (as for `test:typecheck` above), and
-  `kotlinc` on the `PATH`. It also needs
+- The compile stage needs `deno`, `go`, `python`, `pyright`, `ruby` and
+  `kotlinc` on the `PATH`. `ruby` needs the gem of Faraday 2, as for
+  `test:typecheck` above. The stage also needs
   `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
   `jackson-databind` and `jackson-core` jars with `:` between them. It needs
   `JAVA_CLASSPATH` too, set to those three jars and the
@@ -377,8 +377,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-go-http` - Go SDK on `net/http`: a service per tag with a method per operation (uses gen-go-json's router)
 - `gen-java-jackson` - Java record for each component, for Jackson (`@skmtc/lang-java`)
 - `gen-java-http` - Java SDK on `java.net.http.HttpClient`: a service class for each tag with a method for each operation (uses gen-java-jackson's router)
-- `gen-ruby-data` - Ruby `Data` class per object and module per enum, in the module `Models`, with `from_hash`, `as_json` and `to_json` (`@skmtc/lang-ruby`)
-- `gen-ruby-faraday` - Ruby SDK on Faraday 2: a service per tag with a method per operation, with keyword arguments (uses gen-ruby-data's router)
+- `gen-ruby-data` - Ruby `Data` class for each object and module for each enum, in the module `Models` (`@skmtc/lang-ruby`)
+- `gen-ruby-faraday` - Ruby SDK on Faraday 2: a service for each tag, with a method for each operation (uses gen-ruby-data's router)
 
 ### Generator Pattern
 

@@ -113,7 +113,7 @@ type RubyDataFormatArgs = {
  *
  * ```ruby
  * hash["placedAt"] && ::Time.iso8601(hash["placedAt"])
- * placed_at&.iso8601
+ * placed_at&.iso8601(6)
  * ```
  */
 class RubyDataFormat extends RubySnippet {
@@ -146,6 +146,9 @@ class RubyDataFormat extends RubySnippet {
       subject: subject.ruby,
       nilable,
       method: format.encode,
+      arguments: format.digits === undefined
+        ? undefined
+        : new RubyInlineArguments([format.digits]),
     })
 
     this.register({ imports: [format.library], destinationPath })
@@ -181,8 +184,17 @@ type RubyDataEnumArgs = {
  * later is read with no error.
  */
 export class RubyDataEnum extends RubySnippet {
+  // The four fields below are the contract of a string in core's type
+  // system, which the engine asks of a value that it declares.
+  type = 'string' as const
+  modifiers: Modifiers = { required: true }
+  format: string | undefined
+  enums: string[] | (string | null)[] | undefined
   // The comment above the declaration: Ruby's definition reads it here.
   description: string | undefined
+  constants: RubyList<RubyDataEnumConstant>
+  /** The constant that holds every value. */
+  all: RubyAssignment
   body: RubyBody
 
   constructor({ context, stringSchema, generatorKey }: RubyDataEnumArgs) {
@@ -193,6 +205,8 @@ export class RubyDataEnum extends RubySnippet {
     })
 
     this.description = stringSchema.description
+    this.format = stringSchema.format
+    this.enums = stringSchema.enums
 
     // Two values can give one name: `+1` and `-1`. A value `all` cannot
     // have the name of the constant that holds every value.
@@ -208,16 +222,17 @@ export class RubyDataEnum extends RubySnippet {
         })
       )
 
-    this.body = new RubyBody([
-      RubyList.toLines(constants),
-      new RubyAssignment({
-        target: ALL,
-        value: new RubySend({
-          subject: new RubyArray(constants.map(({ name }) => name)),
-          method: 'freeze',
-        }),
+    this.constants = RubyList.toLines(constants)
+
+    this.all = new RubyAssignment({
+      target: ALL,
+      value: new RubySend({
+        subject: new RubyArray(constants.map(({ name }) => name)),
+        method: 'freeze',
       }),
-    ])
+    })
+
+    this.body = new RubyBody([this.constants, this.all])
   }
 
   override toString(): string {

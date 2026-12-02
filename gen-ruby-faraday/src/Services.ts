@@ -1,7 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { createModule } from '@skmtc/lang-ruby/createIdentifier'
-import { defineAndRegister } from '@skmtc/lang-ruby/register'
 import { RubyBody } from '@skmtc/lang-ruby/RubyBody'
 import {
   RubyInlineArguments,
@@ -13,7 +11,7 @@ import { RubyMethod } from '@skmtc/lang-ruby/RubyMethod'
 import { RubyNameScope } from '@skmtc/lang-ruby/RubyNameScope'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
 import { RubyYardReturn } from '@skmtc/lang-ruby/RubyYard'
-import { OperationService, SERVICES_NAME, ServicesFile } from './base.ts'
+import { OperationService, ServicesFile } from './base.ts'
 
 type AddArgs = {
   operation: OasOperation
@@ -55,24 +53,6 @@ export class Services extends RubySnippet {
 
     // The body reads the array when it renders: the services arrive later.
     this.body = new RubyBody(this.accessors)
-  }
-
-  /** The services of this run: found, or made on the first call. */
-  static of(context: GenerateContextType): Services {
-    const { path } = new ServicesFile(context)
-
-    const existing = context.findDefinition({
-      name: SERVICES_NAME,
-      exportPath: path,
-    })
-
-    return existing?.value instanceof Services
-      ? existing.value
-      : defineAndRegister(context, {
-        identifier: createModule(SERVICES_NAME),
-        value: new Services({ context }),
-        destinationPath: path,
-      }).value
   }
 
   /** Adds the service of the operation's tag, unless the module has it. */

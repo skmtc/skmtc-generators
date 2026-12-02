@@ -25,28 +25,31 @@ type MethodDocumentationArgs = {
  * ```
  */
 export class MethodDocumentation {
-  parts: RubyList
+  /** `undefined` for an operation that says nothing about itself. */
+  summary: string | undefined
   route: Route
   tags: RubyList<RubyYardParam | RubyYardReturn>
 
   constructor({ operation, signature, returns }: MethodDocumentationArgs) {
+    this.summary = operation.summary ?? operation.description
     this.route = new Route(operation)
 
     this.tags = RubyList.toLines([
       ...signature.tags,
       new RubyYardReturn({ type: returns }),
     ])
-
-    // An operation that says nothing about itself has no first paragraph.
-    this.parts = RubyList.toParagraphs([
-      operation.summary ?? operation.description,
-      this.route,
-      this.tags,
-    ])
   }
 
   toString(): string {
-    return `${this.parts}`
+    return this.summary === undefined
+      ? `${this.route}
+
+${this.tags}`
+      : `${this.summary}
+
+${this.route}
+
+${this.tags}`
   }
 }
 

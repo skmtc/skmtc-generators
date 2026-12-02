@@ -1,5 +1,6 @@
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { Stringable } from '@skmtc/core/Stringable'
+import { RubyFallback } from '@skmtc/lang-ruby/RubyControl'
 import { RubyBlockCall } from '@skmtc/lang-ruby/RubyExpression'
 import type { RubyDataSubject } from './base.ts'
 
@@ -39,6 +40,12 @@ type RubyDataElementsArgs = {
   /** The two expressions that hold one element in the block. */
   elementSubject: RubyDataSubject
   element: RubyDataValue
+  /**
+   * The empty value that stands in for a JSON value of `null`, when the
+   * document says that the value is always there: `[]`, `{}`. With none,
+   * the JSON value is read as it is.
+   */
+  empty?: Stringable
 }
 
 /**
@@ -46,6 +53,10 @@ type RubyDataElementsArgs = {
  * changed, when the element has two forms
  * (`items.map { |item| Pet.from_hash(item) }`). An array of strings is
  * the same array in both.
+ *
+ * A server can send `null` for an array that the document requires. It
+ * is read as the empty value (`hash["items"] || []`), so `from_hash`
+ * does not fail on it.
  */
 export class RubyDataElements {
   decode: Stringable
@@ -53,20 +64,24 @@ export class RubyDataElements {
   converts: boolean
 
   constructor(
-    { subject, presence, method, elementSubject, element }:
+    { subject, presence, method, elementSubject, element, empty }:
       RubyDataElementsArgs,
   ) {
     this.converts = element.converts
 
+    const json = presence.nilable || empty === undefined
+      ? subject.json
+      : new RubyFallback({ subject: subject.json, fallback: empty })
+
     this.decode = element.converts
       ? new RubyBlockCall({
-        subject: subject.json,
+        subject: json,
         nilable: presence.nilable,
         method,
         parameter: elementSubject.json,
         body: element.decode,
       })
-      : subject.json
+      : json
 
     this.encode = element.converts
       ? new RubyBlockCall({

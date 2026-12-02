@@ -95,7 +95,7 @@ Deno.test('a method with a query and a header sends each by its name in the docu
         }
       )
 
-      response.map { |item| Models::Pet.from_hash(item) }
+      (response || []).map { |item| Models::Pet.from_hash(item) }
     end
 `,
   )
@@ -304,14 +304,14 @@ Deno.test('a time is sent as its text, and a response that is a time is read', (
     `    def get_api_events_at_ids_ref(at:, ids:, ref:, since: nil, created: nil, tags: nil, x_since: nil, x_name: nil)
       response = @client.request(
         method: :get,
-        path: "events/#{escape(at.iso8601)}/#{escape(ids)}/#{escape(ref)}",
+        path: "events/#{escape(at.iso8601(6))}/#{escape(ids)}/#{escape(ref)}",
         query: {
-          "since" => since&.iso8601,
+          "since" => since&.iso8601(6),
           "created" => created,
           "tags" => tags
         },
         headers: {
-          "X-Since" => x_since&.iso8601,
+          "X-Since" => x_since&.iso8601(6),
           "X-Name" => x_name
         }
       )
@@ -455,7 +455,7 @@ Deno.test('a model with the name of a hand-written class is read through the mod
 
   assertStringIncludes(
     services,
-    'response.map { |item| Models::Service.from_hash(item) }',
+    '(response || []).map { |item| Models::Service.from_hash(item) }',
   )
   assertStringIncludes(services, '# @param body [Models::Client]')
   // `Time` is a component too, and Ruby's own is read from the top.
@@ -463,5 +463,93 @@ Deno.test('a model with the name of a hand-written class is read through the mod
   assertStringIncludes(
     artifacts['pet_store/models/service.generated.rb'],
     'client: hash["client"] && Client.from_hash(hash["client"])',
+  )
+})
+
+const inlineBody = (properties: Record<string, unknown>) => ({
+  required: true,
+  content: {
+    'application/json': { schema: { type: 'object', properties } },
+  },
+})
+
+Deno.test('two inline bodies that give one name do not stop the run, and share the class of the first', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Inline names', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        post: {
+          tags: ['a'],
+          requestBody: inlineBody({ name: { type: 'string' } }),
+          responses: { '204': { description: 'Done.' } },
+        },
+      },
+      '/pets-': {
+        post: {
+          tags: ['b'],
+          requestBody: inlineBody({ age: { type: 'integer' } }),
+          responses: { '204': { description: 'Done.' } },
+        },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
+
+  // The README has this as a limit. The engine finds the class of an inline
+  // schema by its name and its file only, so the second body gets the class
+  // of the first. This test fails when the engine starts to tell them apart.
+  assertStringIncludes(
+    artifacts['pet_store/models/pets_post_body.generated.rb'],
+    'PetsPostBody = ::Data.define(:name) do',
+  )
+  assertStringIncludes(
+    artifacts['pet_store/b_service.generated.rb'],
+    '# @param body [Models::PetsPostBody]',
+  )
+})
+
+Deno.test('an inline body with the name of a component does not stop the run', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Inline names', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        post: {
+          tags: ['a'],
+          requestBody: inlineBody({ name: { type: 'string' } }),
+          responses: { '204': { description: 'Done.' } },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        PetsPostBody: {
+          type: 'object',
+          properties: { other: { type: 'integer' } },
+        },
+      },
+    },
+  })
+
+  // The trap: a check that stops the run for this name costs the whole SDK.
+  assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'pet_store/a_service.generated.rb',
+    'pet_store/models.generated.rb',
+    'pet_store/models/pets_post_body.generated.rb',
+    'pet_store/services.generated.rb',
+  ])
+})
+
+Deno.test('the two copies of the hand-written OMIT are the same file', async () => {
+  // A project copies `base-files` of this package. The models of
+  // gen-ruby-data read `OMIT`, and that package has the file too.
+  assertEquals(
+    await Deno.readTextFile(new URL('./base-files/omit.rb', import.meta.url)),
+    await Deno.readTextFile(
+      new URL('../gen-ruby-data/base-files/omit.rb', import.meta.url),
+    ),
   )
 })

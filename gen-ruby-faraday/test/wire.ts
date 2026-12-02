@@ -286,6 +286,8 @@ export const wire = {
         properties: {
           name: { type: 'string' },
           deletedAt: { type: 'string', format: 'date-time', nullable: true },
+          // It can be absent, and it can be null: its default is `OMIT`.
+          note: { type: 'string', nullable: true },
         },
       },
     },

@@ -1,11 +1,13 @@
 # @skmtc/gen-ruby-data
 
-A Ruby `Data` class for each object schema of an OpenAPI document, with
-`from_hash` to read a JSON object, and `as_json` and `to_json` to write one. The
-output needs the standard library only, and targets Ruby 3.2 or later.
+A Ruby `Data` class for each object schema of an OpenAPI document. Each class
+has `from_hash` to read a JSON object, and `as_json` and `to_json` to write one.
+The output needs the standard library only, and targets Ruby 3.2 or later.
 
 ```ruby
 module Orders
+  autoload :OMIT, ::File.expand_path("../omit.rb", __dir__)
+
   module Models
     autoload :Address, ::File.expand_path("address.generated.rb", __dir__)
     autoload :OrderItem, ::File.expand_path("order_item.generated.rb", __dir__)
@@ -23,8 +25,10 @@ module Orders
     #   @return [Address, nil]
     # @!attribute [r] placed_at
     #   @return [Time, nil]
-    Order = ::Data.define(:id, :status, :items, :shipping_address, :placed_at) do
-      def initialize(id:, status:, items:, shipping_address: nil, placed_at: nil)
+    # @!attribute [r] note
+    #   @return [String, nil]
+    Order = ::Data.define(:id, :status, :items, :shipping_address, :placed_at, :note) do
+      def initialize(id:, status:, items:, shipping_address: nil, placed_at: nil, note: OMIT)
         super
       end
 
@@ -34,9 +38,10 @@ module Orders
         new(
           id: hash["id"],
           status: hash["status"],
-          items: hash["items"].map { |item| OrderItem.from_hash(item) },
+          items: (hash["items"] || []).map { |item| OrderItem.from_hash(item) },
           shipping_address: hash["shippingAddress"] && Address.from_hash(hash["shippingAddress"]),
-          placed_at: hash["placedAt"] && ::Time.iso8601(hash["placedAt"])
+          placed_at: hash["placedAt"] && ::Time.iso8601(hash["placedAt"]),
+          note: hash["note"]
         )
       end
 
@@ -49,8 +54,11 @@ module Orders
         }.merge(
           {
             "shippingAddress" => shipping_address&.as_json,
-            "placedAt" => placed_at&.iso8601
-          }.compact
+            "placedAt" => placed_at&.iso8601(6)
+          }.compact,
+          (note.equal?(OMIT) ? {} : {
+            "note" => note
+          })
         )
       end
 
@@ -78,26 +86,30 @@ A `Data` value cannot change, and two values with equal members are equal.
 members by their names, as for any `Data` value.
 
 The style follows `workos/workos-ruby`. The skill `skmtc-lang-ruby` lists what
-is copied from it, and where these models differ.
+these models copy from it, and where they differ.
 
 ## What it writes
 
-| Schema                                              | Ruby                                                                                                                      |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| An object with properties                           | `Order = ::Data.define(…)`, with `initialize`, `from_hash`, `as_json` and `to_json`                                       |
-| A property                                          | A member in snake case (`shippingAddress` is `shipping_address`). The key of the JSON object stays as the document has it |
-| A string with an `enum`, as a component             | `module OrderStatus`, with a constant for each value (`OrderStatus::PENDING`) and `ALL`                                   |
-| A string, an integer, a number, a boolean           | `String`, `Integer`, `Numeric`, `Boolean`: the value as `JSON.parse` reads it                                             |
-| A string with the format `date-time`                | `Time`, read with `::Time.iso8601` and written with `iso8601`                                                             |
-| A string with the format `date`                     | `Date`, read with `::Date.iso8601` and written with `iso8601`                                                             |
-| An array                                            | `Array<Pet>`. Each item is changed when it has two forms: `map { \|item\| Pet.from_hash(item) }`                          |
-| An object with `additionalProperties` only          | `Hash{String => T}`, changed with `transform_values` in the same way                                                      |
-| An object with no properties, a schema with no type | `Hash{String => Object}`, `Object`                                                                                        |
-| A `oneOf` or an `anyOf`                             | `Object`: the value as `JSON.parse` read it                                                                               |
-| A `$ref` to an object                               | The name of its class                                                                                                     |
-| A `$ref` to an enum                                 | A `String`. Its type names the module of the values (`OrderStatus`)                                                       |
-| An inline object in a property                      | A class that the class of the property holds: `Order::Gift`                                                               |
-| A description                                       | The comment above the class, or the text of the `@return` tag of the member                                               |
+| Schema                                              | Ruby                                                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| An object with properties                           | `Order = ::Data.define(…)`, with `from_hash`, `as_json` and `to_json`                                                           |
+| A property                                          | A member in snake case (`shippingAddress` is `shipping_address`). The key of the JSON object stays as the document has it       |
+| A property that can be absent                       | `initialize` with a default for the member: `nil`, or `OMIT` for a property that can also be `null`                             |
+| A property that is `readOnly` or `writeOnly`        | Never required: its default in `initialize` is `nil`. A request has no `readOnly` member, and a response has no `writeOnly` one |
+| `additionalProperties` beside properties            | One more member, `additional_properties`, with each key that is not a property: `Hash{String => T}`                             |
+| A string with an `enum`, as a component             | `module OrderStatus`, with a constant for each value (`OrderStatus::PENDING`) and `ALL`                                         |
+| A string, an integer, a number, a boolean           | `String`, `Integer`, `Numeric`, `Boolean`: the value as `JSON.parse` reads it                                                   |
+| A string with the format `date-time`                | `Time`, read with `::Time.iso8601` and written with `iso8601(6)`                                                                |
+| A string with the format `date`                     | `Date`, read with `::Date.iso8601` and written with `iso8601`                                                                   |
+| An array                                            | `Array<Pet>`. Each item is changed when it has two forms: `map { \|item\| Pet.from_hash(item) }`                                |
+| An object with `additionalProperties` only          | `Hash{String => T}`, changed with `transform_values` in the same way                                                            |
+| An object with no properties, a schema with no type | `Hash{String => Object}`, `Object`                                                                                              |
+| A `oneOf` with a discriminator that has a `mapping` | The class of the member that the mapping names for the value: `Cat, Dog, Hash{String => Object}`                                |
+| Any other `oneOf` or `anyOf`                        | `Object`: the value as `JSON.parse` read it                                                                                     |
+| A `$ref` to an object                               | The name of its class                                                                                                           |
+| A `$ref` to an enum                                 | A `String`. Its type names the module of the values (`OrderStatus`)                                                             |
+| An inline object in a property                      | A class that the class of the property holds: `Order::Gift`                                                                     |
+| A description                                       | The comment above the class, or the text of the `@return` tag of the member                                                     |
 
 The types are in YARD tags, above the class. Ruby does not check them.
 
@@ -113,34 +125,87 @@ module, such as a hand-written `Client` or `Error`.
 loads the file of a model the first time that code reads the model.
 
 Generated code reads the classes of Ruby from the top (`::Data`, `::Time`), so a
-model named `Data` or `Time` does not replace them.
+model with the name `Data` or `Time` does not replace them.
 
 ### A value that can be absent
 
 A property that can be absent, or that can be `null`, is `nil` in Ruby. Its type
-says so (`[Address, nil]`). In `initialize`, a property that can be absent has
-the default `nil`, so you give only the members that you have:
+says so (`[Address, nil]`). In `initialize`, a property that can be absent has a
+default, so you give only the members that you have:
 
 ```ruby
 Orders::Models::Order.new(id: "o-1", status: Orders::Models::OrderStatus::PENDING, items: [])
 ```
 
-`as_json` always writes a member that the document requires: one that is `nil`
-is sent as `null`. It leaves out any other member that is `nil`.
+A class has `initialize` only when a member has a default. `Data` requires each
+member itself.
+
+`as_json` writes each member by this rule:
+
+| The property                           | Its default | `as_json`                                             |
+| -------------------------------------- | ----------- | ----------------------------------------------------- |
+| The document requires it               | None        | Always writes it. `nil` becomes `null`                |
+| It can be absent                       | `nil`       | Leaves it out when it is `nil`                        |
+| It can be absent, and it can be `null` | `OMIT`      | Leaves it out when it is `OMIT`. `nil` becomes `null` |
+
+So a request can clear a value:
+
+```ruby
+Orders::Models::Order.new(id: "o-1", status: "pending", items: []).as_json
+# no "note" key
+
+Orders::Models::Order.new(id: "o-1", status: "pending", items: [], note: nil).as_json
+# "note" => nil
+```
+
+`OMIT` is one constant of the root module, in a file that you write by hand:
+`omit.rb`. `base-files/omit.rb` in this package is a copy to start from. Step 2
+of "Set up a project" has the details. A model loads the file on the first read
+of `OMIT`.
+
+`from_hash` gives `nil` for a key that is absent, and never `OMIT`. Compare a
+member with `OMIT` only in a model that your code makes: `note.equal?(OMIT)`.
+
+An array or a map that the document requires is the empty value when the server
+sends `null`: `(hash["items"] || [])`.
+
+### The other keys of an object
+
+An object with `additionalProperties` beside its properties has one more member,
+`additional_properties`. `from_hash` puts each key that is not a property there
+(`hash.except("id")`). `as_json` writes those keys first, so a property replaces
+a key of the same name. In `initialize` the default of the member is `{}`.
+
+`additionalProperties: false` gives no such member. Neither does an object that
+does not have the keyword.
+
+### A union
+
+`from_hash` reads a `oneOf` with a discriminator into the class of its member.
+The discriminator must have a `mapping`. Each member must be an object that
+requires the discriminator property.
+
+```ruby
+pet: hash["pet"] && (case hash["pet"]["kind"] when "cat" then Cat.from_hash(hash["pet"]) when "dog" then Dog.from_hash(hash["pet"]) else hash["pet"] end)
+```
+
+A value that the mapping does not have stays the hash, so a member that the API
+adds later does not fail. `as_json` calls `as_json` on a value that has the
+method, and writes any other value as it is.
 
 ### A model that refers to another one
 
 A file reads the class of another file with `autoload`, and not with `require`.
-Ruby then loads the other file the first time that code reads the class, which
-is when `from_hash` runs. So a model can refer to itself, and two models can
+Ruby then loads the other file the first time that code reads the class. That
+first read is in `from_hash`. So a model can refer to itself, and two models can
 refer to each other, with no warning and in any load order.
 
 ### A model with no class
 
 Ruby has a declaration for an object with properties and for an enum. It has no
-name for any other type. A component that is an array, a map, a number, a string
-with a format or a union gets no file, and a reference to it is written as its
-own schema is: a member that refers to
+name for any other type: an array, a map, a number, a string with a format, a
+union. Such a component gets no file. A reference to it renders the schema of
+the component: a member that refers to
 `Tags: { type: array, items: { type: string } }` is an `Array<String>`.
 
 ### An inline object
@@ -156,48 +221,55 @@ its place in the document.
 
 ### Names
 
-A member whose name is a method of every Ruby value gets a trailing underscore:
-`class` is `class_`, and `hash` is `hash_`. A keyword does too (`end_`). A name
-that starts with a digit starts with `x_`. Two keys that give one name
-(`user-id` and `user_id`) give `user_id` and `user_id2`. A property named
-`as_json` or `to_json` gets a number too.
+A member whose name is a method of every Ruby value gets an underscore at its
+end: `class` is `class_`, and `hash` is `hash_`. A keyword does too (`end_`). A
+name that starts with a digit starts with `x_`: `2nd line` is `x_2nd_line`. Two
+keys that give one name (`user-id` and `user_id`) give `user_id` and `user_id2`.
+A property with the name `as_json` or `to_json` gets a number too.
 
 ## Set up a project
 
 1. Point `basePath` at the folder of your Ruby module. The module gets the name
    of that folder: `./lib/pet_store` gives `module PetStore`. A folder with no
    letter and no digit in its name gives `module Api`.
-2. Set `settings.formatter` to a formatter such as `"rubocop -A"` in
+2. Copy `base-files/omit.rb` into that folder, and change `module Api` to the
+   name of your module. The generator does not change this file. A project with
+   `@skmtc/gen-ruby-faraday` copies the same file from that package.
+3. Set `settings.formatter` to a formatter such as `"rubocop -A"` in
    `skmtc.config.json`. The generator does not wrap a long line.
 
 ## Limits
 
-- A `oneOf` or an `anyOf` is the value as `JSON.parse` read it: a hash, an array
-  or a scalar. The JSON does not say which member a value is. Read it into the
-  member you expect: `Orders::Models::Cat.from_hash(pet)`.
-- An enum is a `String` where it is a member, so a value that the API adds later
-  is read with no error. Only a component that is a string enum gets a module of
-  constants. An enum of numbers gets none.
-- An array or a map that is absent is `nil`, and not an empty value.
-- A `Data` value is frozen. The arrays and the hashes that it holds are not.
-- A `Time` is written with `iso8601`, which has no fraction of a second.
-- A class of an object with `additionalProperties` keeps its declared properties
-  only.
-- A component that is only a `$ref` to another `$ref` gets no class. A reference
-  to it is a reference to the model at the end.
-- An `allOf` that keeps a `$ref` fails the run, and the message names the
-  setting that makes the parser merge it (`settings.parse.intersections`).
+- A `oneOf` or an `anyOf` with no discriminator stays as `JSON.parse` read it: a
+  hash, an array or a scalar. So does one whose discriminator has no `mapping`.
+  Its type is `Object`. Read it into the member you expect:
+  `Orders::Models::Cat.from_hash(pet)`.
+- An enum is a `String` in a member. So a value that the API adds later gives no
+  error. Only a component that is a string enum gets a module of constants. An
+  enum of numbers gets none.
+- An array or a map that can be absent is `nil`, and not an empty value.
+- A member that can be absent and can be `null` is `nil` after `from_hash`. This
+  is so for a key that is absent too. `as_json` then writes `null` for it: `{}`
+  becomes `{"note": null}` after `from_hash` and `as_json`.
+- `as_json` writes a `Time` with six digits of a second. A value with no
+  fraction gets six zeros (`10:00:00.000000Z`), which is the same instant.
+  `Time` drops a fraction below a microsecond.
+- Ruby freezes a `Data` value. It does not freeze the arrays and the hashes that
+  the value holds.
+- A component that is only a `$ref` to another component gets a class of its
+  own, with the same members. The two classes are not equal.
+- An `allOf` that keeps a `$ref` fails the run. The message names the setting
+  that makes the parser merge it (`settings.parse.intersections`).
 - A component that is an array or a map of itself
   (`Tree: { type: array, items: { $ref: Tree } }`) has no class to stop at. The
   run fails with `Maximum call stack size exceeded`, and names the model that
   refers to it.
-- A component that is an array of inline objects has no class, so each class
+- A component that is an array of inline objects has no class. So each class
   that refers to it holds a class for the item (`Order::TagsItem`).
 - Two inline objects that no class holds can give one name, or the name of a
-  component. The run then fails with `Registered definition mismatch` or
-  `has two schemas for the constant`. Move one of the two to
-  `components.schemas` under a name of its own: in the document, or with an
-  overlay.
+  component. The engine then makes one class, and each place that has the name
+  reads that class. Move one of the two to `components.schemas` under a name of
+  its own: in the document, or with an overlay.
 
 ## Change what it writes
 

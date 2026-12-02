@@ -28,9 +28,14 @@ const withClient = async (
     new URL('../base-files/client.rb', import.meta.url),
   )
 
+  const omit = await Deno.readTextFile(
+    new URL('../base-files/omit.rb', import.meta.url),
+  )
+
   return {
     ...artifacts,
     'pet_store/client.rb': client.replace(/^module Api$/m, 'module PetStore'),
+    'pet_store/omit.rb': omit.replace(/^module Api$/m, 'module PetStore'),
   }
 }
 
@@ -139,7 +144,7 @@ at = Time.utc(2024, 5, 1, 10, 0, 0)
 
 stubs.delete("/v1/things/a%2Fb%20c") { |env| seen = env; [204, {}, ""] }
 stubs.patch("/v1/things/t-1") { |env| seen = env; [204, {}, ""] }
-stubs.get("/v1/events/2024-05-01T10%3A00%3A00Z/a%2Cb/7") { |env| seen = env; [200, {}, JSON.generate("2024-05-01T10:00:00Z")] }
+stubs.get("/v1/events/2024-05-01T10%3A00%3A00.000000Z/a%2Cb/7") { |env| seen = env; [200, {}, JSON.generate("2024-05-01T10:00:00Z")] }
 stubs.post("/v1/bulk") { |env| seen = env; [204, {}, ""] }
 stubs.put("/v1/bulk") { |env| seen = env; [204, {}, ""] }
 stubs.get("/v1/num/1.5") { |env| seen = env; [204, {}, ""] }
@@ -160,8 +165,16 @@ check(client.things.delete_api_things_id(id: "a/b c"), nil)
 end
 
 client.things.patch_api_things_id(id: "t-1", body: PetStore::Models::Thing.new(name: "n", deleted_at: at))
-check(JSON.parse(seen.request_body), { "name" => "n", "deletedAt" => "2024-05-01T10:00:00Z" })
+check(JSON.parse(seen.request_body), { "name" => "n", "deletedAt" => "2024-05-01T10:00:00.000000Z" })
 check(seen.request_headers["Content-Type"], "application/merge-patch+json")
+
+# A member that can be absent and can be null: nil is sent as null, so a
+# PATCH can clear a value. A member that the caller does not give is left out.
+client.things.patch_api_things_id(id: "t-1", body: PetStore::Models::Thing.new(deleted_at: nil, note: nil))
+check(JSON.parse(seen.request_body), { "deletedAt" => nil, "note" => nil })
+
+client.things.patch_api_things_id(id: "t-1", body: PetStore::Models::Thing.new(deleted_at: nil))
+check(JSON.parse(seen.request_body), { "deletedAt" => nil })
 
 result = client.things.get_api_events_at_ids_ref(
   at: at, ids: ["a", "b"], ref: 7,
@@ -169,8 +182,8 @@ result = client.things.get_api_events_at_ids_ref(
 )
 
 check(result, at)
-check(seen.url.query, "created=3&since=2024-05-01T10%3A00%3A00Z&tags=x&tags=y")
-check(seen.request_headers["X-Since"], "2024-05-01T10:00:00Z")
+check(seen.url.query, "created=3&since=2024-05-01T10%3A00%3A00.000000Z&tags=x&tags=y")
+check(seen.request_headers["X-Since"], "2024-05-01T10:00:00.000000Z")
 check(seen.request_headers["X-Name"], "n")
 
 client.things.create_api_bulk(body: ["a"])

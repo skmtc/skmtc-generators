@@ -102,9 +102,11 @@ export const toRubyDataValue = (
       return new RubyDataUnion({
         context,
         generatorKey,
-        stackTrail: schema.stackTrail,
+        destinationPath,
+        schema,
         modifiers,
         subject,
+        nest,
       })
     case 'intersection':
       throw new Error(

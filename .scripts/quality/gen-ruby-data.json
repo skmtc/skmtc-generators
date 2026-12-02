@@ -1,0 +1,25 @@
+{
+  "functions": 86,
+  "mean": 1.77,
+  "max": 8,
+  "over": 0,
+  "router": {
+    "name": "RubyData.ts: toRubyDataValue",
+    "score": 15
+  },
+  "outsideClass": {
+    "allowed": 8,
+    "other": []
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 0,
+    "push": 0
+  },
+  "templates": 0,
+  "imports": {
+    "barrel": 0,
+    "ownPath": 69
+  }
+}

@@ -1,6 +1,7 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -11,6 +12,9 @@ import {
   RubyCall,
   RubyKeywordArgument,
 } from '@skmtc/lang-ruby/RubyArguments'
+import { RubyComment } from '@skmtc/lang-ruby/RubyComment'
+import { RubyConstantRef, RubyTopConstant } from '@skmtc/lang-ruby/RubyConstant'
+import { RubyString, RubyTernary } from '@skmtc/lang-ruby/RubyControl'
 import { RubyDoBlock } from '@skmtc/lang-ruby/RubyDoBlock'
 import {
   RubyAssignment,
@@ -21,8 +25,6 @@ import {
   RubySend,
 } from '@skmtc/lang-ruby/RubyExpression'
 import { RubyHash, RubyPair } from '@skmtc/lang-ruby/RubyHash'
-import { RubyComment } from '@skmtc/lang-ruby/RubyComment'
-import { RubyTopConstant } from '@skmtc/lang-ruby/RubyConstant'
 import { RubyLateList, RubyList } from '@skmtc/lang-ruby/RubyList'
 import {
   RubyKeywordParameter,
@@ -40,10 +42,26 @@ import {
   RubyYardParam,
   RubyYardReturn,
 } from '@skmtc/lang-ruby/RubyYard'
-import { AS_JSON, FROM_HASH, RESERVED_MEMBERS, TO_JSON } from './base.ts'
+import {
+  ADDITIONAL_PROPERTIES,
+  AS_JSON,
+  FROM_HASH,
+  OMIT,
+  OMIT_PATH,
+  RESERVED_MEMBERS,
+  TO_JSON,
+  VALUE,
+} from './base.ts'
 import { toRubyDataValue } from './RubyData.ts'
-import type { RubyDataValue } from './RubyDataConversion.ts'
-import type { RubyDataNestedClass } from './RubyDataObject.ts'
+import {
+  RubyDataElements,
+  RubyDataPresence,
+  type RubyDataValue,
+} from './RubyDataConversion.ts'
+import {
+  RubyDataMapValues,
+  type RubyDataNestedClass,
+} from './RubyDataObject.ts'
 
 type RubyDataClassArgs = {
   context: GenerateContextType
@@ -68,14 +86,27 @@ type RubyDataClassArgs = {
  * ```
  *
  * A `Data` value cannot change, and two values with equal members are
- * equal. The class keeps the declared properties only: a key of the JSON
- * object with no member is not read. `Data#to_h` stays as Ruby has it:
- * the members by their names.
+ * equal. `Data#to_h` stays as Ruby has it: the members by their names.
+ *
+ * A class with `additionalProperties` beside its properties has one more
+ * member, which holds each key of the JSON object that is not a property
+ * ({@link RubyDataAdditionalMember}). Any other class does not read such
+ * a key.
+ *
+ * `Data` requires each member, so `initialize` is written only for a
+ * class with a member that the caller can leave out.
  *
  * The classes of the inline objects of its members follow the class
  * ({@link RubyDataNest}).
  */
 export class RubyDataClass extends RubySnippet {
+  // The four fields below are the contract of an object in core's type
+  // system, which the engine asks of a value that it declares for an
+  // inline schema. A peer reads no property from this class.
+  type = 'object' as const
+  modifiers: Modifiers = { required: true }
+  objectProperties = null
+  recordProperties = null
   // The comment above the declaration: Ruby's definition reads it here.
   description: RubyDataClassDocumentation
   data: RubyTopConstant
@@ -93,7 +124,7 @@ export class RubyDataClass extends RubySnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required = [] } = objectSchema
+    const { properties, required = [], additionalProperties } = objectSchema
 
     this.data = new RubyTopConstant('Data')
     this.nest = new RubyDataNest({ name, stackTrail: objectSchema.stackTrail })
@@ -119,19 +150,37 @@ export class RubyDataClass extends RubySnippet {
       })
     )
 
+    // `false` says that the object has no other key.
+    const additional =
+      additionalProperties === undefined || additionalProperties === false
+        ? undefined
+        : new RubyDataAdditionalMember({
+          context,
+          generatorKey,
+          destinationPath,
+          name: names.claim(ADDITIONAL_PROPERTIES),
+          schema: additionalProperties,
+          keys: members.map(({ key }) => key),
+          nest: this.nest,
+        })
+
+    const fields = additional === undefined ? members : [...members, additional]
+
     this.description = new RubyDataClassDocumentation({
       description: objectSchema.description,
-      members,
+      fields,
     })
 
     this.symbols = RubyList.toArguments(
-      members.map((member) => new RubySymbol(member.name)),
+      fields.map((field) => new RubySymbol(field.name)),
     )
 
     this.block = new RubyDoBlock([
-      new RubyDataInitializer(members),
-      new RubyDataFromHash({ name, members }),
-      new RubyDataAsJson(members),
+      fields.every((field) => field.required)
+        ? undefined
+        : new RubyDataInitializer(fields),
+      new RubyDataFromHash({ name, fields }),
+      new RubyDataAsJson({ members, additional }),
       new RubyDataToJson(),
     ])
 
@@ -207,6 +256,21 @@ ${this.comment}${this.assignment}`
   }
 }
 
+/**
+ * What each consumer of a member reads: the comment of the class, its
+ * symbols, `initialize` and `from_hash`.
+ */
+type RubyDataField = {
+  /** The Ruby name: unique in its class. */
+  name: string
+  /** Whether the caller of `new` must give the member. */
+  required: boolean
+  description: string | undefined
+  value: RubyDataValue
+  /** The keyword of `initialize`. */
+  parameter: RubyKeywordParameter
+}
+
 type RubyDataMemberArgs = {
   context: GenerateContextType
   destinationPath: string
@@ -229,6 +293,8 @@ class RubyDataMember {
   required: boolean
   description: string | undefined
   value: RubyDataValue
+  absence: RubyDataAbsence
+  parameter: RubyKeywordParameter
 
   constructor(
     { context, destinationPath, key, name, property, required, nest }:
@@ -252,12 +318,191 @@ class RubyDataMember {
       },
       nest,
     })
+
+    this.absence = new RubyDataAbsence({
+      context,
+      destinationPath,
+      required,
+      nullable: 'nullable' in property && property.nullable === true,
+    })
+
+    this.parameter = new RubyKeywordParameter({
+      name,
+      defaultValue: this.absence.defaultValue,
+    })
+  }
+}
+
+type RubyDataAbsenceArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  required: boolean
+  /** Whether the property says `nullable` where it is declared. */
+  nullable: boolean
+}
+
+/**
+ * What a member holds when the caller of `new` does not give it.
+ *
+ * - A member that the document requires has no default.
+ * - A member that can be absent has `nil`, and `as_json` leaves out a
+ *   member that is `nil`.
+ * - A member that can be absent and can be `null` has `OMIT`. `as_json`
+ *   then leaves it out, and writes a `nil` that the caller gave as
+ *   `null`. So a request can clear a value.
+ */
+class RubyDataAbsence {
+  /** Whether the default is `OMIT`. */
+  omittable: boolean
+  defaultValue: RubyDataOmit | RubyNil | undefined
+
+  constructor(
+    { context, destinationPath, required, nullable }: RubyDataAbsenceArgs,
+  ) {
+    this.omittable = !required && nullable
+
+    this.defaultValue = required
+      ? undefined
+      : nullable
+      ? new RubyDataOmit({ context, destinationPath })
+      : new RubyNil()
+  }
+}
+
+type RubyDataOmitArgs = {
+  context: GenerateContextType
+  destinationPath: string
+}
+
+/**
+ * The hand-written constant `OMIT`, as a model reads it. It registers
+ * the file of the constant, which Ruby loads on the first read.
+ */
+class RubyDataOmit extends RubySnippet {
+  name: RubyConstantRef
+
+  constructor({ context, destinationPath }: RubyDataOmitArgs) {
+    super({ context })
+
+    this.name = new RubyConstantRef({
+      name: OMIT,
+      path: OMIT_PATH,
+      from: destinationPath,
+    })
+
+    this.register({
+      imports: [{ path: OMIT_PATH, name: OMIT }],
+      destinationPath,
+    })
+  }
+
+  override toString(): string {
+    return `${this.name}`
+  }
+}
+
+type RubyDataAdditionalMemberArgs = {
+  context: GenerateContextType
+  generatorKey: GeneratorKey
+  destinationPath: string
+  /** The Ruby name: unique in its class. */
+  name: string
+  /** `additionalProperties` of the object: `true`, or the schema of each value. */
+  schema: true | OasSchema | OasRef<'schema'>
+  /** The keys of the properties, which are not a part of this member. */
+  keys: string[]
+  nest: RubyDataNest
+}
+
+/**
+ * The member that holds each key of the JSON object that is not a
+ * property, for an object with `additionalProperties` beside its
+ * properties: `additional_properties`, a `Hash{String => Integer}`.
+ *
+ * ```ruby
+ * additional_properties: hash.except("id", "name")
+ * ```
+ *
+ * `as_json` writes these keys first, so a property replaces a key of
+ * the same name.
+ */
+class RubyDataAdditionalMember {
+  name: string
+  required = false
+  description = 'The keys of the JSON object that are not a property.'
+  value: RubyDataAdditional
+  parameter: RubyKeywordParameter
+
+  constructor(args: RubyDataAdditionalMemberArgs) {
+    this.name = args.name
+    this.value = new RubyDataAdditional(args)
+
+    // The caller of `new` gives the other keys only when it has some.
+    this.parameter = new RubyKeywordParameter({
+      name: args.name,
+      defaultValue: new RubyHash([]),
+    })
+  }
+}
+
+/**
+ * The value of {@link RubyDataAdditionalMember}: its YARD type, and the
+ * two expressions that change it between its JSON form and its Ruby
+ * form. Each value is changed when it has two forms, as in a map.
+ */
+class RubyDataAdditional extends RubySnippet {
+  values: RubyDataValue
+  yard: RubyYardHash
+  decode: Stringable
+  encode: Stringable
+  converts: boolean
+
+  constructor(
+    { context, generatorKey, destinationPath, name, schema, keys, nest }:
+      RubyDataAdditionalMemberArgs,
+  ) {
+    super({ context, generatorKey })
+
+    this.values = new RubyDataMapValues({
+      context,
+      generatorKey,
+      destinationPath,
+      schema,
+      nest,
+    }).value
+
+    this.yard = new RubyYardHash(this.values)
+
+    const elements = new RubyDataElements({
+      subject: {
+        json: new RubySend({
+          subject: new RubyLocal('hash'),
+          method: 'except',
+          arguments: new RubyInlineArguments(
+            keys.map((key) => new RubyString(key)),
+          ),
+        }),
+        ruby: new RubyLocal(name),
+      },
+      presence: new RubyDataPresence({ required: true }),
+      method: 'transform_values',
+      elementSubject: VALUE,
+      element: this.values,
+    })
+
+    this.decode = elements.decode
+    this.encode = elements.encode
+    this.converts = elements.converts
+  }
+
+  override toString(): string {
+    return `${this.yard}`
   }
 }
 
 type RubyDataClassDocumentationArgs = {
   description: string | undefined
-  members: RubyDataMember[]
+  fields: RubyDataField[]
 }
 
 /**
@@ -272,49 +517,48 @@ type RubyDataClassDocumentationArgs = {
  * ```
  */
 class RubyDataClassDocumentation {
-  parts: RubyList
+  /** `undefined` for a schema that says nothing about itself. */
+  description: string | undefined
+  attributes: RubyList<RubyYardAttribute>
 
-  constructor({ description, members }: RubyDataClassDocumentationArgs) {
-    this.parts = RubyList.toParagraphs([
-      description,
-      RubyList.toLines(
-        members.map((member) =>
-          new RubyYardAttribute({
-            name: member.name,
-            type: member.value,
-            description: member.description,
-          })
-        ),
+  constructor({ description, fields }: RubyDataClassDocumentationArgs) {
+    this.description = description
+
+    this.attributes = RubyList.toLines(
+      fields.map((field) =>
+        new RubyYardAttribute({
+          name: field.name,
+          type: field.value,
+          description: field.description,
+        })
       ),
-    ])
+    )
   }
 
   toString(): string {
-    return `${this.parts}`
+    return this.description === undefined
+      ? `${this.attributes}`
+      : `${this.description}
+
+${this.attributes}`
   }
 }
 
 /**
- * The method that makes a value. A member that can be absent has the
- * default `nil`, so the caller gives only the members that it has. The
- * members that the caller must give come first.
+ * The method that makes a value. A member that can be absent has a
+ * default, so the caller gives only the members that it has. The members
+ * that the caller must give come first.
  */
 class RubyDataInitializer {
   method: RubyMethod
 
-  constructor(members: RubyDataMember[]) {
+  constructor(fields: RubyDataField[]) {
     this.method = new RubyMethod({
       name: 'initialize',
       parameters: [
-        ...members
-          .filter((member) => member.required)
-          .map(({ name }) => new RubyKeywordParameter({ name })),
-        ...members
-          .filter((member) => !member.required)
-          .map(({ name }) =>
-            new RubyKeywordParameter({ name, defaultValue: new RubyNil() })
-          ),
-      ],
+        ...fields.filter((field) => field.required),
+        ...fields.filter((field) => !field.required),
+      ].map(({ parameter }) => parameter),
       // With no argument, `super` passes each parameter on.
       statements: [new RubySuper()],
     })
@@ -327,14 +571,14 @@ class RubyDataInitializer {
 
 type RubyDataFromHashArgs = {
   name: Stringable
-  members: RubyDataMember[]
+  fields: RubyDataField[]
 }
 
 /** The method of the class that reads a JSON object. */
 class RubyDataFromHash {
   method: RubyMethod
 
-  constructor({ name, members }: RubyDataFromHashArgs) {
+  constructor({ name, fields }: RubyDataFromHashArgs) {
     this.method = new RubyMethod({
       name: FROM_HASH,
       singleton: true,
@@ -351,10 +595,10 @@ class RubyDataFromHash {
         new RubyCall({
           name: 'new',
           arguments: new RubyArguments(
-            members.map((member) =>
+            fields.map((field) =>
               new RubyKeywordArgument({
-                name: member.name,
-                value: member.value.decode,
+                name: field.name,
+                value: field.value.decode,
               })
             ),
           ),
@@ -368,6 +612,11 @@ class RubyDataFromHash {
   }
 }
 
+type RubyDataJsonArgs = {
+  members: RubyDataMember[]
+  additional: RubyDataAdditionalMember | undefined
+}
+
 /**
  * The method of a value that gives its JSON object, with the keys of the
  * document.
@@ -375,7 +624,7 @@ class RubyDataFromHash {
 class RubyDataAsJson {
   method: RubyMethod
 
-  constructor(members: RubyDataMember[]) {
+  constructor(args: RubyDataJsonArgs) {
     this.method = new RubyMethod({
       name: AS_JSON,
       documentation: new RubyYardReturn({
@@ -384,7 +633,7 @@ class RubyDataAsJson {
       }),
       // `JSON.generate` and Rails both pass arguments, which are not read.
       parameters: [new RubySplat()],
-      statements: [new RubyDataJsonObject(members)],
+      statements: [new RubyDataJsonObject(args)],
     })
   }
 
@@ -394,9 +643,14 @@ class RubyDataAsJson {
 }
 
 /**
- * The hash of a JSON object. A member that the document requires is
- * always written, so one that is `nil` is sent as `null`. Any other
- * member that is `nil` is left out.
+ * The hash of a JSON object: up to four hashes, merged in this order.
+ *
+ * 1. The keys that are not a property, for a class that has them.
+ * 2. The members that the document requires. One that is `nil` is sent
+ *    as `null`.
+ * 3. The members that can be absent. One that is `nil` is left out.
+ * 4. Each member that can be absent and can be `null`
+ *    ({@link RubyDataOmittablePair}).
  *
  * ```ruby
  * {
@@ -409,37 +663,85 @@ class RubyDataAsJson {
  * ```
  */
 class RubyDataJsonObject {
-  value: RubyHash | RubySend
+  /** The first hash, or the first hash with the others merged into it. */
+  value: Stringable
 
-  constructor(members: RubyDataMember[]) {
-    const required = new RubyHash(
-      members.filter((member) => member.required).map((member) =>
-        new RubyPair({ key: member.key, value: member.value.encode })
-      ),
+  constructor({ members, additional }: RubyDataJsonArgs) {
+    const required = members.filter((member) => member.required)
+
+    const optional = members.filter((member) =>
+      !member.required && !member.absence.omittable
     )
 
-    const optional = new RubySend({
-      subject: new RubyHash(
-        members.filter((member) => !member.required).map((member) =>
-          new RubyPair({ key: member.key, value: member.value.encode })
-        ),
-      ),
-      method: 'compact',
-    })
+    const [head = new RubyHash([]), ...rest] = [
+      additional?.value.encode,
+      required.length === 0 ? undefined : new RubyDataPairs(required),
+      optional.length === 0 ? undefined : new RubySend({
+        subject: new RubyDataPairs(optional),
+        method: 'compact',
+      }),
+      ...members
+        .filter((member) => member.absence.omittable)
+        .map((member) => new RubyDataOmittablePair(member)),
+    ].filter((hash) => hash !== undefined)
 
-    this.value = members.every((member) => member.required)
-      ? required
-      : members.some((member) => member.required)
-      ? new RubySend({
-        subject: required,
-        method: 'merge',
-        arguments: new RubyArguments([optional]),
-      })
-      : optional
+    this.value = rest.length === 0 ? head : new RubySend({
+      subject: head,
+      method: 'merge',
+      arguments: new RubyArguments(rest),
+    })
   }
 
   toString(): string {
     return `${this.value}`
+  }
+}
+
+/** The members of one hash of a JSON object, by the keys of the document. */
+class RubyDataPairs {
+  hash: RubyHash
+
+  constructor(members: RubyDataMember[]) {
+    this.hash = new RubyHash(
+      members.map((member) =>
+        new RubyPair({ key: member.key, value: member.value.encode })
+      ),
+    )
+  }
+
+  toString(): string {
+    return `${this.hash}`
+  }
+}
+
+/**
+ * The hash of one member that can be absent and can be `null`: empty
+ * when the member holds `OMIT`, and the pair in any other case, so a
+ * `nil` is sent as `null`.
+ *
+ * ```ruby
+ * (note.equal?(OMIT) ? {} : {
+ *   "note" => note
+ * })
+ * ```
+ */
+class RubyDataOmittablePair {
+  choice: RubyTernary
+
+  constructor(member: RubyDataMember) {
+    this.choice = new RubyTernary({
+      condition: new RubySend({
+        subject: new RubyLocal(member.name),
+        method: 'equal?',
+        arguments: new RubyInlineArguments([member.absence.defaultValue]),
+      }),
+      whenTrue: new RubyHash([]),
+      whenFalse: new RubyDataPairs([member]),
+    })
+  }
+
+  toString(): string {
+    return `${this.choice}`
   }
 }
 

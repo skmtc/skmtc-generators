@@ -73,6 +73,8 @@ require "json"
 require "time"
 
 module Orders
+  autoload :OMIT, ::File.expand_path("../omit.rb", __dir__)
+
   module Models
     autoload :Address, ::File.expand_path("address.generated.rb", __dir__)
     autoload :OrderItem, ::File.expand_path("order_item.generated.rb", __dir__)
@@ -97,7 +99,7 @@ module Orders
     # @!attribute [r] gift
     #   @return [Order::Gift, nil]
     Order = ::Data.define(:id, :status, :items, :shipping_address, :billing_address, :notes, :placed_at, :gift) do
-      def initialize(id:, status:, items:, shipping_address: nil, billing_address: nil, notes: nil, placed_at: nil, gift: nil)
+      def initialize(id:, status:, items:, shipping_address: nil, billing_address: nil, notes: OMIT, placed_at: nil, gift: nil)
         super
       end
 
@@ -107,7 +109,7 @@ module Orders
         new(
           id: hash["id"],
           status: hash["status"],
-          items: hash["items"].map { |item| OrderItem.from_hash(item) },
+          items: (hash["items"] || []).map { |item| OrderItem.from_hash(item) },
           shipping_address: hash["shippingAddress"] && Address.from_hash(hash["shippingAddress"]),
           billing_address: hash["billingAddress"] && Address.from_hash(hash["billingAddress"]),
           notes: hash["notes"],
@@ -126,10 +128,12 @@ module Orders
           {
             "shippingAddress" => shipping_address&.as_json,
             "billingAddress" => billing_address&.as_json,
-            "notes" => notes,
-            "placedAt" => placed_at&.iso8601,
+            "placedAt" => placed_at&.iso8601(6),
             "gift" => gift&.as_json
-          }.compact
+          }.compact,
+          (notes.equal?(OMIT) ? {} : {
+            "notes" => notes
+          })
         )
       end
 
@@ -142,10 +146,6 @@ module Orders
     # @!attribute [r] wrap
     #   @return [Boolean]
     Order::Gift = ::Data.define(:wrap) do
-      def initialize(wrap:)
-        super
-      end
-
       # @param hash [Hash{String => Object}] The JSON object, as JSON.parse reads it.
       # @return [Order::Gift]
       def self.from_hash(hash)
@@ -316,12 +316,87 @@ Deno.test('a class with no required member leaves out each member that is nil', 
   )
 })
 
-Deno.test('an object beside additionalProperties keeps its declared properties', async () => {
+Deno.test('an object beside additionalProperties keeps the other keys in one member', async () => {
   const { artifacts } = await generate()
 
+  const item = artifacts['orders/models/order_item.generated.rb']
+
+  // The trap: a class of the properties only drops `{"sku":"a","extra":1}`
+  // to `{"sku":"a"}` with no error.
   assertStringIncludes(
-    artifacts['orders/models/order_item.generated.rb'],
-    'OrderItem = ::Data.define(:sku, :quantity, :unit_price) do',
+    item,
+    'OrderItem = ::Data.define(:sku, :quantity, :unit_price, :additional_properties) do',
+  )
+  assertStringIncludes(
+    item,
+    'def initialize(sku:, quantity:, unit_price: nil, additional_properties: {})',
+  )
+  assertStringIncludes(
+    item,
+    'additional_properties: hash.except("sku", "quantity", "unitPrice")',
+  )
+  // The other keys come first, so a property replaces a key of its name.
+  assertStringIncludes(
+    item,
+    `        additional_properties.merge(
+          {
+            "sku" => sku,
+            "quantity" => quantity
+          },
+          {
+            "unitPrice" => unit_price
+          }.compact
+        )`,
+  )
+  assertStringIncludes(
+    item,
+    '@!attribute [r] additional_properties\n    #   @return [Hash{String => Integer}]',
+  )
+})
+
+Deno.test('the other keys of an object are changed when their values have two forms', async () => {
+  const { artifacts } = await generate({
+    openapi: '3.0.3',
+    info: { title: 'Additional fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Label: { type: 'object', properties: { text: { type: 'string' } } },
+        Page: {
+          type: 'object',
+          properties: {
+            // A property with the name of the member that holds the other keys.
+            additionalProperties: { type: 'string' },
+          },
+          additionalProperties: { $ref: '#/components/schemas/Label' },
+        },
+        Closed: {
+          type: 'object',
+          properties: { id: { type: 'string' } },
+          additionalProperties: false,
+        },
+      },
+    },
+  })
+
+  const page = artifacts['orders/models/page.generated.rb']
+
+  assertStringIncludes(
+    page,
+    'Page = ::Data.define(:additional_properties, :additional_properties2) do',
+  )
+  assertStringIncludes(
+    page,
+    'additional_properties2: hash.except("additionalProperties").transform_values { |value| Label.from_hash(value) }',
+  )
+  assertStringIncludes(
+    page,
+    'additional_properties2.transform_values { |value| value.as_json }.merge(',
+  )
+  // `false` says that the object has no other key.
+  assertStringIncludes(
+    artifacts['orders/models/closed.generated.rb'],
+    'Closed = ::Data.define(:id) do',
   )
 })
 
@@ -347,7 +422,7 @@ Deno.test('a model with no declaration is written as its schema where it is used
   assertStringIncludes(holder, 'at: ::Time.iso8601(hash["at"])')
   assertStringIncludes(holder, '#   @return [Array<String>]\n')
   // An array of strings is the same array in both forms.
-  assertStringIncludes(holder, 'tags: hash["tags"],\n')
+  assertStringIncludes(holder, 'tags: (hash["tags"] || []),\n')
   assertStringIncludes(
     holder,
     '@!attribute [r] count\n    #   @return [Integer, nil]',
@@ -375,7 +450,7 @@ Deno.test('nullable beside a $ref makes the value one that can be nil', async ()
     holder,
     'gone_at: hash["goneAt"] && ::Time.iso8601(hash["goneAt"])',
   )
-  assertStringIncludes(holder, '"goneAt" => gone_at&.iso8601')
+  assertStringIncludes(holder, '"goneAt" => gone_at&.iso8601(6)')
 })
 
 Deno.test('an array changes each item that has two forms, and no other', async () => {
@@ -390,7 +465,7 @@ Deno.test('an array changes each item that has two forms, and no other', async (
   )
   assertStringIncludes(
     holder,
-    '"stamps" => stamps&.map { |item| item&.iso8601 }',
+    '"stamps" => stamps&.map { |item| item&.iso8601(6) }',
   )
   assertStringIncludes(holder, '"maybeTags" => maybe_tags,\n')
 })
@@ -484,7 +559,7 @@ Deno.test('a map is a hash, and a union is the value as JSON.parse read it', asy
   assertStringIncludes(page, '#   @return [Hash{String => Label}]')
   assertStringIncludes(
     page,
-    'labels: hash["labels"].transform_values { |value| Label.from_hash(value) }',
+    'labels: (hash["labels"] || {}).transform_values { |value| Label.from_hash(value) }',
   )
   assertStringIncludes(
     page,
@@ -685,5 +760,241 @@ Deno.test('a model with the name of a class of Ruby does not replace it', async 
   assertStringIncludes(
     transfer,
     'autoload :File, ::File.expand_path("file.generated.rb", __dir__)',
+  )
+})
+
+const unionFixture = {
+  openapi: '3.0.3',
+  info: { title: 'Union fixture', version: '0.0.1' },
+  paths: {},
+  components: {
+    schemas: {
+      Cat: {
+        type: 'object',
+        required: ['kind'],
+        properties: { kind: { type: 'string', enum: ['cat'] } },
+      },
+      Dog: {
+        type: 'object',
+        required: ['kind'],
+        properties: { kind: { type: 'string', enum: ['dog'] } },
+      },
+      Owner: {
+        type: 'object',
+        required: ['pet'],
+        properties: {
+          pet: {
+            oneOf: [
+              { $ref: '#/components/schemas/Cat' },
+              { $ref: '#/components/schemas/Dog' },
+            ],
+            discriminator: {
+              propertyName: 'kind',
+              // One entry names the model by its pointer, and one by its name.
+              mapping: {
+                cat: '#/components/schemas/Cat',
+                dog: 'Dog',
+                fox: 'Fox',
+              },
+            },
+          },
+          // A discriminator with no mapping does not say which value is which member.
+          unmapped: {
+            oneOf: [
+              { $ref: '#/components/schemas/Cat' },
+              { $ref: '#/components/schemas/Dog' },
+            ],
+            discriminator: { propertyName: 'kind' },
+          },
+          scalar: {
+            anyOf: [{ type: 'string' }, { type: 'integer' }, {
+              type: 'string',
+              format: 'uuid',
+            }],
+          },
+        },
+      },
+    },
+  },
+}
+
+Deno.test('a union with a discriminator is read into the class of its mapping', async () => {
+  const { artifacts } = await generate(unionFixture)
+
+  const owner = artifacts['orders/models/owner.generated.rb']
+
+  assertStringIncludes(
+    owner,
+    '@!attribute [r] pet\n    #   @return [Cat, Dog, Hash{String => Object}]',
+  )
+  // A value that the mapping does not have stays the hash. The entry `fox`
+  // names no member, so it has no branch.
+  assertStringIncludes(
+    owner,
+    'pet: hash["pet"] && (case hash["pet"]["kind"] when "cat" then Cat.from_hash(hash["pet"]) when "dog" then Dog.from_hash(hash["pet"]) else hash["pet"] end),',
+  )
+  assertStringIncludes(
+    owner,
+    '"pet" => (pet.respond_to?(:as_json) ? pet.as_json : pet)',
+  )
+})
+
+Deno.test('a union that the JSON does not pick a member of is the value as JSON.parse read it', async () => {
+  const { artifacts } = await generate(unionFixture)
+
+  const owner = artifacts['orders/models/owner.generated.rb']
+
+  assertStringIncludes(
+    owner,
+    '@!attribute [r] unmapped\n    #   @return [Object, nil]',
+  )
+  assertStringIncludes(owner, 'unmapped: hash["unmapped"],')
+  assertStringIncludes(
+    owner,
+    '@!attribute [r] scalar\n    #   @return [Object, nil]',
+  )
+  assertStringIncludes(owner, '"scalar" => scalar')
+})
+
+Deno.test('a member that can be absent and can be null has the default OMIT', async () => {
+  const { artifacts } = await generate({
+    openapi: '3.0.3',
+    info: { title: 'Omit fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Patch: {
+          type: 'object',
+          properties: {
+            note: { type: 'string', nullable: true },
+            at: { type: 'string', format: 'date-time', nullable: true },
+            title: { type: 'string' },
+          },
+        },
+        Plain: { type: 'object', properties: { title: { type: 'string' } } },
+      },
+    },
+  })
+
+  const patch = artifacts['orders/models/patch.generated.rb']
+
+  // The trap: with `nil` as the default and `.compact`, no call sends
+  // `{"note": null}`, and a PATCH cannot clear a value.
+  assertStringIncludes(
+    patch,
+    'def initialize(note: OMIT, at: OMIT, title: nil)',
+  )
+  assertStringIncludes(
+    patch,
+    'module Orders\n  autoload :OMIT, ::File.expand_path("../omit.rb", __dir__)\n',
+  )
+  // The value is changed only when the member does not hold `OMIT`.
+  assertStringIncludes(
+    patch,
+    `        {
+          "title" => title
+        }.compact.merge(
+          (note.equal?(OMIT) ? {} : {
+            "note" => note
+          }),
+          (at.equal?(OMIT) ? {} : {
+            "at" => at&.iso8601(6)
+          })
+        )`,
+  )
+  // A response gives `nil` for a key that is absent.
+  assertStringIncludes(patch, 'note: hash["note"],')
+
+  assertEquals(
+    artifacts['orders/models/plain.generated.rb'].includes('OMIT'),
+    false,
+  )
+})
+
+Deno.test('a class whose members are all required has no initialize', async () => {
+  const { artifacts } = await generate()
+
+  // `Data` requires each member itself, and RuboCop reports a method that
+  // only calls `super`.
+  assertEquals(
+    artifacts['orders/models/order.generated.rb'].includes(
+      'def initialize(wrap:)',
+    ),
+    false,
+  )
+  assertStringIncludes(
+    artifacts['orders/models/address.generated.rb'],
+    'def initialize(',
+  )
+})
+
+Deno.test('a component that is an array of itself fails the run, and the message names the model that refers to it', async () => {
+  const { artifacts, manifest } = await generate({
+    openapi: '3.0.3',
+    info: { title: 'Tree fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Tree: { type: 'array', items: { $ref: '#/components/schemas/Tree' } },
+        Holder: {
+          type: 'object',
+          properties: { tree: { $ref: '#/components/schemas/Tree' } },
+        },
+      },
+    },
+  })
+
+  // The README has this as a limit. This test fails when the engine starts
+  // to end such a cycle.
+  assertEquals(Object.keys(artifacts), [])
+
+  const issues = JSON.stringify(manifest.parseIssues)
+
+  assertStringIncludes(issues, 'Maximum call stack size exceeded')
+  assertStringIncludes(issues, 'Holder')
+})
+
+Deno.test('a union does not render a member that Ruby has no form for', async () => {
+  const { artifacts, manifest } = await generate({
+    openapi: '3.0.3',
+    info: { title: 'Union members fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Base: { type: 'object', properties: { id: { type: 'string' } } },
+        // A union that holds itself, and one with an allOf that keeps a $ref.
+        Json: {
+          oneOf: [
+            { type: 'string' },
+            { type: 'array', items: { $ref: '#/components/schemas/Json' } },
+          ],
+        },
+        Holder: {
+          type: 'object',
+          properties: {
+            json: { $ref: '#/components/schemas/Json' },
+            mixed: {
+              oneOf: [
+                { type: 'string' },
+                {
+                  allOf: [
+                    { $ref: '#/components/schemas/Holder' },
+                    { type: 'object', properties: { a: { type: 'string' } } },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  })
+
+  // The trap: a YARD type that lists the members renders each member, and
+  // 2 of the 119 documents of the scorecard then fail.
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  assertStringIncludes(
+    artifacts['orders/models/holder.generated.rb'],
+    '@!attribute [r] json\n    #   @return [Object, nil]',
   )
 })

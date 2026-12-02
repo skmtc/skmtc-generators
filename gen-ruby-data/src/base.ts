@@ -2,11 +2,10 @@ import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { OasObject } from '@skmtc/core/OasObject'
-import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasString } from '@skmtc/core/OasString'
 import { toModelName } from '@skmtc/core/refFns'
 import type { StackTrail } from '@skmtc/core/StackTrail'
+import type { SchemaType } from '@skmtc/core/TypeSystem'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { RubyLocal } from '@skmtc/lang-ruby/RubyExpression'
 import { RubyName } from '@skmtc/lang-ruby/RubyName'
@@ -51,12 +50,20 @@ export type FormatType = {
   decode: string
   /** The method of the value that writes the string: `iso8601`. */
   encode: string
+  /**
+   * The digits of the fraction of a second that `encode` writes:
+   * `iso8601(6)`. With none, `encode` has no argument.
+   */
+  digits: number | undefined
 }
 
 /**
  * The string formats that are not a Ruby `String`: `Time` for a date and
  * time, and `Date` for a date. Both read and write ISO 8601, which is
  * what the two formats are.
+ *
+ * A `Time` is written with six digits of a second, so a value that is
+ * read and sent back is the same instant down to the microsecond.
  */
 export const FORMAT_TYPES: ReadonlyMap<string, FormatType> = new Map([
   ['date-time', {
@@ -64,12 +71,14 @@ export const FORMAT_TYPES: ReadonlyMap<string, FormatType> = new Map([
     library: 'time',
     decode: 'iso8601',
     encode: 'iso8601',
+    digits: 6,
   }],
   ['date', {
     name: 'Date',
     library: 'date',
     decode: 'iso8601',
     encode: 'iso8601',
+    digits: undefined,
   }],
 ])
 
@@ -87,6 +96,24 @@ export const ALL = 'ALL'
 
 /** The names that a member cannot have: the methods that each class declares. */
 export const RESERVED_MEMBERS: readonly string[] = [AS_JSON, TO_JSON]
+
+/**
+ * The member that holds the keys of a JSON object that are not a
+ * property, for an object with `additionalProperties` beside its
+ * properties.
+ */
+export const ADDITIONAL_PROPERTIES = 'additional_properties'
+
+/**
+ * The hand-written constant that is the default of a member that can be
+ * absent and can be `null`: `as_json` leaves out a member that holds it,
+ * and writes `nil` as `null`. `base-files/omit.rb` in this package is a
+ * copy to start from.
+ */
+export const OMIT = 'OMIT'
+
+/** The hand-written file that declares {@link OMIT}, in the root module. */
+export const OMIT_PATH = '@/omit.rb'
 
 /** The folder of the models, which is the module `Models`. */
 const MODELS_FOLDER = 'models'
@@ -132,6 +159,26 @@ export class RubyDataInlineFile {
   }
 }
 
+type RubyDataNestedNameArgs = {
+  /** The place of the inline object in the document. */
+  stackTrail: StackTrail
+  /** The place of the class that holds it. */
+  owner: StackTrail
+}
+
+/**
+ * The name of the class of an inline object inside the class that holds
+ * it: the property `shipTo` of `Order` gives `ShipTo`, for
+ * `Order::ShipTo`. A component cannot have that name.
+ */
+export class RubyDataNestedName {
+  name: string
+
+  constructor({ stackTrail, owner }: RubyDataNestedNameArgs) {
+    this.name = toInlineConstantName(stackTrail, owner)
+  }
+}
+
 /**
  * The declaration that Ruby has for a model.
  *
@@ -151,7 +198,7 @@ export class RubyDataDeclaration {
   /** Whether the model says `nullable` itself. */
   nullable: boolean
 
-  constructor(schema: OasSchema | OasRef<'schema'>) {
+  constructor(schema: SchemaType) {
     this.nullable = 'nullable' in schema && schema.nullable === true
 
     // The lint rule allows this choice in a function named `isSupported`

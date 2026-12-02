@@ -1,5 +1,6 @@
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { RubyPathTemplate } from '@skmtc/lang-ruby/RubyPathTemplate'
 
 /** The HTTP methods that the client sends. */
@@ -30,11 +31,11 @@ export class OperationSupport {
    */
   hasDeclaredPath: boolean
   /**
-   * No parameter is an object, or an array of objects. The form of an
-   * object in a path, a query or a header depends on its `style`, which
-   * the client does not write.
+   * The schema of each parameter, and of its items for an array. None
+   * can be an object: the form of an object in a path, a query or a
+   * header depends on its `style`, which the client does not write.
    */
-  hasPlainParameters: boolean
+  parameterSchemas: OasSchema[]
 
   constructor(operation: OasOperation) {
     const body = operation.requestBody?.resolve()
@@ -53,23 +54,19 @@ export class OperationSupport {
     this.hasDeclaredPath = new RubyPathTemplate({ path: operation.path })
       .placeholders.every((name) => pathNames.has(name))
 
-    this.hasPlainParameters = operation
+    this.parameterSchemas = operation
       .toParams(['path', 'query', 'header'])
       .map((parameter) => parameter.toSchema().resolve())
-      // The two tests below say whether the operation is supported. They
-      // render nothing, which is the job that the lint rule keeps for the
-      // router.
-      .map((schema) =>
-        // deno-lint-ignore skmtc/single-dispatch
-        schema.type === 'array' ? schema.items.resolve() : schema
-      )
-      // deno-lint-ignore skmtc/single-dispatch
-      .every((schema) => schema.type !== 'object')
   }
 
   /** Whether the operation gets a method. */
   get isSupported(): boolean {
     return this.hasMethod && this.hasJsonBody && this.hasJsonResponse &&
-      this.hasDeclaredPath && this.hasPlainParameters
+      this.hasDeclaredPath &&
+      this.parameterSchemas
+        .map((schema) =>
+          schema.type === 'array' ? schema.items.resolve() : schema
+        )
+        .every((schema) => schema.type !== 'object')
   }
 }

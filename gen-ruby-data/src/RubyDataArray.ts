@@ -3,6 +3,7 @@ import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasArray } from '@skmtc/core/OasArray'
 import type { Stringable } from '@skmtc/core/Stringable'
+import { RubyArray } from '@skmtc/lang-ruby/RubyArray'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
 import { RubyYardArray, RubyYardNilable } from '@skmtc/lang-ruby/RubyYard'
 import { ITEM, type RubyDataSubject } from './base.ts'
@@ -74,6 +75,7 @@ export class RubyDataArray extends RubySnippet {
       method: 'map',
       elementSubject: ITEM,
       element: this.items,
+      empty: new RubyArray([]),
     })
 
     this.decode = elements.decode

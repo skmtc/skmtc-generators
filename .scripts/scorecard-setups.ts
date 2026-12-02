@@ -71,7 +71,11 @@ const PYTHON_TOP_QUOTED = /(?<=[=:[,|] ?"?)(?:object|Any)(?="?(?:$|[\],|)} \n]))
 /** `any` as a Go type. `GoJsonUnknown` writes it, and the empty object as `map[string]any`. */
 const GO_ANY = /(?<![\w.])any(?!\w)/
 
-/** `Object` as a YARD type. `RubyDataUnknown` writes it, and the empty object as `Hash{String => Object}`. */
+/**
+ * `Object` as a YARD type. Ruby code has no place for a type, so each type
+ * of the output is in a YARD comment. The coverage stage does not count a
+ * line of comments, so it finds no fallback type in Ruby output.
+ */
 const RUBY_TOP = /(?<![\w:.])Object(?!\w)/
 
 /** Python reads a dot in a file name as a package, so the suffix is off. */
@@ -138,7 +142,12 @@ export const setups: Record<string, Setup> = {
     check: 'kotlin',
     fallbacks: { types: [/\bAny\b/, /\bJson(?:Node|Element)\b/], values: STRINGS }
   },
-  'gen-ruby-data': { check: 'ruby', fallbacks: { types: [RUBY_TOP], values: STRINGS } },
+  // `RubyDataUnknown` writes `Object`, and `RubyDataMap` writes `Hash{String => Object}` for an object with no property.
+  'gen-ruby-data': {
+    check: 'ruby',
+    baseFiles: 'gen-ruby-data/base-files',
+    fallbacks: { types: [RUBY_TOP], values: STRINGS }
+  },
   'gen-ruby-faraday': { check: 'ruby', baseFiles: 'gen-ruby-faraday/base-files' },
   'gen-kotlin-spring': { settings: kotlin },
   // `JacksonUnknown` writes `Object`, `JacksonObject` writes `Map<String, Object>` for an object with no property, and `JacksonUnion` writes `JsonNode` for a union that is no sealed interface.

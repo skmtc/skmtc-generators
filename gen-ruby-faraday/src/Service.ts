@@ -1,18 +1,12 @@
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { RubyBody } from '@skmtc/lang-ruby/RubyBody'
-import { toRubyOasOperationIndexBase } from '@skmtc/lang-ruby/toRubyOasOperationIndexBase'
-import denoJson from '../deno.json' with { type: 'json' }
-import { CLIENT_PATH, OperationService, SERVICE_BASE } from './base.ts'
+import {
+  CLIENT_PATH,
+  OperationService,
+  SERVICE_BASE,
+  ServiceBase,
+} from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-
-const ServiceBase = toRubyOasOperationIndexBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: ({ operation }) =>
-    new OperationService(operation).className,
-  // The superclass is the hand-written class that holds the client.
-  toIdentifierType: () => ({ type: 'class', typeName: SERVICE_BASE }),
-  toExportPath: ({ operation }) => new OperationService(operation).path,
-})
 
 /**
  * The service of one tag: a class with one method for each of its
