@@ -1,0 +1,430 @@
+{
+  "core": "jsr:@skmtc/core@0.63.4",
+  "generators": {
+    "gen-arktype": {
+      "language": "typescript",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 20,
+        "buckets": {
+          "… is recursive, which gen-… cannot render": 11,
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
+          "Registered definition mismatch": 8
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 8,
+        "buckets": {
+          "TS2589 Type instantiation is excessively deep and possibly infinite.": 8
+        }
+      }
+    },
+    "gen-effect-http": {
+      "language": "typescript",
+      "inserts": [
+        "gen-effect-schema",
+        "gen-typescript"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 14,
+        "buckets": {
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
+          "Registered definition mismatch": 12
+        }
+      },
+      "compile": null
+    },
+    "gen-effect-schema": {
+      "language": "typescript",
+      "inserts": [
+        "gen-typescript"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 10,
+        "buckets": {
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
+          "Registered definition mismatch": 8
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 1,
+        "buckets": {
+          "TS2323 Cannot redeclare exported variable '…'.": 1,
+          "TS2484 Export declaration conflicts with exported declaration of '…'.": 1
+        }
+      }
+    },
+    "gen-express": {
+      "language": "typescript",
+      "inserts": [
+        "gen-valibot",
+        "gen-typescript"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 4,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 2,
+          "Registered definition mismatch": 2
+        }
+      },
+      "compile": null
+    },
+    "gen-fetch-example": {
+      "language": "typescript",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 3,
+        "buckets": {
+          "Registered definition mismatch": 3
+        }
+      },
+      "compile": null
+    },
+    "gen-go-http": {
+      "language": "go",
+      "inserts": [
+        "gen-go-json"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 14,
+        "buckets": {
+          "… has the property \"…\", which encoding/json cannot read from a struct tag": 3,
+          "'…' has two schemas for the type '…'": 1,
+          "Registered definition mismatch": 12
+        }
+      },
+      "compile": null
+    },
+    "gen-go-json": {
+      "language": "go",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 13,
+        "buckets": {
+          "… has the property \"…\", which encoding/json cannot read from a struct tag": 1,
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "'…' has two schemas for the type '…'": 1,
+          "Registered definition mismatch": 11
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      }
+    },
+    "gen-hono": {
+      "language": "typescript",
+      "inserts": [
+        "gen-zod",
+        "gen-typescript"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 15,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 4,
+          "Registered definition mismatch": 12
+        }
+      },
+      "compile": null
+    },
+    "gen-httpx-pydantic": {
+      "language": "python",
+      "inserts": [
+        "gen-pydantic"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 13,
+        "buckets": {
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "'…' binds the name '…' twice": 1,
+          "'…' has two schemas for the class '…'": 1,
+          "Registered definition mismatch": 10
+        }
+      },
+      "compile": null
+    },
+    "gen-kotlin-jackson": {
+      "language": "kotlin",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 23,
+        "buckets": {
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "$ref.startsWith is not a function": 5,
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
+          "Registered definition mismatch": 8,
+          "Synthesized declaration '…' (from […]) collides with the component schema of the same class name — both would land in one Kotlin package. Re": 10,
+          "Synthesized declaration '…' (from […]) is already claimed by a different schema position […] — two inline schemas converge to one Kotlin cla": 2
+        }
+      },
+      "compile": {
+        "documents": 8,
+        "failed": 0,
+        "buckets": {}
+      }
+    },
+    "gen-kotlin-spring": {
+      "language": "kotlin",
+      "inserts": [
+        "gen-kotlin-jackson"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 34,
+        "buckets": {
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "$ref.startsWith is not a function": 4,
+          "Cannot synthesize a declaration name": 10,
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 2,
+          "Registered definition mismatch": 10,
+          "Synthesized declaration '…' (from […]) collides with the component schema of the same class name — both would land in one Kotlin package. Re": 10,
+          "Synthesized declaration '…' (from […]) is already claimed by a different schema position […] — two inline schemas converge to one Kotlin cla": 3
+        }
+      },
+      "compile": null
+    },
+    "gen-md-docs": {
+      "language": "markdown",
+      "inserts": [
+        "gen-md-types"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 1,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 1
+        }
+      },
+      "compile": null
+    },
+    "gen-md-types": {
+      "language": "markdown",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 0,
+        "buckets": {}
+      },
+      "compile": null
+    },
+    "gen-msw": {
+      "language": "typescript",
+      "inserts": [
+        "gen-typescript"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 13,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 2,
+          "Registered definition mismatch": 12
+        }
+      },
+      "compile": null
+    },
+    "gen-pydantic": {
+      "language": "python",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 8,
+        "buckets": {
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "Registered definition mismatch": 7
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      }
+    },
+    "gen-shadcn-form": {
+      "language": "typescript",
+      "inserts": [
+        "gen-shadcn-select",
+        "gen-tanstack-query-supabase-zod",
+        "gen-typescript",
+        "gen-zod"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 11,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 2,
+          "Registered definition mismatch": 9
+        }
+      },
+      "compile": null
+    },
+    "gen-shadcn-select": {
+      "language": "typescript",
+      "inserts": [
+        "gen-tanstack-query-supabase-zod",
+        "gen-typescript",
+        "gen-zod"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 5,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 1,
+          "Registered definition mismatch": 4
+        }
+      },
+      "compile": null
+    },
+    "gen-shadcn-table": {
+      "language": "typescript",
+      "inserts": [
+        "gen-tanstack-query-supabase-zod",
+        "gen-typescript",
+        "gen-zod"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 5,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 1,
+          "Registered definition mismatch": 4
+        }
+      },
+      "compile": null
+    },
+    "gen-supabase-hono": {
+      "language": "typescript",
+      "inserts": [
+        "gen-zod",
+        "gen-typescript"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 4,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 2,
+          "Registered definition mismatch": 2
+        }
+      },
+      "compile": null
+    },
+    "gen-tanstack-query-fetch-zod": {
+      "language": "typescript",
+      "inserts": [
+        "gen-zod",
+        "gen-typescript"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 13,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
+          "Registered definition mismatch": 11
+        }
+      },
+      "compile": null
+    },
+    "gen-tanstack-query-supabase-zod": {
+      "language": "typescript",
+      "inserts": [
+        "gen-zod",
+        "gen-typescript"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 13,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
+          "Registered definition mismatch": 11
+        }
+      },
+      "compile": null
+    },
+    "gen-typeddict": {
+      "language": "python",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 8,
+        "buckets": {
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "Registered definition mismatch": 7
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      }
+    },
+    "gen-typescript": {
+      "language": "typescript",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 10,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
+          "Registered definition mismatch": 8
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      }
+    },
+    "gen-valibot": {
+      "language": "typescript",
+      "inserts": [
+        "gen-typescript"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 10,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
+          "Registered definition mismatch": 8
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      }
+    },
+    "gen-zod": {
+      "language": "typescript",
+      "inserts": [
+        "gen-typescript"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 10,
+        "buckets": {
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
+          "Registered definition mismatch": 8
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      }
+    }
+  }
+}

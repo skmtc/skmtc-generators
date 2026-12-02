@@ -1,0 +1,478 @@
+[
+  {
+    "path": "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json",
+    "sha256": "f94a2c7ed4a11e71801eb3bdf32942fd9d4942f09c197e8183867836b228ac7e"
+  },
+  {
+    "path": "mintlify-llms/specs/apidoc-deerapi-com.json",
+    "sha256": "b6265ced74a154cd399cc88777bd804e664850a18853db163e849803edc5dc7a"
+  },
+  {
+    "path": "mintlify-llms/specs/developer-fin-com.json",
+    "sha256": "6e69503ee7b8e059e60f1db53c7ee1595d690e974716c7394139dd319fbde9ca"
+  },
+  {
+    "path": "mintlify-llms/specs/developer-suki-ai.json",
+    "sha256": "5f420a18fb68ea6798965a7e7d7305e87a24f18b05604ab6f765b6721e017a21"
+  },
+  {
+    "path": "mintlify-llms/specs/developers-dwolla-com.json",
+    "sha256": "dc4f7c9a30cb50372db551e739c117868dd2200a551ed9e0e07610b97ab375e8"
+  },
+  {
+    "path": "mintlify-llms/specs/developers-particle-network.json",
+    "sha256": "d79c6e3b75f64124a23a557a807680ce8ae236f990b57d0d7415817f041ffcca"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-abliteration-ai.json",
+    "sha256": "3a359f37078759d6dae7f21025ce9472581cc87fb1015306cd0dc18d2c2f6f05"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-aiornot-com.json",
+    "sha256": "5e511404c8f987c27ccd6efaa09a004361ac4a427e4c2d4a95f9bc8232450291"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-architect-exchange.json",
+    "sha256": "2955c31c524dc8cf83db8f1ec088c0776d576f7ac7289ac8179de8322ee52ec0"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-autosend-com.json",
+    "sha256": "8d520370f9515498cf9e6a426204df462c6f367b6f88d7cd044a98d944d0126f"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-bigcapital-app.json",
+    "sha256": "a3e36fa1a3daa3d61a0ced7801c4f2b11272096efb0fcaade735164c07c1c8e1"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-brew-new.json",
+    "sha256": "db96cfedc6c58f72e2d41292abc0e9d961ba940b698cfc77d1fb8bb2c7dcca0f"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-capy-ai.json",
+    "sha256": "999f85937152497627489eb1a059c41d0b91db7bd28b3b76a4749960a3ec288c"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-cloud-cdata-com.json",
+    "sha256": "c13133ad66c0a268fefdba4118226c43c26896933d5a1cd8c06218d5c655641e"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-context-dev.json",
+    "sha256": "8b7a40b3d98b715abfa2b1870fbd5d0df0c121c8b2c7024af42ac16dca8411bc"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-cryptoquant-com.json",
+    "sha256": "14e09a2b3e9d7dd916bf7f661f8ca176bf56d57739629bff7942aaeaef9fe8d7"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-desivocal-com.json",
+    "sha256": "cd651c41649b67bfea44897d8540238fa22dda2c8dc038ef1f62fb046e646b1d"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-doofinder-com.json",
+    "sha256": "50dc63ab092132721d8d96bd3913779f88ddef0ff6d86a6a482614b9927a4ad9"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-electronhub-ai.json",
+    "sha256": "727f9c51555b30187edb667ef50bd229981fb94c8513d6f57bbec3a55b9ccfa6"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-factory-ai.json",
+    "sha256": "ba05f43fec94c25e4ea608b161afbb954793e622d94c20be5d3f52072673d1ee"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-fish-audio.json",
+    "sha256": "bca9c1115c42299b5e6fc28b29e57b469fdb5255897e127a8ac83813f7ed0d14"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-geekai-co.json",
+    "sha256": "2bf0c8f70a39692ee1e7a7c520e07f2ffe1d2bf80738666edd1bf72d48ea3de4"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-givebutter-com.json",
+    "sha256": "b788722bbaf6c7dcc450732a70cdb670dd4c9de3022c9c907386c637e40d107a"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-gowinston-ai.json",
+    "sha256": "36538c5ec651eace15a7b02760bf6bcfc0eab83296466cce3f8663d459d974e9"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-helicone-ai.json",
+    "sha256": "53149c518ffc10a8bb0fe1bb4381c994f5d72c816b4f8158a8200f61197983ff"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-immutable-com.json",
+    "sha256": "59f94155fcd04d92f5bd1fc1327668b2f4715ba41a4e3ebeeb9d01623f401d01"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-kameleoon-com.json",
+    "sha256": "fbc1f716841fe1039ea79b85e126d299ff479103cf7a7c038456a708cd935d33"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-lapyme-com-ar.json",
+    "sha256": "414f57f284983d4c9245a330a745c2eb46a12675f3ca546733450a662b2f0645"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-litellm-agent-platform-ai.json",
+    "sha256": "92039c29a228b280698551f3b42987eb290d61ca07ca75acc338ccee18c237c3"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-mcpjam-com.json",
+    "sha256": "1591574a119918633e931337490393208c4b5fc031fccd2a760a8cf5d206154d"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-mixpanel-com.json",
+    "sha256": "f442da95252a2492153be1dd9ebdbaad2aad773e4161fdcdf6293d47b315585d"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-munsit-com.json",
+    "sha256": "94ffa6d1cc739db25e7cbbcda7206ef294da2fed5fb6efb6d06a781d55fc0562"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-nomos-energy.json",
+    "sha256": "da60ad83e92f9c687383c3b65dc0fb5b54b26c0742b410e0d6c909b6346f2a7c"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-ondoperps-xyz.json",
+    "sha256": "39df6b2fa67282236a885234b93f65fdd04a513b27e0c946e2c5ee9af06eeca5"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-otterly-ai.json",
+    "sha256": "49e3ad71cdfad1f62634316b56eac6cc7ab953671ea24b89d19bda2eccd60798"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-paypal-ai.json",
+    "sha256": "43e444a1bd72c003feafcaec2194a988b1a3ec24abd2c20804a94a45372de6c2"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-pinecone-io.json",
+    "sha256": "8210e9d414c2c73709abee1dfa6a28fd0824033cc0b16326363d48c514bbd4a1"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-poyo-ai.json",
+    "sha256": "4b46904b78ebb0ea67d23f895927acca2a7ad01e589580b9b61c9692ba0935f2"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-qlty-sh.json",
+    "sha256": "e00351f08a89634b64c3b8374920ad4636b111aa78f3e7c8a1c63a5ed20b28d0"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-reworkd-ai.json",
+    "sha256": "651dca9c27d999e5e18ac92600d740f501eb4f7acb856d45226ddf563502033c"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-salvy-com-br.json",
+    "sha256": "35784581fe3830760937cf7f3573f63714bfa70959d68d5846bfdcaff5b25925"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-serval-com.json",
+    "sha256": "0549515e93841c24c3adb29300f5320296aa2288bc369d23f196b37ed05cb154"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-slash-com.json",
+    "sha256": "96c10f468ca056b196202170d3a98ab7a19d12c626506c53cf7836398cddd2d9"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-splose-com.json",
+    "sha256": "648d60075f00ef3464e4a4546eeb5ed0f4630f19f860f220ac403364e2e22c20"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-surge-app.json",
+    "sha256": "48d4935e45f9ffd676fce35c9a16c244b9106ba02f8647a890b5a75515de4818"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-tickflow-org.json",
+    "sha256": "5ce0da498285210f17ef1f485abd78070ebabd0458003fe5041c16ff14d9e3cc"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-trmlabs-com.json",
+    "sha256": "de5c057cd79b22f38654614752fe103d3837eaa60bf014b19c9f16547885a51b"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-ultravox-ai.json",
+    "sha256": "175c5c211a3208dc11f1d6c1468dd13d2bfd2c5213cb08f883eac4d20e823f35"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-vantage-sh.json",
+    "sha256": "51c5405c795318090311a3a394e3f6801a7518d6536c1758fde83936446ed993"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-whatsable-app.json",
+    "sha256": "e8c73eb27a0ffd096dc84554eb566922d2a11115f570d390827fdd573900b261"
+  },
+  {
+    "path": "mintlify-llms/specs/docs-yampi-com-br.json",
+    "sha256": "fa16c50bef09d39887aa8652ab539ed487a77fcaa41eb68398d0c092f4966f80"
+  },
+  {
+    "path": "mintlify-llms/specs/documentation-datalab-to.json",
+    "sha256": "aa9f8ee18efb3cdcf20f6fc2ad87d74c6a94d055f8469661a3d26c9b374500f3"
+  },
+  {
+    "path": "mintlify-llms/specs/help-opus-pro.json",
+    "sha256": "7fa7ca3147b76bb3668bf24d32a149f19e0496dacce4475c478af286309d737f"
+  },
+  {
+    "path": "mintlify-llms/specs/oom-wg-dev.json",
+    "sha256": "3d63f1947f5ab41fc8bce23258099ab9e332f1c4444b57aa4f5e7a9158685a6f"
+  },
+  {
+    "path": "readme-llms/specs/api-bynder-com.json",
+    "sha256": "bb9efc864ce12d8c8aabd72d27521c34fc567b061b938404cc056306df417054"
+  },
+  {
+    "path": "readme-llms/specs/apidocs-aikido-dev.json",
+    "sha256": "5445e7c2113786cdfeb26f49f5c87cacf1523ae2eddc8603309a8a05cb03e91e"
+  },
+  {
+    "path": "readme-llms/specs/archive-readme-io.json",
+    "sha256": "8dc8dbe5179371944b93fc7e3967951281c109daa86c90e0bf2e73d5161804d0"
+  },
+  {
+    "path": "readme-llms/specs/convera-readme-io.json",
+    "sha256": "ff82548143cf6b683e82ff1717e2aa065af255337a492592a802445ae824ae55"
+  },
+  {
+    "path": "readme-llms/specs/dev-easybroker-com.json",
+    "sha256": "1aea2ecce635defbccb354fb08342a61ace4fab37ddccd9404a40dcf1a3c673b"
+  },
+  {
+    "path": "readme-llms/specs/dev-wsc-sports-com.json",
+    "sha256": "042ee8ecc444ae1e182da50e0cbfb6b0d72e1c642de0e2c4ac8914dec64d34fb"
+  },
+  {
+    "path": "readme-llms/specs/developer-bill-com.json",
+    "sha256": "0483350c434e2fd0686fc3032a64abc132d4e21723a8829e1404213738a50eef"
+  },
+  {
+    "path": "readme-llms/specs/developer-data-world.json",
+    "sha256": "0a0cb1f94dadf7ea2df3dc51fd7d54bc08f44006f863511323b81073a074187c"
+  },
+  {
+    "path": "readme-llms/specs/developer-eftcorp-com.json",
+    "sha256": "9213d52d49a39b554ca61c02e635a254d0275bcddc973b6065492b5a65feb011"
+  },
+  {
+    "path": "readme-llms/specs/developer-hootsuite-com.json",
+    "sha256": "015e2672e012b0f0e54b62cb091978a501a67727236116b3dc882cdc5e356f2b"
+  },
+  {
+    "path": "readme-llms/specs/developer-lucid-co.json",
+    "sha256": "cbd298b88f181ebf28acbc4e627e92484877fd72c5d1585e97dc5c56c2e82450"
+  },
+  {
+    "path": "readme-llms/specs/developer-opticodds-com.json",
+    "sha256": "a1d3f21bb1652f27d5acbb09d04eedba4d6eada9b909f8d7ec673418cfd6532f"
+  },
+  {
+    "path": "readme-llms/specs/developer-peopleforce-io.json",
+    "sha256": "ff612e61a4c3a9a5e2ee77ec17db0f2364e7c542733f4d11c9f345597bd01759"
+  },
+  {
+    "path": "readme-llms/specs/developer-safetyculture-com.json",
+    "sha256": "5be91df61deda5b1d5ef2a822aa18217be223ac5bb67e2832b71ae4f5d808ea0"
+  },
+  {
+    "path": "readme-llms/specs/developer-streem-com.json",
+    "sha256": "04250faebd1928c8ebe9cf03c7422d6c9edd6ddcb7bc641f5e9bd3f3209512ff"
+  },
+  {
+    "path": "readme-llms/specs/developers-ashbyhq-com.json",
+    "sha256": "778b919dc743afc63461761cd3b9385ffa94203b2ae4732176f7de7b71a7936e"
+  },
+  {
+    "path": "readme-llms/specs/developers-clicksign-com.json",
+    "sha256": "cf65746402986e3bcc82c9c79082055e68520ca03a7017da037116f262e738e8"
+  },
+  {
+    "path": "readme-llms/specs/developers-easyship-com.json",
+    "sha256": "71d737a5fcbf263f10fc7688ef2c4387e6c25f4507ae17bf40aa74c817e0b55a"
+  },
+  {
+    "path": "readme-llms/specs/developers-halaxy-com.json",
+    "sha256": "d72139daaa891ddfee54b16bc2c802e87312b94323390d70a5f8e64c2a2e2f24"
+  },
+  {
+    "path": "readme-llms/specs/developers-karte-io.json",
+    "sha256": "2eb99f31eff37f08dda9540d5fee38ae8212bbdd452ceac92021909cfcd7d539"
+  },
+  {
+    "path": "readme-llms/specs/developers-miitel-com.json",
+    "sha256": "19b9b4ab780a97209443700fbe3b5c9c4e19765af0de25967df380c1002f87da"
+  },
+  {
+    "path": "readme-llms/specs/developers-payfit-io.json",
+    "sha256": "fd1fb9262946f83dd0ab8be7e39025823f31c0f0636c9d3c5d1fb8b90c090fac"
+  },
+  {
+    "path": "readme-llms/specs/developers-raisely-com.json",
+    "sha256": "d7f8dd294cb0310836b78cdf6ead241bebdb412ad6c8888c54ccda55f05588d0"
+  },
+  {
+    "path": "readme-llms/specs/developers-short-io.json",
+    "sha256": "288b112e795148e58556368d9577055bbc407366e89955ff9e0833e3976dc1e2"
+  },
+  {
+    "path": "readme-llms/specs/developers-tangocard-com.json",
+    "sha256": "324ad9683921f5a686bc3d6494a12c0d7dd359e0a0f9afd35bdb42da79ce937b"
+  },
+  {
+    "path": "readme-llms/specs/developers-wingify-com.json",
+    "sha256": "7e714d426bbc789c8a416146c45408c3a8bd2ff575d748707ced4447bc856f25"
+  },
+  {
+    "path": "readme-llms/specs/direct-api-xchange-trimble-com.json",
+    "sha256": "1e2a3c5539dec49ef2972845b44e21f66fa18490095860439a2cec3e22af6a83"
+  },
+  {
+    "path": "readme-llms/specs/docs-aiqua-appier-com.json",
+    "sha256": "2885365fa9c90808882eb25c795718a403d305f9010e23f53f13ba7cda51bb07"
+  },
+  {
+    "path": "readme-llms/specs/docs-atratopago-com.json",
+    "sha256": "67ec4734ac492a6f0d7e52fb4e179aa9e4a9197a449ca75e121e9f892a1d15fe"
+  },
+  {
+    "path": "readme-llms/specs/docs-billdesk-io.json",
+    "sha256": "43f021fc467fffb0f5241c09ef050082ba51f5c904a532ffe174d1f807a5f663"
+  },
+  {
+    "path": "readme-llms/specs/docs-botsonic-com.json",
+    "sha256": "8719fe19681e408503abc6385a766c636022728f1d815affdf36139c77a82552"
+  },
+  {
+    "path": "readme-llms/specs/docs-chainabuse-com.json",
+    "sha256": "6639ad602eab0da247aa6ba6218df5b1250ec4f95bb8f5cd26cfe6080a9684b6"
+  },
+  {
+    "path": "readme-llms/specs/docs-connect-catapultsports-com.json",
+    "sha256": "b68eadaba68c0488f5469ffac093130d1387ca79f997905456bb0a9ec5f9706d"
+  },
+  {
+    "path": "readme-llms/specs/docs-datadome-co.json",
+    "sha256": "2576052958ebf543ed4f56b6b3355a43c2c75657adbd91a06f09fce6f2abcbd0"
+  },
+  {
+    "path": "readme-llms/specs/docs-durianpay-id.json",
+    "sha256": "ffc0e7e8a2277895e6de3135ea8828de8dcc6cfa6602096520023a049e04f104"
+  },
+  {
+    "path": "readme-llms/specs/docs-fast2sms-com.json",
+    "sha256": "1fd5abcff71ab6aefeb76bd0190258fd90d686743ddaa076111de58646bdf0e0"
+  },
+  {
+    "path": "readme-llms/specs/docs-fulcrumapp-com.json",
+    "sha256": "43422fbafc2df76df856f2c6799c3cdd195ea46cd0788cb2664e8f2efb94af35"
+  },
+  {
+    "path": "readme-llms/specs/docs-gusto-com.json",
+    "sha256": "826dfa57fb3b9884b265550f38976f13b15485c0eec32dbbe0082eae6a92c771"
+  },
+  {
+    "path": "readme-llms/specs/docs-inscribe-ai.json",
+    "sha256": "6489b36eb60fe6f7d78cde1007ec62b2e1ec7456e79755d6d8996c1c9030f8f9"
+  },
+  {
+    "path": "readme-llms/specs/docs-kontigo-lat.json",
+    "sha256": "5c6295fc9e5e2c391fbe38b2bf85086b7a6b09987ffb3c43643f85c73df58e29"
+  },
+  {
+    "path": "readme-llms/specs/docs-locationiq-com.json",
+    "sha256": "62f2eab3d1ff4de65cfca4f7b2adc50313131fe9e10493653e990e15be45f87a"
+  },
+  {
+    "path": "readme-llms/specs/docs-messangi-com.json",
+    "sha256": "c87f398fa338ea399415bf98547b54090c76d9a30933ddac7e435afc44a0ea81"
+  },
+  {
+    "path": "readme-llms/specs/docs-mundipagg-com.json",
+    "sha256": "1ddb9f03a82d0d788e4d19f872746bd175b7c56b22f18e0967a3320b745a9656"
+  },
+  {
+    "path": "readme-llms/specs/docs-notdiamond-ai.json",
+    "sha256": "49d704624e08921b1967e47cb103723d31d40ba2bdb786f22304d7198f58740c"
+  },
+  {
+    "path": "readme-llms/specs/docs-overledger-dev.json",
+    "sha256": "dd31e0a52064af64374cd1b2a222911f5aad534f55dcdeb4b2bc85bf4b48deb8"
+  },
+  {
+    "path": "readme-llms/specs/docs-payarc-net.json",
+    "sha256": "face82bdd77851b8822cc7ec519462c62c80470887d160aaa6478bfa1599ca54"
+  },
+  {
+    "path": "readme-llms/specs/docs-popsql-com.json",
+    "sha256": "42c9cdf14629bbd851aff4ddba7aca7c28899db5c908d0e5fa87e58f7d66c919"
+  },
+  {
+    "path": "readme-llms/specs/docs-quable-com.json",
+    "sha256": "1641096abb34169c6fb5f88ab58338104e5c1f05ab22cfa9805fecd0108c1135"
+  },
+  {
+    "path": "readme-llms/specs/docs-repliers-io.json",
+    "sha256": "106bf3694b6ebd19bf3d31f83189c9e4891744c95452e16822c5800c624d2abf"
+  },
+  {
+    "path": "readme-llms/specs/docs-sequra-com.json",
+    "sha256": "2b0b60c52d041716add13d49233e2c030694b5748051f6631c68a7b1080433ff"
+  },
+  {
+    "path": "readme-llms/specs/docs-smsportal-com.json",
+    "sha256": "e919876b1f73613c77e98ba827b8c967c916cd0038c890134a80b3df841274a2"
+  },
+  {
+    "path": "readme-llms/specs/docs-tabsplatform-com.json",
+    "sha256": "7e88855178141fe0d476d2064eb68e9b485d153041917fd518b45d5835c98132"
+  },
+  {
+    "path": "readme-llms/specs/docs-thehive-ai.json",
+    "sha256": "00027e1377b3687e2193c46ef45c33fc411f02a1524a079ab30470b360f45fa9"
+  },
+  {
+    "path": "readme-llms/specs/docs-trybrass-com.json",
+    "sha256": "8d496efbc7e83da90eda5841d1620658ff33814c5fba7b2da19d9f7fa179fe74"
+  },
+  {
+    "path": "readme-llms/specs/docs-ventipay-com.json",
+    "sha256": "308aa71deef90ace945ca88f0222afbf0dd2ed4d87866f5b5f092586426c8fad"
+  },
+  {
+    "path": "readme-llms/specs/docs-wistia-com.json",
+    "sha256": "e40b3678d9d5954a16ec596f24920a545bd027c631ea7e17f310a11616320001"
+  },
+  {
+    "path": "readme-llms/specs/dropleads-readme-io.json",
+    "sha256": "293a8d3add39d8473aee249e08d35e13e55fe61d3d61a7091157fd400f6fa056"
+  },
+  {
+    "path": "readme-llms/specs/flwchat-readme-io.json",
+    "sha256": "1efd0a6ba6430581db550f05effce0db6c4cbad921546c0fcc0c2f42681535da"
+  },
+  {
+    "path": "readme-llms/specs/integrations-simplex-com.json",
+    "sha256": "6070cdb42020472f44c0eff10522ce557387c06c86a8ebaf0fd638a2a80e6324"
+  },
+  {
+    "path": "readme-llms/specs/lzt-market-readme-io.json",
+    "sha256": "4d545ed87d5755a88f002caa31b8f1c040254cb322c00fe02077d5829f821764"
+  },
+  {
+    "path": "readme-llms/specs/openbanking-readme-io.json",
+    "sha256": "a60a6fb5a8987a0ae8ef633e9b89eb40481cdf3d609508ff9c028ff3a2d45a33"
+  },
+  {
+    "path": "readme-llms/specs/rachio-readme-io.json",
+    "sha256": "7cb72b0455d50fe879e919083d808ac790fdfebb38898b8a0e30388e8ec437c4"
+  },
+  {
+    "path": "readme-llms/specs/servetel-readme-io.json",
+    "sha256": "d1cb31356d25a3d7f3e385aaff012ebd6025c4bdd63cf87cd2e98f73cf7cfb14"
+  },
+  {
+    "path": "readme-llms/specs/thedatadb-readme-io.json",
+    "sha256": "e5759aa68b836cb9a57c2a574d74955098e8aacaf2af5ff484399fe0212d0d13"
+  },
+  {
+    "path": "readme-llms/specs/waapi-readme-io.json",
+    "sha256": "fb9735e9a0883177ee83acb05f976431e8512c649931910fe07db4cc3aca3f22"
+  }
+]
