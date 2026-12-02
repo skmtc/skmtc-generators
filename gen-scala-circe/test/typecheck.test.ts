@@ -18,7 +18,7 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 11)
+    assertEquals(Object.keys(artifacts).length, 13)
 
     assertEquals(
       await checkScala({ artifacts, main: new URL('./Main.scala', import.meta.url) }),

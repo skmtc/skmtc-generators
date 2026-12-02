@@ -98,6 +98,26 @@ export const fixture = {
         ],
         discriminator: { propertyName: 'kind' },
       },
+      // No discriminator says which member a value is.
+      Shape: {
+        oneOf: [
+          { $ref: '#/components/schemas/Cat' },
+          { $ref: '#/components/schemas/Dog' },
+        ],
+      },
+      Visit: {
+        type: 'object',
+        required: ['pet'],
+        properties: {
+          pet: {
+            oneOf: [
+              { $ref: '#/components/schemas/Cat' },
+              { $ref: '#/components/schemas/Dog' },
+            ],
+            discriminator: { propertyName: 'kind' },
+          },
+        },
+      },
     },
   },
 }

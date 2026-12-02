@@ -1,11 +1,13 @@
 import { type RefParts, toModelName } from '@skmtc/core/refFns'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { ClientSettings } from '@skmtc/core/Settings'
 import type { ScalaIdentifierType } from '@skmtc/lang-scala/ScalaIdentifier'
 import { ScalaName } from '@skmtc/lang-scala/ScalaName'
+import { toPackageName } from '@skmtc/lang-scala/toPackageName'
 import { toScalaModelProjectionBase } from '@skmtc/lang-scala/toScalaModelProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
-import { EnumValues, ObjectProperties } from './SchemaFacts.ts'
+import { EnumValues, ObjectProperties, UnionMembers } from './SchemaFacts.ts'
 
 // '@/' is the project's basePath: the folder of the Scala package. Every
 // generated file is in that one folder, because the files of one folder
@@ -33,6 +35,35 @@ export const JSON_TYPE: FormatType = { name: 'Json', module: 'io.circe' }
 /** The member of an enum that holds the value on the wire: `status.value`. */
 export const ENUM_VALUE = 'value'
 
+/** The name of the value that a decoder reads from. No value that it reads gets this name. */
+export const CURSOR = 'cursor'
+
+/**
+ * The field of a case class that holds the keys that the class has no
+ * property for: the `additionalProperties` of its schema.
+ */
+export const ADDITIONAL_PROPERTIES = 'additionalProperties'
+
+/** The member of a companion that holds the keys of the declared properties. */
+export const KNOWN_KEYS = 'knownKeys'
+
+/** The field of a case of a union that holds the member: `Pet.Cat(value)`. */
+export const UNION_VALUE = 'value'
+
+/** The package that holds each package, for a file in no package. */
+const ROOT_PACKAGE = '_root_'
+
+/**
+ * The package of a model, as a case of a union writes it before the name
+ * of the model: `orders.Cat`. A case has the name of its model, so the
+ * name alone is the case there.
+ */
+export const toPackageQualifier = (path: string, settings: ClientSettings | undefined): string => {
+  const name = toPackageName(path, settings)
+
+  return name === '' ? ROOT_PACKAGE : name
+}
+
 /**
  * The names that the generated files write with no package: the types of
  * Scala, of circe and of the string formats, and the types that an SDK of
@@ -47,6 +78,7 @@ const reservedNames: ReadonlySet<string> = new Set([
   'Boolean',
   'Client',
   'Decoder',
+  'DecodingFailure',
   'Double',
   'Either',
   'Encoder',
@@ -81,6 +113,13 @@ const reservedNames: ReadonlySet<string> = new Set([
  */
 export const ENUM_RESERVED_NAMES: readonly string[] = ['Decoder', 'Encoder']
 
+/** The names that the companion of a union reads. */
+export const UNION_RESERVED_NAMES: readonly string[] = [
+  ...ENUM_RESERVED_NAMES,
+  'DecodingFailure',
+  'Left',
+]
+
 /** A type named as the generated files name another type gets the suffix `Model`. */
 export const toTypeName = (name: string): string =>
   reservedNames.has(name) ? `${name}Model` : name
@@ -110,6 +149,8 @@ export const toFieldName = (key: string): string => new ScalaName(key).toTerm()
  *
  * - An object with properties is a case class.
  * - A string with values is an enum.
+ * - A union that a discriminator decides is an enum with a case for each
+ *   member.
  * - Every other schema is a type alias, a second name of the Scala type:
  *   `type Tags = List[String]`. It has the codecs of that type.
  */
@@ -121,6 +162,8 @@ const toIdentifierType = (ref: RefParts, context: GenerateContextType): ScalaIde
       return { type: new ObjectProperties(schema).hasProperties ? 'caseClass' : 'type' }
     case 'string':
       return { type: new EnumValues(schema).hasValues ? 'enum' : 'type' }
+    case 'union':
+      return { type: new UnionMembers(schema).isTagged ? 'enum' : 'type' }
     default:
       return { type: 'type' }
   }

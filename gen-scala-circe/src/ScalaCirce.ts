@@ -7,7 +7,7 @@ import { ScalaCirceDeclaredObject, ScalaCirceObject } from './ScalaCirceObject.t
 import type { ScalaCircePlace } from './ScalaCircePlace.ts'
 import { ScalaCirceDeclaredRef, ScalaCirceRef } from './ScalaCirceRef.ts'
 import { ScalaCirceDeclaredString, ScalaCirceString } from './ScalaCirceString.ts'
-import { ScalaCirceUnion } from './ScalaCirceUnion.ts'
+import { ScalaCirceDeclaredUnion, ScalaCirceUnion } from './ScalaCirceUnion.ts'
 import {
   ScalaCirceBoolean,
   ScalaCirceInteger,
@@ -79,15 +79,23 @@ export const toScalaCirceValue = (place: ScalaCircePlace): SchemaToValueFn =>
           place,
         })
     case 'union':
-      return new ScalaCirceUnion({
-        context,
-        destinationPath,
-        members: schema.members,
-        discriminator: schema.discriminator,
-        modifiers,
-        generatorKey,
-        schema,
-      })
+      return place.declares === undefined
+        ? new ScalaCirceUnion({
+          context,
+          destinationPath,
+          unionSchema: schema,
+          modifiers,
+          generatorKey,
+          place,
+        })
+        : new ScalaCirceDeclaredUnion({
+          context,
+          destinationPath,
+          unionSchema: schema,
+          modifiers,
+          generatorKey,
+          place,
+        })
     case 'intersection':
       throw new Error(
         `${schema.stackTrail.toSchemaPointer()} is an allOf that keeps a $ref, which gen-scala-circe cannot render: a case class has no intersection with another type. Set settings.parse.intersections to "merge" in skmtc.config.json, and the parser merges each allOf into one schema.`,

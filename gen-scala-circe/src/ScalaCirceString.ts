@@ -10,6 +10,7 @@ import { ScalaEnum, ScalaEnumCase } from '@skmtc/lang-scala/ScalaEnum'
 import { ScalaNameScope } from '@skmtc/lang-scala/ScalaNameScope'
 import { ScalaObject } from '@skmtc/lang-scala/ScalaObject'
 import { ScalaParameter } from '@skmtc/lang-scala/ScalaParameter'
+import { ScalaQualified } from '@skmtc/lang-scala/ScalaQualified'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
 import { scalaTypes } from '@skmtc/lang-scala/scalaTypes'
 import { toStringLiteral } from '@skmtc/lang-scala/toStringLiteral'
@@ -41,6 +42,11 @@ export class ScalaCirceString extends ScalaSnippet {
   enums: string[] | (string | null)[] | undefined
   modifiers: Modifiers
   annotation: ScalaCirceOptional
+  /**
+   * The one value that the string can have, when it has one and is never
+   * absent: `Cat.Kind.Cat`. A field of a class has it as its default.
+   */
+  constant: ScalaQualified | undefined
 
   constructor(
     { context, stringSchema, generatorKey, destinationPath, modifiers, place }:
@@ -59,12 +65,17 @@ export class ScalaCirceString extends ScalaSnippet {
 
     const { values, hasValues } = new EnumValues(stringSchema)
 
+    const inlineEnum = hasValues
+      ? new ScalaCirceInlineEnum({ context, destinationPath, stringSchema, values, place })
+      : undefined
+
     this.annotation = new ScalaCirceOptional({
-      type: hasValues
-        ? new ScalaCirceInlineEnum({ context, destinationPath, stringSchema, values, place })
-        : new ScalaCirceFormat({ context, destinationPath, format: stringSchema.format }),
+      type: inlineEnum ??
+        new ScalaCirceFormat({ context, destinationPath, format: stringSchema.format }),
       modifiers,
     })
+
+    this.constant = this.annotation.option.optional ? undefined : inlineEnum?.constant
   }
 
   override toString(): string {
@@ -167,6 +178,8 @@ type ScalaCirceInlineEnumArgs = {
  */
 class ScalaCirceInlineEnum extends ScalaSnippet {
   reference: Stringable
+  /** The case of an enum that has one case, as code writes it: `Cat.Kind.Cat`. */
+  constant: ScalaQualified | undefined
 
   constructor(
     { context, destinationPath, stringSchema, values, place }: ScalaCirceInlineEnumArgs,
@@ -177,13 +190,14 @@ class ScalaCirceInlineEnum extends ScalaSnippet {
 
     this.reference = place.scope.toReference(typeName)
 
-    place.scope.add(
-      new ScalaDefinition({
-        context,
-        identifier: createEnum(typeName),
-        value: new ScalaCirceEnum({ context, destinationPath, typeName, stringSchema, values }),
-      }),
-    )
+    const value = new ScalaCirceEnum({ context, destinationPath, typeName, stringSchema, values })
+    const [only, ...others] = value.caseNames
+
+    this.constant = others.length === 0
+      ? new ScalaQualified({ qualifier: this.reference, name: only })
+      : undefined
+
+    place.scope.add(new ScalaDefinition({ context, identifier: createEnum(typeName), value }))
   }
 
   override toString(): string {
@@ -219,6 +233,8 @@ type ScalaCirceEnumArgs = {
 class ScalaCirceEnum extends ScalaSnippet {
   // The comment above the declaration: Scala's definition reads it here.
   doc: ScalaDoc
+  /** The name of the case of each value, in the order of the values. */
+  caseNames: string[]
   cases: ScalaEnum
   companion: ScalaObject
 
@@ -231,15 +247,17 @@ class ScalaCirceEnum extends ScalaSnippet {
 
     this.doc = new ScalaDoc({ description: stringSchema.description })
 
+    this.caseNames = values.map((value) => names.claim(toCaseName(value)))
+
     this.cases = new ScalaEnum({
       parameters: [
         new ScalaParameter({ name: ENUM_VALUE, type: scalaTypes.string, member: true }),
       ],
-      cases: values.map((value) =>
+      cases: values.map((value, index) =>
         new ScalaEnumCase({
-          name: names.claim(toCaseName(value)),
+          name: this.caseNames[index],
           parent: typeName,
-          arguments: [toStringLiteral(value)],
+          arguments: [new EnumValueLiteral(value)],
         })
       ),
     })
@@ -256,6 +274,19 @@ class ScalaCirceEnum extends ScalaSnippet {
     return `${this.cases}
 
 ${this.companion}`
+  }
+}
+
+/** A value of an enum of the document, as a Scala string. */
+class EnumValueLiteral {
+  value: string
+
+  constructor(value: string) {
+    this.value = value
+  }
+
+  toString(): string {
+    return toStringLiteral(this.value)
   }
 }
 
