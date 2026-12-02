@@ -1,23 +1,30 @@
-import type { Stringable } from '@skmtc/core/dsl'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasObject, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { createConstant } from '@skmtc/lang-ruby/createIdentifier'
 import { findInlineDefinition } from '@skmtc/lang-ruby/findInlineDefinition'
-import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
 import {
+  RubyConstantRef,
+  RubyNestedConstant,
+} from '@skmtc/lang-ruby/RubyConstant'
+import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
+import { RubyYardHash, RubyYardNilable } from '@skmtc/lang-ruby/RubyYard'
+import { toInlineConstantName } from '@skmtc/lang-ruby/toInlineConstantName'
+import {
+  RubyDataIndexFile,
+  RubyDataInlineFile,
   type RubyDataSubject,
-  toInlineClassName,
-  toInlineClassPath,
   VALUE,
 } from './base.ts'
 import { toRubyDataValue } from './RubyData.ts'
-import { RubyDataClass } from './RubyDataClass.ts'
+import { RubyDataClass, type RubyDataNest } from './RubyDataClass.ts'
 import {
   RubyDataElements,
-  RubyDataNil,
   RubyDataPresence,
   type RubyDataValue,
 } from './RubyDataConversion.ts'
@@ -31,60 +38,48 @@ type RubyDataObjectArgs = {
   modifiers: Modifiers
   generatorKey: GeneratorKey
   subject: RubyDataSubject
+  /** The class that holds the value, when one does. */
+  nest: RubyDataNest | undefined
 }
 
 /**
  * An object where a value is written: in a member, in an array.
  *
- * With properties it is a `Data` class, which a member can only name:
- * `RubyDataInlineClass` declares the class in a file of its own. With no
- * property it is a hash: `Hash{String => Integer}` for an object with
- * `additionalProperties`, and `Hash{String => Object}` for one that says
- * nothing about its values.
+ * With properties it is a `Data` class, which a member can only name.
+ * Inside a class, the class holds it: `Order::Gift`
+ * ({@link RubyDataNestedClass}). With no class around it, such as the
+ * body of a request, it has a file of its own
+ * ({@link RubyDataInlineClass}).
+ *
+ * With no property it is a hash: `Hash{String => Integer}` for an object
+ * with `additionalProperties`, and `Hash{String => Object}` for one that
+ * says nothing about its values.
  */
 export class RubyDataObject extends RubySnippet {
   type = 'object' as const
   modifiers: Modifiers
-  value: RubyDataInlineClass | RubyDataMap
+  value: RubyDataNestedClass | RubyDataInlineClass | RubyDataMap
   decode: Stringable
   encode: Stringable
   converts: boolean
 
-  constructor(
-    {
-      context,
-      generatorKey,
-      destinationPath,
-      objectSchema,
-      modifiers,
-      subject,
-    }: RubyDataObjectArgs,
-  ) {
+  constructor(args: RubyDataObjectArgs) {
     super({
-      context,
-      generatorKey,
-      stackTrail: objectSchema.stackTrail.clone(),
+      context: args.context,
+      generatorKey: args.generatorKey,
+      stackTrail: args.objectSchema.stackTrail.clone(),
     })
 
-    this.modifiers = modifiers
+    this.modifiers = args.modifiers
 
-    this.value = isEmpty(objectSchema.properties ?? {})
+    this.value = isEmpty(args.objectSchema.properties ?? {})
       ? new RubyDataMap({
-        context,
-        generatorKey,
-        destinationPath,
-        schema: objectSchema.additionalProperties,
-        modifiers,
-        subject,
+        ...args,
+        schema: args.objectSchema.additionalProperties,
       })
-      : new RubyDataInlineClass({
-        context,
-        generatorKey,
-        destinationPath,
-        objectSchema,
-        modifiers,
-        subject,
-      })
+      : args.nest === undefined
+      ? new RubyDataInlineClass(args)
+      : new RubyDataNestedClass({ ...args, nest: args.nest })
 
     this.decode = this.value.decode
     this.encode = this.value.encode
@@ -96,15 +91,83 @@ export class RubyDataObject extends RubySnippet {
   }
 }
 
+type RubyDataNestedClassArgs = RubyDataObjectArgs & {
+  nest: RubyDataNest
+}
+
 /**
- * An inline object with properties: a `Data` class declared in a file of
- * its own, and its name. The name comes from where the schema is in the
- * document, so each walk of one schema gives one class, from any file.
- * A second schema with the same name stops the run
- * (`findInlineDefinition`): a component of that name has the same file.
+ * An inline object inside a class: a `Data` class that the class holds,
+ * declared below it in the same file.
+ *
+ * ```ruby
+ * # The gift of an order.
+ * Order::Gift = ::Data.define(:wrap) do
+ *   …
+ * end
+ * ```
+ *
+ * The name is the place of the object inside its class, so a component
+ * cannot have it: the property `amount` of `Transfer` is
+ * `Transfer::Amount`, and a component `TransferAmount` stays apart.
+ */
+export class RubyDataNestedClass extends RubySnippet {
+  name: RubyNestedConstant
+  value: RubyDataClass
+  instance: RubyDataInstance
+  decode: Stringable
+  encode: Stringable
+  converts = true
+
+  constructor(
+    {
+      context,
+      generatorKey,
+      destinationPath,
+      objectSchema,
+      modifiers,
+      subject,
+      nest,
+    }: RubyDataNestedClassArgs,
+  ) {
+    super({ context, generatorKey })
+
+    const name = toInlineConstantName(objectSchema.stackTrail, nest.stackTrail)
+
+    this.name = new RubyNestedConstant({ owner: nest.name, name })
+
+    this.value = new RubyDataClass({
+      context,
+      generatorKey,
+      destinationPath,
+      objectSchema,
+      name: this.name,
+    })
+
+    this.instance = new RubyDataInstance({
+      name: this.name,
+      subject,
+      presence: new RubyDataPresence(modifiers),
+    })
+
+    this.decode = this.instance.decode
+    this.encode = this.instance.encode
+
+    nest.add(name, this)
+  }
+
+  override toString(): string {
+    return `${this.instance}`
+  }
+}
+
+/**
+ * An inline object that no class holds, such as the body of a request: a
+ * `Data` class declared in a file of its own, and its name. The name
+ * comes from where the schema is in the document, so each walk of one
+ * schema gives one class, from any file. A second schema with the same
+ * name stops the run (`findInlineDefinition`).
  */
 class RubyDataInlineClass extends RubySnippet {
-  name: string
   instance: RubyDataInstance
   decode: Stringable
   encode: Stringable
@@ -122,10 +185,17 @@ class RubyDataInlineClass extends RubySnippet {
   ) {
     super({ context, generatorKey })
 
-    this.name = toInlineClassName(objectSchema.stackTrail)
+    const file = new RubyDataInlineFile({
+      context,
+      stackTrail: objectSchema.stackTrail,
+    })
 
     this.instance = new RubyDataInstance({
-      name: this.name,
+      name: new RubyConstantRef({
+        name: file.name,
+        path: file.path,
+        from: destinationPath,
+      }),
       subject,
       presence: new RubyDataPresence(modifiers),
     })
@@ -133,30 +203,31 @@ class RubyDataInlineClass extends RubySnippet {
     this.decode = this.instance.decode
     this.encode = this.instance.encode
 
-    // The class has a file of its own, so that two files that use it
-    // declare it once.
-    const classPath = toInlineClassPath(this.name, context)
-
     findInlineDefinition(context, {
-      name: this.name,
+      name: file.name,
       stackTrail: objectSchema.stackTrail,
-      destinationPath: classPath,
+      destinationPath: file.path,
     }) ??
       this.defineAndRegister({
-        identifier: createConstant(this.name),
+        identifier: createConstant(file.name),
         value: new RubyDataClass({
           context,
           generatorKey,
-          destinationPath: classPath,
+          destinationPath: file.path,
           objectSchema,
-          name: this.name,
+          name: file.name,
         }),
-        destinationPath: classPath,
+        destinationPath: file.path,
       })
 
     this.register({
-      imports: [{ path: classPath, name: this.name }],
+      imports: [{ path: file.path, name: file.name }],
       destinationPath,
+    })
+
+    this.register({
+      imports: [{ path: file.path, name: file.name }],
+      destinationPath: new RubyDataIndexFile(context).path,
     })
   }
 
@@ -172,6 +243,7 @@ type RubyDataMapArgs = {
   modifiers: Modifiers
   generatorKey: GeneratorKey
   subject: RubyDataSubject
+  nest: RubyDataNest | undefined
 }
 
 /**
@@ -181,20 +253,25 @@ type RubyDataMapArgs = {
  */
 class RubyDataMap extends RubySnippet {
   values: RubyDataValue
-  nil: RubyDataNil
+  yard: RubyYardNilable
   decode: Stringable
   encode: Stringable
   converts: boolean
 
   constructor(
-    { context, generatorKey, destinationPath, schema, modifiers, subject }:
-      RubyDataMapArgs,
+    {
+      context,
+      generatorKey,
+      destinationPath,
+      schema,
+      modifiers,
+      subject,
+      nest,
+    }: RubyDataMapArgs,
   ) {
     super({ context, generatorKey })
 
     const presence = new RubyDataPresence(modifiers)
-
-    this.nil = new RubyDataNil(presence)
 
     this.values = typeof schema !== 'object' || isEmpty(schema)
       ? new RubyDataUnknown({
@@ -209,7 +286,13 @@ class RubyDataMap extends RubySnippet {
         schema,
         required: true,
         subject: VALUE,
+        nest,
       })
+
+    this.yard = new RubyYardNilable({
+      type: new RubyYardHash(this.values),
+      nilable: presence.nilable,
+    })
 
     const elements = new RubyDataElements({
       subject,
@@ -225,6 +308,6 @@ class RubyDataMap extends RubySnippet {
   }
 
   override toString(): string {
-    return `Hash{String => ${this.values}}${this.nil}`
+    return `${this.yard}`
   }
 }

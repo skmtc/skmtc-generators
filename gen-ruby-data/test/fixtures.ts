@@ -216,3 +216,65 @@ export const namesFixture = {
     },
   },
 }
+
+/**
+ * Names that Ruby and a hand-written client have themselves, and an
+ * inline object with the words of a component.
+ */
+export const clashFixture = {
+  openapi: '3.0.3',
+  info: { title: 'Clash fixture', version: '0.0.1' },
+  paths: {},
+  components: {
+    schemas: {
+      Error: {
+        type: 'object',
+        required: ['message'],
+        properties: { message: { type: 'string' } },
+      },
+      Service: { type: 'object', properties: { name: { type: 'string' } } },
+      Client: { type: 'object', properties: { name: { type: 'string' } } },
+      Data: { type: 'object', properties: { id: { type: 'string' } } },
+      Time: { type: 'object', properties: { zone: { type: 'string' } } },
+      Date: { type: 'object', properties: { day: { type: 'integer' } } },
+      File: { type: 'object', properties: { path: { type: 'string' } } },
+      TransferAmount: {
+        type: 'object',
+        properties: { cents: { type: 'integer' } },
+      },
+      // An array has no class, so each class that refers to it holds the
+      // class of its item.
+      Legs: {
+        type: 'array',
+        items: { type: 'object', properties: { hop: { type: 'string' } } },
+      },
+      Transfer: {
+        type: 'object',
+        properties: {
+          amount: {
+            type: 'object',
+            properties: {
+              value: { type: 'number' },
+              unit: {
+                type: 'object',
+                properties: { code: { type: 'string' } },
+              },
+            },
+          },
+          total: { $ref: '#/components/schemas/TransferAmount' },
+          legs: { $ref: '#/components/schemas/Legs' },
+          returnLegs: { $ref: '#/components/schemas/Legs' },
+          at: { type: 'string', format: 'date-time' },
+          on: { type: 'string', format: 'date' },
+          data: { $ref: '#/components/schemas/Data' },
+          time: { $ref: '#/components/schemas/Time' },
+          date: { $ref: '#/components/schemas/Date' },
+          file: { $ref: '#/components/schemas/File' },
+          error: { $ref: '#/components/schemas/Error' },
+          service: { $ref: '#/components/schemas/Service' },
+          client: { $ref: '#/components/schemas/Client' },
+        },
+      },
+    },
+  },
+}

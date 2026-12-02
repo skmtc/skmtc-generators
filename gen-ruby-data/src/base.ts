@@ -1,34 +1,45 @@
 import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { isEmpty } from '@skmtc/core/isEmpty'
-import { type RefParts, toModelName } from '@skmtc/core/refFns'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasString } from '@skmtc/core/OasString'
+import { toModelName } from '@skmtc/core/refFns'
 import type { StackTrail } from '@skmtc/core/StackTrail'
-import { rubyObjectMethods } from '@skmtc/lang-ruby/keywords'
-import type { RubyIdentifierType } from '@skmtc/lang-ruby/RubyIdentifier'
+import type { Stringable } from '@skmtc/core/Stringable'
+import { RubyLocal } from '@skmtc/lang-ruby/RubyExpression'
 import { RubyName } from '@skmtc/lang-ruby/RubyName'
 import { toInlineConstantName } from '@skmtc/lang-ruby/toInlineConstantName'
 import { toRubyModelProjectionBase } from '@skmtc/lang-ruby/toRubyModelProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 
-// '@/' is the project's basePath: the folder of the Ruby module. Every
-// generated file is in that one folder, because the files of one folder
-// are one module and refer to each other by name alone.
+// '@/' is the project's basePath: the folder of the root module of the
+// SDK. Every model is in the folder `models` below it, which is the
+// module `Models`. So a model cannot have the name of a class of the
+// root module, such as a hand-written `Client` or `Error`.
 
 /**
  * The two expressions that hold one value: `json` holds the value as
  * `JSON.parse` reads it, and `ruby` holds the value of the `Data` class.
  */
 export type RubyDataSubject = {
-  json: string
-  ruby: string
+  json: Stringable
+  ruby: Stringable
 }
 
 /** The item of an array, inside the block of `map`. */
-export const ITEM: RubyDataSubject = { json: 'item', ruby: 'item' }
+export const ITEM: RubyDataSubject = {
+  json: new RubyLocal('item'),
+  ruby: new RubyLocal('item'),
+}
 
-/** The value of a hash, inside the block of `transform_values` or `then`. */
-export const VALUE: RubyDataSubject = { json: 'value', ruby: 'value' }
+/** The value of a hash, inside the block of `transform_values`. */
+export const VALUE: RubyDataSubject = {
+  json: new RubyLocal('value'),
+  ruby: new RubyLocal('value'),
+}
 
 /** The Ruby class of a string format. */
 export type FormatType = {
@@ -65,100 +76,100 @@ export const FORMAT_TYPES: ReadonlyMap<string, FormatType> = new Map([
 /** The method of a `Data` class that reads the JSON object. */
 export const FROM_HASH = 'from_hash'
 
-/** The method of a `Data` value that writes the JSON object. */
-export const TO_H = 'to_h'
+/** The method of a `Data` value that gives its JSON object. */
+export const AS_JSON = 'as_json'
+
+/** The method of a `Data` value that gives its JSON text. */
+export const TO_JSON = 'to_json'
+
+/** The constant of an enum module that holds every value. */
+export const ALL = 'ALL'
+
+/** The names that a member cannot have: the methods that each class declares. */
+export const RESERVED_MEMBERS: readonly string[] = [AS_JSON, TO_JSON]
+
+/** The folder of the models, which is the module `Models`. */
+const MODELS_FOLDER = 'models'
 
 /**
- * The names that a member cannot have: the methods of every Ruby object
- * and of a `Data` value, and the method that reads the JSON object.
+ * The file that names the file of each model, so that a program loads
+ * one file and reads any model: `models.generated.rb`.
  */
-const reservedMembers: ReadonlySet<string> = new Set([
-  ...rubyObjectMethods,
-  FROM_HASH,
-])
+export class RubyDataIndexFile {
+  path: string
 
-/**
- * The name of the member of a property: `shipTo` is `ship_to`. A name
- * that a method of the value has gets a trailing underscore: a member
- * `class` would replace `order.class`.
- */
-export const toMemberName = (key: string): string => {
-  const name = new RubyName(key).toSnake()
-
-  return reservedMembers.has(name) ? `${name}_` : name
+  constructor(context: GenerateContextType) {
+    this.path = applyGeneratedSuffix(
+      `@/${MODELS_FOLDER}.rb`,
+      context.settings?.generatedSuffix ?? '.generated',
+    )
+  }
 }
 
-/** The name of the constant of an enum value: `in-stock` is `IN_STOCK`. */
-export const toConstantName = (value: string): string =>
-  new RubyName(value).toScreaming()
-
-/**
- * The name of the class of an inline object, from where it is in the
- * document: `OrderShipTo`.
- */
-export const toInlineClassName = (stackTrail: StackTrail): string =>
-  toInlineConstantName(stackTrail)
-
-/**
- * The file of the class of an inline object: one file for each, named
- * after the class, as a model has. A component of the same name has the
- * same file, and the run then fails with a message that names both
- * schemas.
- *
- * The engine adds the suffix of generated files to the path of a model.
- * This path gets the same one.
- */
-export const toInlineClassPath = (
-  name: string,
-  context: GenerateContextType,
-): string =>
-  applyGeneratedSuffix(
-    `@/${new RubyName(name).toFileName()}.rb`,
-    context.settings?.generatedSuffix ?? '.generated',
-  )
-
-type IsSupportedArgs = {
-  ref: RefParts
+type RubyDataInlineFileArgs = {
   context: GenerateContextType
+  /** The place of the inline object in the document. */
+  stackTrail: StackTrail
 }
 
 /**
- * Whether Ruby has a declaration for a model.
- *
- * - An object with properties is a `Data` class.
- * - A string with an enum is a module with a constant for each value.
- * - Ruby has no name for any other type: an array, a map, a number, a
- *   union. Such a model has no declaration, and a reference to it is
- *   written as the model's own schema is (`RubyDataRef`).
+ * The class of an inline object that no class holds, such as the body of
+ * a request: its name, from its place in the document, and its file. The
+ * engine adds the suffix of generated files to the path of a model. This
+ * path gets the same one.
  */
-export const isSupported = ({ ref, context }: IsSupportedArgs): boolean => {
-  const schema = context.resolveSchemaRefOnce(ref)
+export class RubyDataInlineFile {
+  name: string
+  path: string
 
-  switch (schema.type) {
-    case 'object':
-      return !isEmpty(schema.properties ?? {})
-    case 'string':
-      return schema.enums !== undefined
-    default:
-      return false
+  constructor({ context, stackTrail }: RubyDataInlineFileArgs) {
+    this.name = toInlineConstantName(stackTrail)
+
+    this.path = applyGeneratedSuffix(
+      `@/${MODELS_FOLDER}/${new RubyName(this.name).toFileName()}.rb`,
+      context.settings?.generatedSuffix ?? '.generated',
+    )
   }
 }
 
 /**
- * The kind of a model's declaration. A `Data` class is a value that a
- * constant holds: `Order = Data.define(…)`. The one other declaration is
- * the module of an enum: `module OrderStatus`.
+ * The declaration that Ruby has for a model.
+ *
+ * - An object with properties is a `Data` class: `object` holds it.
+ * - A string with an enum is a module with a constant for each value:
+ *   `enumeration` holds it.
+ * - Ruby has no name for any other type: an array, a map, a number, a
+ *   union. Such a model has no declaration, and a reference to it is
+ *   written as the model's own schema is (`RubyDataRef`).
+ *
+ * The entry, the kind of the identifier and a reference all read the
+ * rule here.
  */
-export const toIdentifierType = (
-  ref: RefParts,
-  context: GenerateContextType,
-): RubyIdentifierType => {
-  const schema = context.resolveSchemaRefOnce(ref)
+export class RubyDataDeclaration {
+  object: OasObject | undefined = undefined
+  enumeration: OasString | undefined = undefined
+  /** Whether the model says `nullable` itself. */
+  nullable: boolean
 
-  return {
-    type: schema.type === 'object' && isSupported({ ref, context })
-      ? 'constant'
-      : 'module',
+  constructor(schema: OasSchema | OasRef<'schema'>) {
+    this.nullable = 'nullable' in schema && schema.nullable === true
+
+    // The lint rule allows this choice in a function named `isSupported`
+    // or `toIdentifierType`. Both read it here, so the rule is in one place.
+    // deno-lint-ignore skmtc/single-dispatch
+    switch (schema.type) {
+      case 'object':
+        this.object = isEmpty(schema.properties ?? {}) ? undefined : schema
+        break
+      case 'string':
+        this.enumeration = schema.enums === undefined ? undefined : schema
+        break
+      default:
+    }
+  }
+
+  get isSupported(): boolean {
+    return this.object !== undefined || this.enumeration !== undefined
   }
 }
 
@@ -171,12 +182,21 @@ export const RubyDataBase = toRubyModelProjectionBase<EnrichmentSchema>({
     return new RubyName(toModelName(ref)).toConstant()
   },
 
-  toIdentifierType,
+  // A `Data` class is a value that a constant holds:
+  // `Order = ::Data.define(…)`. The one other declaration is the module
+  // of an enum: `module OrderStatus`.
+  toIdentifierType(ref, context) {
+    const { object } = new RubyDataDeclaration(
+      context.resolveSchemaRefOnce(ref),
+    )
 
-  // One file for each model, at the top of the module.
+    return { type: object === undefined ? 'module' : 'constant' }
+  },
+
+  // One file for each model, in the folder of the models.
   toExportPath({ ref, enrichments, variant }): string {
     const name = this.toIdentifierName({ ref, enrichments, variant })
 
-    return `@/${new RubyName(name).toFileName()}.rb`
+    return `@/${MODELS_FOLDER}/${new RubyName(name).toFileName()}.rb`
   },
 })

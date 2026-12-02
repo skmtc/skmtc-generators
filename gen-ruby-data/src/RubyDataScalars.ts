@@ -1,11 +1,12 @@
-import type { Stringable } from '@skmtc/core/dsl'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { StackTrail } from '@skmtc/core/StackTrail'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
+import { RubyYardNilable } from '@skmtc/lang-ruby/RubyYard'
 import type { RubyDataSubject } from './base.ts'
-import { RubyDataNil, RubyDataPresence } from './RubyDataConversion.ts'
+import { RubyDataPresence } from './RubyDataConversion.ts'
 
 export type RubyDataPlainArgs = {
   context: GenerateContextType
@@ -16,7 +17,7 @@ export type RubyDataPlainArgs = {
 }
 
 type RubyDataNamedArgs = RubyDataPlainArgs & {
-  /** The type as YARD writes it: `String`. */
+  /** The type as YARD names it: `String`. */
   name: Stringable
 }
 
@@ -26,11 +27,10 @@ type RubyDataNamedArgs = RubyDataPlainArgs & {
  * renders its YARD type, and its two expressions are the subject itself.
  */
 export class RubyDataPlain extends RubySnippet {
-  name: Stringable
   modifiers: Modifiers
-  nil: RubyDataNil
-  decode: string
-  encode: string
+  yard: RubyYardNilable
+  decode: Stringable
+  encode: Stringable
   converts = false
 
   constructor(
@@ -39,15 +39,19 @@ export class RubyDataPlain extends RubySnippet {
   ) {
     super({ context, generatorKey, stackTrail: stackTrail?.clone() })
 
-    this.name = name
     this.modifiers = modifiers
-    this.nil = new RubyDataNil(new RubyDataPresence(modifiers))
+
+    this.yard = new RubyYardNilable({
+      type: name,
+      nilable: new RubyDataPresence(modifiers).nilable,
+    })
+
     this.decode = subject.json
     this.encode = subject.ruby
   }
 
   override toString(): string {
-    return `${this.name}${this.nil}`
+    return `${this.yard}`
   }
 }
 

@@ -253,17 +253,23 @@ rescue ScriptError, StandardError => error
   report.call("LOAD", error)
 end
 
-(Object.constants - before).each do |name|
-  next unless Object.const_source_location(name)&.first&.start_with?(root)
-
-  namespace = Object.const_get(name)
-  next unless namespace.is_a?(Module)
+read = lambda do |namespace|
+  next unless namespace.instance_of?(Module)
 
   namespace.constants.each do |constant|
-    namespace.const_get(constant)
+    value = namespace.const_get(constant)
+
+    # A module of the output is inside the module that holds it.
+    read.call(value) if value.is_a?(Module) && value.name.to_s.start_with?("#{namespace.name}::")
   rescue ScriptError, StandardError => error
     report.call("LOAD", error)
   end
+end
+
+(Object.constants - before).each do |name|
+  next unless Object.const_source_location(name)&.first&.start_with?(root)
+
+  read.call(Object.const_get(name))
 end
 
 exit(failed ? 1 : 0)

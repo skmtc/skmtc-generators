@@ -33,9 +33,9 @@ const SETUP =
 
 /**
  * Loads every file under the folder, then reads each constant of each
- * module that the files made. A constant that a file reads from another
- * file is an `autoload`, which loads its file on the first read: a path
- * or a name that is wrong fails here.
+ * module that the files made, and of each module inside it. A constant
+ * that a file reads from another file is an `autoload`, which loads its
+ * file on the first read: a path or a name that is wrong fails here.
  */
 const LOAD_ALL = `before = Object.constants
 
@@ -43,12 +43,22 @@ Dir[File.join(__dir__, "**", "*.rb")].sort.each do |file|
   require file unless file == File.expand_path(__FILE__)
 end
 
+read = lambda do |namespace|
+  next unless namespace.instance_of?(Module)
+
+  namespace.constants.each do |constant|
+    value = namespace.const_get(constant)
+
+    # A module of the project is inside the module that holds it.
+    read.call(value) if value.is_a?(Module) && value.name.to_s.start_with?("#{namespace.name}::")
+  end
+end
+
 (Object.constants - before).each do |name|
   # A library that a file requires adds constants too, which are not checked.
   next unless Object.const_source_location(name)&.first&.start_with?(__dir__)
 
-  namespace = Object.const_get(name)
-  namespace.constants.each { |constant| namespace.const_get(constant) } if namespace.is_a?(Module)
+  read.call(Object.const_get(name))
 end
 `
 

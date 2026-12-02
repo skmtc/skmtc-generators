@@ -1,12 +1,11 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasRef, OasSchema } from '@skmtc/core/oas'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
 import type { RubyDataSubject } from './base.ts'
 import { rubyDataEntry } from './mod.ts'
 import { RubyDataArray } from './RubyDataArray.ts'
-import { RubyDataClass } from './RubyDataClass.ts'
+import type { RubyDataNest } from './RubyDataClass.ts'
 import type { RubyDataValue } from './RubyDataConversion.ts'
 import { RubyDataObject } from './RubyDataObject.ts'
 import { RubyDataRef } from './RubyDataRef.ts'
@@ -18,7 +17,7 @@ import {
   RubyDataUnknown,
   RubyDataVoid,
 } from './RubyDataScalars.ts'
-import { RubyDataEnum, RubyDataString } from './RubyDataString.ts'
+import { RubyDataString } from './RubyDataString.ts'
 import { RubyDataUnion } from './RubyDataUnion.ts'
 
 export type RubyDataValueArgs = {
@@ -31,6 +30,11 @@ export type RubyDataValueArgs = {
   nullable?: boolean
   /** The two expressions that hold the value: its JSON form and its Ruby form. */
   subject: RubyDataSubject
+  /**
+   * The class that holds the value, when one does. An inline object is
+   * then a class that this class holds.
+   */
+  nest?: RubyDataNest
 }
 
 /**
@@ -46,7 +50,7 @@ export type RubyDataValueArgs = {
  * own, such as the body and the result of a client method.
  */
 export const toRubyDataValue = (
-  { schema, destinationPath, required, nullable, context, subject }:
+  { schema, destinationPath, required, nullable, context, subject, nest }:
     RubyDataValueArgs,
 ): RubyDataValue => {
   const modifiers: Modifiers = {
@@ -72,6 +76,7 @@ export const toRubyDataValue = (
         ref: schema,
         modifiers,
         subject,
+        nest,
       })
     case 'array':
       return new RubyDataArray({
@@ -81,6 +86,7 @@ export const toRubyDataValue = (
         generatorKey,
         schema,
         subject,
+        nest,
       })
     case 'object':
       return new RubyDataObject({
@@ -90,6 +96,7 @@ export const toRubyDataValue = (
         modifiers,
         generatorKey,
         subject,
+        nest,
       })
     case 'union':
       return new RubyDataUnion({
@@ -153,42 +160,5 @@ export const toRubyDataValue = (
         `Unhandled schema type: ${Reflect.get(_exhaustive, 'type')}`,
       )
     }
-  }
-}
-
-export type RubyDataDeclarationArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  schema: OasSchema | OasRef<'schema'>
-  /** The name of the constant that the declaration declares. */
-  name: string
-}
-
-/**
- * The router for a schema as the value of a model's own declaration.
- * Ruby declares two kinds of schema. The entry leaves out a model of any
- * other kind (`isSupported` in `base.ts`), so the last case is reached
- * only when the two rules differ.
- */
-export const toRubyDataDeclaredValue = (
-  { schema, destinationPath, context, name }: RubyDataDeclarationArgs,
-): RubyDataClass | RubyDataEnum => {
-  const generatorKey = toGeneratorOnlyKey({ generatorId: rubyDataEntry.id })
-
-  switch (schema.type) {
-    case 'object':
-      return new RubyDataClass({
-        context,
-        generatorKey,
-        destinationPath,
-        objectSchema: schema,
-        name,
-      })
-    case 'string':
-      return new RubyDataEnum({ context, generatorKey, stringSchema: schema })
-    default:
-      throw new Error(
-        `${schema.stackTrail.toSchemaPointer()} is of the type '${schema.type}', which has no declaration in Ruby: only an object with properties and a string with an enum have one.`,
-      )
   }
 }

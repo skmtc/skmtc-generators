@@ -1,24 +1,30 @@
-import type { Stringable } from '@skmtc/core/dsl'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasString } from '@skmtc/core/oas'
+import type { OasString } from '@skmtc/core/OasString'
+import type { Stringable } from '@skmtc/core/Stringable'
+import { RubyArray } from '@skmtc/lang-ruby/RubyArray'
 import { RubyBody } from '@skmtc/lang-ruby/RubyBody'
+import { RubyTopConstant } from '@skmtc/lang-ruby/RubyConstant'
+import {
+  RubyAssignment,
+  RubyGuarded,
+  RubyInlineArguments,
+  RubySend,
+} from '@skmtc/lang-ruby/RubyExpression'
+import { RubyList } from '@skmtc/lang-ruby/RubyList'
+import { RubyName } from '@skmtc/lang-ruby/RubyName'
 import { RubyNameScope } from '@skmtc/lang-ruby/RubyNameScope'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
+import { RubyYardNilable } from '@skmtc/lang-ruby/RubyYard'
 import { toStringLiteral } from '@skmtc/lang-ruby/toStringLiteral'
 import {
+  ALL,
   FORMAT_TYPES,
   type FormatType,
   type RubyDataSubject,
-  toConstantName,
 } from './base.ts'
-import {
-  RubyDataCall,
-  RubyDataNil,
-  RubyDataPresence,
-  RubyDataSend,
-} from './RubyDataConversion.ts'
+import { RubyDataPresence } from './RubyDataConversion.ts'
 import { RubyDataPlain } from './RubyDataScalars.ts'
 
 type RubyDataStringArgs = {
@@ -34,8 +40,9 @@ type RubyDataStringArgs = {
  * A string where a value is written: `String`, or the class of its
  * format (`Time`, `Date`).
  *
- * An enum is a `String` here: its values are the constants of a module,
- * which a component that is an enum declares ({@link RubyDataEnum}).
+ * An inline enum is a `String` here: its values are the constants of a
+ * module, which only a component that is an enum declares
+ * ({@link RubyDataEnum}).
  */
 export class RubyDataString extends RubySnippet {
   type = 'string' as const
@@ -103,12 +110,16 @@ type RubyDataFormatArgs = {
 /**
  * A string with a format that Ruby has a class for: `Time`, `Date`. It
  * registers the library that reads and writes ISO 8601.
+ *
+ * ```ruby
+ * hash["placedAt"] && ::Time.iso8601(hash["placedAt"])
+ * placed_at&.iso8601
+ * ```
  */
 class RubyDataFormat extends RubySnippet {
-  name: string
-  nil: RubyDataNil
-  decode: RubyDataCall
-  encode: RubyDataSend
+  yard: RubyYardNilable
+  decode: RubyGuarded
+  encode: RubySend
   converts = true
 
   constructor(
@@ -117,29 +128,31 @@ class RubyDataFormat extends RubySnippet {
   ) {
     super({ context })
 
-    const presence = new RubyDataPresence(modifiers)
+    const { nilable } = new RubyDataPresence(modifiers)
 
-    this.name = format.name
-    this.nil = new RubyDataNil(presence)
+    this.yard = new RubyYardNilable({ type: format.name, nilable })
 
-    this.decode = new RubyDataCall({
-      receiver: format.name,
-      method: format.decode,
+    this.decode = new RubyGuarded({
       subject: subject.json,
-      presence,
+      nilable,
+      value: new RubySend({
+        subject: new RubyTopConstant(format.name),
+        method: format.decode,
+        arguments: new RubyInlineArguments([subject.json]),
+      }),
     })
 
-    this.encode = new RubyDataSend({
+    this.encode = new RubySend({
       subject: subject.ruby,
+      nilable,
       method: format.encode,
-      presence,
     })
 
     this.register({ imports: [format.library], destinationPath })
   }
 
   override toString(): string {
-    return `${this.name}${this.nil}`
+    return `${this.yard}`
   }
 }
 
@@ -156,10 +169,15 @@ type RubyDataEnumArgs = {
  * module OrderStatus
  *   PENDING = "pending"
  *   SHIPPED = "shipped"
+ *
+ *   ALL = [
+ *     PENDING,
+ *     SHIPPED
+ *   ].freeze
  * end
  * ```
  *
- * A member with this enum is a `String`, so a value that the API adds
+ * A member with this enum holds the string, so a value that the API adds
  * later is read with no error.
  */
 export class RubyDataEnum extends RubySnippet {
@@ -176,21 +194,30 @@ export class RubyDataEnum extends RubySnippet {
 
     this.description = stringSchema.description
 
-    // Two values can give one name: `+1` and `-1`.
-    const names = new RubyNameScope()
+    // Two values can give one name: `+1` and `-1`. A value `all` cannot
+    // have the name of the constant that holds every value.
+    const names = new RubyNameScope([ALL])
 
-    this.body = new RubyBody(
-      (stringSchema.enums ?? [])
-        // `null` is a member of an OpenAPI 3.1 enum. It is not a string.
-        .filter((value) => value !== null)
-        .map((value) =>
-          new RubyDataEnumConstant({
-            name: names.claim(toConstantName(value)),
-            value,
-          })
-        ),
-      { separator: '\n' },
-    )
+    const constants = (stringSchema.enums ?? [])
+      // `null` is a member of an OpenAPI 3.1 enum. It is not a string.
+      .filter((value) => value !== null)
+      .map((value) =>
+        new RubyDataEnumConstant({
+          name: names.claim(new RubyName(value).toScreaming()),
+          value,
+        })
+      )
+
+    this.body = new RubyBody([
+      RubyList.toLines(constants),
+      new RubyAssignment({
+        target: ALL,
+        value: new RubySend({
+          subject: new RubyArray(constants.map(({ name }) => name)),
+          method: 'freeze',
+        }),
+      }),
+    ])
   }
 
   override toString(): string {
