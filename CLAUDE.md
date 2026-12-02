@@ -130,7 +130,9 @@ The coverage stage:
     `z.any()` too). Thus a second way to write the type is still a fallback.
   - `values` has what holds a value and not a type, such as a text in
     quotes. The stage removes these first, and then counts the types.
-- The stage does not count a line of imports or a line of comments.
+- The stage does not count a line of imports or a line of comments. It also
+  leaves out a comment at the end of a line of code (`// …` or `# …` after
+  a space).
 - Each model generator must have `fallbacks`. Without them every component
   counts as rendered. The stage then stops with an error that names the
   generator.
@@ -217,13 +219,19 @@ The columns:
 - **`+`, `+=`, `.join(`, `.push(`**: code built by concatenation. `.join(`
   also counts a `.reduce(` whose callback returns a string and a
   `.concat(` of a string. `.push(` counts for a string in a function that
-  returns a string, and onto a `string[]`. Not counted: a key (the argument
+  returns a string. It also counts onto a `string[]`, but only when a
+  `.join(` in the same file puts that array together. A `string[]` with no
+  `.join(` holds names and does not count. Not counted: a key (the argument
   of `.get(`, `.set(`, `.has(` or `[…]`), and a `.join(` on a `.split(`.
 - **templates**: template literals that hold target code outside
   `toString()`. A template counts when it has text beside its
   interpolations (`${value}.optional()`). It also counts when it has more
   than one line with a word in it. A template inside another template
-  counts in `toString()` too. A key does not count. In `base.ts` at the
+  counts in `toString()` too. A key does not count. A template does not
+  count when its own text, outside its interpolations, is only a name
+  (`${name}Params`, `${a}_${b}`) or a path with a `/`
+  (`@/${dir}/${name}.ts`). `${value}.optional()` and `${LIB}.Null` count.
+  In `base.ts` at the
   root of `src`, a template builds a name or an export path. There, only a
   template with more than one line counts.
 - **core root, core path**: imports from `@skmtc/core`, and from a path of
