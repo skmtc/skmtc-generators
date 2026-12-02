@@ -8,7 +8,7 @@
 import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
-export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp' | 'erlang' | 'php' | 'swift'
+export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp' | 'erlang' | 'php' | 'swift' | 'scala'
 
 export type Setup = {
   /** `settings` of `skmtc.config.json` that a run fails without. */
@@ -90,6 +90,9 @@ const ERLANG_JSON_VALUE = /(?<!\w :: )json:decode_value\(\)/
  * arrow function (`fn (mixed $item)`): each read of a list has one.
  */
 const PHP_MIXED = /(?<![\w$\\]|fn \()mixed(?!\w)/
+
+/** `Json`, `JsonObject` or `Any` as a Scala type, and not a call on the object `Json` (`Json.obj`) or a part of a name (`asJson`). */
+const SCALA_JSON = /(?<![\w.])(?:Json|JsonObject|Any)(?![\w.(])/
 
 /** Python reads a dot in a file name as a package, so the suffix is off. */
 const python = { generatedSuffix: '' }
@@ -213,11 +216,17 @@ export const setups: Record<string, Setup> = {
   'gen-swift-urlsession': {
     check: 'swift',
     baseFiles: ['gen-swift-codable/base-files', 'gen-swift-urlsession/base-files']
-  }
+  },
+  // `ScalaCirceUnknown` and `ScalaCirceUnion` write `Json`, and the empty object is `JsonObject`.
+  'gen-scala-circe': {
+    check: 'scala',
+    fallbacks: { types: [SCALA_JSON], values: STRINGS }
+  },
+  'gen-scala-sttp': { check: 'scala', baseFiles: 'gen-scala-sttp/base-files' }
 }
 
-/** How many documents each checker compiles for one generator. `kotlinc` takes about 20 seconds for a document. */
-export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20, erlang: 20, php: 20, swift: 20 }
+/** How many documents each checker compiles for one generator. `kotlinc` and `scala-cli` each take about 20 seconds for a document. */
+export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20, erlang: 20, php: 20, swift: 20, scala: 20 }
 
 /** A run with more files than this is not compiled: one such document takes minutes. */
 export const MAX_COMPILED_FILES = 400

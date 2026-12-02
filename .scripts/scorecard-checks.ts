@@ -503,6 +503,93 @@ const checkSwift = async ({ root }: CheckArgs): Promise<string[]> => {
         .map(line => line.slice(line.indexOf(': error: ') + ': error: '.length))
 }
 
+/**
+ * The build of the Scala output: the version of Scala, and the libraries
+ * that the generated code and the hand-written client read. A warning
+ * fails the build, as in the `test:typecheck` tasks.
+ */
+const SCALA_PROJECT = `//> using scala 3.3.6
+//> using dep io.circe::circe-core:0.14.14
+//> using dep io.circe::circe-parser:0.14.14
+//> using dep com.softwaremill.sttp.client4::core:4.0.13
+//> using option -Werror
+//> using option -deprecation
+//> using option -color:never
+`
+
+/** The `package` line of a Scala file. */
+const SCALA_PACKAGE = /^package .*$/m
+
+/**
+ * A hand-written Scala file names the package of its project. Here it gets
+ * the package of the output, which the folder of the run gives.
+ */
+const setScalaPackage = async (path: string, packageLine: string): Promise<void> => {
+  const source = await Deno.readTextFile(path)
+
+  await Deno.writeTextFile(path, source.replace(SCALA_PACKAGE, packageLine))
+}
+
+/** The first line of a compiler message: `-- [E006] Not Found Error: out/Pet.scala:3:22 ---`. */
+const SCALA_MESSAGE = /^-- (?:\[E\d+\] )?(.+?): \S+\.scala:\d+:\d+/
+
+/** The line under the source of a message, which marks the place: `  |      ^^^^^`. */
+const SCALA_MARK = /^\s*\|\s*\^+\s*$/
+
+/**
+ * Each error and warning of the compiler: its kind, and the first line of
+ * its text, which follows the line that marks the place.
+ */
+const toScalaErrors = (output: string): string[] => {
+  const lines = output.split('\n')
+
+  return lines.flatMap((line, index) => {
+    const kind = line.match(SCALA_MESSAGE)?.[1]
+
+    if (kind === undefined) {
+      return []
+    }
+
+    const mark = lines.findIndex((next, at) => at > index && SCALA_MARK.test(next))
+    const text = mark === -1 ? '' : (lines[mark + 1] ?? '').replace(/^\s*\|\s*/, '')
+
+    return [`${kind}: ${text}`]
+  })
+}
+
+const checkScala = async ({ root, paths }: CheckArgs): Promise<string[]> => {
+  const generated = new Set(paths)
+  const first = paths.find(path => path.endsWith('.scala'))
+  const packageLine =
+    first === undefined ? undefined : (await Deno.readTextFile(join(root, first))).match(SCALA_PACKAGE)?.[0]
+
+  if (packageLine !== undefined) {
+    for await (const entry of Deno.readDir(join(root, OUTPUT_FOLDER))) {
+      if (entry.isFile && entry.name.endsWith('.scala') && !generated.has(join(OUTPUT_FOLDER, entry.name))) {
+        await setScalaPackage(join(root, OUTPUT_FOLDER, entry.name), packageLine)
+      }
+    }
+  }
+
+  await Deno.writeTextFile(join(root, 'project.scala'), SCALA_PROJECT)
+
+  // The compiler runs in this process, and leaves no build server behind.
+  const { code, output } = await run({
+    command: 'scala-cli',
+    args: ['compile', '--server=false', '.'],
+    cwd: root
+  })
+
+  if (code === 0) {
+    return []
+  }
+
+  const errors = toScalaErrors(output)
+
+  // A failure with no line that names a file is still a failure.
+  return errors.length > 0 ? errors : [output.trim().split('\n').at(-1) ?? 'scala-cli compile failed']
+}
+
 const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   deno: checkDeno,
   python: checkPython,
@@ -513,7 +600,8 @@ const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   csharp: checkCsharp,
   erlang: checkErlang,
   php: checkPhp,
-  swift: checkSwift
+  swift: checkSwift,
+  scala: checkScala
 }
 
 type CompileArgs = {
