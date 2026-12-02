@@ -4,9 +4,9 @@
   "type": "registry:item",
   "title": "@skmtc/gen-shadcn-form",
   "registryDependencies": [
-    "@skmtc/gen-tanstack-query-supabase-zod@0.2.48",
-    "@skmtc/gen-typescript@0.2.42",
-    "@skmtc/gen-zod@0.6.15"
+    "@skmtc/gen-tanstack-query-supabase-zod@0.2.49",
+    "@skmtc/gen-typescript@0.2.43",
+    "@skmtc/gen-zod@0.6.16"
   ],
   "dependencies": [
     "tiny-invariant@^1.3.3",
@@ -15,10 +15,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-shadcn-form",
-      "version": "0.3.46",
+      "version": "0.3.47",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.64.2",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.7",
+        "@skmtc/core": "jsr:@skmtc/core@0.64.3",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
         "tiny-invariant": "npm:tiny-invariant@^1.3.3",
         "valibot": "npm:valibot@1.5.0"
       }
@@ -29,7 +29,7 @@
       "path": "gen-shadcn-form/deno.json",
       "type": "registry:file",
       "target": "~/gen-shadcn-form/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-form\",\n  \"version\": \"0.3.46\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-form\",\n  \"version\": \"0.3.47\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-shadcn-form/LICENSE",
@@ -77,7 +77,7 @@
       "path": "gen-shadcn-form/src/enrichments.ts",
       "type": "registry:file",
       "target": "~/gen-shadcn-form/src/enrichments.ts",
-      "content": "import * as v from 'valibot'\nimport { lensInputModuleType, moduleSelect } from '@skmtc/core'\n\n// Per-field override carried by the form's `fields[]` enrichment.\n// `moduleSelect` is the field binding, one unit: `schemaPath` identifies the\n// request-body property the entry maps to (the join key — no separate `id`),\n// and the optional `module` points the field at a consumer component bound to\n// the field's lens; the declared module type (`lensInputModuleType`) is what\n// the editor's matcher verifies candidates against. `references` opts the\n// field into the operation-reference protocol — see gen-shadcn-select.\nexport const formFieldItem = v.object({\n  moduleSelect: v.pipe(moduleSelect(lensInputModuleType), v.title('Input')),\n  label: v.optional(v.string()),\n  placeholder: v.optional(v.string()),\n  references: v.optional(v.string())\n})\n\nexport type FieldSchema = v.InferOutput<typeof formFieldItem>\n\n// The subject-scoped leaf — the per-operation form override.\nexport const formSchema = v.optional(\n  v.object({\n    title: v.optional(v.string()),\n    description: v.optional(v.string()),\n    submitLabel: v.optional(v.string()),\n    fields: v.optional(v.array(formFieldItem))\n  })\n)\n\n// The three-scope enrichment umbrella. This generator only consumes the\n// subject scope; `generator` / `stack` are unused (declared `v.undefined()`).\nexport const enrichmentSchema = v.object({\n  subject: formSchema,\n  generator: v.undefined(),\n  stack: v.undefined()\n})\n\nexport type EnrichmentSchema = v.InferOutput<typeof enrichmentSchema>\nexport const toEnrichmentSchema = () => enrichmentSchema\n\n// A schemaPath may lead with a target token (the editor writes target-first\n// paths); the property segments follow it.\nconst PATH_TARGETS = ['RequestBody', 'SuccessResponse', 'Model']\nexport const toProperties = (schemaPath: string[]): string[] =>\n  schemaPath.length > 0 && PATH_TARGETS.includes(schemaPath[0])\n    ? schemaPath.slice(1)\n    : schemaPath\n\n"
+      "content": "import * as v from 'valibot'\nimport { lensInputModuleType, moduleSelect } from '@skmtc/core/ModuleSelect'\n\n// Per-field override carried by the form's `fields[]` enrichment.\n// `moduleSelect` is the field binding, one unit: `schemaPath` identifies the\n// request-body property the entry maps to (the join key — no separate `id`),\n// and the optional `module` points the field at a consumer component bound to\n// the field's lens; the declared module type (`lensInputModuleType`) is what\n// the editor's matcher verifies candidates against. `references` opts the\n// field into the operation-reference protocol — see gen-shadcn-select.\nexport const formFieldItem = v.object({\n  moduleSelect: v.pipe(moduleSelect(lensInputModuleType), v.title('Input')),\n  label: v.optional(v.string()),\n  placeholder: v.optional(v.string()),\n  references: v.optional(v.string())\n})\n\nexport type FieldSchema = v.InferOutput<typeof formFieldItem>\n\n// The subject-scoped leaf — the per-operation form override.\nexport const formSchema = v.optional(\n  v.object({\n    title: v.optional(v.string()),\n    description: v.optional(v.string()),\n    submitLabel: v.optional(v.string()),\n    fields: v.optional(v.array(formFieldItem))\n  })\n)\n\n// The three-scope enrichment umbrella. This generator only consumes the\n// subject scope; `generator` / `stack` are unused (declared `v.undefined()`).\nexport const enrichmentSchema = v.object({\n  subject: formSchema,\n  generator: v.undefined(),\n  stack: v.undefined()\n})\n\nexport type EnrichmentSchema = v.InferOutput<typeof enrichmentSchema>\nexport const toEnrichmentSchema = () => enrichmentSchema\n\n// A schemaPath may lead with a target token (the editor writes target-first\n// paths); the property segments follow it.\nconst PATH_TARGETS = ['RequestBody', 'SuccessResponse', 'Model']\nexport const toProperties = (schemaPath: string[]): string[] =>\n  schemaPath.length > 0 && PATH_TARGETS.includes(schemaPath[0])\n    ? schemaPath.slice(1)\n    : schemaPath\n\n"
     },
     {
       "path": "gen-shadcn-form/src/fields/CheckboxInput.ts",

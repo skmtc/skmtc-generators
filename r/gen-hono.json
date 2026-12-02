@@ -4,7 +4,7 @@
   "type": "registry:item",
   "title": "@skmtc/gen-hono",
   "registryDependencies": [
-    "@skmtc/gen-zod@0.6.15"
+    "@skmtc/gen-zod@0.6.16"
   ],
   "dependencies": [
     "tiny-invariant@^1.3.3"
@@ -12,10 +12,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-hono",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.64.2",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.7",
+        "@skmtc/core": "jsr:@skmtc/core@0.64.3",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
         "tiny-invariant": "npm:tiny-invariant@^1.3.3"
       }
     }
@@ -25,7 +25,7 @@
       "path": "gen-hono/deno.json",
       "type": "registry:file",
       "target": "~/gen-hono/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-hono\",\n  \"version\": \"0.1.2\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true,\n    \"lineWidth\": 100\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-hono\",\n  \"version\": \"0.1.3\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true,\n    \"lineWidth\": 100\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-hono/LICENSE",
@@ -49,7 +49,7 @@
       "path": "gen-hono/src/Authorize.ts",
       "type": "registry:file",
       "target": "~/gen-hono/src/Authorize.ts",
-      "content": "import type { GenerateContextType } from '@skmtc/core/generate'\nimport type { OasSecurityRequirement } from '@skmtc/core'\nimport { List, type ListArray, TsSnippet } from '@skmtc/lang-typescript'\nimport { DEPS_PATH } from './base.ts'\nimport { Requirement } from './Requirement.ts'\n\ntype AuthorizeArgs = {\n  context: GenerateContextType\n  destinationPath: string\n  /** The security requirements that apply to the operation. */\n  requirements: OasSecurityRequirement[]\n}\n\n/**\n * `authorize([{ bearerAuth: [] }])`: the security requirements of the\n * operation, as the document states them, given to the hand-written\n * `authorize`. Which schemes and scopes an operation asks for is in the\n * document. How a credential is checked is not.\n *\n * A caller that satisfies any one requirement is let in, and each scheme of\n * that requirement must hold. `{}` asks for nothing, so every caller\n * satisfies it.\n */\nexport class Authorize extends TsSnippet {\n  requirements: ListArray<Requirement>\n\n  constructor({ context, destinationPath, requirements }: AuthorizeArgs) {\n    super({ context })\n\n    this.requirements = List.toArray(\n      requirements.map(({ requirement }) => new Requirement({ context, requirement })),\n    )\n\n    this.register({ imports: { [DEPS_PATH]: ['authorize'] }, destinationPath })\n  }\n\n  override toString(): string {\n    return `authorize(${this.requirements})`\n  }\n}\n"
+      "content": "import type { GenerateContextType } from '@skmtc/core/generate'\nimport type { OasSecurityRequirement } from '@skmtc/core/OasSecurityRequirement'\nimport { List, type ListArray, TsSnippet } from '@skmtc/lang-typescript'\nimport { DEPS_PATH } from './base.ts'\nimport { Requirement } from './Requirement.ts'\n\ntype AuthorizeArgs = {\n  context: GenerateContextType\n  destinationPath: string\n  /** The security requirements that apply to the operation. */\n  requirements: OasSecurityRequirement[]\n}\n\n/**\n * `authorize([{ bearerAuth: [] }])`: the security requirements of the\n * operation, as the document states them, given to the hand-written\n * `authorize`. Which schemes and scopes an operation asks for is in the\n * document. How a credential is checked is not.\n *\n * A caller that satisfies any one requirement is let in, and each scheme of\n * that requirement must hold. `{}` asks for nothing, so every caller\n * satisfies it.\n */\nexport class Authorize extends TsSnippet {\n  requirements: ListArray<Requirement>\n\n  constructor({ context, destinationPath, requirements }: AuthorizeArgs) {\n    super({ context })\n\n    this.requirements = List.toArray(\n      requirements.map(({ requirement }) => new Requirement({ context, requirement })),\n    )\n\n    this.register({ imports: { [DEPS_PATH]: ['authorize'] }, destinationPath })\n  }\n\n  override toString(): string {\n    return `authorize(${this.requirements})`\n  }\n}\n"
     },
     {
       "path": "gen-hono/src/EmptyCase.ts",

@@ -4,8 +4,8 @@
   "type": "registry:item",
   "title": "@skmtc/gen-shadcn-table",
   "registryDependencies": [
-    "@skmtc/gen-tanstack-query-supabase-zod@0.2.48",
-    "@skmtc/gen-typescript@0.2.42"
+    "@skmtc/gen-tanstack-query-supabase-zod@0.2.49",
+    "@skmtc/gen-typescript@0.2.43"
   ],
   "dependencies": [
     "tiny-invariant@^1.3.3",
@@ -14,10 +14,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-shadcn-table",
-      "version": "0.3.46",
+      "version": "0.3.47",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.64.2",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.7",
+        "@skmtc/core": "jsr:@skmtc/core@0.64.3",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
         "tiny-invariant": "npm:tiny-invariant@^1.3.3",
         "valibot": "npm:valibot@1.5.0"
       }
@@ -28,7 +28,7 @@
       "path": "gen-shadcn-table/deno.json",
       "type": "registry:file",
       "target": "~/gen-shadcn-table/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-table\",\n  \"version\": \"0.3.46\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-table\",\n  \"version\": \"0.3.47\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.0\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-shadcn-table/LICENSE",
@@ -88,7 +88,7 @@
       "path": "gen-shadcn-table/src/enrichments.ts",
       "type": "registry:file",
       "target": "~/gen-shadcn-table/src/enrichments.ts",
-      "content": "import * as v from 'valibot'\nimport { moduleSelect } from '@skmtc/core'\n\n// The cell-formatter binding CONTRACT: a candidate fits when it accepts the\n// cell's (normalized) value — display components, NOT the form's lens inputs.\n// Declared on the moduleSelect; the editor's matcher inlines it to narrow\n// candidates via `typeof Candidate extends FormatterModule<FieldType>`.\nexport const formatterModuleType = `type Primitive = string | number | boolean | bigint | symbol | null | undefined | Date\ntype Normalize<T> = [T] extends [Primitive]\n  ? NonNullable<T>\n  : T extends ReadonlyArray<infer U>\n    ? Array<Normalize<U>>\n    : { [K in keyof T]?: Normalize<NonNullable<T[K]>> }\n\nexport type FormatterModule<F> = (props: { value: Normalize<F> }) => unknown`\n\n// Per-column override, one binding unit: `schemaPath` identifies the\n// response-item property the column maps to (the accessor path is the\n// column's identity — no separate `id`), and the optional `module` points\n// the cell at a consumer-side renderer. With no `module`, the cell renders\n// the raw value.\nexport const tableColumnItem = v.object({\n  moduleSelect: v.pipe(moduleSelect(formatterModuleType), v.title('Formatter')),\n  label: v.string()\n})\n\nexport type ColumnSchema = v.InferOutput<typeof tableColumnItem>\n\nexport const tablePropertiesSchema = v.optional(\n  v.object({\n    title: v.optional(v.string()),\n    description: v.optional(v.string()),\n    columns: v.optional(v.array(tableColumnItem))\n  })\n)\n\n// The subject-scoped leaf — the per-operation table override.\nexport const tableSchema = v.optional(\n  v.object({\n    table: tablePropertiesSchema\n  })\n)\n\n// The three-scope enrichment umbrella. This generator only consumes the\n// subject scope; `generator` / `stack` are unused (declared `v.undefined()`).\nexport const enrichmentSchema = v.object({\n  subject: tableSchema,\n  generator: v.undefined(),\n  stack: v.undefined()\n})\n\nexport type EnrichmentSchema = v.InferOutput<typeof enrichmentSchema>\n\nexport const toEnrichmentSchema = () => enrichmentSchema\n\n// A schemaPath may lead with a target token (the editor writes target-first\n// paths); the property segments follow it.\nconst PATH_TARGETS = ['RequestBody', 'SuccessResponse', 'Model']\nexport const toProperties = (schemaPath: string[]): string[] =>\n  schemaPath.length > 0 && PATH_TARGETS.includes(schemaPath[0])\n    ? schemaPath.slice(1)\n    : schemaPath\n\n"
+      "content": "import * as v from 'valibot'\nimport { moduleSelect } from '@skmtc/core/ModuleSelect'\n\n// The cell-formatter binding CONTRACT: a candidate fits when it accepts the\n// cell's (normalized) value — display components, NOT the form's lens inputs.\n// Declared on the moduleSelect; the editor's matcher inlines it to narrow\n// candidates via `typeof Candidate extends FormatterModule<FieldType>`.\nexport const formatterModuleType = `type Primitive = string | number | boolean | bigint | symbol | null | undefined | Date\ntype Normalize<T> = [T] extends [Primitive]\n  ? NonNullable<T>\n  : T extends ReadonlyArray<infer U>\n    ? Array<Normalize<U>>\n    : { [K in keyof T]?: Normalize<NonNullable<T[K]>> }\n\nexport type FormatterModule<F> = (props: { value: Normalize<F> }) => unknown`\n\n// Per-column override, one binding unit: `schemaPath` identifies the\n// response-item property the column maps to (the accessor path is the\n// column's identity — no separate `id`), and the optional `module` points\n// the cell at a consumer-side renderer. With no `module`, the cell renders\n// the raw value.\nexport const tableColumnItem = v.object({\n  moduleSelect: v.pipe(moduleSelect(formatterModuleType), v.title('Formatter')),\n  label: v.string()\n})\n\nexport type ColumnSchema = v.InferOutput<typeof tableColumnItem>\n\nexport const tablePropertiesSchema = v.optional(\n  v.object({\n    title: v.optional(v.string()),\n    description: v.optional(v.string()),\n    columns: v.optional(v.array(tableColumnItem))\n  })\n)\n\n// The subject-scoped leaf — the per-operation table override.\nexport const tableSchema = v.optional(\n  v.object({\n    table: tablePropertiesSchema\n  })\n)\n\n// The three-scope enrichment umbrella. This generator only consumes the\n// subject scope; `generator` / `stack` are unused (declared `v.undefined()`).\nexport const enrichmentSchema = v.object({\n  subject: tableSchema,\n  generator: v.undefined(),\n  stack: v.undefined()\n})\n\nexport type EnrichmentSchema = v.InferOutput<typeof enrichmentSchema>\n\nexport const toEnrichmentSchema = () => enrichmentSchema\n\n// A schemaPath may lead with a target token (the editor writes target-first\n// paths); the property segments follow it.\nconst PATH_TARGETS = ['RequestBody', 'SuccessResponse', 'Model']\nexport const toProperties = (schemaPath: string[]): string[] =>\n  schemaPath.length > 0 && PATH_TARGETS.includes(schemaPath[0])\n    ? schemaPath.slice(1)\n    : schemaPath\n\n"
     },
     {
       "path": "gen-shadcn-table/src/mod.ts",
