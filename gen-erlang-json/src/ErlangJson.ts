@@ -43,7 +43,12 @@ export const toErlangJsonType: SchemaToValueFn = (
     case 'custom':
       return schema
     case 'ref':
-      return new ErlangJsonRef({ context, destinationPath, ref: schema, modifiers })
+      return new ErlangJsonRef({
+        context,
+        destinationPath,
+        ref: schema,
+        modifiers,
+      })
     case 'array':
       return new ErlangJsonArray({
         context,
@@ -74,7 +79,12 @@ export const toErlangJsonType: SchemaToValueFn = (
         `${schema.stackTrail.toSchemaPointer()} is an allOf that keeps a $ref, which gen-erlang-json cannot render: Erlang has no intersection of types. Set settings.parse.intersections to "merge" in skmtc.config.json, and the parser merges each allOf into one schema.`,
       )
     case 'string':
-      return new ErlangJsonString({ context, stringSchema: schema, modifiers, generatorKey })
+      return new ErlangJsonString({
+        context,
+        stringSchema: schema,
+        modifiers,
+        generatorKey,
+      })
     case 'number':
       return new ErlangJsonNumber({ context, schema, modifiers, generatorKey })
     case 'integer':

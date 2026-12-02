@@ -78,7 +78,9 @@ export class ErlangJsonRefDecoder {
   name: string
   subject: string
 
-  constructor({ context, destinationPath, ref, subject }: ErlangJsonRefDecoderArgs) {
+  constructor(
+    { context, destinationPath, ref, subject }: ErlangJsonRefDecoderArgs,
+  ) {
     this.subject = subject
 
     this.name = toModelRef({

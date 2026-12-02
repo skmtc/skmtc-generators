@@ -32,7 +32,10 @@ export class ErlangJsonUnion extends ErlangSnippet {
   discriminator: string | undefined
   modifiers: Modifiers
 
-  constructor({ context, generatorKey, discriminator, modifiers, schema }: ErlangJsonUnionArgs) {
+  constructor(
+    { context, generatorKey, discriminator, modifiers, schema }:
+      ErlangJsonUnionArgs,
+  ) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
 
     this.discriminator = discriminator?.propertyName

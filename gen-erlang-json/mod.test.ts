@@ -187,7 +187,10 @@ Deno.test('an object with additionalProperties only is a map with binary keys, r
   const { artifacts } = generate()
   const metadata = artifacts['orders/src/metadata_model.erl']
 
-  assertStringIncludes(metadata, '-type t() :: #{\n    binary() => binary()\n}.')
+  assertStringIncludes(
+    metadata,
+    '-type t() :: #{\n    binary() => binary()\n}.',
+  )
   assertStringIncludes(metadata, 'from_json(Json) ->\n    Json.')
 })
 
@@ -208,13 +211,19 @@ Deno.test('a model of a cycle names itself and its peer as any other model', () 
 
   assertStringIncludes(category, 'parent => category_model:t(),')
   assertStringIncludes(category, 'children => [category_model:t()]')
-  assertStringIncludes(category, 'Map#{parent => category_model:from_json(Value)}')
+  assertStringIncludes(
+    category,
+    'Map#{parent => category_model:from_json(Value)}',
+  )
   assertStringIncludes(
     category,
     'Map#{children => [category_model:from_json(Item1) || Item1 <- Value]}',
   )
 
-  assertStringIncludes(artifacts['orders/src/employee_model.erl'], 'team => team_model:t()')
+  assertStringIncludes(
+    artifacts['orders/src/employee_model.erl'],
+    'team => team_model:t()',
+  )
   assertStringIncludes(
     artifacts['orders/src/team_model.erl'],
     'members := [employee_model:t()]',
@@ -258,8 +267,14 @@ Deno.test('a component that says nullable itself reads null in its own module', 
   const { artifacts } = generate(edgeFixture)
   const owner = artifacts['orders/src/owner_model.erl']
 
-  assertStringIncludes(owner, '-type t() :: #{\n    name => binary()\n} | null.')
-  assertStringIncludes(owner, 'from_json(Json) ->\n    case Json of\n        null ->\n            null;')
+  assertStringIncludes(
+    owner,
+    '-type t() :: #{\n    name => binary()\n} | null.',
+  )
+  assertStringIncludes(
+    owner,
+    'from_json(Json) ->\n    case Json of\n        null ->\n            null;',
+  )
 
   // So a reference to it has no case of its own.
   assertStringIncludes(
@@ -274,7 +289,10 @@ Deno.test('each level of a nested value has its own variables', () => {
 
   // The trap: Erlang warns about a variable of an inner fun that has the name of an outer one.
   assertStringIncludes(message, '(<<"content">>, Value2, Map2) ->')
-  assertStringIncludes(message, 'Map3#{author => user_model:from_json(Value3)};')
+  assertStringIncludes(
+    message,
+    'Map3#{author => user_model:from_json(Value3)};',
+  )
   assertStringIncludes(message, '(Key3, Value3, Map3) ->')
   assertStringIncludes(
     message,
@@ -299,7 +317,10 @@ Deno.test('a key is an atom of the same text, with quotes where Erlang needs the
 }.`,
   )
 
-  assertStringIncludes(event, `(<<"it's">>, Value, Map) ->\n                Map#{'it\\'s' => Value};`)
+  assertStringIncludes(
+    event,
+    `(<<"it's">>, Value, Map) ->\n                Map#{'it\\'s' => Value};`,
+  )
   // The trap: with no type, Erlang takes one byte from each character.
   assertStringIncludes(event, '(<<"名前"/utf8>>, Value, Map) ->')
   assertStringIncludes(event, '(<<"a\\"b">>, Value, Map) ->')
@@ -316,7 +337,8 @@ Deno.test('a readOnly or writeOnly property is not required in the one type', ()
 
 Deno.test('each kind of schema is a module of its own', () => {
   const { artifacts } = generate(edgeFixture)
-  const toType = (name: string) => artifacts[`orders/src/${name}_model.erl`].match(/-type t\(\) :: .*/)?.[0]
+  const toType = (name: string) =>
+    artifacts[`orders/src/${name}_model.erl`].match(/-type t\(\) :: .*/)?.[0]
 
   // Each format of a string is a binary, and each format of a number is a number.
   assertEquals(toType('timestamp'), '-type t() :: binary().')
@@ -326,16 +348,55 @@ Deno.test('each kind of schema is a module of its own', () => {
   assertEquals(toType('tags'), '-type t() :: [binary()].')
   assertEquals(toType('users'), '-type t() :: [user_model:t()].')
   assertEquals(toType('anything'), '-type t() :: json:decode_value().')
-  assertEquals(toType('reaction'), `-type t() :: '+1' | '-1' | '' | 'end' | null.`)
+  assertEquals(
+    toType('reaction'),
+    `-type t() :: '+1' | '-1' | '' | 'end' | null.`,
+  )
   assertEquals(toType('tree'), '-type t() :: [tree_model:t()].')
 
-  assertStringIncludes(artifacts['orders/src/holder_model.erl'], 'level => 1 | 2 | 3,')
+  assertStringIncludes(
+    artifacts['orders/src/holder_model.erl'],
+    'level => 1 | 2 | 3,',
+  )
+})
+
+Deno.test('a map of maps of models reads each level with its own variables', () => {
+  const { artifacts } = generate(edgeFixture)
+
+  assertStringIncludes(
+    artifacts['orders/src/holder_model.erl'],
+    'Map#{usersByGroup => #{Key1 => #{Key2 => user_model:from_json(Value2) || Key2 := Value2 <- Value1} || Key1 := Value1 <- Value}};',
+  )
+})
+
+Deno.test('two models that ask for one module fail the run, and the message names both', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: { Pet: { type: 'string' }, pet: { type: 'integer' } },
+    },
+  })
+
+  assertEquals(artifacts, {})
+  assertStringIncludes(
+    JSON.stringify(manifest),
+    "both have the name 'pet_model'",
+  )
+  assertStringIncludes(
+    JSON.stringify(manifest),
+    "The module 'pet_model2' cannot be in",
+  )
 })
 
 Deno.test('a module name is a plain atom that is no module of OTP', () => {
   const { artifacts } = generate(edgeFixture)
 
-  assertStringIncludes(artifacts['orders/src/x2_fa_model.erl'], '-module(x2_fa_model).')
+  assertStringIncludes(
+    artifacts['orders/src/x2_fa_model.erl'],
+    '-module(x2_fa_model).',
+  )
   assertStringIncludes(
     artifacts['orders/src/http_response_model.erl'],
     '-module(http_response_model).',
@@ -358,8 +419,13 @@ Deno.test('an allOf that keeps a $ref fails the run, and names the setting', () 
 
 Deno.test('the default suffix of generated files fails the run, and names the setting', () => {
   // The trap: `order_model.generated.erl` cannot be the module `order_model`.
-  const { artifacts, manifest } = generate(undefined, { basePath: './orders/src' })
+  const { artifacts, manifest } = generate(undefined, {
+    basePath: './orders/src',
+  })
 
   assertEquals(artifacts, {})
-  assertStringIncludes(JSON.stringify(manifest), 'set settings.generatedSuffix to')
+  assertStringIncludes(
+    JSON.stringify(manifest),
+    'set settings.generatedSuffix to',
+  )
 })

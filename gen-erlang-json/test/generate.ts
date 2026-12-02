@@ -9,10 +9,16 @@ type RunSettings = Parameters<typeof toArtifacts>[0]['settings']
  * The settings of an Erlang project: the `src` folder of the application,
  * and no suffix, because the name of a file is the name of its module.
  */
-export const settings: RunSettings = { basePath: './orders/src', generatedSuffix: '' }
+export const settings: RunSettings = {
+  basePath: './orders/src',
+  generatedSuffix: '',
+}
 
 /** Runs the generator over a document through the real pipeline. */
-export const generate = (document: unknown = fixture, runSettings: RunSettings = settings) => {
+export const generate = (
+  document: unknown = fixture,
+  runSettings: RunSettings = settings,
+) => {
   return toArtifacts({
     traceId: 'erlang-json-test',
     spanId: 'erlang-json-test',

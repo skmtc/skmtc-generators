@@ -41,7 +41,8 @@ Event = event_model:decode(iolist_to_binary(event_model:encode(Event))),
 `
 
 Deno.test({
-  name: 'typecheck - the models of the fixture compile, and read and write JSON',
+  name:
+    'typecheck - the models of the fixture compile, and read and write JSON',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = generate()
@@ -49,18 +50,25 @@ Deno.test({
     // A failed run renders no files, and nothing then fails the check.
     assertEquals(Object.keys(artifacts).length, 12)
 
-    assertEquals(await checkErlang({ artifacts, evaluate: ORDER_ROUND_TRIP }), [])
+    assertEquals(
+      await checkErlang({ artifacts, evaluate: ORDER_ROUND_TRIP }),
+      [],
+    )
   },
 })
 
 Deno.test({
-  name: 'typecheck - the models of the edge fixture compile, and read and write JSON',
+  name:
+    'typecheck - the models of the edge fixture compile, and read and write JSON',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = generate(edgeFixture)
 
     assertEquals(Object.keys(artifacts).length, 18)
 
-    assertEquals(await checkErlang({ artifacts, evaluate: EDGE_ROUND_TRIP }), [])
+    assertEquals(
+      await checkErlang({ artifacts, evaluate: EDGE_ROUND_TRIP }),
+      [],
+    )
   },
 })

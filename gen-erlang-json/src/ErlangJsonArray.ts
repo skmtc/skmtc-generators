@@ -6,7 +6,10 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { ErlangSnippet } from '@skmtc/lang-erlang/ErlangSnippet'
 import { toVariable } from './base.ts'
 import { toErlangJsonType } from './ErlangJson.ts'
-import { type ErlangJsonDecoder, toErlangJsonDecodeValue } from './ErlangJsonDecoder.ts'
+import {
+  type ErlangJsonDecoder,
+  toErlangJsonDecodeValue,
+} from './ErlangJsonDecoder.ts'
 import { ErlangJsonNull } from './ErlangJsonNullable.ts'
 
 type ErlangJsonArrayArgs = {
@@ -26,7 +29,8 @@ export class ErlangJsonArray extends ErlangSnippet {
   null: ErlangJsonNull
 
   constructor(
-    { context, generatorKey, destinationPath, items, modifiers, schema }: ErlangJsonArrayArgs,
+    { context, generatorKey, destinationPath, items, modifiers, schema }:
+      ErlangJsonArrayArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
 
@@ -71,7 +75,10 @@ export class ErlangJsonArrayDecoder {
   item: string
   items: ErlangJsonDecoder
 
-  constructor({ context, destinationPath, items, subject, depth }: ErlangJsonArrayDecoderArgs) {
+  constructor(
+    { context, destinationPath, items, subject, depth }:
+      ErlangJsonArrayDecoderArgs,
+  ) {
     this.subject = subject
     this.item = toVariable('Item', depth)
 
@@ -87,6 +94,8 @@ export class ErlangJsonArrayDecoder {
   }
 
   toString(): string {
-    return this.identity ? this.subject : `[${this.items} || ${this.item} <- ${this.subject}]`
+    return this.identity
+      ? this.subject
+      : `[${this.items} || ${this.item} <- ${this.subject}]`
   }
 }

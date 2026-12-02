@@ -25,8 +25,8 @@ type ErlangJsonStringArgs = {
  * A string: `binary()`, or an atom for each value of an enum
  * (`pending | shipped`).
  *
- * `null` is a member of an OpenAPI 3.1 enum. It is the atom `null`, as it
- * is for a `nullable` string.
+ * `null` in the enum of a nullable string is not a value of its own: it is
+ * the `null` that `nullable` gives the type.
  */
 export class ErlangJsonString extends ErlangSnippet {
   type = 'string' as const
@@ -38,8 +38,14 @@ export class ErlangJsonString extends ErlangSnippet {
   value: ErlangList<ErlangAtom> | typeof BINARY
   null: ErlangJsonNull
 
-  constructor({ context, stringSchema, generatorKey, modifiers }: ErlangJsonStringArgs) {
-    super({ context, generatorKey, stackTrail: stringSchema.stackTrail.clone() })
+  constructor(
+    { context, stringSchema, generatorKey, modifiers }: ErlangJsonStringArgs,
+  ) {
+    super({
+      context,
+      generatorKey,
+      stackTrail: stringSchema.stackTrail.clone(),
+    })
 
     this.stringSchema = stringSchema
     this.format = stringSchema.format
@@ -54,9 +60,7 @@ export class ErlangJsonString extends ErlangSnippet {
 
     this.value = atoms.values.length === 0 ? BINARY : atoms
 
-    this.null = new ErlangJsonNull({
-      nullable: modifiers.nullable === true || enums.includes(null),
-    })
+    this.null = new ErlangJsonNull(modifiers)
   }
 
   override toString(): string {
@@ -91,23 +95,30 @@ export class ErlangJsonStringDecoder {
   identity: boolean
   value: ErlangCase | ErlangJsonPass
 
-  constructor({ stringSchema, modifiers, subject }: ErlangJsonStringDecoderArgs) {
+  constructor(
+    { stringSchema, modifiers, subject }: ErlangJsonStringDecoderArgs,
+  ) {
     const enums: (string | null)[] = stringSchema.enums ?? []
     const values = enums.filter((value) => value !== null)
 
-    const nullable = modifiers.nullable === true || enums.includes(null)
-
     this.identity = values.length === 0
 
-    this.value = this.identity ? new ErlangJsonPass({ subject }) : new ErlangCase({
-      subject,
-      clauses: [
-        ...values.map((value) =>
-          new ErlangClause({ head: toBinaryLiteral(value), body: new ErlangAtom(value) })
-        ),
-        nullable ? new ErlangClause({ head: 'null', body: 'null' }) : undefined,
-      ],
-    })
+    this.value = this.identity
+      ? new ErlangJsonPass({ subject })
+      : new ErlangCase({
+        subject,
+        clauses: [
+          ...values.map((value) =>
+            new ErlangClause({
+              head: toBinaryLiteral(value),
+              body: new ErlangAtom(value),
+            })
+          ),
+          modifiers.nullable === true
+            ? new ErlangClause({ head: 'null', body: 'null' })
+            : undefined,
+        ],
+      })
   }
 
   toString(): string {

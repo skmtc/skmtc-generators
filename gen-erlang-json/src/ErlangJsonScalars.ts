@@ -1,7 +1,13 @@
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasBoolean, OasInteger, OasNumber, OasRef, OasSchema } from '@skmtc/core/oas'
+import type {
+  OasBoolean,
+  OasInteger,
+  OasNumber,
+  OasRef,
+  OasSchema,
+} from '@skmtc/core/oas'
 import { ErlangList } from '@skmtc/lang-erlang/ErlangList'
 import { ErlangSnippet } from '@skmtc/lang-erlang/ErlangSnippet'
 import { JSON_VALUE } from './base.ts'
@@ -25,7 +31,9 @@ export class ErlangJsonNumber extends ErlangSnippet {
   modifiers: Modifiers
   null: ErlangJsonNull
 
-  constructor({ context, schema, modifiers, generatorKey }: ScalarArgs<OasNumber>) {
+  constructor(
+    { context, schema, modifiers, generatorKey }: ScalarArgs<OasNumber>,
+  ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.schema = schema
@@ -49,7 +57,9 @@ export class ErlangJsonInteger extends ErlangSnippet {
   value: ErlangList<number> | typeof INTEGER
   null: ErlangJsonNull
 
-  constructor({ context, schema, modifiers, generatorKey }: ScalarArgs<OasInteger>) {
+  constructor(
+    { context, schema, modifiers, generatorKey }: ScalarArgs<OasInteger>,
+  ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.schema = schema
@@ -73,7 +83,9 @@ export class ErlangJsonBoolean extends ErlangSnippet {
   modifiers: Modifiers
   null: ErlangJsonNull
 
-  constructor({ context, schema, modifiers, generatorKey }: ScalarArgs<OasBoolean>) {
+  constructor(
+    { context, schema, modifiers, generatorKey }: ScalarArgs<OasBoolean>,
+  ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.schema = schema

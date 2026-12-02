@@ -52,7 +52,12 @@ export const toErlangJsonDecodeValue = (
       return new ErlangJsonNullable({
         subject,
         modifiers,
-        decoder: new ErlangJsonRefDecoder({ context, destinationPath, ref: schema, subject }),
+        decoder: new ErlangJsonRefDecoder({
+          context,
+          destinationPath,
+          ref: schema,
+          subject,
+        }),
       })
     case 'array':
       return new ErlangJsonNullable({
@@ -83,7 +88,11 @@ export const toErlangJsonDecodeValue = (
         `${schema.stackTrail.toSchemaPointer()} is an allOf that keeps a $ref, which gen-erlang-json cannot render: Erlang has no intersection of types. Set settings.parse.intersections to "merge" in skmtc.config.json, and the parser merges each allOf into one schema.`,
       )
     case 'string':
-      return new ErlangJsonStringDecoder({ stringSchema: schema, modifiers, subject })
+      return new ErlangJsonStringDecoder({
+        stringSchema: schema,
+        modifiers,
+        subject,
+      })
     // These are the same value in JSON and in Erlang. A union is read as
     // it is: see `ErlangJsonUnion`.
     case 'custom':

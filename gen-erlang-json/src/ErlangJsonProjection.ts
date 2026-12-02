@@ -39,12 +39,25 @@ export class ErlangJsonProjection extends ErlangJsonBase {
 
     const schema = context.resolveSchemaRefOnce(ref)
 
-    this.doc = new ErlangDoc({ text: 'description' in schema ? schema.description : undefined })
+    this.doc = new ErlangDoc({
+      text: 'description' in schema ? schema.description : undefined,
+    })
 
-    this.type = toErlangJsonType({ schema, required: true, destinationPath, context })
+    this.type = toErlangJsonType({
+      schema,
+      required: true,
+      destinationPath,
+      context,
+    })
 
     this.decoder = new ErlangIndented(
-      toErlangJsonDecodeValue({ schema, subject: 'Json', depth: 0, destinationPath, context }),
+      toErlangJsonDecodeValue({
+        schema,
+        subject: 'Json',
+        depth: 0,
+        destinationPath,
+        context,
+      }),
     )
   }
 

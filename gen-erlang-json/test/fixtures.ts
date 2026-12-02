@@ -154,7 +154,10 @@ export const edgeFixture = {
           },
           grid: {
             type: 'array',
-            items: { type: 'array', items: { $ref: '#/components/schemas/User' } },
+            items: {
+              type: 'array',
+              items: { $ref: '#/components/schemas/User' },
+            },
           },
         },
       },
@@ -190,6 +193,13 @@ export const edgeFixture = {
             type: 'object',
             additionalProperties: { $ref: '#/components/schemas/User' },
           },
+          usersByGroup: {
+            type: 'object',
+            additionalProperties: {
+              type: 'object',
+              additionalProperties: { $ref: '#/components/schemas/User' },
+            },
+          },
           anything: {},
           free: { type: 'object' },
           open: { type: 'object', additionalProperties: true },
@@ -211,7 +221,10 @@ export const edgeFixture = {
       },
       // Names that are not module names as they are.
       '2fa': { type: 'object', properties: { code: { type: 'string' } } },
-      'HTTP-Response': { type: 'object', properties: { ok: { type: 'boolean' } } },
+      'HTTP-Response': {
+        type: 'object',
+        properties: { ok: { type: 'boolean' } },
+      },
       Lists: { type: 'array', items: { $ref: '#/components/schemas/2fa' } },
       // A model that is a list of itself.
       Tree: { type: 'array', items: { $ref: '#/components/schemas/Tree' } },

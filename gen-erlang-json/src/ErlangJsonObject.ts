@@ -16,7 +16,10 @@ import { ErlangSnippet } from '@skmtc/lang-erlang/ErlangSnippet'
 import { toBinaryLiteral } from '@skmtc/lang-erlang/toBinaryLiteral'
 import { toVariable } from './base.ts'
 import { toErlangJsonType } from './ErlangJson.ts'
-import { type ErlangJsonDecoder, toErlangJsonDecodeValue } from './ErlangJsonDecoder.ts'
+import {
+  type ErlangJsonDecoder,
+  toErlangJsonDecodeValue,
+} from './ErlangJsonDecoder.ts'
 import { ErlangJsonNull } from './ErlangJsonNullable.ts'
 import { ErlangJsonPass, ErlangJsonUnknown } from './ErlangJsonScalars.ts'
 
@@ -54,9 +57,14 @@ export class ErlangJsonObject extends ErlangSnippet {
   null: ErlangJsonNull
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, modifiers }: ErlangJsonObjectArgs,
+    { context, generatorKey, destinationPath, objectSchema, modifiers }:
+      ErlangJsonObjectArgs,
   ) {
-    super({ context, generatorKey, stackTrail: objectSchema.stackTrail.clone() })
+    super({
+      context,
+      generatorKey,
+      stackTrail: objectSchema.stackTrail.clone(),
+    })
 
     this.modifiers = modifiers
     this.null = new ErlangJsonNull(modifiers)
@@ -65,7 +73,12 @@ export class ErlangJsonObject extends ErlangSnippet {
     const hasProperties = !isEmpty(objectSchema.properties ?? {})
 
     this.objectProperties = hasProperties
-      ? new ErlangJsonFields({ context, generatorKey, destinationPath, objectSchema })
+      ? new ErlangJsonFields({
+        context,
+        generatorKey,
+        destinationPath,
+        objectSchema,
+      })
       : null
 
     // An object that names no property says nothing against other keys.
@@ -103,7 +116,10 @@ class ErlangJsonFields extends ErlangSnippet {
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
 
-  constructor({ context, generatorKey, destinationPath, objectSchema }: ErlangJsonFieldsArgs) {
+  constructor(
+    { context, generatorKey, destinationPath, objectSchema }:
+      ErlangJsonFieldsArgs,
+  ) {
     super({ context, generatorKey })
 
     const { properties, required = [] } = objectSchema
@@ -118,13 +134,16 @@ class ErlangJsonFields extends ErlangSnippet {
         // One type serves the request and the response. A `readOnly`
         // property is in responses only and a `writeOnly` one in requests
         // only, so neither can be required in the type.
-        required: required.includes(key) && !property.isReadOnly() && !property.isWriteOnly(),
+        required: required.includes(key) && !property.isReadOnly() &&
+          !property.isWriteOnly(),
       })
     )
 
     this.lines = ErlangList.toSequence(this.fields)
 
-    this.properties = Object.fromEntries(this.fields.map((field) => [field.name, field.type]))
+    this.properties = Object.fromEntries(
+      this.fields.map((field) => [field.name, field.type]),
+    )
   }
 
   override toString(): string {
@@ -152,17 +171,28 @@ class ErlangJsonField {
   required: boolean
   type: TypeSystemValue
 
-  constructor({ context, destinationPath, key, property, required }: ErlangJsonFieldArgs) {
+  constructor(
+    { context, destinationPath, key, property, required }: ErlangJsonFieldArgs,
+  ) {
     this.name = key
-    this.comment = new ErlangComment('description' in property ? property.description : undefined)
+    this.comment = new ErlangComment(
+      'description' in property ? property.description : undefined,
+    )
     this.key = new ErlangAtom(key)
     this.required = required
 
-    this.type = toErlangJsonType({ destinationPath, schema: property, required, context })
+    this.type = toErlangJsonType({
+      destinationPath,
+      schema: property,
+      required,
+      context,
+    })
   }
 
   toString(): string {
-    return `${this.comment}${this.key} ${this.required ? ':=' : '=>'} ${this.type}`
+    return `${this.comment}${this.key} ${
+      this.required ? ':=' : '=>'
+    } ${this.type}`
   }
 }
 
@@ -181,7 +211,9 @@ type ErlangJsonRecordArgs = {
 class ErlangJsonRecord extends ErlangSnippet {
   value: TypeSystemValue
 
-  constructor({ context, generatorKey, destinationPath, schema }: ErlangJsonRecordArgs) {
+  constructor(
+    { context, generatorKey, destinationPath, schema }: ErlangJsonRecordArgs,
+  ) {
     super({ context, generatorKey })
 
     this.value = schema === true
@@ -258,7 +290,8 @@ class ErlangJsonFold {
   subject: string
 
   constructor(
-    { context, destinationPath, objectSchema, subject, depth }: ErlangJsonObjectDecoderArgs,
+    { context, destinationPath, objectSchema, subject, depth }:
+      ErlangJsonObjectDecoderArgs,
   ) {
     this.subject = subject
 
@@ -298,7 +331,10 @@ type ErlangJsonPropertyClauseArgs = {
 class ErlangJsonPropertyClause {
   clause: ErlangClause
 
-  constructor({ context, destinationPath, key, property, depth }: ErlangJsonPropertyClauseArgs) {
+  constructor(
+    { context, destinationPath, key, property, depth }:
+      ErlangJsonPropertyClauseArgs,
+  ) {
     const value = toVariable('Value', depth)
     const map = toVariable('Map', depth)
 
@@ -334,7 +370,9 @@ type ErlangJsonRestClauseArgs = {
 class ErlangJsonRestClause {
   clause: ErlangClause
 
-  constructor({ context, destinationPath, schema, depth }: ErlangJsonRestClauseArgs) {
+  constructor(
+    { context, destinationPath, schema, depth }: ErlangJsonRestClauseArgs,
+  ) {
     const key = toVariable('Key', depth)
     const value = toVariable('Value', depth)
     const map = toVariable('Map', depth)
@@ -344,13 +382,15 @@ class ErlangJsonRestClause {
       body: new ErlangJsonPut({
         map,
         key,
-        value: schema === true ? new ErlangJsonPass({ subject: value }) : toErlangJsonDecodeValue({
-          context,
-          destinationPath,
-          schema,
-          subject: value,
-          depth: depth + 1,
-        }),
+        value: schema === true
+          ? new ErlangJsonPass({ subject: value })
+          : toErlangJsonDecodeValue({
+            context,
+            destinationPath,
+            schema,
+            subject: value,
+            depth: depth + 1,
+          }),
       }),
     })
   }
@@ -455,7 +495,10 @@ class ErlangJsonRecordDecoder {
   item: string
   items: ErlangJsonDecoder
 
-  constructor({ context, destinationPath, schema, subject, depth }: ErlangJsonRecordDecoderArgs) {
+  constructor(
+    { context, destinationPath, schema, subject, depth }:
+      ErlangJsonRecordDecoderArgs,
+  ) {
     this.subject = subject
     this.key = toVariable('Key', depth)
     this.item = toVariable('Value', depth)
