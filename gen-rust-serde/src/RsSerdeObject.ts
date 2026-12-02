@@ -1,15 +1,17 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import { isEmpty } from '@skmtc/core/isEmpty'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasObject, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createStruct } from '@skmtc/lang-rust/createIdentifier'
 import { RsGeneric } from '@skmtc/lang-rust/RsGeneric'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
+import { RsOption } from '@skmtc/lang-rust/RsType'
+import { ObjectShape } from './ObjectShape.ts'
 import { toRsSerdeElement } from './RsSerde.ts'
 import { RsSerdeInline } from './RsSerdeInline.ts'
-import { RsSerdeOptional } from './RsSerdeOptional.ts'
 import { RsSerdeUnknown } from './RsSerdeScalars.ts'
 import { RsSerdeStruct } from './RsSerdeStruct.ts'
 
@@ -45,13 +47,13 @@ export class RsSerdeObject extends RsSnippet {
 
     this.modifiers = modifiers
 
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
+    const { isStruct } = new ObjectShape(objectSchema)
 
-    this.objectProperties = hasProperties
+    this.objectProperties = isStruct
       ? new RsSerdeInlineStruct({ context, generatorKey, destinationPath, objectSchema, modifiers })
       : null
 
-    this.recordProperties = hasProperties ? null : new RsSerdeMap({
+    this.recordProperties = isStruct ? null : new RsSerdeMap({
       context,
       generatorKey,
       destinationPath,
@@ -91,15 +93,15 @@ export class RsSerdeDeclaredObject extends RsSnippet {
 
     this.modifiers = modifiers
 
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
+    const { isStruct } = new ObjectShape(objectSchema)
 
-    this.objectProperties = hasProperties
+    this.objectProperties = isStruct
       ? new RsSerdeStruct({ context, generatorKey, destinationPath, objectSchema })
       : null
 
     this.attributes = this.objectProperties?.attributes ?? []
 
-    this.recordProperties = hasProperties ? null : new RsSerdeMap({
+    this.recordProperties = isStruct ? null : new RsSerdeMap({
       context,
       generatorKey,
       destinationPath,
@@ -165,7 +167,7 @@ type RsSerdeMapArgs = {
  */
 export class RsSerdeMap extends RsSnippet {
   value: TypeSystemValue
-  annotation: RsSerdeOptional
+  annotation: RsOption
 
   constructor(
     { context, generatorKey, destinationPath, schema, modifiers }: RsSerdeMapArgs,
@@ -176,7 +178,7 @@ export class RsSerdeMap extends RsSnippet {
       ? new RsSerdeUnknown({ context, generatorKey, modifiers: { required: true } })
       : toRsSerdeElement({ destinationPath, schema, required: true, context })
 
-    this.annotation = new RsSerdeOptional({
+    this.annotation = new RsOption({
       type: new RsGeneric({ name: 'HashMap', arguments: ['String', this.value] }),
       modifiers,
     })

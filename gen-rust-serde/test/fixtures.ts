@@ -203,6 +203,42 @@ export const namesFixture = {
   paths: {},
   components: {
     schemas: {
+      // A script with no case gives one name to the type and to its module.
+      '参数不正确': { type: 'object', properties: { '原因': { type: 'string' } } },
+      // A discriminator that is a plain string in each member: any member
+      // takes any value, so only the property says which member it is.
+      Circle: {
+        type: 'object',
+        required: ['shape'],
+        properties: { shape: { type: 'string' }, radius: { type: 'number' } },
+      },
+      Square: {
+        type: 'object',
+        required: ['shape'],
+        properties: { shape: { type: 'string' }, side: { type: 'number' } },
+      },
+      Shape: {
+        oneOf: [
+          { $ref: '#/components/schemas/Circle' },
+          { $ref: '#/components/schemas/Square' },
+        ],
+        discriminator: {
+          propertyName: 'shape',
+          mapping: {
+            round: '#/components/schemas/Circle',
+            box: '#/components/schemas/Square',
+            cube: '#/components/schemas/Square',
+          },
+        },
+      },
+      // Two properties whose places give one name to their inline types.
+      Message: {
+        type: 'object',
+        properties: {
+          type: { type: 'object', properties: { code: { type: 'string' } } },
+          _type: { type: 'object', properties: { label: { type: 'string' } } },
+        },
+      },
       // Generated code reads a type of each of these names.
       Option: { type: 'object', properties: { label: { type: 'string' } } },
       String: { type: 'object', properties: { text: { type: 'string' } } },

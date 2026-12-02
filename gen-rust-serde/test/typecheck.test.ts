@@ -17,7 +17,7 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 12)
+    assertEquals(Object.keys(artifacts).length, 13)
 
     assertEquals(await checkRust({ name: 'models', artifacts }), [])
   },
@@ -29,20 +29,25 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(edgeFixture)
 
-    assertEquals(Object.keys(artifacts).length, 9)
+    assertEquals(Object.keys(artifacts).length, 10)
 
     assertEquals(await checkRust({ name: 'models', artifacts }), [])
   },
 })
 
 Deno.test({
-  name: 'typecheck - each kind of declaration compiles, in files with the suffix of generated files',
+  name: 'typecheck - each kind of declaration compiles and reads its JSON, in files with the suffix of generated files',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = generate(namesFixture, '.generated')
 
-    assertEquals(Object.keys(artifacts).length, 19)
+    assertEquals(Object.keys(artifacts).length, 25)
 
-    assertEquals(await checkRust({ name: 'models', artifacts }), [])
+    // `decode.rs` reads JSON into the models: a union with a discriminator,
+    // and two properties of one Rust name.
+    assertEquals(
+      await checkRust({ name: 'models', artifacts, test: new URL('./decode.rs', import.meta.url) }),
+      [],
+    )
   },
 })

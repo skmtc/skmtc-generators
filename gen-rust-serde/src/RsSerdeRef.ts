@@ -1,12 +1,11 @@
-import { toModelRef } from '@skmtc/core'
+import { toModelRef } from '@skmtc/core/ModelDriver'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toModelGeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasRef } from '@skmtc/core/oas'
-import { RsGeneric } from '@skmtc/lang-rust/RsGeneric'
+import type { OasRef } from '@skmtc/core/OasRef'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
+import { RsBox, RsOption } from '@skmtc/lang-rust/RsType'
 import { rsSerdeEntry } from './mod.ts'
-import { RsSerdeOptional } from './RsSerdeOptional.ts'
 import { RsSerdeProjection } from './RsSerdeProjection.ts'
 
 type RsSerdeRefArgs = {
@@ -37,7 +36,7 @@ export class RsSerdeRef extends RsSnippet {
   type = 'ref' as const
   modifiers: Modifiers
   name: string
-  annotation: RsSerdeOptional
+  annotation: RsOption
 
   constructor({ context, ref, destinationPath, modifiers, onHeap }: RsSerdeRefArgs) {
     super({
@@ -75,8 +74,8 @@ export class RsSerdeRef extends RsSnippet {
 
     const boxed = !onHeap && (modelRef.suspended || modelRef.inCycle)
 
-    this.annotation = new RsSerdeOptional({
-      type: boxed ? new RsGeneric({ name: 'Box', arguments: [this.name] }) : this.name,
+    this.annotation = new RsOption({
+      type: boxed ? new RsBox(this.name) : this.name,
       modifiers: this.modifiers,
     })
   }

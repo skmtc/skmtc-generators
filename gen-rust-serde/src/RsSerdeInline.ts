@@ -1,13 +1,12 @@
-import type { GeneratedValue } from '@skmtc/core/dsl'
+import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { StackTrail } from '@skmtc/core/StackTrail'
-import { findInlineType } from '@skmtc/lang-rust/findInlineType'
+import { defineInlineType } from '@skmtc/lang-rust/defineInlineType'
 import type { RsIdentifier } from '@skmtc/lang-rust/RsIdentifier'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
-import { toInlineName } from './base.ts'
-import { RsSerdeOptional } from './RsSerdeOptional.ts'
+import { RsOption } from '@skmtc/lang-rust/RsType'
 
 type RsSerdeInlineArgs = {
   context: GenerateContextType
@@ -15,33 +14,23 @@ type RsSerdeInlineArgs = {
   destinationPath: string
   /** The place of the inline schema in the document, which gives the type its name. */
   stackTrail: StackTrail
-  /** The kind of the declaration: `createStruct` or `createEnum`. */
+  /** The kind of the declaration: `createStruct`, `createEnum`. */
   createIdentifier: (name: string) => RsIdentifier
-  /** The value of the declaration: what follows `pub struct OrderGift `. */
+  /** What follows the head of the declaration. */
   value: GeneratedValue
   modifiers: Modifiers
 }
 
 /**
- * An inline object, enum or union where a type is written: its name, and
- * its declaration beside the definition that uses it, in the same file.
+ * The type of an inline object, enum or union, where it is used.
  *
- * ```rust
- * pub struct Order {
- *     pub gift: Option<OrderGift>,
- * }
- *
- * pub struct OrderGift { … }
- * ```
- *
- * Rust has no struct and no enum that a field can declare in place. The
- * name comes from where the schema is in the document, so each walk of
- * one schema gives one declaration. A second schema with the same name in
- * the file stops the run (`findInlineType`).
+ * Rust has no struct and no enum that a field can write in place. So the
+ * schema gets a declaration in the same file, named from its place in the
+ * document (`OrderShipTo`), and this class renders the name.
  */
 export class RsSerdeInline extends RsSnippet {
   name: string
-  annotation: RsSerdeOptional
+  annotation: RsOption
 
   constructor({
     context,
@@ -54,15 +43,14 @@ export class RsSerdeInline extends RsSnippet {
   }: RsSerdeInlineArgs) {
     super({ context, generatorKey })
 
-    this.name = toInlineName(stackTrail)
-    this.annotation = new RsSerdeOptional({ type: this.name, modifiers })
+    this.name = defineInlineType(context, {
+      stackTrail,
+      destinationPath,
+      createIdentifier,
+      value,
+    }).identifier.name
 
-    findInlineType(context, { name: this.name, stackTrail, destinationPath }) ??
-      this.defineAndRegister({
-        identifier: createIdentifier(this.name),
-        value,
-        destinationPath,
-      })
+    this.annotation = new RsOption({ type: this.name, modifiers })
   }
 
   override toString(): string {

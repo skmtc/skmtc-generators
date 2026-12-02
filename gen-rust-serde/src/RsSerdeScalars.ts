@@ -1,9 +1,13 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasBoolean, OasInteger, OasNumber, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasBoolean } from '@skmtc/core/OasBoolean'
+import type { OasInteger } from '@skmtc/core/OasInteger'
+import type { OasNumber } from '@skmtc/core/OasNumber'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
-import { RsSerdeOptional } from './RsSerdeOptional.ts'
+import { RsOption, RsUnit } from '@skmtc/lang-rust/RsType'
 
 type ScalarArgs<Schema> = {
   context: GenerateContextType
@@ -17,7 +21,7 @@ export class RsSerdeNumber extends RsSnippet {
   type = 'number' as const
   schema: OasNumber
   modifiers: Modifiers
-  annotation: RsSerdeOptional
+  annotation: RsOption
 
   constructor(
     { context, schema, modifiers, generatorKey }: ScalarArgs<OasNumber>,
@@ -27,7 +31,7 @@ export class RsSerdeNumber extends RsSnippet {
     this.schema = schema
     this.modifiers = modifiers
 
-    this.annotation = new RsSerdeOptional({
+    this.annotation = new RsOption({
       type: schema.format === 'float' ? 'f32' : 'f64',
       modifiers,
     })
@@ -43,7 +47,7 @@ export class RsSerdeInteger extends RsSnippet {
   type = 'integer' as const
   schema: OasInteger
   modifiers: Modifiers
-  annotation: RsSerdeOptional
+  annotation: RsOption
 
   constructor(
     { context, schema, modifiers, generatorKey }: ScalarArgs<OasInteger>,
@@ -53,7 +57,7 @@ export class RsSerdeInteger extends RsSnippet {
     this.schema = schema
     this.modifiers = modifiers
 
-    this.annotation = new RsSerdeOptional({
+    this.annotation = new RsOption({
       type: schema.format === 'int32' ? 'i32' : 'i64',
       modifiers,
     })
@@ -69,7 +73,7 @@ export class RsSerdeBoolean extends RsSnippet {
   type = 'boolean' as const
   schema: OasBoolean
   modifiers: Modifiers
-  annotation: RsSerdeOptional
+  annotation: RsOption
 
   constructor(
     { context, schema, modifiers, generatorKey }: ScalarArgs<OasBoolean>,
@@ -78,7 +82,7 @@ export class RsSerdeBoolean extends RsSnippet {
 
     this.schema = schema
     this.modifiers = modifiers
-    this.annotation = new RsSerdeOptional({ type: 'bool', modifiers })
+    this.annotation = new RsOption({ type: 'bool', modifiers })
   }
 
   override toString(): string {
@@ -100,12 +104,12 @@ type RsSerdeUnknownArgs = {
  */
 export class RsSerdeUnknown extends RsSnippet {
   type = 'unknown' as const
-  annotation: RsSerdeOptional
+  annotation: RsOption
 
   constructor({ context, generatorKey, modifiers, schema }: RsSerdeUnknownArgs) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
 
-    this.annotation = new RsSerdeOptional({ type: 'serde_json::Value', modifiers })
+    this.annotation = new RsOption({ type: 'serde_json::Value', modifiers })
   }
 
   override toString(): string {
@@ -122,11 +126,15 @@ type RsSerdeVoidArgs = {
 export class RsSerdeVoid extends RsSnippet {
   type = 'void' as const
 
+  unit: RsUnit
+
   constructor({ context, generatorKey }: RsSerdeVoidArgs) {
     super({ context, generatorKey })
+
+    this.unit = new RsUnit()
   }
 
   override toString(): string {
-    return '()'
+    return `${this.unit}`
   }
 }

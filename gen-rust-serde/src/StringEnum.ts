@@ -1,4 +1,4 @@
-import type { OasString } from '@skmtc/core/oas'
+import type { OasString } from '@skmtc/core/OasString'
 
 /**
  * What the document says about the values of a string: the values of its

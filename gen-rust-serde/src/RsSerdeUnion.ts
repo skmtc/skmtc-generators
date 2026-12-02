@@ -1,17 +1,21 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasRef, OasSchema, OasUnion } from '@skmtc/core/oas'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createEnum } from '@skmtc/lang-rust/createIdentifier'
 import { RsAttribute } from '@skmtc/lang-rust/RsAttribute'
 import { RsEnum, RsTupleVariant } from '@skmtc/lang-rust/RsEnum'
+import { RsName } from '@skmtc/lang-rust/RsName'
 import { RsNameScope } from '@skmtc/lang-rust/RsNameScope'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
-import { toVariantName } from './base.ts'
+import type { RsTraitImpl } from '@skmtc/lang-rust/RsTraitImpl'
 import { toRsSerdeType } from './RsSerde.ts'
 import { RsSerdeDerive, VALUE_TRAITS } from './RsSerdeDerive.ts'
 import { RsSerdeInline } from './RsSerdeInline.ts'
+import { RsSerdeDerivedDecode, RsSerdeTagDecode } from './RsSerdeUnionDecode.ts'
 
 type RsSerdeUnionArgs = {
   context: GenerateContextType
@@ -42,7 +46,7 @@ export class RsSerdeUnion extends RsSnippet {
     this.discriminator = unionSchema.discriminator?.propertyName
     this.modifiers = modifiers
 
-    const union = new RsSerdeUntagged({ context, generatorKey, destinationPath, unionSchema })
+    const union = new RsSerdeUnionEnum({ context, generatorKey, destinationPath, unionSchema })
 
     this.members = union.members
 
@@ -71,9 +75,11 @@ export class RsSerdeDeclaredUnion extends RsSnippet {
   members: TypeSystemValue[]
   discriminator: string | undefined
   modifiers: Modifiers
-  // The attributes above the declaration: the projection reads them here.
-  attributes: RsSerdeUntagged['attributes']
-  value: RsSerdeUntagged
+  // The attributes above the declaration and the blocks after it: the
+  // projection reads them here.
+  attributes: RsSerdeUnionEnum['attributes']
+  implementations: RsSerdeUnionEnum['implementations']
+  value: RsSerdeUnionEnum
 
   constructor(
     { context, generatorKey, destinationPath, unionSchema, modifiers }: RsSerdeUnionArgs,
@@ -83,10 +89,11 @@ export class RsSerdeDeclaredUnion extends RsSnippet {
     this.discriminator = unionSchema.discriminator?.propertyName
     this.modifiers = modifiers
 
-    this.value = new RsSerdeUntagged({ context, generatorKey, destinationPath, unionSchema })
+    this.value = new RsSerdeUnionEnum({ context, generatorKey, destinationPath, unionSchema })
 
     this.members = this.value.members
     this.attributes = this.value.attributes
+    this.implementations = this.value.implementations
   }
 
   override toString(): string {
@@ -94,7 +101,7 @@ export class RsSerdeDeclaredUnion extends RsSnippet {
   }
 }
 
-type RsSerdeUntaggedArgs = {
+type RsSerdeUnionEnumArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
   destinationPath: string
@@ -103,7 +110,7 @@ type RsSerdeUntaggedArgs = {
 
 /**
  * A union, as a Rust enum is declared: the attributes above
- * `pub enum Pet `, and a variant for each member.
+ * `pub enum Pet `, a variant for each member, and how a value is read.
  *
  * ```rust
  * #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -115,43 +122,67 @@ type RsSerdeUntaggedArgs = {
  * ```
  *
  * `untagged` is the form of JSON that OpenAPI has: the value of a member,
- * with nothing around it. serde reads the JSON into the first variant
- * that takes it, in the order of the document.
+ * with nothing around it. The union chooses here, once, how serde reads a
+ * value:
+ *
+ * - With no `discriminator`, serde reads the JSON into the first variant
+ *   that takes it (`RsSerdeDerivedDecode`). The same serves a union whose
+ *   members each allow only their own values for the discriminator
+ *   (`isDiscriminable`): the type of that field refuses the value of
+ *   another member, so the first variant that takes the JSON is the right
+ *   one.
+ * - With a `discriminator` that is a plain string in a member, any member
+ *   would take any value. The value of the property then names the
+ *   variant (`RsSerdeTagDecode`).
  */
-export class RsSerdeUntagged extends RsSnippet {
-  // The comment and the attributes above the declaration: Rust's
-  // definition reads them here.
+export class RsSerdeUnionEnum extends RsSnippet {
+  // The comment and the attributes above the declaration, and the blocks
+  // after it: Rust's definition reads them here.
   description: string | undefined
   attributes: (RsSerdeDerive | RsAttribute)[]
+  implementations: RsTraitImpl[]
   variants: RsSerdeUnionVariant[]
   members: TypeSystemValue[]
   value: RsEnum
 
   constructor(
-    { context, generatorKey, destinationPath, unionSchema }: RsSerdeUntaggedArgs,
+    { context, generatorKey, destinationPath, unionSchema }: RsSerdeUnionEnumArgs,
   ) {
     super({ context, generatorKey, stackTrail: unionSchema.stackTrail.clone() })
 
-    this.description = unionSchema.description
+    const { discriminator, members } = unionSchema
 
-    this.attributes = [
-      new RsSerdeDerive({ context, destinationPath, traits: VALUE_TRAITS }),
-      new RsAttribute({ name: 'serde', arguments: ['untagged'] }),
-    ]
+    this.description = unionSchema.description
 
     // Two members can give one name: two inline objects are both `Object`.
     const names = new RsNameScope()
 
-    this.variants = unionSchema.members.map((member) =>
+    this.variants = members.map((member) =>
       new RsSerdeUnionVariant({
         context,
         destinationPath,
         member,
         // A member that is a `$ref` has the name of its component, and
         // any other member the name of its type.
-        name: names.claim(toVariantName(member.isRef() ? member.refName : member.type)),
+        name: names.claim(new RsName(member.isRef() ? member.refName : member.type).toVariant()),
       })
     )
+
+    const decode = discriminator === undefined || unionSchema.isDiscriminable()
+      ? new RsSerdeDerivedDecode()
+      : new RsSerdeTagDecode({ discriminator, variants: this.variants })
+
+    this.attributes = [
+      new RsSerdeDerive({
+        context,
+        destinationPath,
+        traits: VALUE_TRAITS,
+        serdeTraits: decode.serdeTraits,
+      }),
+      new RsAttribute({ name: 'serde', arguments: ['untagged'] }),
+    ]
+
+    this.implementations = decode.implementations
 
     this.members = this.variants.map((variant) => variant.type)
 
@@ -167,17 +198,21 @@ type RsSerdeUnionVariantArgs = {
   context: GenerateContextType
   destinationPath: string
   member: OasSchema | OasRef<'schema'>
-  /** The Rust name: from `toVariantName`, and unique in its enum. */
   name: string
 }
 
 /** One member of a union: the variant that holds its type. */
-class RsSerdeUnionVariant extends RsSnippet {
+export class RsSerdeUnionVariant extends RsSnippet {
+  name: string
+  member: OasSchema | OasRef<'schema'>
   type: TypeSystemValue
   variant: RsTupleVariant
 
   constructor({ context, destinationPath, member, name }: RsSerdeUnionVariantArgs) {
     super({ context })
+
+    this.name = name
+    this.member = member
 
     this.type = toRsSerdeType({
       destinationPath,

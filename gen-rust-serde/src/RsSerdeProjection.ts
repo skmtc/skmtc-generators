@@ -1,11 +1,12 @@
-import type { ContentSettings } from '@skmtc/core'
-import type { Stringable } from '@skmtc/core/dsl'
+import type { ContentSettings } from '@skmtc/core/ContentSettings'
+import type { Stringable } from '@skmtc/core/Stringable'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { RefParts } from '@skmtc/core/refFns'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createAlias } from '@skmtc/lang-rust/createIdentifier'
-import { isRsAttributed } from '@skmtc/lang-rust/RsDefinition'
+import { isRsAttributed, isRsImplemented } from '@skmtc/lang-rust/RsDefinition'
 import type { RsListItem } from '@skmtc/lang-rust/RsList'
+import type { RsTraitImpl } from '@skmtc/lang-rust/RsTraitImpl'
 import { RsSerdeBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { toRsSerdeDeclaration, toRsSerdeType } from './RsSerde.ts'
@@ -38,6 +39,9 @@ export class RsSerdeProjection extends RsSerdeBase {
   // definition reads them here.
   description: string | undefined
   attributes: RsListItem<Stringable>[]
+  // The blocks after the declaration: the `Deserialize` of a union with a
+  // discriminator.
+  implementations: RsListItem<RsTraitImpl>[]
 
   constructor({ context, ref, settings, destinationPath }: ConstructorArgs) {
     super({ context, ref, settings })
@@ -54,6 +58,7 @@ export class RsSerdeProjection extends RsSerdeBase {
     })
 
     this.attributes = isRsAttributed(this.value) ? this.value.attributes : []
+    this.implementations = isRsImplemented(this.value) ? this.value.implementations : []
   }
 
   // These two statics let another generator insert an inline schema with

@@ -1,16 +1,16 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasString } from '@skmtc/core/oas'
+import type { OasString } from '@skmtc/core/OasString'
 import { createEnum } from '@skmtc/lang-rust/createIdentifier'
 import { RsAttribute, RsNameValue } from '@skmtc/lang-rust/RsAttribute'
 import { RsEnum, RsUnitVariant } from '@skmtc/lang-rust/RsEnum'
+import { RsName } from '@skmtc/lang-rust/RsName'
 import { RsNameScope } from '@skmtc/lang-rust/RsNameScope'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
-import { toVariantName } from './base.ts'
+import { RsOption } from '@skmtc/lang-rust/RsType'
 import { ENUM_TRAITS, RsSerdeDerive } from './RsSerdeDerive.ts'
 import { RsSerdeInline } from './RsSerdeInline.ts'
-import { RsSerdeOptional } from './RsSerdeOptional.ts'
 import { StringEnum } from './StringEnum.ts'
 
 type RsSerdeStringArgs = {
@@ -36,7 +36,7 @@ export class RsSerdeString extends RsSnippet {
   format: string | undefined
   enums: string[] | (string | null)[] | undefined
   modifiers: Modifiers
-  annotation: RsSerdeInline | RsSerdeOptional
+  annotation: RsSerdeInline | RsOption
 
   constructor(
     { context, stringSchema, generatorKey, destinationPath, modifiers }: RsSerdeStringArgs,
@@ -55,7 +55,7 @@ export class RsSerdeString extends RsSnippet {
     const { values, isEmpty } = new StringEnum(stringSchema)
 
     this.annotation = isEmpty
-      ? new RsSerdeOptional({ type: 'String', modifiers })
+      ? new RsOption({ type: 'String', modifiers })
       : new RsSerdeInline({
         context,
         generatorKey,
@@ -166,7 +166,7 @@ export class RsSerdeEnum extends RsSnippet {
     const names = new RsNameScope()
 
     this.variants = values.map((value) =>
-      new RsSerdeEnumVariant({ name: names.claim(toVariantName(value)), value })
+      new RsSerdeEnumVariant({ name: names.claim(new RsName(value).toVariant()), value })
     )
 
     this.value = new RsEnum(this.variants)

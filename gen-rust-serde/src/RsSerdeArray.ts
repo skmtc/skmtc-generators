@@ -1,12 +1,12 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { RsGeneric } from '@skmtc/lang-rust/RsGeneric'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
+import { RsOption, RsVec } from '@skmtc/lang-rust/RsType'
 import { toRsSerdeElement } from './RsSerde.ts'
-import { RsSerdeOptional } from './RsSerdeOptional.ts'
 
 type RsSerdeArrayArgs = {
   context: GenerateContextType
@@ -26,7 +26,7 @@ export class RsSerdeArray extends RsSnippet {
   type = 'array' as const
   items: TypeSystemValue
   modifiers: Modifiers
-  annotation: RsSerdeOptional
+  annotation: RsOption
 
   constructor(
     { context, generatorKey, destinationPath, items, modifiers, schema }: RsSerdeArrayArgs,
@@ -42,10 +42,7 @@ export class RsSerdeArray extends RsSnippet {
       context,
     })
 
-    this.annotation = new RsSerdeOptional({
-      type: new RsGeneric({ name: 'Vec', arguments: [this.items] }),
-      modifiers,
-    })
+    this.annotation = new RsOption({ type: new RsVec(this.items), modifiers })
   }
 
   override toString(): string {
