@@ -19,8 +19,8 @@ on:
     branches: [ main ]
 
 # Every generator in the matrix resolves its @skmtc/* pins (core,
-# lang-typescript, lang-kotlin, lang-python, lang-go) from public jsr.io — the
-# Kotlin, Python and Go generators' lang packages are published there — so no registry
+# lang-typescript, lang-kotlin, lang-python, lang-go, lang-java) from public jsr.io — the
+# Kotlin, Python, Go and Java generators' lang packages are published there — so no registry
 # override is
 # needed. `private: true` in a member's deno.json gates PUBLISHING only;
 # it does not keep the package out of the workspace or this matrix.
@@ -44,6 +44,8 @@ jobs:
           - gen-go-json
           - gen-hono
           - gen-httpx-pydantic
+          - gen-java-http
+          - gen-java-jackson
           - gen-kotlin-jackson
           - gen-kotlin-spring
           - gen-md-docs
@@ -111,6 +113,29 @@ jobs:
       with:
         go-version: '1.24'
 
+    # The Java generators compile their output with the javac of this
+    # environment, against the Jackson jars of Maven Central. JAVA_CLASSPATH
+    # names the four jars, and gen-java-http runs its SDK with them.
+    - name: Setup Java for ${{ matrix.generator }}
+      if: contains(fromJSON('["gen-java-jackson", "gen-java-http"]'), matrix.generator)
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+
+    - name: Download the Jackson jars for ${{ matrix.generator }}
+      if: contains(fromJSON('["gen-java-jackson", "gen-java-http"]'), matrix.generator)
+      env:
+        JACKSON_VERSION: '2.18.6'
+      run: |
+        mkdir -p "$RUNNER_TEMP/jackson"
+        base=https://repo1.maven.org/maven2/com/fasterxml/jackson
+        curl -fsSL -o "$RUNNER_TEMP/jackson/jackson-annotations.jar" "$base/core/jackson-annotations/$JACKSON_VERSION/jackson-annotations-$JACKSON_VERSION.jar"
+        curl -fsSL -o "$RUNNER_TEMP/jackson/jackson-databind.jar" "$base/core/jackson-databind/$JACKSON_VERSION/jackson-databind-$JACKSON_VERSION.jar"
+        curl -fsSL -o "$RUNNER_TEMP/jackson/jackson-core.jar" "$base/core/jackson-core/$JACKSON_VERSION/jackson-core-$JACKSON_VERSION.jar"
+        curl -fsSL -o "$RUNNER_TEMP/jackson/jackson-datatype-jsr310.jar" "$base/datatype/jackson-datatype-jsr310/$JACKSON_VERSION/jackson-datatype-jsr310-$JACKSON_VERSION.jar"
+        echo "JAVA_CLASSPATH=$RUNNER_TEMP/jackson/jackson-annotations.jar:$RUNNER_TEMP/jackson/jackson-databind.jar:$RUNNER_TEMP/jackson/jackson-core.jar:$RUNNER_TEMP/jackson/jackson-datatype-jsr310.jar" >> "$GITHUB_ENV"
+
     # gen-arktype compiles its own generated output against real arktype, whose
     # definition parser is type-level — so `deno check` over the emitted files
     # is what proves they are valid. gen-zod, gen-valibot and gen-effect-schema
@@ -121,10 +146,12 @@ jobs:
     # gen-pydantic and gen-httpx-pydantic import each Python module first and
     # run pyright, and gen-httpx-pydantic calls its SDK against a fake server.
     # gen-go-json and gen-go-http run go vet, and gen-go-http runs go test: its
-    # SDK against a fake server.
+    # SDK against a fake server. gen-java-jackson and gen-java-http run javac
+    # with each lint warning as an error, and gen-java-http runs its SDK
+    # against a fake server.
     # Opt-in because it needs write and run, and net for the TypeScript ones.
     - name: Typecheck generated output for ${{ matrix.generator }}
-      if: contains(fromJSON('["gen-arktype", "gen-zod", "gen-valibot", "gen-effect-schema", "gen-typescript", "gen-hono", "gen-pydantic", "gen-httpx-pydantic", "gen-typeddict", "gen-go-json", "gen-go-http"]'), matrix.generator)
+      if: contains(fromJSON('["gen-arktype", "gen-zod", "gen-valibot", "gen-effect-schema", "gen-typescript", "gen-hono", "gen-pydantic", "gen-httpx-pydantic", "gen-typeddict", "gen-go-json", "gen-go-http", "gen-java-jackson", "gen-java-http"]'), matrix.generator)
       working-directory: ${{ matrix.generator }}
       run: deno task test:typecheck
 
@@ -177,6 +204,8 @@ jobs:
           - gen-go-json
           - gen-hono
           - gen-httpx-pydantic
+          - gen-java-http
+          - gen-java-jackson
           - gen-kotlin-jackson
           - gen-kotlin-spring
           - gen-md-docs

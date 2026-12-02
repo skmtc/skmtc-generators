@@ -56,6 +56,7 @@ output with real tools:
   `gen-effect-schema`, `gen-typescript` and `gen-hono`.
 - Python output: `gen-pydantic`, `gen-httpx-pydantic` and `gen-typeddict`.
 - Go output: `gen-go-json` and `gen-go-http`.
+- Java output: `gen-java-jackson` and `gen-java-http`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -78,6 +79,13 @@ If a tool or a package is missing, the task fails and names that file.
 The two Go packages need `go` (1.24 or later) on the `PATH`. They run
 `go mod tidy`, which needs the network the first time, then `go vet`, and
 `gen-go-http` runs `go test` on its SDK against a fake server.
+
+The two Java packages need `javac` (JDK 17 or later) on the `PATH`, and
+`JAVA_CLASSPATH` set to the `jackson-annotations`, `jackson-databind` and
+`jackson-core` jars (2.18 or later), with `:` between them. They run
+`javac --release 17` with each lint warning as an error. `gen-java-http`
+also needs `java` on the `PATH` and the `jackson-datatype-jsr310` jar in
+`JAVA_CLASSPATH`: it runs its SDK against a fake server.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -123,7 +131,8 @@ The coverage stage:
   together, such as two names that clash, shows only there.
 - A fallback is a type that a generator writes when it has no code for a
   schema. Examples: `unknown` in TypeScript, `object` in Python, `any` and
-  `json.RawMessage` in Go, `Any?` and `JsonNode` in Kotlin.
+  `json.RawMessage` in Go. Kotlin has `Any?` and `JsonNode`, and Java has
+  `Object` and `JsonNode`.
 - `fallbacks` in `.scripts/scorecard-setups.ts` has them as regular
   expressions, in two lists:
   - `types` has each top type of the language and of the library (`any` and
@@ -173,10 +182,12 @@ The coverage stage:
 - `.scripts/scorecard-setups.ts` has what each generator needs for a first
   run, its checker and its fallback types. Add an entry there for a new
   generator.
-- The compile stage needs `deno`, `go`, `python` and `pyright` (as for
-  `test:typecheck` above) and `kotlinc` on the `PATH`. It also needs
+- The compile stage needs `deno`, `go`, `python`, `pyright` and `javac` (as
+  for `test:typecheck` above) and `kotlinc` on the `PATH`. It also needs
   `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
-  `jackson-databind` and `jackson-core` jars with `:` between them.
+  `jackson-databind` and `jackson-core` jars with `:` between them. It needs
+  `JAVA_CLASSPATH` too, set to those three jars and the
+  `jackson-datatype-jsr310` jar.
   `--stages run` and `--stages coverage` need none of them.
 - CI does not run it: CI does not have the documents. Run `--check` before
   you change core's pin or what a generator renders. Run `--update` with
@@ -341,6 +352,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-httpx-pydantic` - Python SDK: a resource class per tag with a method per operation (uses gen-pydantic's router)
 - `gen-go-json` - Go type per component, for `encoding/json` (`@skmtc/lang-go`)
 - `gen-go-http` - Go SDK on `net/http`: a service per tag with a method per operation (uses gen-go-json's router)
+- `gen-java-jackson` - Java record for each component, for Jackson (`@skmtc/lang-java`)
+- `gen-java-http` - Java SDK on `java.net.http.HttpClient`: a service class for each tag with a method for each operation (uses gen-java-jackson's router)
 
 ### Generator Pattern
 
