@@ -224,7 +224,7 @@ The coverage stage:
   generator.
 - The compile stage needs `deno`, `go`, `dotnet`, `python`, `pyright`, `javac`
   and `php` (as for `test:typecheck` above) and `kotlinc` on the `PATH`. `php`
-  must be 8.3 or later, because the stage checks several files in one
+  must be 8.3 or later, because the stage checks many files in one
   `php -l`. It also needs
   `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
   `jackson-databind` and `jackson-core` jars with `:` between them. It needs
@@ -406,8 +406,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-csharp-http` - C# SDK on `HttpClient`: a service for each tag with a method for each operation (uses gen-csharp-stj's router)
 - `gen-erlang-json` - Erlang module for each component: its type, and `decode/1` and `encode/1` on the `json` module of OTP (`@skmtc/lang-erlang`)
 - `gen-erlang-httpc` - Erlang SDK on `httpc`: a module for each tag with a function for each operation (inserts gen-erlang-json)
-- `gen-php-dto` - PHP class or backed enum per component, with `from` and `JsonSerializable` and no library (`@skmtc/lang-php`)
-- `gen-php-guzzle` - PHP SDK on Guzzle 7: a service class per tag with a method per operation (uses gen-php-dto's router)
+- `gen-php-dto` - PHP class or backed enum for each component, with `from` and `JsonSerializable` and no library (`@skmtc/lang-php`)
+- `gen-php-guzzle` - PHP SDK on Guzzle 7: a service class for each tag with a method for each operation (uses gen-php-dto's router)
 
 ### Generator Pattern
 
