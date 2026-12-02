@@ -56,6 +56,7 @@ output with real tools:
   `gen-effect-schema`, `gen-typescript` and `gen-hono`.
 - Python output: `gen-pydantic`, `gen-httpx-pydantic` and `gen-typeddict`.
 - Go output: `gen-go-json` and `gen-go-http`.
+- Java output: `gen-java-jackson`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -78,6 +79,11 @@ If a tool or a package is missing, the task fails and names that file.
 The two Go packages need `go` (1.24 or later) on the `PATH`. They run
 `go mod tidy`, which needs the network the first time, then `go vet`, and
 `gen-go-http` runs `go test` on its SDK against a fake server.
+
+`gen-java-jackson` needs `javac` (JDK 17 or later) on the `PATH`, and
+`JAVA_CLASSPATH` set to the `jackson-annotations`, `jackson-databind` and
+`jackson-core` jars (2.15 or later), with `:` between them. It runs
+`javac --release 17` with each lint warning as an error.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -341,6 +347,7 @@ The repository uses Deno workspaces with the following generators:
 - `gen-httpx-pydantic` - Python SDK: a resource class per tag with a method per operation (uses gen-pydantic's router)
 - `gen-go-json` - Go type per component, for `encoding/json` (`@skmtc/lang-go`)
 - `gen-go-http` - Go SDK on `net/http`: a service per tag with a method per operation (uses gen-go-json's router)
+- `gen-java-jackson` - Java record per component, for Jackson (`@skmtc/lang-java`)
 
 ### Generator Pattern
 

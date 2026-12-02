@@ -1,0 +1,11 @@
+// The full names of the types of Jackson and of Java that the generated
+// code reads. A `JavaTypeName` renders the simple name and imports the type.
+
+export const JSON_CREATOR = 'com.fasterxml.jackson.annotation.JsonCreator'
+export const JSON_IGNORE_PROPERTIES = 'com.fasterxml.jackson.annotation.JsonIgnoreProperties'
+export const JSON_INCLUDE = 'com.fasterxml.jackson.annotation.JsonInclude'
+export const JSON_PROPERTY = 'com.fasterxml.jackson.annotation.JsonProperty'
+export const JSON_VALUE = 'com.fasterxml.jackson.annotation.JsonValue'
+export const JSON_NODE = 'com.fasterxml.jackson.databind.JsonNode'
+export const LIST = 'java.util.List'
+export const MAP = 'java.util.Map'
