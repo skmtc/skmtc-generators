@@ -15,9 +15,9 @@ export class OperationSupport {
   /** The body is JSON, or absent. A multipart upload is not. */
   hasJsonBody: boolean
   /**
-   * The response is JSON, or has no body. A binary download is not. A
-   * media type with no schema says nothing about a body, so it is no body
-   * too: a 204 can list one.
+   * The response is JSON, or has no body. A binary download is not, even
+   * with no schema. A JSON media type with no schema is no body: a 204 can
+   * list one.
    */
   hasJsonResponse: boolean
 
@@ -28,10 +28,10 @@ export class OperationSupport {
     this.hasMethod = METHODS.has(operation.method)
     this.hasJsonBody = body === undefined || body.toSchema() !== undefined
 
-    const mediaTypes = Object.values(response?.content ?? {})
+    const mediaTypes = Object.keys(response?.content ?? {})
 
-    this.hasJsonResponse = mediaTypes.every((mediaType) => mediaType.schema === undefined) ||
-      response?.toSchema() !== undefined
+    this.hasJsonResponse = response?.toSchema() !== undefined ||
+      mediaTypes.every((mediaType) => /json/i.test(mediaType))
   }
 
   /** Whether the operation gets a method. */

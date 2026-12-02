@@ -309,6 +309,19 @@ Deno.test('a response whose media type has no schema has no body, and the method
   )
 })
 
+Deno.test('a file download with no schema gets no method', () => {
+  const { artifacts, manifest } = generate(
+    toDocument('/files/{id}', 'get', {
+      tags: ['files'],
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: { '200': { description: 'The file', content: { 'application/zip': {} } } },
+    }),
+  )
+
+  assertStringIncludes(JSON.stringify(manifest.results), 'notSupported')
+  assertEquals(artifacts['api/FilesService.generated.scala'], undefined)
+})
+
 Deno.test('an operation with a method that the client does not send gets no method', () => {
   const { artifacts, manifest } = generate(toDocument('/a', 'head', {}))
 
