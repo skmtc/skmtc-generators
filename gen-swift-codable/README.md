@@ -48,21 +48,21 @@ Its style follows the Swift API Design Guidelines:
 
 ## What it writes
 
-| Schema                                              | Swift                                                                                                                                        |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| An object with properties                           | `public struct Order: Codable, Hashable, Sendable { … }`                                                                                     |
-| A property                                          | A `var`, a parameter of the initializer, and a case of `CodingKeys` with the key on the wire                                                 |
-| A string with an `enum`                             | `public enum OrderStatus: String, Codable, Hashable, Sendable, CaseIterable`, with a case for each value (`case inProgress = "in_progress"`) |
-| A string, a number, an integer, a boolean           | `String`, `Double`, `Int`, `Bool`. The formats `float`, `int32` and `int64` give `Float`, `Int32` and `Int64`                                |
-| A string with the format `date-time`                | `Date`                                                                                                                                       |
-| A string with the format `byte`                     | `Data`                                                                                                                                       |
-| An array                                            | `[Pet]`                                                                                                                                      |
-| An object with `additionalProperties` only          | `[String: T]`                                                                                                                                |
-| An object with no properties, a schema with no type | `[String: JSONValue]`, `JSONValue`                                                                                                           |
-| A `oneOf` or an `anyOf` that its discriminator decides | `public enum Pet: Codable, Hashable, Sendable`, with a case for each member (`case cat(Cat)`)                                             |
-| Any other `oneOf` or `anyOf`                        | `JSONValue`                                                                                                                                  |
-| A `$ref`                                            | The name of the model                                                                                                                        |
-| A `description`                                     | A documentation comment (`///`) above the declaration or the property                                                                        |
+| Schema                                                 | Swift                                                                                                                                        |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| An object with properties                              | `public struct Order: Codable, Hashable, Sendable { … }`                                                                                     |
+| A property                                             | A `var`, a parameter of the initializer, and a case of `CodingKeys` with the key on the wire                                                 |
+| A string with an `enum`                                | `public enum OrderStatus: String, Codable, Hashable, Sendable, CaseIterable`, with a case for each value (`case inProgress = "in_progress"`) |
+| A string, a number, an integer, a boolean              | `String`, `Double`, `Int`, `Bool`. The formats `float`, `int32` and `int64` give `Float`, `Int32` and `Int64`                                |
+| A string with the format `date-time`                   | `Date`                                                                                                                                       |
+| A string with the format `byte`                        | `Data`                                                                                                                                       |
+| An array                                               | `[Pet]`                                                                                                                                      |
+| An object with `additionalProperties` only             | `[String: T]`                                                                                                                                |
+| An object with no properties, a schema with no type    | `[String: JSONValue]`, `JSONValue`                                                                                                           |
+| A `oneOf` or an `anyOf` that its discriminator decides | `public enum Pet: Codable, Hashable, Sendable`, with a case for each member (`case cat(Cat)`)                                                |
+| Any other `oneOf` or `anyOf`                           | `JSONValue`                                                                                                                                  |
+| A `$ref`                                               | The name of the model                                                                                                                        |
+| A `description`                                        | A documentation comment (`///`) above the declaration or the property                                                                        |
 
 Each model is in a file with its name (`Order.generated.swift`). The files of a
 module read each other's types with no import.
@@ -84,8 +84,8 @@ alias, a second name of the Swift type: `typealias Tags = [String]`,
 ### An inline object and an inline enum
 
 Swift has no struct and no enum that a property can write in place of its type.
-An inline object or an inline enum of a property is a type inside the struct.
-It has the name of the property:
+An inline object or an inline enum of a property is a type inside the struct. It
+has the name of the property:
 
 ```swift
 public struct Order: Codable, Hashable, Sendable {
@@ -185,9 +185,9 @@ that is a keyword of Swift is in backticks (`` `class` ``). These names change:
 | A property named `self` or `hashValue`                                                                | `self_`      | Swift reads the name as something else             |
 | The second of two properties that give one name (`user-id`, `user_id`)                                | `userId2`    | A struct cannot have two properties of one name    |
 
-Each word of a name has one capital, so a model named `JSONValue` or
-`APIClient` becomes `JsonValue` or `ApiClient`. Thus it does not meet the type
-of that name in `base-files/`.
+Each word of a name has one capital, so a model named `JSONValue` or `APIClient`
+becomes `JsonValue` or `ApiClient`. Thus it does not meet the type of that name
+in `base-files/`.
 
 ## Set up a project
 
@@ -219,8 +219,7 @@ calls `Date.ISO8601FormatStyle`. Set these platforms in your `Package.swift`.
   member that allows any string for the discriminator.
   - `Codable` cannot tell which member such a value is. It reads an object into
     the first struct that has its required keys.
-  - Read the value into the member you expect with
-    `try pet.decode(Cat.self)`.
+  - Read the value into the member you expect with `try pet.decode(Cat.self)`.
   - Write a member with `try JSONValue(encoding: cat)`.
 - The enum of a union tries each member. Its error does not say why the member
   of the value did not read it.
@@ -228,39 +227,39 @@ calls `Date.ISO8601FormatStyle`. Set these platforms in your `Package.swift`.
   has no case. Thus a value that the API adds later fails the read of the model.
 - Only an enum of strings is an enum. An integer or a number with an `enum` is
   `Int` or `Double`. The type does not hold the list of values.
-- The formats `date`, `uuid` and `uri` are a `String`. Foundation reads a
-  `Date` in one format for each decoder. It refuses a `URL` or a `UUID` that is
-  not well formed.
-- The encoder writes a fraction of a second as three digits. A `date-time`
-  with more digits loses the others.
+- The formats `date`, `uuid` and `uri` are a `String`. Foundation reads a `Date`
+  in one format for each decoder. It refuses a `URL` or a `UUID` that is not
+  well formed.
+- The encoder writes a fraction of a second as three digits. A `date-time` with
+  more digits loses the others.
 - `Codable` writes no key for a `nil` value. A required property that can be
   `null` thus has no key on the wire when it is `nil`.
 - An object with properties and `additionalProperties` is a struct of its
-  declared properties only. `Codable` does not read a key that the struct has
-  no property for, and does not write it. Thus the struct loses the other keys
-  of a value.
+  declared properties only. `Codable` does not read a key that the struct has no
+  property for, and does not write it. Thus the struct loses the other keys of a
+  value.
 - An `allOf` that keeps a `$ref` fails the run. The message names the setting
   that makes the parser merge it (`settings.parse.intersections`).
-- Each reference inside a cycle that a property holds is an `Indirect`. This
-  is also true where another model of the cycle already breaks it:
+- Each reference inside a cycle that a property holds is an `Indirect`. This is
+  also true where another model of the cycle already breaks it:
   `team: Indirect<Team>?` beside `members: [Employee]`.
 - A component can be an array or a dictionary of itself
   (`Tree: { type: array, items: { $ref: Tree } }`). It gives a type alias that
-  refers to itself, which Swift refuses. Clone the generator and give that
-  model a struct of its own.
+  refers to itself, which Swift refuses. Clone the generator and give that model
+  a struct of its own.
 - Inside a struct, a nested type hides a model of the same name. Example: an
   `Order` has an inline property `gift`, and a property that is a `$ref` to a
   component `Gift`. Both properties then have the type `Order.Gift`. Move the
-  inline schema to `components.schemas` under a name of its own, in the
-  document or with an overlay.
+  inline schema to `components.schemas` under a name of its own, in the document
+  or with an overlay.
 - Every top-level type is in one module, so each name must be different in the
-  whole module. The clashes in the table below remain. For each, give one of
-  the two another name in the document or with an overlay. You can also change
-  the name in a clone of the generator (`src/base.ts`).
+  whole module. The clashes in the table below remain. For each, give one of the
+  two another name in the document or with an overlay. You can also change the
+  name in a clone of the generator (`src/base.ts`).
 
-  | Clash                                               | Example                                                                    | What happens                                                                                             |
-  | --------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-  | The type of an alias's items and a component        | `Pets` that is an array of an inline object, beside a component `PetsItem` | `swiftc` reports `invalid redeclaration of 'PetsItem'`                                                   |
+  | Clash                                               | Example                                                                    | What happens                                                                                                  |
+  | --------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+  | The type of an alias's items and a component        | `Pets` that is an array of an inline object, beside a component `PetsItem` | `swiftc` reports `invalid redeclaration of 'PetsItem'`                                                        |
   | The suffix `Model` and a component                  | `Error` beside `ErrorModel`                                                | The second model gets a number, `ErrorModel2`, and is in the file of the first (`ErrorModel.generated.swift`) |
   | Two components that differ in case or in signs only | `user_group` beside `UserGroup`                                            | The second model gets a number, `UserGroup2`, and is in the file of the first (`UserGroup.generated.swift`)   |
 
@@ -271,9 +270,9 @@ project. The names are in `src/base.ts`. The Swift type of each schema type is
 one class behind the router in `src/SwiftCodable.ts`.
 
 An object with properties, a string with an `enum` and a union that its
-discriminator decides each declare a type. They declare it in the scope that
-the router passes down. The scope is the model itself, a type inside a struct
-or an enum, or a type in the file of an alias.
+discriminator decides each declare a type. They declare it in the scope that the
+router passes down. The scope is the model itself, a type inside a struct or an
+enum, or a type in the file of an alias.
 
 A generator that writes the type of a schema in a declaration of its own uses
 `SwiftCodableType`. `@skmtc/gen-swift-urlsession` uses it for each parameter,

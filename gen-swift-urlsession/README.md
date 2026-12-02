@@ -1,9 +1,9 @@
 # @skmtc/gen-swift-urlsession
 
-A Swift SDK for an OpenAPI document, on `URLSession` and `async`/`await`. It
-has the shape of an SDK that a person writes. The client is a value. Each tag
-is a service, and each operation is a typed `async throws` method. The output
-needs Foundation only, and targets Swift 5.9 or later.
+A Swift SDK for an OpenAPI document, on `URLSession` and `async`/`await`. It has
+the shape of an SDK that a person writes. The client is a value. Each tag is a
+service, and each operation is a typed `async throws` method. The output needs
+Foundation only, and targets Swift 5.9 or later.
 
 ```swift
 let client = APIClient(baseURL: URL(string: "https://api.example.com")!)
@@ -53,21 +53,21 @@ extension APIClient {
 | An operation with `deprecated`   | `@available(*, deprecated)` above the method. The compiler then gives a warning where code calls it             |
 
 Each type comes from `@skmtc/gen-swift-codable`, which this generator installs
-with it. That generator also declares the struct or the enum of an inline
-schema of a method.
+with it. That generator also declares the struct or the enum of an inline schema
+of a method.
 
 ### The text of a value in a request
 
-| Value                                 | In a path, a query or a header                                                            |
-| ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| A string, an enum of strings          | The text, percent-encoded in a path and a query                                           |
-| A number, a boolean                   | As JSON writes it: `10`, `1.5`, `true`                                                    |
-| A `Date`                              | RFC 3339: `2024-05-01T10:00:00Z`, or `2024-05-01T10:00:00.250Z` for a fraction of a second |
-| A `Data` (the format `byte`)          | Base64                                                                                    |
-| A `JSONValue`                         | Its JSON. A JSON string has no quotes                                                     |
-| An object                             | Its JSON                                                                                  |
-| An array in the query                 | One parameter for each item: `tags=a&tags=b`                                              |
-| An array in a path or a header        | The items with commas between them: `a,b`. A path has each item percent-encoded           |
+| Value                          | In a path, a query or a header                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------ |
+| A string, an enum of strings   | The text, percent-encoded in a path and a query                                            |
+| A number, a boolean            | As JSON writes it: `10`, `1.5`, `true`                                                     |
+| A `Date`                       | RFC 3339: `2024-05-01T10:00:00Z`, or `2024-05-01T10:00:00.250Z` for a fraction of a second |
+| A `Data` (the format `byte`)   | Base64                                                                                     |
+| A `JSONValue`                  | Its JSON. A JSON string has no quotes                                                      |
+| An object                      | Its JSON                                                                                   |
+| An array in the query          | One parameter for each item: `tags=a&tags=b`                                               |
+| An array in a path or a header | The items with commas between them: `a,b`. A path has each item percent-encoded            |
 
 A body goes with the request when it is not `nil`. A body of a JSON media type
 other than `application/json` has its own `Content-Type`.
@@ -132,27 +132,28 @@ status, the body and the `HTTPURLResponse`.
 - The methods are `get`, `post`, `put`, `patch` and `delete`.
 - A request body and a response are JSON. An operation with another body or
   response (a multipart upload, a binary download) gets no method.
-- The generator does not read the `style` and `explode` of a parameter. An
-  array has the default form of OpenAPI for its place. A parameter that is an
-  object goes as its JSON, in the path, in the query or in a header. For an API
-  that reads another form, change `APIRequest` in your copy of
-  `APIClient.swift`.
-- A path can have a `{name}` that the operation does not declare as a
-  parameter. It stays in the path as it is.
+- The generator does not read the `style` and `explode` of a parameter. An array
+  has the default form of OpenAPI for its place. A parameter that is an object
+  goes as its JSON, in the path, in the query or in a header. For an API that
+  reads another form, change `APIRequest` in your copy of `APIClient.swift`.
+- A path can have a `{name}` that the operation does not declare as a parameter.
+  It stays in the path as it is.
 - A method has the result of the first success response. An operation can also
   have a success response with no body (`200` beside `204`). The method then
   throws a `DecodingError` for the empty one.
 - The client sends no cookie parameters.
 - Two parameters that give one Swift name get a number (`id`, `id2`). So does a
   parameter named `body`, `client` or `response`.
-- Two paths of a document can give one method name: `/orders` and
-  `/orders...`, or `/envelopes/{envelope_id}` and `/envelopes/{envelopeID}`.
-  The run then fails with `Registered definition mismatch`. The message names
-  both operations. Remove one of them with an overlay.
+- Two paths of a document can give one method name: `/orders` and `/orders...`,
+  or `/envelopes/{envelope_id}` and `/envelopes/{envelopeID}`. The run then
+  fails with `Registered definition mismatch`. The message names both
+  operations. Remove one of them with an overlay.
 - A tag named as a member of the client (`session`, `headers`, `send`) gets a
   property with the suffix `API`: `client.sessionAPI`.
-- A service has the name of its tag and the suffix `Service`. A tag that ends
-  in `Service` gets no second suffix: `EvaluationService`.
+- A service has the name of its tag and the suffix `Service`. A tag that ends in
+  `Service` gets the suffix too: `EvaluationServiceService`. A document with
+  such a tag often has a model of the same name. One name for both fails the
+  run.
 - An inline body, response or parameter is a struct or an enum in the file of
   the service. It has the name of the method first: `CreateApiPetsBody`,
   `GetApiPetsResponse`, `GetApiPetsStatus`.
@@ -170,13 +171,13 @@ status, the body and the `HTTPURLResponse`.
 `skmtc clone <project> -g @skmtc/gen-swift-urlsession` copies the source into
 your project.
 
-| File                         | What it holds                                            |
-| ---------------------------- | -------------------------------------------------------- |
-| `src/base.ts`                | The names                                                |
-| `src/Service.ts`             | The service and its property of the client               |
-| `src/ServiceMethod.ts`       | A method, its comment and its attribute                  |
-| `src/MethodParameters.ts`    | Each parameter, with its step of the request             |
-| `src/SendStatement.ts`       | The statement that sends the request                     |
+| File                      | What it holds                                |
+| ------------------------- | -------------------------------------------- |
+| `src/base.ts`             | The names                                    |
+| `src/Service.ts`          | The service and its property of the client   |
+| `src/ServiceMethod.ts`    | A method, its comment and its attribute      |
+| `src/MethodParameters.ts` | Each parameter, with its step of the request |
+| `src/SendStatement.ts`    | The statement that sends the request         |
 
 The style of the output follows a hand-written SDK,
 [MacPaw/OpenAI](https://github.com/MacPaw/OpenAI). The skill `skmtc-lang-swift`

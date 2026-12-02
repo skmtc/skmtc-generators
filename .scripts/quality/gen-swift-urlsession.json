@@ -1,11 +1,11 @@
 {
-  "functions": 32,
-  "mean": 1.47,
+  "functions": 36,
+  "mean": 1.44,
   "max": 4,
   "over": 0,
   "router": null,
   "outsideClass": {
-    "allowed": 15,
+    "allowed": 19,
     "other": []
   },
   "concatenation": {

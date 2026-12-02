@@ -53,9 +53,6 @@ export const BODY_TYPE = 'Body'
 /** The part of a type name for an inline response: `GetApiPetsResponse`. */
 export const RESPONSE_TYPE = 'Response'
 
-/** The end of the name of a service: `PetsService`. */
-export const SERVICE = 'Service'
-
 /** The service of an operation: its first tag. */
 export const toTag = (operation: OasOperation): string =>
   operation.tags?.[0] ?? 'default'
@@ -89,14 +86,12 @@ export const toAccessorName = (operation: OasOperation): string => {
 
 /**
  * The type of a service: `PetsService`. The suffix keeps it apart from a
- * model of the tag's name. A tag that has the suffix gets no second one:
- * `EvaluationService` stays `EvaluationService`.
+ * model of the tag's name. A tag that ends in `Service` gets the suffix
+ * too (`EvaluationServiceService`): real documents have a model with the
+ * name of such a tag, and one name for both fails the run.
  */
-export const toServiceName = (operation: OasOperation): string => {
-  const name = new SwiftName(toTag(operation)).toType()
-
-  return name.endsWith(SERVICE) ? name : `${name}${SERVICE}`
-}
+export const toServiceName = (operation: OasOperation): string =>
+  `${new SwiftName(toTag(operation)).toType()}Service`
 
 /** The file of a service, which holds its struct, its methods and its property of the client. */
 export const toServicePath = (operation: OasOperation): string =>

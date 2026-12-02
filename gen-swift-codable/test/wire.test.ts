@@ -12,7 +12,8 @@ import { runSwift } from '@skmtc/test-support'
 import { generate } from './generate.ts'
 
 Deno.test({
-  name: 'wire - the models and the base files read and write JSON as the API does',
+  name:
+    'wire - the models and the base files read and write JSON as the API does',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = generate()

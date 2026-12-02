@@ -107,7 +107,8 @@ export class MethodParameter extends SwiftSnippet {
   doc: ParameterDoc | undefined
 
   constructor(
-    { context, destinationPath, parameter, name, methodName }: MethodParameterArgs,
+    { context, destinationPath, parameter, name, methodName }:
+      MethodParameterArgs,
   ) {
     super({ context })
 

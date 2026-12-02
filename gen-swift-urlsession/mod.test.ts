@@ -295,25 +295,28 @@ Deno.test('a method is named from its method and path, never from operationId', 
   assertStringIncludes(artifacts[PETS], 'public func getApiPets(')
 })
 
-Deno.test('a tag that ends in Service gets no second suffix', () => {
+Deno.test('a tag that ends in Service keeps the suffix, so a model of its name does not fail the run', () => {
   const document = structuredClone(petstore)
 
   Object.assign(document.paths['/store/inventory'].get, {
     tags: ['EvaluationService'],
   })
+  Object.assign(document.components.schemas, {
+    EvaluationService: {
+      type: 'object',
+      properties: { id: { type: 'string' } },
+    },
+  })
 
   const { artifacts } = generate(document)
 
-  const service =
-    artifacts['Sources/PetStore/EvaluationService.generated.swift']
-
   assertStringIncludes(
-    service,
-    'public struct EvaluationService: Sendable {',
+    artifacts['Sources/PetStore/EvaluationServiceService.generated.swift'],
+    'public struct EvaluationServiceService: Sendable {',
   )
   assertStringIncludes(
-    service,
-    'public var evaluationService: EvaluationService { EvaluationService(client: self) }',
+    artifacts['Sources/PetStore/EvaluationService.generated.swift'],
+    'public struct EvaluationService: Codable, Hashable, Sendable {',
   )
 })
 

@@ -315,7 +315,9 @@ class SwiftCodableUnionDecoder {
   reads: SwiftIndented
 
   constructor(reads: SwiftCodableUnionRead[]) {
-    this.reads = new SwiftIndented(new SwiftList(reads, { separator: ' else ' }))
+    this.reads = new SwiftIndented(
+      new SwiftList(reads, { separator: ' else ' }),
+    )
   }
 
   toString(): string {
