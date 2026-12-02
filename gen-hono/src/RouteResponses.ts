@@ -1,4 +1,5 @@
-import type { GenerateContextType, OasOperation } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { ZodProjection } from '@skmtc/gen-zod'
 import { toResponseSchemaName } from './base.ts'
 import { isContentlessStatus, isExactStatus } from './status.ts'

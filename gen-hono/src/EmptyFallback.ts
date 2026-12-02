@@ -1,4 +1,4 @@
-import { SnippetBase } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
 
 /**
  * A `default` response with no content. It comes after the `switch`: the

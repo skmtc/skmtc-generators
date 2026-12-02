@@ -1,5 +1,8 @@
 import { toStringLiteral, TsSnippet } from "@skmtc/lang-typescript";
-import type { GenerateContextType, GeneratorKey, OasUnion, TypeSystemValue } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasUnion } from '@skmtc/core/OasUnion'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toZodValue } from "./Zod.ts";
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
 import { isCyclic, isDeferred } from "./deferred.ts";

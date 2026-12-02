@@ -4,7 +4,9 @@ import {
   TsSnippet,
   withDescription,
 } from '@skmtc/lang-typescript'
-import type { GenerateContextType, GeneratorKey, OasString } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasString } from '@skmtc/core/OasString'
 import {
   applyModifiers,
   type EffectModifiers,

@@ -1,4 +1,5 @@
-import type { Modifiers, Stringable } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Stringable } from '@skmtc/core/Stringable'
 
 /** String syntax — `string` becomes `string | null`. */
 export const withNullable = (stringSyntax: string, { nullable }: Modifiers): string =>

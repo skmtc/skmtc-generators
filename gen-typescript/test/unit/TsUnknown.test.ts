@@ -1,7 +1,7 @@
 import { assertEquals } from '@std/assert'
 import { TsUnknown } from '../../src/TsUnknown.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 
 Deno.test('TsUnknown - basic unknown type', () => {
   const tsUnknown = new TsUnknown({

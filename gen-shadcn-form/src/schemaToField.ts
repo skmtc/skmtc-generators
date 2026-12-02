@@ -1,11 +1,9 @@
-import type {
-  CustomValue,
-  GenerateContextType,
-  ModuleExport,
-  OasRef,
-  OasSchema,
-  Stringable
-} from '@skmtc/core'
+import type { CustomValue } from '@skmtc/core/CustomValue'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { ModuleExport } from '@skmtc/core/ModuleExport'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { StringInput } from './fields/StringInput.ts'
 import { CustomInput } from './fields/CustomInput.ts'
 import { Table } from './fields/Table.ts'

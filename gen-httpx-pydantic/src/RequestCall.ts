@@ -6,12 +6,10 @@ import {
   PySnippet,
   toStringLiteral,
 } from '@skmtc/lang-python'
-import type {
-  GenerateContextType,
-  OasOperation,
-  OasParameterLocation,
-  Stringable,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameterLocation } from '@skmtc/core/OasParameterTypes'
+import type { Stringable } from '@skmtc/core/Stringable'
 import type { NamedParameter, OperationParameters } from './OperationParameters.ts'
 import type { SuccessResponses } from './SuccessResponses.ts'
 

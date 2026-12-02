@@ -6,15 +6,13 @@ import {
   GoTag,
   isJsonTagName,
 } from '@skmtc/lang-go'
-import type {
-  CustomValue,
-  GenerateContextType,
-  GeneratorKey,
-  OasObject,
-  OasRef,
-  OasSchema,
-  TypeSystemValue,
-} from '@skmtc/core'
+import type { CustomValue } from '@skmtc/core/CustomValue'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toFieldName } from './base.ts'
 import { toGoJsonType } from './GoJson.ts'
 

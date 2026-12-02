@@ -1,4 +1,5 @@
-import { DefinitionBase, type GeneratedValue } from '@skmtc/core'
+import { DefinitionBase } from '@skmtc/core/Definition'
+import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
 
 /**
  * A Markdown definition: only its value. Markdown has no declaration that

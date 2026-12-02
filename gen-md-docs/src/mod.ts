@@ -1,9 +1,7 @@
-import {
-  MarkdownFile,
-  toOasOperationEntry,
-  type GenerateContextType,
-  type OasOperation
-} from '@skmtc/core'
+import { MarkdownFile } from '@skmtc/core'
+import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { OperationDoc } from './snippets/OperationDoc.ts'
 import { mdTypesProjections } from '@skmtc/gen-md-types'
 import { toDocumentPath } from './paths.ts'

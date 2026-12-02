@@ -1,4 +1,7 @@
-import { GenerateContext, type GenerateContextType, ParseContext, StackTrail } from '@skmtc/core'
+import { GenerateContext } from '@skmtc/core/GenerateContext'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import { ParseContext } from '@skmtc/core/ParseContext'
+import { StackTrail } from '@skmtc/core/StackTrail'
 import type { OpenAPIV3 } from 'openapi-types'
 import * as log from '@std/log'
 import { typescriptEntry } from '../../src/mod.ts'

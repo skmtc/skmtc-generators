@@ -5,7 +5,8 @@
  * enrichment names one of them.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { StackTrail, toArtifacts } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
 import { runE2eFixture, toDocumentObject } from '@skmtc/test-support'
 import { peers } from './helpers/peers.ts'
 import { zodEntry } from '../src/mod.ts'

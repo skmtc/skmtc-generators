@@ -1,4 +1,5 @@
-import { type GenerateContextType, SnippetBase } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
 import { formatKeywords } from './formats.ts'
 
 type ArktypeStringBoundsArgs = {

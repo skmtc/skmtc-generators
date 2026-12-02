@@ -1,4 +1,7 @@
-import type { OasArray, OasOperation, OasRef, OasSchema } from '@skmtc/core'
+import type { OasArray } from '@skmtc/core/OasArray'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import invariant from 'tiny-invariant'
 
 type ListKeyAndItem = {

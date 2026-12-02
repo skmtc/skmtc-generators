@@ -1,4 +1,7 @@
-import { SnippetBase, toModelKey, toModelRef, type GenerateContextType } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import { toModelKey } from '@skmtc/core/refFns'
+import { toModelRef } from '@skmtc/core/ModelDriver'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { isPageOf } from './ObjectPage.ts'
 import type { Schema } from './Schema.ts'
 import { TypeDefinition } from './TypeDefinition.ts'

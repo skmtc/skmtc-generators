@@ -1,9 +1,7 @@
-import type {
-  ContentSettings,
-  GenerateContextType,
-  RefParts,
-  TypeSystemValue,
-} from '@skmtc/core'
+import type { ContentSettings } from '@skmtc/core/ContentSettings'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { RefParts } from '@skmtc/core/refFns'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createTypeAlias } from '@skmtc/lang-python'
 import { toTypedDictDeclaration, toTypedDictType } from './TypedDict.ts'
 import { TypedDictBase } from './base.ts'

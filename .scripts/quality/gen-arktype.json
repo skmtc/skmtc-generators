@@ -33,7 +33,7 @@
   },
   "templates": 14,
   "imports": {
-    "barrel": 30,
-    "ownPath": 0
+    "barrel": 0,
+    "ownPath": 75
   }
 }

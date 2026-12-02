@@ -1,4 +1,5 @@
-import { toOasOperationEntry, type DeclaredProjection, type OasOperationEntry } from '@skmtc/core'
+import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core/toOasOperationEntry'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import { isListResponse, tanstackQueryProjections } from '@skmtc/gen-tanstack-query-supabase-zod'
 import { typescriptProjections } from '@skmtc/gen-typescript'

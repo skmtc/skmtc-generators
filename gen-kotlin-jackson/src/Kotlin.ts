@@ -10,8 +10,9 @@
  * `KotlinProjection` from the shape dispatch, because only a top-level
  * model has a name to hang them on.
  */
-import { toGeneratorOnlyKey } from '@skmtc/core'
-import type { Modifiers, SchemaToValueFn, SchemaType } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import denoJson from '../deno.json' with { type: 'json' }
 import { KotlinArray } from './KotlinArray.ts'
 import { KotlinObject } from './KotlinObject.ts'

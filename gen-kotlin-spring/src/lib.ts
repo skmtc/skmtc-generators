@@ -1,4 +1,4 @@
-import type { Method } from '@skmtc/core'
+import type { Method } from '@skmtc/core/Method'
 
 /** The methods Spring's `RequestMethod` has a value for. */
 export type SpringMethod = Exclude<Method, 'query'>

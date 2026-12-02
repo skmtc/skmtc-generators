@@ -1,4 +1,5 @@
-import { toModelEntry, type DeclaredProjection } from '@skmtc/core'
+import { toModelEntry } from '@skmtc/core/toModelEntry'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { TsProjection } from './TsProjection.ts'
 import { setCustomScalars } from './scalars.ts'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'

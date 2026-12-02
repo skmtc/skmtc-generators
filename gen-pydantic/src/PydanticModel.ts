@@ -1,10 +1,8 @@
 import { PyClassValue, PySnippet } from '@skmtc/lang-python'
-import type {
-  GenerateContextType,
-  GeneratorKey,
-  OasObject,
-  TypeSystemValue,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { BASE_MODEL_PATH, FieldNames } from './base.ts'
 import { PydanticExtraFields } from './PydanticExtraFields.ts'
 import { PydanticField } from './PydanticField.ts'

@@ -1,6 +1,9 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
-import type { Modifiers, GeneratorKey, GenerateContextType, OasBoolean } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasBoolean } from '@skmtc/core/OasBoolean'
 
 type ValibotBooleanArgs = {
   context: GenerateContextType

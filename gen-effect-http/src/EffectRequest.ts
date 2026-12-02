@@ -1,4 +1,6 @@
-import type { GenerateContextType, Method, OasOperation } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Method } from '@skmtc/core/Method'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { List, toPathTemplate, TsSnippet } from '@skmtc/lang-typescript'
 import { BodyStep } from './BodyStep.ts'
 import { HeadersStep } from './HeadersStep.ts'

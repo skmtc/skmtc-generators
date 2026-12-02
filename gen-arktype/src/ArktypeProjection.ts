@@ -1,4 +1,6 @@
-import type { GenerateContextType, RefParts, ContentSettings } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { RefParts } from '@skmtc/core/refFns'
+import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import { createVariable } from '@skmtc/lang-typescript'
 import { type ArktypeValue, toArktypeValue } from './Arktype.ts'
 import { ArktypeBase } from './base.ts'

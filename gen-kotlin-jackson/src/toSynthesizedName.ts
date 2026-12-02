@@ -1,5 +1,9 @@
-import { camelCase, capitalize, fromModelKey, isMethod, toMethodVerb } from '@skmtc/core'
-import type { GenerateContextType, StackTrail } from '@skmtc/core'
+import { camelCase, capitalize } from '@skmtc/core/strings'
+import { fromModelKey } from '@skmtc/core/refFns'
+import { isMethod } from '@skmtc/core/Method'
+import { toMethodVerb } from '@skmtc/core/naming'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { StackTrail } from '@skmtc/core/StackTrail'
 import { toModelName } from './base.ts'
 
 /**

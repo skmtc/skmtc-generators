@@ -1,4 +1,6 @@
-import type { GenerateContextType, OasOperation, Stringable } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { KtAnnotation, register } from '@skmtc/lang-kotlin'
 import { toKotlinValue } from '@skmtc/gen-kotlin-jackson'
 import { type SpringMethod, WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'

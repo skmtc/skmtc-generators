@@ -1,4 +1,6 @@
-import { SnippetBase, type GenerateContextType, type OasOperation } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { List } from '@skmtc/lang-typescript'
 import { YamlField, YamlString } from '@skmtc/gen-md-types'
 

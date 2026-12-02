@@ -6,8 +6,8 @@
  * names its Index class, and an Index class extends a base from this file,
  * so one file for all six would import itself.
  */
-import { capitalize, camelCase, decapitalize } from '@skmtc/core'
-import type { OasOperation } from '@skmtc/core'
+import { capitalize, camelCase, decapitalize } from '@skmtc/core/strings'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { toExportPathInPackage } from '@skmtc/gen-kotlin-jackson'
 import { sanitize, toKtOasOperationIndexBase } from '@skmtc/lang-kotlin'
 import type { EnrichmentSchema } from './enrichments.ts'

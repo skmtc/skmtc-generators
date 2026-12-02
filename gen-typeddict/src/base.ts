@@ -1,5 +1,7 @@
-import { camelCase, isEmpty, toModelName } from '@skmtc/core'
-import type { StackTrail } from '@skmtc/core'
+import { camelCase } from '@skmtc/core/strings'
+import { isEmpty } from '@skmtc/core/isEmpty'
+import { toModelName } from '@skmtc/core/refFns'
+import type { StackTrail } from '@skmtc/core/StackTrail'
 import {
   isPyIdentifierName,
   pyKeywords,

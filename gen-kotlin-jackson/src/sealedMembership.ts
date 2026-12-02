@@ -1,16 +1,19 @@
-import { fromModelKey, isDefaultRefPath, toModelKey, toRefParts, toRefPointer } from '@skmtc/core'
-import type {
-  CustomValue,
-  GenerateContextType,
-  OasMediaType,
-  OasParameter,
-  OasRequestBody,
-  OasResponse,
-  OasSchema,
-  OasRef,
-  OasUnion,
-  RefParts,
-} from '@skmtc/core'
+import {
+  fromModelKey,
+  isDefaultRefPath,
+  toModelKey,
+  toRefParts,
+  toRefPointer,
+  type RefParts
+} from '@skmtc/core/refFns'
+import type { CustomValue } from '@skmtc/core/CustomValue'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasMediaType, OasRequestBody } from '@skmtc/core'
+import type { OasParameter } from '@skmtc/core/OasParameter'
+import type { OasResponse } from '@skmtc/core/OasResponse'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasUnion } from '@skmtc/core/OasUnion'
 import { isSealedUnion } from './shape.ts'
 import { toSynthesizedNameOrNull } from './toSynthesizedName.ts'
 

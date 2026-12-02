@@ -1,4 +1,5 @@
-import { SnippetBase, type Lang } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import type { Lang } from '@skmtc/core/Lang'
 import { markdown } from './markdown.ts'
 
 /**

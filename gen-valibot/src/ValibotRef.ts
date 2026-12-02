@@ -1,8 +1,13 @@
-import { toModelRef } from '@skmtc/core'
+import { toModelRef } from '@skmtc/core/ModelDriver'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
 import { ValibotProjection } from './ValibotProjection.ts'
-import type { GenerateContextType, GeneratorKey, RefParts, Modifiers, OasRef, OasSchema } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { RefParts } from '@skmtc/core/refFns'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 
 type ValibotRefArgs = {
   context: GenerateContextType

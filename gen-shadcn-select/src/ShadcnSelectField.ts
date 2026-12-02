@@ -1,7 +1,10 @@
 import { ShadcnSelectApiBase } from './base.ts'
-import type { OasOperationProjectionConstructorArgs, ToOasOperationIdentifierNameArgs } from '@skmtc/core'
+import type {
+  OasOperationProjectionConstructorArgs,
+  ToOasOperationIdentifierNameArgs
+} from '@skmtc/core/oasOperationTypes'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { CustomValue } from '@skmtc/core'
+import { CustomValue } from '@skmtc/core/CustomValue'
 import { defineAndRegister, createType } from '@skmtc/lang-typescript'
 import { ShadcnSelectInput } from './ShadcnSelectInput.ts'
 export class ShadcnSelectField extends ShadcnSelectApiBase {

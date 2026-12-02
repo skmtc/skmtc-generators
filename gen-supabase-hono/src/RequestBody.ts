@@ -1,5 +1,8 @@
-import { SnippetBase, decapitalize } from '@skmtc/core'
-import type { GenerateContextType, OasSchema, OasRef } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import { decapitalize } from '@skmtc/core/strings'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasRef } from '@skmtc/core/OasRef'
 import { ZodProjection } from '@skmtc/gen-zod'
 
 type RequestBodyArgs = {

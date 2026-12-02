@@ -1,5 +1,7 @@
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
-import type { GenerateContextType, GeneratorKey, OasBoolean } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasBoolean } from '@skmtc/core/OasBoolean'
 import { TsSnippet } from "@skmtc/lang-typescript";
 
 type ZodBooleanArgs = {

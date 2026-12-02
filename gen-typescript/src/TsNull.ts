@@ -1,5 +1,6 @@
-import type { GeneratorKey, GenerateContextType } from '@skmtc/core'
-import { SnippetBase } from '@skmtc/core'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
 
 type ConstructorArgs = {
   context: GenerateContextType

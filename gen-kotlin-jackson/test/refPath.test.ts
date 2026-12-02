@@ -1,5 +1,7 @@
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { StackTrail, toArtifacts, toRefParts } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
+import { toRefParts } from '@skmtc/core/refFns'
 import { toDocumentObject } from '@skmtc/test-support'
 import { kotlinJacksonEntry } from '../src/mod.ts'
 import { toMemberTag } from '../src/sealedMembership.ts'

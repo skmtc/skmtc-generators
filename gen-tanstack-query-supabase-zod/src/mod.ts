@@ -1,5 +1,6 @@
 import { TanstackQuery } from './TanstackQuery.ts'
-import { toOasOperationEntry, type DeclaredProjection } from '@skmtc/core'
+import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { typescriptProjections } from '@skmtc/gen-typescript'
 import { zodProjections } from '@skmtc/gen-zod'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'

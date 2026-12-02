@@ -5,12 +5,10 @@ import {
   GoSnippet,
   toStringLiteral,
 } from '@skmtc/lang-go'
-import type {
-  GenerateContextType,
-  GeneratorKey,
-  Modifiers,
-  OasString,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasString } from '@skmtc/core/OasString'
 import { FORMAT_TYPES, toConstantName } from './base.ts'
 import { GoJsonOptional } from './GoJsonOptional.ts'
 

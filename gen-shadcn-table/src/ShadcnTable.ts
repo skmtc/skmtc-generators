@@ -1,6 +1,6 @@
 import { createVariable } from '@skmtc/lang-typescript'
 import invariant from 'tiny-invariant'
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { TanstackColumns } from './TanstackColumns.ts'
 import { TanstackQuery, toListKeyAndItem } from '@skmtc/gen-tanstack-query-supabase-zod'
 import { ShadcnTableBase } from './base.ts'

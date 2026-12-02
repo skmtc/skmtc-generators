@@ -4,12 +4,9 @@
  * only inside toString() bodies. Fine-grained attribution is captured
  * via each snippet's super call (`stackTrail: schema.stackTrail.clone()`).
  */
-import { toGeneratorOnlyKey } from '@skmtc/core'
-import type {
-  GenerateContextType,
-  SchemaToValueFn,
-  SchemaType,
-} from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EffectModifiers } from './modifiers.ts'
 import { generatorSchema } from './enrichments.ts'

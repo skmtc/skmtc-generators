@@ -1,10 +1,8 @@
 import { PySnippet } from '@skmtc/lang-python'
-import type {
-  GenerateContextType,
-  GeneratorKey,
-  Modifiers,
-  OasString,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasString } from '@skmtc/core/OasString'
 import { applyModifiers } from './modifiers.ts'
 import { TypedDictLiteral } from './TypedDictLiteral.ts'
 

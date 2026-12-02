@@ -1,5 +1,5 @@
 import { PySnippet, PySubscript, toStringLiteral } from '@skmtc/lang-python'
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { BASE_MODEL_PATH } from './base.ts'
 
 /** A value of an enum. `null` is a member of an OpenAPI 3.1 enum. */

@@ -1,4 +1,4 @@
-import { toModelEntry } from '@skmtc/core'
+import { toModelEntry } from '@skmtc/core/toModelEntry'
 import { TypeDefinition } from './snippets/TypeDefinition.ts'
 import { ObjectPage } from './snippets/ObjectPage.ts'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'

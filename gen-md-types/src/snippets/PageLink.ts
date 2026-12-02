@@ -1,4 +1,7 @@
-import { SnippetBase, toModelRef, type GenerateContextType, type RefParts } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import { toModelRef } from '@skmtc/core/ModelDriver'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { RefParts } from '@skmtc/core/refFns'
 import { ComponentName } from './ComponentName.ts'
 import { ObjectPage } from './ObjectPage.ts'
 

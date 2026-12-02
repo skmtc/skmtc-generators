@@ -1,4 +1,4 @@
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { List } from '@skmtc/lang-typescript'
 import { OperationDocBase, type OperationDocOptions } from '../base.ts'
 import type { EnrichmentSchema } from '../enrichments.ts'

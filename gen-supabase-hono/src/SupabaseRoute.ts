@@ -1,5 +1,6 @@
-import { camelCase, decapitalize } from '@skmtc/core'
-import type { GenerateContextType, OasOperation } from '@skmtc/core'
+import { camelCase, decapitalize } from '@skmtc/core/strings'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { TsSnippet, toPathParams, toStringLiteral, List, type ListObject } from '@skmtc/lang-typescript'
 import { ParamEntry } from './ParamEntry.ts'
 import { RequestBody } from './RequestBody.ts'

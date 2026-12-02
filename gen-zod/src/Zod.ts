@@ -4,7 +4,8 @@ import { ZodRef } from "./ZodRef.ts";
 import { ZodObject } from "./ZodObject.ts";
 import { ZodUnion } from "./ZodUnion.ts";
 import { ZodIntersection } from "./ZodIntersection.ts";
-import type { GenerateContextType, SchemaType, TypeSystemArgs, TypeSystemOutput } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { SchemaType, TypeSystemArgs, TypeSystemOutput } from '@skmtc/core/TypeSystem'
 import type { ZodModifiers } from "./applyModifiers.ts";
 import { generatorSchema } from "./enrichments.ts";
 import * as v from 'valibot'
@@ -13,7 +14,7 @@ import { ZodInteger } from "./ZodInteger.ts";
 import { ZodBoolean } from "./ZodBoolean.ts";
 import { ZodVoid } from "./ZodVoid.ts";
 import { ZodUnknown } from "./ZodUnknown.ts";
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import denoJson from "../deno.json" with { type: "json" };
 
 /**

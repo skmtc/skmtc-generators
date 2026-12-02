@@ -1,4 +1,4 @@
-import type { Lang } from '@skmtc/core'
+import type { Lang } from '@skmtc/core/Lang'
 import { MdDefinition } from './MdDefinition.ts'
 import { MdFile } from './MdFile.ts'
 import { MdIdentifier, isMdEntityType } from './MdIdentifier.ts'

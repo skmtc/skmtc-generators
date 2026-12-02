@@ -1,7 +1,8 @@
 import { assertEquals } from '@std/assert'
 import { ValibotBoolean } from '../../src/ValibotBoolean.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
-import { OasBoolean, toGeneratorOnlyKey } from '@skmtc/core'
+import { OasBoolean } from '@skmtc/core/OasBoolean'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 
 Deno.test('ValibotBoolean - basic boolean type', () => {
   const valibotBoolean = new ValibotBoolean({

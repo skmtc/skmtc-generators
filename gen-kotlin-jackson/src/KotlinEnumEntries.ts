@@ -1,11 +1,9 @@
-import { camelCase } from '@skmtc/core'
+import { camelCase } from '@skmtc/core/strings'
 import { KtAnnotation, KtSnippet, sanitize } from '@skmtc/lang-kotlin'
 import type { KtSanitizedName } from '@skmtc/lang-kotlin'
-import type {
-  GenerateContextType,
-  GeneratorKey,
-  OasString,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasString } from '@skmtc/core/OasString'
 import { JACKSON_ANNOTATION_PACKAGE, JSON_PROPERTY } from './lib.ts'
 
 type KotlinEnumEntriesArgs = {

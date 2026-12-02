@@ -4,13 +4,14 @@ import { ValibotRef } from './ValibotRef.ts'
 import { ValibotObject } from './ValibotObject.ts'
 import { ValibotUnion } from './ValibotUnion.ts'
 import { ValibotIntersection } from './ValibotIntersection.ts'
-import type { SchemaToValueFn, SchemaType, Modifiers } from '@skmtc/core'
+import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
+import type { Modifiers } from '@skmtc/core/Modifiers'
 import { ValibotNumber } from './ValibotNumber.ts'
 import { ValibotInteger } from './ValibotInteger.ts'
 import { ValibotBoolean } from './ValibotBoolean.ts'
 import { ValibotVoid } from './ValibotVoid.ts'
 import { ValibotUnknown } from './ValibotUnknown.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import denoJson from '../deno.json' with { type: 'json' }
 
 export const toValibotValue: SchemaToValueFn = ({

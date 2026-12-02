@@ -1,8 +1,8 @@
 import { assertEquals } from "@std/assert";
 import { ZodArray } from "../../src/ZodArray.ts";
-import { OasString } from "@skmtc/core";
+import { OasString } from "@skmtc/core/OasString";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
-import { toGeneratorOnlyKey } from "@skmtc/core";
+import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 
 Deno.test("ZodArray - array of strings", () => {
   const zodArray = new ZodArray({

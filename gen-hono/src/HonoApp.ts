@@ -1,4 +1,4 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { List, TsSnippet } from '@skmtc/lang-typescript'
 import { APP_PATH, DEPS_PATH } from './base.ts'
 import { Mount, type MountArgs } from './Mount.ts'

@@ -1,5 +1,9 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
-import type { GeneratorKey, GenerateContextType, Modifiers, OasRef, OasSchema } from '@skmtc/core'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { applyModifiers } from './applyModifiers.ts'
 
 type ValibotUnknownArgs = {

@@ -1,12 +1,9 @@
-import {
-  type GenerateContextType,
-  type Modifiers,
-  type GeneratorKey,
-  type OasObject,
-  type TypeSystemRecord,
-  type TypeSystemObjectProperties,
-  isEmpty
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { TypeSystemRecord, TypeSystemObjectProperties } from '@skmtc/core/TypeSystem'
+import { isEmpty } from '@skmtc/core/isEmpty'
 import { toAnyStringExceptPattern, toRegExpLiteral, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { ArktypeUnknown } from './ArktypeUnknown.ts'
 import { applyValueModifiers } from './applyModifiers.ts'

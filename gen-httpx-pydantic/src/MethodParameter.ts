@@ -1,6 +1,8 @@
 import { PyParameter, PySnippet } from '@skmtc/lang-python'
 import { toPydanticType } from '@skmtc/gen-pydantic'
-import type { GenerateContextType, OasRef, OasSchema } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 
 type MethodParameterArgs = {
   context: GenerateContextType

@@ -1,5 +1,6 @@
 import { List, type ListArray, type ListLines } from '@skmtc/lang-typescript'
-import type { OasOperationProjectionConstructorArgs, OasOperation } from '@skmtc/core'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { ExpressAppBase } from './base.ts'
 import { ExpressRoute } from './ExpressRoute.ts'
 import type { EnrichmentSchema } from './enrichments.ts'

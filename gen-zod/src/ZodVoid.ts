@@ -1,4 +1,5 @@
-import type { GenerateContextType, GeneratorKey } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import { TsSnippet } from "@skmtc/lang-typescript";
 
 // Note: `OasVoid` is not part of the `OasSchema` union, so it can't flow

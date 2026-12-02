@@ -1,7 +1,10 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
 import { toAtomicSyntax } from './toAtomicSyntax.ts'
-import type { Modifiers, GeneratorKey, GenerateContextType, OasInteger } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasInteger } from '@skmtc/core/OasInteger'
 
 type ArktypeIntegerArgs = {
   context: GenerateContextType

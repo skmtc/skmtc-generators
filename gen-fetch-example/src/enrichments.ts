@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import type { Enrichments } from '@skmtc/core'
+import type { Enrichments } from '@skmtc/core/Enrichments'
 
 type FetchSettings = { baseUrl?: string } | undefined
 

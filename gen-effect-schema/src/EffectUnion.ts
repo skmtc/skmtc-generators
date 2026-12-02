@@ -1,12 +1,10 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
-import type {
-  GenerateContextType,
-  GeneratorKey,
-  OasDiscriminator,
-  OasRef,
-  OasSchema,
-  TypeSystemValue,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toEffectValueImpl } from './Effect.ts'
 import {
   applyModifiers,

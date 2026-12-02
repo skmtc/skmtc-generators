@@ -1,4 +1,4 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { KtAnnotation, KtFunctionSignature, KtSnippet } from '@skmtc/lang-kotlin'
 import { WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
 

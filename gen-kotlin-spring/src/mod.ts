@@ -1,4 +1,5 @@
-import { toGeneratorEnrichment, toOasOperationEntry } from '@skmtc/core'
+import { toGeneratorEnrichment } from '@skmtc/core'
+import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { kotlinJacksonProjections } from '@skmtc/gen-kotlin-jackson'
 import { ensureApiErrorSupport } from './apiErrorSupport.ts'
 import { isSpringMethod } from './lib.ts'

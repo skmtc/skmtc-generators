@@ -1,4 +1,4 @@
-import type { OasOperation } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 
 /**
  * The folder an operation's routes and services live in: the path's first

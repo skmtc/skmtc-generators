@@ -1,4 +1,5 @@
-import { toOasOperationEntry, type Method } from '@skmtc/core'
+import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
+import type { Method } from '@skmtc/core/Method'
 import { defineAndRegister, createVariable } from '@skmtc/lang-typescript'
 import { typescriptProjections } from '@skmtc/gen-typescript'
 import { MockRoute } from './MockRoute.ts'

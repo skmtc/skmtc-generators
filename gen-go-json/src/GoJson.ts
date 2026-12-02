@@ -1,5 +1,6 @@
-import { toGeneratorOnlyKey } from '@skmtc/core'
-import type { Modifiers, SchemaToValueFn, SchemaType } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import { goJsonEntry } from './mod.ts'
 import { GoJsonArray } from './GoJsonArray.ts'
 import { GoJsonDeclaredObject, GoJsonObject } from './GoJsonObject.ts'

@@ -12,11 +12,11 @@
  * body, and keys named as types. An allOf that keeps a reference is in
  * its own fixture.
  */
-import { OasString } from '@skmtc/core'
-import type { GenerateContextType } from '@skmtc/core'
+import { OasString } from '@skmtc/core/OasString'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { assertEquals, assertMatch, assertStringIncludes, assertThrows } from '@std/assert'
-import { toSchemaComponentRef } from '@skmtc/core'
-import type { RefName } from '@skmtc/core'
+import { toSchemaComponentRef } from '@skmtc/core/refFns'
+import type { RefName } from '@skmtc/core/RefName'
 import typedDictEntry from './mod.ts'
 import { toTypedDictType } from './src/TypedDict.ts'
 import { snakeCase } from '@skmtc/lang-python'

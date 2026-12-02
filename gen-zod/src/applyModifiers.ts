@@ -1,6 +1,6 @@
 import { withOptional } from "./withOptional.ts";
 import { withNullable } from "./withNullable.ts";
-import type { Modifiers } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
 
 /**
  * The engine's modifiers plus the schema's `default`, which the router

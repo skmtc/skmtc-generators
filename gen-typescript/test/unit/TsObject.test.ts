@@ -1,6 +1,9 @@
 import { assertEquals } from '@std/assert'
 import { TsObject } from '../../src/TsObject.ts'
-import { toGeneratorOnlyKey, OasString, OasNumber, OasObject } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { OasString } from '@skmtc/core/OasString'
+import { OasNumber } from '@skmtc/core/OasNumber'
+import { OasObject } from '@skmtc/core/OasObject'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 
 Deno.test('TsObject - simple object with required properties', () => {

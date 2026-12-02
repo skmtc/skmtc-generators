@@ -1,4 +1,5 @@
-import type { Modifiers, Stringable } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Stringable } from '@skmtc/core/Stringable'
 
 /**
  * Kotlin collapses OpenAPI's two axes into one: a property that is

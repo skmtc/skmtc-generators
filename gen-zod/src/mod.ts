@@ -1,4 +1,5 @@
-import { toModelEntry, type DeclaredProjection } from '@skmtc/core'
+import { toModelEntry } from '@skmtc/core/toModelEntry'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { typescriptProjections } from "@skmtc/gen-typescript";
 import { ZodProjection } from "./ZodProjection.ts";
 import { toEnrichmentSchema, type EnrichmentSchema } from "./enrichments.ts";

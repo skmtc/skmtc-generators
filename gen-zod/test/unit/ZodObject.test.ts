@@ -1,8 +1,10 @@
 import { assertEquals } from "@std/assert";
 import { ZodObject } from "../../src/ZodObject.ts";
-import { OasNumber, OasObject, OasString } from "@skmtc/core";
+import { OasNumber } from "@skmtc/core/OasNumber";
+import { OasObject } from "@skmtc/core/OasObject";
+import { OasString } from "@skmtc/core/OasString";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
-import { toGeneratorOnlyKey } from "@skmtc/core";
+import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 
 Deno.test("ZodObject - simple object with required properties", () => {
   const zodObject = new ZodObject({

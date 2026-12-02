@@ -1,5 +1,7 @@
 import { assertInstanceOf, assertStrictEquals, assertThrows } from '@std/assert'
-import { CustomValue, OasString, OasVoid } from '@skmtc/core'
+import { CustomValue } from '@skmtc/core/CustomValue'
+import { OasString } from '@skmtc/core/OasString'
+import { OasVoid } from '@skmtc/core/OasVoid'
 import { toValibotValue } from '../../src/Valibot.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { ValibotVoid } from '../../src/ValibotVoid.ts'

@@ -1,9 +1,6 @@
-import {
-  toOasOperationEntry,
-  type DeclaredProjection,
-  type IsSupportedOasOperationArgs,
-  type OasOperationEntry
-} from '@skmtc/core'
+import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core/toOasOperationEntry'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
+import type { IsSupportedOasOperationArgs } from '@skmtc/core/oasOperationTypes'
 import { tanstackQueryProjections } from '@skmtc/gen-tanstack-query-supabase-zod'
 import { typescriptProjections } from '@skmtc/gen-typescript'
 import { zodProjections } from '@skmtc/gen-zod'

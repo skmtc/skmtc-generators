@@ -1,9 +1,7 @@
-import type {
-  DefinitionBase,
-  GenerateContextType,
-  OasOperation,
-  OasOperationIndexConstructorArgs,
-} from '@skmtc/core'
+import type { DefinitionBase } from '@skmtc/core/Definition'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { toPyOasOperationIndexBase } from '@skmtc/lang-python'
 import denoJson from '../deno.json' with { type: 'json' }
 import { ApiClass } from './ApiClass.ts'

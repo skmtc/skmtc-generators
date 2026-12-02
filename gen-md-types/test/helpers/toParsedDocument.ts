@@ -1,4 +1,7 @@
-import { ParseContext, StackTrail, type SkmtcParsedDocument, type SystemSettings } from '@skmtc/core'
+import { ParseContext } from '@skmtc/core/ParseContext'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import type { SkmtcParsedDocument } from '@skmtc/core/SkmtcDocument'
+import type { SystemSettings } from '@skmtc/core/Settings'
 import type { OpenAPIV3 } from 'openapi-types'
 import * as log from '@std/log/logger'
 

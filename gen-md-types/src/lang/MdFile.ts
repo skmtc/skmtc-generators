@@ -1,5 +1,7 @@
-import { CodeFileBase } from '@skmtc/core'
-import type { DefinitionBase, ImportBase, ReExportBase } from '@skmtc/core'
+import { CodeFileBase } from '@skmtc/core/CodeFileBase'
+import type { DefinitionBase } from '@skmtc/core/Definition'
+import type { ImportBase } from '@skmtc/core/ImportBase'
+import type { ReExportBase } from '@skmtc/core/ReExportBase'
 import { MdFileIndex } from './MdFileIndex.ts'
 
 type MdFileArgs = {

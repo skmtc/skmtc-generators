@@ -1,6 +1,8 @@
 import { assertEquals } from "@std/assert";
 import { ZodRef } from "../../src/ZodRef.ts";
-import { type RefName, toSchemaComponentRef, StackTrail } from "@skmtc/core";
+import type { RefName } from "@skmtc/core/RefName";
+import { toSchemaComponentRef } from "@skmtc/core/refFns";
+import { StackTrail } from "@skmtc/core/StackTrail";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
 import { toParseContext } from "../helpers/toParseContext.ts";
 

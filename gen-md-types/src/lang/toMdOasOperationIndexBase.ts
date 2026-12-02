@@ -1,5 +1,9 @@
-import { toOasOperationIndexBase } from '@skmtc/core'
-import type { IdentifierBase, IdentifierType, OasOperationIndexBaseConfig } from '@skmtc/core'
+import {
+  toOasOperationIndexBase,
+  type OasOperationIndexBaseConfig
+} from '@skmtc/core/toOasOperationIndexBase'
+import type { IdentifierBase } from '@skmtc/core/IdentifierBase'
+import type { IdentifierType } from '@skmtc/core/IdentifierType'
 import { MdSnippet } from './MdSnippet.ts'
 import { MdIdentifier } from './MdIdentifier.ts'
 

@@ -1,4 +1,6 @@
-import type { GenerateContextType, GeneratorKey, OasNumber } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasNumber } from '@skmtc/core/OasNumber'
 import { TsSnippet, List } from '@skmtc/lang-typescript'
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
 import { ZodConstraint } from "./ZodConstraints.ts";

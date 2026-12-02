@@ -1,5 +1,6 @@
-import { GenerateContext, OasDocument } from '@skmtc/core'
-import type { SkmtcParsedDocument } from '@skmtc/core'
+import { GenerateContext } from '@skmtc/core/GenerateContext'
+import { OasDocument } from '@skmtc/core/OasDocument'
+import type { SkmtcParsedDocument } from '@skmtc/core/SkmtcDocument'
 import * as log from '@std/log/logger'
 import { mdTypesEntry } from '@skmtc/gen-md-types'
 import { mdDocsEntry } from '../../src/mod.ts'

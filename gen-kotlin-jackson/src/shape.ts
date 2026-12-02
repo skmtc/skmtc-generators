@@ -1,13 +1,11 @@
-import { isDefaultRefPath, isEmpty, toRefPointer } from '@skmtc/core'
-import type {
-  GenerateContextType,
-  OasObject,
-  OasRef,
-  OasSchema,
-  OasString,
-  OasUnion,
-  RefParts,
-} from '@skmtc/core'
+import { isDefaultRefPath, toRefPointer, type RefParts } from '@skmtc/core/refFns'
+import { isEmpty } from '@skmtc/core/isEmpty'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasString } from '@skmtc/core/OasString'
+import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { KtEntityType } from '@skmtc/lang-kotlin'
 
 type ModelSchema = OasSchema | OasRef<'schema'>

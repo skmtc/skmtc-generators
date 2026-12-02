@@ -1,9 +1,9 @@
 import { assertEquals } from "@std/assert";
 import { ZodString } from "../../src/ZodString.ts";
-import { OasString } from "@skmtc/core";
+import { OasString } from "@skmtc/core/OasString";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
-import { toGeneratorOnlyKey } from "@skmtc/core";
-import type { Modifiers } from "@skmtc/core";
+import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
+import type { Modifiers } from "@skmtc/core/Modifiers";
 import { formatSchemas } from "../../src/formats.ts";
 
 Deno.test("ZodString - basic string type", () => {

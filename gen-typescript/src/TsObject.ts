@@ -1,6 +1,18 @@
-import { SnippetBase, isEmpty } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import { isEmpty } from '@skmtc/core/isEmpty'
 import { TsSnippet, handleKey } from '@skmtc/lang-typescript'
-import type { GenerateContextType, OasRef, GeneratorKey, OasSchema, OasObject, CustomValue, TypeSystemObjectProperties, TypeSystemRecord, TypeSystemValue, Modifiers } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { CustomValue } from '@skmtc/core/CustomValue'
+import type {
+  TypeSystemObjectProperties,
+  TypeSystemRecord,
+  TypeSystemValue
+} from '@skmtc/core/TypeSystem'
+import type { Modifiers } from '@skmtc/core/Modifiers'
 import { applyModifiers } from './applyModifiers.ts'
 import { toTsValue } from './Ts.ts'
 import { TsUnknown } from './TsUnknown.ts'

@@ -2,7 +2,10 @@ import { toRegExpLiteral, toStringLiteral, TsSnippet, withDescription } from '@s
 import { applyModifiers } from './applyModifiers.ts'
 import { formatActions } from './formats.ts'
 import { ValibotAction, ValibotPipe } from './ValibotPipe.ts'
-import type { Modifiers, GeneratorKey, GenerateContextType, OasString } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasString } from '@skmtc/core/OasString'
 
 type ValibotStringArgs = {
   context: GenerateContextType

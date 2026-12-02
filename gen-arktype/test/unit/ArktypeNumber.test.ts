@@ -1,7 +1,7 @@
 import { assertEquals } from '@std/assert'
 import { ArktypeNumber } from '@skmtc/gen-arktype'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import arktypeEntry from '@skmtc/gen-arktype'
 
 Deno.test('ArktypeNumber - basic number type', () => {

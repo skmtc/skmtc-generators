@@ -1,4 +1,5 @@
-import { camelCase, isEmpty } from '@skmtc/core'
+import { camelCase } from '@skmtc/core/strings'
+import { isEmpty } from '@skmtc/core/isEmpty'
 import {
   createDataClass,
   defineAndRegister,
@@ -10,16 +11,14 @@ import {
 import { toSynthesizedName } from './toSynthesizedName.ts'
 import { claimSynthesizedName } from './synthesizedNames.ts'
 import type { KtParameterArgs } from '@skmtc/lang-kotlin'
-import type {
-  CustomValue,
-  GenerateContextType,
-  GeneratorKey,
-  Modifiers,
-  OasObject,
-  OasRef,
-  OasSchema,
-  TypeSystemValue,
-} from '@skmtc/core'
+import type { CustomValue } from '@skmtc/core/CustomValue'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toKotlinValue } from './Kotlin.ts'
 import { applyModifiers, isNullish } from './modifiers.ts'
 import { KotlinUnknown } from './KotlinScalars.ts'

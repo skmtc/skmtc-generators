@@ -1,5 +1,6 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
-import type { GeneratorKey, GenerateContextType } from '@skmtc/core'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { GenerateContextType } from '@skmtc/core/generate'
 
 type ArktypeVoidArgs = {
   context: GenerateContextType

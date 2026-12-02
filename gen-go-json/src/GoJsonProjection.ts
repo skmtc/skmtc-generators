@@ -1,9 +1,7 @@
-import type {
-  ContentSettings,
-  GenerateContextType,
-  RefParts,
-  TypeSystemValue,
-} from '@skmtc/core'
+import type { ContentSettings } from '@skmtc/core/ContentSettings'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { RefParts } from '@skmtc/core/refFns'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createAlias } from '@skmtc/lang-go'
 import { toGoJsonDeclaration, toGoJsonType } from './GoJson.ts'
 import { GoJsonBase } from './base.ts'

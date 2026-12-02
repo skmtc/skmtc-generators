@@ -1,4 +1,4 @@
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
+import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { KtAnnotation, KtParameterList } from '@skmtc/lang-kotlin'
 import { SpringControllerClassBase, toApiTag, toServiceName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'

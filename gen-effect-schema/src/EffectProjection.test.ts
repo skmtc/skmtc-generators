@@ -12,18 +12,13 @@
  * mutual recursion (Node → Edge → Node), and query parameters that ref a scalar, an enum, an object and a
  * ref-through-ref (Paged → PageSize).
  */
-import {
-  emptyEnrichmentSchema,
-  StackTrail,
-  toArtifacts,
-  toEndpointName,
-  toGeneratorOnlyKey,
-  toOasOperationEntry,
-} from '@skmtc/core'
-import type {
-  Enrichments,
-  OasOperationProjectionConstructorArgs,
-} from '@skmtc/core'
+import { emptyEnrichmentSchema, type Enrichments } from '@skmtc/core/Enrichments'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
+import { toEndpointName } from '@skmtc/core/naming'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import {
   additionalPropertiesDocument,

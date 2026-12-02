@@ -1,8 +1,12 @@
 import { assertEquals } from '@std/assert'
 import { ValibotUnion } from '../../src/ValibotUnion.ts'
-import { OasString, OasNumber, OasBoolean, OasObject, OasDiscriminator } from '@skmtc/core'
+import { OasString } from '@skmtc/core/OasString'
+import { OasNumber } from '@skmtc/core/OasNumber'
+import { OasBoolean } from '@skmtc/core/OasBoolean'
+import { OasObject } from '@skmtc/core/OasObject'
+import { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 
 Deno.test('ValibotUnion - simple union with two types', () => {
   const valibotUnion = new ValibotUnion({

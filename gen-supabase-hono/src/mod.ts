@@ -1,6 +1,7 @@
 import invariant from 'tiny-invariant'
 import { SupabaseHono } from './SupabaseHono.ts'
-import { toOasOperationEntry, type Method, type OasOperationEntry } from '@skmtc/core'
+import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core/toOasOperationEntry'
+import type { Method } from '@skmtc/core/Method'
 import { zodProjections } from '@skmtc/gen-zod'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }

@@ -1,4 +1,5 @@
-import type { GenerateContextType, StackTrail } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { StackTrail } from '@skmtc/core/StackTrail'
 import { toComponentClassNames } from './base.ts'
 
 type ClaimArgs = {

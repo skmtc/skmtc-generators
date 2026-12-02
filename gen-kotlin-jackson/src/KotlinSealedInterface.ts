@@ -1,11 +1,9 @@
 import { createSealedInterface, defineAndRegister, KtAnnotation, KtSnippet } from '@skmtc/lang-kotlin'
-import type {
-  GenerateContextType,
-  GeneratorKey,
-  OasUnion,
-  StackTrail,
-  TypeSystemValue,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasUnion } from '@skmtc/core/OasUnion'
+import type { StackTrail } from '@skmtc/core/StackTrail'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toKotlinValue } from './Kotlin.ts'
 import { JACKSON_ANNOTATION_PACKAGE, toModelExportPath } from './lib.ts'
 import { toMemberTag } from './sealedMembership.ts'

@@ -1,8 +1,10 @@
 import { assertEquals } from '@std/assert'
 import { ValibotObject } from '../../src/ValibotObject.ts'
-import { OasObject, OasString, OasNumber } from '@skmtc/core'
+import { OasObject } from '@skmtc/core/OasObject'
+import { OasString } from '@skmtc/core/OasString'
+import { OasNumber } from '@skmtc/core/OasNumber'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 
 Deno.test('ValibotObject - simple object with required properties', () => {
   const valibotObject = new ValibotObject({

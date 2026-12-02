@@ -1,10 +1,8 @@
 import { PySnippet } from '@skmtc/lang-python'
-import type {
-  GenerateContextType,
-  GeneratorKey,
-  OasRef,
-  OasSchema,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { PydanticDict } from './PydanticObject.ts'
 
 type PydanticExtraFieldsArgs = {

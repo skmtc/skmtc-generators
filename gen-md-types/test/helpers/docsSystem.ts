@@ -1,4 +1,4 @@
-import type { SystemSettings } from '@skmtc/core'
+import type { SystemSettings } from '@skmtc/core/Settings'
 
 /**
  * The `settings.parse` the docs run with: every kind of `$ref` may name

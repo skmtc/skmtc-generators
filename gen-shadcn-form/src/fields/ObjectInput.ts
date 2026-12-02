@@ -1,4 +1,7 @@
-import type { OasSchema, Stringable, OasRef, GenerateContextType } from '@skmtc/core'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { Stringable } from '@skmtc/core/Stringable'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet, List, type ListLines } from '@skmtc/lang-typescript'
 import { schemaToField, getLabel } from '../schemaToField.ts'
 import type { OpenModels } from '../openModels.ts'

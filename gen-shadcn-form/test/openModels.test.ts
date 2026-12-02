@@ -1,5 +1,12 @@
 import { assert, assertFalse } from '@std/assert'
-import { OasComponents, OasDocument, OasInfo, OasObject, OasRef, OasUnion, StackTrail, type RefName } from '@skmtc/core'
+import { OasComponents } from '@skmtc/core/OasComponents'
+import { OasDocument } from '@skmtc/core/OasDocument'
+import { OasInfo } from '@skmtc/core/OasInfo'
+import { OasObject } from '@skmtc/core/OasObject'
+import { OasRef } from '@skmtc/core/OasRef'
+import { OasUnion } from '@skmtc/core/OasUnion'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import type { RefName } from '@skmtc/core/RefName'
 import { openModel, repeatsModel } from '../src/openModels.ts'
 
 // The parser turns a one-member `oneOf`, `anyOf` or `allOf` into its member, so

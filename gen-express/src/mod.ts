@@ -1,6 +1,7 @@
 import invariant from 'tiny-invariant'
 import { ExpressApp } from './ExpressApp.ts'
-import { toOasOperationEntry, type Method, type OasOperationEntry } from '@skmtc/core'
+import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core/toOasOperationEntry'
+import type { Method } from '@skmtc/core/Method'
 import { valibotProjections } from '@skmtc/gen-valibot'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }

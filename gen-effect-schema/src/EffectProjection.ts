@@ -1,9 +1,7 @@
-import type {
-  ContentSettings,
-  GenerateContextType,
-  RefParts,
-  TypeSystemValue,
-} from '@skmtc/core'
+import type { ContentSettings } from '@skmtc/core/ContentSettings'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { RefParts } from '@skmtc/core/refFns'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createVariable, toTsIdentifier } from '@skmtc/lang-typescript'
 import { toEffectValue, toEffectValueImpl } from './Effect.ts'
 import { BARREL_PATH, EffectBase } from './base.ts'

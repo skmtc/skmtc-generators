@@ -7,7 +7,8 @@
  * It lives here rather than in a test file so that importing it does not
  * re-register that file's `Deno.test` cases under whichever task is running.
  */
-import { StackTrail, toArtifacts } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
 import type { OpenAPIV3 } from 'openapi-types'
 import arktypeEntry from '@skmtc/gen-arktype'
 

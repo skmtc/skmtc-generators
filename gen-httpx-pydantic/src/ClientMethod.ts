@@ -1,9 +1,7 @@
-import { OasVoid } from '@skmtc/core'
-import type {
-  GenerateContextType,
-  OasOperation,
-  TypeSystemValue,
-} from '@skmtc/core'
+import { OasVoid } from '@skmtc/core/OasVoid'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toPydanticType } from '@skmtc/gen-pydantic'
 import {
   PyFunctionValue,

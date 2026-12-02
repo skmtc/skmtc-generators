@@ -1,4 +1,5 @@
-import type { OasOperation, OasParameter } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameter } from '@skmtc/core/OasParameter'
 import { GoNameScope } from '@skmtc/lang-go'
 import { RESERVED_NAMES, toOptionName, toParameterName } from './base.ts'
 

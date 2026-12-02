@@ -1,6 +1,7 @@
 import { List, type ListArray } from '@skmtc/lang-typescript'
-import type { Stringable, GenerateContextType } from '@skmtc/core'
-import { SnippetBase } from '@skmtc/core'
+import type { Stringable } from '@skmtc/core/Stringable'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
 
 type ConstructorArgs = {
   context: GenerateContextType

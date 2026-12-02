@@ -3,7 +3,8 @@
  * inline success response, a `$ref` body whose component must land as a
  * peer definition (once), path + query params, and a bodyless GET.
  */
-import { StackTrail, toArtifacts } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import effectHttpEntry from '../mod.ts'
 import effectSchemaEntry from '@skmtc/gen-effect-schema'

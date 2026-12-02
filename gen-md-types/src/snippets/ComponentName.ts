@@ -1,4 +1,7 @@
-import { camelCase, SnippetBase, toModelKey, type GenerateContextType, type RefParts } from '@skmtc/core'
+import { camelCase } from '@skmtc/core/strings'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import { toModelKey, type RefParts } from '@skmtc/core/refFns'
+import type { GenerateContextType } from '@skmtc/core/generate'
 
 type ComponentNameArgs = {
   context: GenerateContextType

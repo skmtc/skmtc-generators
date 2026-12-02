@@ -1,4 +1,4 @@
-import type { SchemaType } from '@skmtc/core'
+import type { SchemaType } from '@skmtc/core/TypeSystem'
 
 /**
  * Whether a schema decodes differently from a string than from JSON: a

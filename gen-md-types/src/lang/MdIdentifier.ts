@@ -1,4 +1,4 @@
-import { IdentifierBase, type IdentifierBaseArgs } from '@skmtc/core'
+import { IdentifierBase, type IdentifierBaseArgs } from '@skmtc/core/IdentifierBase'
 
 /**
  * What a Markdown definition is in its file: the operation's `document`, a

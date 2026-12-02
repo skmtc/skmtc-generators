@@ -1,4 +1,7 @@
-import { SnippetBase, type GenerateContextType, type ModelProjectionArgs, type RefParts } from '@skmtc/core'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { ModelProjectionArgs } from '@skmtc/core/toModelProjectionBase'
+import type { RefParts } from '@skmtc/core/refFns'
 import { List } from '@skmtc/lang-typescript'
 import { ObjectPageBase } from '../base.ts'
 import type { EnrichmentSchema } from '../enrichments.ts'

@@ -1,5 +1,12 @@
 import { assertEquals, assertThrows } from '@std/assert'
-import { OasArray, OasBoolean, OasInteger, OasObject, OasString, OasUnion, OasUnknown, type OasSchema } from '@skmtc/core'
+import { OasArray } from '@skmtc/core/OasArray'
+import { OasBoolean } from '@skmtc/core/OasBoolean'
+import { OasInteger } from '@skmtc/core/OasInteger'
+import { OasObject } from '@skmtc/core/OasObject'
+import { OasString } from '@skmtc/core/OasString'
+import { OasUnion } from '@skmtc/core/OasUnion'
+import { OasUnknown } from '@skmtc/core'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { TypeInfo } from '../../src/snippets/TypeInfo.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 

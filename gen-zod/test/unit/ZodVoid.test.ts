@@ -1,7 +1,7 @@
 import { assertEquals } from "@std/assert";
 import { ZodVoid } from "../../src/ZodVoid.ts";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
-import { toGeneratorOnlyKey } from "@skmtc/core";
+import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 
 Deno.test("ZodVoid - basic void type", () => {
   const zodVoid = new ZodVoid({

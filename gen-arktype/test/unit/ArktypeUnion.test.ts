@@ -1,8 +1,10 @@
 import { assertEquals } from '@std/assert'
 import { ArktypeUnion } from '@skmtc/gen-arktype'
-import { OasString, OasNumber, OasBoolean } from '@skmtc/core'
+import { OasString } from '@skmtc/core/OasString'
+import { OasNumber } from '@skmtc/core/OasNumber'
+import { OasBoolean } from '@skmtc/core/OasBoolean'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import arktypeEntry from '@skmtc/gen-arktype'
 
 Deno.test('ArktypeUnion - simple union with two types', () => {

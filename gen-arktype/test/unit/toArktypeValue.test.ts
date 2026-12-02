@@ -1,5 +1,7 @@
 import { assertEquals, assertInstanceOf, assertThrows } from '@std/assert'
-import { CustomValue, OasString, OasVoid } from '@skmtc/core'
+import { CustomValue } from '@skmtc/core/CustomValue'
+import { OasString } from '@skmtc/core/OasString'
+import { OasVoid } from '@skmtc/core/OasVoid'
 import { toArktypeValue } from '../../src/Arktype.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { ArktypeVoid } from '../../src/ArktypeVoid.ts'

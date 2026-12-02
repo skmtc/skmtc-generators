@@ -1,7 +1,8 @@
 import { assertEquals } from "@std/assert";
 import { ZodBoolean } from "../../src/ZodBoolean.ts";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
-import { OasBoolean, toGeneratorOnlyKey } from "@skmtc/core";
+import { OasBoolean } from "@skmtc/core/OasBoolean";
+import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 
 const generatorKey = toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" });
 

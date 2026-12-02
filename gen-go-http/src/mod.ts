@@ -1,4 +1,5 @@
-import { type DeclaredProjection, toOasOperationEntry } from '@skmtc/core'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
+import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { goJsonProjections } from '@skmtc/gen-go-json'
 import denoJson from '../deno.json' with { type: 'json' }
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'

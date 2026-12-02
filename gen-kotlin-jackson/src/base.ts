@@ -1,5 +1,6 @@
-import { camelCase, fromModelKey } from '@skmtc/core'
-import type { GenerateContextType, RefParts } from '@skmtc/core'
+import { camelCase } from '@skmtc/core/strings'
+import { fromModelKey, type RefParts } from '@skmtc/core/refFns'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { toKtModelProjectionBase } from '@skmtc/lang-kotlin'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
