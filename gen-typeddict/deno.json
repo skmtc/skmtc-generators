@@ -11,8 +11,8 @@
     "publish": "deno publish --allow-slow-types --allow-dirty"
   },
   "imports": {
-    "@skmtc/core": "jsr:@skmtc/core@0.64.0",
-    "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.5",
+    "@skmtc/core": "jsr:@skmtc/core@0.64.2",
+    "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.7",
     "@std/assert": "jsr:@std/assert@^1.0.10"
   },
   "fmt": {
