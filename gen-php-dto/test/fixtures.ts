@@ -38,6 +38,7 @@ export const fixture = {
             },
           },
           payment: { $ref: '#/components/schemas/Payment' },
+          pickup: { $ref: '#/components/schemas/Alias' },
           extra: {},
         },
       },
@@ -117,14 +118,22 @@ export const fixture = {
           { $ref: '#/components/schemas/Card' },
           { $ref: '#/components/schemas/Transfer' },
         ],
-        discriminator: { propertyName: 'kind' },
+        // The mapping names a schema by its pointer, or by its name.
+        discriminator: {
+          propertyName: 'kind',
+          mapping: {
+            card: '#/components/schemas/Card',
+            transfer: 'Transfer',
+          },
+        },
       },
       // These three, and the union above, have no PHP declaration: a
       // reference to one writes its type.
       Tags: { type: 'array', items: { type: 'string' } },
       Metadata: { type: 'object', additionalProperties: { type: 'string' } },
       Count: { type: 'integer' },
-      // A component that is a `$ref` is a class with the properties of its target.
+      // A component that is only a `$ref` has no declaration: a reference
+      // to it has the type of its target.
       Alias: { $ref: '#/components/schemas/Address' },
     },
   },
@@ -215,6 +224,101 @@ export const namesFixture = {
         },
       },
       Alias: { $ref: '#/components/schemas/list' },
+    },
+  },
+}
+
+/**
+ * The forms that a plain API has less often: an integer enum, inline
+ * enums, a map that is always there, unions, `additionalProperties` beside
+ * properties, a class with no required property, and components with no
+ * declaration that hold themselves.
+ */
+export const formsFixture = {
+  openapi: '3.0.3',
+  info: { title: 'PHP forms fixture', version: '0.0.1' },
+  paths: {},
+  components: {
+    schemas: {
+      Level: {
+        type: 'integer',
+        description: 'How loud it is.',
+        enum: [1, 2, -1],
+      },
+      Settings: {
+        type: 'object',
+        required: ['flags', 'level', 'nickname'],
+        properties: {
+          flags: { type: 'object', additionalProperties: { type: 'boolean' } },
+          level: { $ref: '#/components/schemas/Level' },
+          nickname: { type: 'string', nullable: true },
+          mode: { type: 'string', enum: ['light', 'dark'] },
+          sizes: {
+            type: 'array',
+            items: { type: 'integer', enum: [1, 2] },
+          },
+          reference: { oneOf: [{ type: 'string' }, { type: 'integer' }] },
+          pet: { $ref: '#/components/schemas/Pet' },
+          pets: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/Pet' },
+          },
+          // No discriminator: the JSON does not say which member a value is.
+          either: {
+            oneOf: [
+              { $ref: '#/components/schemas/Cat' },
+              { $ref: '#/components/schemas/Dog' },
+            ],
+          },
+          home: { $ref: '#/components/schemas/Home' },
+          tree: { $ref: '#/components/schemas/Tree' },
+          ring: { $ref: '#/components/schemas/Ring' },
+        },
+        additionalProperties: { type: 'integer' },
+      },
+      // No property is required: with none set, the JSON is `{}`.
+      Preferences: {
+        type: 'object',
+        properties: { theme: { type: 'string' } },
+      },
+      // The other keys can have any value.
+      Open: {
+        type: 'object',
+        properties: { id: { type: 'string' } },
+        additionalProperties: true,
+      },
+      // The other keys are classes, and one property has the name of the rest.
+      Bag: {
+        type: 'object',
+        properties: { additionalProperties: { type: 'string' } },
+        additionalProperties: { $ref: '#/components/schemas/Cat' },
+      },
+      Cat: {
+        type: 'object',
+        required: ['kind'],
+        properties: { kind: { type: 'string' }, lives: { type: 'integer' } },
+      },
+      Dog: {
+        type: 'object',
+        required: ['kind'],
+        properties: { kind: { type: 'string' }, trained: { type: 'boolean' } },
+      },
+      Pet: {
+        oneOf: [
+          { $ref: '#/components/schemas/Cat' },
+          { $ref: '#/components/schemas/Dog' },
+        ],
+        discriminator: {
+          propertyName: 'kind',
+          mapping: { cat: '#/components/schemas/Cat', hound: 'Dog' },
+        },
+      },
+      // Only a `$ref`: the same schema as its target.
+      Home: { $ref: '#/components/schemas/Cat' },
+      // An array that holds itself, and two arrays that hold each other.
+      Tree: { type: 'array', items: { $ref: '#/components/schemas/Tree' } },
+      Ring: { type: 'array', items: { $ref: '#/components/schemas/Chain' } },
+      Chain: { type: 'array', items: { $ref: '#/components/schemas/Ring' } },
     },
   },
 }

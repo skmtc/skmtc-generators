@@ -40,6 +40,7 @@ $order = assertRoundTrip(Order::class, <<<'JSON'
     "history": ["pending", "in_transit"],
     "gift": {"wrap": true},
     "payment": {"kind": "card", "last4": "4242"},
+    "pickup": {"line1": "2 Side St", "line2": null, "city": "Oslo"},
     "extra": [1, "two"]
 }
 JSON);

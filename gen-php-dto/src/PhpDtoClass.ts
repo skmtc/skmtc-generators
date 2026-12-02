@@ -10,7 +10,11 @@ import { PhpCall, PhpNamedArgument, PhpNew } from '@skmtc/lang-php/PhpCall'
 import { PhpClassValue } from '@skmtc/lang-php/PhpClassValue'
 import { PhpDocParam, PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
 import { PhpDocMap } from '@skmtc/lang-php/PhpDocType'
-import { PhpArrowFunction, PhpIsNotNull } from '@skmtc/lang-php/PhpExpression'
+import {
+  PhpArrowFunction,
+  PhpIsNotNull,
+  PhpObjectCast,
+} from '@skmtc/lang-php/PhpExpression'
 import {
   PhpConstructor,
   PhpMethod,
@@ -22,13 +26,17 @@ import { PhpReturn } from '@skmtc/lang-php/PhpReturn'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
 import {
+  ADDITIONAL_PROPERTIES,
   ATTRIBUTES,
   FROM,
   JSON_SERIALIZABLE,
   JSON_SERIALIZE,
+  STD_CLASS,
+  toPropertyClassName,
   VALUE,
 } from './base.ts'
 import { type PhpDtoValue, toPhpDtoValue } from './PhpDto.ts'
+import { PhpDtoMap, PhpDtoMapValues } from './PhpDtoObject.ts'
 
 type PhpDtoClassArgs = {
   context: GenerateContextType
@@ -37,6 +45,8 @@ type PhpDtoClassArgs = {
   generatorKey: GeneratorKey
   /** The name of the class. An inline object of a property takes it first. */
   name: PhpName
+  /** The pointer of each component that is written in place on the way to the class. */
+  inPlace: readonly string[]
 }
 
 /**
@@ -49,17 +59,18 @@ type PhpDtoClassArgs = {
  *     public function __construct(
  *         public string $id,
  *         public ?Address $shipTo = null,
+ *         public array $additionalProperties = [],
  *     ) {
  *     }
  *
  *     public static function from(array $attributes): self { … }
  *
- *     public function jsonSerialize(): array { … }
+ *     public function jsonSerialize(): \stdClass { … }
  * }
  * ```
  *
- * The class keeps its declared properties only: a key of an object with
- * `additionalProperties` that the class has no property for is left out.
+ * An object that says `additionalProperties` has one more property, which
+ * holds each key that is not a declared property.
  */
 export class PhpDtoClass extends PhpSnippet {
   // The type of each property by its key: the contract that peers read.
@@ -72,7 +83,7 @@ export class PhpDtoClass extends PhpSnippet {
   value: PhpClassValue
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, name }:
+    { context, generatorKey, destinationPath, objectSchema, name, inPlace }:
       PhpDtoClassArgs,
   ) {
     super({
@@ -96,8 +107,9 @@ export class PhpDtoClass extends PhpSnippet {
         destinationPath,
         key,
         name: names.claim(key),
-        inlineName: name.with(key),
+        inlineName: toPropertyClassName(name, key),
         property,
+        inPlace,
         // One class serves the request and the response. A `readOnly`
         // property is in responses only and a `writeOnly` one in requests
         // only, so neither can be required in the class.
@@ -105,6 +117,19 @@ export class PhpDtoClass extends PhpSnippet {
           !property.isWriteOnly(),
       })
     )
+
+    const rest = new PhpDtoMapValues(objectSchema).isDeclared
+      ? new PhpDtoRest({
+        context,
+        generatorKey,
+        destinationPath,
+        objectSchema,
+        name: names.claim(ADDITIONAL_PROPERTIES),
+        inlineName: name,
+        keys: fields.map((field) => field.key),
+        inPlace,
+      })
+      : undefined
 
     // PHP wants each parameter with a default after each one with none.
     const present = fields.filter((field) => field.required)
@@ -115,14 +140,21 @@ export class PhpDtoClass extends PhpSnippet {
     )
 
     this.construct = new PhpConstructor({
-      parameters: [...present, ...absent].map((field) => field.parameter),
+      parameters: [
+        ...[...present, ...absent].map((field) => field.parameter),
+        rest?.parameter,
+      ],
     })
 
-    this.from = new PhpDtoFrom(fields.map((field) => field.argument))
+    this.from = new PhpDtoFrom([
+      ...fields.map((field) => field.argument),
+      rest?.argument,
+    ])
 
     this.jsonSerialize = new PhpDtoJsonSerialize({
       present: present.map((field) => field.entry),
       absent: absent.map((field) => field.entry),
+      rest: rest?.output,
     })
 
     this.value = new PhpClassValue({
@@ -146,6 +178,7 @@ type PhpDtoPropertyArgs = {
   inlineName: PhpName
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean
+  inPlace: readonly string[]
 }
 
 /**
@@ -169,8 +202,16 @@ class PhpDtoProperty {
   entry: PhpArrayEntry
 
   constructor(
-    { context, destinationPath, key, name, inlineName, property, required }:
-      PhpDtoPropertyArgs,
+    {
+      context,
+      destinationPath,
+      key,
+      name,
+      inlineName,
+      property,
+      required,
+      inPlace,
+    }: PhpDtoPropertyArgs,
   ) {
     this.key = key
     this.required = required
@@ -181,10 +222,12 @@ class PhpDtoProperty {
       schema: property,
       required,
       inlineName,
+      inPlace,
       expression: new PhpArrayAccess({
         array: new PhpVariable(ATTRIBUTES),
         key,
       }),
+      output: new PhpPropertyAccess({ name }),
     })
 
     this.parameter = new PhpParameter({
@@ -201,11 +244,93 @@ class PhpDtoProperty {
     })
 
     this.argument = new PhpNamedArgument({ name, value: this.type.read })
+    this.entry = new PhpArrayEntry({ key, value: this.type.write })
+  }
+}
 
-    this.entry = new PhpArrayEntry({
-      key,
-      value: new PhpPropertyAccess({ name }),
+type PhpDtoRestArgs = {
+  context: GenerateContextType
+  generatorKey: GeneratorKey
+  destinationPath: string
+  objectSchema: OasObject
+  /** The PHP name of the property, with no `$`, unique in its class. */
+  name: string
+  /** The name of the class. An inline object of a value takes it first. */
+  inlineName: PhpName
+  /** The key of each declared property. */
+  keys: string[]
+  inPlace: readonly string[]
+}
+
+/**
+ * The keys of an object that `additionalProperties` allows: one property
+ * of the class that holds them all, and the three places that it is
+ * written in.
+ *
+ * ```php
+ * /**
+ *  * @var array<string, int>
+ *  *\/
+ * public array $additionalProperties = []                     the parameter
+ * additionalProperties: array_diff_key($attributes, [         the argument
+ *     'id' => true,
+ * ])
+ * ```
+ *
+ * `array_diff_key` gives each key of the JSON object that is not a
+ * declared property. The values are read and typed as the values of a map
+ * are (`PhpDtoMap`). `PhpDtoJsonSerialize` writes them back.
+ */
+class PhpDtoRest {
+  type: PhpDtoMap
+  parameter: PhpParameter
+  argument: PhpNamedArgument
+  /** The property where `jsonSerialize` reads it. */
+  output: PhpPropertyAccess
+
+  constructor(
+    {
+      context,
+      generatorKey,
+      destinationPath,
+      objectSchema,
+      name,
+      inlineName,
+      keys,
+      inPlace,
+    }: PhpDtoRestArgs,
+  ) {
+    this.output = new PhpPropertyAccess({ name })
+
+    this.type = new PhpDtoMap({
+      context,
+      generatorKey,
+      destinationPath,
+      schema: objectSchema,
+      modifiers: { required: true, nullable: false },
+      inlineName,
+      inPlace,
+      output: this.output,
+      expression: new PhpCall({
+        callee: 'array_diff_key',
+        arguments: [
+          new PhpVariable(ATTRIBUTES),
+          new PhpArray(
+            keys.map((key) => new PhpArrayEntry({ key, value: true })),
+          ),
+        ],
+      }),
     })
+
+    this.parameter = new PhpParameter({
+      name,
+      type: this.type,
+      modifiers: ['public'],
+      defaultValue: new PhpArray([]),
+      tags: [new PhpDocTag({ name: 'var', value: this.type.doc })],
+    })
+
+    this.argument = new PhpNamedArgument({ name, value: this.type.read })
   }
 }
 
@@ -228,7 +353,7 @@ class PhpDtoProperty {
  * ```
  */
 class PhpDtoFrom extends PhpMethod {
-  constructor(properties: PhpNamedArgument[]) {
+  constructor(properties: (PhpNamedArgument | undefined)[]) {
     super({
       name: FROM,
       modifiers: ['public', 'static'],
@@ -254,20 +379,19 @@ type PhpDtoJsonSerializeArgs = {
   present: PhpArrayEntry[]
   /** The entries of the properties that can be absent. */
   absent: PhpArrayEntry[]
+  /** The property that holds the keys that are not declared properties, when the object allows them. */
+  rest: PhpPropertyAccess | undefined
 }
 
 /**
- * The method that `json_encode` calls for the object. It gives the array
- * of the JSON object: `json_encode` then writes each class and each case
- * of an enum in it by its own rule.
+ * The method that `json_encode` calls for the object. It gives the JSON
+ * object: `json_encode` then writes each class and each case of an enum in
+ * it by its own rule.
  *
  * ```php
- * /**
- *  * @return array<string, mixed>
- *  *\/
- * public function jsonSerialize(): array
+ * public function jsonSerialize(): \stdClass
  * {
- *     return [
+ *     return (object) [
  *         'id' => $this->id,
  *         ...array_filter([
  *             'shipTo' => $this->shipTo,
@@ -278,37 +402,53 @@ type PhpDtoJsonSerializeArgs = {
  *
  * A property that can be absent is left out when it is `null`. A property
  * that is always there is written, as `null` too.
+ *
+ * The method gives an object and not an array. `json_encode` writes an
+ * empty array as `[]`, and a class with no value to write is `{}`.
+ *
+ * The keys that are not declared properties are added with
+ * `array_replace`, which keeps a key that is a number:
+ *
+ * ```php
+ * return (object) array_replace([
+ *     'id' => $this->id,
+ * ], $this->additionalProperties);
+ * ```
  */
 class PhpDtoJsonSerialize extends PhpMethod {
-  constructor({ present, absent }: PhpDtoJsonSerializeArgs) {
+  constructor({ present, absent, rest }: PhpDtoJsonSerializeArgs) {
+    const declared = new PhpArray([
+      ...present,
+      absent.length === 0 ? undefined : new PhpSpread(
+        new PhpCall({
+          callee: 'array_filter',
+          arguments: [
+            new PhpArray(absent),
+            new PhpArrowFunction({
+              parameters: [new PhpParameter({ name: VALUE, type: 'mixed' })],
+              returnType: 'bool',
+              body: new PhpIsNotNull(new PhpVariable(VALUE)),
+            }),
+          ],
+        }),
+      ),
+    ])
+
     super({
       name: JSON_SERIALIZE,
       modifiers: ['public'],
       parameters: [],
-      returnType: 'array',
+      returnType: STD_CLASS,
       statements: [
         new PhpReturn(
-          new PhpArray([
-            ...present,
-            absent.length === 0 ? undefined : new PhpSpread(
-              new PhpCall({
-                callee: 'array_filter',
-                arguments: [
-                  new PhpArray(absent),
-                  new PhpArrowFunction({
-                    parameters: [
-                      new PhpParameter({ name: VALUE, type: 'mixed' }),
-                    ],
-                    returnType: 'bool',
-                    body: new PhpIsNotNull(new PhpVariable(VALUE)),
-                  }),
-                ],
-              }),
-            ),
-          ]),
+          new PhpObjectCast(
+            rest === undefined ? declared : new PhpCall({
+              callee: 'array_replace',
+              arguments: [declared, rest],
+            }),
+          ),
         ),
       ],
-      tags: [new PhpDocTag({ name: 'return', value: new PhpDocMap() })],
     })
   }
 }

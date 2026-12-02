@@ -1,9 +1,10 @@
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasArray } from '@skmtc/core/OasArray'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { PhpDocList } from '@skmtc/lang-php/PhpDocType'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
-import { ITEM, ITEM_WORD } from './base.ts'
+import { ITEM, toItemClassName } from './base.ts'
 import { type PhpDtoValue, toPhpDtoValue } from './PhpDto.ts'
 import { PhpDtoNullable } from './PhpDtoNullable.ts'
 import { PhpDtoItemsRead } from './PhpDtoRead.ts'
@@ -16,16 +17,21 @@ import type { PhpDtoValueArgs } from './types.ts'
  * absent.
  *
  * ```php
- * array_map(static fn (mixed $item): OrderItem => OrderItem::from($item), $attributes['items'])
+ * array_values(array_map(static fn (mixed $item): OrderItem => OrderItem::from($item), $attributes['items']))
  * ```
+ *
+ * It is written as it is: `json_encode` writes a PHP list as a JSON array.
  */
 export class PhpDtoArray extends PhpSnippet {
   type = 'array' as const
+  /** Not a scalar: a union with this member is `mixed`. */
+  scalar = undefined
   items: PhpDtoValue
   modifiers: Modifiers
   annotation: PhpDtoNullable
   doc: PhpDtoNullable
   read: PhpDtoItemsRead
+  write: Stringable
 
   constructor(
     {
@@ -35,7 +41,9 @@ export class PhpDtoArray extends PhpSnippet {
       schema,
       modifiers,
       expression,
+      output,
       inlineName,
+      inPlace,
     }: PhpDtoValueArgs<OasArray>,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
@@ -49,7 +57,8 @@ export class PhpDtoArray extends PhpSnippet {
       schema: schema.items,
       required: true,
       expression: new PhpVariable(ITEM),
-      inlineName: inlineName.with(ITEM_WORD),
+      inlineName: toItemClassName(inlineName),
+      inPlace,
     })
 
     this.doc = new PhpDtoNullable({
@@ -62,7 +71,10 @@ export class PhpDtoArray extends PhpSnippet {
       expression,
       items: this.items,
       modifiers,
+      list: true,
     })
+
+    this.write = output
   }
 
   override toString(): string {

@@ -2,6 +2,7 @@ import { toModelGeneratorKey } from '@skmtc/core/GeneratorKeys'
 import { toModelRef } from '@skmtc/core/ModelDriver'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasRef } from '@skmtc/core/OasRef'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { PhpStaticCall } from '@skmtc/lang-php/PhpCall'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { FROM, GENERATOR_ID } from './base.ts'
@@ -32,15 +33,20 @@ import type { PhpDtoValueArgs } from './types.ts'
  */
 export class PhpDtoRef extends PhpSnippet {
   type = 'ref' as const
+  /** Not a scalar: a union with this member is `mixed`. */
+  scalar = undefined
+  /** The `$ref`, as the document writes it. A discriminator names its target. */
+  ref: OasRef<'schema'>
   modifiers: Modifiers
   name: string
   annotation: PhpDtoNullable
   /** The PHP type says all there is. */
   doc = undefined
   read: PhpDtoDecodedRead
+  write: Stringable
 
   constructor(
-    { context, schema: ref, destinationPath, modifiers, expression }:
+    { context, schema: ref, destinationPath, modifiers, expression, output }:
       PhpDtoValueArgs<OasRef<'schema'>>,
   ) {
     super({
@@ -61,7 +67,9 @@ export class PhpDtoRef extends PhpSnippet {
       variant: 'main',
     }).settings.identifier.name
 
+    this.ref = ref
     this.modifiers = modifiers
+    this.write = output
     this.annotation = new PhpDtoNullable({ type: this.name, modifiers })
 
     this.read = new PhpDtoDecodedRead({

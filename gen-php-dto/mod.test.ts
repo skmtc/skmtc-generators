@@ -11,7 +11,7 @@
  * `test/typecheck.test.ts` loads this same output with `php`.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { namesFixture } from './test/fixtures.ts'
+import { formsFixture, namesFixture } from './test/fixtures.ts'
 import { generate } from './test/generate.ts'
 
 const intersectionFixture = {
@@ -95,10 +95,9 @@ Deno.test('every class and enum renders to its own file, in one folder', () => {
 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
-  // Tags, Metadata, Count and Payment have no PHP declaration, and no file.
+  // Tags, Metadata, Count, Payment and Alias have no PHP declaration, and no file.
   assertEquals(Object.keys(artifacts).toSorted(), [
     'src/Model/Address.php',
-    'src/Model/Alias.php',
     'src/Model/Card.php',
     'src/Model/Category.php',
     'src/Model/Employee.php',
@@ -164,7 +163,8 @@ final readonly class Order implements \\JsonSerializable
          */
         public ?array $history = null,
         public ?OrderGift $gift = null,
-        public mixed $payment = null,
+        public Card|Transfer|null $payment = null,
+        public ?Address $pickup = null,
         public mixed $extra = null,
     ) {
     }
@@ -177,28 +177,30 @@ final readonly class Order implements \\JsonSerializable
         return new self(
             id: $attributes['id'],
             status: OrderStatus::from($attributes['status']),
-            items: array_map(static fn (mixed $item): OrderItem => OrderItem::from($item), $attributes['items']),
+            items: array_values(array_map(static fn (mixed $item): OrderItem => OrderItem::from($item), $attributes['items'])),
             total: $attributes['total'],
-            coupon: $attributes['coupon'] ?? null,
+            coupon: $attributes['coupon'],
             shippingAddress: isset($attributes['shippingAddress']) ? Address::from($attributes['shippingAddress']) : null,
             billingAddress: isset($attributes['billingAddress']) ? Address::from($attributes['billingAddress']) : null,
             notes: $attributes['notes'] ?? null,
             placedAt: $attributes['placedAt'] ?? null,
             tags: $attributes['tags'] ?? null,
             metadata: $attributes['metadata'] ?? null,
-            history: isset($attributes['history']) ? array_map(static fn (mixed $item): OrderStatus => OrderStatus::from($item), $attributes['history']) : null,
+            history: isset($attributes['history']) ? array_values(array_map(static fn (mixed $item): OrderStatus => OrderStatus::from($item), $attributes['history'])) : null,
             gift: isset($attributes['gift']) ? OrderGift::from($attributes['gift']) : null,
-            payment: $attributes['payment'] ?? null,
+            payment: isset($attributes['payment']) ? match ($attributes['payment']['kind'] ?? null) {
+                'card' => Card::from($attributes['payment']),
+                'transfer' => Transfer::from($attributes['payment']),
+                default => throw new \\UnexpectedValueException('Unknown kind'),
+            } : null,
+            pickup: isset($attributes['pickup']) ? Address::from($attributes['pickup']) : null,
             extra: $attributes['extra'] ?? null,
         );
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function jsonSerialize(): array
+    public function jsonSerialize(): \\stdClass
     {
-        return [
+        return (object) [
             'id' => $this->id,
             'status' => $this->status,
             'items' => $this->items,
@@ -210,10 +212,11 @@ final readonly class Order implements \\JsonSerializable
                 'notes' => $this->notes,
                 'placedAt' => $this->placedAt,
                 'tags' => $this->tags,
-                'metadata' => $this->metadata,
+                'metadata' => isset($this->metadata) ? (object) $this->metadata : null,
                 'history' => $this->history,
                 'gift' => $this->gift,
                 'payment' => $this->payment,
+                'pickup' => $this->pickup,
                 'extra' => $this->extra,
             ], static fn (mixed $value): bool => $value !== null),
         ];
@@ -255,7 +258,7 @@ Deno.test('a class with required properties only writes each one', () => {
   // No property can be absent, so no entry is filtered.
   assertStringIncludes(
     artifacts['src/Model/Card.php'],
-    `        return [
+    `        return (object) [
             'kind' => $this->kind,
             'last4' => $this->last4,
         ];`,
@@ -268,7 +271,7 @@ Deno.test('a property that is required and nullable has no default and is always
   assertStringIncludes(address, '        public ?string $line2,\n')
   assertStringIncludes(
     address,
-    "            line2: $attributes['line2'] ?? null,\n",
+    "            line2: $attributes['line2'],\n",
   )
   assertStringIncludes(
     address,
@@ -295,12 +298,58 @@ Deno.test('a number, an integer and a boolean have the type of PHP', () => {
   )
 })
 
-Deno.test('a class of an object with additionalProperties keeps its declared properties', () => {
+Deno.test('a class of an object with additionalProperties has a property for the other keys', () => {
   const item = generate().artifacts['src/Model/OrderItem.php']
 
   assertStringIncludes(
     item,
-    "            unitPrice: $attributes['unit-price'] ?? null,\n        );",
+    `        /**
+         * @var array<string, int>
+         */
+        public array $additionalProperties = [],
+    ) {`,
+  )
+  assertStringIncludes(
+    item,
+    `            additionalProperties: array_diff_key($attributes, [
+                'sku' => true,
+                'quantity' => true,
+                'unit-price' => true,
+            ]),
+        );`,
+  )
+  // array_replace keeps a key that is a number, and a spread does not.
+  assertStringIncludes(
+    item,
+    `        return (object) array_replace([
+            'sku' => $this->sku,
+            'quantity' => $this->quantity,
+            ...array_filter([
+                'unit-price' => $this->unitPrice,
+            ], static fn (mixed $value): bool => $value !== null),
+        ], $this->additionalProperties);`,
+  )
+})
+
+Deno.test('the other keys of a class are read by the rule of their schema, and their property has a name of its own', () => {
+  const { artifacts } = generate(formsFixture)
+
+  assertStringIncludes(
+    artifacts['src/Model/Bag.php'],
+    `        public ?string $additionalProperties = null,
+        /**
+         * @var array<string, Cat>
+         */
+        public array $additionalProperties2 = [],`,
+  )
+  assertStringIncludes(
+    artifacts['src/Model/Bag.php'],
+    '            additionalProperties2: array_map(static fn (mixed $item): Cat => Cat::from($item), array_diff_key($attributes, [\n',
+  )
+  // `additionalProperties: true` says nothing about the values.
+  assertStringIncludes(
+    artifacts['src/Model/Open.php'],
+    '         * @var array<string, mixed>\n         */\n        public array $additionalProperties = [],\n',
   )
 })
 
@@ -341,18 +390,22 @@ Deno.test('the values of a map are read by the rule of their schema', () => {
   )
   assertStringIncludes(
     team,
-    "            byRole: isset($attributes['byRole']) ? array_map(static fn (mixed $item): array => array_map(static fn (mixed $item): Employee => Employee::from($item), $item), $attributes['byRole']) : null,\n",
+    "            byRole: isset($attributes['byRole']) ? array_map(static fn (mixed $item): array => array_values(array_map(static fn (mixed $item): Employee => Employee::from($item), $item)), $attributes['byRole']) : null,\n",
   )
 })
 
-Deno.test('a component that is a $ref is a class with the properties of its target', () => {
-  const alias = generate().artifacts['src/Model/Alias.php']
+Deno.test('a component that is only a $ref has no class, and a reference to it has the type of its target', () => {
+  const { artifacts } = generate()
 
+  assertEquals(Object.keys(artifacts).includes('src/Model/Alias.php'), false)
   assertStringIncludes(
-    alias,
-    'final readonly class Alias implements \\JsonSerializable\n',
+    artifacts['src/Model/Order.php'],
+    '        public ?Address $pickup = null,\n',
   )
-  assertStringIncludes(alias, '        public string $line1,\n')
+  assertStringIncludes(
+    artifacts['src/Model/Order.php'],
+    "            pickup: isset($attributes['pickup']) ? Address::from($attributes['pickup']) : null,\n",
+  )
 })
 
 Deno.test('a name that PHP cannot write as it is gets one that it can', () => {
@@ -361,7 +414,6 @@ Deno.test('a name that PHP cannot write as it is gets one that it can', () => {
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
   assertEquals(Object.keys(artifacts).toSorted(), [
-    'src/Model/Alias.php',
     'src/Model/JsonSerializable.php',
     'src/Model/List_.php',
     'src/Model/Maybe.php',
@@ -369,7 +421,7 @@ Deno.test('a name that PHP cannot write as it is gets one that it can', () => {
     'src/Model/ShapeNested.php',
     'src/Model/ShapeNestedDeep.php',
     'src/Model/String_.php',
-    'src/Model/_2FaMethod.php',
+    'src/Model/_2faMethod.php',
   ])
 
   const shape = artifacts['src/Model/Shape.php']
@@ -395,7 +447,7 @@ Deno.test('a name that PHP cannot write as it is gets one that it can', () => {
   )
   assertStringIncludes(
     shape,
-    "            method: isset($attributes['method']) ? _2FaMethod::from($attributes['method']) : null,\n",
+    "            method: isset($attributes['method']) ? _2faMethod::from($attributes['method']) : null,\n",
   )
   // Text of the document cannot end the doc comment.
   assertStringIncludes(shape, ' * Its comment ends here: * /\n */\n')
@@ -469,12 +521,12 @@ Deno.test('each value of an enum gets a case that PHP can name', () => {
   const { artifacts } = generate(namesFixture)
 
   assertStringIncludes(
-    artifacts['src/Model/_2FaMethod.php'],
-    `enum _2FaMethod: string
+    artifacts['src/Model/_2faMethod.php'],
+    `enum _2faMethod: string
 {
     case Sms = 'sms';
     case Class_ = 'class';
-    case _2Fa = '2fa';
+    case _2fa = '2fa';
     case Empty = '';
     case U43 = '+';
     case U45 = '-';
@@ -541,7 +593,7 @@ Deno.test('two inline objects with one name fail the run and name both schemas',
   )
 })
 
-Deno.test('an array that holds itself fails the run and says what to change', () => {
+Deno.test('an array that holds itself is a list of any value where it refers back, and the run goes on', () => {
   const { artifacts, manifest } = generate({
     openapi: '3.0.3',
     info: { title: 'Tree fixture', version: '0.0.1' },
@@ -549,18 +601,85 @@ Deno.test('an array that holds itself fails the run and says what to change', ()
     components: {
       schemas: {
         Tree: { type: 'array', items: { $ref: '#/components/schemas/Tree' } },
-        Forest: {
+        Holder: {
           type: 'object',
-          properties: { tree: { $ref: '#/components/schemas/Tree' } },
+          properties: { t: { $ref: '#/components/schemas/Tree' } },
+        },
+        Pet: { type: 'object', properties: { id: { type: 'string' } } },
+      },
+    },
+  })
+
+  assertEquals(manifest.parseIssues, [])
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'src/Model/Holder.php',
+    'src/Model/Pet.php',
+  ])
+  assertStringIncludes(
+    artifacts['src/Model/Holder.php'],
+    '         * @var list<mixed>|null\n         */\n        public ?array $t = null,\n',
+  )
+  assertStringIncludes(
+    artifacts['src/Model/Holder.php'],
+    "            t: $attributes['t'] ?? null,\n",
+  )
+})
+
+Deno.test('two arrays that hold each other end at the reference back to the first', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Ring fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        A: { type: 'array', items: { $ref: '#/components/schemas/B' } },
+        B: { type: 'array', items: { $ref: '#/components/schemas/A' } },
+        Holder: {
+          type: 'object',
+          properties: { a: { $ref: '#/components/schemas/A' } },
         },
       },
     },
   })
 
-  assertEquals(Object.keys(artifacts), [])
+  assertEquals(manifest.parseIssues, [])
+  assertEquals(Object.keys(artifacts), ['src/Model/Holder.php'])
   assertStringIncludes(
-    JSON.stringify(manifest.parseIssues),
-    '#/components/schemas/Tree/items refers to #/components/schemas/Tree, which holds it, and #/components/schemas/Tree has no PHP declaration',
+    artifacts['src/Model/Holder.php'],
+    '         * @var list<list<mixed>>|null\n',
+  )
+})
+
+Deno.test('an inline object of an array that holds itself is one class, and the run goes on', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Nodes fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Nodes: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { children: { $ref: '#/components/schemas/Nodes' } },
+          },
+        },
+        Holder: {
+          type: 'object',
+          properties: { nodes: { $ref: '#/components/schemas/Nodes' } },
+        },
+      },
+    },
+  })
+
+  assertEquals(manifest.parseIssues, [])
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'src/Model/Holder.php',
+    'src/Model/NodesItem.php',
+  ])
+  assertStringIncludes(
+    artifacts['src/Model/NodesItem.php'],
+    '        public mixed $children = null,\n',
   )
 })
 
@@ -594,6 +713,148 @@ Deno.test('an inline object of a component with no declaration is one class, nam
   ])
   assertStringIncludes(
     artifacts['src/Model/Cart.php'],
-    "            lines: isset($attributes['lines']) ? array_map(static fn (mixed $item): LinesItem => LinesItem::from($item), $attributes['lines']) : null,\n",
+    "            lines: isset($attributes['lines']) ? array_values(array_map(static fn (mixed $item): LinesItem => LinesItem::from($item), $attributes['lines'])) : null,\n",
+  )
+})
+
+Deno.test('an integer with an enum is a backed enum of int, and a case has a name that starts with a letter', () => {
+  const { artifacts } = generate(formsFixture)
+
+  assertStringIncludes(
+    artifacts['src/Model/Level.php'],
+    `enum Level: int
+{
+    case Value1 = 1;
+    case Value2 = 2;
+    case ValueMinus1 = -1;
+}
+`,
+  )
+  assertStringIncludes(
+    artifacts['src/Model/Settings.php'],
+    "            level: Level::from($attributes['level']),\n",
+  )
+})
+
+Deno.test('an inline enum is an enum in a file of its own, named after its parent', () => {
+  const { artifacts } = generate(formsFixture)
+
+  assertStringIncludes(
+    artifacts['src/Model/SettingsMode.php'],
+    `enum SettingsMode: string
+{
+    case Light = 'light';
+    case Dark = 'dark';
+}
+`,
+  )
+  assertStringIncludes(
+    artifacts['src/Model/SettingsSizesItem.php'],
+    'enum SettingsSizesItem: int\n',
+  )
+  assertStringIncludes(
+    artifacts['src/Model/Settings.php'],
+    "            mode: isset($attributes['mode']) ? SettingsMode::from($attributes['mode']) : null,\n",
+  )
+  assertStringIncludes(
+    artifacts['src/Model/Settings.php'],
+    '         * @var list<SettingsSizesItem>|null\n',
+  )
+})
+
+Deno.test('a union with a discriminator is the union of its classes, read with a match', () => {
+  const settings = generate(formsFixture).artifacts['src/Model/Settings.php']
+
+  assertStringIncludes(settings, '        public Cat|Dog|null $pet = null,\n')
+  // The mapping names Cat by its pointer and Dog by its name.
+  assertStringIncludes(
+    settings,
+    `            pet: isset($attributes['pet']) ? match ($attributes['pet']['kind'] ?? null) {
+                'cat' => Cat::from($attributes['pet']),
+                'hound' => Dog::from($attributes['pet']),
+                default => throw new \\UnexpectedValueException('Unknown kind'),
+            } : null,
+`,
+  )
+  assertStringIncludes(settings, '         * @var list<Cat|Dog>|null\n')
+  assertStringIncludes(
+    settings,
+    "array_values(array_map(static fn (mixed $item): Cat|Dog => match ($item['kind'] ?? null) {\n",
+  )
+})
+
+Deno.test('a union of scalars is the union of their types, and any other union is mixed', () => {
+  const settings = generate(formsFixture).artifacts['src/Model/Settings.php']
+
+  assertStringIncludes(
+    settings,
+    '        public string|int|null $reference = null,\n',
+  )
+  assertStringIncludes(
+    settings,
+    "            reference: $attributes['reference'] ?? null,\n",
+  )
+  // Cat or Dog with no discriminator: the JSON does not say which.
+  assertStringIncludes(settings, '        public mixed $either = null,\n')
+})
+
+Deno.test('a member of a discriminator with no mapping has its name as its value', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Union fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Cat: { type: 'object', properties: { kind: { type: 'string' } } },
+        Dog: { type: 'object', properties: { kind: { type: 'string' } } },
+        Holder: {
+          type: 'object',
+          required: ['pet'],
+          properties: {
+            pet: {
+              oneOf: [
+                { $ref: '#/components/schemas/Cat' },
+                { $ref: '#/components/schemas/Dog' },
+              ],
+              discriminator: { propertyName: 'kind' },
+            },
+            // Two strings are one PHP type.
+            code: {
+              oneOf: [{ type: 'string' }, { type: 'string', format: 'uuid' }],
+            },
+          },
+        },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['src/Model/Holder.php'],
+    `            pet: match ($attributes['pet']['kind'] ?? null) {
+                'Cat' => Cat::from($attributes['pet']),
+                'Dog' => Dog::from($attributes['pet']),
+`,
+  )
+  assertStringIncludes(
+    artifacts['src/Model/Holder.php'],
+    '        public Cat|Dog $pet,\n        public string|null $code = null,\n',
+  )
+})
+
+Deno.test('a map is written as an object, and a class gives an object to json_encode', () => {
+  const settings = generate(formsFixture).artifacts['src/Model/Settings.php']
+
+  assertStringIncludes(
+    settings,
+    "            'flags' => (object) $this->flags,\n",
+  )
+  assertStringIncludes(
+    settings,
+    '    public function jsonSerialize(): \\stdClass\n    {\n        return (object) array_replace([\n',
+  )
+  // A map that can be absent is an object only when it is there.
+  assertStringIncludes(
+    generate().artifacts['src/Model/Order.php'],
+    "                'metadata' => isset($this->metadata) ? (object) $this->metadata : null,\n",
   )
 })

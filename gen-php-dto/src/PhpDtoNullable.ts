@@ -10,10 +10,14 @@ import { PhpNullable } from '@skmtc/lang-php/PhpNullable'
  * require, and a value that can be `null`, are both `null` in PHP.
  */
 export class PhpDtoNullability {
+  /** Whether the document lets the key of the value be left out. */
+  canBeAbsent: boolean
+  /** Whether the PHP value can be `null`: for a key that is left out, and for a `null`. */
   canBeNull: boolean
 
   constructor(modifiers: Modifiers) {
-    this.canBeNull = modifiers.required !== true || modifiers.nullable === true
+    this.canBeAbsent = modifiers.required !== true
+    this.canBeNull = this.canBeAbsent || modifiers.nullable === true
   }
 }
 

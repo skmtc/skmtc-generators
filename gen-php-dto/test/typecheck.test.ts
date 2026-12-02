@@ -8,7 +8,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkPhp } from '@skmtc/test-support'
-import { namesFixture } from './fixtures.ts'
+import { formsFixture, namesFixture } from './fixtures.ts'
 import { generate } from './generate.ts'
 
 Deno.test({
@@ -19,7 +19,7 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 11)
+    assertEquals(Object.keys(artifacts).length, 10)
 
     assertEquals(
       await checkPhp({
@@ -32,12 +32,31 @@ Deno.test({
 })
 
 Deno.test({
+  name:
+    'typecheck - enums, unions, maps and the other keys of a class compile, and read and write their JSON',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(formsFixture)
+
+    assertEquals(Object.keys(artifacts).length, 9)
+
+    assertEquals(
+      await checkPhp({
+        artifacts,
+        test: new URL('./forms.php', import.meta.url),
+      }),
+      [],
+    )
+  },
+})
+
+Deno.test({
   name: 'typecheck - each name that PHP cannot write as it is compiles',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = generate(namesFixture)
 
-    assertEquals(Object.keys(artifacts).length, 9)
+    assertEquals(Object.keys(artifacts).length, 8)
 
     assertEquals(await checkPhp({ artifacts }), [])
   },
@@ -49,7 +68,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(namesFixture, {})
 
-    assertEquals(Object.keys(artifacts).length, 9)
+    assertEquals(Object.keys(artifacts).length, 8)
 
     assertEquals(await checkPhp({ artifacts }), [])
   },
