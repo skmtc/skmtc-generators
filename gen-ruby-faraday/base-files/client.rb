@@ -1,0 +1,146 @@
+# frozen_string_literal: true
+
+# The client of the SDK. It is written by hand, and the generator does not
+# change it: this code is the same for every OpenAPI document. Copy it into
+# the folder of the generated files, and change `module Api` to the name of
+# your module. Add retries, logging and other authentication here.
+
+require "erb"
+require "faraday"
+require "json"
+
+module Api
+  # The generated module with one method for each service of the API.
+  autoload :Services, File.join(__dir__, "services.rb")
+
+  # Every error that the SDK raises itself. Faraday raises its own errors
+  # for a request that gets no response, such as `Faraday::ConnectionFailed`.
+  class Error < StandardError; end
+
+  # A response with a status outside 200 to 299.
+  class APIError < Error
+    # @return [Integer] the status of the response
+    attr_reader :status
+
+    # @return [Hash{String => String}] the headers of the response
+    attr_reader :headers
+
+    # @return [Object, String, nil] the body of the response: the JSON
+    #   value when the body is JSON, and the text when it is not
+    attr_reader :body
+
+    # @param status [Integer]
+    # @param headers [Hash{String => String}]
+    # @param body [Object, String, nil]
+    def initialize(status:, headers:, body:)
+      @status = status
+      @headers = headers
+      @body = body
+
+      super("The API responded with the status #{status}")
+    end
+  end
+
+  # The client of the API. It has one method for each service:
+  #
+  #   client = Api::Client.new(base_url: "https://api.example.com", token: token)
+  #   client.pets.get_api_pets(limit: 10)
+  #
+  # A client holds one Faraday connection. It keeps no state between two
+  # requests, so many threads can use one client.
+  class Client
+    include Services
+
+    # The headers of every request. A header of `headers:` replaces one of these.
+    DEFAULT_HEADERS = {
+      "Accept" => "application/json"
+    }.freeze
+
+    # @param base_url [String] the URL that each path is added to
+    # @param token [String, nil] sent as `Authorization: Bearer <token>`
+    # @param headers [Hash{String => String}] sent with each request, such
+    #   as an API key
+    # @yieldparam faraday [Faraday::Connection] the connection, to add
+    #   middleware or to set the adapter
+    def initialize(base_url:, token: nil, headers: {})
+      @connection = Faraday.new(
+        url: base_url,
+        headers: DEFAULT_HEADERS.merge(headers),
+        # An array in the query is one parameter for each item: `tags=a&tags=b`.
+        request: { params_encoder: Faraday::FlatParamsEncoder }
+      ) do |faraday|
+        faraday.request :authorization, "Bearer", token unless token.nil?
+
+        yield faraday if block_given?
+      end
+    end
+
+    # Sends one request, and returns the JSON value of the response.
+    #
+    # @param method [Symbol] `:get`, `:post`, `:put`, `:patch` or `:delete`
+    # @param path [String] the path below the base URL, with no leading slash
+    # @param query [Hash{String => Object}] a value that is `nil` is not sent
+    # @param headers [Hash{String => Object}] a value that is `nil` is not sent
+    # @param body [Object, nil] the JSON value of the body. `nil` sends no body
+    # @param content_type [String] the media type of the body
+    # @return [Object, nil] the JSON value of the response, or `nil` for a
+    #   response with no body
+    # @raise [APIError] for a status outside 200 to 299
+    def request(method, path, query: {}, headers: {}, body: nil, content_type: "application/json")
+      response = @connection.run_request(method, path, nil, nil) do |request|
+        request.params.update(query.compact)
+        request.headers.update(headers.compact.transform_values { |value| Array(value).join(",") })
+
+        unless body.nil?
+          request.headers["Content-Type"] = content_type
+          request.body = JSON.generate(body)
+        end
+      end
+
+      raise APIError.new(status: response.status, headers: response.headers.to_h, body: parse(response.body)) unless response.success?
+
+      parse(response.body)
+    end
+
+    private
+
+    # The JSON value of a body. A body that is not JSON is its text.
+    def parse(body)
+      text = body.to_s
+
+      return nil if text.empty?
+
+      JSON.parse(text)
+    rescue JSON::ParserError
+      text
+    end
+  end
+
+  # What each generated service is made from. A service holds the client,
+  # and each of its methods sends one request with it.
+  class Service
+    # @param client [Client]
+    def initialize(client)
+      @client = client
+    end
+
+    private
+
+    # The text of a value in a path. An array is its items with commas
+    # between them.
+    #
+    # A value that is empty, `.` or `..` gives an error, and no request is
+    # sent: a server can read such a path as another resource.
+    #
+    # @param value [Object]
+    # @return [String]
+    # @raise [ArgumentError]
+    def escape(value)
+      text = Array(value).join(",")
+
+      raise ArgumentError, "A path parameter cannot be #{text.inspect}" if ["", ".", ".."].include?(text)
+
+      ERB::Util.url_encode(text)
+    end
+  end
+end

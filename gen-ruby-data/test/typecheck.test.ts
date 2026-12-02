@@ -8,7 +8,7 @@
  * the default test task does not grant, and `ruby` on the PATH.
  */
 import { assertEquals } from '@std/assert'
-import { checkRuby } from './checkRuby.ts'
+import { checkRuby } from '@skmtc/test-support'
 import { edgeFixture, fixture, namesFixture } from './fixtures.ts'
 import { generate } from './generate.ts'
 

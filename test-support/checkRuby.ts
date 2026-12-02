@@ -1,9 +1,15 @@
-// Test code, never run by the worker: it writes a run's artifacts to disk and runs ruby over them.
+// deno-lint-ignore-file skmtc/runtime-discipline -- test code, never run by the worker: it writes a run's artifacts to disk and runs ruby over them
 import { dirname, join } from '@std/path'
 
 type CheckRubyArgs = {
   /** A run's artifacts, keyed by path from the root of the project. */
   artifacts: Record<string, string>
+  /**
+   * The gems that a hand-written file among the artifacts requires:
+   * `['faraday']`. The check loads them first, so their constants are not
+   * read as constants of the generated files.
+   */
+  gems?: string[]
   /**
    * Ruby code that runs after every file is loaded, with the warnings of
    * Ruby on. It reads and writes values of the generated classes.
@@ -23,7 +29,7 @@ type RunResult = {
 }
 
 const SETUP =
-  'Install Ruby 3.2 or later (https://www.ruby-lang.org), and put `ruby` on the PATH.'
+  'Install Ruby 3.2 or later (https://www.ruby-lang.org), and put `ruby` on the PATH. gen-ruby-faraday also needs the gem of Faraday 2: `gem install faraday`.'
 
 /**
  * Loads every file under the folder, then reads each constant of each
@@ -31,15 +37,16 @@ const SETUP =
  * file is an `autoload`, which loads its file on the first read: a path
  * or a name that is wrong fails here.
  */
-const LOAD_ALL = `require "json"
-
-before = Object.constants
+const LOAD_ALL = `before = Object.constants
 
 Dir[File.join(__dir__, "**", "*.rb")].sort.each do |file|
   require file unless file == File.expand_path(__FILE__)
 end
 
 (Object.constants - before).each do |name|
+  # A library that a file requires adds constants too, which are not checked.
+  next unless Object.const_source_location(name)&.first&.start_with?(__dir__)
+
   namespace = Object.const_get(name)
   namespace.constants.each { |constant| namespace.const_get(constant) } if namespace.is_a?(Module)
 end
@@ -87,7 +94,7 @@ const run = async ({ args, cwd }: RunArgs): Promise<RunResult> => {
  * grant: call it from a `test:typecheck` task.
  */
 export const checkRuby = async (
-  { artifacts, script = '' }: CheckRubyArgs,
+  { artifacts, gems = [], script = '' }: CheckRubyArgs,
 ): Promise<string[]> => {
   const root = await Deno.makeTempDir({ prefix: 'skmtc-generated-' })
 
@@ -100,7 +107,9 @@ export const checkRuby = async (
       await Deno.writeTextFile(target, artifacts[path])
     }
 
-    await Deno.writeTextFile(join(root, 'check.rb'), `${LOAD_ALL}\n${script}`)
+    const requires = ['json', ...gems].map((gem) => `require ${JSON.stringify(gem)}`).join('\n')
+
+    await Deno.writeTextFile(join(root, 'check.rb'), `${requires}\n\n${LOAD_ALL}\n${script}`)
 
     const failures: string[] = []
 
