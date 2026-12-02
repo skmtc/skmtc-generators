@@ -1,6 +1,15 @@
+import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasOperationProjectionBaseConfig } from '@skmtc/core/toOasOperationProjectionBase'
+import { withVariant } from '@skmtc/core/withVariant'
+import type { CsIdentifierType } from '@skmtc/lang-csharp/CsIdentifier'
 import { CsName } from '@skmtc/lang-csharp/CsName'
+import { toCsOasOperationIndexBase } from '@skmtc/lang-csharp/toCsOasOperationIndexBase'
+import { toCsOasOperationProjectionBase } from '@skmtc/lang-csharp/toCsOasOperationProjectionBase'
+import denoJson from '../deno.json' with { type: 'json' }
+import type { EnrichmentSchema } from './enrichments.ts'
 
 // '@/' is the project's basePath: the folder of the C# project. Every
 // generated file is in that one folder, with the hand-written files of
@@ -12,7 +21,17 @@ import { CsName } from '@skmtc/lang-csharp/CsName'
 export const CLIENT_NAME = 'ApiClient'
 
 /** The file of the generated part of the client: one property for each service. */
-export const CLIENT_SERVICES_PATH = '@/ApiClientServices.cs'
+const CLIENT_SERVICES_PATH = '@/ApiClientServices.cs'
+
+/**
+ * The file of the generated part of the client, as the engine writes the
+ * file of a service: with the suffix of generated files.
+ */
+export const toClientServicesPath = (context: GenerateContextType): string =>
+  applyGeneratedSuffix(
+    CLIENT_SERVICES_PATH,
+    context.settings?.generatedSuffix ?? '.generated',
+  )
 
 /** The hand-written class of a request, which each method makes. */
 export const REQUEST_NAME = 'ApiRequest'
@@ -50,6 +69,8 @@ export class OperationTag {
   name: string
   /** The property of the client that gives the service: `Pets`. */
   accessorName: string
+  /** The field of the client that keeps the service: `_pets`. */
+  fieldName: string
   /** The class of the service: `PetsService`. */
   serviceName: string
   /** The file of the service, which holds its class and its methods. */
@@ -58,6 +79,7 @@ export class OperationTag {
   constructor(operation: OasOperation) {
     this.name = operation.tags?.[0] ?? 'default'
     this.accessorName = new CsName(this.name).toPascal()
+    this.fieldName = new CsName(this.name).toField()
     this.serviceName = `${this.accessorName}Service`
     this.servicePath = `@/${this.serviceName}.cs`
   }
@@ -90,3 +112,42 @@ export class TagDescription {
     return this.text ?? ''
   }
 }
+
+/**
+ * The base of a service: the class of a tag, which gets one method for
+ * each of its operations.
+ */
+export const ServiceBase = toCsOasOperationIndexBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation }) => new OperationTag(operation).serviceName,
+  toIdentifierType: () => ({ type: 'class' }),
+  toExportPath: ({ operation }) => new OperationTag(operation).servicePath,
+})
+
+/** The function that gives the class of the service of a method. */
+type ToIndex = NonNullable<
+  OasOperationProjectionBaseConfig<EnrichmentSchema, CsIdentifierType>[
+    'toIndex'
+  ]
+>
+
+/**
+ * The base of the method of an operation, which is a member of the
+ * service that `toIndex` gives.
+ *
+ * `toIndex` is an argument: the class of a service extends `ServiceBase`
+ * of this file, so this file cannot import it.
+ */
+export const toServiceMethodBase = (toIndex: ToIndex) =>
+  toCsOasOperationProjectionBase<EnrichmentSchema>({
+    id: denoJson.name,
+    // The method of an operation, from its method and path, never from
+    // `operationId`: `GET /pets/{petId}` is `GetApiPetsPetIdAsync`. A
+    // method that returns a task has the suffix `Async`.
+    toIdentifierName: ({ operation, variant }) =>
+      `${
+        new CsName(withVariant(toEndpointName(operation), variant)).toPascal()
+      }Async`,
+    toIdentifierType: () => ({ type: 'method' }),
+    toIndex,
+  })

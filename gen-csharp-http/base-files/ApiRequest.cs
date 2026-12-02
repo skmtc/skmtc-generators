@@ -9,7 +9,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace Api;
@@ -95,9 +94,20 @@ public sealed class ApiRequest
     /// Sets the body, which is sent as JSON. A value that is <c>null</c>
     /// is sent as <c>null</c>.
     /// </summary>
+    /// <remarks>
+    /// The JSON is written before the request is sent, so the request has
+    /// a <c>Content-Length</c> and is not sent in chunks.
+    /// </remarks>
     public ApiRequest WithBody<T>(T body, string contentType = "application/json")
     {
-        _content = options => JsonContent.Create(body, new MediaTypeHeaderValue(contentType), options);
+        _content = options =>
+        {
+            var content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(body, options));
+
+            content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+
+            return content;
+        };
 
         return this;
     }

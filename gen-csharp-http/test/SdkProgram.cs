@@ -9,6 +9,9 @@ using Api.Tests;
 var server = new FakeServer();
 var client = server.ToClient();
 
+// Each read of a service gives the same object.
+FakeServer.Same(ReferenceEquals(client.Pets, client.Pets), true);
+
 // Query parameters and a header. A parameter that is left out is not sent.
 // .NET writes the name of a header that it knows in its own case.
 server.Body = """[{"id":1,"name":"Rex","status":"sold"}]""";

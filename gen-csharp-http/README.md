@@ -41,6 +41,8 @@ public sealed partial class PetsService(ApiClient client)
 | Part of the document          | C#                                                                                                                  |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | The first tag of an operation | A service: `PetsService.generated.cs` with `class PetsService`                                                      |
+| An operation with no tag      | A method of `DefaultService`: `client.Default`. An operation with the tag `default` is in the same service          |
+| The `summary` of an operation | The `<summary>` of the method, with the route below it. With a `description` too, that is the `<remarks>`           |
 | An operation                  | A method of the service, named from its method and path, with the suffix `Async`                                    |
 | A path parameter              | A parameter of the method, escaped in the path                                                                      |
 | A request body                | The parameter `body`                                                                                                |
@@ -77,7 +79,9 @@ another resource.
 
 A required body is always sent, and a body that is `null` is sent as `null`. A
 body that can be absent is left out when it is `null`. A body of a JSON media
-type other than `application/json` is sent with its own `Content-Type`.
+type other than `application/json` is sent with its own `Content-Type`. The JSON
+of a body is written before the request is sent, so the request has a
+`Content-Length` and is not sent in chunks.
 
 ## Set up a project
 
@@ -95,7 +99,7 @@ type other than `application/json` is sent with its own `Content-Type`.
 | Member                                            | What it does                                                                                                                        |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `new ApiClient(httpClient, jsonOptions?)`         | Makes a client on an `HttpClient`. The base address, the authentication, the timeout and the proxy are settings of the `HttpClient` |
-| `client.Pets`                                     | The service of a tag                                                                                                                |
+| `client.Pets`                                     | The service of a tag. The first read makes it, and each later read gives the same object                                            |
 | `client.SendAsync<T>(request, cancellationToken)` | Sends a request, and reads the JSON of the response. Each generated method calls it                                                 |
 | `client.SendAsync(request, cancellationToken)`    | Sends a request whose response has no body to read                                                                                  |
 
@@ -140,21 +144,32 @@ the status, the body as text, and the headers of the response.
 - A path with a `{name}` that the operation does not declare is sent as it is,
   and the API refuses the request.
 - The response is the first success response of the document. A method that
-  gives a value never gives `null`: a response with the status 204 or with the
-  JSON `null` throws an `InvalidOperationException`, also when the schema of the
-  response says `nullable`.
+  gives a value never gives `null`, also when the schema of the response says
+  `nullable`. A response with the status 204 throws an
+  `InvalidOperationException`. A response with the JSON `null` throws an
+  `InvalidOperationException` for a reference type (a record, a list, a
+  `string`), and a `JsonException` for a value type (`long`, `bool`,
+  `DateTimeOffset`): `System.Text.Json` refuses that `null` itself.
 - Two parameters that give one C# name get a number (`id`, `id2`). So does a
   parameter named as a name that a method reads (`body`, `request`, `client`,
   `cancellationToken`).
-- Each read of `client.Pets` makes a new service. A service holds the client and
-  no more.
+- The constructor of a service is public: a service is a class with a primary
+  constructor, which C# cannot make `internal`. Read a service from the client
+  (`client.Pets`).
 - A method has no `<param>` comments.
 - `ApiRequest` writes a parameter with reflection
   (`JsonSerializer.SerializeToElement`), so the SDK is not safe for trimming or
   for native AOT.
 - An inline body or response is a record in a file of its own.
-  `@skmtc/gen-csharp-stj` names it from its place in the document: see the
-  limits in its README.
+  `@skmtc/gen-csharp-stj` names it from its place in the document
+  (`PetsPostBody`), and not from the name of the method: see the limits in its
+  README. The engine can give an inline schema a name from the method only as a
+  model with a declaration, and a body that is a list or a string has no
+  declaration in C#. So the router of `@skmtc/gen-csharp-stj` writes each type,
+  in one way.
+- `settings.ejected` does not reach `ApiClientServices.generated.cs`: the file
+  keeps the suffix of generated files. The engine applies that setting to the
+  file of a service only.
 - Every name is in one namespace. The generator makes no check for these
   clashes. For each, give one of the two another name in the document or with an
   overlay, or change the name in a clone of the generator.
@@ -166,16 +181,21 @@ the status, the body as text, and the headers of the response.
   | A model and a type of .NET         | A model `Uri` or `String`                   | The model hides the type of .NET, and the compiler says so  |
   | A tag and a member of every object | The tag `ToString` or `Equals`              | The compiler reports a member that hides another (`CS0108`) |
 - `@skmtc/gen-csharp-stj` gives a model the suffix `Model` when it has the name
-  of a type in the signatures of the SDK (`Task`, `ApiClient`,
+  of a type of .NET in the signatures of the SDK (`Task`, `HttpClient`,
   `CancellationToken`): `TaskModel`.
+- A model named as a hand-written class (`ApiClient`, `ApiRequest`,
+  `ApiException`) keeps its name, and the compiler reports two types of one name
+  (`CS0101`). The hand-written files are yours: give the class another name
+  there, and in `src/base.ts` of a clone of the generator.
 - A method name comes from the method and the path (`GetApiPetsPetIdAsync`).
-  Clone the generator and change `toIdentifierName` in `src/ServiceMethod.ts` to
-  use other names.
+  Clone the generator and change `toServiceMethodBase` in `src/base.ts` to use
+  other names.
 
 ## Change what it writes
 
 `skmtc clone <project> -g @skmtc/gen-csharp-http` copies the source into your
-project. The names of a tag are in `src/base.ts`. Each part of a method is one
-class: the request and its parameters in `src/RequestSteps.ts`, the response in
-`src/ResponseSteps.ts`, and the signature in `src/ServiceMethod.ts`. The rules
-for which operations get a method are in `src/OperationSupport.ts`.
+project. The names of a tag, of a service and of a method are in `src/base.ts`.
+Each part of a method is one class: the request and its parameters in
+`src/RequestSteps.ts`, the response in `src/ResponseSteps.ts`, and the signature
+in `src/ServiceMethod.ts`. The rules for which operations get a method are in
+`src/OperationSupport.ts`.

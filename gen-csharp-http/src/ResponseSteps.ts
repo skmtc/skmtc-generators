@@ -2,7 +2,7 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { toCsStjType } from '@skmtc/gen-csharp-stj'
+import { toCsStjType } from '@skmtc/gen-csharp-stj/CsStj'
 import { CsGeneric } from '@skmtc/lang-csharp/CsGeneric'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import {

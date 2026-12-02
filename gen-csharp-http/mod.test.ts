@@ -194,12 +194,16 @@ namespace Api;
 
 public sealed partial class ApiClient
 {
+    private PetsService? _pets;
+
     /// <summary>
     /// Everything about your pets.
     /// </summary>
-    public PetsService Pets => new(this);
+    public PetsService Pets => _pets ??= new(this);
 
-    public StoreService Store => new(this);
+    private StoreService? _store;
+
+    public StoreService Store => _store ??= new(this);
 }
 `,
   )
@@ -271,7 +275,9 @@ Deno.test('a tag of two words gives one property of the client and one service',
 
   assertStringIncludes(
     artifacts['Api/ApiClientServices.generated.cs'],
-    '    public ServiceStatusService ServiceStatus => new(this);',
+    `    private ServiceStatusService? _serviceStatus;
+
+    public ServiceStatusService ServiceStatus => _serviceStatus ??= new(this);`,
   )
 })
 
@@ -415,7 +421,7 @@ Deno.test('an operation with no tag is in the default service', () => {
   )
   assertStringIncludes(
     artifacts['Api/ApiClientServices.generated.cs'],
-    '    public DefaultService Default => new(this);',
+    '    public DefaultService Default => _default ??= new(this);',
   )
 })
 
@@ -432,6 +438,55 @@ Deno.test('a description is the comment of a method with no summary', () => {
     /// GET /pets
     /// </summary>
 `,
+  )
+})
+
+Deno.test('a description is the remarks of a method that has a summary too', () => {
+  const { artifacts } = generate(
+    withOperation({
+      summary: 'List the pets.',
+      description: 'Line one.\n\nLine two & <more>.',
+    }),
+  )
+
+  // The trap: the longer text of an operation is lost when only the
+  // summary is written.
+  assertStringIncludes(
+    artifacts['Api/PetsService.generated.cs'],
+    `    /// <summary>
+    /// List the pets.
+    ///
+    /// GET /pets
+    /// </summary>
+    /// <remarks>
+    /// Line one.
+    ///
+    /// Line two &amp; &lt;more&gt;.
+    /// </remarks>
+    public Task GetApiPetsAsync(`,
+  )
+})
+
+Deno.test('a summary that is empty gives a comment with the route only', () => {
+  const { artifacts } = generate(withOperation({ summary: '' }))
+
+  assertStringIncludes(
+    artifacts['Api/PetsService.generated.cs'],
+    `    /// <summary>
+    /// GET /pets
+    /// </summary>
+    public Task GetApiPetsAsync(`,
+  )
+})
+
+Deno.test('a tag that is a keyword gives a field that is a name', () => {
+  const { artifacts } = generate(withOperation({ tags: ['class'] }))
+
+  assertStringIncludes(
+    artifacts['Api/ApiClientServices.generated.cs'],
+    `    private ClassService? _class;
+
+    public ClassService Class => _class ??= new(this);`,
   )
 })
 

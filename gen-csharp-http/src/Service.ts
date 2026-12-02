@@ -1,28 +1,19 @@
-import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { createClass } from '@skmtc/lang-csharp/createIdentifier'
 import { CsClassValue } from '@skmtc/lang-csharp/CsClassValue'
 import type { CsDeclared } from '@skmtc/lang-csharp/CsDefinition'
 import { CsParameter } from '@skmtc/lang-csharp/CsParameter'
 import { defineAndRegister } from '@skmtc/lang-csharp/register'
-import { toCsOasOperationIndexBase } from '@skmtc/lang-csharp/toCsOasOperationIndexBase'
-import denoJson from '../deno.json' with { type: 'json' }
 import {
   CLIENT_NAME,
   CLIENT_PARAMETER,
-  CLIENT_SERVICES_PATH,
   OperationTag,
+  ServiceBase,
   TagDescription,
+  toClientServicesPath,
 } from './base.ts'
 import { ClientServices, ServiceAccessor } from './ClientServices.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-
-const ServiceBase = toCsOasOperationIndexBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: ({ operation }) => new OperationTag(operation).serviceName,
-  toIdentifierType: () => ({ type: 'class' }),
-  toExportPath: ({ operation }) => new OperationTag(operation).servicePath,
-})
 
 /**
  * The service of one tag: a class with one method for each of its
@@ -64,12 +55,7 @@ export class Service extends ServiceBase implements CsDeclared {
       members: this.definitions,
     })
 
-    // The engine adds the suffix of generated files to the file of a
-    // service. The file of the client's services gets the same one.
-    const destinationPath = applyGeneratedSuffix(
-      CLIENT_SERVICES_PATH,
-      context.settings?.generatedSuffix ?? '.generated',
-    )
+    const destinationPath = toClientServicesPath(context)
 
     const found = context.findDefinition({
       name: CLIENT_NAME,

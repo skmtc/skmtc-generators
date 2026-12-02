@@ -50,6 +50,13 @@ internal sealed class FakeServer : HttpMessageHandler
             .Where(header => header.Key != "Accept")
             .Select(header => $" {header.Key}={string.Join("|", header.Value)}");
 
+        // A body has a length, so it is not sent in chunks: some servers
+        // and proxies refuse a request with no Content-Length.
+        if (request.Content is not null && request.Content.Headers.ContentLength is null)
+        {
+            throw new InvalidOperationException("The body of the request has no Content-Length.");
+        }
+
         var body = request.Content is null
             ? ""
             : $" {request.Content.Headers.ContentType} {await request.Content.ReadAsStringAsync(cancellationToken)}";

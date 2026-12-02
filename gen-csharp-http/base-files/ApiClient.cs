@@ -61,6 +61,7 @@ public sealed partial class ApiClient
     /// <returns>The value of the response. It is never <c>null</c>.</returns>
     /// <exception cref="ApiException">The status of the response is outside 200 to 299.</exception>
     /// <exception cref="InvalidOperationException">The response has no value: its status is 204, or its JSON is <c>null</c>.</exception>
+    /// <exception cref="JsonException">The JSON of the response is not a <typeparamref name="T"/>. A <c>null</c> is not one when <typeparamref name="T"/> is a value type, such as <c>long</c>.</exception>
     public async Task<T> SendAsync<T>(ApiRequest request, CancellationToken cancellationToken = default)
     {
         using var response = await SendCoreAsync(request, cancellationToken).ConfigureAwait(false);

@@ -65,6 +65,17 @@ catch (InvalidOperationException)
 {
 }
 
+// For a value type, `System.Text.Json` refuses the `null` itself.
+try
+{
+    await client.Things.GetApiThingsCountAsync();
+
+    return 1;
+}
+catch (System.Text.Json.JsonException)
+{
+}
+
 server.Status = System.Net.HttpStatusCode.NoContent;
 server.Body = "";
 

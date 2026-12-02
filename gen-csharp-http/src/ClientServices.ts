@@ -11,10 +11,12 @@ import type { OperationTag, TagDescription } from './base.ts'
  * ```csharp
  * public sealed partial class ApiClient
  * {
+ *     private PetsService? _pets;
+ *
  *     /// <summary>
  *     /// Everything about your pets.
  *     /// </summary>
- *     public PetsService Pets => new(this);
+ *     public PetsService Pets => _pets ??= new(this);
  * }
  * ```
  *
@@ -42,21 +44,32 @@ type ServiceAccessorArgs = {
 }
 
 /**
- * One service of the client: `public PetsService Pets => new(this);`. A
- * service holds the client and no more, so each read makes one.
+ * One service of the client: a property, and the field that keeps the
+ * service. The first read makes the service, and each later read gives
+ * the same one.
+ *
+ * ```csharp
+ * private PetsService? _pets;
+ *
+ * public PetsService Pets => _pets ??= new(this);
+ * ```
  */
 export class ServiceAccessor {
   name: string
+  fieldName: string
   serviceName: string
   comment: CsDocComment
 
   constructor({ tag, description }: ServiceAccessorArgs) {
     this.name = tag.accessorName
+    this.fieldName = tag.fieldName
     this.serviceName = tag.serviceName
     this.comment = new CsDocComment(description)
   }
 
   toString(): string {
-    return `${this.comment}public ${this.serviceName} ${this.name} => new(this);`
+    return `private ${this.serviceName}? ${this.fieldName};
+
+${this.comment}public ${this.serviceName} ${this.name} => ${this.fieldName} ??= new(this);`
   }
 }

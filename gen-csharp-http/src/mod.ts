@@ -1,16 +1,16 @@
 import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
-import { csStjProjections } from '@skmtc/gen-csharp-stj'
+import { CsStjProjection } from '@skmtc/gen-csharp-stj/CsStjProjection'
 import denoJson from '../deno.json' with { type: 'json' }
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { OperationSupport } from './OperationSupport.ts'
 import { ServiceMethod } from './ServiceMethod.ts'
 
-// gen-csharp-stj's are here because the type of a parameter and of a
-// response is rendered with `toCsStjType`.
+// The projection of gen-csharp-stj is here because the type of a
+// parameter and of a response is rendered with `toCsStjType`.
 export const csHttpProjections: readonly DeclaredProjection[] = [
   ServiceMethod,
-  ...csStjProjections,
+  CsStjProjection,
 ]
 
 export const csHttpEntry = toOasOperationEntry<EnrichmentSchema>({

@@ -1,39 +1,25 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { Stringable } from '@skmtc/core/Stringable'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { withVariant } from '@skmtc/core/withVariant'
-import { toCsStjType } from '@skmtc/gen-csharp-stj'
+import { toCsStjType } from '@skmtc/gen-csharp-stj/CsStj'
 import type { CsDeclared } from '@skmtc/lang-csharp/CsDefinition'
-import { CsList } from '@skmtc/lang-csharp/CsList'
 import { CsMethodValue } from '@skmtc/lang-csharp/CsMethodValue'
-import { CsName } from '@skmtc/lang-csharp/CsName'
+import { CsParameter } from '@skmtc/lang-csharp/CsParameter'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
-import { toCsOasOperationProjectionBase } from '@skmtc/lang-csharp/toCsOasOperationProjectionBase'
-import denoJson from '../deno.json' with { type: 'json' }
-import { BODY_PARAMETER, CANCELLATION_PARAMETER } from './base.ts'
+import {
+  BODY_PARAMETER,
+  CANCELLATION_PARAMETER,
+  toServiceMethodBase,
+} from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { RequestStatement } from './RequestSteps.ts'
 import { ResponseRead, ResponseVoid } from './ResponseSteps.ts'
 import { Service } from './Service.ts'
-
-const ServiceMethodBase = toCsOasOperationProjectionBase<EnrichmentSchema>({
-  id: denoJson.name,
-  // The method of an operation, from its method and path, never from
-  // `operationId`: `GET /pets/{petId}` is `GetApiPetsPetIdAsync`. A method
-  // that returns a task has the suffix `Async`.
-  toIdentifierName: ({ operation, variant }) =>
-    `${
-      new CsName(withVariant(toEndpointName(operation), variant)).toPascal()
-    }Async`,
-  toIdentifierType: () => ({ type: 'method' }),
-  toIndex: () => Service,
-})
 
 /**
  * The method of an operation: a member of its service.
@@ -52,11 +38,16 @@ const ServiceMethodBase = toCsOasOperationProjectionBase<EnrichmentSchema>({
  *     return client.SendAsync<Pet>(request, cancellationToken);
  * }
  * ```
+ *
+ * `base.ts` has the name of the method. The service is given here, where
+ * its class is in scope.
  */
-export class ServiceMethod extends ServiceMethodBase implements CsDeclared {
+export class ServiceMethod extends toServiceMethodBase(() => Service)
+  implements CsDeclared {
   // The comment above the declaration and the type before the name of
   // the method: C#'s definition reads them here.
-  description: CsList
+  description: MethodSummary
+  remarks: string | undefined
   returnType: Stringable
   value: CsMethodValue
 
@@ -77,10 +68,14 @@ export class ServiceMethod extends ServiceMethodBase implements CsDeclared {
         schema: responseSchema,
       })
 
-    this.description = CsList.toParagraphs([
-      operation.summary ?? operation.description,
-      new Route(operation),
-    ])
+    const text = new OperationText(operation)
+
+    this.description = new MethodSummary({
+      summary: text.summary,
+      route: new Route(operation),
+    })
+
+    this.remarks = text.remarks
 
     this.returnType = response.returnType
 
@@ -119,6 +114,58 @@ class Route {
 
   toString(): string {
     return `${this.method} ${this.path}`
+  }
+}
+
+/**
+ * What the document says about an operation in words. It renders nothing:
+ * the method reads the two texts.
+ *
+ * An operation has a short `summary` and a longer `description`. With
+ * both, the description is the remarks of the comment. With one, that one
+ * is the summary of the comment.
+ */
+class OperationText {
+  summary: string | undefined
+  remarks: string | undefined
+
+  constructor(operation: OasOperation) {
+    this.summary = operation.summary ?? operation.description
+
+    this.remarks = operation.summary === undefined
+      ? undefined
+      : operation.description
+  }
+}
+
+type MethodSummaryArgs = {
+  summary: string | undefined
+  route: Route
+}
+
+/**
+ * The summary of the comment of a method: the text of the operation, and
+ * its route below it. An operation with no text has the route only.
+ *
+ * ```csharp
+ * /// Find a pet by its id.
+ * ///
+ * /// GET /pets/{petId}
+ * ```
+ */
+class MethodSummary {
+  summary: string | undefined
+  route: Route
+
+  constructor({ summary, route }: MethodSummaryArgs) {
+    this.summary = summary
+    this.route = route
+  }
+
+  toString(): string {
+    return this.summary === undefined ? `${this.route}` : `${this.summary}
+
+${this.route}`
   }
 }
 
@@ -201,25 +248,28 @@ type TypedParameterArgs = {
  * absent has `?` and is `null` when the caller leaves it out.
  */
 class TypedParameter extends CsSnippet {
-  name: string
   type: TypeSystemValue
   /** Whether the caller must give a value. */
   required: boolean
+  parameter: CsParameter
 
   constructor(
     { context, destinationPath, name, schema, required }: TypedParameterArgs,
   ) {
     super({ context })
 
-    this.name = name
     this.required = required
     this.type = toCsStjType({ schema, required, destinationPath, context })
+
+    this.parameter = new CsParameter({
+      name,
+      type: this.type,
+      defaultValue: required ? undefined : 'null',
+    })
   }
 
   override toString(): string {
-    return this.required
-      ? `${this.type} ${this.name}`
-      : `${this.type} ${this.name} = null`
+    return `${this.parameter}`
   }
 }
 
@@ -233,14 +283,22 @@ type CancellationParameterArgs = {
  * `CancellationToken cancellationToken = default`.
  */
 class CancellationParameter extends CsSnippet {
+  parameter: CsParameter
+
   constructor({ context, destinationPath }: CancellationParameterArgs) {
     super({ context })
+
+    this.parameter = new CsParameter({
+      name: CANCELLATION_PARAMETER,
+      type: 'CancellationToken',
+      defaultValue: 'default',
+    })
 
     // `CancellationToken` is a type of this namespace.
     this.register({ imports: ['System.Threading'], destinationPath })
   }
 
   override toString(): string {
-    return `CancellationToken ${CANCELLATION_PARAMETER} = default`
+    return `${this.parameter}`
   }
 }
