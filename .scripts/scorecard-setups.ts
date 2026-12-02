@@ -9,6 +9,7 @@ import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
 export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java'
+export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'ruby'
 
 export type Setup = {
   /** `settings` of `skmtc.config.json` that a run fails without. */
@@ -69,6 +70,9 @@ const PYTHON_TOP_QUOTED = /(?<=[=:[,|] ?"?)(?:object|Any)(?="?(?:$|[\],|)} \n]))
 
 /** `any` as a Go type. `GoJsonUnknown` writes it, and the empty object as `map[string]any`. */
 const GO_ANY = /(?<![\w.])any(?!\w)/
+
+/** `Object` as a YARD type. `RubyDataUnknown` writes it, and the empty object as `Hash{String => Object}`. */
+const RUBY_TOP = /(?<![\w:.])Object(?!\w)/
 
 /** Python reads a dot in a file name as a package, so the suffix is off. */
 const python = { generatedSuffix: '' }
@@ -134,6 +138,8 @@ export const setups: Record<string, Setup> = {
     check: 'kotlin',
     fallbacks: { types: [/\bAny\b/, /\bJson(?:Node|Element)\b/], values: STRINGS }
   },
+  'gen-ruby-data': { check: 'ruby', fallbacks: { types: [RUBY_TOP], values: STRINGS } },
+  'gen-ruby-faraday': { check: 'ruby', baseFiles: 'gen-ruby-faraday/base-files' },
   'gen-kotlin-spring': { settings: kotlin },
   // `JacksonUnknown` writes `Object`, `JacksonObject` writes `Map<String, Object>` for an object with no property, and `JacksonUnion` writes `JsonNode` for a union that is no sealed interface.
   'gen-java-jackson': {
@@ -148,6 +154,7 @@ export const setups: Record<string, Setup> = {
 
 /** How many documents each checker compiles for one generator. `kotlinc` takes about 20 seconds for a document. */
 export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20 }
+export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, ruby: 20 }
 
 /** A run with more files than this is not compiled: one such document takes minutes. */
 export const MAX_COMPILED_FILES = 400

@@ -6,6 +6,9 @@ import { walk } from '@std/fs'
 import { dirname, join } from '@std/path'
 import type { Checker } from './scorecard-setups.ts'
 
+/** The folder a run writes to: `basePath` of the scorecard's runs. */
+const OUTPUT_FOLDER = 'out'
+
 type CommandArgs = {
   command: string
   args: string[]
@@ -218,12 +221,96 @@ const checkJava = async ({ root, paths }: CheckArgs): Promise<string[]> => {
         .map(line => line.replace(/^.*\.java:\d+: /, ''))
 }
 
+/**
+ * A script that compiles each file, then loads each file and reads each
+ * constant of the modules that the files made: a constant of another file is
+ * an `autoload`, which loads its file on the first read. It prints one line
+ * for each file that fails. `ruby -w` writes each warning itself.
+ */
+const RUBY_LOADER = `require "json"
+
+# An autoload reads a file by its real path, so each file is required by that path.
+root = File.realpath(__dir__)
+files = Dir[File.join(root, "${OUTPUT_FOLDER}", "**", "*.rb")].sort
+failed = false
+
+report = lambda do |kind, error|
+  failed = true
+  puts "#{kind} #{error.class}: #{error.message.lines.first.to_s.strip[0, 200]}"
+end
+
+files.each do |file|
+  RubyVM::InstructionSequence.compile_file(file)
+rescue SyntaxError => error
+  report.call("SYNTAX", error)
+end
+
+before = Object.constants
+
+files.each do |file|
+  require file
+rescue ScriptError, StandardError => error
+  report.call("LOAD", error)
+end
+
+(Object.constants - before).each do |name|
+  next unless Object.const_source_location(name)&.first&.start_with?(root)
+
+  namespace = Object.const_get(name)
+  next unless namespace.is_a?(Module)
+
+  namespace.constants.each do |constant|
+    namespace.const_get(constant)
+  rescue ScriptError, StandardError => error
+    report.call("LOAD", error)
+  end
+end
+
+exit(failed ? 1 : 0)
+`
+
+/** The module of the hand-written files of a Ruby generator, and the module of the scorecard's output folder. */
+const RUBY_BASE_MODULE = /^module Api$/m
+const RUBY_OUTPUT_MODULE = 'module Out'
+
+/**
+ * Needs `ruby` 3.2 or later, and the gems that a hand-written file requires
+ * (`faraday` for gen-ruby-faraday). A warning of `ruby -w` is an error.
+ */
+const checkRuby = async ({ root, paths }: CheckArgs): Promise<string[]> => {
+  const generated = new Set(paths)
+
+  // A hand-written file names the module `Api`. The output is in the module of its folder.
+  for await (const entry of Deno.readDir(join(root, OUTPUT_FOLDER))) {
+    const path = join(OUTPUT_FOLDER, entry.name)
+
+    if (entry.isFile && entry.name.endsWith('.rb') && !generated.has(path)) {
+      const text = await Deno.readTextFile(join(root, path))
+
+      await Deno.writeTextFile(join(root, path), text.replace(RUBY_BASE_MODULE, RUBY_OUTPUT_MODULE))
+    }
+  }
+
+  await Deno.writeTextFile(join(root, '_load.rb'), RUBY_LOADER)
+
+  const { output } = await run({ command: 'ruby', args: ['-w', '_load.rb'], cwd: root })
+
+  return output
+    .split('\n')
+    .filter(line => line.startsWith('SYNTAX ') || line.startsWith('LOAD ') || line.includes(' warning: '))
+    .map(line =>
+      line.includes(' warning: ') ? `WARNING ${line.slice(line.indexOf(' warning: ') + ' warning: '.length)}` : line
+    )
+}
+
 const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   deno: checkDeno,
   python: checkPython,
   go: checkGo,
   kotlin: checkKotlin,
   java: checkJava
+  kotlin: checkKotlin,
+  ruby: checkRuby
 }
 
 type CompileArgs = {
@@ -233,9 +320,6 @@ type CompileArgs = {
   /** A folder of hand-written files that the output imports. They go into the folder of the output. */
   baseFiles: URL | undefined
 }
-
-/** The folder a run writes to: `basePath` of the scorecard's runs. */
-const OUTPUT_FOLDER = 'out'
 
 const copyBaseFiles = async (baseFiles: URL, root: string): Promise<void> => {
   for await (const entry of Deno.readDir(baseFiles)) {
