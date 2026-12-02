@@ -1,0 +1,174 @@
+# @skmtc/gen-csharp-http
+
+A C# SDK for an OpenAPI document, on `System.Net.Http.HttpClient`. It has a
+client, a service for each tag, and a typed method for each operation. The
+output needs no package outside .NET, and targets .NET 9 or later.
+
+```csharp
+var http = new HttpClient { BaseAddress = new Uri("https://api.example.com/v1/") };
+http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+var client = new ApiClient(http);
+
+var pets = await client.Pets.GetApiPetsAsync(limit: 10);
+var pet = await client.Pets.GetApiPetsPetIdAsync(7, cancellationToken);
+```
+
+## What it writes
+
+```csharp
+/// <summary>
+/// Everything about your pets.
+/// </summary>
+public sealed partial class PetsService(ApiClient client)
+{
+    /// <summary>
+    /// List the pets.
+    ///
+    /// GET /pets
+    /// </summary>
+    public Task<IReadOnlyList<Pet>> GetApiPetsAsync(long? limit = null, string? xRequestId = null, CancellationToken cancellationToken = default)
+    {
+        var request = new ApiRequest(HttpMethod.Get, "/pets")
+            .WithQuery("limit", limit)
+            .WithHeader("X-Request-Id", xRequestId);
+
+        return client.SendAsync<IReadOnlyList<Pet>>(request, cancellationToken);
+    }
+}
+```
+
+| Part of the document          | C#                                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| The first tag of an operation | A service: `PetsService.generated.cs` with `class PetsService`                                                      |
+| An operation                  | A method of the service, named from its method and path, with the suffix `Async`                                    |
+| A path parameter              | A parameter of the method, escaped in the path                                                                      |
+| A request body                | The parameter `body`                                                                                                |
+| A query parameter, a header   | A parameter of the method. One that can be absent has `?` and the default `null`, and is not sent when it is `null` |
+| The success response          | The value of the task: `Task<Pet>`. A response with no body gives `Task`                                            |
+| The cancellation token        | The last parameter of each method                                                                                   |
+| Each service                  | A property of the client in `ApiClientServices.generated.cs`: `client.Pets`                                         |
+
+C# takes a parameter with a default value only after each parameter with none.
+So the parameters that the API needs come first, in this order: the path, the
+body, the query, the headers. The ones that can be absent follow in the same
+order. Pass those by name: `limit: 10`.
+
+Each type comes from `@skmtc/gen-csharp-stj`, which this generator installs with
+it.
+
+### The text of a value in a request
+
+A value in a path, a query or a header is written as its JSON, with no quotes
+around a string.
+
+| Value                          | In a path, a query or a header               |
+| ------------------------------ | -------------------------------------------- |
+| A `DateTimeOffset`             | ISO 8601: `2024-05-01T10:00:00+00:00`        |
+| A `DateOnly`                   | `2024-05-01`                                 |
+| An enum                        | Its value in the document: `in_stock`        |
+| A `byte[]`                     | Base64                                       |
+| An array in the query          | One parameter for each item: `tags=a&tags=b` |
+| An array in a path or a header | The items with commas between them: `a,b`    |
+
+A path parameter that is `null`, empty, `.` or `..` throws an
+`ArgumentException`, and no request is sent: a server can read such a path as
+another resource.
+
+A required body is always sent, and a body that is `null` is sent as `null`. A
+body that can be absent is left out when it is `null`. A body of a JSON media
+type other than `application/json` is sent with its own `Content-Type`.
+
+## Set up a project
+
+1. Point `basePath` at the folder of your C# project. The namespace gets the
+   name of that folder: `./src/PetStore` gives `PetStore`.
+2. Copy the three files of `base-files/` into that folder, and change their
+   `namespace Api;` line to your namespace. They hold the client (`ApiClient`),
+   the request (`ApiRequest`) and the error (`ApiException`). This code is the
+   same for every document, so the generator does not write it. Add retries and
+   logging there, or in a `DelegatingHandler` of the `HttpClient`.
+3. Add `@skmtc/gen-csharp-stj` to the stack with this generator.
+
+## The client
+
+| Member                                            | What it does                                                                                                                        |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `new ApiClient(httpClient, jsonOptions?)`         | Makes a client on an `HttpClient`. The base address, the authentication, the timeout and the proxy are settings of the `HttpClient` |
+| `client.Pets`                                     | The service of a tag                                                                                                                |
+| `client.SendAsync<T>(request, cancellationToken)` | Sends a request, and reads the JSON of the response. Each generated method calls it                                                 |
+| `client.SendAsync(request, cancellationToken)`    | Sends a request whose response has no body to read                                                                                  |
+
+Set `HttpClient.BaseAddress` to the URL of the API **with a slash at its end**:
+`https://api.example.com/v1/`. .NET drops the last part of a base address that
+has none.
+
+`ApiClient` and each service are `partial`. A file of yours can add members to
+them.
+
+## Errors
+
+A method throws the exception of the `HttpClient` (`HttpRequestException`,
+`TaskCanceledException`), or an `ApiException`:
+
+```csharp
+try
+{
+    var pet = await client.Pets.GetApiPetsPetIdAsync(7);
+}
+catch (ApiException error) when (error.StatusCode == HttpStatusCode.NotFound)
+{
+    // error.Body is the body of the response, as the API sent it.
+}
+```
+
+An `ApiException` reports a response with a status outside 200 to 299. It has
+the status, the body as text, and the headers of the response.
+
+## Limits
+
+- The methods are `get`, `post`, `put`, `patch` and `delete`.
+- A request body and a response are JSON. An operation with another body or
+  response (a multipart upload, a binary download) gets no method.
+- An operation with a parameter that is an object, or an array of objects, gets
+  no method: in the path, in the query or in a header. The form of an object
+  there depends on its `style`, which the client does not write.
+- An operation whose path has a `{name}` that it does not declare as a parameter
+  gets no method.
+- The `style` and `explode` of a parameter are not read. An array has the form
+  that is the default of OpenAPI for its place.
+- A cookie parameter is not sent.
+- The response is the first success response of the document. A response with
+  the status 204 gives the default value of the type: `null` for a model.
+- Two parameters that give one C# name get a number (`id`, `id2`). So does a
+  parameter named as a name that a method reads (`body`, `request`, `client`,
+  `cancellationToken`).
+- A tag named as a member of the client (`SendAsync`, `ToString`, `ApiClient`)
+  gets a property with the suffix `Api`: `client.ToStringApi`.
+- An inline body or response is a record in a file of its own.
+  `@skmtc/gen-csharp-stj` names it from its place in the document: see the
+  limits in its README.
+- Every name is in one namespace. `@skmtc/gen-csharp-stj` gives a model the
+  suffix `Model` when it has the name of a type in the signatures of the SDK
+  (`Task`, `ApiClient`, `HttpStatusCode`, `CancellationToken`: the list is
+  `reservedNames` in its `src/base.ts`). A model named as another type that a
+  hand-written file reads (`Uri`, `List`) hides that type, and the compiler
+  reports it. These clashes remain. For each, give one of the two another name
+  in the document or with an overlay, or change the name in a clone of the
+  generator (`src/base.ts`).
+
+  | Clash                                   | Example                                   | What happens                                          |
+  | --------------------------------------- | ----------------------------------------- | ----------------------------------------------------- |
+  | A service and a model                   | The tag `web` beside a model `WebService` | The run fails: `Registered definition mismatch`       |
+  | Two operations and one method           | `GET /pets/{id}` and `GET /pets/id`       | The run fails: `Registered definition mismatch`       |
+  | Two tags and one property of the client | The tags `ToString` and `to string api`   | The run fails: `both give the property 'ToStringApi'` |
+- A method name comes from the method and the path (`GetApiPetsPetIdAsync`).
+  Clone the generator and change `toMethodName` in `src/base.ts` to use other
+  names.
+
+## Change what it writes
+
+`skmtc clone <project> -g @skmtc/gen-csharp-http` copies the source into your
+project. The names are in `src/base.ts`. Each part of a method is one class: the
+request and its parameters in `src/RequestSteps.ts`, the response in
+`src/ResponseSteps.ts`, and the signature in `src/ServiceMethod.ts`.

@@ -467,3 +467,40 @@ Deno.test('a model is named in Pascal case, and its file after it', () => {
     'public sealed partial record ShippingMethod\n',
   )
 })
+
+Deno.test('a model named as a type that the SDK reads gets a suffix, where it is declared and where it is read', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Tasks', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Task: {
+          type: 'object',
+          properties: {
+            next: { $ref: '#/components/schemas/Task' },
+            apiClient: {
+              type: 'object',
+              properties: { id: { type: 'string' } },
+            },
+          },
+        },
+      },
+    },
+  })
+
+  // The trap: in the namespace of the models, `Task` is the model, and
+  // not the `Task` that each method of a service returns.
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'Orders/TaskApiClient.generated.cs',
+    'Orders/TaskModel.generated.cs',
+  ])
+  assertStringIncludes(
+    artifacts['Orders/TaskModel.generated.cs'],
+    'public sealed partial record TaskModel\n',
+  )
+  assertStringIncludes(
+    artifacts['Orders/TaskModel.generated.cs'],
+    'public TaskModel? Next { get; init; }',
+  )
+})

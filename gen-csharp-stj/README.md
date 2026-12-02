@@ -131,6 +131,10 @@ its place in the document: the property `gift` of `Order` gives
   in the target of an alias, so the compiler refuses the file when the
   other model is itself an alias (a string, a number, a union).
 - An alias has no documentation comment: C# has none for a `using`.
+- A model named as a type in the signatures of `@skmtc/gen-csharp-http`
+  gets the suffix `Model`: `Task` is `TaskModel`, and `HttpStatusCode` is
+  `HttpStatusCodeModel`. The names are in `reservedNames` in
+  `src/base.ts`.
 - Every type is in one namespace, so each name must be different. These
   clashes remain. For each, give one of the two another name in the
   document or with an overlay, or change the name in a clone of the

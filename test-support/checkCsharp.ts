@@ -1,9 +1,13 @@
 // deno-lint-ignore-file skmtc/runtime-discipline -- test code, never run by the worker: it writes a run's artifacts to disk and runs dotnet over them
-import { dirname, join } from '@std/path'
+import { basename, dirname, join } from '@std/path'
 
 type CheckCsharpArgs = {
   /** A run's artifacts, keyed by path from the root of the project. */
   artifacts: Record<string, string>
+  /** Folders of hand-written files. Each `.cs` file in them goes into the project. */
+  baseFiles?: URL[]
+  /** A file of top-level statements. The project is then a program, and `dotnet run` runs it: an exit code that is not 0 is a failure. */
+  program?: URL
 }
 
 const SETUP =
@@ -17,8 +21,9 @@ const SETUP =
  * documentation comment. CS1591 is off: a member with no description in
  * the document has no comment.
  */
-const PROJECT = `<Project Sdk="Microsoft.NET.Sdk">
+const toProject = (outputType: 'Library' | 'Exe'): string => `<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <OutputType>${outputType}</OutputType>
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -30,8 +35,10 @@ const PROJECT = `<Project Sdk="Microsoft.NET.Sdk">
 `
 
 /**
- * Write a run's artifacts to a C# project of their own, then run
- * `dotnet build`, which compiles every file of the folder.
+ * Write a run's artifacts to a C# project of their own, with the
+ * hand-written files beside them, then run `dotnet build`, which compiles
+ * every file of the folder. With a `program`, run `dotnet run` in its
+ * place, which builds the project and then runs the program.
  *
  * Returns what failed, so a passing run is `[]`. Throws when `dotnet` is
  * missing: a check that cannot run must not pass.
@@ -39,13 +46,29 @@ const PROJECT = `<Project Sdk="Microsoft.NET.Sdk">
  * Needs write, and `run=dotnet`, which the default test tasks do not
  * grant: call it from a `test:typecheck` task.
  */
-export const checkCsharp = async ({ artifacts }: CheckCsharpArgs): Promise<string[]> => {
+export const checkCsharp = async (
+  { artifacts, baseFiles = [], program }: CheckCsharpArgs
+): Promise<string[]> => {
   const root = await Deno.makeTempDir({ prefix: 'skmtc-generated-' })
 
   try {
     const sources = new Map(Object.keys(artifacts).toSorted().map((path) => [path, artifacts[path]]))
 
-    sources.set('Generated.csproj', PROJECT)
+    for (const folder of baseFiles) {
+      for await (const entry of Deno.readDir(folder)) {
+        if (entry.isFile && entry.name.endsWith('.cs')) {
+          sources.set(entry.name, await Deno.readTextFile(new URL(entry.name, folder)))
+        }
+      }
+    }
+
+    if (program) {
+      sources.set(basename(program.pathname), await Deno.readTextFile(program))
+    }
+
+    sources.set('Generated.csproj', toProject(program ? 'Exe' : 'Library'))
+
+    const command = program ? 'run' : 'build'
 
     for (const [path, source] of sources) {
       const target = join(root, path)
@@ -54,7 +77,7 @@ export const checkCsharp = async ({ artifacts }: CheckCsharpArgs): Promise<strin
     }
 
     const result = await new Deno.Command('dotnet', {
-      args: ['build', '--nologo', '--verbosity', 'quiet'],
+      args: [command, '--nologo', '--verbosity', 'quiet'],
       cwd: root,
       env: { NO_COLOR: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' },
       stdout: 'piped',
@@ -65,7 +88,7 @@ export const checkCsharp = async ({ artifacts }: CheckCsharpArgs): Promise<strin
 
     return result.code === 0
       ? []
-      : [`dotnet build failed:\n${decoder.decode(result.stdout)}${decoder.decode(result.stderr)}`]
+      : [`dotnet ${command} failed:\n${decoder.decode(result.stdout)}${decoder.decode(result.stderr)}`]
   } catch (error) {
     if (error instanceof Deno.errors.NotFound) {
       throw new Error(`\`dotnet\` is not on the PATH. ${SETUP}`, { cause: error })

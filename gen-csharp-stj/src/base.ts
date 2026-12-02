@@ -61,11 +61,37 @@ export const INTEGER_FORMATS: ReadonlyMap<string, LeafType> = new Map([
 ])
 
 /**
+ * The types in the signatures of the SDK (`gen-csharp-http`): its
+ * hand-written classes, and the types of .NET that their public members
+ * and the methods of a service take and return. The models are in the
+ * same namespace, where a model of one of these names would hide the
+ * type: a model named `Task` is the `Task` that a method returns.
+ */
+const reservedNames: ReadonlySet<string> = new Set([
+  'ApiClient',
+  'ApiException',
+  'ApiRequest',
+  'CancellationToken',
+  'Exception',
+  'HttpClient',
+  'HttpMethod',
+  'HttpRequestMessage',
+  'HttpResponseHeaders',
+  'HttpStatusCode',
+  'JsonSerializerOptions',
+  'Task',
+])
+
+/** A type named as the SDK names one gets the suffix `Model`. */
+const toTypeName = (name: string): string =>
+  reservedNames.has(name) ? `${name}Model` : name
+
+/**
  * The type name of an inline object, from where it is in the document:
  * `OrderShipTo`.
  */
 export const toInlineRecordName = (stackTrail: StackTrail): string =>
-  toInlineTypeName(stackTrail)
+  toTypeName(toInlineTypeName(stackTrail))
 
 /**
  * The file of an inline record: one file for each, named after the
@@ -126,9 +152,9 @@ export const CsStjBase = toCsModelProjectionBase<EnrichmentSchema>({
 
   // The type name, from the ref only, in Pascal case. `toModelName` names
   // a component by its `refName`, and any other target by its whole
-  // pointer.
+  // pointer. A name that the SDK reads gets a suffix.
   toIdentifierName({ ref }): string {
-    return new CsName(toModelName(ref)).toPascal()
+    return toTypeName(new CsName(toModelName(ref)).toPascal())
   },
 
   toIdentifierType,
