@@ -4,44 +4,39 @@ import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
+import { PhpArrayAccess, PhpPropertyAccess } from '@skmtc/lang-php/PhpAccess'
 import { PhpArray, PhpArrayEntry, PhpSpread } from '@skmtc/lang-php/PhpArray'
-import { PhpCall, PhpNamedArgument } from '@skmtc/lang-php/PhpCall'
+import { PhpCall, PhpNamedArgument, PhpNew } from '@skmtc/lang-php/PhpCall'
 import { PhpClassValue } from '@skmtc/lang-php/PhpClassValue'
-import { PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
+import { PhpDocParam, PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
+import { PhpDocMap } from '@skmtc/lang-php/PhpDocType'
+import { PhpArrowFunction, PhpIsNotNull } from '@skmtc/lang-php/PhpExpression'
 import {
   PhpConstructor,
   PhpMethod,
   PhpParameter,
 } from '@skmtc/lang-php/PhpMethod'
-import { PhpNameScope } from '@skmtc/lang-php/PhpNameScope'
+import type { PhpName } from '@skmtc/lang-php/PhpName'
+import { PhpVariableNames } from '@skmtc/lang-php/PhpNameScope'
 import { PhpReturn } from '@skmtc/lang-php/PhpReturn'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
-import { toStringLiteral } from '@skmtc/lang-php/toStringLiteral'
-import { toPropertyName } from './base.ts'
+import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
 import {
-  toPhpDtoDocValue,
-  toPhpDtoReadValue,
-  toPhpDtoTypeValue,
-} from './PhpDto.ts'
-
-/** The class of PHP whose `jsonSerialize` method `json_encode` calls. */
-const JSON_SERIALIZABLE = 'JsonSerializable'
-
-/** The parameter of `fromArray`: the array that `json_decode` gave for the object. */
-const DATA = 'data'
-
-/** What the doc comment of `fromArray` says about its parameter. */
-const DATA_DOC = 'array<string, mixed> $data'
-
-/** What the doc comment of `jsonSerialize` says about its result. */
-const JSON_DOC = 'array<string, mixed>'
+  ATTRIBUTES,
+  FROM,
+  JSON_SERIALIZABLE,
+  JSON_SERIALIZE,
+  VALUE,
+} from './base.ts'
+import { type PhpDtoValue, toPhpDtoValue } from './PhpDto.ts'
 
 type PhpDtoClassArgs = {
   context: GenerateContextType
   destinationPath: string
   objectSchema: OasObject
   generatorKey: GeneratorKey
+  /** The name of the class. An inline object of a property takes it first. */
+  name: PhpName
 }
 
 /**
@@ -49,7 +44,7 @@ type PhpDtoClassArgs = {
  * `final readonly class Order`.
  *
  * ```php
- *  implements JsonSerializable
+ *  implements \JsonSerializable
  * {
  *     public function __construct(
  *         public string $id,
@@ -57,7 +52,7 @@ type PhpDtoClassArgs = {
  *     ) {
  *     }
  *
- *     public static function fromArray(array $data): self { … }
+ *     public static function from(array $attributes): self { … }
  *
  *     public function jsonSerialize(): array { … }
  * }
@@ -68,16 +63,17 @@ type PhpDtoClassArgs = {
  */
 export class PhpDtoClass extends PhpSnippet {
   // The type of each property by its key: the contract that peers read.
-  properties: Record<string, TypeSystemValue>
+  properties: Record<string, PhpDtoValue>
   // The doc comment above the declaration: PHP's definition reads it here.
   description: string | undefined
   construct: PhpConstructor
-  fromArray: PhpDtoFromArray
+  from: PhpDtoFrom
   jsonSerialize: PhpDtoJsonSerialize
   value: PhpClassValue
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema }: PhpDtoClassArgs,
+    { context, generatorKey, destinationPath, objectSchema, name }:
+      PhpDtoClassArgs,
   ) {
     super({
       context,
@@ -91,7 +87,7 @@ export class PhpDtoClass extends PhpSnippet {
 
     // Two keys can give one PHP name (`user-id` and `user_id`), and a
     // class cannot have two properties of one name.
-    const names = new PhpNameScope()
+    const names = new PhpVariableNames()
 
     // `properties` is `null` on a nullable object with a `null` default.
     const fields = Object.entries(properties ?? {}).map(([key, property]) =>
@@ -99,7 +95,8 @@ export class PhpDtoClass extends PhpSnippet {
         context,
         destinationPath,
         key,
-        name: names.claim(toPropertyName(key)),
+        name: names.claim(key),
+        inlineName: name.with(key),
         property,
         // One class serves the request and the response. A `readOnly`
         // property is in responses only and a `writeOnly` one in requests
@@ -121,7 +118,7 @@ export class PhpDtoClass extends PhpSnippet {
       parameters: [...present, ...absent].map((field) => field.parameter),
     })
 
-    this.fromArray = new PhpDtoFromArray(fields.map((field) => field.argument))
+    this.from = new PhpDtoFrom(fields.map((field) => field.argument))
 
     this.jsonSerialize = new PhpDtoJsonSerialize({
       present: present.map((field) => field.entry),
@@ -130,10 +127,8 @@ export class PhpDtoClass extends PhpSnippet {
 
     this.value = new PhpClassValue({
       interfaces: [JSON_SERIALIZABLE],
-      members: [this.construct, this.fromArray, this.jsonSerialize],
+      members: [this.construct, this.from, this.jsonSerialize],
     })
-
-    this.register({ imports: [JSON_SERIALIZABLE], destinationPath })
   }
 
   override toString(): string {
@@ -145,8 +140,10 @@ type PhpDtoPropertyArgs = {
   context: GenerateContextType
   destinationPath: string
   key: string
-  /** The PHP name: from `toPropertyName`, and unique in its class. */
+  /** The PHP name, with no `$`, unique in its class. */
   name: string
+  /** The name that an inline object of the property gives its class. */
+  inlineName: PhpName
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean
 }
@@ -156,9 +153,9 @@ type PhpDtoPropertyArgs = {
  * class that it is written in:
  *
  * ```php
- * public ?Address $shipTo = null                                               the parameter
- * shipTo: isset($data['ship_to']) ? Address::fromArray($data['ship_to']) : null    the argument
- * 'ship_to' => $this->shipTo                                                   the entry
+ * public ?Address $shipTo = null                                                    the parameter
+ * shipTo: isset($attributes['ship_to']) ? Address::from($attributes['ship_to']) : null    the argument
+ * 'ship_to' => $this->shipTo                                                        the entry
  * ```
  *
  * A property that can be absent has the default `null`.
@@ -166,71 +163,49 @@ type PhpDtoPropertyArgs = {
 class PhpDtoProperty {
   key: string
   required: boolean
-  type: TypeSystemValue
+  type: PhpDtoValue
   parameter: PhpParameter
   argument: PhpNamedArgument
   entry: PhpArrayEntry
 
   constructor(
-    { context, destinationPath, key, name, property, required }:
+    { context, destinationPath, key, name, inlineName, property, required }:
       PhpDtoPropertyArgs,
   ) {
-    const args = { destinationPath, schema: property, required, context }
-
     this.key = key
     this.required = required
-    this.type = toPhpDtoTypeValue(args)
 
-    const docType = toPhpDtoDocValue(args)
+    this.type = toPhpDtoValue({
+      context,
+      destinationPath,
+      schema: property,
+      required,
+      inlineName,
+      expression: new PhpArrayAccess({
+        array: new PhpVariable(ATTRIBUTES),
+        key,
+      }),
+    })
 
     this.parameter = new PhpParameter({
       name,
       type: this.type,
       modifiers: ['public'],
-      defaultValue: required ? undefined : 'null',
+      optional: !required,
       description: 'description' in property ? property.description : undefined,
       tags: [
-        docType === undefined
+        this.type.doc === undefined
           ? undefined
-          : new PhpDocTag({ name: 'var', value: docType }),
+          : new PhpDocTag({ name: 'var', value: this.type.doc }),
       ],
     })
 
-    this.argument = new PhpNamedArgument({
-      name,
-      value: toPhpDtoReadValue(new PhpDtoDataKey(key))(args),
-    })
+    this.argument = new PhpNamedArgument({ name, value: this.type.read })
 
     this.entry = new PhpArrayEntry({
       key,
-      value: new PhpDtoPropertyValue(name),
+      value: new PhpPropertyAccess({ name }),
     })
-  }
-}
-
-/** The value of a key of the JSON object, as `fromArray` gets it: `$data['ship_to']`. */
-class PhpDtoDataKey {
-  key: string
-
-  constructor(key: string) {
-    this.key = key
-  }
-
-  toString(): string {
-    return `$data[${toStringLiteral(this.key)}]`
-  }
-}
-
-/** The value of a property of the object: `$this->shipTo`. */
-class PhpDtoPropertyValue {
-  name: string
-
-  constructor(name: string) {
-    this.name = name
-  }
-
-  toString(): string {
-    return `$this->${this.name}`
   }
 }
 
@@ -241,37 +216,36 @@ class PhpDtoPropertyValue {
  *
  * ```php
  * /**
- *  * @param array<string, mixed> $data
+ *  * @param array<string, mixed> $attributes
  *  *\/
- * public static function fromArray(array $data): self
+ * public static function from(array $attributes): self
  * {
  *     return new self(
- *         id: $data['id'],
- *         shipTo: isset($data['shipTo']) ? Address::fromArray($data['shipTo']) : null,
+ *         id: $attributes['id'],
+ *         shipTo: isset($attributes['shipTo']) ? Address::from($attributes['shipTo']) : null,
  *     );
  * }
  * ```
  */
-class PhpDtoFromArray {
-  method: PhpMethod
-
+class PhpDtoFrom extends PhpMethod {
   constructor(properties: PhpNamedArgument[]) {
-    this.method = new PhpMethod({
-      name: 'fromArray',
+    super({
+      name: FROM,
       modifiers: ['public', 'static'],
-      parameters: [new PhpParameter({ name: DATA, type: 'array' })],
+      parameters: [new PhpParameter({ name: ATTRIBUTES, type: 'array' })],
       returnType: 'self',
       statements: [
         new PhpReturn(
-          new PhpCall({ callee: 'new self', arguments: properties }),
+          new PhpNew({ className: 'self', arguments: properties, lines: true }),
         ),
       ],
-      tags: [new PhpDocTag({ name: 'param', value: DATA_DOC })],
+      tags: [
+        new PhpDocTag({
+          name: 'param',
+          value: new PhpDocParam({ type: new PhpDocMap(), name: ATTRIBUTES }),
+        }),
+      ],
     })
-  }
-
-  toString(): string {
-    return `${this.method}`
   }
 }
 
@@ -305,12 +279,10 @@ type PhpDtoJsonSerializeArgs = {
  * A property that can be absent is left out when it is `null`. A property
  * that is always there is written, as `null` too.
  */
-class PhpDtoJsonSerialize {
-  method: PhpMethod
-
+class PhpDtoJsonSerialize extends PhpMethod {
   constructor({ present, absent }: PhpDtoJsonSerializeArgs) {
-    this.method = new PhpMethod({
-      name: 'jsonSerialize',
+    super({
+      name: JSON_SERIALIZE,
       modifiers: ['public'],
       parameters: [],
       returnType: 'array',
@@ -318,30 +290,25 @@ class PhpDtoJsonSerialize {
         new PhpReturn(
           new PhpArray([
             ...present,
-            absent.length === 0
-              ? undefined
-              : new PhpSpread(new PhpDtoPresentEntries(absent)),
+            absent.length === 0 ? undefined : new PhpSpread(
+              new PhpCall({
+                callee: 'array_filter',
+                arguments: [
+                  new PhpArray(absent),
+                  new PhpArrowFunction({
+                    parameters: [
+                      new PhpParameter({ name: VALUE, type: 'mixed' }),
+                    ],
+                    returnType: 'bool',
+                    body: new PhpIsNotNull(new PhpVariable(VALUE)),
+                  }),
+                ],
+              }),
+            ),
           ]),
         ),
       ],
-      tags: [new PhpDocTag({ name: 'return', value: JSON_DOC })],
+      tags: [new PhpDocTag({ name: 'return', value: new PhpDocMap() })],
     })
-  }
-
-  toString(): string {
-    return `${this.method}`
-  }
-}
-
-/** The entries of an array whose value is not `null`. */
-class PhpDtoPresentEntries {
-  entries: PhpArray
-
-  constructor(entries: PhpArrayEntry[]) {
-    this.entries = new PhpArray(entries)
-  }
-
-  toString(): string {
-    return `array_filter(${this.entries}, static fn (mixed $value): bool => $value !== null)`
   }
 }

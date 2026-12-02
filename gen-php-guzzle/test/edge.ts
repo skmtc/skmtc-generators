@@ -153,7 +153,7 @@ export const edge = {
         },
         responses: { '204': { description: 'stored' } },
       },
-      // A parameter that is an object has no plain text: no method.
+      // A parameter that is an object is one pair for each property.
       get: {
         tags: ['files'],
         parameters: [

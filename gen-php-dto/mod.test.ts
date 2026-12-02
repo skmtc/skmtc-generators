@@ -128,12 +128,10 @@ declare(strict_types=1);
 
 namespace Acme\\Shop\\Model;
 
-use JsonSerializable;
-
 /**
  * An order.
  */
-final readonly class Order implements JsonSerializable
+final readonly class Order implements \\JsonSerializable
 {
     public function __construct(
         /**
@@ -172,26 +170,26 @@ final readonly class Order implements JsonSerializable
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param array<string, mixed> $attributes
      */
-    public static function fromArray(array $data): self
+    public static function from(array $attributes): self
     {
         return new self(
-            id: $data['id'],
-            status: OrderStatus::from($data['status']),
-            items: array_map(static fn (mixed $item): mixed => OrderItem::fromArray($item), $data['items']),
-            total: $data['total'],
-            coupon: $data['coupon'] ?? null,
-            shippingAddress: isset($data['shippingAddress']) ? Address::fromArray($data['shippingAddress']) : null,
-            billingAddress: isset($data['billingAddress']) ? Address::fromArray($data['billingAddress']) : null,
-            notes: $data['notes'] ?? null,
-            placedAt: $data['placedAt'] ?? null,
-            tags: $data['tags'] ?? null,
-            metadata: $data['metadata'] ?? null,
-            history: isset($data['history']) ? array_map(static fn (mixed $item): mixed => OrderStatus::from($item), $data['history']) : null,
-            gift: isset($data['gift']) ? OrderGift::fromArray($data['gift']) : null,
-            payment: $data['payment'] ?? null,
-            extra: $data['extra'] ?? null,
+            id: $attributes['id'],
+            status: OrderStatus::from($attributes['status']),
+            items: array_map(static fn (mixed $item): OrderItem => OrderItem::from($item), $attributes['items']),
+            total: $attributes['total'],
+            coupon: $attributes['coupon'] ?? null,
+            shippingAddress: isset($attributes['shippingAddress']) ? Address::from($attributes['shippingAddress']) : null,
+            billingAddress: isset($attributes['billingAddress']) ? Address::from($attributes['billingAddress']) : null,
+            notes: $attributes['notes'] ?? null,
+            placedAt: $attributes['placedAt'] ?? null,
+            tags: $attributes['tags'] ?? null,
+            metadata: $attributes['metadata'] ?? null,
+            history: isset($attributes['history']) ? array_map(static fn (mixed $item): OrderStatus => OrderStatus::from($item), $attributes['history']) : null,
+            gift: isset($attributes['gift']) ? OrderGift::from($attributes['gift']) : null,
+            payment: $attributes['payment'] ?? null,
+            extra: $attributes['extra'] ?? null,
         );
     }
 
@@ -268,7 +266,10 @@ Deno.test('a property that is required and nullable has no default and is always
   const address = generate().artifacts['src/Model/Address.php']
 
   assertStringIncludes(address, '        public ?string $line2,\n')
-  assertStringIncludes(address, "            line2: $data['line2'] ?? null,\n")
+  assertStringIncludes(
+    address,
+    "            line2: $attributes['line2'] ?? null,\n",
+  )
   assertStringIncludes(
     address,
     "            'line2' => $this->line2,\n            'city'",
@@ -299,7 +300,7 @@ Deno.test('a class of an object with additionalProperties keeps its declared pro
 
   assertStringIncludes(
     item,
-    "            unitPrice: $data['unit-price'] ?? null,\n        );",
+    "            unitPrice: $attributes['unit-price'] ?? null,\n        );",
   )
 })
 
@@ -310,7 +311,7 @@ Deno.test('a model holds itself by its own name', () => {
   assertStringIncludes(category, '         * @var list<Category>|null\n')
   assertStringIncludes(
     category,
-    "            parent: isset($data['parent']) ? Category::fromArray($data['parent']) : null,\n",
+    "            parent: isset($attributes['parent']) ? Category::from($attributes['parent']) : null,\n",
   )
 })
 
@@ -323,7 +324,7 @@ Deno.test('a cycle of two models renders both', () => {
   )
   assertStringIncludes(
     artifacts['src/Model/Employee.php'],
-    "            team: Team::fromArray($data['team']),\n",
+    "            team: Team::from($attributes['team']),\n",
   )
   assertStringIncludes(
     artifacts['src/Model/Team.php'],
@@ -340,7 +341,7 @@ Deno.test('the values of a map are read by the rule of their schema', () => {
   )
   assertStringIncludes(
     team,
-    "            byRole: isset($data['byRole']) ? array_map(static fn (mixed $item): mixed => array_map(static fn (mixed $item): mixed => Employee::fromArray($item), $item), $data['byRole']) : null,\n",
+    "            byRole: isset($attributes['byRole']) ? array_map(static fn (mixed $item): array => array_map(static fn (mixed $item): Employee => Employee::from($item), $item), $attributes['byRole']) : null,\n",
   )
 })
 
@@ -349,7 +350,7 @@ Deno.test('a component that is a $ref is a class with the properties of its targ
 
   assertStringIncludes(
     alias,
-    'final readonly class Alias implements JsonSerializable\n',
+    'final readonly class Alias implements \\JsonSerializable\n',
   )
   assertStringIncludes(alias, '        public string $line1,\n')
 })
@@ -361,7 +362,7 @@ Deno.test('a name that PHP cannot write as it is gets one that it can', () => {
 
   assertEquals(Object.keys(artifacts).toSorted(), [
     'src/Model/Alias.php',
-    'src/Model/JsonSerializableModel.php',
+    'src/Model/JsonSerializable.php',
     'src/Model/List_.php',
     'src/Model/Maybe.php',
     'src/Model/Shape.php',
@@ -380,18 +381,21 @@ Deno.test('a name that PHP cannot write as it is gets one that it can', () => {
   )
   assertStringIncludes(
     shape,
-    "            userId2: $data['user_id'] ?? null,\n",
+    "            userId2: $attributes['user_id'] ?? null,\n",
   )
-  assertStringIncludes(shape, "            itS: $data['it\\'s'] ?? null,\n")
+  assertStringIncludes(
+    shape,
+    "            itS: $attributes['it\\'s'] ?? null,\n",
+  )
   assertStringIncludes(shape, "                '$ref' => $this->ref,\n")
   assertStringIncludes(shape, '        public ?List_ $list = null,\n')
   assertStringIncludes(
     shape,
-    '        public ?JsonSerializableModel $serializable = null,\n',
+    '        public ?JsonSerializable $serializable = null,\n',
   )
   assertStringIncludes(
     shape,
-    "            method: isset($data['method']) ? _2FaMethod::from($data['method']) : null,\n",
+    "            method: isset($attributes['method']) ? _2FaMethod::from($attributes['method']) : null,\n",
   )
   // Text of the document cannot end the doc comment.
   assertStringIncludes(shape, ' * Its comment ends here: * /\n */\n')
@@ -404,7 +408,7 @@ Deno.test('a reference to a component that says nullable can be null', () => {
   assertStringIncludes(shape, '        public ?Maybe $maybe,\n')
   assertStringIncludes(
     shape,
-    "            maybe: isset($data['maybe']) ? Maybe::fromArray($data['maybe']) : null,\n",
+    "            maybe: isset($attributes['maybe']) ? Maybe::from($attributes['maybe']) : null,\n",
   )
 })
 
@@ -418,7 +422,10 @@ Deno.test('a reference to a component with no declaration has the type of the co
   const shape = generate(namesFixture).artifacts['src/Model/Shape.php']
 
   assertStringIncludes(shape, '        public ?string $slug = null,\n')
-  assertStringIncludes(shape, "            slug: $data['slug'] ?? null,\n")
+  assertStringIncludes(
+    shape,
+    "            slug: $attributes['slug'] ?? null,\n",
+  )
 })
 
 Deno.test('the type of an array and of a map is in a doc comment', () => {
@@ -433,11 +440,11 @@ Deno.test('the type of an array and of a map is in a doc comment', () => {
   // An array of values that json_decode gives in their PHP form is read as it is.
   assertStringIncludes(
     shape,
-    "            nullableItems: $data['nullableItems'] ?? null,\n",
+    "            nullableItems: $attributes['nullableItems'] ?? null,\n",
   )
   assertStringIncludes(
     shape,
-    "            anything: $data['anything'] ?? null,\n",
+    "            anything: $attributes['anything'] ?? null,\n",
   )
 })
 
@@ -450,7 +457,7 @@ Deno.test('an inline object in an inline object is a class of its own', () => {
   )
   assertStringIncludes(
     artifacts['src/Model/ShapeNested.php'],
-    "            deep: isset($data['deep']) ? ShapeNestedDeep::fromArray($data['deep']) : null,\n",
+    "            deep: isset($attributes['deep']) ? ShapeNestedDeep::from($attributes['deep']) : null,\n",
   )
   assertStringIncludes(
     artifacts['src/Model/ShapeNestedDeep.php'],
@@ -486,7 +493,7 @@ Deno.test('the default settings give a namespace from the folder, and the suffix
 
   assertStringIncludes(
     artifacts['Model/Shape.generated.php'],
-    'declare(strict_types=1);\n\nnamespace Model;\n\nuse JsonSerializable;\n',
+    'declare(strict_types=1);\n\nnamespace Model;\n\n/**\n',
   )
   assertEquals(
     Object.keys(artifacts).includes('Model/ShapeNested.generated.php'),
@@ -531,5 +538,62 @@ Deno.test('two inline objects with one name fail the run and name both schemas',
   assertStringIncludes(
     JSON.stringify(manifest.parseIssues),
     "has two schemas for the class 'OrderShipTo'",
+  )
+})
+
+Deno.test('an array that holds itself fails the run and says what to change', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Tree fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Tree: { type: 'array', items: { $ref: '#/components/schemas/Tree' } },
+        Forest: {
+          type: 'object',
+          properties: { tree: { $ref: '#/components/schemas/Tree' } },
+        },
+      },
+    },
+  })
+
+  assertEquals(Object.keys(artifacts), [])
+  assertStringIncludes(
+    JSON.stringify(manifest.parseIssues),
+    '#/components/schemas/Tree/items refers to #/components/schemas/Tree, which holds it, and #/components/schemas/Tree has no PHP declaration',
+  )
+})
+
+Deno.test('an inline object of a component with no declaration is one class, named after the component', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Lines fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Lines: {
+          type: 'array',
+          items: { type: 'object', properties: { sku: { type: 'string' } } },
+        },
+        Order: {
+          type: 'object',
+          properties: { lines: { $ref: '#/components/schemas/Lines' } },
+        },
+        Cart: {
+          type: 'object',
+          properties: { lines: { $ref: '#/components/schemas/Lines' } },
+        },
+      },
+    },
+  })
+
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'src/Model/Cart.php',
+    'src/Model/LinesItem.php',
+    'src/Model/Order.php',
+  ])
+  assertStringIncludes(
+    artifacts['src/Model/Cart.php'],
+    "            lines: isset($attributes['lines']) ? array_map(static fn (mixed $item): LinesItem => LinesItem::from($item), $attributes['lines']) : null,\n",
   )
 })

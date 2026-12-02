@@ -13,6 +13,7 @@ use GuzzleHttp\Psr7\Query;
 use GuzzleHttp\RequestOptions;
 use InvalidArgumentException;
 use JsonException;
+use JsonSerializable;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -24,7 +25,7 @@ use Psr\Http\Message\ResponseInterface;
  * needs, such as a retry or a header on each request.
  *
  * ```php
- * $client = new Client(new Transport(new \GuzzleHttp\Client([
+ * $client = new Client(new ApiTransport(new \GuzzleHttp\Client([
  *     'base_uri' => 'https://api.example.com/v1/',
  *     'headers' => ['Authorization' => 'Bearer ' . $token],
  * ])));
@@ -33,7 +34,7 @@ use Psr\Http\Message\ResponseInterface;
  * End the base URI with a slash. Each path of a service has no leading
  * slash, so Guzzle keeps the path of the base URI.
  */
-final readonly class Transport
+final readonly class ApiTransport
 {
     public function __construct(
         private ClientInterface $client,
@@ -121,20 +122,28 @@ final readonly class Transport
     }
 
     /**
-     * The query in the form that Guzzle builds: an array is one pair for
-     * each item (`tag=a&tag=b`).
+     * The query in the form that Guzzle builds, which is the default form
+     * of OpenAPI (`style: form`, `explode: true`): an array is one pair for
+     * each item (`tag=a&tag=b`), and an object is one pair for each of its
+     * properties (`color=red&size=3`).
      *
      * @param array<string, mixed> $query
      * @return array<string, string|list<string>>
      */
     private static function toQuery(array $query): array
     {
-        return array_map(
-            static fn (mixed $value): string|array => is_array($value)
-                ? array_map(self::toText(...), array_values($value))
-                : self::toText($value),
-            array_filter($query, static fn (mixed $value): bool => $value !== null),
-        );
+        $pairs = [];
+
+        foreach ($query as $name => $value) {
+            $pairs += match (true) {
+                $value === null => [],
+                $value instanceof JsonSerializable => self::toQuery((array) $value->jsonSerialize()),
+                is_array($value) => [$name => array_map(self::toText(...), array_values($value))],
+                default => [$name => self::toText($value)],
+            };
+        }
+
+        return $pairs;
     }
 
     /**
@@ -153,13 +162,18 @@ final readonly class Transport
         );
     }
 
-    /** A value as the text of a path, a query or a header: `true`, `7`, the value of an enum. */
+    /**
+     * A value as the text of a path, a query or a header: `true`, `7`, the
+     * value of an enum. A value with no text of its own, such as an object,
+     * is its JSON.
+     */
     private static function toText(mixed $value): string
     {
         return match (true) {
             is_bool($value) => $value ? 'true' : 'false',
             $value instanceof BackedEnum => (string) $value->value,
-            default => (string) $value,
+            is_scalar($value) => (string) $value,
+            default => json_encode($value, JSON_THROW_ON_ERROR),
         };
     }
 }

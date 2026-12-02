@@ -18,7 +18,7 @@ use RuntimeException;
  *
  * ```php
  * try {
- *     $pet = $client->pets->getApiPetsPetId(7);
+ *     $pet = $client->pets()->getApiPetsPetId(7);
  * } catch (ApiException $error) {
  *     $error->statusCode; // 404
  *     $error->body;       // ['message' => 'No such pet.']
@@ -48,7 +48,7 @@ final class ApiException extends RuntimeException
     private static function read(ResponseInterface $response): mixed
     {
         try {
-            return Transport::decode($response);
+            return ApiTransport::decode($response);
         } catch (JsonException) {
             return (string) $response->getBody();
         }

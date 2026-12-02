@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Calls the edge SDK against a fake server: the text of each value on the
 // wire, and the names that PHP cannot write as they are.
 
+use Acme\Shop\Model\GetApiFilesFilter;
 use Acme\Shop\Model\Kind;
 use Acme\Shop\Model\Thing;
 use GuzzleHttp\Psr7\Response;
@@ -37,6 +38,12 @@ same('acme', $server->request()->getHeaderLine('X-Tenant'), 'a required header')
 same('t', $server->request()->getHeaderLine('this'), 'a header named this');
 same('{"name":"bolt","kind":"small"}', (string) $server->request()->getBody(), 'the body of a patch');
 same('application/merge-patch+json', $server->request()->getHeaderLine('Content-Type'), 'the content type of another JSON type');
+
+// A query parameter that is an object is one pair for each of its properties.
+$server = new FakeServer(new Response(204));
+$server->client->files()->getApiFiles(new GetApiFilesFilter(name: 'a b'));
+
+same('https://api.example.test/v1/files?name=a%20b', (string) $server->request()->getUri(), 'a query parameter that is an object');
 
 // A body that is not given is not sent.
 $server = new FakeServer(new Response(204));

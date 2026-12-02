@@ -17,7 +17,7 @@ use Acme\Shop\Model\Team;
 function assertRoundTrip(string $class, string $json): object
 {
     $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
-    $model = $class::fromArray($data);
+    $model = $class::from($data);
     $written = json_decode(json_encode($model, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
 
     if ($written != $data) {
@@ -79,7 +79,7 @@ if ($team->byRole['lead'][0]->name !== 'Ada') {
 }
 
 try {
-    Order::fromArray(['id' => 'o-2', 'status' => 'lost', 'items' => [], 'total' => 1.0, 'coupon' => null]);
+    Order::from(['id' => 'o-2', 'status' => 'lost', 'items' => [], 'total' => 1.0, 'coupon' => null]);
     throw new RuntimeException('A value that the enum does not have was read');
 } catch (ValueError) {
     // `from` refuses a value that the enum has no case for.

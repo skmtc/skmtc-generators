@@ -22,10 +22,10 @@ Deno.test('one file for each service, one for the client, and the models', () =>
     'src/Api/Client.php',
     'src/Api/PetsService.php',
     'src/Api/StoreService.php',
+    'src/Model/GetApiStoreInventoryResponse.php',
     'src/Model/NewPet.php',
     'src/Model/Pet.php',
     'src/Model/PetStatus.php',
-    'src/Model/StoreInventoryGetResponse200.php',
   ])
 })
 
@@ -61,6 +61,7 @@ use Acme\\Shop\\Model\\NewPet;
 use Acme\\Shop\\Model\\Pet;
 use Acme\\Shop\\Model\\PetStatus;
 use GuzzleHttp\\Exception\\GuzzleException;
+use JsonException;
 
 /**
  * Everything about your pets.
@@ -68,7 +69,7 @@ use GuzzleHttp\\Exception\\GuzzleException;
 final readonly class PetsService
 {
     public function __construct(
-        private Transport $transport,
+        private ApiTransport $transport,
     ) {
     }
 `,
@@ -88,8 +89,9 @@ Deno.test('a service in another namespace than the transport has a use line for 
   assertStringIncludes(
     artifacts['src/Api/PetsService.php'],
     `use Api\\ApiException;
-use Api\\Transport;
+use Api\\ApiTransport;
 use GuzzleHttp\\Exception\\GuzzleException;
+use JsonException;
 `,
   )
   // The client names the transport and each service.
@@ -98,8 +100,8 @@ use GuzzleHttp\\Exception\\GuzzleException;
     `namespace Acme;
 
 use Acme\\Pets\\PetsService;
+use Api\\ApiTransport;
 use Api\\StoreService;
-use Api\\Transport;
 `,
   )
 })
@@ -117,6 +119,7 @@ Deno.test('a method sends its query parameters and its headers by their names on
      * @return list<Pet>
      * @throws ApiException
      * @throws GuzzleException
+     * @throws JsonException
      */
     public function getApiPets(?int $limit = null, ?PetStatus $status = null, ?string $xRequestId = null): array
     {
@@ -132,7 +135,7 @@ Deno.test('a method sends its query parameters and its headers by their names on
             ],
         );
 
-        return array_map(static fn (mixed $item): mixed => Pet::fromArray($item), $data);
+        return array_map(static fn (mixed $item): Pet => Pet::from($item), $data);
     }
 `,
   )
@@ -147,10 +150,10 @@ Deno.test('a path parameter is a parameter of the method, escaped in the path', 
     {
         $data = $this->transport->request(
             method: 'GET',
-            path: Transport::expandPath('pets/%s', $petId),
+            path: ApiTransport::expandPath('pets/%s', $petId),
         );
 
-        return Pet::fromArray($data);
+        return Pet::from($data);
     }
 `,
   )
@@ -168,6 +171,7 @@ Deno.test('a required body is a parameter, sent with its content type', () => {
      *
      * @throws ApiException
      * @throws GuzzleException
+     * @throws JsonException
      */
     public function createApiPets(NewPet $body): Pet
     {
@@ -178,7 +182,7 @@ Deno.test('a required body is a parameter, sent with its content type', () => {
             contentType: 'application/json',
         );
 
-        return Pet::fromArray($data);
+        return Pet::from($data);
     }
 `,
   )
@@ -194,12 +198,13 @@ Deno.test('a response with no body gives a method that returns nothing', () => {
      *
      * @throws ApiException
      * @throws GuzzleException
+     * @throws JsonException
      */
     public function deleteApiPetsPetId(int $petId): void
     {
         $this->transport->request(
             method: 'DELETE',
-            path: Transport::expandPath('pets/%s', $petId),
+            path: ApiTransport::expandPath('pets/%s', $petId),
         );
     }
 `,
@@ -211,28 +216,29 @@ Deno.test('an inline response is a class in a file of its own', () => {
 
   assertStringIncludes(
     artifacts['src/Api/StoreService.php'],
-    `use Acme\\Shop\\Model\\StoreInventoryGetResponse200;
+    `use Acme\\Shop\\Model\\GetApiStoreInventoryResponse;
 use GuzzleHttp\\Exception\\GuzzleException;
+use JsonException;
 
 final readonly class StoreService
 `,
   )
   assertStringIncludes(
     artifacts['src/Api/StoreService.php'],
-    `    public function getApiStoreInventory(): StoreInventoryGetResponse200
+    `    public function getApiStoreInventory(): GetApiStoreInventoryResponse
     {
         $data = $this->transport->request(
             method: 'GET',
             path: 'store/inventory',
         );
 
-        return StoreInventoryGetResponse200::fromArray($data);
+        return GetApiStoreInventoryResponse::from($data);
     }
 `,
   )
   assertStringIncludes(
-    artifacts['src/Model/StoreInventoryGetResponse200.php'],
-    'final readonly class StoreInventoryGetResponse200 implements JsonSerializable',
+    artifacts['src/Model/GetApiStoreInventoryResponse.php'],
+    'final readonly class GetApiStoreInventoryResponse implements \\JsonSerializable',
   )
 })
 
@@ -255,7 +261,7 @@ namespace Api;
 final readonly class Client
 {
     public function __construct(
-        private Transport $transport,
+        private ApiTransport $transport,
     ) {
     }
 
@@ -287,12 +293,13 @@ Deno.test('the required parameters are first, and each name is one PHP name', ()
      * @param list<string>|null $tags
      * @throws ApiException
      * @throws GuzzleException
+     * @throws JsonException
      */
     public function patchApiThingsThingIdPartsPartId(string $thingId, array $partId, int $version, string $xTenant, ?Thing $body = null, ?bool $dryRun = null, ?array $tags = null, ?string $body2 = null, ?string $data2 = null, ?string $sortBy = null, ?string $sortBy2 = null, ?string $this_ = null): void
     {
         $this->transport->request(
             method: 'PATCH',
-            path: Transport::expandPath('things/%s/parts/%s', $thingId, $partId),
+            path: ApiTransport::expandPath('things/%s/parts/%s', $thingId, $partId),
             query: [
                 'dry_run' => $dryRun,
                 'tags' => $tags,
@@ -322,6 +329,7 @@ Deno.test('a body that is a list has a doc tag, and a scalar response is read as
     `     * @param list<Thing> $body
      * @throws ApiException
      * @throws GuzzleException
+     * @throws JsonException
      */
     public function updateApiThings(array $body): int
     {
@@ -350,7 +358,7 @@ Deno.test('a response that can be null has a type that can be null', () => {
             path: 'things/latest',
         );
 
-        return isset($data) ? Thing::fromArray($data) : null;
+        return isset($data) ? Thing::from($data) : null;
     }
 `,
   )
@@ -364,7 +372,7 @@ Deno.test('an operation with no tag is in the default service', () => {
     `final readonly class DefaultService
 {
     public function __construct(
-        private Transport $transport,
+        private ApiTransport $transport,
     ) {
     }
 
@@ -373,6 +381,7 @@ Deno.test('an operation with no tag is in the default service', () => {
      *
      * @throws ApiException
      * @throws GuzzleException
+     * @throws JsonException
      */
     public function getApiPing(): void
 `,
@@ -397,13 +406,15 @@ Deno.test('an operation that the client cannot send gets no method', () => {
 
   assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
 
-  // A HEAD, an upload, and a parameter that is an object.
+  // A HEAD and an upload.
   assertEquals(
     artifacts['src/Api/DefaultService.php'].includes('function headApiPing'),
     false,
   )
-  assertEquals('src/Api/FilesService.php' in artifacts, false)
-  assertEquals(artifacts['src/Api/Client.php'].includes('files()'), false)
+  assertEquals(
+    artifacts['src/Api/FilesService.php'].includes('function createApiFiles'),
+    false,
+  )
 })
 
 Deno.test('a path with a name that the operation does not declare gives no method', () => {
@@ -440,7 +451,7 @@ Deno.test('a method is named from its method and path, never from operationId', 
   )
 })
 
-Deno.test('a response that is not JSON, and a parameter that is an array of objects, give no method', () => {
+Deno.test('a response that is not JSON gives no method, and a parameter that is an object gives a class', () => {
   const { artifacts } = generate({
     openapi: '3.0.3',
     info: { title: 'Unsupported', version: '1.0.0' },
@@ -480,5 +491,105 @@ Deno.test('a response that is not JSON, and a parameter that is an array of obje
     },
   })
 
-  assertEquals(artifacts, {})
+  assertEquals(
+    artifacts['src/Api/DefaultService.php'].includes('function getApiReport'),
+    false,
+  )
+  // The class of an inline object is named after the method and the parameter.
+  assertStringIncludes(
+    artifacts['src/Api/DefaultService.php'],
+    `    /**
+     * GET /pets
+     *
+     * @param list<GetApiPetsFiltersItem>|null $filters
+     * @throws ApiException
+     * @throws GuzzleException
+     * @throws JsonException
+     */
+    public function getApiPets(?array $filters = null): void
+`,
+  )
+  assertEquals('src/Model/GetApiPetsFiltersItem.php' in artifacts, true)
+})
+
+const toNamesDocument = (model: string) => ({
+  openapi: '3.0.3',
+  info: { title: 'Names', version: '1.0.0' },
+  paths: {
+    '/pets/{petId}': {
+      post: {
+        parameters: [{ name: 'petId', in: 'path', schema: { type: 'string' } }],
+        requestBody: {
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  transport: { $ref: `#/components/schemas/${model}` },
+                  owner: {
+                    type: 'object',
+                    properties: { name: { type: 'string' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'ok',
+            content: {
+              'application/json': {
+                schema: { $ref: `#/components/schemas/${model}` },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  components: {
+    schemas: {
+      [model]: { type: 'object', properties: { kind: { type: 'string' } } },
+    },
+  },
+})
+
+Deno.test('a model named Transport is not the transport of the service', () => {
+  const { artifacts, manifest } = generate(toNamesDocument('Transport'))
+
+  assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
+
+  const service = artifacts['src/Api/DefaultService.php']
+
+  assertStringIncludes(service, 'use Acme\\Shop\\Model\\Transport;\n')
+  assertStringIncludes(service, '        private ApiTransport $transport,\n')
+  assertStringIncludes(service, '        return Transport::from($data);\n')
+})
+
+Deno.test('a model with the name of a class that a service names fails the run and names both', () => {
+  const { artifacts, manifest } = generate(toNamesDocument('ApiTransport'))
+
+  assertEquals('src/Api/DefaultService.php' in artifacts, false)
+  assertStringIncludes(
+    JSON.stringify(manifest.parseIssues),
+    "names two classes 'ApiTransport'",
+  )
+})
+
+Deno.test('a path parameter is required, and an inline body is a class named after the method', () => {
+  const { artifacts } = generate(toNamesDocument('Transport'))
+
+  // The document does not say `required` for the path parameter.
+  assertStringIncludes(
+    artifacts['src/Api/DefaultService.php'],
+    '    public function createApiPetsPetId(string $petId, ?CreateApiPetsPetIdBody $body = null): Transport\n',
+  )
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'src/Api/Client.php',
+    'src/Api/DefaultService.php',
+    'src/Model/CreateApiPetsPetIdBody.php',
+    'src/Model/CreateApiPetsPetIdBodyOwner.php',
+    'src/Model/Transport.php',
+  ])
 })

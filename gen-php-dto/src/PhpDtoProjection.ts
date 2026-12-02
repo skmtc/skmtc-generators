@@ -1,9 +1,10 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { RefParts } from '@skmtc/core/refFns'
+import { PhpName } from '@skmtc/lang-php/PhpName'
 import { PhpDtoBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { toPhpDtoDeclarationValue } from './PhpDto.ts'
+import { toPhpDtoModelValue } from './PhpDto.ts'
 import type { PhpDtoClass } from './PhpDtoClass.ts'
 import type { PhpDtoEnum } from './PhpDtoEnum.ts'
 
@@ -22,7 +23,7 @@ type ConstructorArgs = {
  * /**
  *  * An order.
  *  *\/
- * final readonly class Order implements JsonSerializable { … }
+ * final readonly class Order implements \JsonSerializable { … }
  *
  * enum OrderStatus: string { … }
  * ```
@@ -35,11 +36,11 @@ export class PhpDtoProjection extends PhpDtoBase {
   constructor({ context, ref, settings, destinationPath }: ConstructorArgs) {
     super({ context, ref, settings })
 
-    this.value = toPhpDtoDeclarationValue({
+    this.value = toPhpDtoModelValue({
       schema: context.resolveSchemaRefOnce(ref),
-      required: true,
       destinationPath,
       context,
+      name: new PhpName(settings.identifier.name),
     })
 
     this.description = this.value.description

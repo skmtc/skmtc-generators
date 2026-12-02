@@ -1,12 +1,11 @@
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
+import { finalReadonlyClass } from '@skmtc/lang-php/createIdentifier'
 import { PhpClassValue } from '@skmtc/lang-php/PhpClassValue'
 import { PhpMethodSet } from '@skmtc/lang-php/PhpMethodSet'
 import { toPhpOasOperationIndexBase } from '@skmtc/lang-php/toPhpOasOperationIndexBase'
-import denoJson from '../deno.json' with { type: 'json' }
 import {
-  toServiceName,
-  toServicePath,
-  toTag,
+  GENERATOR_ID,
+  OperationService,
   TRANSPORT_NAME,
   TRANSPORT_PATH,
 } from './base.ts'
@@ -14,10 +13,11 @@ import type { EnrichmentSchema } from './enrichments.ts'
 import { TransportConstructor } from './TransportConstructor.ts'
 
 const ServiceBase = toPhpOasOperationIndexBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: ({ operation }) => toServiceName(operation),
-  toIdentifierType: () => ({ type: 'class', typeName: 'final readonly' }),
-  toExportPath: ({ operation }) => toServicePath(operation),
+  id: GENERATOR_ID,
+  toIdentifierName: ({ operation }) =>
+    new OperationService(operation).className,
+  toIdentifierType: () => finalReadonlyClass,
+  toExportPath: ({ operation }) => new OperationService(operation).path,
 })
 
 /**
@@ -31,7 +31,7 @@ const ServiceBase = toPhpOasOperationIndexBase<EnrichmentSchema>({
  * final readonly class PetsService
  * {
  *     public function __construct(
- *         private Transport $transport,
+ *         private ApiTransport $transport,
  *     ) {
  *     }
  *
@@ -51,13 +51,10 @@ export class Service extends ServiceBase {
     super(args)
 
     const { context, operation } = args
+    const { tag } = new OperationService(operation)
 
-    const document = context.document.type === 'oas'
-      ? context.document.value
-      : undefined
-
-    this.description = document?.tags?.find((tag) =>
-      tag.name === toTag(operation)
+    this.description = context.document.value.tags?.find(({ name }) =>
+      name === tag
     )?.description
 
     // The method set reads `definitions` when it renders: the methods

@@ -1,14 +1,14 @@
-import type { Stringable } from '@skmtc/core/Stringable'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import { toPhpDtoDocValue, toPhpDtoTypeValue } from '@skmtc/gen-php-dto'
-import { PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
+import { type PhpDtoValue, toPhpDtoValue } from '@skmtc/gen-php-dto'
+import { PhpDocParam, PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
 import { PhpParameter } from '@skmtc/lang-php/PhpMethod'
+import type { PhpName } from '@skmtc/lang-php/PhpName'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
-import { BODY_NAME } from './base.ts'
+import { BODY_NAME, BODY_WORD } from './base.ts'
 import type {
   NamedParameter,
   OperationParameters,
@@ -19,6 +19,8 @@ type MethodSignatureArgs = {
   destinationPath: string
   operation: OasOperation
   parameters: OperationParameters
+  /** The name of the method. An inline object of a parameter takes it first. */
+  methodName: PhpName
 }
 
 /**
@@ -35,15 +37,17 @@ export class MethodSignature {
   tags: (PhpDocTag | undefined)[]
 
   constructor(
-    { context, destinationPath, operation, parameters }: MethodSignatureArgs,
+    { context, destinationPath, operation, parameters, methodName }:
+      MethodSignatureArgs,
   ) {
-    const toParameter = ({ parameter, name }: NamedParameter) =>
+    const toParameter = ({ parameter, name, required }: NamedParameter) =>
       new MethodParameter({
         context,
         destinationPath,
         name,
         schema: parameter.toSchema(),
-        required: parameter.required === true,
+        required,
+        inlineName: methodName.with(parameter.name),
       })
 
     const body = operation.toRequestBody(({ schema, requestBody }) =>
@@ -53,15 +57,16 @@ export class MethodSignature {
         name: BODY_NAME,
         schema,
         required: requestBody.required === true,
+        inlineName: methodName.with(BODY_WORD),
       })
     )
 
     const inDocumentOrder = [
       ...parameters.path.map(toParameter),
-      ...(body === undefined ? [] : [body]),
+      body,
       ...parameters.query.map(toParameter),
       ...parameters.header.map(toParameter),
-    ]
+    ].filter((parameter) => parameter !== undefined)
 
     this.parameters = [
       ...inDocumentOrder.filter(({ required }) => required),
@@ -79,6 +84,8 @@ type MethodParameterArgs = {
   name: string
   schema: OasSchema | OasRef<'schema'>
   required: boolean
+  /** The name that an inline object of the schema gives its class. */
+  inlineName: PhpName
 }
 
 /**
@@ -92,52 +99,40 @@ type MethodParameterArgs = {
  */
 export class MethodParameter extends PhpSnippet {
   required: boolean
+  type: PhpDtoValue
   parameter: PhpParameter
   tag: PhpDocTag | undefined
 
   constructor(
-    { context, destinationPath, name, schema, required }: MethodParameterArgs,
+    { context, destinationPath, name, schema, required, inlineName }:
+      MethodParameterArgs,
   ) {
     super({ context })
 
-    const args = { schema, required, destinationPath, context }
-    const docType = toPhpDtoDocValue(args)
-
     this.required = required
+
+    this.type = toPhpDtoValue({
+      context,
+      destinationPath,
+      schema,
+      required,
+      inlineName,
+      expression: new PhpVariable(name),
+    })
 
     this.parameter = new PhpParameter({
       name,
-      type: toPhpDtoTypeValue(args),
-      defaultValue: required ? undefined : 'null',
+      type: this.type,
+      optional: !required,
     })
 
-    this.tag = docType === undefined ? undefined : new PhpDocTag({
+    this.tag = this.type.doc === undefined ? undefined : new PhpDocTag({
       name: 'param',
-      value: new ParameterDoc({ type: docType, name }),
+      value: new PhpDocParam({ type: this.type.doc, name }),
     })
   }
 
   override toString(): string {
     return `${this.parameter}`
-  }
-}
-
-type ParameterDocArgs = {
-  type: Stringable
-  name: string
-}
-
-/** What a `@param` tag says: the type and the parameter (`list<string>|null $tags`). */
-class ParameterDoc {
-  type: Stringable
-  variable: PhpVariable
-
-  constructor({ type, name }: ParameterDocArgs) {
-    this.type = type
-    this.variable = new PhpVariable(name)
-  }
-
-  toString(): string {
-    return `${this.type} ${this.variable}`
   }
 }

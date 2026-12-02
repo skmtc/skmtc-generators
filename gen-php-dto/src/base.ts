@@ -1,11 +1,11 @@
-import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { isEmpty } from '@skmtc/core/isEmpty'
-import { type RefParts, toModelName, toRefPointer } from '@skmtc/core/refFns'
-import type { StackTrail } from '@skmtc/core/StackTrail'
+import type { SchemaType } from '@skmtc/core/TypeSystem'
+import { toModelName, toRefPointer } from '@skmtc/core/refFns'
+import { finalReadonlyClass } from '@skmtc/lang-php/createIdentifier'
 import type { PhpIdentifierType } from '@skmtc/lang-php/PhpIdentifier'
 import { PhpName } from '@skmtc/lang-php/PhpName'
-import { toInlineTypeName } from '@skmtc/lang-php/toInlineTypeName'
+import { toGeneratedPath } from '@skmtc/lang-php/toGeneratedPath'
 import { toPhpModelProjectionBase } from '@skmtc/lang-php/toPhpModelProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -18,98 +18,126 @@ export const GENERATOR_ID = denoJson.name
 // another one with no `use` line.
 const MODEL_FOLDER = 'Model'
 
-/** The modifiers of each generated class, as its head writes them. */
-export const CLASS_MODIFIERS = 'final readonly'
-
-/** The declaration of an object with properties. */
-const CLASS: PhpIdentifierType = { type: 'class', typeName: CLASS_MODIFIERS }
-
 /** The declaration of a string with an enum. */
 const ENUM: PhpIdentifierType = { type: 'enum' }
 
 /**
- * The classes of PHP that a generated file names with a `use` line, in
- * lower case: PHP reads the name of a class in any case. A model of one
- * of these names would be declared twice in its file.
+ * The static method that makes a value from what `json_decode` gave. A
+ * generated class has it, and PHP gives it to each backed enum, so a class
+ * and an enum are read in one form: `Pet::from(…)`, `PetStatus::from(…)`.
  */
-const reservedNames: ReadonlySet<string> = new Set(['jsonserializable'])
+export const FROM = 'from'
 
-/** A class named as a class of PHP that the files use gets the suffix `Model`. */
-const toTypeName = (name: string): string =>
-  reservedNames.has(name.toLowerCase()) ? `${name}Model` : name
+/** The parameter of `from`, with no `$`: the array of the JSON object. */
+export const ATTRIBUTES = 'attributes'
+
+/** The method that `json_encode` calls for an object. */
+export const JSON_SERIALIZE = 'jsonSerialize'
 
 /**
- * The class name of an inline object, from where it is in the document:
- * `OrderShipTo`.
+ * The interface of PHP that has {@link JSON_SERIALIZE}, by its full name.
+ * A full name needs no `use` line, so no model can have its name.
  */
-export const toInlineClassName = (stackTrail: StackTrail): string =>
-  toTypeName(toInlineTypeName(stackTrail))
+export const JSON_SERIALIZABLE = '\\JsonSerializable'
+
+/** The parameter of the function that reads one item of an array, with no `$`. */
+export const ITEM = 'item'
+
+/** The parameter of the function that tests one value of an array, with no `$`. */
+export const VALUE = 'value'
+
+/** What an inline object in an array adds to the name of its class: `OrderLinesItem`. */
+export const ITEM_WORD = 'item'
+
+/** What an inline object in a map adds to the name of its class: `OrderLabelsValue`. */
+export const VALUE_WORD = 'value'
 
 /**
- * The file of an inline class: one file for each, named after the class,
- * as a model has. A component of the same name has the same file, and the
- * run then fails with a message that names both schemas.
- *
- * The engine adds the suffix of generated files to the path of a model.
- * This path gets the same one.
- */
-export const toInlineClassPath = (
-  name: string,
-  context: GenerateContextType,
-): string =>
-  applyGeneratedSuffix(
-    `@/${MODEL_FOLDER}/${name}.php`,
-    context.settings?.generatedSuffix ?? '.generated',
-  )
-
-/** The name of the case of an enum value: `in_transit` is `InTransit`. */
-export const toCaseName = (value: string): string =>
-  new PhpName(value).toCaseName()
-
-/** The name of the property of a key, with no `$`: `ship_to` is `shipTo`. */
-export const toPropertyName = (key: string): string =>
-  new PhpName(key).toVariableName()
-
-/**
- * The kind of a model's declaration, or `undefined` for a schema that PHP
- * has no declaration for. `toPhpDtoDeclarationValue` in `PhpDto.ts`
- * renders the value by the same rule.
+ * What the document says about the declaration of a schema: its kind, or
+ * `undefined` for a schema that PHP has no declaration for.
  *
  * - An object with properties is a class.
  * - A string with an enum is a backed enum.
  * - PHP has no second name for a type, so every other schema (a scalar,
- *   an array, a map, a union) has no declaration. Its type is written at
- *   each place that refers to it.
+ *   an array, a map, a union, a `$ref`) has no declaration. Its type is
+ *   written at each place that refers to it.
+ *
+ * The entry, the base and the router of values all read the rule from
+ * {@link toPhpDtoDeclarationValue}.
  */
-const toIdentifierType = (
-  ref: RefParts,
-  context: GenerateContextType,
-): PhpIdentifierType | undefined => {
-  const schema = context.resolveSchemaRefOnce(ref)
+export class PhpDtoDeclaration {
+  identifierType: PhpIdentifierType | undefined
+  /** Whether the schema says `nullable` itself. A declaration has no place for that. */
+  isNullable: boolean
 
-  switch (schema.type) {
-    case 'object':
-      return isEmpty(schema.properties ?? {}) ? undefined : CLASS
-    case 'string':
-      return (schema.enums ?? []).some((value) => value !== null)
-        ? ENUM
-        : undefined
-    default:
-      return undefined
+  constructor(schema: SchemaType, identifierType?: PhpIdentifierType) {
+    this.identifierType = identifierType
+    this.isNullable = 'nullable' in schema && schema.nullable === true
   }
 }
 
-type IsSupportedArgs = {
-  ref: RefParts
+/**
+ * The router for the declaration of a schema: one switch on the type of
+ * the schema, as each router is.
+ */
+export const toPhpDtoDeclarationValue = (schema: SchemaType): PhpDtoDeclaration => {
+  switch (schema.type) {
+    case 'object':
+      return new PhpDtoDeclaration(
+        schema,
+        isEmpty(schema.properties ?? {}) ? undefined : finalReadonlyClass,
+      )
+    case 'string':
+      return new PhpDtoDeclaration(
+        schema,
+        // `null` is a member of an OpenAPI 3.1 enum. It is not a case.
+        (schema.enums ?? []).some((value) => value !== null) ? ENUM : undefined,
+      )
+    case 'custom':
+    case 'ref':
+    case 'array':
+    case 'union':
+    case 'intersection':
+    case 'number':
+    case 'integer':
+    case 'boolean':
+    case 'void':
+    case 'unknown':
+      return new PhpDtoDeclaration(schema)
+    // A variant that core adds fails to compile here until it has a case.
+    default: {
+      const _exhaustive: never = schema
+      throw new Error(
+        `Unhandled schema type: ${Reflect.get(_exhaustive, 'type')}`,
+      )
+    }
+  }
+}
+
+type PhpDtoInlineIdentityArgs = {
   context: GenerateContextType
+  /** The name of the parent declaration, with the words of the place of the object in it. */
+  inlineName: PhpName
 }
 
 /**
- * Whether a model has a declaration: a file of its own, and a name that a
- * reference to it writes. The entry and each `$ref` ask here.
+ * The name and the file of the class of an inline object.
+ *
+ * The class takes the name of its parent first, as a hand-written SDK
+ * names a nested type: the property `ship_to` of `Order` is `OrderShipTo`.
+ * It has a file of its own, named after the class, as a model has. The
+ * engine adds the suffix of generated files to the path of a model, and
+ * this path gets the same one.
  */
-export const isSupported = ({ ref, context }: IsSupportedArgs): boolean =>
-  toIdentifierType(ref, context) !== undefined
+export class PhpDtoInlineIdentity {
+  name: string
+  path: string
+
+  constructor({ context, inlineName }: PhpDtoInlineIdentityArgs) {
+    this.name = inlineName.toClassName()
+    this.path = toGeneratedPath(context, `@/${MODEL_FOLDER}/${this.name}.php`)
+  }
+}
 
 export const PhpDtoBase = toPhpModelProjectionBase<EnrichmentSchema>({
   id: GENERATOR_ID,
@@ -117,11 +145,13 @@ export const PhpDtoBase = toPhpModelProjectionBase<EnrichmentSchema>({
   // The class name, from the ref only. `toModelName` names a component by
   // its `refName`, and any other target by its whole pointer.
   toIdentifierName({ ref }): string {
-    return toTypeName(new PhpName(toModelName(ref)).toClassName())
+    return new PhpName(toModelName(ref)).toClassName()
   },
 
   toIdentifierType(ref, context): PhpIdentifierType {
-    const identifierType = toIdentifierType(ref, context)
+    const { identifierType } = toPhpDtoDeclarationValue(
+      context.resolveSchemaRefOnce(ref),
+    )
 
     if (identifierType === undefined) {
       throw new Error(

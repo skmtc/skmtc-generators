@@ -7,16 +7,14 @@ import { TRANSPORT_NAME, TRANSPORT_PROPERTY } from './base.ts'
  *
  * ```php
  * public function __construct(
- *     private Transport $transport,
+ *     private ApiTransport $transport,
  * ) {
  * }
  * ```
  */
-export class TransportConstructor {
-  value: PhpConstructor
-
+export class TransportConstructor extends PhpConstructor {
   constructor() {
-    this.value = new PhpConstructor({
+    super({
       parameters: [
         new PhpParameter({
           name: TRANSPORT_PROPERTY,
@@ -25,16 +23,5 @@ export class TransportConstructor {
         }),
       ],
     })
-  }
-
-  toString(): string {
-    return `${this.value}`
-  }
-}
-
-/** The transport where a method reads it: `$this->transport`. */
-export class TransportProperty {
-  toString(): string {
-    return `$this->${TRANSPORT_PROPERTY}`
   }
 }

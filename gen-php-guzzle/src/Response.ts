@@ -1,17 +1,13 @@
-import type { Stringable } from '@skmtc/core/Stringable'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import {
-  toPhpDtoDocValue,
-  toPhpDtoReadValue,
-  toPhpDtoTypeValue,
-} from '@skmtc/gen-php-dto'
+import { type PhpDtoValue, toPhpDtoValue } from '@skmtc/gen-php-dto'
 import { PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
+import type { PhpName } from '@skmtc/lang-php/PhpName'
 import { PhpReturn } from '@skmtc/lang-php/PhpReturn'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
-import { DATA_NAME } from './base.ts'
+import { DATA_NAME, RESPONSE_WORD } from './base.ts'
 import type { TransportRequest } from './TransportRequest.ts'
 
 type ResponseReadArgs = {
@@ -19,6 +15,8 @@ type ResponseReadArgs = {
   destinationPath: string
   schema: OasSchema | OasRef<'schema'>
   request: TransportRequest
+  /** The name of the method. An inline object of the response takes it first. */
+  methodName: PhpName
 }
 
 /**
@@ -29,7 +27,7 @@ type ResponseReadArgs = {
  * ```php
  * $data = $this->transport->request(…);
  *
- * return Pet::fromArray($data);
+ * return Pet::from($data);
  * ```
  *
  * The type, the doc type and the read are the ones that gen-php-dto writes
@@ -37,7 +35,7 @@ type ResponseReadArgs = {
  */
 export class ResponseRead extends PhpSnippet {
   /** What the method returns: `Pet`, `array`. */
-  returnType: Stringable
+  returnType: PhpDtoValue
   /** What an array holds: `@return list<Pet>`. */
   tag: PhpDocTag | undefined
   data: PhpVariable
@@ -45,22 +43,27 @@ export class ResponseRead extends PhpSnippet {
   value: PhpReturn
 
   constructor(
-    { context, destinationPath, schema, request }: ResponseReadArgs,
+    { context, destinationPath, schema, request, methodName }: ResponseReadArgs,
   ) {
     super({ context })
 
-    const args = { schema, required: true, destinationPath, context }
-    const docType = toPhpDtoDocValue(args)
-
-    this.returnType = toPhpDtoTypeValue(args)
-
-    this.tag = docType === undefined
-      ? undefined
-      : new PhpDocTag({ name: 'return', value: docType })
-
     this.data = new PhpVariable(DATA_NAME)
     this.request = request
-    this.value = new PhpReturn(toPhpDtoReadValue(this.data)(args))
+
+    this.returnType = toPhpDtoValue({
+      context,
+      destinationPath,
+      schema,
+      required: true,
+      inlineName: methodName.with(RESPONSE_WORD),
+      expression: this.data,
+    })
+
+    this.tag = this.returnType.doc === undefined
+      ? undefined
+      : new PhpDocTag({ name: 'return', value: this.returnType.doc })
+
+    this.value = new PhpReturn(this.returnType.read)
   }
 
   override toString(): string {

@@ -1,17 +1,14 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasString } from '@skmtc/core/OasString'
 import { PhpEnumCase, PhpEnumValue } from '@skmtc/lang-php/PhpEnumValue'
-import { PhpNameScope } from '@skmtc/lang-php/PhpNameScope'
+import { PhpCaseNames } from '@skmtc/lang-php/PhpNameScope'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
-import { toStringLiteral } from '@skmtc/lang-php/toStringLiteral'
-import { toCaseName } from './base.ts'
+import { PhpString } from '@skmtc/lang-php/PhpString'
 
 type PhpDtoEnumArgs = {
   context: GenerateContextType
   schema: OasString
-  modifiers: Modifiers
   generatorKey: GeneratorKey
 }
 
@@ -31,25 +28,17 @@ type PhpDtoEnumArgs = {
  * writes a case as its value.
  */
 export class PhpDtoEnum extends PhpSnippet {
-  type = 'string' as const
-  // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
-  modifiers: Modifiers
   // The doc comment above the declaration: PHP's definition reads it here.
   description: string | undefined
   value: PhpEnumValue
 
-  constructor({ context, schema, modifiers, generatorKey }: PhpDtoEnumArgs) {
+  constructor({ context, schema, generatorKey }: PhpDtoEnumArgs) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
-    this.format = schema.format
-    this.enums = schema.enums
-    this.modifiers = modifiers
     this.description = schema.description
 
     // Two values can give one name: `in-transit` and `in_transit`.
-    const names = new PhpNameScope()
+    const names = new PhpCaseNames()
 
     this.value = new PhpEnumValue({
       backing: 'string',
@@ -58,8 +47,8 @@ export class PhpDtoEnum extends PhpSnippet {
         value,
       ) =>
         new PhpEnumCase({
-          name: names.claim(toCaseName(value)),
-          value: toStringLiteral(value),
+          name: names.claim(value),
+          value: new PhpString(value),
         })
       ),
     })

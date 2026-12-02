@@ -1,15 +1,19 @@
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import { withVariant } from '@skmtc/core/withVariant'
+import { PhpClassName } from '@skmtc/lang-php/PhpClassName'
 import { PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
 import { PhpFunctionValue } from '@skmtc/lang-php/PhpFunctionValue'
 import { PhpList, type PhpListItem } from '@skmtc/lang-php/PhpList'
+import { PhpName } from '@skmtc/lang-php/PhpName'
 import { toPhpOasOperationProjectionBase } from '@skmtc/lang-php/toPhpOasOperationProjectionBase'
-import denoJson from '../deno.json' with { type: 'json' }
 import {
   API_EXCEPTION_NAME,
   API_EXCEPTION_PATH,
+  GENERATOR_ID,
   GUZZLE_EXCEPTION,
-  toMethodName,
+  JSON_EXCEPTION,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodSignature } from './MethodSignature.ts'
@@ -19,9 +23,12 @@ import { Service } from './Service.ts'
 import { TransportRequest } from './TransportRequest.ts'
 
 const ServiceMethodBase = toPhpOasOperationProjectionBase<EnrichmentSchema>({
-  id: denoJson.name,
+  id: GENERATOR_ID,
+  // From the method and the path, never from `operationId`:
+  // `GET /pets/{petId}` is `getApiPetsPetId`.
   toIdentifierName: ({ operation, variant }) =>
-    toMethodName(operation, variant),
+    new PhpName(withVariant(toEndpointName(operation), variant))
+      .toVariableName(),
   toIdentifierType: () => ({ type: 'method', typeName: 'public' }),
   toIndex: () => Service,
 })
@@ -37,15 +44,16 @@ const ServiceMethodBase = toPhpOasOperationProjectionBase<EnrichmentSchema>({
  *  *
  *  * @throws ApiException
  *  * @throws GuzzleException
+ *  * @throws JsonException
  *  *\/
  * public function getApiPetsPetId(int $petId): Pet
  * {
  *     $data = $this->transport->request(
  *         method: 'GET',
- *         path: Transport::expandPath('pets/%s', $petId),
+ *         path: ApiTransport::expandPath('pets/%s', $petId),
  *     );
  *
- *     return Pet::fromArray($data);
+ *     return Pet::from($data);
  * }
  * ```
  *
@@ -56,7 +64,7 @@ const ServiceMethodBase = toPhpOasOperationProjectionBase<EnrichmentSchema>({
  */
 export class ServiceMethod extends ServiceMethodBase {
   // The doc comment above the declaration: PHP's definition reads both here.
-  description: string
+  description: MethodDescription
   tags: PhpListItem<PhpDocTag>[]
   value: PhpFunctionValue
 
@@ -66,6 +74,9 @@ export class ServiceMethod extends ServiceMethodBase {
     const { context, operation } = args
     const destinationPath = this.settings.exportPath
 
+    // An inline body and an inline response are classes named after the method.
+    const methodName = new PhpName(this.settings.identifier.name)
+
     const parameters = new OperationParameters(operation)
 
     const signature = new MethodSignature({
@@ -73,28 +84,35 @@ export class ServiceMethod extends ServiceMethodBase {
       destinationPath,
       operation,
       parameters,
+      methodName,
     })
 
-    const request = new TransportRequest({ context, operation, parameters })
+    const request = new TransportRequest({ operation, parameters })
 
     const schema = operation.toSuccessResponse()?.resolve().toSchema()
 
     const response = schema === undefined
       ? new ResponseVoid(request)
-      : new ResponseRead({ context, destinationPath, schema, request })
+      : new ResponseRead({
+        context,
+        destinationPath,
+        schema,
+        request,
+        methodName,
+      })
 
-    this.description = `${
-      PhpList.toParagraphs([
-        operation.summary ?? operation.description,
-        new Route(operation),
-      ])
-    }`
+    this.description = new MethodDescription(operation)
 
     this.tags = [
       ...signature.tags,
       response.tag,
       new PhpDocTag({ name: 'throws', value: API_EXCEPTION_NAME }),
-      new PhpDocTag({ name: 'throws', value: new GuzzleExceptionName() }),
+      ...[GUZZLE_EXCEPTION, JSON_EXCEPTION].map((exception) =>
+        new PhpDocTag({
+          name: 'throws',
+          value: PhpClassName.parse(exception).short,
+        })
+      ),
     ]
 
     this.value = new PhpFunctionValue({
@@ -107,6 +125,7 @@ export class ServiceMethod extends ServiceMethodBase {
       imports: [
         { name: API_EXCEPTION_NAME, path: API_EXCEPTION_PATH },
         GUZZLE_EXCEPTION,
+        JSON_EXCEPTION,
       ],
     })
   }
@@ -116,24 +135,30 @@ export class ServiceMethod extends ServiceMethodBase {
   }
 }
 
-/** The method and the path of an operation, as the document writes them: `GET /pets/{petId}`. */
-class Route {
+/**
+ * The text of the doc comment of a method: what the document says the
+ * operation does, and its method and path as the document writes them.
+ *
+ * ```
+ * Find a pet by its id.
+ *
+ * GET /pets/{petId}
+ * ```
+ */
+class MethodDescription {
+  summary: string | undefined
   method: string
   path: string
 
   constructor(operation: OasOperation) {
+    this.summary = operation.summary ?? operation.description
     this.method = operation.method.toUpperCase()
     this.path = operation.path
   }
 
   toString(): string {
-    return `${this.method} ${this.path}`
-  }
-}
-
-/** The error of Guzzle as the file names it after its `use` line: `GuzzleException`. */
-class GuzzleExceptionName {
-  toString(): string {
-    return GUZZLE_EXCEPTION.slice(GUZZLE_EXCEPTION.lastIndexOf('\\') + 1)
+    return `${
+      PhpList.toParagraphs([this.summary, `${this.method} ${this.path}`])
+    }`
   }
 }

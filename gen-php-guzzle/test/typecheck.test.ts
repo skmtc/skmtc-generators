@@ -51,8 +51,10 @@ Deno.test({
     assertEquals(Object.keys(artifacts).toSorted(), [
       'src/Api/Client.php',
       'src/Api/DefaultService.php',
+      'src/Api/FilesService.php',
       'src/Api/PetStoreService.php',
       'src/Api/ThingsService.php',
+      'src/Model/GetApiFilesFilter.php',
       'src/Model/Kind.php',
       'src/Model/Thing.php',
     ])

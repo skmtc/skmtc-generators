@@ -1,6 +1,5 @@
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import type { OasParameter } from '@skmtc/core/OasParameter'
 import { PhpPathFormat } from '@skmtc/lang-php/PhpPathFormat'
 
 /** The HTTP methods that the client sends. */
@@ -17,6 +16,10 @@ const METHODS: ReadonlySet<string> = new Set([
  * method. A method is written only when it can do its job: an operation
  * that the client cannot send correctly gets no method, not a method that
  * sends the wrong request.
+ *
+ * No rule here reads the schema of a parameter. The hand-written
+ * transport sends each value in the default form of OpenAPI: see
+ * `base-files/ApiTransport.php`.
  */
 export class OperationSupport {
   /** The method is one that the client sends. */
@@ -30,12 +33,6 @@ export class OperationSupport {
    * has no value for a name that the operation does not declare.
    */
   hasDeclaredPath: boolean
-  /**
-   * No parameter is an object, or an array of objects. The form of an
-   * object in a path, a query or a header depends on its `style`, which
-   * the transport does not write.
-   */
-  hasPlainParameters: boolean
 
   constructor(operation: OasOperation) {
     const body = operation.requestBody?.resolve()
@@ -53,30 +50,11 @@ export class OperationSupport {
 
     this.hasDeclaredPath = new PhpPathFormat(operation.path).placeholders
       .every((name) => pathNames.has(name))
-
-    this.hasPlainParameters = operation
-      .toParams(['path', 'query', 'header'])
-      .every((parameter) => !new ParameterShape(parameter).hasObject)
   }
 
   /** Whether the operation gets a method. */
   get isSupported(): boolean {
     return this.hasMethod && this.hasJsonBody && this.hasJsonResponse &&
-      this.hasDeclaredPath && this.hasPlainParameters
-  }
-}
-
-/** What the schema of a parameter holds. */
-class ParameterShape {
-  /** Whether the parameter is an object, or an array of objects. */
-  hasObject: boolean
-
-  constructor(parameter: OasParameter) {
-    const schema = parameter.toSchema().resolve()
-
-    // An object and a map have `properties`, and an array has `items`.
-    const items = 'items' in schema ? schema.items.resolve() : schema
-
-    this.hasObject = 'properties' in schema || 'properties' in items
+      this.hasDeclaredPath
   }
 }

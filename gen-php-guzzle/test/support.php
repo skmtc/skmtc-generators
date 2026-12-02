@@ -25,7 +25,7 @@ final class FakeServer
         $stack = HandlerStack::create(new MockHandler($responses));
         $stack->push(Middleware::history($this->history));
 
-        $this->client = new Api\Client(new Api\Transport(new GuzzleClient([
+        $this->client = new Api\Client(new Api\ApiTransport(new GuzzleClient([
             'handler' => $stack,
             'base_uri' => 'https://api.example.test/v1/',
         ])));

@@ -1,9 +1,9 @@
-import { toEndpointName } from '@skmtc/core/naming'
-import { withVariant } from '@skmtc/core/withVariant'
-import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
-import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { PhpName } from '@skmtc/lang-php/PhpName'
+import denoJson from '../deno.json' with { type: 'json' }
+
+/** The id of this generator: the `name` in its `deno.json`. */
+export const GENERATOR_ID = denoJson.name
 
 // '@/' is the project's basePath. Every generated file of the SDK is in
 // one folder below it, with the two hand-written files (`base-files/` in
@@ -17,22 +17,38 @@ export const CLIENT_NAME = 'Client'
 
 /**
  * The file of the client. The engine adds the suffix of generated files to
- * the path of a service. This path gets the same one.
+ * the path of a service, and `toGeneratedPath` adds it to this one.
  */
-export const toClientPath = (context: GenerateContextType): string =>
-  applyGeneratedSuffix(
-    `@/${API_FOLDER}/${CLIENT_NAME}.php`,
-    context.settings?.generatedSuffix ?? '.generated',
-  )
+export const CLIENT_PATH = `@/${API_FOLDER}/${CLIENT_NAME}.php`
 
-/** The hand-written class that sends each request. */
-export const TRANSPORT_NAME = 'Transport'
+/**
+ * The hand-written class that sends each request. Its name starts with
+ * `Api`, as the error does, so a model of the document is not likely to
+ * have it.
+ */
+export const TRANSPORT_NAME = 'ApiTransport'
 
 /** The file of the hand-written transport. */
 export const TRANSPORT_PATH = `@/${API_FOLDER}/${TRANSPORT_NAME}.php`
 
 /** The property of a service that holds the transport, with no `$`. */
 export const TRANSPORT_PROPERTY = 'transport'
+
+/** The method of the transport that sends a request. */
+export const REQUEST_METHOD = 'request'
+
+/** The static method of the transport that writes values into a path. */
+export const EXPAND_PATH_METHOD = 'expandPath'
+
+/** The parameters of {@link REQUEST_METHOD}, which each call names. */
+export const REQUEST_ARGUMENTS = {
+  method: 'method',
+  path: 'path',
+  query: 'query',
+  headers: 'headers',
+  body: 'body',
+  contentType: 'contentType',
+} as const
 
 /** The hand-written error of a response with a status that is not 2xx. */
 export const API_EXCEPTION_NAME = 'ApiException'
@@ -43,38 +59,8 @@ export const API_EXCEPTION_PATH = `@/${API_FOLDER}/${API_EXCEPTION_NAME}.php`
 /** The error of Guzzle for a request that got no response, by its full name. */
 export const GUZZLE_EXCEPTION = 'GuzzleHttp\\Exception\\GuzzleException'
 
-/** The service of an operation: its first tag. */
-export const toTag = (operation: OasOperation): string =>
-  operation.tags?.[0] ?? 'default'
-
-/**
- * The class of a service: `PetsService`. The suffix keeps it apart from
- * the client and from the two hand-written classes.
- */
-export const toServiceName = (operation: OasOperation): string =>
-  new PhpName(`${toTag(operation)} service`).toClassName()
-
-/** The file of a service, named after its class, as PSR-4 wants. */
-export const toServicePath = (operation: OasOperation): string =>
-  `@/${API_FOLDER}/${toServiceName(operation)}.php`
-
-/** The method of the client that gives a service: `$client->pets()`. */
-export const toAccessorName = (operation: OasOperation): string =>
-  new PhpName(toTag(operation)).toVariableName()
-
-/**
- * The method of an operation, from its method and path, never from
- * `operationId`: `GET /pets/{petId}` is `getApiPetsPetId`.
- */
-export const toMethodName = (
-  operation: OasOperation,
-  variant: string,
-): string =>
-  new PhpName(withVariant(toEndpointName(operation), variant)).toVariableName()
-
-/** The PHP name of a parameter of a method, with no `$`: `X-Request-Id` is `xRequestId`. */
-export const toParameterName = (name: string): string =>
-  new PhpName(name).toVariableName()
+/** The error of PHP for a body that is not JSON, by its full name. */
+export const JSON_EXCEPTION = 'JsonException'
 
 /** The parameter of a method that holds the body of the request, with no `$`. */
 export const BODY_NAME = 'body'
@@ -87,3 +73,34 @@ export const DATA_NAME = 'data'
  * each method declares itself.
  */
 export const RESERVED_NAMES: readonly string[] = [BODY_NAME, DATA_NAME]
+
+/** What the class of an inline body adds to the name of its method: `CreateApiPetsBody`. */
+export const BODY_WORD = 'body'
+
+/** What the class of an inline response adds to the name of its method: `GetApiPetsResponse`. */
+export const RESPONSE_WORD = 'response'
+
+/**
+ * The service of an operation: what its first tag gives to the class of
+ * the service, to its file, and to the method of the client that returns
+ * it. An operation with no tag is in the service `default`.
+ *
+ * The suffix `Service` keeps the class apart from the client and from the
+ * two hand-written classes.
+ */
+export class OperationService {
+  tag: string
+  /** The class: `PetsService`. */
+  className: string
+  /** The file, named after the class, as PSR-4 wants. */
+  path: string
+  /** The method of the client: `$client->pets()`. */
+  accessor: string
+
+  constructor(operation: OasOperation) {
+    this.tag = operation.tags?.[0] ?? 'default'
+    this.className = new PhpName(this.tag).with('service').toClassName()
+    this.path = `@/${API_FOLDER}/${this.className}.php`
+    this.accessor = new PhpName(this.tag).toVariableName()
+  }
+}

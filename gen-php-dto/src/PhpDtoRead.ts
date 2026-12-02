@@ -1,9 +1,20 @@
-import type { Stringable } from '@skmtc/core/Stringable'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Stringable } from '@skmtc/core/Stringable'
+import { PhpCall } from '@skmtc/lang-php/PhpCall'
+import {
+  PhpArrowFunction,
+  PhpOrNull,
+  PhpWhenSet,
+} from '@skmtc/lang-php/PhpExpression'
+import { PhpParameter } from '@skmtc/lang-php/PhpMethod'
+import { ITEM } from './base.ts'
 import { PhpDtoNullability } from './PhpDtoNullable.ts'
 
+/** The code that reads a value of one schema from what `json_decode` gave. */
+export type PhpDtoRead = PhpDtoPlainRead | PhpDtoDecodedRead | PhpDtoItemsRead
+
 type PhpDtoPlainReadArgs = {
-  /** The value as `json_decode` gave it: `$data['id']`, `$item`. */
+  /** The value as `json_decode` gave it: `$attributes['id']`, `$item`. */
   expression: Stringable
   modifiers: Modifiers
 }
@@ -13,33 +24,33 @@ type PhpDtoPlainReadArgs = {
  * a number, a boolean, an array of those, any value.
  *
  * ```php
- * $data['id']
- * $data['note'] ?? null
+ * $attributes['id']
+ * $attributes['note'] ?? null
  * ```
  *
  * A key that can be absent is read with `?? null`, so PHP does not warn
  * about a key that is not there.
  */
 export class PhpDtoPlainRead {
-  expression: Stringable
-  nullability: PhpDtoNullability
+  /** The value is used as `json_decode` gave it. */
+  isPlain = true
+  value: Stringable
 
   constructor({ expression, modifiers }: PhpDtoPlainReadArgs) {
-    this.expression = expression
-    this.nullability = new PhpDtoNullability(modifiers)
+    this.value = new PhpDtoNullability(modifiers).canBeNull
+      ? new PhpOrNull(expression)
+      : expression
   }
 
   toString(): string {
-    return this.nullability.canBeNull
-      ? `${this.expression} ?? null`
-      : `${this.expression}`
+    return `${this.value}`
   }
 }
 
 type PhpDtoDecodedReadArgs = {
-  /** The value as `json_decode` gave it: `$data['shipTo']`, `$item`. */
+  /** The value as `json_decode` gave it: `$attributes['shipTo']`, `$item`. */
   expression: Stringable
-  /** The code that makes the PHP value from the expression: `Address::fromArray($data['shipTo'])`. */
+  /** The code that makes the PHP value from the expression: `Address::from($attributes['shipTo'])`. */
   decoded: Stringable
   modifiers: Modifiers
 }
@@ -49,39 +60,33 @@ type PhpDtoDecodedReadArgs = {
  * class, a case of an enum, an array of those.
  *
  * ```php
- * Address::fromArray($data['shipTo'])
- * isset($data['shipTo']) ? Address::fromArray($data['shipTo']) : null
+ * Address::from($attributes['shipTo'])
+ * isset($attributes['shipTo']) ? Address::from($attributes['shipTo']) : null
  * ```
  *
  * `isset` is false for a key that is not there and for `null`, so a value
  * that can be absent or `null` is made only when there is one.
  */
 export class PhpDtoDecodedRead {
-  expression: Stringable
-  decoded: Stringable
-  nullability: PhpDtoNullability
+  isPlain = false
+  value: Stringable
 
   constructor({ expression, decoded, modifiers }: PhpDtoDecodedReadArgs) {
-    this.expression = expression
-    this.decoded = decoded
-    this.nullability = new PhpDtoNullability(modifiers)
+    this.value = new PhpDtoNullability(modifiers).canBeNull
+      ? new PhpWhenSet({ subject: expression, value: decoded })
+      : decoded
   }
 
   toString(): string {
-    return this.nullability.canBeNull
-      ? `isset(${this.expression}) ? ${this.decoded} : null`
-      : `${this.decoded}`
+    return `${this.value}`
   }
 }
-
-/** The item that the function of an `array_map` reads: `$item`. */
-export const ITEM = '$item'
 
 type PhpDtoItemsReadArgs = {
   /** The array as `json_decode` gave it. */
   expression: Stringable
-  /** The read of one item, from {@link ITEM}. */
-  item: Stringable
+  /** The type of one item, and its read from the variable of {@link ITEM}. */
+  items: Stringable & { read: PhpDtoRead }
   modifiers: Modifiers
 }
 
@@ -90,79 +95,39 @@ type PhpDtoItemsReadArgs = {
  * keeps the keys of a map.
  *
  * ```php
- * array_map(static fn (mixed $item): mixed => OrderItem::fromArray($item), $data['items'])
+ * array_map(static fn (mixed $item): OrderItem => OrderItem::from($item), $attributes['items'])
  * ```
  *
  * Items that `json_decode` gives in their PHP form need no function: the
  * array is read as it is.
  */
 export class PhpDtoItemsRead {
+  isPlain: boolean
   value: PhpDtoPlainRead | PhpDtoDecodedRead
 
-  constructor({ expression, item, modifiers }: PhpDtoItemsReadArgs) {
-    this.value = item instanceof PhpDtoPlainRead
+  constructor({ expression, items, modifiers }: PhpDtoItemsReadArgs) {
+    this.isPlain = items.read.isPlain
+
+    this.value = items.read.isPlain
       ? new PhpDtoPlainRead({ expression, modifiers })
       : new PhpDtoDecodedRead({
         expression,
         modifiers,
-        decoded: new PhpDtoArrayMap({ expression, item }),
+        decoded: new PhpCall({
+          callee: 'array_map',
+          arguments: [
+            new PhpArrowFunction({
+              parameters: [new PhpParameter({ name: ITEM, type: 'mixed' })],
+              returnType: items,
+              body: items.read,
+            }),
+            expression,
+          ],
+        }),
       })
   }
 
   toString(): string {
     return `${this.value}`
-  }
-}
-
-type PhpDtoArrayMapArgs = {
-  expression: Stringable
-  item: Stringable
-}
-
-/** The call that reads each item of an array. */
-class PhpDtoArrayMap {
-  expression: Stringable
-  item: Stringable
-
-  constructor({ expression, item }: PhpDtoArrayMapArgs) {
-    this.expression = expression
-    this.item = item
-  }
-
-  toString(): string {
-    return `array_map(static fn (mixed ${ITEM}): mixed => ${this.item}, ${this.expression})`
-  }
-}
-
-/** The method that makes a generated class from the array of its JSON object. */
-export const FROM_ARRAY = 'fromArray'
-
-/** The method of PHP that gives the case of a backed enum for a value. */
-export const FROM = 'from'
-
-type PhpDtoDecodeCallArgs = {
-  className: string
-  /** {@link FROM_ARRAY} for a class, {@link FROM} for an enum. */
-  method: string
-  expression: Stringable
-}
-
-/**
- * The call that makes a class or a case of an enum from what `json_decode`
- * gave: `Address::fromArray($data['shipTo'])`, `OrderStatus::from($data['status'])`.
- */
-export class PhpDtoDecodeCall {
-  className: string
-  method: string
-  expression: Stringable
-
-  constructor({ className, method, expression }: PhpDtoDecodeCallArgs) {
-    this.className = className
-    this.method = method
-    this.expression = expression
-  }
-
-  toString(): string {
-    return `${this.className}::${this.method}(${this.expression})`
   }
 }
