@@ -38,7 +38,12 @@ jobs:
 
       # The scorecard itself needs the documents, which CI does not have.
       - name: Test the scorecard script
-        run: deno test --allow-read --allow-env --allow-sys .scripts/scorecard.test.ts
+        run: deno test --allow-read --allow-env --allow-sys .scripts/scorecard.test.ts .scripts/quality.test.ts
+
+      # The quality record reads only the source of each generator, so it
+      # needs no documents and no toolchain.
+      - name: Check the quality record
+        run: deno task quality --check
 
       - name: Build the registry
         run: deno task registry

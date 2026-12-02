@@ -108,6 +108,46 @@ deno task scorecard <documents-dir> --stages run --generators gen-zod   # a quic
   change to core's pin or to what a generator renders, and `--update` with
   the change when a number moves.
 
+### The quality record
+`deno task quality` reads the source of each generator (`src/`, test files
+left out) and prints one row for each generator. The scorecard says whether
+the output is correct. The quality record says how simple the source is, and
+how close it is to a tree of producer classes that write code only in
+`toString()`.
+
+```bash
+deno task quality            # the table
+deno task quality --check    # fails when a number is worse than the record
+deno task quality --update   # writes .scripts/quality.json
+deno task quality --generators gen-zod   # one generator
+```
+
+The columns:
+
+- **functions, mean, max, over 10**: complexity, by the rules of the skill's
+  `scripts/complexity.ts`. The cases of a router do not count toward `max`
+  and `over 10`. `router` is the score of the router with its cases.
+- **outside: allowed, outside: other**: functions outside a class. Allowed:
+  a function in `base.ts`, `enrichments.ts` or `mod.ts`, a type guard, and
+  the router. The record has the name of each other one.
+- **`+`, `+=`, `.join(`, `.push(`**: code built by concatenation. `.push(`
+  counts only for a string, in a function that returns a string.
+- **templates**: template literals with a newline or with two or more
+  interpolations, outside `toString()`. `base.ts` is left out.
+- **core root, core path**: imports from `@skmtc/core`, and from a path of
+  its own such as `@skmtc/core/Method`.
+
+Rules:
+
+- CI runs `--check` on each pull request. When a number is worse and the
+  change is meant, run `--update` and commit `.scripts/quality.json`.
+- A generator with no record must meet the bar before `--update` writes its
+  record: a mean of 3.0 or less, no function over 10, no other function
+  outside a class, no concatenation, and no import from the root of
+  `@skmtc/core`. The bar is the constant `BAR` in `.scripts/quality.ts`.
+- The counts read the syntax only, with no types. The message of an error is
+  not counted as code.
+
 ### Publishing
 Publish all generators:
 ```bash
