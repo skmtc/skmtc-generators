@@ -71,6 +71,7 @@ output with real tools:
 - Go output: `gen-go-json` and `gen-go-http`.
 - Java output: `gen-java-jackson` and `gen-java-http`.
 - Rust output: `gen-rust-serde` and `gen-rust-reqwest`.
+- C# output: `gen-csharp-stj`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -105,6 +106,9 @@ The two Rust packages need `cargo` on the `PATH`. They run `cargo check`,
 which needs the network the first time, to get the crates `serde` and
 `serde_json`. `gen-rust-reqwest` also gets `reqwest` and `tokio`, and runs
 `cargo test` on its SDK against a fake server.
+
+`gen-csharp-stj` needs `dotnet` (the .NET SDK 9 or later) on the `PATH`. It
+runs `dotnet build` on the output, with warnings as errors.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -379,6 +383,7 @@ The repository uses Deno workspaces with the following generators:
 - `gen-java-http` - Java SDK on `java.net.http.HttpClient`: a service class for each tag with a method for each operation (uses gen-java-jackson's router)
 - `gen-rust-serde` - Rust struct or enum for each component, for serde (`@skmtc/lang-rust`)
 - `gen-rust-reqwest` - Rust SDK on reqwest: one client with an async method for each operation (uses gen-rust-serde's router)
+- `gen-csharp-stj` - C# record per component, for `System.Text.Json` (`@skmtc/lang-csharp`)
 
 ### Generator Pattern
 
