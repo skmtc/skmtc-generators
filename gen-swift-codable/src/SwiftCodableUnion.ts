@@ -1,7 +1,7 @@
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasUnion } from '@skmtc/core/oas'
+import type { OasUnion } from '@skmtc/core/OasUnion'
 import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
 import { JSON_VALUE } from './base.ts'
 import { SwiftCodableOptional } from './SwiftCodableOptional.ts'

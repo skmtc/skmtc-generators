@@ -1,5 +1,4 @@
-// No own-path export in core for DeclaredProjection.
-import type { DeclaredProjection } from '@skmtc/core'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { swiftCodableProjections } from '@skmtc/gen-swift-codable'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -8,7 +7,7 @@ import { OperationSupport } from './OperationSupport.ts'
 import { ServiceMethod } from './ServiceMethod.ts'
 
 // gen-swift-codable's are here because the type of a parameter, of a
-// body and of a response is rendered with `toSwiftCodableType`.
+// body and of a response is rendered with `toSwiftCodableValue`.
 export const swiftUrlSessionProjections: readonly DeclaredProjection[] = [
   ServiceMethod,
   ...swiftCodableProjections,

@@ -1,18 +1,30 @@
-import type { CustomValue } from '@skmtc/core/dsl'
+import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasObject, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
+import { SwiftAssignment } from '@skmtc/lang-swift/SwiftAssignment'
 import { SwiftBlock } from '@skmtc/lang-swift/SwiftBlock'
-import { SwiftInitializer, SwiftParameter } from '@skmtc/lang-swift/SwiftInitializer'
+import { SwiftInheritance } from '@skmtc/lang-swift/SwiftInheritance'
+import { SwiftInitializer } from '@skmtc/lang-swift/SwiftInitializer'
 import { SwiftList } from '@skmtc/lang-swift/SwiftList'
 import { SwiftNameScope } from '@skmtc/lang-swift/SwiftNameScope'
+import { SwiftParameter } from '@skmtc/lang-swift/SwiftParameter'
 import { SwiftProperty } from '@skmtc/lang-swift/SwiftProperty'
 import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
 import { SwiftStringCase } from '@skmtc/lang-swift/SwiftStringCase'
 import { SwiftTypeBody } from '@skmtc/lang-swift/SwiftTypeBody'
-import { PROTOCOLS, toMemberName } from './base.ts'
-import { toSwiftCodableStored } from './SwiftCodable.ts'
+import { SwiftNestedTypes, type SwiftTypeScope } from '@skmtc/lang-swift/SwiftTypeScope'
+import {
+  CODING_KEY_PROTOCOLS,
+  CODING_KEYS,
+  PROTOCOLS,
+  toMemberName,
+  toTypeName,
+} from './base.ts'
+import { toSwiftCodableValue } from './SwiftCodable.ts'
 
 type SwiftCodableStructArgs = {
   context: GenerateContextType
@@ -29,22 +41,27 @@ type SwiftCodableStructArgs = {
  * : Codable, Hashable, Sendable {
  *     /// The id of the order.
  *     public var id: String
- *     public var shipTo: Address?
+ *     public var shipTo: ShipTo?
  *
  *     public init(
  *         id: String,
- *         shipTo: Address? = nil
+ *         shipTo: ShipTo? = nil
  *     ) {
  *         self.id = id
  *         self.shipTo = shipTo
  *     }
  *
- *     private enum CodingKeys: String, CodingKey {
+ *     public struct ShipTo: Codable, Hashable, Sendable { … }
+ *
+ *     enum CodingKeys: String, CodingKey {
  *         case id
  *         case shipTo = "ship_to"
  *     }
  * }
  * ```
+ *
+ * An inline object or an inline enum of a property is a type that the
+ * struct declares inside itself.
  *
  * `Codable` leaves out a key that the struct has no property for, so a
  * struct reads an object with `additionalProperties` and keeps its
@@ -54,8 +71,6 @@ export class SwiftCodableStruct extends SwiftSnippet {
   fields: SwiftCodableField[]
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
-  // The comment above the declaration: Swift's definition reads it here.
-  description: string | undefined
   body: SwiftTypeBody
 
   constructor({ context, generatorKey, destinationPath, objectSchema }: SwiftCodableStructArgs) {
@@ -63,11 +78,11 @@ export class SwiftCodableStruct extends SwiftSnippet {
 
     const { properties, required = [] } = objectSchema
 
-    this.description = objectSchema.description
-
     // Two keys can give one Swift name (`user-id` and `user_id`), and a
     // struct cannot have two properties of one name.
     const names = new SwiftNameScope()
+
+    const nestedTypes = new SwiftNestedTypes({ context, toTypeName })
 
     // `properties` is `null` on a nullable object with a `null` default.
     this.fields = Object.entries(properties ?? {}).map(([key, property]) =>
@@ -81,6 +96,7 @@ export class SwiftCodableStruct extends SwiftSnippet {
         // property is in responses only and a `writeOnly` one in requests
         // only, so neither can be required in the struct.
         required: required.includes(key) && !property.isReadOnly() && !property.isWriteOnly(),
+        nestedTypes,
       })
     )
 
@@ -94,7 +110,9 @@ export class SwiftCodableStruct extends SwiftSnippet {
           parameters: this.fields.map((field) => field.parameter),
           statements: this.fields.map((field) => field.assignment),
         }),
-        new SwiftCodableCodingKeys({ keys: this.fields.map((field) => field.codingKey) }),
+        // Every field is built, so every nested type is in the list.
+        ...nestedTypes.definitions,
+        new SwiftCodableCodingKeys(this.fields.map((field) => field.codingKey)),
       ],
     })
   }
@@ -112,6 +130,8 @@ type SwiftCodableFieldArgs = {
   name: string
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean
+  /** The nested types of the struct that holds the field. */
+  nestedTypes: SwiftTypeScope
 }
 
 /**
@@ -121,7 +141,7 @@ type SwiftCodableFieldArgs = {
  *
  * ```swift
  * /// Where the order goes.
- * public var shipTo: Address?
+ * public var shipTo: ShipTo?
  * ```
  *
  * A property that can be absent has the default `nil` in the
@@ -132,19 +152,24 @@ class SwiftCodableField extends SwiftSnippet {
   type: TypeSystemValue
   property: SwiftProperty
   parameter: SwiftParameter
-  assignment: SwiftCodableAssignment
+  assignment: SwiftAssignment
   codingKey: SwiftStringCase
 
-  constructor({ context, destinationPath, key, name, property, required }: SwiftCodableFieldArgs) {
+  constructor(
+    { context, destinationPath, key, name, property, required, nestedTypes }: SwiftCodableFieldArgs,
+  ) {
     super({ context })
 
     this.key = key
 
-    this.type = toSwiftCodableStored({
+    this.type = toSwiftCodableValue({
       destinationPath,
       schema: property,
       required,
       context,
+      // A type that the property needs is named after the property.
+      scope: nestedTypes.toChild(name),
+      stored: true,
     })
 
     this.property = new SwiftProperty({
@@ -153,13 +178,9 @@ class SwiftCodableField extends SwiftSnippet {
       description: 'description' in property ? property.description : undefined,
     })
 
-    this.parameter = new SwiftParameter({
-      name,
-      type: this.type,
-      defaultValue: required ? undefined : 'nil',
-    })
+    this.parameter = new SwiftParameter({ name, type: this.type, optional: !required })
 
-    this.assignment = new SwiftCodableAssignment({ name })
+    this.assignment = new SwiftAssignment(name)
 
     this.codingKey = new SwiftStringCase({ name, value: key })
   }
@@ -169,45 +190,28 @@ class SwiftCodableField extends SwiftSnippet {
   }
 }
 
-type SwiftCodableAssignmentArgs = {
-  name: string
-}
-
-/** The statement of an initializer that stores a parameter: `self.id = id`. */
-class SwiftCodableAssignment {
-  name: string
-
-  constructor({ name }: SwiftCodableAssignmentArgs) {
-    this.name = name
-  }
-
-  toString(): string {
-    return `self.${this.name} = ${this.name}`
-  }
-}
-
-type SwiftCodableCodingKeysArgs = {
-  keys: SwiftStringCase[]
-}
-
 /**
  * The keys of a struct on the wire: the enum that `Codable` reads the
- * name of each property from.
+ * name of each property from. It lists every property, and gives a key
+ * only where the key is not the name.
  *
  * ```swift
- * private enum CodingKeys: String, CodingKey {
+ * enum CodingKeys: String, CodingKey {
+ *     case id
  *     case shipTo = "ship_to"
  * }
  * ```
  */
 class SwiftCodableCodingKeys {
+  inheritance: SwiftInheritance
   keys: SwiftBlock
 
-  constructor({ keys }: SwiftCodableCodingKeysArgs) {
+  constructor(keys: SwiftStringCase[]) {
+    this.inheritance = new SwiftInheritance(CODING_KEY_PROTOCOLS)
     this.keys = new SwiftBlock(keys)
   }
 
   toString(): string {
-    return `private enum CodingKeys: String, CodingKey ${this.keys}`
+    return `enum ${CODING_KEYS}${this.inheritance} ${this.keys}`
   }
 }

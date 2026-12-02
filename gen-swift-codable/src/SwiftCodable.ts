@@ -1,11 +1,12 @@
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
+import type { SchemaType, TypeSystemArgs, TypeSystemOutput } from '@skmtc/core/TypeSystem'
+import type { SwiftTypeScope } from '@skmtc/lang-swift/SwiftTypeScope'
 import { swiftCodableEntry } from './mod.ts'
 import { SwiftCodableArray } from './SwiftCodableArray.ts'
-import { SwiftCodableDeclaredObject, SwiftCodableObject } from './SwiftCodableObject.ts'
-import { SwiftCodableDeclaredRef, SwiftCodableRef } from './SwiftCodableRef.ts'
-import { SwiftCodableDeclaredString, SwiftCodableString } from './SwiftCodableString.ts'
+import { SwiftCodableObject } from './SwiftCodableObject.ts'
+import { SwiftCodableRef } from './SwiftCodableRef.ts'
+import { SwiftCodableString } from './SwiftCodableString.ts'
 import { SwiftCodableUnion } from './SwiftCodableUnion.ts'
 import {
   SwiftCodableBoolean,
@@ -15,26 +16,34 @@ import {
   SwiftCodableVoid,
 } from './SwiftCodableScalars.ts'
 
-/**
- * Where a schema renders. Swift writes three schemas in two ways:
- *
- * - An object with properties is the body of a struct where it is
- *   declared, and the name of that struct where a type is written.
- * - A string with an enum is the body of an enum where it is declared,
- *   and `String` where a type is written.
- * - A `$ref` is the name of its target where it is declared. Where a
- *   type is written and the value is `stored` in a property, a model of
- *   its own cycle is held through `Indirect`.
- */
-type Position = { declares: true } | { stored: boolean }
+/** Where a type is written, beside what `SchemaToValueFn` takes. */
+export type SwiftCodablePlace = {
+  /**
+   * The scope that gives an object with properties or a string with an
+   * `enum` a type of its own: the declaration of a model, a type inside
+   * a struct, or a type in the file of a declaration.
+   */
+  scope: SwiftTypeScope
+  /** Whether a struct stores the value in place, as the type of a property. Defaults to `false`. */
+  stored?: boolean
+}
+
+/** The router of this generator: core's `SchemaToValueFn`, with the place of the type. */
+export type SwiftCodableValueFn = <Schema extends SchemaType>(
+  args: TypeSystemArgs<Schema> & SwiftCodablePlace,
+) => TypeSystemOutput<Schema['type']>
 
 /**
- * The router for one position. It is the one place where the type of a
- * schema chooses its producer.
+ * The router: the one place where the type of a schema chooses its
+ * producer. It gives the Swift type of a schema as it is written in a
+ * property, an array, a parameter or a result (`String`, `[Pet]`,
+ * `Pet?`).
+ *
+ * It is exported for generators that write types of their own, such as
+ * the parameters of a client method.
  */
-const toSwiftCodableValue = (position: Position): SchemaToValueFn =>
-(
-  { schema: schemaNode, destinationPath, required, context },
+export const toSwiftCodableValue: SwiftCodableValueFn = (
+  { schema: schemaNode, destinationPath, required, context, scope, stored = false },
 ) => {
   // TypeScript does not narrow a type parameter by discriminant, so the
   // schema is widened to the union that the switch narrows.
@@ -51,40 +60,18 @@ const toSwiftCodableValue = (position: Position): SchemaToValueFn =>
     case 'custom':
       return schema
     case 'ref':
-      return 'declares' in position
-        ? new SwiftCodableDeclaredRef({ context, destinationPath, ref: schema, modifiers })
-        : new SwiftCodableRef({
-          context,
-          destinationPath,
-          ref: schema,
-          modifiers,
-          stored: position.stored,
-        })
+      return new SwiftCodableRef({ context, destinationPath, ref: schema, modifiers, stored })
     case 'array':
-      return new SwiftCodableArray({
+      return new SwiftCodableArray({ context, destinationPath, modifiers, schema, generatorKey, scope })
+    case 'object':
+      return new SwiftCodableObject({
         context,
         destinationPath,
+        objectSchema: schema,
         modifiers,
-        items: schema.items,
         generatorKey,
-        schema,
+        scope,
       })
-    case 'object':
-      return 'declares' in position
-        ? new SwiftCodableDeclaredObject({
-          context,
-          destinationPath,
-          objectSchema: schema,
-          modifiers,
-          generatorKey,
-        })
-        : new SwiftCodableObject({
-          context,
-          destinationPath,
-          objectSchema: schema,
-          modifiers,
-          generatorKey,
-        })
     case 'union':
       return new SwiftCodableUnion({ context, schema, modifiers, generatorKey })
     case 'intersection':
@@ -92,21 +79,14 @@ const toSwiftCodableValue = (position: Position): SchemaToValueFn =>
         `${schema.stackTrail.toSchemaPointer()} is an allOf that keeps a $ref, which gen-swift-codable cannot render: Swift has no intersection of types. Set settings.parse.intersections to "merge" in skmtc.config.json, and the parser merges each allOf into one schema.`,
       )
     case 'string':
-      return 'declares' in position
-        ? new SwiftCodableDeclaredString({
-          context,
-          stringSchema: schema,
-          modifiers,
-          destinationPath,
-          generatorKey,
-        })
-        : new SwiftCodableString({
-          context,
-          stringSchema: schema,
-          modifiers,
-          destinationPath,
-          generatorKey,
-        })
+      return new SwiftCodableString({
+        context,
+        stringSchema: schema,
+        modifiers,
+        destinationPath,
+        generatorKey,
+        scope,
+      })
     case 'number':
       return new SwiftCodableNumber({ context, schema, modifiers, generatorKey })
     case 'integer':
@@ -127,17 +107,3 @@ const toSwiftCodableValue = (position: Position): SchemaToValueFn =>
   }
 }
 
-/**
- * The producer of a schema's Swift type, as it is written in an array,
- * a dictionary, a parameter or a result (`String`, `[Pet]`, `Pet?`).
- *
- * It is exported for generators that write types of their own, such as
- * the parameters of a client method.
- */
-export const toSwiftCodableType: SchemaToValueFn = toSwiftCodableValue({ stored: false })
-
-/** The router for the type of a property, which a struct stores in place. */
-export const toSwiftCodableStored: SchemaToValueFn = toSwiftCodableValue({ stored: true })
-
-/** The router for a schema as the value of the declaration of a model. */
-export const toSwiftCodableDeclaration: SchemaToValueFn = toSwiftCodableValue({ declares: true })

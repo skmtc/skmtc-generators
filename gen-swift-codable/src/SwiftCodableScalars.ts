@@ -1,9 +1,13 @@
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasBoolean, OasInteger, OasNumber, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasBoolean } from '@skmtc/core/OasBoolean'
+import type { OasInteger } from '@skmtc/core/OasInteger'
+import type { OasNumber } from '@skmtc/core/OasNumber'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
-import { JSON_VALUE } from './base.ts'
+import { INTEGER_TYPES, JSON_VALUE } from './base.ts'
 import { SwiftCodableOptional } from './SwiftCodableOptional.ts'
 
 type ScalarArgs<Schema> = {
@@ -36,12 +40,6 @@ export class SwiftCodableNumber extends SwiftSnippet {
     return `${this.annotation}`
   }
 }
-
-/** The Swift type of each integer format. An integer with no format is an `Int`. */
-const INTEGER_TYPES: ReadonlyMap<string, string> = new Map([
-  ['int32', 'Int32'],
-  ['int64', 'Int64'],
-])
 
 /** An integer: `Int`, or `Int32` and `Int64` for the format of that name. */
 export class SwiftCodableInteger extends SwiftSnippet {

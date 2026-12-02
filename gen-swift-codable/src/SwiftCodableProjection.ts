@@ -1,11 +1,16 @@
-import type { ContentSettings } from '@skmtc/core/dsl'
+import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { RefParts } from '@skmtc/core/refFns'
-import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
+import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
+import type { SchemaToValueFn } from '@skmtc/core/TypeSystem'
 import { createTypealias } from '@skmtc/lang-swift/createIdentifier'
-import { SwiftCodableBase } from './base.ts'
+import { SwiftComment } from '@skmtc/lang-swift/SwiftComment'
+import type { SwiftDocumented } from '@skmtc/lang-swift/SwiftDefinition'
+import { SwiftFileTypes, SwiftOwnType } from '@skmtc/lang-swift/SwiftTypeScope'
+import { toInlineTypeName } from '@skmtc/lang-swift/toInlineTypeName'
+import { SwiftCodableBase, toTypeName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { toSwiftCodableDeclaration, toSwiftCodableType } from './SwiftCodable.ts'
+import { toSwiftCodableValue } from './SwiftCodable.ts'
 
 type ConstructorArgs = {
   context: GenerateContextType
@@ -27,30 +32,52 @@ type ConstructorArgs = {
  * public typealias Metadata = [String: String]
  * ```
  */
-export class SwiftCodableProjection extends SwiftCodableBase {
-  value: TypeSystemValue
+export class SwiftCodableProjection extends SwiftCodableBase implements SwiftDocumented {
   // The comment above the declaration: Swift's definition reads it here.
-  description: string | undefined
+  comment: SwiftComment
+  value: GeneratedValue
 
   constructor({ context, ref, settings, destinationPath }: ConstructorArgs) {
     super({ context, ref, settings })
 
     const schema = context.resolveSchemaRefOnce(ref)
 
-    this.description = 'description' in schema ? schema.description : undefined
+    this.comment = new SwiftComment('description' in schema ? schema.description : undefined)
 
-    this.value = toSwiftCodableDeclaration({
-      schema,
-      required: true,
-      destinationPath,
+    // An object with properties and a string with an `enum` declare a
+    // type in the scope, and the model is that type. Any other schema
+    // declares none, and the model is a type alias of its type.
+    const own = new SwiftOwnType({
       context,
+      destinationPath,
+      toTypeName,
+      name: settings.identifier.name,
     })
+
+    const type = toSwiftCodableValue({ schema, destinationPath, required: true, context, scope: own })
+
+    this.value = own.value ?? type
+
+    this.declareAs(own.kind)
   }
 
   // These two statics let another generator insert an inline schema with
-  // `insertNormalizedModel`. Its definition is a type alias.
-  static schemaToValueFn = (...args: Parameters<typeof toSwiftCodableType>) => {
-    return toSwiftCodableType(...args)
+  // `insertNormalizedModel`. Its definition is a type alias, and a type
+  // that the alias needs is named from where the schema is in the
+  // document.
+  static schemaToValueFn: SchemaToValueFn = ({ schema, destinationPath, required, context }) => {
+    return toSwiftCodableValue({
+      schema,
+      destinationPath,
+      required,
+      context,
+      scope: new SwiftFileTypes({
+        context,
+        destinationPath,
+        toTypeName,
+        parts: [toInlineTypeName(schema.stackTrail)],
+      }),
+    })
   }
 
   static createIdentifier = createTypealias

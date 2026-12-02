@@ -1,13 +1,15 @@
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasString } from '@skmtc/core/oas'
+import type { OasString } from '@skmtc/core/OasString'
+import { createEnum } from '@skmtc/lang-swift/createIdentifier'
 import { SwiftList } from '@skmtc/lang-swift/SwiftList'
 import { SwiftNameScope } from '@skmtc/lang-swift/SwiftNameScope'
 import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
 import { SwiftStringCase } from '@skmtc/lang-swift/SwiftStringCase'
 import { SwiftTypeBody } from '@skmtc/lang-swift/SwiftTypeBody'
-import { FORMAT_TYPES, PROTOCOLS, toMemberName } from './base.ts'
+import type { SwiftTypeScope } from '@skmtc/lang-swift/SwiftTypeScope'
+import { ENUM_PROTOCOLS, FORMAT_TYPES, STRING_TYPE, toMemberName } from './base.ts'
 import { EnumValues } from './EnumValues.ts'
 import { SwiftCodableOptional } from './SwiftCodableOptional.ts'
 
@@ -17,15 +19,18 @@ type SwiftCodableStringArgs = {
   modifiers: Modifiers
   destinationPath: string
   generatorKey: GeneratorKey
+  scope: SwiftTypeScope
 }
 
 /**
- * A string where a type is written: `String`, or the type of its format
- * (`Date`, `Data`).
+ * A string: `String`, the type of its format (`Date`, `Data`), or the
+ * name of the enum of its values.
  *
- * An inline enum is a `String`: its values have no type of their own to
- * be cases of. A component that is an enum has one: see
- * {@link SwiftCodableDeclaredString}.
+ * A string with an `enum` is an enum, which a type position can only
+ * name: `SwiftCodableInlineEnum` declares the enum in the scope and
+ * gives its name. The scope of a model makes it the declaration of the
+ * model. Inside a struct, the scope declares it as a nested type:
+ * `Pet.Status`.
  */
 export class SwiftCodableString extends SwiftSnippet {
   type = 'string' as const
@@ -37,43 +42,7 @@ export class SwiftCodableString extends SwiftSnippet {
   annotation: SwiftCodableOptional
 
   constructor(
-    { context, stringSchema, generatorKey, destinationPath, modifiers }: SwiftCodableStringArgs,
-  ) {
-    super({ context, generatorKey, stackTrail: stringSchema.stackTrail.clone() })
-
-    this.stringSchema = stringSchema
-    this.format = stringSchema.format
-    this.enums = stringSchema.enums
-    this.modifiers = modifiers
-
-    this.annotation = new SwiftCodableOptional({
-      type: new SwiftCodableFormat({ context, destinationPath, format: stringSchema.format }),
-      modifiers,
-    })
-  }
-
-  override toString(): string {
-    return `${this.annotation}`
-  }
-}
-
-/**
- * A string where it is declared: the value of a model's own definition.
- *
- * With an enum, it is the body of an enum. Any other string is the type
- * of its format, or `String`. `toIdentifierType` in `base.ts` gives the
- * definition its kind by the same rule: an enum, or a type alias.
- */
-export class SwiftCodableDeclaredString extends SwiftSnippet {
-  type = 'string' as const
-  stringSchema: OasString
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
-  modifiers: Modifiers
-  value: SwiftCodableFormat | SwiftCodableEnum
-
-  constructor(
-    { context, stringSchema, generatorKey, destinationPath, modifiers }: SwiftCodableStringArgs,
+    { context, stringSchema, generatorKey, destinationPath, modifiers, scope }: SwiftCodableStringArgs,
   ) {
     super({ context, generatorKey, stackTrail: stringSchema.stackTrail.clone() })
 
@@ -84,13 +53,16 @@ export class SwiftCodableDeclaredString extends SwiftSnippet {
 
     const values = new EnumValues(stringSchema)
 
-    this.value = values.isEmpty
-      ? new SwiftCodableFormat({ context, destinationPath, format: stringSchema.format })
-      : new SwiftCodableEnum({ context, generatorKey, stringSchema, values })
+    this.annotation = new SwiftCodableOptional({
+      type: values.isEmpty
+        ? new SwiftCodableFormat({ context, destinationPath, format: stringSchema.format })
+        : new SwiftCodableInlineEnum({ context, generatorKey, stringSchema, values, scope }),
+      modifiers,
+    })
   }
 
   override toString(): string {
-    return `${this.value}`
+    return `${this.annotation}`
   }
 }
 
@@ -110,7 +82,7 @@ class SwiftCodableFormat extends SwiftSnippet {
   constructor({ context, destinationPath, format }: SwiftCodableFormatArgs) {
     super({ context })
 
-    const { name, imports } = FORMAT_TYPES.get(format ?? '') ?? { name: 'String', imports: [] }
+    const { name, imports } = FORMAT_TYPES.get(format ?? '') ?? STRING_TYPE
 
     this.name = name
 
@@ -152,7 +124,7 @@ class SwiftCodableEnum extends SwiftSnippet {
     const names = new SwiftNameScope()
 
     this.body = new SwiftTypeBody({
-      inherits: ['String', ...PROTOCOLS, 'CaseIterable'],
+      inherits: ENUM_PROTOCOLS,
       members: [
         SwiftList.toLines(
           values.values.map((value) =>
@@ -165,5 +137,27 @@ class SwiftCodableEnum extends SwiftSnippet {
 
   override toString(): string {
     return `${this.body}`
+  }
+}
+
+type SwiftCodableInlineEnumArgs = SwiftCodableEnumArgs & {
+  scope: SwiftTypeScope
+}
+
+/** A string with an `enum`: an enum that the scope declares, and its name. */
+class SwiftCodableInlineEnum extends SwiftSnippet {
+  name: string
+
+  constructor({ context, generatorKey, stringSchema, values, scope }: SwiftCodableInlineEnumArgs) {
+    super({ context, generatorKey })
+
+    this.name = scope.declare({
+      createIdentifier: createEnum,
+      value: new SwiftCodableEnum({ context, generatorKey, stringSchema, values }),
+    })
+  }
+
+  override toString(): string {
+    return this.name
   }
 }

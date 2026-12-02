@@ -1,6 +1,6 @@
-// No own-path export in core for toEndpointName and withVariant.
-import { toEndpointName, withVariant } from '@skmtc/core'
-import type { OasOperation } from '@skmtc/core/oas'
+import { toEndpointName } from '@skmtc/core/naming'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import { withVariant } from '@skmtc/core/withVariant'
 import { SwiftName } from '@skmtc/lang-swift/SwiftName'
 
 // '@/' is the project's basePath: the folder of the Swift module. Every
@@ -9,15 +9,50 @@ import { SwiftName } from '@skmtc/lang-swift/SwiftName'
 // copy to start from). The files of one module refer to each other with
 // no import.
 
+// The names of `APIClient.swift` that the generated code writes. A clone
+// with another client changes them here.
+
 /** The hand-written client that sends each request. */
 export const CLIENT = 'APIClient'
 
 /** The hand-written request that a method gives to the client. */
 export const REQUEST = 'APIRequest'
 
+/** The label of the HTTP method in the initializer of the request. */
+export const METHOD_LABEL = 'method'
+
+/** The label of the path in the initializer of the request. */
+export const PATH_LABEL = 'path'
+
+/** The function of the client that sends a request and reads the response. */
+export const SEND = 'send'
+
+/** The function of the request that sets the body, and the parameter of a method that holds it. */
+export const BODY = 'body'
+
+/** The label of the media type in the function that sets the body. */
+export const CONTENT_TYPE_LABEL = 'contentType'
+
+/** The media type that the function that sets the body has as its default. */
+export const JSON_CONTENT_TYPE = 'application/json'
+
+/** The property of a service that holds the client, and its label in the initializer of the service. */
+export const CLIENT_PROPERTY = 'client'
+
+/** The client inside its own extension. */
+export const SELF = 'self'
+
+/** What a service inherits from. */
+export const SERVICE_PROTOCOLS = ['Sendable']
+
+/** The part of a type name for an inline body: `CreateApiPetsBody`. */
+export const BODY_TYPE = 'Body'
+
+/** The part of a type name for an inline response: `GetApiPetsResponse`. */
+export const RESPONSE_TYPE = 'Response'
+
 /** The service of an operation: its first tag. */
-export const toTag = (operation: OasOperation): string =>
-  operation.tags?.[0] ?? 'default'
+export const toTag = (operation: OasOperation): string => operation.tags?.[0] ?? 'default'
 
 /**
  * The members of the hand-written `APIClient`, which a service of the
@@ -61,21 +96,15 @@ export const toServicePath = (operation: OasOperation): string =>
  * The method of an operation, from its method and path, never from
  * `operationId`: `GET /pets/{petId}` is `getApiPetsPetId`.
  */
-export const toMethodName = (
-  operation: OasOperation,
-  variant: string,
-): string =>
+export const toMethodName = (operation: OasOperation, variant: string): string =>
   new SwiftName(withVariant(toEndpointName(operation), variant)).toMember()
 
 /** The Swift name of a parameter of a method: `X-Request-Id` is `xRequestId`. */
-export const toParameterName = (name: string): string =>
-  new SwiftName(name).toMember()
-
-/** The parameter of a method that holds the request body. */
-export const BODY = 'body'
+export const toParameterName = (name: string): string => new SwiftName(name).toMember()
 
 /**
- * The names that a parameter of the document cannot have: the body, and
- * the property that each method reads the client from.
+ * The names that a parameter of the document cannot have: the body, the
+ * property that each method reads the client from, and the name that
+ * would give its inline type the name of the response type.
  */
-export const RESERVED_NAMES: readonly string[] = [BODY, 'client']
+export const RESERVED_NAMES: readonly string[] = [BODY, CLIENT_PROPERTY, 'response']

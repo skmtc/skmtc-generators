@@ -1,13 +1,19 @@
-// No own-path export in core for OasOperationIndexConstructorArgs.
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
-import { SwiftBlock } from '@skmtc/lang-swift/SwiftBlock'
+import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
+import { SwiftArgument, SwiftCall } from '@skmtc/lang-swift/SwiftCall'
 import { SwiftComment } from '@skmtc/lang-swift/SwiftComment'
+import { SwiftComputedProperty } from '@skmtc/lang-swift/SwiftComputedProperty'
+import type { SwiftDocumented } from '@skmtc/lang-swift/SwiftDefinition'
+import { SwiftExtension } from '@skmtc/lang-swift/SwiftExtension'
 import { SwiftMemberSet } from '@skmtc/lang-swift/SwiftMemberSet'
+import { SwiftProperty } from '@skmtc/lang-swift/SwiftProperty'
 import { SwiftTypeBody } from '@skmtc/lang-swift/SwiftTypeBody'
 import { toSwiftOasOperationIndexBase } from '@skmtc/lang-swift/toSwiftOasOperationIndexBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import {
   CLIENT,
+  CLIENT_PROPERTY,
+  SELF,
+  SERVICE_PROTOCOLS,
   toAccessorName,
   toServiceName,
   toServicePath,
@@ -39,37 +45,54 @@ const ServiceBase = toSwiftOasOperationIndexBase<EnrichmentSchema>({
  *     public var pets: PetsService { PetsService(client: self) }
  * }
  * ```
+ *
+ * The struct has one stored property: the client that sends its
+ * requests. Swift writes the initializer of the struct for its own
+ * module, where the client makes the service. A caller writes
+ * `client.pets.getApiPets()`.
  */
-export class Service extends ServiceBase {
+export class Service extends ServiceBase implements SwiftDocumented {
   // The comment above the declaration: Swift's definition reads it here.
-  description: string | undefined
+  comment: SwiftComment
   body: SwiftTypeBody
-  accessor: ServiceAccessor
+  accessor: SwiftExtension
 
   constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
     super(args)
 
     const { context, operation } = args
 
-    const document = context.document.type === 'oas'
-      ? context.document.value
-      : undefined
+    const document = context.document.type === 'oas' ? context.document.value : undefined
 
-    this.description = document?.tags?.find((tag) =>
-      tag.name === toTag(operation)
-    )?.description
+    const description = document?.tags?.find((tag) => tag.name === toTag(operation))?.description
+
+    const serviceName = this.settings.identifier.name
+
+    this.comment = new SwiftComment(description)
 
     // The member set reads `definitions` when it renders: the methods
     // arrive after this constructor.
     this.body = new SwiftTypeBody({
-      inherits: ['Sendable'],
-      members: [new ClientProperty(), new SwiftMemberSet(this.definitions)],
+      inherits: SERVICE_PROTOCOLS,
+      members: [
+        new SwiftProperty({ name: CLIENT_PROPERTY, type: CLIENT, exported: false, constant: true }),
+        new SwiftMemberSet(this.definitions),
+      ],
     })
 
-    this.accessor = new ServiceAccessor({
-      name: toAccessorName(operation),
-      serviceName: this.settings.identifier.name,
-      description: this.description,
+    this.accessor = new SwiftExtension({
+      type: CLIENT,
+      members: [
+        new SwiftComputedProperty({
+          name: toAccessorName(operation),
+          type: serviceName,
+          value: new SwiftCall({
+            callee: serviceName,
+            arguments: [new SwiftArgument({ label: CLIENT_PROPERTY, value: SELF })],
+          }),
+          description,
+        }),
+      ],
     })
   }
 
@@ -77,63 +100,5 @@ export class Service extends ServiceBase {
     return `${this.body}
 
 ${this.accessor}`
-  }
-}
-
-/**
- * The one stored property of a service: the client that sends its
- * requests. Swift writes the initializer of the struct for its own
- * module, where the client makes the service.
- */
-class ClientProperty {
-  toString(): string {
-    return `let client: ${CLIENT}`
-  }
-}
-
-type ServiceAccessorArgs = {
-  /** The property of the client: `pets`. */
-  name: string
-  serviceName: string
-  description: string | undefined
-}
-
-/**
- * The property of the client that gives a service, declared beside the
- * service: a caller writes `client.pets.getApiPets()`.
- *
- * ```swift
- * extension APIClient {
- *     /// Everything about your pets.
- *     public var pets: PetsService { PetsService(client: self) }
- * }
- * ```
- */
-class ServiceAccessor {
-  members: SwiftBlock
-
-  constructor(args: ServiceAccessorArgs) {
-    this.members = new SwiftBlock([new ServiceProperty(args)])
-  }
-
-  toString(): string {
-    return `extension ${CLIENT} ${this.members}`
-  }
-}
-
-/** The computed property of an accessor, with its comment above it. */
-class ServiceProperty {
-  comment: SwiftComment
-  name: string
-  serviceName: string
-
-  constructor({ name, serviceName, description }: ServiceAccessorArgs) {
-    this.comment = new SwiftComment(description)
-    this.name = name
-    this.serviceName = serviceName
-  }
-
-  toString(): string {
-    return `${this.comment}public var ${this.name}: ${this.serviceName} { ${this.serviceName}(client: self) }`
   }
 }

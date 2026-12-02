@@ -1,4 +1,4 @@
-import type { OasString } from '@skmtc/core/oas'
+import type { OasString } from '@skmtc/core/OasString'
 
 /**
  * What a string schema says about its `enum`: the values that are

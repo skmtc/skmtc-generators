@@ -26,7 +26,7 @@ Deno.test({
     const { artifacts } = generate(petstore)
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 6)
+    assertEquals(Object.keys(artifacts).length, 5)
 
     assertEquals(await checkSwift({ artifacts, baseFiles }), [])
   },
@@ -43,7 +43,6 @@ Deno.test({
       'Sources/PetStore/FilesService.generated.swift',
       'Sources/PetStore/RequestService.generated.swift',
       'Sources/PetStore/SessionService.generated.swift',
-      'Sources/PetStore/UsersIdNotesPatchBodyApplicationMergePatchJson.generated.swift',
     ])
 
     assertEquals(await checkSwift({ artifacts, baseFiles }), [])

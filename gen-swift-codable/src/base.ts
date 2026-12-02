@@ -1,16 +1,9 @@
-import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
-import type { GenerateContextType } from '@skmtc/core/generate'
-import { isEmpty } from '@skmtc/core/isEmpty'
-import { type RefParts, toModelName } from '@skmtc/core/refFns'
-import type { StackTrail } from '@skmtc/core/StackTrail'
+import { toModelName } from '@skmtc/core/refFns'
 import { swiftStandardTypes } from '@skmtc/lang-swift/keywords'
-import type { SwiftIdentifierType } from '@skmtc/lang-swift/SwiftIdentifier'
 import { SwiftName } from '@skmtc/lang-swift/SwiftName'
-import { toInlineTypeName } from '@skmtc/lang-swift/toInlineTypeName'
 import { toSwiftModelProjectionBase } from '@skmtc/lang-swift/toSwiftModelProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
-import { EnumValues } from './EnumValues.ts'
 
 // '@/' is the project's basePath: the folder of the Swift module. Every
 // file of a module reads each type of the module with no import.
@@ -30,8 +23,20 @@ export const FORMAT_TYPES: ReadonlyMap<string, FormatType> = new Map([
   ['byte', { name: 'Data', imports: ['Foundation'] }],
 ])
 
+/** The type of a string with no format, or with a format that Swift has no type for. */
+export const STRING_TYPE: FormatType = { name: 'String', imports: [] }
+
+/** The Swift type of each integer format. */
+export const INTEGER_TYPES: ReadonlyMap<string, string> = new Map([
+  ['int32', 'Int32'],
+  ['int64', 'Int64'],
+])
+
 /** The protocols of each generated struct and enum. */
 export const PROTOCOLS = ['Codable', 'Hashable', 'Sendable']
+
+/** What a string enum inherits from: its raw type, then the protocols. */
+export const ENUM_PROTOCOLS = ['String', ...PROTOCOLS, 'CaseIterable']
 
 /**
  * The type that holds any JSON, from `base-files/JSONValue.swift`: the
@@ -42,65 +47,43 @@ export const JSON_VALUE = 'JSONValue'
 /** The type that holds a model of its own cycle, from `base-files/Indirect.swift`. */
 export const INDIRECT = 'Indirect'
 
+/** The enum of keys that each struct declares inside itself. */
+export const CODING_KEYS = 'CodingKeys'
+
+/** What the enum of keys inherits from. */
+export const CODING_KEY_PROTOCOLS = ['String', 'CodingKey']
+
+/** The part of a type name for the items of an array: `LinesItem`. */
+export const ITEM = 'Item'
+
+/** The part of a type name for the values of a dictionary: `LabelsValue`. */
+export const VALUE = 'Value'
+
 /**
- * The names that a model cannot have: the types that Swift and Foundation
+ * The names that a type cannot have: the types that Swift and Foundation
  * declare, the two types of `base-files/`, and the enum of keys that each
- * struct declares inside itself. A model with one of these names would
- * hide the type in the whole module.
+ * struct declares inside itself. A type with one of these names would
+ * hide the other type where both are read.
  */
 const reservedNames: ReadonlySet<string> = new Set([
   ...swiftStandardTypes,
   JSON_VALUE,
   INDIRECT,
-  'CodingKeys',
+  CODING_KEYS,
 ])
 
-/** A type named as a reserved name gets the suffix `Model`. */
-const toTypeName = (name: string): string => reservedNames.has(name) ? `${name}Model` : name
-
 /**
- * The type name of an inline object, from where it is in the document:
- * `OrderShipTo`.
+ * The name of a type, from any text: `ship_to` is `ShipTo`. A type named
+ * as a reserved name gets the suffix `Model`: `DateModel`.
  */
-export const toInlineName = (stackTrail: StackTrail): string =>
-  toTypeName(toInlineTypeName(stackTrail))
+export const toTypeName = (text: string): string => {
+  const name = new SwiftName(text).toType()
 
-/**
- * The file of an inline struct: one file for each, named after the
- * struct, as a model has. A component of the same name has the same file, and the
- * run then fails with a message that names both schemas.
- *
- * The engine adds the suffix of generated files to the path of a model.
- * This path gets the same one.
- */
-export const toInlinePath = (name: string, context: GenerateContextType): string =>
-  applyGeneratedSuffix(`@/${name}.swift`, context.settings?.generatedSuffix ?? '.generated')
+  return reservedNames.has(name) ? `${name}Model` : name
+}
 
 /** The name of a property, a parameter or an enum case: `shipTo`. */
 export const toMemberName = (text: string): string => new SwiftName(text).toMember()
-
-/**
- * The kind of a model's declaration. `toSwiftCodableDeclaration` in
- * `SwiftCodable.ts` renders the value by the same rule.
- *
- * - An object with properties is a struct.
- * - A string with an `enum` is an enum.
- * - Every other schema is a type alias, a second name of the Swift type:
- *   `typealias Tags = [String]`.
- * - A schema that is a `$ref` is declared as a type alias of its target.
- */
-const toIdentifierType = (ref: RefParts, context: GenerateContextType): SwiftIdentifierType => {
-  const schema = context.resolveSchemaRefOnce(ref)
-
-  switch (schema.type) {
-    case 'object':
-      return { type: isEmpty(schema.properties ?? {}) ? 'typealias' : 'struct' }
-    case 'string':
-      return { type: new EnumValues(schema).isEmpty ? 'typealias' : 'enum' }
-    default:
-      return { type: 'typealias' }
-  }
-}
 
 export const SwiftCodableBase = toSwiftModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
@@ -108,10 +91,12 @@ export const SwiftCodableBase = toSwiftModelProjectionBase<EnrichmentSchema>({
   // The type name, from the ref only. `toModelName` names a component by
   // its `refName`, and any other target by its whole pointer.
   toIdentifierName({ ref }): string {
-    return toTypeName(new SwiftName(toModelName(ref)).toType())
+    return toTypeName(toModelName(ref))
   },
 
-  toIdentifierType,
+  // The kind before the value exists. The projection sets the kind of its
+  // value with `declareAs`: a struct, an enum or a type alias.
+  toIdentifierType: () => ({ type: 'typealias' }),
 
   // One file for each model, named after its type.
   toExportPath({ ref, enrichments, variant }): string {
