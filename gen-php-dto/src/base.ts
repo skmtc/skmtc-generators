@@ -80,7 +80,9 @@ export class PhpDtoDeclaration {
  * The router for the declaration of a schema: one switch on the type of
  * the schema, as each router is.
  */
-export const toPhpDtoDeclarationValue = (schema: SchemaType): PhpDtoDeclaration => {
+export const toPhpDtoDeclarationValue = (
+  schema: SchemaType,
+): PhpDtoDeclaration => {
   switch (schema.type) {
     case 'object':
       return new PhpDtoDeclaration(
