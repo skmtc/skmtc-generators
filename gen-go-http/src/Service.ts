@@ -1,4 +1,4 @@
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
+import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { GoMethodSet, toGoOasOperationIndexBase } from '@skmtc/lang-go'
 import denoJson from '../deno.json' with { type: 'json' }
 import { SERVICE_BASE, toServiceName, toServicePath, toTag } from './base.ts'

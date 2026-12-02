@@ -1,4 +1,5 @@
-import { StackTrail, toArtifacts } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
 import goJsonEntry from '../mod.ts'
 import { fixture } from './fixtures.ts'
 

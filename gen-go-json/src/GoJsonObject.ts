@@ -1,14 +1,12 @@
-import { isEmpty } from '@skmtc/core'
+import { isEmpty } from '@skmtc/core/isEmpty'
 import { createType, findInlineType, GoSnippet } from '@skmtc/lang-go'
-import type {
-  GenerateContextType,
-  GeneratorKey,
-  Modifiers,
-  OasObject,
-  OasRef,
-  OasSchema,
-  TypeSystemValue,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toInlineStructName, toInlineStructPath } from './base.ts'
 import { toGoJsonType } from './GoJson.ts'
 import { GoJsonOptional } from './GoJsonOptional.ts'

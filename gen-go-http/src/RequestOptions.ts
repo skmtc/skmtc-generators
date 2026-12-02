@@ -1,4 +1,5 @@
-import type { GenerateContextType, OasParameter } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasParameter } from '@skmtc/core/OasParameter'
 import { toGoJsonType } from '@skmtc/gen-go-json'
 import {
   createType,

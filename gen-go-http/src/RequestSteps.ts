@@ -1,4 +1,5 @@
-import type { OasOperation, Stringable } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { GoIf, GoList, GoPathFormat, toStringLiteral } from '@skmtc/lang-go'
 import type { NamedParameter } from './OperationParameters.ts'
 

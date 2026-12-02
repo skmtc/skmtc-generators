@@ -1,12 +1,10 @@
 import { GoSnippet } from '@skmtc/lang-go'
-import type {
-  GenerateContextType,
-  GeneratorKey,
-  Modifiers,
-  OasDiscriminator,
-  OasRef,
-  OasSchema,
-} from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 
 type GoJsonUnionArgs = {
   context: GenerateContextType
