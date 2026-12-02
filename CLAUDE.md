@@ -20,6 +20,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
    `scripts/complexity.ts` exits 0 for each package you changed, and your
    report lists each function you added outside a class, with its reason.
 
+Review a generator PR: read `CODING_STANDARDS.md`.
+
+Add an output language: read `deno/docs/contributing/add-a-language.md` in
+the `skmtc` repo.
+
 ## Commands
 
 ### Type Checking
