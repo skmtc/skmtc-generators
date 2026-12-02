@@ -48,6 +48,7 @@ Deno.test('every model renders to its own module, in one folder', () => {
     'orders/src/closed_model.erl',
     'orders/src/dog_model.erl',
     'orders/src/employee_model.erl',
+    'orders/src/litter_model.erl',
     'orders/src/metadata_model.erl',
     'orders/src/order_item_model.erl',
     'orders/src/order_model.erl',
@@ -279,6 +280,16 @@ Deno.test('a mapping that names no member leaves the union as json:decode/1 gave
   // The trap: a `case` with no clause, which is a syntax error.
   assertStringIncludes(stray, '-type t() :: json:decode_value().')
   assertStringIncludes(stray, 'from_json(Json) ->\n    Json.')
+})
+
+Deno.test('a mapping that names only some members leaves the union as json:decode/1 gave it', () => {
+  const { artifacts } = generate()
+  const litter = artifacts['orders/src/litter_model.erl']
+
+  // The trap: a `case` with a clause for `cat` only, which fails for a
+  // valid `Dog`.
+  assertStringIncludes(litter, '-type t() :: json:decode_value().')
+  assertStringIncludes(litter, 'from_json(Json) ->\n    Json.')
 })
 
 Deno.test('an object reads its required keys, and fails for JSON that has not all of them', () => {

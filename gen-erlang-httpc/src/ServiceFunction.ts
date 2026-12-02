@@ -23,7 +23,7 @@ import { ServiceModule } from './ServiceModule.ts'
  * ```erlang
  * -doc "Find a pet by its id.\n\nGET /pets/{petId}".
  * -spec get_api_pets_pet_id(Client, PetId) ->
- *     {ok, pet_model:t()} | {error, api_client:error()}
+ *     {ok, pet_model:t()} | ok | {error, api_client:error()}
  * when
  *     Client :: api_client:client(),
  *     PetId :: integer().
@@ -122,7 +122,7 @@ type WithoutOptionsArgs = {
  * ```erlang
  * -doc "List the pets.\n\nGET /pets".
  * -spec get_api_pets(Client) ->
- *     {ok, get_api_pets_response()} | {error, api_client:error()}
+ *     {ok, get_api_pets_response()} | ok | {error, api_client:error()}
  * when
  *     Client :: api_client:client().
  * get_api_pets(Client) ->

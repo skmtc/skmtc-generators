@@ -40,7 +40,7 @@ Its style follows `erlef/oidcc`, a hand-written Erlang client on `httpc` and the
 
 -doc "Find a pet by its id.\n\nGET /pets/{petId}".
 -spec get_api_pets_pet_id(Client, PetId) ->
-    {ok, pet_model:t()} | {error, api_client:error(problem_model:t())}
+    {ok, pet_model:t()} | ok | {error, api_client:error(problem_model:t())}
 when
     Client :: api_client:client(),
     PetId :: integer().
@@ -103,14 +103,17 @@ the keys of a model are.
 
 ### The response
 
-| Success response of the operation                       | What the function gives                                  |
-| ------------------------------------------------------- | -------------------------------------------------------- |
-| JSON with a schema                                      | `{ok, Value}`, with the type of the schema               |
-| JSON with no schema                                     | `{ok, Value}`, with the value as `json:decode/1` gave it |
-| No body                                                 | `ok`                                                     |
-| A body, and another success status with no body (`204`) | `{ok, Value}`, or `ok` for an answer with an empty body  |
+| Success response of the operation | What the function gives                                  |
+| --------------------------------- | -------------------------------------------------------- |
+| JSON with a schema                | `{ok, Value}`, with the type of the schema               |
+| JSON with no schema               | `{ok, Value}`, with the value as `json:decode/1` gave it |
+| No body                           | `ok`                                                     |
 
 The success response is the one of the lowest `2xx` status of the operation.
+
+A `2xx` answer with an empty body gives `ok`, also when the document gives the
+status a body. Thus the type of each function that reads a body has `ok`:
+`{ok, pet_model:t()} | ok | {error, api_client:error()}`.
 
 ### The text of a value in a request
 
@@ -178,8 +181,7 @@ of the document. The client reads the body of each error with that one schema.
   response (a multipart upload, a binary download) gets no function.
 - Each status from 200 to 299 is a success. The client reads its body with the
   schema of the success response. It does not look at which statuses the
-  document has. An answer with an empty body gives `ok`, also for an operation
-  that has no such status.
+  document has.
 - The client reads the body of each error with one schema. An operation with a
   schema for `404` and another for `422` gives the second as JSON with binary
   keys.

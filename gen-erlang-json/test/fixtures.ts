@@ -154,6 +154,18 @@ export const fixture = {
           mapping: { fish: '#/components/schemas/Fish' },
         },
       },
+      // A mapping that names only some members: by OpenAPI, `Dog` is the
+      // value of the member that the mapping does not name.
+      Litter: {
+        oneOf: [
+          { $ref: '#/components/schemas/Cat' },
+          { $ref: '#/components/schemas/Dog' },
+        ],
+        discriminator: {
+          propertyName: 'kind',
+          mapping: { cat: '#/components/schemas/Cat' },
+        },
+      },
       // An object that allows no key.
       Closed: { type: 'object', additionalProperties: false },
       Sealed: {

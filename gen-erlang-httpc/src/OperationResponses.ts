@@ -15,11 +15,6 @@ export class SuccessResponse {
   isJson: boolean
   /** The schema of the JSON. A JSON body can have none: the document then says nothing about its value. */
   schema: OasSchema | OasRef<'schema'> | undefined
-  /**
-   * A success status of the operation has no body. When the response has
-   * a body, that is another status: `200` with JSON, and `204`.
-   */
-  canBeEmpty: boolean
 
   constructor(operation: OasOperation) {
     const response = operation.toSuccessResponse()?.resolve()
@@ -29,10 +24,6 @@ export class SuccessResponse {
     this.hasBody = !isEmpty({ ...response?.content })
     this.isJson = json !== undefined
     this.schema = json?.schema
-
-    this.canBeEmpty = Object.entries(operation.responses).some((
-      [status, other],
-    ) => /^2/.test(status) && isEmpty({ ...other.resolve().content }))
   }
 }
 

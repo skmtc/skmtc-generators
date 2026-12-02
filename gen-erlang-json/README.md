@@ -64,7 +64,7 @@ keys, and not a record.
 | An object with no properties, a schema with no type                     | `#{binary() => json:decode_value()}`, `json:decode_value()`                                                      |
 | `additionalProperties: false`                                           | No binary key. With no properties, the map is `#{}`                                                              |
 | A `oneOf` or an `anyOf` of strings, numbers, booleans and lists of them | The union of the members: `binary() \| integer()`                                                                |
-| A `oneOf` or an `anyOf` with a `discriminator` that has a `mapping`     | The union of the members: `cat_model:t() \| dog_model:t()`                                                       |
+| A `oneOf` or an `anyOf` whose `mapping` names each member               | The union of the members: `cat_model:t() \| dog_model:t()`                                                       |
 | Any other `oneOf` or `anyOf`                                            | `json:decode_value()`                                                                                            |
 | A `$ref`                                                                | The type of the model's module: `address_model:t()`                                                              |
 | `nullable`                                                              | `\| null` after the type                                                                                         |
@@ -142,9 +142,10 @@ of these ways. `@skmtc/gen-erlang-httpc` gives each of them as
 
 ### A union with a discriminator
 
-When the `discriminator` of a `oneOf` or an `anyOf` has a `mapping`, the
-document says which value is which member. `from_json/1` reads each value with
-the function of its member, so the value has atom keys, as the member has:
+When the `discriminator` of a `oneOf` or an `anyOf` has a `mapping` that names
+each member, the document says which value is which member. `from_json/1` reads
+each value with the function of its member, so the value has atom keys, as the
+member has:
 
 ```erlang
 -type t() :: cat_model:t() | dog_model:t().
@@ -184,9 +185,10 @@ suffix, clone the generator and change `toIdentifierName` in `src/base.ts`.
 - The generator does not read a `discriminator` with no `mapping`. The values of
   its members are then their names in the document, and many documents write
   other values there.
-- A member of a union has no clause in `from_json/1` when the `mapping` does not
-  name it. A member that is no `$ref` also has none. When the `mapping` names no
-  member, the generator reads the union as one with no `mapping`.
+- Some unions have a `mapping` that does not name each member, or a member that
+  is no `$ref`. The generator reads such a union as one with no `mapping`. By
+  OpenAPI, a member that the `mapping` does not name has its name as its value.
+  The generator does not read those values (see the item above).
 - A string with a format is a `binary()`. Erlang has no type for a date or a
   UUID in its standard library: `calendar:rfc3339_to_system_time/1` reads a
   `date-time`.

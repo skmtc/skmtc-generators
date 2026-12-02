@@ -98,7 +98,7 @@ Deno.test('the query parameters and the headers are one map, the last argument, 
     artifacts['petstore/src/pets_api.erl'],
     `-doc "List the pets.\\n\\nGET /pets".
 -spec get_api_pets(Client, Opts) ->
-    {ok, get_api_pets_response()} | {error, api_client:error()}
+    {ok, get_api_pets_response()} | ok | {error, api_client:error()}
 when
     Client :: api_client:client(),
     Opts :: get_api_pets_opts().
@@ -125,7 +125,7 @@ Deno.test('options that the caller can leave out give a second function with one
     pets,
     `-doc "List the pets.\\n\\nGET /pets".
 -spec get_api_pets(Client) ->
-    {ok, get_api_pets_response()} | {error, api_client:error()}
+    {ok, get_api_pets_response()} | ok | {error, api_client:error()}
 when
     Client :: api_client:client().
 get_api_pets(Client) ->
@@ -206,7 +206,7 @@ Deno.test('a $ref body is the type of its model, and a $ref response is read by 
     artifacts['petstore/src/pets_api.erl'],
     `-doc "Add a pet.\\n\\nPOST /pets".
 -spec create_api_pets(Client, Body) ->
-    {ok, pet_model:t()} | {error, api_client:error()}
+    {ok, pet_model:t()} | ok | {error, api_client:error()}
 when
     Client :: api_client:client(),
     Body :: new_pet_model:t().
@@ -231,7 +231,7 @@ Deno.test('a body with no name is a type of the service, after the path paramete
     pets,
     `-doc "Change the name of a pet.\\n\\nPATCH /pets/{petId}".
 -spec patch_api_pets_pet_id(Client, PetId, Body, Opts) ->
-    {ok, pet_model:t()} | {error, api_client:error()}
+    {ok, pet_model:t()} | ok | {error, api_client:error()}
 when
     Client :: api_client:client(),
     PetId :: integer(),
@@ -275,20 +275,17 @@ delete_api_pets_pet_id(Client, PetId) ->
   )
 })
 
-Deno.test('a second success status with no body adds ok to what the function gives', () => {
+Deno.test('a function that reads a body also gives ok, as the client does for each empty 2xx body', () => {
   const { artifacts } = generate(petstore)
   const pets = artifacts['petstore/src/pets_api.erl']
 
-  // `200` with a pet, and `202` with no body.
-  assertStringIncludes(
-    pets,
-    '    {ok, pet_model:t()} | ok | {error, api_client:error()}',
-  )
-  // One success status: no `ok`.
+  // The trap: one success status with a schema, and a spec with no `ok`.
+  // A server that answers `204`, or `200` with no body, makes the client
+  // give `ok`, and a caller that matches the spec fails with `case_clause`.
   assertStringIncludes(
     pets,
     `-spec create_api_pets(Client, Body) ->
-    {ok, pet_model:t()} | {error, api_client:error()}`,
+    {ok, pet_model:t()} | ok | {error, api_client:error()}`,
   )
 })
 
@@ -300,7 +297,7 @@ Deno.test('the body of an error is read with its schema: the default response, o
   assertStringIncludes(
     pets,
     `-spec get_api_pets_pet_id(Client, PetId) ->
-    {ok, pet_model:t()} | {error, api_client:error(problem_model:t())}`,
+    {ok, pet_model:t()} | ok | {error, api_client:error(problem_model:t())}`,
   )
   assertStringIncludes(
     pets,
@@ -363,7 +360,7 @@ get_api_store_inventory_response_from_json(Json) ->
 
 -doc "GET /store/inventory".
 -spec get_api_store_inventory(Client) ->
-    {ok, get_api_store_inventory_response()} | {error, api_client:error()}
+    {ok, get_api_store_inventory_response()} | ok | {error, api_client:error()}
 when
     Client :: api_client:client().
 get_api_store_inventory(Client) ->
@@ -389,7 +386,7 @@ Deno.test('a JSON response with no schema gives a function, and the value as jso
     artifacts['petstore/src/store_api.erl'],
     `-doc "GET /store/report".
 -spec get_api_store_report(Client) ->
-    {ok, json:decode_value()} | {error, api_client:error()}
+    {ok, json:decode_value()} | ok | {error, api_client:error()}
 when
     Client :: api_client:client().
 get_api_store_report(Client) ->

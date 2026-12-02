@@ -34,7 +34,7 @@ type ResponseArgs = {
  * The third argument reads the body of a success, and the fourth reads
  * the body of an error. Each is a function, or `none` when the document
  * gives the body no schema. `result` is the type that the function then
- * gives: `{ok, pet_model:t()} | {error, api_client:error(error_model:t())}`.
+ * gives: `{ok, pet_model:t()} | ok | {error, api_client:error(error_model:t())}`.
  */
 export class Response {
   value: ValueDecode | ValueJson | ValueNone
@@ -45,7 +45,6 @@ export class Response {
   constructor({ context, destinationPath, operation, names }: ResponseArgs) {
     const success = new SuccessResponse(operation)
     const error = new ErrorResponse(operation)
-    const empty = new EmptySuccess(success.canBeEmpty)
 
     this.value = success.schema !== undefined
       ? new ValueDecode({
@@ -53,10 +52,9 @@ export class Response {
         destinationPath,
         schema: success.schema,
         fallbackName: names.response,
-        empty,
       })
       : success.isJson
-      ? new ValueJson(empty)
+      ? new ValueJson()
       : new ValueNone()
 
     this.error = error.schema === undefined
@@ -91,13 +89,13 @@ export class Response {
 }
 
 type ResultTypeArgs = {
-  /** What a success gives: `{ok, pet_model:t()}`, or `ok`. */
+  /** What a success gives: `{ok, pet_model:t()} | ok`, or `ok`. */
   value: Stringable
   /** What an error gives: `{error, api_client:error()}`. */
   error: Stringable
 }
 
-/** The type that a function gives: `{ok, pet_model:t()} | {error, api_client:error()}`. */
+/** The type that a function gives: `{ok, pet_model:t()} | ok | {error, api_client:error()}`. */
 class ResultType {
   value: Stringable
   error: Stringable
@@ -113,40 +111,21 @@ class ResultType {
 }
 
 /**
- * The `ok` of a function that gives a value for one success status, and
- * has another success status with no body (`200` and `204`): ` | ok`
- * after the type of the value, and nothing after any other.
+ * What a success with a body gives: `{ok, pet_model:t()} | ok`.
+ *
+ * `api_client:request/4` gives `ok` for each `2xx` answer with an empty
+ * body, also for a status that the document does not have. Thus the type
+ * has `ok` for each function that reads a body.
  */
-class EmptySuccess {
-  canBeEmpty: boolean
-
-  constructor(canBeEmpty: boolean) {
-    this.canBeEmpty = canBeEmpty
-  }
-
-  toString(): string {
-    return this.canBeEmpty ? ' | ok' : ''
-  }
-}
-
-type OkValueArgs = {
-  /** The type of the value. */
-  type: Stringable
-  empty: EmptySuccess
-}
-
-/** What a success with a body gives: `{ok, pet_model:t()}`. */
 class OkValue {
   value: ErlangTuple
-  empty: EmptySuccess
 
-  constructor({ type, empty }: OkValueArgs) {
+  constructor(type: Stringable) {
     this.value = new ErlangTuple(['ok', type])
-    this.empty = empty
   }
 
   toString(): string {
-    return `${this.value}${this.empty}`
+    return `${this.value} | ok`
   }
 }
 
@@ -158,10 +137,6 @@ type ReadArgs = {
   fallbackName: string
 }
 
-type ValueDecodeArgs = ReadArgs & {
-  empty: EmptySuccess
-}
-
 /**
  * A success whose body has a schema. gen-erlang-json gives the type of
  * the value and the function that reads it, for a `$ref`
@@ -171,11 +146,11 @@ class ValueDecode {
   reader: Stringable
   result: OkValue
 
-  constructor({ empty, ...args }: ValueDecodeArgs) {
+  constructor(args: ReadArgs) {
     const value = new ErlangJsonReader(args)
 
     this.reader = value.decoder
-    this.result = new OkValue({ type: value.type, empty })
+    this.result = new OkValue(value.type)
   }
 }
 
@@ -187,9 +162,9 @@ class ValueJson {
   reader: JsonReader
   result: OkValue
 
-  constructor(empty: EmptySuccess) {
+  constructor() {
     this.reader = new JsonReader()
-    this.result = new OkValue({ type: new ErlangJsonDecodeValue(), empty })
+    this.result = new OkValue(new ErlangJsonDecodeValue())
   }
 }
 

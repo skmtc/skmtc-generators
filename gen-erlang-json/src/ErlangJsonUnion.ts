@@ -28,10 +28,10 @@ type ErlangJsonUnionArgs = {
 /**
  * A `oneOf` or an `anyOf`.
  *
- * - With a `discriminator` whose `mapping` names a member, the document
- *   says which value is which member: `ErlangJsonTagged`.
- * - With none, the JSON does not say which member a value is, and the
- *   value is read as `json:decode/1` gave it: `ErlangJsonUntagged`.
+ * - With a `discriminator` whose `mapping` names each member, the
+ *   document says which value is which member: `ErlangJsonTagged`.
+ * - Else the JSON does not say which member each value is, and the value
+ *   is read as `json:decode/1` gave it: `ErlangJsonUntagged`.
  *
  * `json:encode/1` writes each of them back as it is.
  */
@@ -80,18 +80,20 @@ export class ErlangJsonUnion extends ErlangSnippet {
     // A union with no `mapping` has no entry, and so no clause.
     const mapping = Object.entries({ ...schema.discriminator?.mapping })
 
-    const clauses = variants.flatMap((variant) =>
-      new ErlangJsonTaggedClauses({ variant, key, mapping }).clauses
+    const tagged = variants.map((variant) =>
+      new ErlangJsonTaggedClauses({ variant, key, mapping })
     )
 
-    const form = clauses.length === 0
-      ? new ErlangJsonUntagged({ members: this.members, subject })
-      : new ErlangJsonTagged({
+    // A member with no clause can only be read when each value is read as
+    // `json:decode/1` gave it.
+    const form = tagged.every((member) => member.clauses.length > 0)
+      ? new ErlangJsonTagged({
         members: this.members,
-        clauses,
+        clauses: tagged.flatMap((member) => member.clauses),
         modifiers,
         subject,
       })
+      : new ErlangJsonUntagged({ members: this.members, subject })
 
     this.value = form.value
     this.null = new ErlangJsonNull(modifiers)
@@ -110,9 +112,9 @@ type ErlangJsonUntaggedArgs = {
 }
 
 /**
- * A union with no `mapping`, or with one that names no member. The value
- * is read as `json:decode/1` gave it: the JSON does not say which member
- * a value is.
+ * A union with no `mapping`, or with one that does not name each member.
+ * The value is read as `json:decode/1` gave it: the JSON does not say
+ * which member each value is.
  *
  * - When each member is the same value in JSON and in Erlang (a binary, a
  *   number, a list of them), the type is the union of the members:
@@ -151,9 +153,9 @@ type ErlangJsonTaggedArgs = {
 }
 
 /**
- * A union whose `discriminator` has a `mapping` that names a member: the
- * document says which value of the discriminator is which member. The type is the union of
- * the members (`cat_model:t() | dog_model:t()`), and the value of the
+ * A union whose `discriminator` has a `mapping` that names each member:
+ * the document says which value of the discriminator is which member.
+ * The type is the union of the members (`cat_model:t() | dog_model:t()`), and the value of the
  * discriminator chooses the decoder of a member.
  *
  * ```erlang
@@ -200,7 +202,8 @@ type ErlangJsonTaggedClausesArgs = {
  *
  * A `mapping` names a schema as the document does: by its pointer
  * (`#/components/schemas/Cat`) or by its name (`Cat`). A member that the
- * `mapping` does not name, or that is no `$ref`, has no clause.
+ * `mapping` does not name, or that is no `$ref`, has no clause, and the
+ * union is then read as one with no `mapping`.
  */
 class ErlangJsonTaggedClauses {
   clauses: ErlangClause[]

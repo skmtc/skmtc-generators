@@ -32,6 +32,7 @@ ok = try order_model:decode(<<"{\\"id\\":\\"o1\\",\\"status\\":\\"shipped\\",\\"
 ok = try animal_model:decode(<<"{\\"kind\\":\\"bird\\"}">>), no_error catch error:{case_clause, _} -> ok end,
 #{animals := [#{kind := cat}], mascot := null} = shelter_model:decode(<<"{\\"animals\\":[{\\"kind\\":\\"cat\\"}],\\"mascot\\":null}">>),
 #{mascot := #{kind := dog}} = shelter_model:decode(<<"{\\"mascot\\":{\\"kind\\":\\"dog\\"}}">>),
+#{<<"kind">> := <<"Dog">>} = litter_model:decode(<<"{\\"kind\\":\\"Dog\\"}">>),
 true = (#{} =:= closed_model:decode(<<"{}">>)),
 true = (#{id => <<"s">>} =:= sealed_model:decode(<<"{\\"id\\":\\"s\\",\\"other\\":1}">>))
 `
@@ -65,7 +66,7 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 17)
+    assertEquals(Object.keys(artifacts).length, 18)
 
     assertEquals(
       await checkErlang({ artifacts, evaluate: ORDER_ROUND_TRIP }),
