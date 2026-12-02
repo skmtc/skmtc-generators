@@ -13,6 +13,9 @@ module Api
   #   Models::Pet.new(name: "Rex").as_json            # no "note" key
   #   Models::Pet.new(name: "Rex", note: nil).as_json # "note" => nil
   #
-  # Compare with `equal?`: no other value is this object.
-  OMIT = ::Object.new.freeze
+  # Compare with `equal?`: no other value is this object. `inspect` gives
+  # "OMIT", so a model that holds it is clear in a console.
+  OMIT = ::Object.new
+  def OMIT.inspect = "OMIT"
+  OMIT.freeze
 end

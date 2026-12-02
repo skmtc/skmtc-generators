@@ -112,7 +112,7 @@ module Orders
           items: (hash["items"] || []).map { |item| OrderItem.from_hash(item) },
           shipping_address: hash["shippingAddress"] && Address.from_hash(hash["shippingAddress"]),
           billing_address: hash["billingAddress"] && Address.from_hash(hash["billingAddress"]),
-          notes: hash["notes"],
+          notes: (hash.key?("notes") ? hash["notes"] : OMIT),
           placed_at: hash["placedAt"] && ::Time.iso8601(hash["placedAt"]),
           gift: hash["gift"] && Order::Gift.from_hash(hash["gift"])
         )
@@ -839,6 +839,75 @@ Deno.test('a union with a discriminator is read into the class of its mapping', 
   )
 })
 
+Deno.test('a mapping picks the member when each member has the discriminator as a plain string', async () => {
+  const { artifacts } = await generate({
+    openapi: '3.0.3',
+    info: { title: 'Plain discriminator', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Cat: {
+          type: 'object',
+          required: ['kind'],
+          properties: { kind: { type: 'string' } },
+        },
+        Dog: {
+          type: 'object',
+          required: ['kind'],
+          properties: { kind: { type: 'string' } },
+        },
+        Pet: {
+          oneOf: [
+            { $ref: '#/components/schemas/Cat' },
+            { $ref: '#/components/schemas/Dog' },
+          ],
+          discriminator: {
+            propertyName: 'kind',
+            mapping: {
+              cat: '#/components/schemas/Cat',
+              dog: '#/components/schemas/Dog',
+            },
+          },
+        },
+        Holder: {
+          type: 'object',
+          properties: {
+            pet: { $ref: '#/components/schemas/Pet' },
+            inline: {
+              oneOf: [
+                { $ref: '#/components/schemas/Cat' },
+                { $ref: '#/components/schemas/Dog' },
+              ],
+              discriminator: {
+                propertyName: 'kind',
+                mapping: {
+                  cat: '#/components/schemas/Cat',
+                  dog: '#/components/schemas/Dog',
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  })
+
+  const holder = artifacts['orders/models/holder.generated.rb']
+
+  // Most documents do not limit the property to an enum. The mapping
+  // alone says which member a value is.
+  for (const key of ['pet', 'inline']) {
+    assertStringIncludes(
+      holder,
+      `@!attribute [r] ${key}\n    #   @return [Cat, Dog, Hash{String => Object}, nil]`,
+    )
+    assertStringIncludes(
+      holder,
+      `${key}: hash["${key}"] && (case hash["${key}"]["kind"] when "cat" then Cat.from_hash(hash["${key}"]) when "dog" then Dog.from_hash(hash["${key}"]) else hash["${key}"] end)`,
+    )
+  }
+})
+
 Deno.test('a union that the JSON does not pick a member of is the value as JSON.parse read it', async () => {
   const { artifacts } = await generate(unionFixture)
 
@@ -902,8 +971,16 @@ Deno.test('a member that can be absent and can be null has the default OMIT', as
           })
         )`,
   )
-  // A response gives `nil` for a key that is absent.
-  assertStringIncludes(patch, 'note: hash["note"],')
+  // A key that is absent stays absent after `from_hash` and `as_json`, so a
+  // model read from a response can be sent back as it is.
+  assertStringIncludes(
+    patch,
+    'note: (hash.key?("note") ? hash["note"] : OMIT),',
+  )
+  assertStringIncludes(
+    patch,
+    'at: (hash.key?("at") ? hash["at"] && ::Time.iso8601(hash["at"]) : OMIT),',
+  )
 
   assertEquals(
     artifacts['orders/models/plain.generated.rb'].includes('OMIT'),

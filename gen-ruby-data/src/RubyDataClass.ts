@@ -267,6 +267,8 @@ type RubyDataField = {
   required: boolean
   description: string | undefined
   value: RubyDataValue
+  /** What `from_hash` gives the member. */
+  read: Stringable
   /** The keyword of `initialize`. */
   parameter: RubyKeywordParameter
 }
@@ -294,6 +296,7 @@ class RubyDataMember {
   description: string | undefined
   value: RubyDataValue
   absence: RubyDataAbsence
+  read: RubyDataRead
   parameter: RubyKeywordParameter
 
   constructor(
@@ -326,10 +329,52 @@ class RubyDataMember {
       nullable: 'nullable' in property && property.nullable === true,
     })
 
+    this.read = new RubyDataRead({
+      key,
+      decode: this.value.decode,
+      absence: this.absence,
+    })
+
     this.parameter = new RubyKeywordParameter({
       name,
       defaultValue: this.absence.defaultValue,
     })
+  }
+}
+
+type RubyDataReadArgs = {
+  key: string
+  /** The value of the key, changed to its Ruby form. */
+  decode: Stringable
+  absence: RubyDataAbsence
+}
+
+/**
+ * What `from_hash` gives a member. A member with the default `OMIT` gets
+ * `OMIT` when the key is absent, so `as_json` leaves the key out again:
+ * a model read from a response can be sent back as it is.
+ *
+ * ```ruby
+ * note: (hash.key?("note") ? hash["note"] : OMIT)
+ * ```
+ */
+class RubyDataRead {
+  value: RubyTernary | Stringable
+
+  constructor({ key, decode, absence }: RubyDataReadArgs) {
+    this.value = absence.omit === undefined ? decode : new RubyTernary({
+      condition: new RubySend({
+        subject: new RubyLocal('hash'),
+        method: 'key?',
+        arguments: new RubyInlineArguments([new RubyString(key)]),
+      }),
+      whenTrue: decode,
+      whenFalse: absence.omit,
+    })
+  }
+
+  toString(): string {
+    return `${this.value}`
   }
 }
 
@@ -352,20 +397,18 @@ type RubyDataAbsenceArgs = {
  *   `null`. So a request can clear a value.
  */
 class RubyDataAbsence {
-  /** Whether the default is `OMIT`. */
-  omittable: boolean
+  /** `OMIT`, when it is the default. */
+  omit: RubyDataOmit | undefined
   defaultValue: RubyDataOmit | RubyNil | undefined
 
   constructor(
     { context, destinationPath, required, nullable }: RubyDataAbsenceArgs,
   ) {
-    this.omittable = !required && nullable
-
-    this.defaultValue = required
-      ? undefined
-      : nullable
+    this.omit = !required && nullable
       ? new RubyDataOmit({ context, destinationPath })
-      : new RubyNil()
+      : undefined
+
+    this.defaultValue = required ? undefined : this.omit ?? new RubyNil()
   }
 }
 
@@ -431,11 +474,13 @@ class RubyDataAdditionalMember {
   required = false
   description = 'The keys of the JSON object that are not a property.'
   value: RubyDataAdditional
+  read: Stringable
   parameter: RubyKeywordParameter
 
   constructor(args: RubyDataAdditionalMemberArgs) {
     this.name = args.name
     this.value = new RubyDataAdditional(args)
+    this.read = this.value.decode
 
     // The caller of `new` gives the other keys only when it has some.
     this.parameter = new RubyKeywordParameter({
@@ -598,7 +643,7 @@ class RubyDataFromHash {
             fields.map((field) =>
               new RubyKeywordArgument({
                 name: field.name,
-                value: field.value.decode,
+                value: field.read,
               })
             ),
           ),
@@ -670,7 +715,7 @@ class RubyDataJsonObject {
     const required = members.filter((member) => member.required)
 
     const optional = members.filter((member) =>
-      !member.required && !member.absence.omittable
+      !member.required && member.absence.omit === undefined
     )
 
     const [head = new RubyHash([]), ...rest] = [
@@ -681,7 +726,7 @@ class RubyDataJsonObject {
         method: 'compact',
       }),
       ...members
-        .filter((member) => member.absence.omittable)
+        .filter((member) => member.absence.omit !== undefined)
         .map((member) => new RubyDataOmittablePair(member)),
     ].filter((hash) => hash !== undefined)
 
@@ -733,7 +778,7 @@ class RubyDataOmittablePair {
       condition: new RubySend({
         subject: new RubyLocal(member.name),
         method: 'equal?',
-        arguments: new RubyInlineArguments([member.absence.defaultValue]),
+        arguments: new RubyInlineArguments([member.absence.omit]),
       }),
       whenTrue: new RubyHash([]),
       whenFalse: new RubyDataPairs([member]),

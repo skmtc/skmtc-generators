@@ -41,7 +41,7 @@ module Orders
           items: (hash["items"] || []).map { |item| OrderItem.from_hash(item) },
           shipping_address: hash["shippingAddress"] && Address.from_hash(hash["shippingAddress"]),
           placed_at: hash["placedAt"] && ::Time.iso8601(hash["placedAt"]),
-          note: hash["note"]
+          note: (hash.key?("note") ? hash["note"] : OMIT)
         )
       end
 
@@ -163,8 +163,11 @@ Orders::Models::Order.new(id: "o-1", status: "pending", items: [], note: nil).as
 of "Set up a project" has the details. A model loads the file on the first read
 of `OMIT`.
 
-`from_hash` gives `nil` for a key that is absent, and never `OMIT`. Compare a
-member with `OMIT` only in a model that your code makes: `note.equal?(OMIT)`.
+`from_hash` gives `OMIT` for such a member when its key is absent, and `nil`
+when the value is `null`. So `as_json` writes the same keys that `from_hash`
+read, and you can send a model from a response back with no change. Compare a
+member with `OMIT` by `equal?`: `note.equal?(OMIT)`. `OMIT.inspect` gives
+`"OMIT"`.
 
 An array or a map that the document requires is the empty value when the server
 sends `null`: `(hash["items"] || [])`.
@@ -182,8 +185,8 @@ does not have the keyword.
 ### A union
 
 `from_hash` reads a `oneOf` with a discriminator into the class of its member.
-The discriminator must have a `mapping`. Each member must be an object that
-requires the discriminator property.
+The discriminator must have a `mapping`. The mapping alone selects the member,
+so the discriminator property can be a plain string in each member.
 
 ```ruby
 pet: hash["pet"] && (case hash["pet"]["kind"] when "cat" then Cat.from_hash(hash["pet"]) when "dog" then Dog.from_hash(hash["pet"]) else hash["pet"] end)
@@ -217,7 +220,10 @@ of `Transfer` and a component `TransferAmount` are two classes.
 
 An inline object that no class holds, such as the body of a request in
 `@skmtc/gen-ruby-faraday`, is a class in a file of its own. Its name comes from
-its place in the document.
+its place in the document. The class is in the module `Models::Inline`, in the
+folder `models/inline`: `Models::Inline::PetsPostBody`. A component is never in
+that module, so an inline class and a component with the same name are two
+classes.
 
 ### Names
 
@@ -248,9 +254,6 @@ A property with the name `as_json` or `to_json` gets a number too.
   error. Only a component that is a string enum gets a module of constants. An
   enum of numbers gets none.
 - An array or a map that can be absent is `nil`, and not an empty value.
-- A member that can be absent and can be `null` is `nil` after `from_hash`. This
-  is so for a key that is absent too. `as_json` then writes `null` for it: `{}`
-  becomes `{"note": null}` after `from_hash` and `as_json`.
 - `as_json` writes a `Time` with six digits of a second. A value with no
   fraction gets six zeros (`10:00:00.000000Z`), which is the same instant.
   `Time` drops a fraction below a microsecond.
@@ -266,10 +269,10 @@ A property with the name `as_json` or `to_json` gets a number too.
   refers to it.
 - A component that is an array of inline objects has no class. So each class
   that refers to it holds a class for the item (`Order::TagsItem`).
-- Two inline objects that no class holds can give one name, or the name of a
-  component. The engine then makes one class, and each place that has the name
-  reads that class. Move one of the two to `components.schemas` under a name of
-  its own: in the document, or with an overlay.
+- Two inline objects that no class holds can give one name (`POST /pets` and
+  `POST /pets-`). The engine then makes one class, and each place that has the
+  name reads that class. Move one of the two to `components.schemas` under a
+  name of its own: in the document, or with an overlay.
 
 ## Change what it writes
 

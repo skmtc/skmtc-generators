@@ -119,6 +119,13 @@ export const OMIT_PATH = '@/omit.rb'
 const MODELS_FOLDER = 'models'
 
 /**
+ * The folder of the classes of inline objects that no class holds, which
+ * is the module `Models::Inline`. A component is never in it, so the
+ * class of an inline body never shares a file or a name with a component.
+ */
+const INLINE_FOLDER = `${MODELS_FOLDER}/inline`
+
+/**
  * The file that names the file of each model, so that a program loads
  * one file and reads any model: `models.generated.rb`.
  */
@@ -141,7 +148,8 @@ type RubyDataInlineFileArgs = {
 
 /**
  * The class of an inline object that no class holds, such as the body of
- * a request: its name, from its place in the document, and its file. The
+ * a request: its name, from its place in the document, and its file in
+ * the folder of inline classes (`Models::Inline::PetsPostBody`). The
  * engine adds the suffix of generated files to the path of a model. This
  * path gets the same one.
  */
@@ -153,7 +161,7 @@ export class RubyDataInlineFile {
     this.name = toInlineConstantName(stackTrail)
 
     this.path = applyGeneratedSuffix(
-      `@/${MODELS_FOLDER}/${new RubyName(this.name).toFileName()}.rb`,
+      `@/${INLINE_FOLDER}/${new RubyName(this.name).toFileName()}.rb`,
       context.settings?.generatedSuffix ?? '.generated',
     )
   }

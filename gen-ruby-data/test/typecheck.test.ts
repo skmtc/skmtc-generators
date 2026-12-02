@@ -40,12 +40,14 @@ const roundTripFixture = {
       Cat: {
         type: 'object',
         required: ['kind'],
-        properties: { kind: { type: 'string', enum: ['cat'] } },
+        // A plain string, as most documents have it: the mapping alone
+        // picks the member.
+        properties: { kind: { type: 'string' } },
       },
       Dog: {
         type: 'object',
         required: ['kind'],
-        properties: { kind: { type: 'string', enum: ['dog'] } },
+        properties: { kind: { type: 'string' } },
       },
       Record: {
         type: 'object',
@@ -93,14 +95,15 @@ json = { "id" => "a", "cats" => [], "at" => "2026-12-02T10:00:00.123456Z" }
 record = Record.from_hash(json)
 
 check(record.at.usec, 123456)
-check(record.as_json, json.merge("note" => nil, "seenAt" => nil))
+check(record.as_json, json)
+check(record.note.inspect, "OMIT")
 check(Record.from_hash({ "id" => "a", "cats" => [], "at" => "2026-12-02T10:00:00.123Z" }).as_json["at"], "2026-12-02T10:00:00.123000Z")
 
 # The keys that are not a property stay, and a property replaces a key of its name.
 extra = Record.from_hash({ "id" => "a", "cats" => [], "extra" => 1 })
 
 check(extra.additional_properties, { "extra" => 1 })
-check(extra.as_json, { "extra" => 1, "id" => "a", "cats" => [], "note" => nil, "seenAt" => nil })
+check(extra.as_json, { "extra" => 1, "id" => "a", "cats" => [] })
 check(Record.new(id: "a", cats: [], additional_properties: { "id" => "x", "n" => 2 }).as_json, { "id" => "a", "n" => 2, "cats" => [] })
 
 shelter = Orders::Models::Shelter.from_hash({ "name" => "s", "tom" => { "kind" => "cat" } })
@@ -113,6 +116,11 @@ check(Record.new(id: "a", cats: []).as_json, { "id" => "a", "cats" => [] })
 check(Record.new(id: "a", cats: [], note: nil, seen_at: nil).as_json, { "id" => "a", "cats" => [], "note" => nil, "seenAt" => nil })
 check(Record.new(id: "a", cats: [], note: "n", seen_at: Time.utc(2026, 1, 2, 3, 4, 5)).as_json, { "id" => "a", "cats" => [], "note" => "n", "seenAt" => "2026-01-02T03:04:05.000000Z" })
 check(JSON.generate(Record.new(id: "a", cats: [], note: nil)), '{"id":"a","cats":[],"note":null}')
+
+# A key that is absent stays absent, and a null stays null: a model read from
+# a GET can be sent back in a PATCH and clears nothing.
+check(Record.from_hash({ "id" => "a", "cats" => [], "note" => nil }).as_json, { "id" => "a", "cats" => [], "note" => nil })
+check(Record.from_hash({ "id" => "a", "cats" => [], "seenAt" => "2026-01-02T03:04:05Z" }).as_json, { "id" => "a", "cats" => [], "seenAt" => "2026-01-02T03:04:05.000000Z" })
 
 # A required array that the server sends as null is the empty array.
 check(Record.from_hash({ "id" => "a", "cats" => nil }).cats, [])
@@ -152,9 +160,8 @@ check(order.placed_at, Time.utc(2024, 1, 2, 3, 4, 5))
 check(order.gift.wrap, false)
 
 # A time is written with six digits of a second: the same instant. A member
-# that can be absent and can be null is nil after from_hash, and nil is
-# written as null.
-written = json.merge("placedAt" => "2024-01-02T03:04:05.000000Z", "notes" => nil)
+# that can be absent and can be null stays absent when its key is absent.
+written = json.merge("placedAt" => "2024-01-02T03:04:05.000000Z")
 
 check(order.as_json, written)
 

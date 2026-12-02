@@ -111,10 +111,11 @@ type RubyDataDiscriminatorEntry = {
  * property that holds the value, and each entry of the mapping that
  * names a member of the union.
  *
- * It has no entry when the discriminator alone does not pick the member
- * (`isDiscriminable`), and when the union has no mapping. An entry that
- * names no member of the union is left out. A mapping names a model by
- * its pointer (`#/components/schemas/Cat`) or by its name (`Cat`).
+ * The mapping alone picks the member, so a member does not have to limit
+ * the property to an `enum`. It has no entry when the union has no
+ * mapping. An entry that names no member of the union is left out. A
+ * mapping names a model by its pointer (`#/components/schemas/Cat`) or by
+ * its name (`Cat`).
  */
 class RubyDataDiscriminator {
   key: string
@@ -123,9 +124,7 @@ class RubyDataDiscriminator {
   constructor(schema: OasUnion) {
     this.key = schema.discriminator?.propertyName ?? ''
 
-    const mapping = schema.isDiscriminable()
-      ? schema.discriminator?.mapping ?? {}
-      : {}
+    const mapping = schema.discriminator?.mapping ?? {}
 
     const members = schema.members.filter((member) => member.isRef())
 

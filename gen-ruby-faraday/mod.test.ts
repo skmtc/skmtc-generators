@@ -20,10 +20,10 @@ Deno.test('one file for each service, one for the services, and the models in th
 
   assertEquals(Object.keys(artifacts).toSorted(), [
     'pet_store/models.generated.rb',
+    'pet_store/models/inline/store_inventory_get_response200.generated.rb',
     'pet_store/models/new_pet.generated.rb',
     'pet_store/models/pet.generated.rb',
     'pet_store/models/pet_status.generated.rb',
-    'pet_store/models/store_inventory_get_response200.generated.rb',
     'pet_store/pets_service.generated.rb',
     'pet_store/services.generated.rb',
     'pet_store/store_service.generated.rb',
@@ -59,7 +59,9 @@ module PetStore
     artifacts['pet_store/store_service.generated.rb'],
     `module PetStore
   module Models
-    autoload :StoreInventoryGetResponse200, ::File.expand_path("models/store_inventory_get_response200.generated.rb", __dir__)
+    module Inline
+      autoload :StoreInventoryGetResponse200, ::File.expand_path("models/inline/store_inventory_get_response200.generated.rb", __dir__)
+    end
   end
 
   autoload :Service, ::File.expand_path("client.rb", __dir__)
@@ -334,20 +336,20 @@ Deno.test('an inline object of a shared response is declared once', () => {
 
   assertStringIncludes(
     artifacts['pet_store/things_service.generated.rb'],
-    'Models::ResponsePage.from_hash(response)',
+    'Models::Inline::ResponsePage.from_hash(response)',
   )
   assertStringIncludes(
     artifacts['pet_store/request_service.generated.rb'],
-    'Models::ResponsePage.from_hash(response)',
+    'Models::Inline::ResponsePage.from_hash(response)',
   )
   assertStringIncludes(
-    artifacts['pet_store/models/response_page.generated.rb'],
+    artifacts['pet_store/models/inline/response_page.generated.rb'],
     'ResponsePage = ::Data.define(:total)',
   )
   // A program reads it with no other require, as it reads a component.
   assertStringIncludes(
     artifacts['pet_store/models.generated.rb'],
-    'autoload :ResponsePage, ::File.expand_path("models/response_page.generated.rb", __dir__)',
+    'autoload :ResponsePage, ::File.expand_path("models/inline/response_page.generated.rb", __dir__)',
   )
 })
 
@@ -501,16 +503,20 @@ Deno.test('two inline bodies that give one name do not stop the run, and share t
   // schema by its name and its file only, so the second body gets the class
   // of the first. This test fails when the engine starts to tell them apart.
   assertStringIncludes(
-    artifacts['pet_store/models/pets_post_body.generated.rb'],
+    artifacts['pet_store/models/inline/pets_post_body.generated.rb'],
     'PetsPostBody = ::Data.define(:name) do',
   )
   assertStringIncludes(
+    artifacts['pet_store/a_service.generated.rb'],
+    '# @param body [Models::Inline::PetsPostBody]',
+  )
+  assertStringIncludes(
     artifacts['pet_store/b_service.generated.rb'],
-    '# @param body [Models::PetsPostBody]',
+    '# @param body [Models::Inline::PetsPostBody]',
   )
 })
 
-Deno.test('an inline body with the name of a component does not stop the run', () => {
+Deno.test('an inline body with the name of a component gets a class of its own', () => {
   const { artifacts, manifest } = generate({
     openapi: '3.0.3',
     info: { title: 'Inline names', version: '1.0.0' },
@@ -522,11 +528,27 @@ Deno.test('an inline body with the name of a component does not stop the run', (
           responses: { '204': { description: 'Done.' } },
         },
       },
+      '/other': {
+        get: {
+          tags: ['b'],
+          responses: {
+            '200': {
+              description: 'The other.',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/PetsPostBody' },
+                },
+              },
+            },
+          },
+        },
+      },
     },
     components: {
       schemas: {
         PetsPostBody: {
           type: 'object',
+          required: ['other'],
           properties: { other: { type: 'integer' } },
         },
       },
@@ -537,10 +559,62 @@ Deno.test('an inline body with the name of a component does not stop the run', (
   assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
   assertEquals(Object.keys(artifacts).toSorted(), [
     'pet_store/a_service.generated.rb',
+    'pet_store/b_service.generated.rb',
     'pet_store/models.generated.rb',
+    'pet_store/models/inline/pets_post_body.generated.rb',
     'pet_store/models/pets_post_body.generated.rb',
     'pet_store/services.generated.rb',
   ])
+
+  // Each method reads the class of its own schema.
+  assertStringIncludes(
+    artifacts['pet_store/models/inline/pets_post_body.generated.rb'],
+    'PetsPostBody = ::Data.define(:name) do',
+  )
+  assertStringIncludes(
+    artifacts['pet_store/a_service.generated.rb'],
+    '# @param body [Models::Inline::PetsPostBody]',
+  )
+  assertStringIncludes(
+    artifacts['pet_store/models/pets_post_body.generated.rb'],
+    'PetsPostBody = ::Data.define(:other) do',
+  )
+  assertStringIncludes(
+    artifacts['pet_store/b_service.generated.rb'],
+    '# @return [Models::PetsPostBody]',
+  )
+})
+
+/** Loads one file of `src` first, in a worker of its own. Gives the error, or `null`. */
+const loadFirst = (file: string): Promise<unknown> => {
+  return new Promise((resolve) => {
+    const worker = new Worker(new URL('./test/load.ts', import.meta.url), {
+      type: 'module',
+    })
+
+    worker.onmessage = (event) => {
+      worker.terminate()
+      resolve(event.data)
+    }
+
+    worker.postMessage(new URL(`./src/${file}`, import.meta.url).href)
+  })
+}
+
+Deno.test('each file of the source loads when it is the first one loaded', async () => {
+  // A clone or a test can import any one of these files first. An import
+  // loop between two of them fails when the wrong one loads first.
+  for (
+    const file of [
+      'base.ts',
+      'Service.ts',
+      'ServiceMethod.ts',
+      'Services.ts',
+      'mod.ts',
+    ]
+  ) {
+    assertEquals([file, await loadFirst(file)], [file, null])
+  }
 })
 
 Deno.test('the two copies of the hand-written OMIT are the same file', async () => {

@@ -200,7 +200,7 @@ client.things.patch_api_patches
 check(seen.request_body.to_s, "")
 
 check(client.things.get_api_convert_response(response2: "x"), 12)
-check(client.things.get_api_a, PetStore::Models::ResponsePage.new(total: 2))
+check(client.things.get_api_a, PetStore::Models::Inline::ResponsePage.new(total: 2))
 check(client.request_api.get_api_b.total, 4)
 check(client.things.respond_to?(:get_api_xayb), false)
 check(client.things.respond_to?(:get_api_search), false)
@@ -262,7 +262,7 @@ Deno.test({
 
     assertEquals(Object.keys(artifacts).toSorted(), [
       'pet_store/models.generated.rb',
-      'pet_store/models/response_page.generated.rb',
+      'pet_store/models/inline/response_page.generated.rb',
       'pet_store/models/thing.generated.rb',
       'pet_store/request_service.generated.rb',
       'pet_store/services.generated.rb',

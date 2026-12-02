@@ -1,12 +1,15 @@
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { RubyMethodValue } from '@skmtc/lang-ruby/RubyMethod'
-import { ServiceMethodBase } from './base.ts'
+import { toServiceMethodBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodDocumentation } from './MethodDocumentation.ts'
 import { MethodSignature } from './MethodSignature.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { RequestBody, RequestCall } from './Request.ts'
 import { ResponseValue, ResponseVoid } from './Response.ts'
+import { Service } from './Service.ts'
+
+const ServiceMethodBase = toServiceMethodBase(Service)
 
 /**
  * The method of an operation: a member of its service.

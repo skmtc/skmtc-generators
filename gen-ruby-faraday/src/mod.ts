@@ -1,8 +1,3 @@
-// `Service.ts` loads first. Its class is made from a base of `base.ts`,
-// and `base.ts` names that class as the Index of a method. So `base.ts`
-// must be complete before the class is made, which is the order that
-// this import gives.
-import './Service.ts'
 import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { rubyDataProjections } from '@skmtc/gen-ruby-data'
