@@ -15,17 +15,18 @@ import {
   SELF,
   SERVICE_PROTOCOLS,
   toAccessorName,
-  toServiceName,
-  toServicePath,
+  toServiceExportPath,
+  toServiceIdentifierName,
+  toServiceIdentifierType,
   toTag,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 
 const ServiceBase = toSwiftOasOperationIndexBase<EnrichmentSchema>({
   id: denoJson.name,
-  toIdentifierName: ({ operation }) => toServiceName(operation),
-  toIdentifierType: () => ({ type: 'struct' }),
-  toExportPath: ({ operation }) => toServicePath(operation),
+  toIdentifierName: toServiceIdentifierName,
+  toIdentifierType: toServiceIdentifierType,
+  toExportPath: toServiceExportPath,
 })
 
 /**

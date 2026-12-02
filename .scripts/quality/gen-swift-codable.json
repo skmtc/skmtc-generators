@@ -1,0 +1,25 @@
+{
+  "functions": 51,
+  "mean": 1.75,
+  "max": 6,
+  "over": 0,
+  "router": {
+    "name": "SwiftCodable.ts: toSwiftCodableValue",
+    "score": 14
+  },
+  "outsideClass": {
+    "allowed": 9,
+    "other": []
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 0,
+    "push": 0
+  },
+  "templates": 0,
+  "imports": {
+    "barrel": 0,
+    "ownPath": 56
+  }
+}

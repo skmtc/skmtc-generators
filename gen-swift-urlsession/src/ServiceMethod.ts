@@ -11,18 +11,21 @@ import { SwiftList } from '@skmtc/lang-swift/SwiftList'
 import { SwiftFileTypes } from '@skmtc/lang-swift/SwiftTypeScope'
 import { toSwiftOasOperationProjectionBase } from '@skmtc/lang-swift/toSwiftOasOperationProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
-import { RESPONSE_TYPE, toMethodName } from './base.ts'
+import {
+  RESPONSE_TYPE,
+  toMethodIdentifierName,
+  toMethodIdentifierType,
+  toMethodIndex,
+} from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodParameters, type ParameterDoc } from './MethodParameters.ts'
 import { SendStatement } from './SendStatement.ts'
-import { Service } from './Service.ts'
 
 const ServiceMethodBase = toSwiftOasOperationProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
-  toIdentifierName: ({ operation, variant }) =>
-    toMethodName(operation, variant),
-  toIdentifierType: () => ({ type: 'func' }),
-  toIndex: () => Service,
+  toIdentifierName: toMethodIdentifierName,
+  toIdentifierType: toMethodIdentifierType,
+  toIndex: toMethodIndex,
 })
 
 /**

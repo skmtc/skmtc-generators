@@ -1,7 +1,9 @@
 import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { withVariant } from '@skmtc/core/withVariant'
+import type { SwiftIdentifierType } from '@skmtc/lang-swift/SwiftIdentifier'
 import { SwiftName } from '@skmtc/lang-swift/SwiftName'
+import { Service } from './Service.ts'
 
 // '@/' is the project's basePath: the folder of the Swift module. Every
 // generated file is in that module, with the hand-written
@@ -102,6 +104,47 @@ export const toMethodName = (
   variant: string,
 ): string =>
   new SwiftName(withVariant(toEndpointName(operation), variant)).toMember()
+
+// The config of the two bases. `Service.ts` and this file import each
+// other, so these are function declarations: a declaration is ready
+// before either file runs.
+
+type IdentityArgs = {
+  operation: OasOperation
+  variant: string
+}
+
+/** The name of the Index: the service of the operation's tag. */
+export function toServiceIdentifierName({ operation }: IdentityArgs): string {
+  return toServiceName(operation)
+}
+
+/** A service is a struct. */
+export function toServiceIdentifierType(): SwiftIdentifierType {
+  return { type: 'struct' }
+}
+
+/** The file of the Index. */
+export function toServiceExportPath({ operation }: IdentityArgs): string {
+  return toServicePath(operation)
+}
+
+/** The name of a member of the Index: the method of the operation. */
+export function toMethodIdentifierName(
+  { operation, variant }: IdentityArgs,
+): string {
+  return toMethodName(operation, variant)
+}
+
+/** A method is a function. */
+export function toMethodIdentifierType(): SwiftIdentifierType {
+  return { type: 'func' }
+}
+
+/** The Index that gets each method: the service. */
+export function toMethodIndex(): typeof Service {
+  return Service
+}
 
 /** The Swift name of a parameter of a method: `X-Request-Id` is `xRequestId`. */
 export const toParameterName = (name: string): string =>
