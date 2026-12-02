@@ -181,10 +181,12 @@ The coverage stage:
 - `.scripts/scorecard-setups.ts` has what each generator needs for a first
   run, its checker and its fallback types. Add an entry there for a new
   generator.
-- The compile stage needs `deno`, `go`, `python` and `pyright` (as for
-  `test:typecheck` above) and `kotlinc` on the `PATH`. It also needs
+- The compile stage needs `deno`, `go`, `python`, `pyright` and `javac` (as
+  for `test:typecheck` above) and `kotlinc` on the `PATH`. It also needs
   `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
-  `jackson-databind` and `jackson-core` jars with `:` between them.
+  `jackson-databind` and `jackson-core` jars with `:` between them. It needs
+  `JAVA_CLASSPATH` too, set to those three jars and the
+  `jackson-datatype-jsr310` jar.
   `--stages run` and `--stages coverage` need none of them.
 - CI does not run it: CI does not have the documents. Run `--check` before
   you change core's pin or what a generator renders. Run `--update` with

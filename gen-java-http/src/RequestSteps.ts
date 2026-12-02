@@ -1,16 +1,28 @@
-import type { Stringable } from '@skmtc/core/dsl'
-import type { OasOperation } from '@skmtc/core/oas'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { SchemaType } from '@skmtc/core/TypeSystem'
+import type { Stringable } from '@skmtc/core/Stringable'
+import { toJacksonValue } from '@skmtc/gen-java-jackson'
 import { JavaChain } from '@skmtc/lang-java/JavaChain'
+import { JavaDocParam } from '@skmtc/lang-java/JavaDoc'
 import { JavaList } from '@skmtc/lang-java/JavaList'
+import { JavaParameter } from '@skmtc/lang-java/JavaMethod'
+import { JavaName } from '@skmtc/lang-java/JavaName'
 import { JavaPathTemplate } from '@skmtc/lang-java/JavaPathTemplate'
-import { toStringLiteral } from '@skmtc/lang-java/toStringLiteral'
-import { BODY_NAME, OPTIONS_NAME, REQUEST_NAME, REQUEST_TYPE } from './base.ts'
+import { JavaStringLiteral } from '@skmtc/lang-java/JavaStringLiteral'
+import {
+  BODY,
+  BODY_NAME,
+  JSON_MEDIA_TYPE,
+  REQUEST_NAME,
+  REQUEST_TYPE,
+} from './base.ts'
 import type { NamedParameter } from './OperationParameters.ts'
 
 type RequestStatementArgs = {
   operation: OasOperation
   /** The values of the request, in the order that the method sets them. */
-  steps: (PathStep | OptionStep | BodyStep | undefined)[]
+  steps: (ParameterStep | BodyStep | undefined)[]
 }
 
 /**
@@ -19,15 +31,18 @@ type RequestStatementArgs = {
  *
  * ```java
  * ApiRequest request = new ApiRequest("GET", "/pets/{petId}")
- *   .path("petId", petId)
- *   .query("expand", options.expand());
+ *     .path("petId", petId)
+ *     .query("expand", expand);
  * ```
  */
 export class RequestStatement {
   request: JavaChain
 
   constructor({ operation, steps }: RequestStatementArgs) {
-    this.request = new JavaChain({ receiver: new NewRequest(operation), calls: steps })
+    this.request = new JavaChain({
+      receiver: new NewRequest(operation),
+      calls: steps,
+    })
   }
 
   toString(): string {
@@ -41,11 +56,11 @@ export class RequestStatement {
  * hand-written client puts a value in the place of each `{name}`.
  */
 class NewRequest {
-  method: string
+  method: JavaStringLiteral
   path: JavaPathTemplate
 
   constructor(operation: OasOperation) {
-    this.method = toStringLiteral(operation.method.toUpperCase())
+    this.method = new JavaStringLiteral(operation.method.toUpperCase())
     this.path = new JavaPathTemplate(operation.path)
   }
 
@@ -55,48 +70,72 @@ class NewRequest {
 }
 
 /**
- * The value of one `{name}` of the path, from the parameter of the
- * method: `.path("petId", petId)`. The name on the wire is the first
- * argument, and the Java name is the second.
+ * The value of one parameter of the document, from the parameter of the
+ * method: `.path("petId", petId)`, `.query("limit", limit)`,
+ * `.header("X-Request-Id", xRequestId)`. The place of the parameter is
+ * the method of the request that takes it. The name on the wire is the
+ * first argument, and the Java name is the second. The request leaves
+ * out a query parameter and a header that is `null`.
  */
-export class PathStep {
-  wireName: string
+export class ParameterStep {
+  place: string
+  wireName: JavaStringLiteral
   name: string
 
   constructor({ parameter, name }: NamedParameter) {
-    this.wireName = toStringLiteral(parameter.name)
+    this.place = parameter.location
+    this.wireName = new JavaStringLiteral(parameter.name)
     this.name = name
   }
 
   toString(): string {
-    return `.path(${this.wireName}, ${this.name})`
+    return `.${this.place}(${this.wireName}, ${this.name})`
   }
 }
 
-type OptionStepArgs = {
-  /** The place of the parameter, which is the method of the request that takes it. */
-  place: 'query' | 'header'
-  named: NamedParameter
+type RequestBodyArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  /** The name of the method, which an inline body takes its name from. */
+  methodName: string
+  schema: SchemaType
+  required: boolean
+  contentType: string
 }
 
 /**
- * One query parameter or one header, from the options record of the
- * method: `.query("limit", options.limit())`. The request leaves out a
- * value that is `null`.
+ * The request body of an operation: the parameter of the method that
+ * holds it, the line of the doc comment that describes it, and the call
+ * that gives it to the request.
+ *
+ * The type of the parameter is the one that gen-java-jackson writes for
+ * the schema: a `$ref` is the name of its model, and an inline object is
+ * a nested record of the service, named from the method.
  */
-export class OptionStep {
-  place: 'query' | 'header'
-  wireName: string
-  name: string
+export class RequestBody {
+  parameter: JavaParameter
+  description: JavaDocParam
+  step: BodyStep
 
-  constructor({ place, named }: OptionStepArgs) {
-    this.place = place
-    this.wireName = toStringLiteral(named.parameter.name)
-    this.name = named.name
-  }
+  constructor(
+    { context, destinationPath, methodName, schema, required, contentType }:
+      RequestBodyArgs,
+  ) {
+    this.parameter = new JavaParameter({
+      name: BODY_NAME,
+      type: toJacksonValue({
+        context,
+        destinationPath,
+        schema,
+        inlineName: new JavaName(methodName, BODY).toTypeName(),
+      }),
+    })
 
-  toString(): string {
-    return `.${this.place}(${this.wireName}, ${OPTIONS_NAME}.${this.name}())`
+    this.description = new JavaDocParam({
+      name: BODY_NAME,
+      text: new Requirement(required),
+    })
+    this.step = new BodyStep({ required, contentType })
   }
 }
 
@@ -114,19 +153,43 @@ type BodyStepArgs = {
  *   type: `.body(body, "application/merge-patch+json")`.
  */
 export class BodyStep {
-  call: 'body' | 'optionalBody'
+  required: boolean
   arguments: JavaList<Stringable>
 
   constructor({ required, contentType }: BodyStepArgs) {
-    this.call = required ? 'body' : 'optionalBody'
+    this.required = required
 
     this.arguments = JavaList.toArguments([
       BODY_NAME,
-      contentType === 'application/json' ? undefined : toStringLiteral(contentType),
+      contentType === JSON_MEDIA_TYPE
+        ? undefined
+        : new JavaStringLiteral(contentType),
     ])
   }
 
   toString(): string {
-    return `.${this.call}(${this.arguments})`
+    return this.required
+      ? `.body(${this.arguments})`
+      : `.optionalBody(${this.arguments})`
+  }
+}
+
+/**
+ * Whether a caller must give a parameter, as the doc comment of a method
+ * says it after the description: `(required)` or `(optional)`.
+ */
+export class Requirement {
+  required: boolean
+  description: string
+
+  constructor(required: boolean, description = '') {
+    this.required = required
+    this.description = description
+  }
+
+  toString(): string {
+    return this.required
+      ? `${this.description} (required)`
+      : `${this.description} (optional)`
   }
 }

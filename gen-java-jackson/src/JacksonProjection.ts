@@ -1,18 +1,8 @@
-import type { ContentSettings } from '@skmtc/core/dsl'
-import type { GenerateContextType } from '@skmtc/core/generate'
-import type { RefParts } from '@skmtc/core/refFns'
-import type { JavaAnnotations } from '@skmtc/lang-java/JavaAnnotation'
-import type { JavaDoc } from '@skmtc/lang-java/JavaDoc'
+import type { ModelProjectionConstructorArgs } from '@skmtc/core/modelTypes'
+import { toNestedTypes } from '@skmtc/lang-java/register'
 import { type JacksonDeclaration, toJacksonDeclaredValue } from './Jackson.ts'
 import { JacksonBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-
-type ConstructorArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  ref: RefParts
-  settings: ContentSettings<EnrichmentSchema>
-}
 
 /**
  * One model: a record for an object with properties, an enum for a
@@ -26,29 +16,30 @@ type ConstructorArgs = {
  *
  * public record Tags(@JsonValue List<String> value) { … }
  * ```
+ *
+ * The declaration gets the nested types of its file: the inline objects
+ * and the inline enums of the model.
  */
 export class JacksonProjection extends JacksonBase {
-  value: JacksonDeclaration
-  // The doc comment and the annotations above the declaration: Java's
-  // definition reads them here.
-  javadoc: JavaDoc
-  annotations: JavaAnnotations
+  declaration: JacksonDeclaration
 
-  constructor({ context, ref, settings, destinationPath }: ConstructorArgs) {
+  constructor(
+    { context, ref, settings }: ModelProjectionConstructorArgs<
+      EnrichmentSchema
+    >,
+  ) {
     super({ context, ref, settings })
 
-    this.value = toJacksonDeclaredValue(settings.identifier.name)({
-      schema: context.resolveSchemaRefOnce(ref),
-      required: true,
-      destinationPath,
+    this.declaration = toJacksonDeclaredValue({
       context,
+      destinationPath: settings.exportPath,
+      schema: context.resolveSchemaRefOnce(ref),
+      name: settings.identifier.name,
+      nestedTypes: toNestedTypes(context, settings.exportPath),
     })
-
-    this.javadoc = this.value.javadoc
-    this.annotations = this.value.annotations
   }
 
   override toString(): string {
-    return `${this.value}`
+    return `${this.declaration}`
   }
 }

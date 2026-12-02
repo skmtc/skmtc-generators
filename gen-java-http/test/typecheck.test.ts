@@ -22,7 +22,8 @@ const baseFiles = [
 ]
 
 Deno.test({
-  name: 'typecheck - the pet store SDK compiles, and answers as the document says',
+  name:
+    'typecheck - the pet store SDK compiles, and answers as the document says',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = generate(petstore)
@@ -40,16 +41,14 @@ Deno.test({
 })
 
 Deno.test({
-  name: 'typecheck - the wire SDK compiles, and sends each value in its wire form',
+  name:
+    'typecheck - the wire SDK compiles, and sends each value in its wire form',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = generate(wire)
 
     assertEquals(Object.keys(artifacts).toSorted(), [
       'api/Api.java',
-      'api/GetApiEventsAtIdsRefOptions.java',
-      'api/GetApiNumNOptions.java',
-      'api/ResponsePage.java',
       'api/ServicesService.java',
       'api/Thing.java',
       'api/ThingsService.java',
@@ -77,7 +76,6 @@ Deno.test({
     assertEquals(Object.keys(artifacts).toSorted(), [
       'api/Api.java',
       'api/FilesService.java',
-      'api/GetApiUsersIdOptions.java',
       'api/RequestService.java',
     ])
 

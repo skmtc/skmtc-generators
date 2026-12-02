@@ -1,30 +1,30 @@
-import type { Stringable } from '@skmtc/core/dsl'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import { JavaAnnotations } from '@skmtc/lang-java/JavaAnnotation'
+import type { Stringable } from '@skmtc/core/Stringable'
+import type { JavaBlockItem } from '@skmtc/lang-java/JavaBlock'
+import { JavaCompactConstructor } from '@skmtc/lang-java/JavaConstructor'
 import { JavaDoc } from '@skmtc/lang-java/JavaDoc'
 import { JavaComponent, JavaRecord } from '@skmtc/lang-java/JavaRecord'
-import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
 import { VALUE_NAME } from './base.ts'
 import { JacksonDelegatingCreator, JacksonValue } from './JacksonAnnotations.ts'
 
 type JacksonValueRecordArgs = {
   context: GenerateContextType
   destinationPath: string
-  generatorKey: GeneratorKey
-  /** The name of the record that the declaration declares. */
-  typeName: string
+  /** The name of the record. */
+  name: string
   /** The Java type of the schema, as a type position writes it. */
   type: Stringable
   description: string | undefined
+  /** The nested types of the file, which the record renders in its body. */
+  nestedTypes: JavaBlockItem
 }
 
 /**
- * A model that is not an object with properties and not an enum, as its
- * record is declared: what follows `public record Tags`.
+ * A model that is not an object with properties and not an enum: a
+ * record with the one component `value`.
  *
  * ```java
- * (
+ * public record Tags(
  *   @JsonValue List<String> value
  * ) {
  *   @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
@@ -32,24 +32,18 @@ type JacksonValueRecordArgs = {
  * }
  * ```
  *
- * Java has no alias, so the model is a type of its own with the one
- * component `value`. Jackson reads and writes the record as the JSON of
- * that component: `["a", "b"]`, and not `{"value": ["a", "b"]}`.
+ * Java has no alias, so the model is a type of its own. Jackson reads and
+ * writes the record as the JSON of its component: `["a", "b"]`, and not
+ * `{"value": ["a", "b"]}`.
  */
-export class JacksonValueRecord extends JavaSnippet {
-  javadoc: JavaDoc
-  annotations: JavaAnnotations
-  value: JavaRecord
-
+export class JacksonValueRecord extends JavaRecord {
   constructor(
-    { context, destinationPath, generatorKey, typeName, type, description }: JacksonValueRecordArgs,
+    { context, destinationPath, name, type, description, nestedTypes }:
+      JacksonValueRecordArgs,
   ) {
-    super({ context, generatorKey })
-
-    this.javadoc = new JavaDoc({ text: description })
-    this.annotations = JavaAnnotations.toLines([])
-
-    this.value = new JavaRecord({
+    super({
+      name,
+      javadoc: new JavaDoc({ text: description }),
       components: [
         new JavaComponent({
           name: VALUE_NAME,
@@ -58,40 +52,14 @@ export class JacksonValueRecord extends JavaSnippet {
         }),
       ],
       members: [
-        new JacksonCanonicalConstructor({ context, destinationPath, typeName }),
+        new JavaCompactConstructor({
+          name,
+          annotations: [
+            new JacksonDelegatingCreator({ context, destinationPath }),
+          ],
+        }),
+        nestedTypes,
       ],
     })
-  }
-
-  override toString(): string {
-    return `${this.value}`
-  }
-}
-
-type JacksonCanonicalConstructorArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  typeName: string
-}
-
-/**
- * The constructor of a value record, which Jackson gives the whole JSON
- * of the record. It is the compact form: it has no parameters and no
- * statements of its own.
- */
-class JacksonCanonicalConstructor extends JavaSnippet {
-  creator: JacksonDelegatingCreator
-  typeName: string
-
-  constructor({ context, destinationPath, typeName }: JacksonCanonicalConstructorArgs) {
-    super({ context })
-
-    this.creator = new JacksonDelegatingCreator({ context, destinationPath })
-    this.typeName = typeName
-  }
-
-  override toString(): string {
-    return `${this.creator}
-public ${this.typeName} {}`
   }
 }

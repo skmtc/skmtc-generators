@@ -1,17 +1,13 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import { isEmpty } from '@skmtc/core/isEmpty'
-import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasObject, OasRef, OasSchema } from '@skmtc/core/oas'
-import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import type { JavaAnnotations } from '@skmtc/lang-java/JavaAnnotation'
-import type { JavaDoc } from '@skmtc/lang-java/JavaDoc'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { JavaBlockItem } from '@skmtc/lang-java/JavaBlock'
+import { JavaName } from '@skmtc/lang-java/JavaName'
+import { JavaNestedType } from '@skmtc/lang-java/JavaNestedType'
 import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
 import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
-import { createRecord } from '@skmtc/lang-java/createIdentifier'
-import { findInlineType } from '@skmtc/lang-java/findInlineType'
-import { toInlineRecordName, toInlineRecordPath } from './base.ts'
-import { toJacksonType } from './Jackson.ts'
+import { GENERATOR_KEY, VALUE } from './base.ts'
+import { type JacksonType, toJacksonValue } from './Jackson.ts'
 import { JacksonRecord } from './JacksonRecord.ts'
 import { JacksonUnknown } from './JacksonScalars.ts'
 import { JacksonValueRecord } from './JacksonValueRecord.ts'
@@ -21,51 +17,45 @@ type JacksonObjectArgs = {
   context: GenerateContextType
   destinationPath: string
   objectSchema: OasObject
-  modifiers: Modifiers
-  generatorKey: GeneratorKey
+  inlineName: string
 }
 
 /**
  * An object where a type is written: in a component, in a list.
  *
- * An object schema has four forms. With properties it is a record, which
- * a type position can only name: `JacksonInlineRecord` declares the
- * record in a file of its own. With `additionalProperties` only it is
- * `Map<String, T>`. With neither it is `Map<String, Object>`.
+ * With properties it is a record, which a type position can only name:
+ * the record is a nested type of the file, named `inlineName`. With no
+ * properties it is a map: `Map<String, T>`.
  */
 export class JacksonObject extends JavaSnippet {
-  type = 'object' as const
-  objectProperties: JacksonInlineRecord | null
-  recordProperties: JacksonMap | null
-  modifiers: Modifiers
+  type: JavaNestedType | JacksonMap
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, modifiers }: JacksonObjectArgs,
+    { context, destinationPath, objectSchema, inlineName }: JacksonObjectArgs,
   ) {
     super({
       context,
-      generatorKey,
+      generatorKey: GENERATOR_KEY,
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    this.modifiers = modifiers
-
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
-
-    this.objectProperties = hasProperties
-      ? new JacksonInlineRecord({ context, generatorKey, objectSchema })
-      : null
-
-    this.recordProperties = hasProperties ? null : new JacksonMap({
-      context,
-      generatorKey,
-      destinationPath,
-      schema: objectSchema.additionalProperties || true,
-    })
+    this.type = isEmpty(objectSchema.properties ?? {})
+      ? new JacksonMap({ context, destinationPath, objectSchema, inlineName })
+      : new JavaNestedType({
+        context,
+        destinationPath,
+        declaration: new JacksonRecord({
+          context,
+          destinationPath,
+          objectSchema,
+          name: inlineName,
+          nestedTypes: [],
+        }),
+      })
   }
 
   override toString(): string {
-    return `${this.objectProperties ?? this.recordProperties}`
+    return `${this.type}`
   }
 }
 
@@ -73,29 +63,28 @@ type JacksonDeclaredObjectArgs = {
   context: GenerateContextType
   destinationPath: string
   objectSchema: OasObject
-  generatorKey: GeneratorKey
-  /** The name of the record that the declaration declares. */
-  typeName: string
+  /** The name of the record that the model declares. */
+  name: string
+  nestedTypes: JavaBlockItem
 }
 
 /**
- * An object where it is declared: the value of a model's own definition.
+ * An object where it is declared: a model's own type.
  *
  * With properties it is a record with a component for each. With none it
  * is a record with the one component `value`, of the map that the type
- * position writes ({@link JacksonObject}).
+ * position writes.
  */
 export class JacksonDeclaredObject extends JavaSnippet {
   declaration: JacksonRecord | JacksonValueRecord
-  javadoc: JavaDoc
-  annotations: JavaAnnotations
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, typeName }: JacksonDeclaredObjectArgs,
+    { context, destinationPath, objectSchema, name, nestedTypes }:
+      JacksonDeclaredObjectArgs,
   ) {
     super({
       context,
-      generatorKey,
+      generatorKey: GENERATOR_KEY,
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
@@ -103,21 +92,23 @@ export class JacksonDeclaredObject extends JavaSnippet {
       ? new JacksonValueRecord({
         context,
         destinationPath,
-        generatorKey,
-        typeName,
+        name,
+        nestedTypes,
         description: objectSchema.description,
-        type: new JacksonObject({
+        type: new JacksonMap({
           context,
-          generatorKey,
           destinationPath,
           objectSchema,
-          modifiers: { required: true },
+          inlineName: name,
         }),
       })
-      : new JacksonRecord({ context, generatorKey, destinationPath, objectSchema })
-
-    this.javadoc = this.declaration.javadoc
-    this.annotations = this.declaration.annotations
+      : new JacksonRecord({
+        context,
+        destinationPath,
+        objectSchema,
+        name,
+        nestedTypes,
+      })
   }
 
   override toString(): string {
@@ -125,85 +116,36 @@ export class JacksonDeclaredObject extends JavaSnippet {
   }
 }
 
-type JacksonInlineRecordArgs = {
-  context: GenerateContextType
-  objectSchema: OasObject
-  generatorKey: GeneratorKey
-}
-
 /**
- * An inline object with properties: a record declared in a file of its
- * own, and its name. The name comes from where the schema is in the
- * document, so each walk of one schema gives one record, from any file.
- * A second schema with the same name stops the run (`findInlineType`): a
- * component of that name has the same file.
- */
-class JacksonInlineRecord extends JavaSnippet {
-  name: string
-  properties: Record<string, TypeSystemValue>
-
-  constructor(
-    { context, generatorKey, objectSchema }: JacksonInlineRecordArgs,
-  ) {
-    super({ context, generatorKey })
-
-    this.name = toInlineRecordName(objectSchema.stackTrail)
-
-    // A public type is in the file of its name.
-    const recordPath = toInlineRecordPath(this.name, context)
-
-    const record = new JacksonRecord({
-      context,
-      generatorKey,
-      destinationPath: recordPath,
-      objectSchema,
-    })
-
-    this.properties = record.properties
-
-    findInlineType(context, {
-      name: this.name,
-      stackTrail: objectSchema.stackTrail,
-      destinationPath: recordPath,
-    }) ??
-      this.defineAndRegister({
-        identifier: createRecord(this.name),
-        value: record,
-        destinationPath: recordPath,
-      })
-  }
-
-  override toString(): string {
-    return this.name
-  }
-}
-
-type JacksonMapArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
-  generatorKey: GeneratorKey
-}
-
-/**
- * A map with string keys: `Map<String, T>`. `additionalProperties: true`
- * and an empty schema say nothing about the values, and give
- * `Map<String, Object>`.
+ * A map with string keys: `Map<String, T>`, where `T` is the type of
+ * `additionalProperties`. An object that says nothing about its values
+ * gives `Map<String, Object>`.
  */
 class JacksonMap extends JavaSnippet {
   map: JavaTypeName
-  value: TypeSystemValue
+  value: JacksonType
 
   constructor(
-    { context, generatorKey, destinationPath, schema }: JacksonMapArgs,
+    { context, destinationPath, objectSchema, inlineName }: JacksonObjectArgs,
   ) {
-    super({ context, generatorKey })
+    super({ context, generatorKey: GENERATOR_KEY })
 
-    this.map = new JavaTypeName({ context, destinationPath, qualifiedName: MAP })
+    const { additionalProperties } = objectSchema
 
-    this.value = schema === true || isEmpty(schema)
-      ? new JacksonUnknown({ context, generatorKey })
-      : toJacksonType({ destinationPath, schema, required: true, context })
+    this.map = new JavaTypeName({
+      context,
+      destinationPath,
+      qualifiedName: MAP,
+    })
+
+    this.value = typeof additionalProperties === 'object'
+      ? toJacksonValue({
+        context,
+        destinationPath,
+        schema: additionalProperties,
+        inlineName: new JavaName(inlineName, VALUE).toTypeName(),
+      })
+      : new JacksonUnknown({ context })
   }
 
   override toString(): string {

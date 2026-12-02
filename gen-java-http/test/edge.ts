@@ -7,7 +7,12 @@ export const edge = {
       get: {
         tags: ['Request'],
         parameters: [
-          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
           { name: 'id', in: 'query', schema: { type: 'string' } },
           { name: 'list', in: 'query', schema: { type: 'string' } },
           { name: 'body', in: 'query', schema: { type: 'string' } },
@@ -44,7 +49,9 @@ export const edge = {
         responses: {
           '200': {
             description: 'the bytes',
-            content: { 'application/octet-stream': { schema: { type: 'string' } } },
+            content: {
+              'application/octet-stream': { schema: { type: 'string' } },
+            },
           },
         },
       },

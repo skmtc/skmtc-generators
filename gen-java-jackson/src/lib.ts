@@ -2,7 +2,10 @@
 // code reads. A `JavaTypeName` renders the simple name and imports the type.
 
 export const JSON_CREATOR = 'com.fasterxml.jackson.annotation.JsonCreator'
-export const JSON_IGNORE_PROPERTIES = 'com.fasterxml.jackson.annotation.JsonIgnoreProperties'
+export const JSON_ENUM_DEFAULT_VALUE =
+  'com.fasterxml.jackson.annotation.JsonEnumDefaultValue'
+export const JSON_IGNORE_PROPERTIES =
+  'com.fasterxml.jackson.annotation.JsonIgnoreProperties'
 export const JSON_INCLUDE = 'com.fasterxml.jackson.annotation.JsonInclude'
 export const JSON_PROPERTY = 'com.fasterxml.jackson.annotation.JsonProperty'
 export const JSON_VALUE = 'com.fasterxml.jackson.annotation.JsonValue'

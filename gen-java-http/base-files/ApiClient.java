@@ -5,6 +5,7 @@
 package api;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -77,11 +78,14 @@ public final class ApiClient {
   /**
    * The mapper of a client that sets none. It finds each Jackson module on
    * the class path, such as {@code jackson-datatype-jsr310} for the types of
-   * {@code java.time}, and writes a date as text.
+   * {@code java.time}, and writes a date as text. It reads a value that an
+   * enum does not know as the constant {@code UNDEFINED} of the enum, so a
+   * value that the API adds later does not stop the read.
    */
   private static ObjectMapper defaultObjectMapper() {
     return new ObjectMapper()
         .findAndRegisterModules()
+        .enable(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE)
         .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
   }
 

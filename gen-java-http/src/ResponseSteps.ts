@@ -1,16 +1,18 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasRef, OasSchema } from '@skmtc/core/oas'
-import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { toJacksonType } from '@skmtc/gen-java-jackson'
+import type { SchemaType } from '@skmtc/core/TypeSystem'
+import { type JacksonType, toJacksonValue } from '@skmtc/gen-java-jackson'
 import { VOID } from '@skmtc/lang-java/JavaMethod'
+import { JavaName } from '@skmtc/lang-java/JavaName'
 import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
 import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
-import { CLIENT_NAME, REQUEST_NAME, TYPE_REFERENCE } from './base.ts'
+import { CLIENT_NAME, REQUEST_NAME, RESPONSE, TYPE_REFERENCE } from './base.ts'
 
 type ResponseDecodeArgs = {
   context: GenerateContextType
   destinationPath: string
-  schema: OasSchema | OasRef<'schema'>
+  /** The name of the method, which an inline response takes its name from. */
+  methodName: string
+  schema: SchemaType
 }
 
 /**
@@ -27,13 +29,20 @@ type ResponseDecodeArgs = {
  * too.
  */
 export class ResponseDecode extends JavaSnippet {
-  type: TypeSystemValue
+  type: JacksonType
   typeReference: JavaTypeName
 
-  constructor({ context, destinationPath, schema }: ResponseDecodeArgs) {
+  constructor(
+    { context, destinationPath, methodName, schema }: ResponseDecodeArgs,
+  ) {
     super({ context })
 
-    this.type = toJacksonType({ schema, required: true, destinationPath, context })
+    this.type = toJacksonValue({
+      context,
+      destinationPath,
+      schema,
+      inlineName: new JavaName(methodName, RESPONSE).toTypeName(),
+    })
 
     this.typeReference = new JavaTypeName({
       context,

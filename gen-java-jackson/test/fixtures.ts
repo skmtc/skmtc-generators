@@ -221,7 +221,10 @@ export const namesFixture = {
           ratio: { type: 'number', format: 'float' },
           list: { $ref: '#/components/schemas/List' },
           text: { $ref: '#/components/schemas/String' },
-          names: { type: 'array', items: { $ref: '#/components/schemas/String' } },
+          names: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/String' },
+          },
           id: { type: 'string', format: 'uuid' },
         },
       },
@@ -239,7 +242,8 @@ export const textFixture = {
       Path: {
         type: 'object',
         // The end of a comment, a tag, a Unicode escape with no code, and HTML.
-        description: 'Ends */ here.\n\n@deprecated in C:\\users, <b>bold</b> & more.',
+        description:
+          'Ends */ here.\n\n@deprecated in C:\\users, <b>bold</b> & more.',
         required: ['class'],
         properties: {
           class: { type: 'string', description: 'A reserved word. */' },
@@ -252,7 +256,15 @@ export const textFixture = {
       Sign: {
         type: 'string',
         description: 'The signs of a value.',
-        enum: ['a "b"', 'back\\slash', '\\u0041', 'line\nbreak', '\uFEFFmark', 'class', 'CLASS'],
+        enum: [
+          'a "b"',
+          'back\\slash',
+          '\\u0041',
+          'line\nbreak',
+          '\uFEFFmark',
+          'class',
+          'CLASS',
+        ],
       },
     },
   },

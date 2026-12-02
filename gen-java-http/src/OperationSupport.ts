@@ -1,9 +1,16 @@
 import { isEmpty } from '@skmtc/core/isEmpty'
-import type { OasOperation, OasParameter } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameter } from '@skmtc/core/OasParameter'
 import { JavaPathTemplate } from '@skmtc/lang-java/JavaPathTemplate'
 
 /** The HTTP methods that the client sends. */
-const METHODS: ReadonlySet<string> = new Set(['get', 'post', 'put', 'patch', 'delete'])
+const METHODS: ReadonlySet<string> = new Set([
+  'get',
+  'post',
+  'put',
+  'patch',
+  'delete',
+])
 
 /**
  * What the document says about an operation that decides if it gets a
@@ -34,7 +41,9 @@ export class OperationSupport {
     const body = operation.requestBody?.resolve()
     const response = operation.toSuccessResponse()?.resolve()
 
-    const pathNames = new Set(operation.toParams(['path']).map(({ name }) => name))
+    const pathNames = new Set(
+      operation.toParams(['path']).map(({ name }) => name),
+    )
 
     this.hasMethod = METHODS.has(operation.method)
     this.hasJsonBody = body === undefined || body.toSchema() !== undefined
@@ -42,9 +51,8 @@ export class OperationSupport {
     this.hasJsonResponse = isEmpty(response?.content ?? {}) ||
       response?.toSchema() !== undefined
 
-    this.hasDeclaredPath = new JavaPathTemplate(operation.path).placeholders.every((name) =>
-      pathNames.has(name)
-    )
+    this.hasDeclaredPath = new JavaPathTemplate(operation.path).placeholders
+      .every((name) => pathNames.has(name))
 
     this.hasPlainParameters = operation
       .toParams(['path', 'query', 'header'])
@@ -66,9 +74,12 @@ class ParameterShape {
   constructor(parameter: OasParameter) {
     const schema = parameter.toSchema().resolve()
 
-    // An object and a map have `properties`, and an array has `items`.
-    const items = 'items' in schema ? schema.items.resolve() : schema
+    // This reads the structure for `isSupported`, and renders nothing: the
+    // router of gen-java-jackson still chooses each producer.
+    // deno-lint-ignore skmtc/single-dispatch
+    const items = schema.type === 'array' ? schema.items.resolve() : schema
 
-    this.hasObject = 'properties' in schema || 'properties' in items
+    // deno-lint-ignore skmtc/single-dispatch
+    this.hasObject = items.type === 'object'
   }
 }

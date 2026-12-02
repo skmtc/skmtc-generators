@@ -1,16 +1,14 @@
-import { toModelRef } from '@skmtc/core'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toModelGeneratorKey } from '@skmtc/core/GeneratorKeys'
-import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasRef } from '@skmtc/core/oas'
+import { toModelRef } from '@skmtc/core/ModelDriver'
+import type { OasRef } from '@skmtc/core/OasRef'
 import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
+import denoJson from '../deno.json' with { type: 'json' }
 import { JacksonProjection } from './JacksonProjection.ts'
-import { jacksonEntry } from './mod.ts'
 
 type JacksonRefArgs = {
   context: GenerateContextType
   destinationPath: string
-  modifiers: Modifiers
   ref: OasRef<'schema'>
 }
 
@@ -24,22 +22,18 @@ type JacksonRefArgs = {
  * import.
  */
 export class JacksonRef extends JavaSnippet {
-  type = 'ref' as const
-  modifiers: Modifiers
   name: string
 
-  constructor({ context, ref, destinationPath, modifiers }: JacksonRefArgs) {
+  constructor({ context, ref, destinationPath }: JacksonRefArgs) {
     super({
       context,
       generatorKey: toModelGeneratorKey({
-        generatorId: jacksonEntry.id,
+        generatorId: denoJson.name,
         ref,
         variant: 'main',
       }),
       stackTrail: ref.stackTrail.clone(),
     })
-
-    this.modifiers = modifiers
 
     // A cache hit reuses the model, and a miss builds it. A reference
     // back to a model that is being built gets its name with no build.

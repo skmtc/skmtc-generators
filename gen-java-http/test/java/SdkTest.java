@@ -19,7 +19,7 @@ final class SdkTest {
       Api api = new Api(server.client().authToken("secret").userAgent("sdk-test").build());
 
       listSendsTheQueryAndTheHeader(server, api);
-      listWithNoOptionsSendsNoQuery(server, api);
+      listWithNullsSendsNoQuery(server, api);
       getPutsThePathParameterInThePath(server, api);
       createSendsTheBodyAsJson(server, api);
       deleteReadsNoBody(server, api);
@@ -34,7 +34,7 @@ final class SdkTest {
   static void listSendsTheQueryAndTheHeader(FakeServer server, Api api) {
     server.answer(200, "[{\"id\":1,\"name\":\"Rex\",\"status\":\"sold\",\"bornAt\":\"2024-05-01T10:00:00Z\",\"extra\":true}]");
 
-    List<Pet> pets = api.pets().getApiPets(new GetApiPetsOptions(10L, PetStatus.SOLD, "abc"));
+    List<Pet> pets = api.pets().getApiPets(10L, PetStatus.SOLD, "abc");
 
     assertEquals("GET", server.method, "method");
     assertEquals("/v1/pets", server.path, "path");
@@ -52,10 +52,10 @@ final class SdkTest {
     assertEquals(null, pets.get(0).ownerName(), "ownerName");
   }
 
-  static void listWithNoOptionsSendsNoQuery(FakeServer server, Api api) {
+  static void listWithNullsSendsNoQuery(FakeServer server, Api api) {
     server.answer(200, "[]");
 
-    List<Pet> pets = api.pets().getApiPets(new GetApiPetsOptions(null, null, null));
+    List<Pet> pets = api.pets().getApiPets(null, null, null);
 
     assertEquals(null, server.query, "query");
     assertEquals(null, server.headers.getFirst("X-Request-Id"), "header");
@@ -63,12 +63,14 @@ final class SdkTest {
   }
 
   static void getPutsThePathParameterInThePath(FakeServer server, Api api) {
-    server.answer(200, "{\"id\":7,\"name\":\"Rex\"}");
+    server.answer(200, "{\"id\":7,\"name\":\"Rex\",\"status\":\"adopted\"}");
 
     Pet pet = api.pets().getApiPetsPetId(7L);
 
     assertEquals("/v1/pets/7", server.path, "path");
     assertEquals(7L, pet.id(), "id");
+    // The enum has no constant for `adopted`.
+    assertEquals(PetStatus.UNDEFINED, pet.status(), "a status that the enum does not know");
   }
 
   static void createSendsTheBodyAsJson(FakeServer server, Api api) {
@@ -95,7 +97,7 @@ final class SdkTest {
   static void anInlineResponseIsARecord(FakeServer server, Api api) {
     server.answer(200, "{\"total\":3,\"byStatus\":{\"sold\":1}}");
 
-    StoreInventoryGetResponse200 inventory = api.store().getApiStoreInventory();
+    StoreService.GetApiStoreInventoryResponse inventory = api.store().getApiStoreInventory();
 
     assertEquals(3L, inventory.total(), "total");
     assertEquals(Map.of("sold", 1L), inventory.byStatus(), "byStatus");

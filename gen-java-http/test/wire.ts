@@ -11,14 +11,24 @@ export const wire = {
       delete: {
         tags: ['things'],
         parameters: [
-          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
         ],
         responses: { '204': { description: 'gone' } },
       },
       patch: {
         tags: ['things'],
         parameters: [
-          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
         ],
         requestBody: {
           required: true,
@@ -171,7 +181,10 @@ export const wire = {
           {
             name: 'X-Obj',
             in: 'header',
-            schema: { type: 'object', properties: { name: { type: 'string' } } },
+            schema: {
+              type: 'object',
+              properties: { name: { type: 'string' } },
+            },
           },
         ],
         responses: { '204': { description: 'done' } },
@@ -184,7 +197,10 @@ export const wire = {
             in: 'query',
             schema: {
               type: 'array',
-              items: { type: 'object', properties: { name: { type: 'string' } } },
+              items: {
+                type: 'object',
+                properties: { name: { type: 'string' } },
+              },
             },
           },
         ],
@@ -196,7 +212,12 @@ export const wire = {
       get: {
         tags: ['things'],
         parameters: [
-          { name: 'request', in: 'path', required: true, schema: { type: 'string' } },
+          {
+            name: 'request',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
         ],
         responses: {
           '200': {
@@ -218,7 +239,10 @@ export const wire = {
           {
             name: 'filter',
             in: 'query',
-            schema: { type: 'object', properties: { name: { type: 'string' } } },
+            schema: {
+              type: 'object',
+              properties: { name: { type: 'string' } },
+            },
           },
         ],
         responses: { '204': { description: 'done' } },

@@ -1,14 +1,13 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasBoolean, OasInteger, OasNumber, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasBoolean } from '@skmtc/core/OasBoolean'
+import type { OasInteger } from '@skmtc/core/OasInteger'
+import type { OasNumber } from '@skmtc/core/OasNumber'
 import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
+import { GENERATOR_KEY } from './base.ts'
 
 type ScalarArgs<Schema> = {
   context: GenerateContextType
   schema: Schema
-  modifiers: Modifiers
-  generatorKey: GeneratorKey
 }
 
 /**
@@ -17,67 +16,54 @@ type ScalarArgs<Schema> = {
  * absent value, and a list holds the class only.
  */
 export class JacksonNumber extends JavaSnippet {
-  type = 'number' as const
-  schema: OasNumber
-  modifiers: Modifiers
+  format: string | undefined
 
-  constructor(
-    { context, schema, modifiers, generatorKey }: ScalarArgs<OasNumber>,
-  ) {
-    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
+  constructor({ context, schema }: ScalarArgs<OasNumber>) {
+    super({
+      context,
+      generatorKey: GENERATOR_KEY,
+      stackTrail: schema.stackTrail.clone(),
+    })
 
-    this.schema = schema
-    this.modifiers = modifiers
+    this.format = schema.format
   }
 
   override toString(): string {
-    return this.schema.format === 'float' ? 'Float' : 'Double'
+    return this.format === 'float' ? 'Float' : 'Double'
   }
 }
 
 /** An integer: `Long`, or `Integer` for the format `int32`. */
 export class JacksonInteger extends JavaSnippet {
-  type = 'integer' as const
-  schema: OasInteger
-  modifiers: Modifiers
+  format: string | undefined
 
-  constructor(
-    { context, schema, modifiers, generatorKey }: ScalarArgs<OasInteger>,
-  ) {
-    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
+  constructor({ context, schema }: ScalarArgs<OasInteger>) {
+    super({
+      context,
+      generatorKey: GENERATOR_KEY,
+      stackTrail: schema.stackTrail.clone(),
+    })
 
-    this.schema = schema
-    this.modifiers = modifiers
+    this.format = schema.format
   }
 
   override toString(): string {
-    return this.schema.format === 'int32' ? 'Integer' : 'Long'
+    return this.format === 'int32' ? 'Integer' : 'Long'
   }
 }
 
 export class JacksonBoolean extends JavaSnippet {
-  type = 'boolean' as const
-  schema: OasBoolean
-  modifiers: Modifiers
-
-  constructor(
-    { context, schema, modifiers, generatorKey }: ScalarArgs<OasBoolean>,
-  ) {
-    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
-
-    this.schema = schema
-    this.modifiers = modifiers
+  constructor({ context, schema }: ScalarArgs<OasBoolean>) {
+    super({
+      context,
+      generatorKey: GENERATOR_KEY,
+      stackTrail: schema.stackTrail.clone(),
+    })
   }
 
   override toString(): string {
     return 'Boolean'
   }
-}
-
-type JacksonUnknownArgs = {
-  context: GenerateContextType
-  generatorKey: GeneratorKey
-  schema?: OasSchema | OasRef<'schema'>
 }
 
 /**
@@ -86,10 +72,8 @@ type JacksonUnknownArgs = {
  * or a `Boolean`.
  */
 export class JacksonUnknown extends JavaSnippet {
-  type = 'unknown' as const
-
-  constructor({ context, generatorKey, schema }: JacksonUnknownArgs) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+  constructor({ context }: { context: GenerateContextType }) {
+    super({ context, generatorKey: GENERATOR_KEY })
   }
 
   override toString(): string {
@@ -97,17 +81,10 @@ export class JacksonUnknown extends JavaSnippet {
   }
 }
 
-type JacksonVoidArgs = {
-  context: GenerateContextType
-  generatorKey: GeneratorKey
-}
-
 /** No value: `Void`, the type whose one value is `null`. */
 export class JacksonVoid extends JavaSnippet {
-  type = 'void' as const
-
-  constructor({ context, generatorKey }: JacksonVoidArgs) {
-    super({ context, generatorKey })
+  constructor({ context }: { context: GenerateContextType }) {
+    super({ context, generatorKey: GENERATOR_KEY })
   }
 
   override toString(): string {

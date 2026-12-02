@@ -1,18 +1,14 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasDiscriminator, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasUnion } from '@skmtc/core/OasUnion'
 import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
 import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
+import { GENERATOR_KEY } from './base.ts'
 import { JSON_NODE } from './lib.ts'
 
 type JacksonUnionArgs = {
   context: GenerateContextType
   destinationPath: string
-  schema?: OasSchema | OasRef<'schema'>
-  discriminator?: OasDiscriminator
-  modifiers: Modifiers
-  generatorKey: GeneratorKey
+  schema: OasUnion
 }
 
 /**
@@ -28,22 +24,20 @@ type JacksonUnionArgs = {
  * The members are not rendered: the type does not name them.
  */
 export class JacksonUnion extends JavaSnippet {
-  type = 'union' as const
-  // The two fields of the TypeSystemUnion contract that peers read.
-  members: never[] = []
-  discriminator: string | undefined
-  modifiers: Modifiers
   jsonNode: JavaTypeName
 
-  constructor(
-    { context, generatorKey, destinationPath, discriminator, modifiers, schema }: JacksonUnionArgs,
-  ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+  constructor({ context, destinationPath, schema }: JacksonUnionArgs) {
+    super({
+      context,
+      generatorKey: GENERATOR_KEY,
+      stackTrail: schema.stackTrail.clone(),
+    })
 
-    this.discriminator = discriminator?.propertyName
-    this.modifiers = modifiers
-
-    this.jsonNode = new JavaTypeName({ context, destinationPath, qualifiedName: JSON_NODE })
+    this.jsonNode = new JavaTypeName({
+      context,
+      destinationPath,
+      qualifiedName: JSON_NODE,
+    })
   }
 
   override toString(): string {

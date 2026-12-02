@@ -1,5 +1,5 @@
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toModelEntry } from '@skmtc/core/toModelEntry'
-import type { DeclaredProjection } from '@skmtc/core'
 import denoJson from '../deno.json' with { type: 'json' }
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { JacksonProjection } from './JacksonProjection.ts'

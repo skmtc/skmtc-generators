@@ -24,7 +24,7 @@ final class WireTest {
 
       aPathParameterCannotLeaveItsPath(server, api);
       eachValueHasItsWireText(server, api);
-      anOptionThatIsNotSetIsNotSent(server, api);
+      aParameterThatIsNullIsNotSent(server, api);
       aBodyOfAnotherJsonTypeNamesItsType(server, api);
       aRequiredBodyThatIsNullIsSentAsNull(server, api);
       aBodyThatIsNotSentHasNoContentType(server, api);
@@ -59,7 +59,11 @@ final class WireTest {
         AT,
         List.of("a", "b"),
         new TextNode("x y"),
-        new GetApiEventsAtIdsRefOptions(AT, new IntNode(5), List.of("a", "b&c"), AT, "Rex"));
+        AT,
+        new IntNode(5),
+        List.of("a", "b&c"),
+        AT,
+        "Rex");
 
     assertEquals("/v1/events/2024-05-01T10%3A00%3A00Z/a%2Cb/x%20y", server.path, "path");
     assertEquals("since=2024-05-01T10%3A00%3A00Z&created=5&tags=a&tags=b%26c", server.query, "query");
@@ -69,14 +73,18 @@ final class WireTest {
     assertEquals(AT, result, "result");
   }
 
-  static void anOptionThatIsNotSetIsNotSent(FakeServer server, Api api) {
+  static void aParameterThatIsNullIsNotSent(FakeServer server, Api api) {
     server.answer(200, "");
 
     OffsetDateTime result = api.things().getApiEventsAtIdsRef(
         AT,
         List.of("a"),
         new IntNode(1),
-        new GetApiEventsAtIdsRefOptions(null, null, null, null, null));
+        null,
+        null,
+        null,
+        null,
+        null);
 
     assertEquals("/v1/events/2024-05-01T10%3A00%3A00Z/a/1", server.path, "path");
     assertEquals(null, server.query, "query");
@@ -91,7 +99,8 @@ final class WireTest {
 
     assertEquals("PATCH", server.method, "method");
     assertEquals("application/merge-patch+json", server.headers.getFirst("Content-Type"), "content type");
-    assertEquals("{\"name\":\"Rex\",\"deletedAt\":null}", server.body, "body");
+    // A component that is `null` is left out of the body.
+    assertEquals("{\"name\":\"Rex\"}", server.body, "body");
   }
 
   static void aRequiredBodyThatIsNullIsSentAsNull(FakeServer server, Api api) {
@@ -124,12 +133,12 @@ final class WireTest {
   static void aLargeNumberHasNoExponent(FakeServer server, Api api) {
     server.answer(204, "");
 
-    api.things().getApiNumN(1e7, new GetApiNumNOptions(1e21));
+    api.things().getApiNumN(1e7, 1e21);
 
     assertEquals("/v1/num/10000000", server.path, "path");
     assertEquals("since=1000000000000000000000", server.query, "query");
 
-    api.things().getApiNumN(2.5, new GetApiNumNOptions(null));
+    api.things().getApiNumN(2.5, null);
 
     assertEquals("/v1/num/2.5", server.path, "a fraction");
   }
