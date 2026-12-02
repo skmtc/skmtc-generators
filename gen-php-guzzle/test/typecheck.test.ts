@@ -1,0 +1,83 @@
+/**
+ * The ground-truth gate: load each generated file and the two hand-written
+ * files with `php`, which compiles them, with Guzzle from Composer, and
+ * call the pet store SDK and the edge SDK against a fake server. A pinned
+ * string is just as happy to pin PHP that the compiler refuses.
+ *
+ * Opt-in (`deno task test:typecheck`) because it needs write and run, which
+ * the default test task does not grant, and `php` and `composer` on the
+ * PATH.
+ */
+import { assertEquals } from '@std/assert'
+import { checkPhp } from '@skmtc/test-support'
+import { edge } from './edge.ts'
+import { generate } from './generate.ts'
+import { petstore } from './petstore.ts'
+
+const baseFiles = [new URL('../base-files/', import.meta.url)]
+
+const packages = ['guzzlehttp/guzzle:^7.0']
+
+Deno.test({
+  name:
+    'typecheck - the pet store SDK compiles, and answers as the document says',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(petstore)
+
+    // Also fails when a file that `sdk.php` does not need is missing.
+    assertEquals(Object.keys(artifacts).length, 7)
+
+    assertEquals(
+      await checkPhp({
+        artifacts,
+        baseFiles,
+        packages,
+        test: new URL('./sdk.php', import.meta.url),
+        support: [new URL('./support.php', import.meta.url)],
+      }),
+      [],
+    )
+  },
+})
+
+Deno.test({
+  name:
+    'typecheck - the edge SDK compiles, and sends each value in its wire form',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(edge)
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'src/Api/Client.php',
+      'src/Api/DefaultService.php',
+      'src/Api/PetStoreService.php',
+      'src/Api/ThingsService.php',
+      'src/Model/Kind.php',
+      'src/Model/Thing.php',
+    ])
+
+    assertEquals(
+      await checkPhp({
+        artifacts,
+        baseFiles,
+        packages,
+        test: new URL('./wire.php', import.meta.url),
+        support: [new URL('./support.php', import.meta.url)],
+      }),
+      [],
+    )
+  },
+})
+
+Deno.test({
+  name: 'typecheck - the default settings give files that compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(petstore, {})
+
+    assertEquals(Object.keys(artifacts).length, 7)
+
+    assertEquals(await checkPhp({ artifacts, baseFiles, packages }), [])
+  },
+})
