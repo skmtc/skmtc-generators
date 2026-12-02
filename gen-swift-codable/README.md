@@ -75,6 +75,19 @@ A property that can be absent, or that can be `null`, is an optional:
 as `nil`. It writes no key for a `nil` value. A property that can be absent has
 the default `nil` in the initializer.
 
+A required property that can be `null` must have its key on the wire. A struct
+with such a property thus has its own `encode(to:)`. It writes `null` for a
+`nil` value of a required property, and no key for a `nil` value of another
+property:
+
+```swift
+public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(line2, forKey: .line2)
+    try container.encodeIfPresent(note, forKey: .note)
+}
+```
+
 ### A struct, an enum, or a type alias
 
 An object with properties is a struct. A string with an `enum` is an enum, and
@@ -235,8 +248,6 @@ calls `Date.ISO8601FormatStyle`. Set these platforms in your `Package.swift`.
   well formed.
 - The encoder writes a fraction of a second as three digits. A `date-time` with
   more digits loses the others.
-- `Codable` writes no key for a `nil` value. A required property that can be
-  `null` thus has no key on the wire when it is `nil`.
 - An object with properties and `additionalProperties` is a struct of its
   declared properties only. `Codable` does not read a key that the struct has no
   property for, and does not write it. Thus the struct loses the other keys of a

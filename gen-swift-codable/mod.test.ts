@@ -282,6 +282,32 @@ Deno.test('a value that can be null is an optional, and has no default when it i
   assertStringIncludes(address, 'case `class`')
 })
 
+Deno.test('a struct with a required property that can be null writes the key of that property when it is nil', () => {
+  const { artifacts } = generate()
+
+  // `Codable` writes no key for nil. The document requires the key of
+  // `line2`, so `encode` writes `null` for it.
+  assertStringIncludes(
+    artifacts['Sources/Orders/Address.generated.swift'],
+    `
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(line1, forKey: .line1)
+        try container.encode(line2, forKey: .line2)
+        try container.encode(city, forKey: .city)
+        try container.encodeIfPresent(\`class\`, forKey: .\`class\`)
+    }
+}
+`,
+  )
+
+  // A struct with no such property keeps the encoder that Swift writes.
+  assertEquals(
+    artifacts['Sources/Orders/Order.generated.swift'].includes('func encode'),
+    false,
+  )
+})
+
 Deno.test('a struct holds a model of its own cycle through Indirect, and an array of it as it is', () => {
   const { artifacts } = generate()
 

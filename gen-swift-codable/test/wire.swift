@@ -71,6 +71,18 @@ checks.expect(absent.notes, nil, "an absent key reads as nil")
 checks.expect(null.notes, nil, "a null key reads as nil")
 checks.expect(absent, null, "an absent key and a null key give one value")
 
+// A required property that can be null is written as null when it is nil.
+checks.expect(
+    try write(Address(line1: "a", line2: nil, city: "c")),
+    #"{"city":"c","line1":"a","line2":null}"#,
+    "a required nullable key is written as null"
+)
+checks.expect(
+    try read(Address.self, #"{"city":"c","line1":"a","line2":null}"#),
+    Address(line1: "a", line2: nil, city: "c"),
+    "a required null key reads as nil"
+)
+
 // Indirect is on the wire the JSON of its value.
 let child = #"{"name":"b","parent":{"name":"a"}}"#
 let category = try read(Category.self, child)

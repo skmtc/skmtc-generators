@@ -8,6 +8,7 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { SwiftAssignment } from '@skmtc/lang-swift/SwiftAssignment'
 import { SwiftBlock } from '@skmtc/lang-swift/SwiftBlock'
 import type { SwiftDefinition } from '@skmtc/lang-swift/SwiftDefinition'
+import { SwiftIndented } from '@skmtc/lang-swift/SwiftIndented'
 import { SwiftInheritance } from '@skmtc/lang-swift/SwiftInheritance'
 import { SwiftInitializer } from '@skmtc/lang-swift/SwiftInitializer'
 import { SwiftList } from '@skmtc/lang-swift/SwiftList'
@@ -71,16 +72,21 @@ type SwiftCodableStructArgs = {
  * `Codable` leaves out a key that the struct has no property for, so a
  * struct reads an object with `additionalProperties` and keeps its
  * declared properties only.
+ *
+ * A struct with a required property that can be `null` also has an
+ * `encode(to:)`, because the encoder that Swift writes leaves out the
+ * key of a `nil` value.
  */
 export class SwiftCodableStruct extends SwiftSnippet {
   fields: SwiftCodableField[]
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
-  // The four parts of the body, in the order that the body has them.
+  // The five parts of the body, in the order that the body has them.
   storedProperties: SwiftList<SwiftCodableField>
   initializer: SwiftInitializer
   nestedDeclarations: SwiftDefinition[]
   codingKeys: SwiftCodableCodingKeys
+  encoder: SwiftCodableEncoder | undefined
   body: SwiftTypeBody
 
   constructor(
@@ -136,6 +142,12 @@ export class SwiftCodableStruct extends SwiftSnippet {
       this.fields.map((field) => field.codingKey),
     )
 
+    // With no such property, the struct keeps the encoder that Swift
+    // writes.
+    this.encoder = this.fields.some((field) => field.writesNull)
+      ? new SwiftCodableEncoder(this.fields.map((field) => field.write))
+      : undefined
+
     this.body = new SwiftTypeBody({
       inherits: PROTOCOLS,
       members: [
@@ -143,6 +155,7 @@ export class SwiftCodableStruct extends SwiftSnippet {
         this.initializer,
         ...this.nestedDeclarations,
         this.codingKeys,
+        this.encoder,
       ],
     })
   }
@@ -165,9 +178,10 @@ type SwiftCodableFieldArgs = {
 }
 
 /**
- * One property of an object, in the four places where a struct writes
+ * One property of an object, in the five places where a struct writes
  * it: the stored property, the parameter of the initializer, the
- * statement that stores the parameter, and the key on the wire.
+ * statement that stores the parameter, the key on the wire, and the
+ * statement that encodes it.
  *
  * ```swift
  * /// Where the order goes.
@@ -184,6 +198,9 @@ class SwiftCodableField extends SwiftSnippet {
   parameter: SwiftParameter
   assignment: SwiftAssignment
   codingKey: SwiftStringCase
+  /** The property is required and can be `null`: its key is always on the wire. */
+  writesNull: boolean
+  write: SwiftCodableKeyWrite | SwiftCodableKeyWriteIfPresent
 
   constructor(
     { context, destinationPath, key, name, property, required, nestedTypes }:
@@ -218,6 +235,15 @@ class SwiftCodableField extends SwiftSnippet {
     this.assignment = new SwiftAssignment(name)
 
     this.codingKey = new SwiftStringCase({ name, value: key })
+
+    // The type holds the nullable of a `$ref` too. A fallback type has no
+    // modifiers.
+    this.writesNull = required && 'modifiers' in this.type &&
+      this.type.modifiers.nullable === true
+
+    this.write = required
+      ? new SwiftCodableKeyWrite(name)
+      : new SwiftCodableKeyWriteIfPresent(name)
   }
 
   override toString(): string {
@@ -282,5 +308,60 @@ class SwiftCodableCodingKeys {
 
   toString(): string {
     return `enum ${CODING_KEYS}${this.inheritance} ${this.keys}`
+  }
+}
+
+/**
+ * The function that writes a struct with a required property that can be
+ * `null`: each property under its key, in the order of the struct.
+ *
+ * ```swift
+ * public func encode(to encoder: any Encoder) throws {
+ *     var container = encoder.container(keyedBy: CodingKeys.self)
+ *     try container.encode(line2, forKey: .line2)
+ *     try container.encodeIfPresent(note, forKey: .note)
+ * }
+ * ```
+ */
+class SwiftCodableEncoder {
+  writes: SwiftIndented
+
+  constructor(
+    writes: (SwiftCodableKeyWrite | SwiftCodableKeyWriteIfPresent)[],
+  ) {
+    this.writes = new SwiftIndented(SwiftList.toLines(writes))
+  }
+
+  toString(): string {
+    return `public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: ${CODING_KEYS}.self)
+${this.writes}
+}`
+  }
+}
+
+/** The write of a required property: `nil` is written as `null`. */
+class SwiftCodableKeyWrite {
+  name: string
+
+  constructor(name: string) {
+    this.name = name
+  }
+
+  toString(): string {
+    return `try container.encode(${this.name}, forKey: .${this.name})`
+  }
+}
+
+/** The write of a property that can be absent: `nil` writes no key. */
+class SwiftCodableKeyWriteIfPresent {
+  name: string
+
+  constructor(name: string) {
+    this.name = name
+  }
+
+  toString(): string {
+    return `try container.encodeIfPresent(${this.name}, forKey: .${this.name})`
   }
 }
