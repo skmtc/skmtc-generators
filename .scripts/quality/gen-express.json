@@ -1,0 +1,24 @@
+{
+  "functions": 20,
+  "mean": 1.75,
+  "max": 7,
+  "over": 0,
+  "router": null,
+  "outsideClass": {
+    "allowed": 6,
+    "other": [
+      "toFirstSegment.ts: toFirstSegment"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 0,
+    "push": 0
+  },
+  "templates": 7,
+  "imports": {
+    "barrel": 14,
+    "ownPath": 0
+  }
+}

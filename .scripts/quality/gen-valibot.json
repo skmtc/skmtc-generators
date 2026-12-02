@@ -1,0 +1,36 @@
+{
+  "functions": 51,
+  "mean": 2.31,
+  "max": 8,
+  "over": 0,
+  "router": {
+    "name": "Valibot.ts: toValibotValue",
+    "score": 14
+  },
+  "outsideClass": {
+    "allowed": 7,
+    "other": [
+      "ValibotString.ts: toEnumContent",
+      "ValibotString.ts: toPatternLiteral",
+      "ValibotString.ts: toSkippedPatternNote",
+      "ValibotString.ts: tryRegExpLiteral",
+      "applyModifiers.ts: applyModifiers",
+      "numberEnum.ts: toNumberEnum",
+      "variant.ts: isVariantOption",
+      "variant.ts: toVariantKeys",
+      "withNullable.ts: withNullable",
+      "withOptional.ts: withOptional"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 5,
+    "push": 0
+  },
+  "templates": 10,
+  "imports": {
+    "barrel": 25,
+    "ownPath": 0
+  }
+}

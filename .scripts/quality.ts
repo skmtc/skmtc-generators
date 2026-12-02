@@ -10,21 +10,26 @@
  * 1. Complexity: the functions, their mean score, the highest score, and the
  *    functions over the limit of 10.
  * 2. Functions outside a class: those with a reason, and the others by name.
- * 3. Code built by concatenation: `+` and `+=` on a string, `.join(`, and
- *    `.push(` of a string in a function that returns a string.
- * 4. Template literals that hold code outside a `toString()` method.
+ *    A static method is a function outside a class.
+ * 3. Code built by concatenation: `+` and `+=` on a string, `.join(` (and a
+ *    `.reduce(` or a `.concat(` that does the same), and `.push(` of a
+ *    string.
+ * 4. Template literals that hold code outside a `toString()` method, and
+ *    templates inside another template.
  * 5. Imports from `@skmtc/core`: from its root, and from a path of its own.
  *
- * The record is `quality.json`. Run from the root of the repository:
+ * The record is one file for each generator in `quality/`. Run from the root
+ * of the repository:
  *
  *   deno task quality            prints the table
- *   deno task quality --check    fails when a number is worse than the record
+ *   deno task quality --check    fails when the record is not equal to the source
  *   deno task quality --update   writes the record
  *
  * `--generators a,b` takes only those folders.
  *
- * `--update` writes no record for a generator that has none and that does
- * not meet the bar (`BAR` below): a new generator starts at the bar. The
+ * A generator that is not of the first record (`FIRST_RECORD` below) must
+ * meet the bar (`BAR`). `--check` fails when it does not, whatever its record
+ * says, and `--update` then prints the faults and writes nothing. The
  * generators of the first record were written as they were.
  *
  * The complexity rules are those of `scripts/complexity.ts` in the
@@ -40,38 +45,83 @@
 import ts from 'typescript'
 
 const ROOT = new URL('../', import.meta.url)
-const RECORD_FILE = new URL('./quality.json', import.meta.url)
+const RECORD_FOLDER = new URL('./quality/', import.meta.url)
 
 /** The limit of `scripts/complexity.ts` for one function. */
 export const MAX_COMPLEXITY = 10
 
 /**
- * What a generator with no record must meet before `--update` writes its
- * record. The numbers come from the two generators that the owner names as
- * examples: `gen-effect-http` (an operation generator, mean 1.54) and
- * `gen-effect-schema` (a model generator, mean 2.91). Neither has a function
- * over the limit. `gen-effect-http` has no function outside a class without
- * a reason and no concatenation, and the bar asks the same of a new
+ * The generators of the first record. They were recorded as they were, and
+ * the bar does not apply to them. Add no folder here: a new generator meets
+ * the bar.
+ */
+export const FIRST_RECORD = new Set([
+  'gen-arktype',
+  'gen-effect-http',
+  'gen-effect-schema',
+  'gen-express',
+  'gen-fetch-example',
+  'gen-go-http',
+  'gen-go-json',
+  'gen-hono',
+  'gen-httpx-pydantic',
+  'gen-kotlin-jackson',
+  'gen-kotlin-spring',
+  'gen-md-docs',
+  'gen-md-types',
+  'gen-msw',
+  'gen-pydantic',
+  'gen-shadcn-form',
+  'gen-shadcn-select',
+  'gen-shadcn-table',
+  'gen-supabase-hono',
+  'gen-tanstack-query-fetch-zod',
+  'gen-tanstack-query-supabase-zod',
+  'gen-typeddict',
+  'gen-typescript',
+  'gen-valibot',
+  'gen-zod'
+])
+
+/**
+ * What a generator that is not of the first record must meet. The numbers
+ * come from the two generators that the owner names as examples:
+ * `gen-effect-http` (an operation generator) and `gen-effect-schema` (a model
+ * generator). Neither has a function over the limit. `gen-effect-http` has
+ * no function outside a class without a reason, no concatenation and no code
+ * in a template outside `toString()`, and the bar asks the same of a new
  * generator. No generator meets the last number yet: each one imports from
  * the root of `@skmtc/core`.
  */
 export const BAR = {
   /** The highest mean complexity. */
   mean: 3.0,
-  /** Functions over `MAX_COMPLEXITY`. The cases of a router do not count. */
+  /** Functions over `MAX_COMPLEXITY`. The cases of a switch do not count. */
   over: 0,
   /** Functions outside a class with no reason. */
   other: 0,
   /** `+`, `+=`, `.join(` and `.push(` that build a string, together. */
   concatenation: 0,
+  /** Template literals that hold code outside `toString()`, or inside another template. */
+  templates: 0,
   /** Imports from the root of `@skmtc/core`. */
   barrel: 0
 }
 
-/** The files in which a function outside a class has a reason: identity, enrichments and the entry. */
+/**
+ * The files in which a function outside a class has a reason: identity,
+ * enrichments and the entry. Only at the root of `src`: a file with one of
+ * these names in a folder below is a file like any other.
+ */
 const ALLOWED_FILES = new Set(['base.ts', 'enrichments.ts', 'mod.ts'])
 
 const CORE = '@skmtc/core'
+
+/** The root of core, with or without `jsr:` and a version. */
+const CORE_ROOT = /^(jsr:)?@skmtc\/core(@[^/]+)?$/
+
+/** A path of core's own, such as `@skmtc/core/List`. */
+const CORE_PATH = /^(jsr:)?@skmtc\/core(@[^/]+)?\//
 
 export type SourceFile = {
   /** From the `src` folder of the generator. */
@@ -85,12 +135,14 @@ export type Unit = {
   name: string
   score: number
   cases: number
-  /** A function that no class holds. The value of a variable is not a function. */
+  /** A function that no class holds, or a static method. The value of a variable is not a function. */
   outsideClass: boolean
-  /** A function whose return type is `value is T`. */
+  /** A function whose return type is `value is T`, and that takes an `unknown`. */
   typeGuard: boolean
-  /** It holds a `switch` on a `type`: `switch (schema.type)`. */
-  typeSwitch: boolean
+  /** A function whose return type is `boolean` or `value is T`. */
+  yesOrNo: boolean
+  /** It holds a `switch (schema.type)` with a case that returns `new …`. */
+  producerSwitch: boolean
 }
 
 export type Concatenation = {
@@ -98,9 +150,9 @@ export type Concatenation = {
   plus: number
   /** `+=` of a string. */
   plusEquals: number
-  /** `.join(`. */
+  /** `.join(`, a `.reduce(` whose callback returns a string, and `.concat(` of a string. A key is not counted. */
   join: number
-  /** `.push(` of a string, in a function that returns a string. */
+  /** `.push(` of a string in a function that returns a string, or onto a `string[]`. */
   push: number
 }
 
@@ -119,16 +171,16 @@ export type GeneratorQuality = {
   max: number
   /** The functions whose score is over the limit, the cases of a router not counted. */
   over: number
-  /** The score of the router, with its cases. 0 with no router. */
-  router: number
+  /** The router, with its score and its cases. `null` with no router. The name says which function got the exemption. */
+  router: { name: string; score: number } | null
   outsideClass: {
-    /** In `base.ts`, `enrichments.ts` or `mod.ts`, a type guard, or the router. */
+    /** In `base.ts`, `enrichments.ts` or `mod.ts` at the root of `src`, a type guard on raw input, the router, or `schemaToValueFn`. */
     allowed: number
     /** Each other one, as `<file>: <name>`. */
     other: string[]
   }
   concatenation: Concatenation
-  /** Template literals that hold code outside `toString()`. */
+  /** Template literals that hold code outside `toString()`, or inside another template. */
   templates: number
   imports: Imports
 }
@@ -264,21 +316,55 @@ const isInClass = (node: ts.Node): boolean => {
   return ts.isClassDeclaration(node) || ts.isClassExpression(node) ? true : isInClass(node.parent)
 }
 
-const isTypeGuard = (node: ts.Node): boolean =>
+const hasStatic = (node: ts.Node): boolean =>
+  ts.canHaveModifiers(node) &&
+  (ts.getModifiers(node)?.some(({ kind }) => kind === ts.SyntaxKind.StaticKeyword) ?? false)
+
+/** A static method, or a function that a static field holds: a function in all but name. */
+const isStaticFunction = (node: ts.Node): boolean =>
+  hasStatic(node) || hasStatic(toParentOutsideParentheses(node))
+
+/** A function that no class holds as a method of its instances. */
+const isOutsideClass = (node: ts.Node): boolean =>
+  isFunctionLike(node) && (!isInClass(node) || isStaticFunction(node))
+
+const isPredicate = (node: ts.Node): boolean =>
   isFunctionLike(node) && node.type !== undefined && ts.isTypePredicateNode(node.type)
 
-/** `switch (schema.type)` or `switch (type)`. */
-const isTypeSwitch = (node: ts.Node): boolean => {
-  if (!ts.isSwitchStatement(node)) {
-    return false
-  }
+/** A type guard on raw input: its return type is `value is T`, and it takes an `unknown`. */
+const isRawTypeGuard = (node: ts.Node): boolean =>
+  isFunctionLike(node) &&
+  isPredicate(node) &&
+  node.parameters.some(({ type }) => type?.kind === ts.SyntaxKind.UnknownKeyword)
 
-  const subject = skipParentheses(node.expression)
+/** A function that answers a question: its return type is `boolean` or `value is T`. */
+const isYesOrNo = (node: ts.Node): boolean =>
+  isFunctionLike(node) && (node.type?.kind === ts.SyntaxKind.BooleanKeyword || isPredicate(node))
 
-  return ts.isPropertyAccessExpression(subject)
-    ? subject.name.text === 'type'
-    : ts.isIdentifier(subject) && subject.text === 'type'
+/** `switch (schema.type)`: the type of a schema, and of nothing else. */
+const isTypeSwitch = (node: ts.Node): node is ts.SwitchStatement =>
+  ts.isSwitchStatement(node) && skipParentheses(node.expression).getText() === 'schema.type'
+
+/** Each node of a tree, in the order of the source. */
+const toNodes = (node: ts.Node): ts.Node[] => {
+  const nodes: ts.Node[] = [node]
+
+  ts.forEachChild(node, child => {
+    nodes.push(...toNodes(child))
+  })
+
+  return nodes
 }
+
+/** `return new …(`: a case that gives a producer. */
+const isProducerReturn = (node: ts.Node): boolean =>
+  ts.isReturnStatement(node) &&
+  node.expression !== undefined &&
+  ts.isNewExpression(skipParentheses(node.expression))
+
+/** A switch on the type of a schema with a case that returns a producer. */
+const isProducerSwitch = (node: ts.Node): boolean =>
+  isTypeSwitch(node) && toNodes(node.caseBlock).some(isProducerReturn)
 
 const parse = ({ file, text }: SourceFile): ts.SourceFile =>
   ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
@@ -296,9 +382,10 @@ const toUnit = ({ node, source, file, name }: ToUnitArgs): Unit => ({
   name,
   score: 1,
   cases: 0,
-  outsideClass: isFunctionLike(node) && !isInClass(node),
-  typeGuard: isTypeGuard(node),
-  typeSwitch: false
+  outsideClass: isOutsideClass(node),
+  typeGuard: isRawTypeGuard(node),
+  yesOrNo: isYesOrNo(node),
+  producerSwitch: false
 })
 
 /** Adds what one node counts for to the unit that holds it. */
@@ -308,8 +395,8 @@ const tally = (unit: Unit, node: ts.Node): void => {
     unit.cases += ts.isCaseClause(node) ? 1 : 0
   }
 
-  if (isTypeSwitch(node)) {
-    unit.typeSwitch = true
+  if (isProducerSwitch(node)) {
+    unit.producerSwitch = true
   }
 }
 
@@ -354,29 +441,37 @@ export const isSwitch = (unit: Unit): boolean => unit.cases * 2 > unit.score - 1
 export const toLimitedScore = (unit: Unit): number =>
   isSwitch(unit) ? unit.score - unit.cases : unit.score
 
-/** The router: a switch on a `type`, which chooses the producer of each schema type. */
-export const isRouter = (unit: Unit): boolean => isSwitch(unit) && unit.typeSwitch
+/**
+ * A function that can be the router: a `switch (schema.type)` whose cases
+ * return a producer. A function that answers yes or no about a schema is not one.
+ */
+export const isRouterShaped = (unit: Unit): boolean =>
+  isSwitch(unit) && unit.producerSwitch && !unit.yesOrNo
 
-const toBaseName = (file: string): string => file.split('/').at(-1) ?? file
+/**
+ * The router of a generator: it chooses the producer of each schema type. A
+ * generator has one. Of several functions with the shape, it is the one with
+ * the most cases, and the others are functions like any other.
+ */
+export const toRouter = (units: Unit[]): Unit | undefined =>
+  units.filter(isRouterShaped).toSorted((first, second) => second.cases - first.cases)[0]
+
+type AllowedArgs = {
+  unit: Unit
+  router: Unit | undefined
+}
+
+/** The static of a model projection that core calls for the value of a schema. */
+const CORE_STATIC = /\.schemaToValueFn$/
 
 /**
  * Whether a function outside a class has a reason that a class cannot give:
- * it is config in `base.ts`, `enrichments.ts` or `mod.ts`, a type guard on
- * raw input, or the router.
+ * it is config in `base.ts`, `enrichments.ts` or `mod.ts` at the root of
+ * `src`, a type guard on raw input, the router, or the static that core
+ * calls.
  */
-export const isAllowedOutside = (unit: Unit): boolean =>
-  ALLOWED_FILES.has(toBaseName(unit.file)) || unit.typeGuard || isRouter(unit)
-
-/** Each node of a tree, in the order of the source. */
-const toNodes = (node: ts.Node): ts.Node[] => {
-  const nodes: ts.Node[] = [node]
-
-  ts.forEachChild(node, child => {
-    nodes.push(...toNodes(child))
-  })
-
-  return nodes
-}
+export const isAllowedOutside = ({ unit, router }: AllowedArgs): boolean =>
+  ALLOWED_FILES.has(unit.file) || unit.typeGuard || unit === router || CORE_STATIC.test(unit.name)
 
 const hasAncestor = (node: ts.Node, test: (ancestor: ts.Node) => boolean): boolean => {
   const parent: ts.Node | undefined = node.parent
@@ -399,8 +494,58 @@ const isErrorCall = (node: ts.Node): boolean =>
 const isInMessage = (node: ts.Node): boolean =>
   hasAncestor(node, ancestor => ts.isThrowStatement(ancestor) || isErrorCall(ancestor))
 
+/** The `toString()` of a producer: a method of the instances of a class. */
 const isToString = (node: ts.Node): boolean =>
-  ts.isMethodDeclaration(node) && node.name.getText() === 'toString'
+  ts.isMethodDeclaration(node) &&
+  node.name.getText() === 'toString' &&
+  ts.isClassLike(node.parent) &&
+  !hasStatic(node)
+
+type Access = ts.PropertyAccessExpression | ts.ElementAccessExpression
+
+const isAccess = (node: ts.Node): node is Access =>
+  ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)
+
+/** The name of the member that an access reads: `join` of `parts.join` and of `parts['join']`. */
+const toMemberName = (node: ts.Node): string | undefined => {
+  if (ts.isPropertyAccessExpression(node)) {
+    return node.name.text
+  }
+
+  return ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)
+    ? node.argumentExpression.text
+    : undefined
+}
+
+type MethodCall = ts.CallExpression & { expression: Access }
+
+const isMethodCall = (node: ts.Node): node is MethodCall =>
+  ts.isCallExpression(node) && isAccess(node.expression)
+
+const isCallOf = (node: ts.Node, method: string): node is MethodCall =>
+  isMethodCall(node) && toMemberName(node.expression) === method
+
+const KEY_METHODS = new Set(['get', 'set', 'has', 'delete'])
+
+/**
+ * The key of a Map, a Set or an object: the first argument of `.get(`,
+ * `.set(`, `.has(` or `.delete(`, or what is between `[` and `]`. A key is
+ * not target code.
+ */
+const isKey = (node: ts.Node): boolean => {
+  const parent = toParentOutsideParentheses(node)
+
+  if (ts.isElementAccessExpression(parent)) {
+    return skipParentheses(parent.argumentExpression) === node
+  }
+
+  return (
+    isMethodCall(parent) &&
+    KEY_METHODS.has(toMemberName(parent.expression) ?? '') &&
+    parent.arguments.length > 0 &&
+    skipParentheses(parent.arguments[0]) === node
+  )
+}
 
 const isPlus = (node: ts.Node): node is ts.BinaryExpression =>
   ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken
@@ -422,27 +567,42 @@ const isStringPlus = (node: ts.Node): node is ts.BinaryExpression =>
 const isPlusChain = (node: ts.Node): boolean =>
   isStringPlus(node) && !isStringPlus(toParentOutsideParentheses(node))
 
-/** The names of the variables that start as a string: `let text = ''`. */
-const toStringNames = (nodes: ts.Node[]): Set<string> =>
-  new Set(
-    nodes
-      .filter(ts.isVariableDeclaration)
-      .filter(({ initializer }) => initializer !== undefined && isStringy(initializer))
-      .map(({ name }) => name.getText())
-  )
+type Declared = ts.VariableDeclaration | ts.PropertyDeclaration
+
+const isDeclared = (node: ts.Node): node is Declared =>
+  ts.isVariableDeclaration(node) || ts.isPropertyDeclaration(node)
+
+/** The name that code reads a variable or a field by: `text`, or `this.text`. */
+const toDeclaredName = (node: Declared): string =>
+  ts.isPropertyDeclaration(node) ? `this.${node.name.getText()}` : node.name.getText()
+
+/** `let text = ''` and `text: string`. */
+const isStringDeclared = ({ type, initializer }: Declared): boolean =>
+  type?.kind === ts.SyntaxKind.StringKeyword || (initializer !== undefined && isStringy(initializer))
+
+/** `lines: string[]`. */
+const isStringArrayDeclared = ({ type }: Declared): boolean =>
+  type !== undefined && ts.isArrayTypeNode(type) && type.elementType.kind === ts.SyntaxKind.StringKeyword
+
+/** The names of the variables and fields that a test takes. */
+const toNames = (nodes: ts.Node[], test: (node: Declared) => boolean): Set<string> =>
+  new Set(nodes.filter(isDeclared).filter(test).map(toDeclaredName))
 
 const isPlusEquals = (node: ts.Node, stringNames: Set<string>): boolean =>
   ts.isBinaryExpression(node) &&
   node.operatorToken.kind === ts.SyntaxKind.PlusEqualsToken &&
   (isStringy(node.right) || stringNames.has(node.left.getText()))
 
-const isCallOf = (node: ts.Node, method: string): node is ts.CallExpression =>
-  ts.isCallExpression(node) &&
-  ts.isPropertyAccessExpression(node.expression) &&
-  node.expression.name.text === method
+/** `.join(`, `['join'](` and `.join.call(`. */
+const isJoin = (node: ts.Node): node is MethodCall =>
+  isCallOf(node, 'join') || (isCallOf(node, 'call') && toMemberName(node.expression.expression) === 'join')
+
+/** A `.join(` of code: not one that puts the parts of a `.split(` together again, and not a key. */
+const isCodeJoin = (node: ts.Node): boolean =>
+  isJoin(node) && !isCallOf(node.expression.expression, 'split') && !isKey(node)
 
 const isStringResult = (node: ts.Expression | undefined): boolean =>
-  node !== undefined && (isStringy(node) || isCallOf(skipParentheses(node), 'join'))
+  node !== undefined && (isStringy(node) || isJoin(skipParentheses(node)))
 
 /** By its syntax: a `string` return type, `toString()`, or a `return` of a string or of a `.join(`. */
 const returnsString = (node: ts.Node): boolean => {
@@ -459,58 +619,121 @@ const returnsString = (node: ts.Node): boolean => {
     : toNodes(node).some(inner => ts.isReturnStatement(inner) && isStringResult(inner.expression))
 }
 
-const isStringPush = (node: ts.Node): boolean =>
-  isCallOf(node, 'push') && node.arguments.some(isStringy) && hasAncestor(node, returnsString)
+/** `.reduce(` with a callback that returns a string: a `.join(` by another name. */
+const isStringReduce = (node: ts.Node): boolean =>
+  isCallOf(node, 'reduce') && node.arguments.length > 0 && returnsString(skipParentheses(node.arguments[0]))
+
+const isStringCall = (node: ts.Node): boolean =>
+  ts.isCallExpression(node) && node.expression.getText() === 'String'
+
+/** `.concat(` on a string or with one. An array has `.concat(` too, and that is not counted. */
+const isStringConcat = (node: ts.Node): boolean => {
+  if (!isCallOf(node, 'concat')) {
+    return false
+  }
+
+  const receiver = skipParentheses(node.expression.expression)
+
+  return isStringy(receiver) || isStringCall(receiver) || node.arguments.some(isStringy)
+}
+
+type PushArgs = {
+  node: ts.Node
+  /** The names of the variables and fields with the type `string[]`. */
+  stringArrays: Set<string>
+}
+
+/** `.push(` of a string in a function that returns a string, or onto a `string[]`. */
+const isStringPush = ({ node, stringArrays }: PushArgs): boolean =>
+  isCallOf(node, 'push') &&
+  (stringArrays.has(node.expression.expression.getText()) ||
+    (node.arguments.some(isStringy) && hasAncestor(node, returnsString)))
 
 /** Code built by concatenation in one source file. The message of an error is left out. */
 export const countConcatenation = (source: SourceFile): Concatenation => {
   const all = toNodes(parse(source))
-  const stringNames = toStringNames(all)
+  const stringNames = toNames(all, isStringDeclared)
+  const stringArrays = toNames(all, isStringArrayDeclared)
   const nodes = all.filter(node => !isInMessage(node))
 
   return {
     plus: nodes.filter(isPlusChain).length,
     plusEquals: nodes.filter(node => isPlusEquals(node, stringNames)).length,
-    join: nodes.filter(node => isCallOf(node, 'join')).length,
-    push: nodes.filter(isStringPush).length
+    join: nodes.filter(node => isCodeJoin(node) || isStringReduce(node) || isStringConcat(node)).length,
+    push: nodes.filter(node => isStringPush({ node, stringArrays })).length
   }
 }
 
-/** A template literal that holds code: it has a newline, or two or more interpolations. */
-const isCodeTemplate = (node: ts.Node): boolean => {
-  if (ts.isNoSubstitutionTemplateLiteral(node)) {
-    return node.text.includes('\n')
+/** The text of a template between its interpolations. */
+const toLiteralParts = (node: ts.TemplateExpression): string[] => [
+  node.head.text,
+  ...node.templateSpans.map(({ literal }) => literal.text)
+]
+
+/** The text that a string or a template has by itself, with no interpolation. */
+const toOwnText = (node: ts.Node): string => {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return node.text
   }
 
-  return ts.isTemplateExpression(node) && (node.templateSpans.length >= 2 || node.getText().includes('\n'))
+  return ts.isTemplateExpression(node) ? toLiteralParts(node).join('') : ''
+}
+
+/** More than one line of text with a word in it. `',\n'` is a separator, and has none. */
+const hasLines = (node: ts.Node): boolean => {
+  const text = toOwnText(node)
+
+  return text.includes('\n') && /[a-zA-Z]/.test(text)
 }
 
 /**
- * The template literals of one source file that hold code outside a
- * `toString()` method. Left out: the message of an error, and `base.ts`,
- * where a template builds a name or an export path.
+ * A template literal that holds code: it has text beside its interpolations
+ * (`${value}.optional()`), or it is a string of more than one line.
  */
-export const countTemplates = (source: SourceFile): number =>
-  toBaseName(source.file) === 'base.ts'
-    ? 0
-    : toNodes(parse(source))
-        .filter(isCodeTemplate)
-        .filter(node => !isInMessage(node) && !hasAncestor(node, isToString)).length
+const isCodeTemplate = (node: ts.Node): boolean =>
+  (ts.isTemplateExpression(node) && toOwnText(node) !== '') || hasLines(node)
 
-const toSpecifier = (node: ts.Node): string | undefined =>
-  (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-  node.moduleSpecifier !== undefined &&
-  ts.isStringLiteral(node.moduleSpecifier)
+/** A template in a template, where a part has no producer of its own. */
+const isNested = (node: ts.Node): boolean => hasAncestor(node, ts.isTemplateExpression)
+
+/**
+ * The template literals of one source file that hold code outside a
+ * `toString()` method, and those in the template of another, in
+ * `toString()` too. Left out: the message of an error, and a key. In
+ * `base.ts` a template builds a name or an export path, so only one with
+ * more than one line counts there.
+ */
+export const listTemplates = (source: SourceFile): string[] =>
+  toNodes(parse(source))
+    .filter(isCodeTemplate)
+    .filter(node => !isInMessage(node) && !isKey(node))
+    .filter(node => isNested(node) || !hasAncestor(node, isToString))
+    .filter(node => source.file !== 'base.ts' || hasLines(node))
+    .map(node => node.getText())
+
+export const countTemplates = (source: SourceFile): number => listTemplates(source).length
+
+const toSpecifier = (node: ts.Node): string | undefined => {
+  if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+    return node.arguments.length > 0 && ts.isStringLiteralLike(node.arguments[0])
+      ? node.arguments[0].text
+      : undefined
+  }
+
+  return (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+    node.moduleSpecifier !== undefined &&
+    ts.isStringLiteral(node.moduleSpecifier)
     ? node.moduleSpecifier.text
     : undefined
+}
 
-/** The imports of `@skmtc/core` in one source file, an `export … from` too. */
+/** The imports of `@skmtc/core` in one source file: an `export … from` and an `import(` too. */
 export const countImports = (source: SourceFile): Imports => {
-  const specifiers = toNodes(parse(source)).map(toSpecifier)
+  const specifiers = toNodes(parse(source)).flatMap(node => toSpecifier(node) ?? [])
 
   return {
-    barrel: specifiers.filter(specifier => specifier === CORE).length,
-    ownPath: specifiers.filter(specifier => specifier?.startsWith(`${CORE}/`) ?? false).length
+    barrel: specifiers.filter(specifier => CORE_ROOT.test(specifier)).length,
+    ownPath: specifiers.filter(specifier => CORE_PATH.test(specifier)).length
   }
 }
 
@@ -519,9 +742,12 @@ const toSum = (numbers: number[]): number => numbers.reduce((sum, number) => sum
 const toMean = (scores: number[]): number =>
   scores.length === 0 ? 0 : Math.round((toSum(scores) / scores.length) * 100) / 100
 
+const toUnitLabel = ({ file, name }: Unit): string => `${file}: ${name}`
+
 /** The numbers of one generator, from the files of its `src` folder. */
 export const toQuality = (files: SourceFile[]): GeneratorQuality => {
   const units = files.flatMap(scoreSource)
+  const router = toRouter(units)
   const outside = units.filter(unit => unit.outsideClass)
   const concatenations = files.map(countConcatenation)
   const imports = files.map(countImports)
@@ -531,12 +757,12 @@ export const toQuality = (files: SourceFile[]): GeneratorQuality => {
     mean: toMean(units.map(unit => unit.score)),
     max: Math.max(0, ...units.map(toLimitedScore)),
     over: units.filter(unit => toLimitedScore(unit) > MAX_COMPLEXITY).length,
-    router: Math.max(0, ...units.filter(isRouter).map(unit => unit.score)),
+    router: router === undefined ? null : { name: toUnitLabel(router), score: router.score },
     outsideClass: {
-      allowed: outside.filter(isAllowedOutside).length,
+      allowed: outside.filter(unit => isAllowedOutside({ unit, router })).length,
       other: outside
-        .filter(unit => !isAllowedOutside(unit))
-        .map(unit => `${unit.file}: ${unit.name}`)
+        .filter(unit => !isAllowedOutside({ unit, router }))
+        .map(toUnitLabel)
         .toSorted()
     },
     concatenation: {
@@ -556,29 +782,6 @@ export const toQuality = (files: SourceFile[]): GeneratorQuality => {
 const toConcatenationTotal = ({ plus, plusEquals, join, push }: Concatenation): number =>
   plus + plusEquals + join + push
 
-type Measure = {
-  label: string
-  read: (quality: GeneratorQuality) => number
-}
-
-/**
- * The numbers that `--check` compares: for each, more is worse. The count of
- * functions, the allowed functions outside a class, the score of the router
- * and the imports by own path are not here: more of them is not worse.
- */
-const MEASURES: Measure[] = [
-  { label: 'mean complexity', read: ({ mean }) => mean },
-  { label: 'highest complexity outside the router', read: ({ max }) => max },
-  { label: `functions over ${MAX_COMPLEXITY}`, read: ({ over }) => over },
-  { label: 'functions outside a class with no reason', read: ({ outsideClass }) => outsideClass.other.length },
-  { label: '`+` on a string', read: ({ concatenation }) => concatenation.plus },
-  { label: '`+=` on a string', read: ({ concatenation }) => concatenation.plusEquals },
-  { label: '`.join(`', read: ({ concatenation }) => concatenation.join },
-  { label: '`.push(` of a string', read: ({ concatenation }) => concatenation.push },
-  { label: 'template literals with code outside toString()', read: ({ templates }) => templates },
-  { label: `imports from the root of ${CORE}`, read: ({ imports }) => imports.barrel }
-]
-
 /** Where a generator does not meet the bar. Empty when it does. */
 export const toBarFaults = (quality: GeneratorQuality): string[] => {
   const faults: [boolean, string][] = [
@@ -592,67 +795,92 @@ export const toBarFaults = (quality: GeneratorQuality): string[] => {
       toConcatenationTotal(quality.concatenation) > BAR.concatenation,
       `${toConcatenationTotal(quality.concatenation)} places build a string by concatenation`
     ],
+    [
+      quality.templates > BAR.templates,
+      `${quality.templates} template literals hold code outside toString()`
+    ],
     [quality.imports.barrel > BAR.barrel, `${quality.imports.barrel} imports are from the root of ${CORE}`]
   ]
 
   return faults.filter(([isFault]) => isFault).map(([, fault]) => fault)
 }
 
-/** What is worse than the record: a number that went up, or a generator with no record. */
-export const toRegressions = (recorded: QualityRecord, current: QualityRecord): string[] =>
-  Object.entries(current.generators).flatMap(([folder, quality]) => {
-    const before = recorded.generators[folder]
+type Column = {
+  title: string
+  read: (quality: GeneratorQuality) => string | number
+}
 
-    if (before === undefined) {
-      return [`${folder}: not in the record`]
-    }
+/** The numbers of the table. `--check` compares each of them with the record. */
+const COLUMNS: Column[] = [
+  { title: 'functions', read: ({ functions }) => functions },
+  { title: 'mean', read: ({ mean }) => mean.toFixed(2) },
+  { title: 'max', read: ({ max }) => max },
+  { title: `over ${MAX_COMPLEXITY}`, read: ({ over }) => over },
+  { title: 'router', read: ({ router }) => router?.score ?? '-' },
+  { title: 'outside: allowed', read: ({ outsideClass }) => outsideClass.allowed },
+  { title: 'outside: other', read: ({ outsideClass }) => outsideClass.other.length },
+  { title: '`+`', read: ({ concatenation }) => concatenation.plus },
+  { title: '`+=`', read: ({ concatenation }) => concatenation.plusEquals },
+  { title: '`.join(`', read: ({ concatenation }) => concatenation.join },
+  { title: '`.push(`', read: ({ concatenation }) => concatenation.push },
+  { title: 'templates', read: ({ templates }) => templates },
+  { title: 'core root', read: ({ imports }) => imports.barrel },
+  { title: 'core path', read: ({ imports }) => imports.ownPath }
+]
 
-    return MEASURES.filter(({ read }) => read(quality) > read(before)).map(
-      ({ label, read }) => `${folder}: ${label} is ${read(quality)}, and the record has ${read(before)}`
-    )
+type DifferencesArgs = {
+  folder: string
+  then: GeneratorQuality
+  now: GeneratorQuality
+}
+
+/** Where the numbers of one generator are not those of its record. */
+const toGeneratorDifferences = ({ folder, then, now }: DifferencesArgs): string[] => {
+  const differences = [
+    ...COLUMNS.filter(({ read }) => read(now) !== read(then)).map(
+      ({ title, read }) => `${folder}: ${title} is ${read(now)}, and the record has ${read(then)}`
+    ),
+    ...now.outsideClass.other
+      .filter(name => !then.outsideClass.other.includes(name))
+      .map(name => `${folder}: a function outside a class that the record does not have: ${name}`)
+  ]
+
+  return differences.length === 0 && JSON.stringify(now) !== JSON.stringify(then)
+    ? [`${folder}: the record is not what the source gives`]
+    : differences
+}
+
+/**
+ * Where the source is not what the record says, in either direction: a
+ * record is true only when it is equal to the source. A generator with no
+ * record is named.
+ */
+export const toDifferences = (recorded: QualityRecord, current: QualityRecord): string[] =>
+  Object.entries(current.generators).flatMap(([folder, now]) => {
+    const then = recorded.generators[folder]
+
+    return then === undefined ? [`${folder}: not in the record`] : toGeneratorDifferences({ folder, then, now })
   })
 
-/** The generators with no record that do not meet the bar, each with its faults. */
-export const toRefused = (recorded: QualityRecord, current: QualityRecord): string[] =>
+/**
+ * The generators that must meet the bar and do not, each with its faults.
+ * The bar is for each generator that is not of the first record, whatever
+ * its record says.
+ */
+export const toRefused = (current: QualityRecord): string[] =>
   Object.entries(current.generators)
-    .filter(([folder]) => recorded.generators[folder] === undefined)
-    .flatMap(([folder, quality]) => toBarFaults(quality).map(fault => `${folder}: ${fault}`))
-
-/** The record with what ran: a generator that did not run keeps its entry. */
-export const toUpdated = (recorded: QualityRecord, current: QualityRecord): QualityRecord => ({
-  generators: Object.fromEntries(
-    Object.entries({ ...recorded.generators, ...current.generators }).toSorted(([first], [second]) =>
-      first.localeCompare(second)
-    )
-  )
-})
-
-const COLUMNS: [string, (quality: GeneratorQuality) => string | number][] = [
-  ['functions', ({ functions }) => functions],
-  ['mean', ({ mean }) => mean.toFixed(2)],
-  ['max', ({ max }) => max],
-  [`over ${MAX_COMPLEXITY}`, ({ over }) => over],
-  ['router', ({ router }) => (router === 0 ? '-' : router)],
-  ['outside: allowed', ({ outsideClass }) => outsideClass.allowed],
-  ['outside: other', ({ outsideClass }) => outsideClass.other.length],
-  ['`+`', ({ concatenation }) => concatenation.plus],
-  ['`+=`', ({ concatenation }) => concatenation.plusEquals],
-  ['`.join(`', ({ concatenation }) => concatenation.join],
-  ['`.push(`', ({ concatenation }) => concatenation.push],
-  ['templates', ({ templates }) => templates],
-  ['core root', ({ imports }) => imports.barrel],
-  ['core path', ({ imports }) => imports.ownPath]
-]
+    .filter(([folder]) => !FIRST_RECORD.has(folder))
+    .flatMap(([folder, quality]) => toBarFaults(quality).map(fault => `${folder}: ${fault} (the bar)`))
 
 const toTableRow = (cells: (string | number)[]): string => `| ${cells.join(' | ')} |`
 
 /** The record as a Markdown table, one row for each generator. */
 export const toTable = ({ generators }: QualityRecord): string =>
   [
-    toTableRow(['generator', ...COLUMNS.map(([title]) => title)]),
+    toTableRow(['generator', ...COLUMNS.map(({ title }) => title)]),
     toTableRow(['---', ...COLUMNS.map(() => '---:')]),
     ...Object.entries(generators).map(([folder, quality]) =>
-      toTableRow([folder, ...COLUMNS.map(([, read]) => read(quality))])
+      toTableRow([folder, ...COLUMNS.map(({ read }) => read(quality))])
     )
   ].join('\n')
 
@@ -676,11 +904,11 @@ const readSources = async (folder: URL, prefix = ''): Promise<SourceFile[]> => {
   return files.toSorted((first, second) => first.file.localeCompare(second.file))
 }
 
-const listGenerators = async (only: string[] | undefined): Promise<string[]> => {
+const listGenerators = async (): Promise<string[]> => {
   const folders: string[] = []
 
   for await (const entry of Deno.readDir(ROOT)) {
-    if (entry.isDirectory && entry.name.startsWith('gen-') && (only?.includes(entry.name) ?? true)) {
+    if (entry.isDirectory && entry.name.startsWith('gen-')) {
       folders.push(entry.name)
     }
   }
@@ -688,23 +916,27 @@ const listGenerators = async (only: string[] | undefined): Promise<string[]> => 
   return folders.toSorted()
 }
 
-const measure = async (only: string[] | undefined): Promise<QualityRecord> => {
+const measure = async (folders: string[]): Promise<QualityRecord> => {
   const measured: [string, GeneratorQuality][] = []
 
-  for (const folder of await listGenerators(only)) {
+  for (const folder of folders) {
     measured.push([folder, toQuality(await readSources(new URL(`${folder}/src/`, ROOT)))])
   }
 
   return { generators: Object.fromEntries(measured) }
 }
 
-const EMPTY: QualityRecord = { generators: {} }
+/** The record: one file for each generator, so that two new generators never change one file. */
+const readRecord = async (): Promise<QualityRecord> => {
+  const recorded: [string, GeneratorQuality][] = []
 
-/** The record, or `undefined` when there is no file yet. */
-const readRecord = async (): Promise<QualityRecord | undefined> => {
-  const text = await Deno.readTextFile(RECORD_FILE).catch(() => undefined)
+  for await (const { name } of Deno.readDir(RECORD_FOLDER)) {
+    if (name.endsWith('.json')) {
+      recorded.push([name.slice(0, -'.json'.length), JSON.parse(await Deno.readTextFile(new URL(name, RECORD_FOLDER)))])
+    }
+  }
 
-  return text === undefined ? undefined : JSON.parse(text)
+  return { generators: Object.fromEntries(recorded) }
 }
 
 const printOthers = ({ generators }: QualityRecord): void => {
@@ -720,33 +952,38 @@ const printOthers = ({ generators }: QualityRecord): void => {
 }
 
 const update = async (current: QualityRecord): Promise<number> => {
-  const recorded = await readRecord()
-  // With no file yet, this is the first record: it takes each generator as it is.
-  const refused = recorded === undefined ? [] : toRefused(recorded, current)
+  const refused = toRefused(current)
 
   if (refused.length > 0) {
     refused.forEach(fault => console.error(fault))
-    console.error('\nA generator with no record must meet the bar (`BAR` in .scripts/quality.ts). Nothing was written.')
+    console.error(
+      '\nA generator that is not of the first record must meet the bar (`BAR` in .scripts/quality.ts). Nothing was written.'
+    )
 
     return 1
   }
 
-  await Deno.writeTextFile(RECORD_FILE, `${JSON.stringify(toUpdated(recorded ?? EMPTY, current), null, 2)}\n`)
-  console.log('\nwrote quality.json')
+  for (const [folder, quality] of Object.entries(current.generators)) {
+    await Deno.writeTextFile(new URL(`${folder}.json`, RECORD_FOLDER), `${JSON.stringify(quality, null, 2)}\n`)
+  }
+
+  console.log(`\nwrote .scripts/quality/: ${Object.keys(current.generators).join(', ')}`)
 
   return 0
 }
 
 const check = async (current: QualityRecord): Promise<number> => {
-  const regressions = toRegressions((await readRecord()) ?? EMPTY, current)
+  const faults = [...toDifferences(await readRecord(), current), ...toRefused(current)]
 
-  regressions.forEach(regression => console.error(regression))
+  faults.forEach(fault => console.error(fault))
 
-  if (regressions.length > 0) {
-    console.error('\nIf the change is meant, run `deno task quality --update` and commit quality.json.')
+  if (faults.length > 0) {
+    console.error(
+      '\nThe record must be equal to the source. If the change is meant, run `deno task quality --update --generators <folder>` and commit the file in .scripts/quality/. No update lifts the bar.'
+    )
   }
 
-  return regressions.length > 0 ? 1 : 0
+  return faults.length > 0 ? 1 : 0
 }
 
 const toFlag = (args: string[], name: string): string | undefined => {
@@ -756,7 +993,17 @@ const toFlag = (args: string[], name: string): string | undefined => {
 }
 
 const main = async (args: string[]): Promise<number> => {
-  const current = await measure(toFlag(args, '--generators')?.split(','))
+  const all = await listGenerators()
+  const only = toFlag(args, '--generators')?.split(',')
+  const missing = (only ?? []).filter(folder => !all.includes(folder))
+
+  if (missing.length > 0) {
+    console.error(`No generator has the folder '${missing.join("', '")}'.`)
+
+    return 1
+  }
+
+  const current = await measure(only ?? all)
 
   console.log(toTable(current))
   printOthers(current)

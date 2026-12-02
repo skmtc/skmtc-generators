@@ -1,0 +1,50 @@
+{
+  "functions": 170,
+  "mean": 1.89,
+  "max": 13,
+  "over": 3,
+  "router": null,
+  "outsideClass": {
+    "allowed": 6,
+    "other": [
+      "ContentsEntry.ts: toEntryName",
+      "ContentsEntry.ts: toIdentifierType",
+      "ContentsEntry.ts: toIdentifierType",
+      "ContentsEntry.ts: toIndex",
+      "ContentsEntry.ts: toIndex",
+      "TagContents.ts: toExportPath",
+      "TagContents.ts: toIdentifierName",
+      "TagContents.ts: toIdentifierType",
+      "TagGroup.ts: toIdentifierName",
+      "TagGroup.ts: toIdentifierType",
+      "TagGroup.ts: toIndex",
+      "TopContents.ts: toExportPath",
+      "TopContents.ts: toIdentifierName",
+      "TopContents.ts: toIdentifierType",
+      "paths.ts: toDocsExportPath",
+      "paths.ts: toDocumentPath",
+      "paths.ts: toDocumentPaths",
+      "paths.ts: toKebabCase",
+      "paths.ts: toPathName",
+      "snippets/Example.ts: toExampleBlock",
+      "snippets/Section.ts: toRequestBodySection",
+      "snippets/SecuritySchemes.ts: toSchemeDetail",
+      "snippets/SecuritySchemes.ts: toSchemeKind",
+      "toContent.ts: toContent",
+      "toContentsEntry.ts: toContentsEntry",
+      "toContentsEntry.ts: toTagFolder",
+      "toExample.ts: toExample"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 4,
+    "push": 0
+  },
+  "templates": 8,
+  "imports": {
+    "barrel": 27,
+    "ownPath": 0
+  }
+}

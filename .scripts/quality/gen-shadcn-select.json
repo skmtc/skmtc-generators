@@ -1,0 +1,24 @@
+{
+  "functions": 17,
+  "mean": 1.65,
+  "max": 3,
+  "over": 0,
+  "router": null,
+  "outsideClass": {
+    "allowed": 8,
+    "other": [
+      "ShadcnSelectField.ts: ShadcnSelectField.toIdentifierName"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 3,
+    "push": 0
+  },
+  "templates": 7,
+  "imports": {
+    "barrel": 10,
+    "ownPath": 0
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "functions": 48,
+  "mean": 3.19,
+  "max": 9,
+  "over": 0,
+  "router": {
+    "name": "Zod.ts: toZodValue",
+    "score": 17
+  },
+  "outsideClass": {
+    "allowed": 7,
+    "other": [
+      "Zod.ts: appliesDefaults",
+      "Zod.ts: toDefaultValue",
+      "ZodString.ts: toPatternLiteral",
+      "ZodString.ts: toSkippedPatternNote",
+      "ZodString.ts: tryRegExpLiteral",
+      "applyModifiers.ts: applyModifiers",
+      "deferred.ts: isCyclic",
+      "deferred.ts: isDeferred",
+      "discriminated.ts: isTypedAsOption",
+      "withNullable.ts: withNullable",
+      "withOptional.ts: withOptional"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 6,
+    "push": 0
+  },
+  "templates": 10,
+  "imports": {
+    "barrel": 23,
+    "ownPath": 0
+  }
+}

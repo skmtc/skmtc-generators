@@ -1,0 +1,30 @@
+{
+  "functions": 70,
+  "mean": 1.41,
+  "max": 8,
+  "over": 0,
+  "router": null,
+  "outsideClass": {
+    "allowed": 12,
+    "other": [
+      "Service.ts: toExportPath",
+      "Service.ts: toIdentifierName",
+      "Service.ts: toIdentifierType",
+      "ServiceMethod.ts: toIdentifierName",
+      "ServiceMethod.ts: toIdentifierType",
+      "ServiceMethod.ts: toIndex",
+      "Services.ts: toServices"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 0,
+    "push": 0
+  },
+  "templates": 7,
+  "imports": {
+    "barrel": 13,
+    "ownPath": 0
+  }
+}

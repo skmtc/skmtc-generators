@@ -1,0 +1,36 @@
+{
+  "functions": 52,
+  "mean": 2,
+  "max": 6,
+  "over": 0,
+  "router": {
+    "name": "Ts.ts: toTsValue",
+    "score": 17
+  },
+  "outsideClass": {
+    "allowed": 8,
+    "other": [
+      "TsInteger.ts: toContent",
+      "TsObject.ts: toPropertyValues",
+      "TsString.ts: toContent",
+      "applyModifiers.ts: applyModifiers",
+      "scalars.ts: getCustomScalar",
+      "scalars.ts: getCustomScalarMap",
+      "scalars.ts: resetCustomScalars",
+      "scalars.ts: setCustomScalars",
+      "withNullable.ts: withNullable",
+      "withOptional.ts: withOptional"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 6,
+    "push": 0
+  },
+  "templates": 4,
+  "imports": {
+    "barrel": 26,
+    "ownPath": 0
+  }
+}

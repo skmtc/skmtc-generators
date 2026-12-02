@@ -1,0 +1,28 @@
+{
+  "functions": 57,
+  "mean": 2.05,
+  "max": 5,
+  "over": 0,
+  "router": {
+    "name": "TypedDict.ts: toTypedDictValue",
+    "score": 15
+  },
+  "outsideClass": {
+    "allowed": 12,
+    "other": [
+      "TypedDict.ts: toTypedDictDeclaration",
+      "modifiers.ts: applyModifiers"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 0,
+    "push": 0
+  },
+  "templates": 1,
+  "imports": {
+    "barrel": 18,
+    "ownPath": 0
+  }
+}

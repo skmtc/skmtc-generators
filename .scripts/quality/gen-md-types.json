@@ -1,0 +1,50 @@
+{
+  "functions": 105,
+  "mean": 2.2,
+  "max": 9,
+  "over": 0,
+  "router": {
+    "name": "snippets/TypeInfo.ts: toTypeFacets",
+    "score": 15
+  },
+  "outsideClass": {
+    "allowed": 9,
+    "other": [
+      "expandable.ts: isExpandable",
+      "expandable.ts: toExpandables",
+      "expandable.ts: toExpansionTargets",
+      "expandable.ts: toInnerExpansionTargets",
+      "expandable.ts: toRefs",
+      "lang/MdFile.ts: compareCodeUnits",
+      "lang/MdFile.ts: compareNames",
+      "lang/MdFileIndex.ts: isDocument",
+      "lang/MdIdentifier.ts: isMdEntityType",
+      "lang/markdown.ts: createFile",
+      "lang/markdown.ts: toDefinition",
+      "lang/markdown.ts: toIdentifier",
+      "lang/markdown.ts: toImport",
+      "lang/toMdOasOperationIndexBase.ts: acceptsContents",
+      "lang/toMdOasOperationIndexBase.ts: toMdOasOperationIndexBase",
+      "safeResolve.ts: safeResolve",
+      "safeResolve.ts: toSiteSchema",
+      "snippets/ObjectPage.ts: isPageOf",
+      "snippets/Schema.ts: toAdditionalProperties",
+      "snippets/Schema.ts: toExpansion",
+      "snippets/Schema.ts: toObjectProperties",
+      "snippets/Schema.ts: toSiteTypeInfo",
+      "snippets/TypeDefinition.ts: toTypeRows",
+      "snippets/TypeDefinition.ts: toTypeSchema"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 2,
+    "push": 0
+  },
+  "templates": 4,
+  "imports": {
+    "barrel": 32,
+    "ownPath": 0
+  }
+}

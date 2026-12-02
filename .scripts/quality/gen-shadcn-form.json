@@ -1,0 +1,32 @@
+{
+  "functions": 46,
+  "mean": 2.87,
+  "max": 23,
+  "over": 1,
+  "router": null,
+  "outsideClass": {
+    "allowed": 8,
+    "other": [
+      "ShadcnForm.ts: pathToOptions",
+      "ShadcnForm.ts: subtractPathFromSchema",
+      "ShadcnForm.ts: toFormValuesType",
+      "ShadcnForm.ts: toRequiredMask",
+      "openModels.ts: openModel",
+      "openModels.ts: repeatsModel",
+      "openModels.ts: toModel",
+      "schemaToField.ts: getLabel",
+      "schemaToField.ts: schemaToField"
+    ]
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 1,
+    "push": 1
+  },
+  "templates": 27,
+  "imports": {
+    "barrel": 19,
+    "ownPath": 0
+  }
+}
