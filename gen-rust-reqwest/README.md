@@ -209,7 +209,9 @@ for each other error, and for a body that is not the JSON of `E`.
   `toIdentifierName` of `ClientMethodBase` in `src/base.ts` to use
   other names.
 - `rustdoc` reads a doc comment as Markdown: see the limits of
-  `@skmtc/gen-rust-serde`.
+  `@skmtc/gen-rust-serde`. The description of an argument is one line
+  of the list `Arguments:`, so its lines join with a space. A code block
+  or a list in that description does not stay as it is.
 
 ## Change what it writes
 
@@ -218,6 +220,6 @@ into your project. The paths, the names of the client, and the name of
 each method and of each parameter are in `src/base.ts`. The method is in
 `src/ClientMethod.ts`, and its comment in `src/MethodDescription.ts`.
 The request of a method is in `src/ClientRequest.ts`, with one field for
-each part, and each call of its chain is one class in
+each part. Each call of the request is one class in
 `src/RequestSteps.ts`. The block that holds the methods is in
 `src/ClientMethods.ts`.
