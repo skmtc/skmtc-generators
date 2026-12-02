@@ -6,8 +6,8 @@ use std::net::TcpListener;
 use std::sync::mpsc::{channel, Receiver};
 use std::thread;
 
-use sdk::api::pets_api::{GetApiPetsHeaders, GetApiPetsQuery};
-use sdk::api::{ApiClient, ApiError, NewPet, PetStatus, PetsApi, StoreApi};
+use sdk::api::types::{NewPet, PetStatus};
+use sdk::api::{Client, Error};
 
 /// What the fake server got.
 struct Recorded {
@@ -20,7 +20,7 @@ struct Recorded {
 
 /// A server that answers one request with `status` and `body`, and a
 /// client of it.
-fn serve(status: u16, body: &'static str) -> (ApiClient, Receiver<Recorded>) {
+fn serve(status: u16, body: &'static str) -> (Client, Receiver<Recorded>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
     let (sender, receiver) = channel();
@@ -69,14 +69,14 @@ fn serve(status: u16, body: &'static str) -> (ApiClient, Receiver<Recorded>) {
             .unwrap();
     });
 
-    (ApiClient::new(format!("http://{address}/")), receiver)
+    (Client::new(&format!("http://{address}/")), receiver)
 }
 
 #[tokio::test]
 async fn a_path_parameter_is_in_the_path_and_the_response_is_a_model() {
     let (client, requests) = serve(200, r#"{"id": 7, "name": "Rex", "status": "sold"}"#);
 
-    let pet = PetsApi::new(client).get_api_pets_pet_id(7).await.unwrap();
+    let pet = client.get_api_pets_pet_id(7).await.unwrap();
 
     assert_eq!(requests.recv().unwrap().line, "GET /pets/7 HTTP/1.1");
     assert_eq!((pet.id, pet.name.as_str()), (7, "Rex"));
@@ -87,16 +87,8 @@ async fn a_path_parameter_is_in_the_path_and_the_response_is_a_model() {
 async fn a_query_parameter_and_a_header_are_sent_and_an_absent_one_is_not() {
     let (client, requests) = serve(200, r#"[{"id": 1, "name": "Rex"}]"#);
 
-    let pets = PetsApi::new(client)
-        .get_api_pets(
-            GetApiPetsQuery {
-                limit: None,
-                status: Some(PetStatus::Available),
-            },
-            GetApiPetsHeaders {
-                x_request_id: Some("abc".to_string()),
-            },
-        )
+    let pets = client
+        .get_api_pets(None, Some(PetStatus::Available), Some("abc".to_string()))
         .await
         .unwrap();
 
@@ -111,10 +103,7 @@ async fn a_query_parameter_and_a_header_are_sent_and_an_absent_one_is_not() {
 async fn parameters_with_no_value_send_no_query_and_no_header() {
     let (client, requests) = serve(200, "[]");
 
-    PetsApi::new(client)
-        .get_api_pets(GetApiPetsQuery::default(), GetApiPetsHeaders::default())
-        .await
-        .unwrap();
+    client.get_api_pets(None, None, None).await.unwrap();
 
     let request = requests.recv().unwrap();
 
@@ -127,7 +116,7 @@ async fn parameters_with_no_value_send_no_query_and_no_header() {
 async fn a_body_is_sent_as_json() {
     let (client, requests) = serve(201, r#"{"id": 2, "name": "Tom"}"#);
 
-    let pet = PetsApi::new(client)
+    let pet = client
         .create_api_pets(NewPet {
             name: "Tom".to_string(),
             status: None,
@@ -148,7 +137,7 @@ async fn a_body_is_sent_as_json() {
 async fn a_response_with_no_body_gives_no_value() {
     let (client, requests) = serve(204, "");
 
-    PetsApi::new(client).delete_api_pets_pet_id(7).await.unwrap();
+    client.delete_api_pets_pet_id(7).await.unwrap();
 
     assert_eq!(requests.recv().unwrap().line, "DELETE /pets/7 HTTP/1.1");
 }
@@ -157,7 +146,7 @@ async fn a_response_with_no_body_gives_no_value() {
 async fn an_inline_response_is_a_struct() {
     let (client, _requests) = serve(200, r#"{"total": 3, "byStatus": {"sold": 2}}"#);
 
-    let inventory = StoreApi::new(client).get_api_store_inventory().await.unwrap();
+    let inventory = client.get_api_store_inventory().await.unwrap();
 
     assert_eq!(inventory.total, 3);
     assert_eq!(inventory.by_status.unwrap()["sold"], 2);
@@ -167,10 +156,10 @@ async fn an_inline_response_is_a_struct() {
 async fn a_status_that_is_not_a_success_is_an_error_with_the_body() {
     let (client, _requests) = serve(404, r#"{"message": "no such pet"}"#);
 
-    let error = PetsApi::new(client).get_api_pets_pet_id(7).await.unwrap_err();
+    let error = client.get_api_pets_pet_id(7).await.unwrap_err();
 
     match error {
-        ApiError::Status { status, body } => {
+        Error::ErrorResponse { status, body } => {
             assert_eq!(status.as_u16(), 404);
             assert_eq!(body, r#"{"message": "no such pet"}"#);
         }
@@ -179,10 +168,23 @@ async fn a_status_that_is_not_a_success_is_an_error_with_the_body() {
 }
 
 #[tokio::test]
-async fn a_response_that_is_not_the_model_is_a_decode_error() {
+async fn a_response_that_is_not_the_model_is_an_invalid_payload() {
     let (client, _requests) = serve(200, r#"{"id": "seven"}"#);
 
-    let error = PetsApi::new(client).get_api_pets_pet_id(7).await.unwrap_err();
+    let error = client.get_api_pets_pet_id(7).await.unwrap_err();
 
-    assert!(matches!(error, ApiError::Decode(_)), "got the error {error}");
+    assert!(matches!(error, Error::InvalidResponsePayload(_)), "got the error {error}");
+}
+
+#[tokio::test]
+async fn a_request_asks_for_json() {
+    let (client, requests) = serve(200, "[]");
+
+    client.get_api_pets(None, None, None).await.unwrap();
+
+    assert!(requests
+        .recv()
+        .unwrap()
+        .headers
+        .contains(&"accept: application/json".to_string()));
 }

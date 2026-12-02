@@ -1,82 +1,43 @@
-// Core has no path of its own for `toEndpointName` and `withVariant`.
-import { toEndpointName, withVariant } from '@skmtc/core'
-import type { OasOperation } from '@skmtc/core/oas'
-import { RsName } from '@skmtc/lang-rust/RsName'
-
 // '@/' is the project's basePath: the folder of the Rust module that holds
-// the SDK. Every generated file is in that one folder, with the
-// hand-written `api_client.rs` (`base-files/api_client.rs` in this package
-// is a copy to start from). The files of one folder are the modules of one
-// parent, and refer to each other through `super`.
+// the SDK. It has four parts:
+//
+// - `client.rs`: the client, the error and the request. It is written by
+//   hand (`base-files/client.rs` in this package is a copy to start from).
+// - `operations.rs`: one method of the client for each operation.
+// - `types/`: the models, which `@skmtc/gen-rust-serde` writes.
+// - `mod.rs`: the line for each of the three, which Rust needs to compile
+//   them.
 
-/** The hand-written file that holds the client and the error. */
-export const CLIENT_PATH = '@/api_client.rs'
+/** The `mod.rs` of the SDK: the module that the hand-written client is in. */
+export const ROOT_MODULE_PATH = '@/mod.rs'
 
-/** The hand-written client, which each service holds. */
-export const CLIENT_NAME = 'ApiClient'
-
-/** The hand-written error, which each method returns. */
-export const ERROR_NAME = 'ApiError'
-
-/** The service of an operation: its first tag. */
-export const toTag = (operation: OasOperation): string =>
-  operation.tags?.[0] ?? 'default'
+/** The hand-written file of the client. */
+export const CLIENT_PATH = '@/client.rs'
 
 /**
- * The type of a service: `PetsApi`. The suffix keeps it apart from a
- * model of the tag's name.
+ * The module of the hand-written client. A generated file reads it by this
+ * one name and writes `client::Client`, so no model of the document can
+ * have the name of something that the file reads from the client.
  */
-export const toServiceName = (operation: OasOperation): string =>
-  `${new RsName(toTag(operation)).toPascal()}Api`
+export const CLIENT_MODULE = 'client'
 
-/** The file of a service, which holds its type, its methods and their parameter structs. */
-export const toServicePath = (operation: OasOperation): string =>
-  `@/${new RsName(toServiceName(operation)).toModuleName()}.rs`
+/** The type that gets a method for each operation. */
+export const CLIENT_TYPE = 'client::Client'
 
-/**
- * The method of an operation, from its method and path, never from
- * `operationId`: `GET /pets/{petId}` is `get_api_pets_pet_id`.
- */
-export const toMethodName = (
-  operation: OasOperation,
-  variant: string,
-): string =>
-  new RsName(withVariant(toEndpointName(operation), variant)).toSnake()
+/** The result of each method: `client::Result<T>` is `Result<T, client::Error>`. */
+export const RESULT_TYPE = 'client::Result'
 
-/** A method as a reader writes it in a comment: `PetsApi::get_api_pets`. */
-export const toMethodPath = (
-  operation: OasOperation,
-  methodName: string,
-): string => `${toServiceName(operation)}::${methodName}`
+/** The names that the folder makes public from the hand-written client. */
+export const CLIENT_NAMES: string[] = ['Client', 'Error']
 
-/** The struct of the query parameters of a method: `GetApiPetsQuery`. */
-export const toQueryName = (methodName: string): string =>
-  `${new RsName(methodName).toPascal()}Query`
+/** The file that has the methods. */
+export const OPERATIONS_PATH = '@/operations.rs'
 
-/** The struct of the headers of a method: `GetApiPetsHeaders`. */
-export const toHeadersName = (methodName: string): string =>
-  `${new RsName(methodName).toPascal()}Headers`
+/** The name that the engine keeps the block of methods under. Rust code does not read it. */
+export const OPERATIONS_NAME = 'ClientMethods'
 
-/**
- * The Rust name of a parameter of a method, and of a field of a
- * parameters struct: `petId` is `pet_id`, `X-Request-Id` is `x_request_id`.
- */
-export const toParameterName = (name: string): string =>
-  new RsName(name).toSnake()
-
-/** The parameter of a method that takes the body of the request. */
+/** The parameter that holds the request body. */
 export const BODY_PARAMETER = 'body'
 
-/** The parameter of a method that takes the struct of its query parameters. */
-export const QUERY_PARAMETER = 'query'
-
-/** The parameter of a method that takes the struct of its headers. */
-export const HEADERS_PARAMETER = 'headers'
-
-/** The names that a path parameter cannot have: the other parameters of a method. */
-export const RESERVED_NAMES: readonly string[] = [
-  'self',
-  BODY_PARAMETER,
-  QUERY_PARAMETER,
-  HEADERS_PARAMETER,
-]
+/** The names that a parameter of the document cannot have. */
+export const RESERVED_PARAMETERS: readonly string[] = ['self', BODY_PARAMETER]

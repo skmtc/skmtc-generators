@@ -1,5 +1,5 @@
 import { isEmpty } from '@skmtc/core/isEmpty'
-import type { OasOperation } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 
 /**
  * What the document says about an operation that decides if it gets a
@@ -12,6 +12,8 @@ export class OperationSupport {
   hasJsonBody: boolean
   /** The response is JSON, or has no body. A binary download is not. */
   hasJsonResponse: boolean
+  /** reqwest has a constant for the method. It has none for `QUERY` of OpenAPI 3.2. */
+  hasKnownMethod: boolean
 
   constructor(operation: OasOperation) {
     const body = operation.requestBody?.resolve()
@@ -21,10 +23,12 @@ export class OperationSupport {
 
     this.hasJsonResponse = isEmpty(response?.content ?? {}) ||
       response?.toSchema() !== undefined
+
+    this.hasKnownMethod = operation.method !== 'query'
   }
 
   /** Whether the operation gets a method. */
   get isSupported(): boolean {
-    return this.hasJsonBody && this.hasJsonResponse
+    return this.hasJsonBody && this.hasJsonResponse && this.hasKnownMethod
   }
 }

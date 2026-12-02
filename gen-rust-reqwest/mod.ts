@@ -1,3 +1,3 @@
 export { rsReqwestEntry as default, rsReqwestProjections } from './src/mod.ts'
-export { ServiceMethod } from './src/ServiceMethod.ts'
-export { Service } from './src/Service.ts'
+export { ClientMethod } from './src/ClientMethod.ts'
+export { ClientMethods } from './src/ClientMethods.ts'

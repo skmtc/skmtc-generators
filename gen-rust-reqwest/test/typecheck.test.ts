@@ -9,7 +9,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkRust } from '@skmtc/test-support'
-import { edge } from './edge.ts'
+import { edge, names } from './edge.ts'
 import { generate } from './generate.ts'
 import { petstore } from './petstore.ts'
 import { wire } from './wire.ts'
@@ -53,11 +53,11 @@ Deno.test({
     const { artifacts } = generate(wire)
 
     assertEquals(Object.keys(artifacts).toSorted(), [
-      'api/default_api.rs',
       'api/mod.rs',
-      'api/part_type.rs',
-      'api/thing.rs',
-      'api/things_api.rs',
+      'api/operations.rs',
+      'api/types/mod.rs',
+      'api/types/part_type.rs',
+      'api/types/thing.rs',
     ])
 
     assertEquals(
@@ -82,10 +82,25 @@ Deno.test({
 
     // A failed run renders no files, and nothing then fails the check.
     assertEquals(Object.keys(artifacts).toSorted(), [
-      'api/files_api.generated.rs',
       'api/mod.rs',
-      'api/request_api.generated.rs',
+      'api/operations.generated.rs',
     ])
+
+    assertEquals(
+      await checkRust({ name: 'api', artifacts, baseFiles, dependencies }),
+      [],
+    )
+  },
+})
+
+Deno.test({
+  name:
+    'typecheck - models named as the client, its error and a Result compile beside them',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(names)
+
+    assertEquals(Object.keys(artifacts).length, 6)
 
     assertEquals(
       await checkRust({ name: 'api', artifacts, baseFiles, dependencies }),

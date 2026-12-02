@@ -1,130 +1,85 @@
-import type { Stringable } from '@skmtc/core/dsl'
-import type { OasOperation } from '@skmtc/core/oas'
-import { toStringLiteral } from '@skmtc/lang-rust/toStringLiteral'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import { RsStringLiteral } from '@skmtc/lang-rust/toStringLiteral'
 import { BODY_PARAMETER } from './base.ts'
 import type { NamedParameter } from './OperationParameters.ts'
 
 /**
- * The first call of a method: the request, from the hand-written client.
- * The path is as the document writes it, and the client puts each path
- * parameter in its place.
+ * The start of a request: the method and the path of the operation, as
+ * the document writes them.
  *
  * ```rust
- * .request("GET", "/pets/{petId}")
+ * self.request(reqwest::Method::GET, "/pets/{petId}")
  * ```
  */
 export class RequestStart {
+  /** The method in capitals, which is the name of its constant in reqwest. */
   method: string
-  path: string
+  path: RsStringLiteral
 
   constructor(operation: OasOperation) {
-    this.method = toStringLiteral(operation.method.toUpperCase())
-    this.path = toStringLiteral(operation.path)
+    this.method = operation.method.toUpperCase()
+    this.path = new RsStringLiteral(operation.path)
   }
 
   toString(): string {
-    return `.request(${this.method}, ${this.path})`
+    return `self.request(reqwest::Method::${this.method}, ${this.path})`
   }
 }
 
 /**
- * One path parameter: its name in the document, and the parameter of the
- * method that has its value.
+ * The step that gives the request one parameter of the document, under
+ * the name that the document has for it:
  *
  * ```rust
- * .path("petId", &pet_id)
+ * .path("petId", pet_id)
+ * .query("limit", limit)
+ * .header("X-Request-Id", x_request_id)
  * ```
+ *
+ * The request of the hand-written client has a method for each place of a
+ * parameter, with the name of the place: `path`, `query` and `header`.
  */
-export class PathStep {
-  placeholder: string
+export class ParameterStep {
+  /** The place of the parameter in the request, which is the method of the request that takes it. */
+  method: string
+  /** The name of the parameter on the wire. */
+  key: RsStringLiteral
+  /** The parameter of the Rust method that holds the value. */
   name: string
 
   constructor({ parameter, name }: NamedParameter) {
-    this.placeholder = toStringLiteral(parameter.name)
+    this.method = parameter.location
+    this.key = new RsStringLiteral(parameter.name)
     this.name = name
   }
 
   toString(): string {
-    return `.path(${this.placeholder}, &${this.name})`
+    return `.${this.method}(${this.key}, ${this.name})`
   }
 }
 
-/**
- * The query parameters of a request, or its headers, from the struct
- * that the method takes. The call of the client and the parameter of the
- * method have one name.
- *
- * ```rust
- * .query(&query)
- * .headers(&headers)
- * ```
- */
-export class ParametersStep {
-  parameterName: string
-
-  constructor(parameterName: string) {
-    this.parameterName = parameterName
-  }
-
-  toString(): string {
-    return `.${this.parameterName}(&${this.parameterName})`
-  }
-}
-
-/**
- * The body of a request, as JSON, with the media type that the document
- * gives it.
- *
- * ```rust
- * .body("application/json", &body)
- * ```
- */
+/** The step that gives the request its body, as JSON: `.body("application/json", body)`. */
 export class BodyStep {
-  contentType: string
+  contentType: RsStringLiteral
 
   constructor(contentType: string) {
-    this.contentType = toStringLiteral(contentType)
+    this.contentType = new RsStringLiteral(contentType)
   }
 
   toString(): string {
-    return `.body(${this.contentType}, &${BODY_PARAMETER})`
+    return `.body(${this.contentType}, ${BODY_PARAMETER})`
   }
 }
 
-/**
- * The last call of a method whose response has a body: the request is
- * sent, and the JSON of the response is read into the type of the
- * method's result.
- *
- * ```rust
- * .fetch()
- * ```
- */
-export class ResponseDecode {
-  /** The type of the value of the response: `Pet`, `Vec<Pet>`. */
-  type: Stringable
-
-  constructor(type: Stringable) {
-    this.type = type
-  }
-
+/** The step that sends the request and reads the JSON of the response: `.fetch()`. */
+export class FetchStep {
   toString(): string {
     return '.fetch()'
   }
 }
 
-/**
- * The last call of a method whose response has no body: the request is
- * sent, and nothing is read.
- *
- * ```rust
- * .send()
- * ```
- */
-export class ResponseDiscard {
-  /** The type of a result with no value. */
-  type = '()'
-
+/** The step that sends the request and reads no value from the response: `.send()`. */
+export class SendStep {
   toString(): string {
     return '.send()'
   }

@@ -62,3 +62,51 @@ export const edge = {
     },
   },
 }
+
+/** Models with the names of what the hand-written client declares, and of a type that Rust code reads with no path. */
+export const names = {
+  openapi: '3.0.3',
+  info: { title: 'Names', version: '1.0.0' },
+  paths: {
+    '/faults': {
+      get: {
+        responses: {
+          '200': {
+            description: 'ok',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/Error' },
+              },
+            },
+          },
+        },
+      },
+      post: {
+        requestBody: {
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/Client' },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'ok',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/Result' },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  components: {
+    schemas: {
+      Error: { type: 'object', properties: { message: { type: 'string' } } },
+      Client: { type: 'object', properties: { name: { type: 'string' } } },
+      Result: { type: 'object', properties: { ok: { type: 'boolean' } } },
+    },
+  },
+}

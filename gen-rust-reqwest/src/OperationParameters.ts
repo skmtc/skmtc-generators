@@ -1,49 +1,46 @@
-import type { OasOperation, OasParameter } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameter } from '@skmtc/core/OasParameter'
+import { RsName } from '@skmtc/lang-rust/RsName'
 import { RsNameScope } from '@skmtc/lang-rust/RsNameScope'
-import { RESERVED_NAMES, toParameterName } from './base.ts'
+import { RESERVED_PARAMETERS } from './base.ts'
 
-/** A parameter of the document with its name in the Rust code. */
+/** A parameter of the document, with what the method needs to know about it. */
 export type NamedParameter = {
   parameter: OasParameter
+  /** The name of the parameter in the method. */
   name: string
+  /** Whether a caller must give a value. */
+  required: boolean
 }
 
 /**
- * What the document says about the parameters of an operation, with one
- * Rust name for each. The signature of a method, its parameter structs
- * and its request read the same names from it.
+ * What the document says about the parameters of an operation: those of
+ * the path, then those of the query, then the headers. That is the order
+ * of the arguments of the method.
  *
- * - A path parameter is a parameter of the method: `pet_id`.
- * - A query parameter is a field of the query struct of the method.
- * - A header is a field of the headers struct of the method.
+ * Each parameter has a Rust name of its own. Two parameters of the
+ * document can give one name (`pet-id` in the path and `petId` in the
+ * query), and no parameter has the name of the receiver or of the body.
  *
- * Two parameters can give one Rust name (`user-id` and `user_id`). Rust
- * refuses two parameters or two fields of one name, so the second gets a
- * number.
+ * A parameter of the path is always required: the path has no form
+ * without it. A parameter of the query or a header is required when the
+ * document says so.
  */
 export class OperationParameters {
-  path: NamedParameter[]
-  query: NamedParameter[]
-  header: NamedParameter[]
+  all: NamedParameter[]
 
   constructor(operation: OasOperation) {
-    const pathNames = new RsNameScope(RESERVED_NAMES)
-    const queryNames = new RsNameScope()
-    const headerNames = new RsNameScope()
+    const names = new RsNameScope(RESERVED_PARAMETERS)
 
-    this.path = operation.toParams(['path']).map((parameter) => ({
+    this.all = [
+      ...operation.toParams(['path']).map((parameter) => ({ parameter, required: true })),
+      ...[...operation.toParams(['query']), ...operation.toParams(['header'])].map(
+        (parameter) => ({ parameter, required: parameter.required === true }),
+      ),
+    ].map(({ parameter, required }) => ({
       parameter,
-      name: pathNames.claim(toParameterName(parameter.name)),
-    }))
-
-    this.query = operation.toParams(['query']).map((parameter) => ({
-      parameter,
-      name: queryNames.claim(toParameterName(parameter.name)),
-    }))
-
-    this.header = operation.toParams(['header']).map((parameter) => ({
-      parameter,
-      name: headerNames.claim(toParameterName(parameter.name)),
+      required,
+      name: names.claim(new RsName(parameter.name).toSnake()),
     }))
   }
 }

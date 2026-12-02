@@ -6,11 +6,9 @@ use std::net::TcpListener;
 use std::sync::mpsc::{channel, Receiver};
 use std::thread;
 
-use sdk::api::things_api::{
-    ThingsThingNamePartsTypePatchParameters6, PatchApiThingsThingNamePartsTypeHeaders,
-    PatchApiThingsThingNamePartsTypeQuery,
-};
-use sdk::api::{ApiClient, DefaultApi, PartType, Thing, ThingsApi};
+use sdk::api::operations::ThingsThingNamePartsTypePatchParameters6;
+use sdk::api::types::{PartType, Thing};
+use sdk::api::Client;
 
 /// What the fake server got.
 struct Recorded {
@@ -23,7 +21,7 @@ struct Recorded {
 
 /// A server that answers one request with `status` and `body`, and a
 /// client of it.
-fn serve(status: u16, body: &'static str) -> (ApiClient, Receiver<Recorded>) {
+fn serve(status: u16, body: &'static str) -> (Client, Receiver<Recorded>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
     let (sender, receiver) = channel();
@@ -72,7 +70,7 @@ fn serve(status: u16, body: &'static str) -> (ApiClient, Receiver<Recorded>) {
             .unwrap();
     });
 
-    (ApiClient::new(format!("http://{address}")), receiver)
+    (Client::new(&format!("http://{address}")), receiver)
 }
 
 fn thing() -> Thing {
@@ -86,21 +84,17 @@ fn thing() -> Thing {
 async fn each_value_has_its_form_on_the_wire() {
     let (client, requests) = serve(200, r#"{"name": "cart"}"#);
 
-    ThingsApi::new(client)
+    client
         .patch_api_things_thing_name_parts_type(
             "a/b c".to_string(),
             PartType::Wheel,
+            vec!["red".to_string(), "big one".to_string()],
+            Some(20),
+            Some(true),
+            None,
+            Some(ThingsThingNamePartsTypePatchParameters6::CreatedAt),
+            Some(vec![1, 2]),
             Some(thing()),
-            PatchApiThingsThingNamePartsTypeQuery {
-                tags: vec!["red".to_string(), "big one".to_string()],
-                page_size: Some(20),
-                dry_run: Some(true),
-                dry_run2: None,
-                sort: Some(ThingsThingNamePartsTypePatchParameters6::CreatedAt),
-            },
-            PatchApiThingsThingNamePartsTypeHeaders {
-                x_trace: Some(vec![1, 2]),
-            },
         )
         .await
         .unwrap();
@@ -111,7 +105,7 @@ async fn each_value_has_its_form_on_the_wire() {
     // document. An array gives one query parameter for each item.
     assert_eq!(
         request.line,
-        "PATCH /things/a%2Fb%20c/parts/wheel?dry_run=true&page%5Bsize%5D=20&sort=created-at&tags=red&tags=big+one HTTP/1.1"
+        "PATCH /things/a%2Fb%20c/parts/wheel?tags=red&tags=big+one&page%5Bsize%5D=20&dry_run=true&sort=created-at HTTP/1.1"
     );
     assert!(request.headers.contains(&"x-trace: 1,2".to_string()));
     assert!(request
@@ -124,19 +118,17 @@ async fn each_value_has_its_form_on_the_wire() {
 async fn a_body_that_is_absent_is_not_sent() {
     let (client, requests) = serve(200, r#"{"name": "cart"}"#);
 
-    ThingsApi::new(client)
+    client
         .patch_api_things_thing_name_parts_type(
             "cart".to_string(),
             PartType::Door,
+            Vec::new(),
             None,
-            PatchApiThingsThingNamePartsTypeQuery {
-                tags: Vec::new(),
-                page_size: None,
-                dry_run: None,
-                dry_run2: None,
-                sort: None,
-            },
-            PatchApiThingsThingNamePartsTypeHeaders::default(),
+            None,
+            None,
+            None,
+            None,
+            None,
         )
         .await
         .unwrap();
@@ -149,10 +141,10 @@ async fn a_body_that_is_absent_is_not_sent() {
 }
 
 #[tokio::test]
-async fn an_operation_with_no_tag_is_in_the_default_service() {
+async fn an_operation_with_no_tag_is_a_method_of_the_client() {
     let (client, requests) = serve(204, "");
 
-    DefaultApi::new(client)
+    client
         .update_api_things(vec![thing()])
         .await
         .unwrap();
