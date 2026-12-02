@@ -33,7 +33,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(edgeFixture)
 
-    assertEquals(Object.keys(artifacts).length, 7)
+    assertEquals(Object.keys(artifacts).length, 9)
 
     assertEquals(await checkSwift({ artifacts, baseFiles }), [])
   },

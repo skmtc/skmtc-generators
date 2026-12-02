@@ -294,3 +294,84 @@ Deno.test('a method is named from its method and path, never from operationId', 
   assertEquals(artifacts[PETS].includes('listAllThePets'), false)
   assertStringIncludes(artifacts[PETS], 'public func getApiPets(')
 })
+
+Deno.test('a tag that ends in Service gets no second suffix', () => {
+  const document = structuredClone(petstore)
+
+  Object.assign(document.paths['/store/inventory'].get, {
+    tags: ['EvaluationService'],
+  })
+
+  const { artifacts } = generate(document)
+
+  const service =
+    artifacts['Sources/PetStore/EvaluationService.generated.swift']
+
+  assertStringIncludes(
+    service,
+    'public struct EvaluationService: Sendable {',
+  )
+  assertStringIncludes(
+    service,
+    'public var evaluationService: EvaluationService { EvaluationService(client: self) }',
+  )
+})
+
+Deno.test('a deprecated operation gets the attribute between its comment and its method', () => {
+  const document = structuredClone(petstore)
+
+  Object.assign(document.paths['/store/inventory'].get, { deprecated: true })
+
+  const { artifacts } = generate(document)
+
+  assertStringIncludes(
+    artifacts['Sources/PetStore/StoreService.generated.swift'],
+    `    /// GET /store/inventory
+    @available(*, deprecated)
+    public func getApiStoreInventory() async throws -> GetApiStoreInventoryResponse {`,
+  )
+  // An operation that is not deprecated has no attribute.
+  assertEquals(artifacts[PETS].includes('@available'), false)
+})
+
+Deno.test('a parameter named response does not take the type name of the response', () => {
+  const document = structuredClone(petstore)
+
+  Object.assign(document.paths['/store/inventory'].get, {
+    parameters: [
+      {
+        name: 'response',
+        in: 'query',
+        schema: { type: 'string', enum: ['full', 'short'] },
+      },
+    ],
+  })
+
+  const { artifacts } = generate(document)
+
+  const store = artifacts['Sources/PetStore/StoreService.generated.swift']
+
+  assertStringIncludes(
+    store,
+    'public func getApiStoreInventory(response2: GetApiStoreInventoryResponse2? = nil) async throws -> GetApiStoreInventoryResponse {',
+  )
+  assertStringIncludes(store, '.query("response", response2)')
+})
+
+Deno.test('a model named as a service fails the run, and no file is written', () => {
+  const document = structuredClone(petstore)
+
+  Object.assign(document.components.schemas, {
+    PetsService: { type: 'object', properties: { id: { type: 'string' } } },
+  })
+
+  const { artifacts, manifest } = generate(document)
+
+  // The README has this as a limit: the two definitions have one name
+  // and one file.
+  assertEquals(Object.keys(artifacts), [])
+  assertStringIncludes(
+    JSON.stringify(manifest),
+    "Registered definition mismatch: 'PetsService'",
+  )
+})

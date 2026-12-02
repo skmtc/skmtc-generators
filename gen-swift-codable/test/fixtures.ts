@@ -182,6 +182,30 @@ export const edgeFixture = {
         required: ['of'],
         properties: { of: { $ref: '#/components/schemas/Expression' } },
       },
+      // A union that its discriminator decides, with a member that is no
+      // `$ref`, and with itself in one of its members.
+      Shape: {
+        oneOf: [
+          { $ref: '#/components/schemas/Circle' },
+          {
+            type: 'object',
+            required: ['kind', 'side'],
+            properties: {
+              kind: { type: 'string', enum: ['square'] },
+              side: { type: 'number' },
+            },
+          },
+        ],
+        discriminator: { propertyName: 'kind' },
+      },
+      Circle: {
+        type: 'object',
+        required: ['kind'],
+        properties: {
+          kind: { type: 'string', enum: ['circle'] },
+          inside: { $ref: '#/components/schemas/Shape' },
+        },
+      },
     },
   },
 }

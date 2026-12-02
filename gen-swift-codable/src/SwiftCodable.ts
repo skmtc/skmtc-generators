@@ -43,8 +43,7 @@ export type SwiftCodableValueFn = <Schema extends SchemaType>(
  * property, an array, a parameter or a result (`String`, `[Pet]`,
  * `Pet?`).
  *
- * It is exported for generators that write types of their own, such as
- * the parameters of a client method.
+ * Another generator reaches it through `SwiftCodableType`.
  */
 export const toSwiftCodableValue: SwiftCodableValueFn = (
   {
@@ -97,7 +96,14 @@ export const toSwiftCodableValue: SwiftCodableValueFn = (
         scope,
       })
     case 'union':
-      return new SwiftCodableUnion({ context, schema, modifiers, generatorKey })
+      return new SwiftCodableUnion({
+        context,
+        destinationPath,
+        schema,
+        modifiers,
+        generatorKey,
+        scope,
+      })
     case 'intersection':
       throw new Error(
         `${schema.stackTrail.toSchemaPointer()} is an allOf that keeps a $ref, which gen-swift-codable cannot render: Swift has no intersection of types. Set settings.parse.intersections to "merge" in skmtc.config.json, and the parser merges each allOf into one schema.`,

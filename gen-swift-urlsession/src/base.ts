@@ -53,6 +53,9 @@ export const BODY_TYPE = 'Body'
 /** The part of a type name for an inline response: `GetApiPetsResponse`. */
 export const RESPONSE_TYPE = 'Response'
 
+/** The end of the name of a service: `PetsService`. */
+export const SERVICE = 'Service'
+
 /** The service of an operation: its first tag. */
 export const toTag = (operation: OasOperation): string =>
   operation.tags?.[0] ?? 'default'
@@ -86,10 +89,14 @@ export const toAccessorName = (operation: OasOperation): string => {
 
 /**
  * The type of a service: `PetsService`. The suffix keeps it apart from a
- * model of the tag's name.
+ * model of the tag's name. A tag that has the suffix gets no second one:
+ * `EvaluationService` stays `EvaluationService`.
  */
-export const toServiceName = (operation: OasOperation): string =>
-  `${new SwiftName(toTag(operation)).toType()}Service`
+export const toServiceName = (operation: OasOperation): string => {
+  const name = new SwiftName(toTag(operation)).toType()
+
+  return name.endsWith(SERVICE) ? name : `${name}${SERVICE}`
+}
 
 /** The file of a service, which holds its struct, its methods and its property of the client. */
 export const toServicePath = (operation: OasOperation): string =>
@@ -151,12 +158,38 @@ export const toParameterName = (name: string): string =>
   new SwiftName(name).toMember()
 
 /**
+ * The name of a type that an inline schema of a method needs, from the
+ * name of the method and the part that the schema is: `getApiPets` and
+ * `status` give `GetApiPetsStatus`.
+ */
+const toInlineTypeName = (methodName: string, part: string): string =>
+  new SwiftName(`${methodName} ${part}`).toType()
+
+/** The type of an inline response of a method: `GetApiPetsResponse`. */
+export const toResponseTypeName = (methodName: string): string =>
+  toInlineTypeName(methodName, RESPONSE_TYPE)
+
+/** The type of an inline body of a method: `CreateApiPetsBody`. */
+export const toBodyTypeName = (methodName: string): string =>
+  toInlineTypeName(methodName, BODY_TYPE)
+
+/**
+ * The type of an inline parameter of a method, from the Swift name of
+ * the parameter: `GetApiPetsStatus`.
+ */
+export const toParameterTypeName = (
+  methodName: string,
+  parameterName: string,
+): string => toInlineTypeName(methodName, parameterName)
+
+/**
  * The names that a parameter of the document cannot have: the body, the
- * property that each method reads the client from, and the name that
- * would give its inline type the name of the response type.
+ * property that each method reads the client from, and the two names
+ * that give a parameter the type name of the body or of the response.
  */
 export const RESERVED_NAMES: readonly string[] = [
   BODY,
   CLIENT_PROPERTY,
-  'response',
+  toParameterName(BODY_TYPE),
+  toParameterName(RESPONSE_TYPE),
 ]

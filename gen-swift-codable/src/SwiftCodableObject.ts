@@ -8,7 +8,6 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createStruct } from '@skmtc/lang-swift/createIdentifier'
 import { SwiftDictionaryType } from '@skmtc/lang-swift/SwiftDictionaryType'
-import { SwiftList } from '@skmtc/lang-swift/SwiftList'
 import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
 import type { SwiftTypeScope } from '@skmtc/lang-swift/SwiftTypeScope'
 import { VALUE } from './base.ts'
@@ -37,6 +36,9 @@ type SwiftCodableObjectArgs = {
  */
 export class SwiftCodableObject extends SwiftSnippet {
   type = 'object' as const
+  /** The one form that the object has. */
+  shape: SwiftCodableInlineStruct | SwiftCodableDictionary
+  // The two fields of the TypeSystemObject contract that peers read.
   objectProperties: SwiftCodableInlineStruct | null
   recordProperties: SwiftCodableDictionary | null
   modifiers: Modifiers
@@ -54,33 +56,28 @@ export class SwiftCodableObject extends SwiftSnippet {
 
     this.modifiers = modifiers
 
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
-
-    this.objectProperties = hasProperties
-      ? new SwiftCodableInlineStruct({
+    // `false` and no value both give `true`: the object names no schema
+    // for its values.
+    this.shape = isEmpty(objectSchema.properties ?? {})
+      ? new SwiftCodableDictionary({
+        context,
+        generatorKey,
+        destinationPath,
+        schema: objectSchema.additionalProperties || true,
+        scope,
+      })
+      : new SwiftCodableInlineStruct({
         context,
         generatorKey,
         destinationPath,
         objectSchema,
         scope,
       })
-      : null
 
-    // `false` and no value both give `true`: the object names no schema
-    // for its values.
-    this.recordProperties = hasProperties ? null : new SwiftCodableDictionary({
-      context,
-      generatorKey,
-      destinationPath,
-      schema: objectSchema.additionalProperties || true,
-      scope,
-    })
+    this.objectProperties = this.shape.objectProperties
+    this.recordProperties = this.shape.recordProperties
 
-    // One of the two is present, and the list leaves the other out.
-    this.annotation = new SwiftCodableOptional({
-      type: SwiftList.toLines([this.objectProperties, this.recordProperties]),
-      modifiers,
-    })
+    this.annotation = new SwiftCodableOptional({ type: this.shape, modifiers })
   }
 
   override toString(): string {
@@ -103,6 +100,9 @@ type SwiftCodableInlineStructArgs = {
  * `Order.ShipTo`.
  */
 class SwiftCodableInlineStruct extends SwiftSnippet {
+  // What this form is in the TypeSystemObject contract.
+  objectProperties = this
+  recordProperties = null
   name: string
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
@@ -143,6 +143,9 @@ type SwiftCodableDictionaryArgs = {
  * as a schema with no type does.
  */
 export class SwiftCodableDictionary extends SwiftSnippet {
+  // What this form is in the TypeSystemObject contract.
+  objectProperties = null
+  recordProperties = this
   value: TypeSystemValue
   type: SwiftDictionaryType
 

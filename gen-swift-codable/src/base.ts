@@ -1,7 +1,11 @@
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { toModelName } from '@skmtc/core/refFns'
+import type { StackTrail } from '@skmtc/core/StackTrail'
 import { swiftStandardTypes } from '@skmtc/lang-swift/keywords'
 import { SwiftName } from '@skmtc/lang-swift/SwiftName'
 import { toSwiftModelProjectionBase } from '@skmtc/lang-swift/toSwiftModelProjectionBase'
+import { toInlineTypeName } from '@skmtc/lang-swift/toInlineTypeName'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 
@@ -59,15 +63,26 @@ export const ITEM = 'Item'
 /** The part of a type name for the values of a dictionary: `LabelsValue`. */
 export const VALUE = 'Value'
 
+/** The part of a type name for the body of a request: `PetsPostBody`. */
+export const BODY = 'Body'
+
+/** The part of a type name for a response: `PetsGetResponse200`. */
+export const RESPONSE = 'Response'
+
+/** The part of a type name for a member of a union that is no `$ref`: `Member2`. */
+export const MEMBER = 'Member'
+
 /**
  * The names that a type cannot have: the types that Swift and Foundation
- * declare, the two types of `base-files/`, and the enum of keys that each
+ * declare, `Indirect` of `base-files/`, and the enum of keys that each
  * struct declares inside itself. A type with one of these names would
  * hide the other type where both are read.
+ *
+ * `JSONValue` of `base-files/` is not here. `SwiftName` writes a model of
+ * that name as `JsonValue`, so the two names are never the same.
  */
 const reservedNames: ReadonlySet<string> = new Set([
   ...swiftStandardTypes,
-  JSON_VALUE,
   INDIRECT,
   CODING_KEYS,
 ])
@@ -81,6 +96,29 @@ export const toTypeName = (text: string): string => {
 
   return reservedNames.has(name) ? `${name}Model` : name
 }
+
+/**
+ * The name of the type of an inline schema that has no parent type to
+ * be declared in, from where it is in the document: the items of
+ * `paths/~1pets/get/responses/200/…/schema` are `PetsGetResponse200Item`.
+ */
+export const toInlineName = (stackTrail: StackTrail): string =>
+  toInlineTypeName(stackTrail, {
+    item: ITEM,
+    value: VALUE,
+    body: BODY,
+    response: RESPONSE,
+  })
+
+/**
+ * What names a member of a union: the model of a `$ref`, and the number
+ * of any other member (`Member 2`). The case and a type that the member
+ * needs both get their name from it.
+ */
+export const toUnionMemberPart = (
+  member: OasSchema | OasRef<'schema'>,
+  index: number,
+): string => member.isRef() ? member.refName : `${MEMBER} ${index + 1}`
 
 /** The name of a property, a parameter or an enum case: `shipTo`. */
 export const toMemberName = (text: string): string =>

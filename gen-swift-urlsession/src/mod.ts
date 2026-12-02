@@ -7,7 +7,7 @@ import { OperationSupport } from './OperationSupport.ts'
 import { ServiceMethod } from './ServiceMethod.ts'
 
 // gen-swift-codable's are here because the type of a parameter, of a
-// body and of a response is rendered with `toSwiftCodableValue`.
+// body and of a response is its `SwiftCodableType`.
 export const swiftUrlSessionProjections: readonly DeclaredProjection[] = [
   ServiceMethod,
   ...swiftCodableProjections,

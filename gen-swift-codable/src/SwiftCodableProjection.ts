@@ -7,8 +7,7 @@ import { createTypealias } from '@skmtc/lang-swift/createIdentifier'
 import { SwiftComment } from '@skmtc/lang-swift/SwiftComment'
 import type { SwiftDocumented } from '@skmtc/lang-swift/SwiftDefinition'
 import { SwiftFileTypes, SwiftOwnType } from '@skmtc/lang-swift/SwiftTypeScope'
-import { toInlineTypeName } from '@skmtc/lang-swift/toInlineTypeName'
-import { SwiftCodableBase, toTypeName } from './base.ts'
+import { SwiftCodableBase, toInlineName, toTypeName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { toSwiftCodableValue } from './SwiftCodable.ts'
 
@@ -86,7 +85,7 @@ export class SwiftCodableProjection extends SwiftCodableBase
         context,
         destinationPath,
         toTypeName,
-        parts: [toInlineTypeName(schema.stackTrail)],
+        parts: [toInlineName(schema.stackTrail)],
       }),
     })
   }

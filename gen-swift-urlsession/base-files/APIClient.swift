@@ -3,7 +3,8 @@
 // retries, logging and other authentication here.
 //
 // It needs macOS 12, iOS 15, tvOS 15 or watchOS 8, or later: it calls
-// `URLSession.data(for:)` and `Date.ISO8601FormatStyle`.
+// `URLSession.data(for:)`. It reads and writes JSON with `JSONCoding`,
+// from `JSONCoding.swift` of the models.
 
 import Foundation
 #if canImport(FoundationNetworking)
@@ -107,34 +108,16 @@ public struct APIClient: Sendable {
         return urlRequest
     }
 
-    /// The encoder of each body: a `Date` is written as RFC 3339 text.
+    /// The encoder of each body: the one of the models, which writes a
+    /// `Date` as RFC 3339 text. Change it here for another form.
     public static func encoder() -> JSONEncoder {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .custom { date, encoder in
-            var container = encoder.singleValueContainer()
-            try container.encode(APIRequest.text(of: date))
-        }
-        return encoder
+        JSONCoding.encoder()
     }
 
-    /// The decoder of each response: a `Date` is read from RFC 3339 text,
-    /// with or without a fraction of a second.
+    /// The decoder of each response: the one of the models, which reads a
+    /// `Date` from RFC 3339 text, with or without a fraction of a second.
     public static func decoder() -> JSONDecoder {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let container = try decoder.singleValueContainer()
-            let text = try container.decode(String.self)
-
-            guard let date = (try? APIRequest.fractionalDateStyle.parse(text)) ?? (try? APIRequest.dateStyle.parse(text)) else {
-                throw DecodingError.dataCorruptedError(
-                    in: container,
-                    debugDescription: "'\(text)' is not an RFC 3339 date and time"
-                )
-            }
-
-            return date
-        }
-        return decoder
+        JSONCoding.decoder()
     }
 }
 
@@ -177,12 +160,14 @@ public struct APIRequest: Sendable {
         self.path = path
     }
 
-    /// Puts a value in the place of `{name}` in the path. An array is its items with commas between them.
+    /// Puts a value in the place of `{name}` in the path. An array is its
+    /// items with commas between them: each item is percent-encoded, and
+    /// the commas are not.
     public func path(_ name: String, _ value: some Encodable) -> APIRequest {
         var request = self
         request.path = path.replacingOccurrences(
             of: "{\(name)}",
-            with: APIRequest.escape(APIRequest.texts(of: value).joined(separator: ","))
+            with: APIRequest.texts(of: value).map(APIRequest.escape).joined(separator: ",")
         )
         return request
     }
@@ -237,18 +222,6 @@ public struct APIRequest: Sendable {
         }
 
         return [(try? JSONDecoder().decode(String.self, from: json)) ?? String(decoding: json, as: UTF8.self)]
-    }
-
-    /// The form of a date and time with no fraction of a second: `2024-05-01T10:00:00Z`.
-    /// A format style is a value: it is made once, and is safe to use from many tasks.
-    static let dateStyle = Date.ISO8601FormatStyle()
-
-    /// The form of a date and time with a fraction of a second: `2024-05-01T10:00:00.250Z`.
-    static let fractionalDateStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-
-    /// A date and time as RFC 3339 text: `2024-05-01T10:00:00Z`.
-    static func text(of date: Date) -> String {
-        dateStyle.format(date)
     }
 }
 

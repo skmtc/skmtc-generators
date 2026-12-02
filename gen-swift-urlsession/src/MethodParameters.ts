@@ -3,28 +3,28 @@ import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import { toSwiftCodableValue } from '@skmtc/gen-swift-codable'
+import { SwiftCodableType } from '@skmtc/gen-swift-codable'
 import { SwiftArgument, SwiftCall } from '@skmtc/lang-swift/SwiftCall'
 import { SwiftNameScope } from '@skmtc/lang-swift/SwiftNameScope'
 import { SwiftParameter } from '@skmtc/lang-swift/SwiftParameter'
 import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
 import { SwiftStringLiteral } from '@skmtc/lang-swift/SwiftStringLiteral'
-import type { SwiftTypeScope } from '@skmtc/lang-swift/SwiftTypeScope'
 import {
   BODY,
-  BODY_TYPE,
   CONTENT_TYPE_LABEL,
   JSON_CONTENT_TYPE,
   RESERVED_NAMES,
+  toBodyTypeName,
   toParameterName,
+  toParameterTypeName,
 } from './base.ts'
 
 type MethodParametersArgs = {
   context: GenerateContextType
   destinationPath: string
   operation: OasOperation
-  /** The scope that gives an inline schema of the operation a type. */
-  types: SwiftTypeScope
+  /** The name of the method: an inline schema of the operation gets a type named after it. */
+  methodName: string
 }
 
 /**
@@ -43,7 +43,7 @@ export class MethodParameters {
   signature: (MethodParameter | BodyParameter)[]
 
   constructor(
-    { context, destinationPath, operation, types }: MethodParametersArgs,
+    { context, destinationPath, operation, methodName }: MethodParametersArgs,
   ) {
     const names = new SwiftNameScope(RESERVED_NAMES)
 
@@ -56,7 +56,7 @@ export class MethodParameters {
         schema,
         required: requestBody.required === true,
         contentType,
-        types,
+        methodName,
       })
     )
 
@@ -67,7 +67,7 @@ export class MethodParameters {
           destinationPath,
           parameter,
           name: names.claim(toParameterName(parameter.name)),
-          types,
+          methodName,
         })
       ),
       ...(body === undefined ? [] : [body]),
@@ -85,7 +85,7 @@ type MethodParameterArgs = {
   parameter: OasParameter
   /** The Swift name: from `toParameterName`, and unique in its method. */
   name: string
-  types: SwiftTypeScope
+  methodName: string
 }
 
 /**
@@ -107,7 +107,7 @@ export class MethodParameter extends SwiftSnippet {
   doc: ParameterDoc | undefined
 
   constructor(
-    { context, destinationPath, parameter, name, types }: MethodParameterArgs,
+    { context, destinationPath, parameter, name, methodName }: MethodParameterArgs,
   ) {
     super({ context })
 
@@ -115,12 +115,12 @@ export class MethodParameter extends SwiftSnippet {
 
     this.parameter = new SwiftParameter({
       name,
-      type: toSwiftCodableValue({
+      type: new SwiftCodableType({
+        context,
+        destinationPath,
         schema: parameter.toSchema(),
         required: this.required,
-        destinationPath,
-        context,
-        scope: types.toChild(name),
+        name: toParameterTypeName(methodName, name),
       }),
       optional: !this.required,
     })
@@ -146,7 +146,7 @@ type BodyParameterArgs = {
   schema: OasSchema | OasRef<'schema'>
   required: boolean
   contentType: string
-  types: SwiftTypeScope
+  methodName: string
 }
 
 /**
@@ -163,7 +163,7 @@ export class BodyParameter extends SwiftSnippet {
   doc: undefined
 
   constructor(
-    { context, destinationPath, schema, required, contentType, types }:
+    { context, destinationPath, schema, required, contentType, methodName }:
       BodyParameterArgs,
   ) {
     super({ context })
@@ -172,12 +172,12 @@ export class BodyParameter extends SwiftSnippet {
 
     this.parameter = new SwiftParameter({
       name: BODY,
-      type: toSwiftCodableValue({
+      type: new SwiftCodableType({
+        context,
+        destinationPath,
         schema,
         required,
-        destinationPath,
-        context,
-        scope: types.toChild(BODY_TYPE),
+        name: toBodyTypeName(methodName),
       }),
       optional: !required,
     })

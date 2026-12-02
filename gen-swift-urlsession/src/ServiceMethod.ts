@@ -1,21 +1,22 @@
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import { SwiftCodableType } from '@skmtc/gen-swift-codable'
 import {
-  toSwiftCodableTypeName,
-  toSwiftCodableValue,
-} from '@skmtc/gen-swift-codable'
+  type SwiftAttributed,
+  SwiftAttributes,
+  SwiftDeprecated,
+} from '@skmtc/lang-swift/SwiftAttributes'
 import { SwiftComment } from '@skmtc/lang-swift/SwiftComment'
 import type { SwiftDocumented } from '@skmtc/lang-swift/SwiftDefinition'
 import { SwiftFunctionValue } from '@skmtc/lang-swift/SwiftFunctionValue'
 import { SwiftList } from '@skmtc/lang-swift/SwiftList'
-import { SwiftFileTypes } from '@skmtc/lang-swift/SwiftTypeScope'
 import { toSwiftOasOperationProjectionBase } from '@skmtc/lang-swift/toSwiftOasOperationProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import {
-  RESPONSE_TYPE,
   toMethodIdentifierName,
   toMethodIdentifierType,
   toMethodIndex,
+  toResponseTypeName,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodParameters, type ParameterDoc } from './MethodParameters.ts'
@@ -51,11 +52,17 @@ const ServiceMethodBase = toSwiftOasOperationProjectionBase<EnrichmentSchema>({
  *
  * An inline object of the operation is a struct in the file of the
  * service, named after the method: `GetApiPetsResponse`.
+ * gen-swift-codable declares it: see its `SwiftCodableType`.
+ *
+ * An operation that the document marks `deprecated` gets
+ * `@available(*, deprecated)` above the method.
  */
 export class ServiceMethod extends ServiceMethodBase
-  implements SwiftDocumented {
-  // The comment above the declaration: Swift's definition reads it here.
+  implements SwiftDocumented, SwiftAttributed {
+  // The comment and the attributes above the declaration: Swift's
+  // definition reads them here.
   comment: SwiftComment
+  attributes: SwiftAttributes
   value: SwiftFunctionValue
 
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
@@ -64,18 +71,13 @@ export class ServiceMethod extends ServiceMethodBase
     const { context, operation } = args
     const destinationPath = this.settings.exportPath
 
-    const types = new SwiftFileTypes({
-      context,
-      destinationPath,
-      toTypeName: toSwiftCodableTypeName,
-      parts: [this.settings.identifier.name],
-    })
+    const methodName = this.settings.identifier.name
 
     const parameters = new MethodParameters({
       context,
       destinationPath,
       operation,
-      types,
+      methodName,
     })
 
     const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
@@ -87,16 +89,20 @@ export class ServiceMethod extends ServiceMethodBase
       }),
     )
 
+    this.attributes = new SwiftAttributes([
+      operation.deprecated === true ? new SwiftDeprecated() : undefined,
+    ])
+
     this.value = new SwiftFunctionValue({
       parameters: parameters.signature,
       isAsync: true,
       throws: true,
-      result: responseSchema === undefined ? undefined : toSwiftCodableValue({
+      result: responseSchema === undefined ? undefined : new SwiftCodableType({
+        context,
+        destinationPath,
         schema: responseSchema,
         required: true,
-        destinationPath,
-        context,
-        scope: types.toChild(RESPONSE_TYPE),
+        name: toResponseTypeName(methodName),
       }),
       statements: [
         new SendStatement({
