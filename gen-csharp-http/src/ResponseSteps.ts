@@ -1,5 +1,6 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toCsStjType } from '@skmtc/gen-csharp-stj'
 import { CsGeneric } from '@skmtc/lang-csharp/CsGeneric'
@@ -26,7 +27,7 @@ type ResponseReadArgs = {
  * ```
  *
  * The type is the one that gen-csharp-stj writes for the schema, so a
- * `$ref` is the name of its model.
+ * `$ref` to a model is the name of the model.
  */
 export class ResponseRead extends CsSnippet {
   type: TypeSystemValue
@@ -67,16 +68,25 @@ type ResponseVoidArgs = {
  * ```
  */
 export class ResponseVoid extends CsSnippet {
-  /** The return type of the method. */
-  returnType = 'Task'
+  /** The return type of the method: `Task`. */
+  returnType: TaskType
 
   constructor({ context, destinationPath }: ResponseVoidArgs) {
     super({ context })
+
+    this.returnType = new TaskType()
 
     this.register({ imports: ['System.Threading.Tasks'], destinationPath })
   }
 
   override toString(): string {
     return `return ${CLIENT_PARAMETER}.SendAsync(${REQUEST_VARIABLE}, ${CANCELLATION_PARAMETER});`
+  }
+}
+
+/** The return type of a method that gives no value when its request is done. */
+class TaskType {
+  toString(): string {
+    return 'Task'
   }
 }

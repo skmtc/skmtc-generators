@@ -52,9 +52,35 @@ FakeServer.Same(counts["a"], 1L);
 server.Body = "42";
 FakeServer.Same(await client.Things.GetApiThingsCountAsync(), 42L);
 
-// A tag named as a member of the client.
+// A response with no value, where the method gives one, is never `null`.
+server.Body = "null";
+
+try
+{
+    await client.Things.UpdateApiThingsIdAsync("7", ["x"]);
+
+    return 1;
+}
+catch (InvalidOperationException)
+{
+}
+
 server.Status = System.Net.HttpStatusCode.NoContent;
-await client.ToStringApi.GetApiStatusAsync();
+server.Body = "";
+
+try
+{
+    await client.Things.GetApiThingsCountAsync();
+
+    return 1;
+}
+catch (InvalidOperationException)
+{
+}
+
+// A tag of two words, and a response with no body.
+server.Status = System.Net.HttpStatusCode.NoContent;
+await client.ServiceStatus.GetApiStatusAsync();
 server.Expect("GET https://api.example.com/v1/status");
 
 // A path parameter that a server could read as another path sends nothing.

@@ -1,21 +1,21 @@
-import type { Stringable } from '@skmtc/core/dsl'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { CsCallChain } from '@skmtc/lang-csharp/CsCallChain'
 import { CsList } from '@skmtc/lang-csharp/CsList'
 import { CsName } from '@skmtc/lang-csharp/CsName'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
-import { toStringLiteral } from '@skmtc/lang-csharp/toStringLiteral'
+import { CsStringLiteral } from '@skmtc/lang-csharp/CsStringLiteral'
 import { BODY_PARAMETER, REQUEST_NAME, REQUEST_VARIABLE } from './base.ts'
-import type { NamedParameter } from './OperationParameters.ts'
-import { PathTemplate } from './PathTemplate.ts'
+import type {
+  NamedParameter,
+  OperationParameters,
+} from './OperationParameters.ts'
 
 type RequestStatementArgs = {
   context: GenerateContextType
   destinationPath: string
   operation: OasOperation
-  /** The parameters and the body of the request, in the order they are set. */
-  steps: (Stringable | undefined)[]
+  parameters: OperationParameters
 }
 
 /**
@@ -32,13 +32,23 @@ export class RequestStatement extends CsSnippet {
   request: CsCallChain
 
   constructor(
-    { context, destinationPath, operation, steps }: RequestStatementArgs,
+    { context, destinationPath, operation, parameters }: RequestStatementArgs,
   ) {
     super({ context })
 
     this.request = new CsCallChain({
       target: new NewRequest(operation),
-      calls: steps,
+      calls: [
+        ...parameters.path.map((named) => new ParameterStep(named)),
+        ...parameters.query.map((named) => new ParameterStep(named)),
+        ...parameters.header.map((named) => new ParameterStep(named)),
+        operation.toRequestBody(({ requestBody, contentType }) =>
+          new BodyStep({
+            required: requestBody.required === true,
+            contentType,
+          })
+        ),
+      ],
     })
 
     // `HttpMethod` is a type of this namespace.
@@ -53,16 +63,17 @@ export class RequestStatement extends CsSnippet {
 /**
  * The request of an operation, from the hand-written `ApiRequest`:
  * `new ApiRequest(HttpMethod.Get, "/pets/{petId}")`. The path is the text
- * of the document.
+ * of the document: the request puts the value of each parameter in the
+ * place of its `{name}`.
  */
 class NewRequest {
   /** The static property of `HttpMethod` that is the method: `Get`. */
   method: string
-  path: PathTemplate
+  path: CsStringLiteral
 
   constructor(operation: OasOperation) {
     this.method = new CsName(operation.method).toPascal()
-    this.path = new PathTemplate(operation.path)
+    this.path = new CsStringLiteral(operation.path)
   }
 
   toString(): string {
@@ -78,22 +89,22 @@ class NewRequest {
  * parameter. It leaves out a query parameter and a header that are
  * `null`.
  */
-export class ParameterStep {
+class ParameterStep {
   /** The place of the parameter, as the method of `ApiRequest` names it: `Path`, `Query`, `Header`. */
   place: string
   /** The name of the parameter in the request. */
-  wireName: string
+  wireName: CsStringLiteral
   /** The name of the parameter in the C# code. */
   name: string
 
   constructor({ parameter, name }: NamedParameter) {
     this.place = new CsName(parameter.location).toPascal()
-    this.wireName = parameter.name
+    this.wireName = new CsStringLiteral(parameter.name)
     this.name = name
   }
 
   toString(): string {
-    return `.With${this.place}(${toStringLiteral(this.wireName)}, ${this.name})`
+    return `.With${this.place}(${this.wireName}, ${this.name})`
   }
 }
 
@@ -110,7 +121,7 @@ type BodyStepArgs = {
  * - A body of another JSON media type than `application/json` names its
  *   type: `.WithBody(body, "application/merge-patch+json")`.
  */
-export class BodyStep {
+class BodyStep {
   required: boolean
   arguments: CsList
 
@@ -121,26 +132,13 @@ export class BodyStep {
       BODY_PARAMETER,
       contentType === 'application/json'
         ? undefined
-        : new ContentTypeArgument(contentType),
+        : new CsStringLiteral(contentType),
     ])
   }
 
   toString(): string {
-    return `.${
-      this.required ? 'WithBody' : 'WithOptionalBody'
-    }(${this.arguments})`
-  }
-}
-
-/** The media type of a body, as an argument: `"application/merge-patch+json"`. */
-class ContentTypeArgument {
-  contentType: string
-
-  constructor(contentType: string) {
-    this.contentType = contentType
-  }
-
-  toString(): string {
-    return toStringLiteral(this.contentType)
+    return this.required
+      ? `.WithBody(${this.arguments})`
+      : `.WithOptionalBody(${this.arguments})`
   }
 }

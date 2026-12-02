@@ -1,9 +1,7 @@
-// No own-path export in core: DeclaredProjection.
-import type { DeclaredProjection } from '@skmtc/core'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { csStjProjections } from '@skmtc/gen-csharp-stj'
 import denoJson from '../deno.json' with { type: 'json' }
-import { toClientServices } from './ClientServices.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { OperationSupport } from './OperationSupport.ts'
 import { ServiceMethod } from './ServiceMethod.ts'
@@ -19,12 +17,11 @@ export const csHttpEntry = toOasOperationEntry<EnrichmentSchema>({
   id: denoJson.name,
   toEnrichmentSchema,
   projections: csHttpProjections,
-  // Each operation gives a method of the service of its tag. The client
-  // gets the property of the service.
+  // Each operation gives a method of the service of its tag. The first
+  // method of a service makes its class, and the class adds its property
+  // to the client.
   transform({ context, operation, variant }) {
     context.insertOperation({ projection: ServiceMethod, operation, variant })
-
-    toClientServices(context).add(operation)
   },
   // A method is written only when it can do its job: `OperationSupport`
   // has each rule.

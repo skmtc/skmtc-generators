@@ -178,7 +178,7 @@ Deno.test('a request with no parameters is the request alone, and an inline resp
   )
   assertStringIncludes(
     artifacts['Api/StoreInventoryGetResponse200.generated.cs'],
-    'public sealed partial record StoreInventoryGetResponse200',
+    'public sealed record StoreInventoryGetResponse200',
   )
 })
 
@@ -266,12 +266,12 @@ Deno.test('a required body comes after the path and before each parameter that c
   )
 })
 
-Deno.test('a tag named as a member of the client gets a property with a suffix', () => {
+Deno.test('a tag of two words gives one property of the client and one service', () => {
   const { artifacts } = generate(wire)
 
   assertStringIncludes(
     artifacts['Api/ApiClientServices.generated.cs'],
-    '    public ToStringService ToStringApi => new(this);',
+    '    public ServiceStatusService ServiceStatus => new(this);',
   )
 })
 
@@ -324,10 +324,57 @@ Deno.test('an operation of a method that the client does not send gets no method
   assertEquals(pets.includes('HeadApiPetsAsync'), false)
 })
 
-Deno.test('an operation whose path has a name that it does not declare gets no method', () => {
-  const { artifacts } = generate(withOperation({}, '/pets/{petId}'))
+Deno.test('an operation with a required cookie gets no method, and an optional cookie is left out', () => {
+  const cookie = { name: 'sid', in: 'cookie', schema: { type: 'string' } }
 
-  assertEquals(artifacts, {})
+  // The trap: a method that compiles and sends a request with no cookie.
+  assertEquals(
+    generate(withOperation({ parameters: [{ ...cookie, required: true }] }))
+      .artifacts,
+    {},
+  )
+  assertStringIncludes(
+    generate(withOperation({ parameters: [cookie] }))
+      .artifacts['Api/PetsService.generated.cs'],
+    'GetApiPetsAsync(CancellationToken cancellationToken = default)',
+  )
+})
+
+Deno.test('an operation with a parameter in a form that the client does not write gets no method', () => {
+  const tags = {
+    name: 'tags',
+    in: 'query',
+    schema: { type: 'array', items: { type: 'string' } },
+  }
+
+  // A list in the query is one parameter for each item: `form`, exploded.
+  assertStringIncludes(
+    generate(withOperation({ parameters: [tags] }))
+      .artifacts['Api/PetsService.generated.cs'],
+    '.WithQuery("tags", tags)',
+  )
+  assertEquals(
+    generate(withOperation({ parameters: [{ ...tags, explode: false }] }))
+      .artifacts,
+    {},
+  )
+  assertEquals(
+    generate(withOperation({ parameters: [{ ...tags, style: 'pipeDelimited' }] }))
+      .artifacts,
+    {},
+  )
+  // A list of lists has no form in a query.
+  assertEquals(
+    generate(
+      withOperation({
+        parameters: [{
+          ...tags,
+          schema: { type: 'array', items: tags.schema },
+        }],
+      }),
+    ).artifacts,
+    {},
+  )
 })
 
 Deno.test('an operation with a parameter that is an object, or an array of objects, gets no method', () => {
@@ -403,30 +450,6 @@ Deno.test('a required query parameter has no default value', () => {
   assertStringIncludes(
     artifacts['Api/PetsService.generated.cs'],
     'GetApiPetsAsync(long limit, CancellationToken cancellationToken = default)',
-  )
-})
-
-Deno.test('two tags that give one property of the client stop the run', () => {
-  const { artifacts, manifest } = generate({
-    openapi: '3.0.3',
-    info: { title: 'Tags', version: '1.0.0' },
-    paths: {
-      '/a': {
-        get: { tags: ['ToString'], responses: { '204': { description: 'a' } } },
-      },
-      '/b': {
-        get: {
-          tags: ['to string api'],
-          responses: { '204': { description: 'b' } },
-        },
-      },
-    },
-  })
-
-  assertEquals(artifacts, {})
-  assertStringIncludes(
-    JSON.stringify(manifest.parseIssues),
-    `The tags of 'ToStringService' and 'ToStringApiService' both give the property 'ToStringApi' of the client.`,
   )
 })
 

@@ -1,11 +1,19 @@
-import type { OasOperation, OasParameter } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameter } from '@skmtc/core/OasParameter'
+import { CsName } from '@skmtc/lang-csharp/CsName'
 import { CsNameScope } from '@skmtc/lang-csharp/CsNameScope'
-import { RESERVED_NAMES, toParameterName } from './base.ts'
+import { RESERVED_NAMES } from './base.ts'
 
 /** A parameter of the document with its name in the C# code. */
-export type NamedParameter = {
+export class NamedParameter {
   parameter: OasParameter
+  /** The C# name: `X-Request-Id` is `xRequestId`. It is unique in its method. */
   name: string
+
+  constructor(parameter: OasParameter, names: CsNameScope) {
+    this.parameter = parameter
+    this.name = names.claim(new CsName(parameter.name).toCamel())
+  }
 }
 
 /**
@@ -27,19 +35,16 @@ export class OperationParameters {
   constructor(operation: OasOperation) {
     const names = new CsNameScope(RESERVED_NAMES)
 
-    this.path = operation.toParams(['path']).map((parameter) => ({
-      parameter,
-      name: names.claim(toParameterName(parameter.name)),
-    }))
+    this.path = operation
+      .toParams(['path'])
+      .map((parameter) => new NamedParameter(parameter, names))
 
-    this.query = operation.toParams(['query']).map((parameter) => ({
-      parameter,
-      name: names.claim(toParameterName(parameter.name)),
-    }))
+    this.query = operation
+      .toParams(['query'])
+      .map((parameter) => new NamedParameter(parameter, names))
 
-    this.header = operation.toParams(['header']).map((parameter) => ({
-      parameter,
-      name: names.claim(toParameterName(parameter.name)),
-    }))
+    this.header = operation
+      .toParams(['header'])
+      .map((parameter) => new NamedParameter(parameter, names))
   }
 }

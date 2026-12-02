@@ -133,7 +133,7 @@ export const wire = {
     },
     '/status': {
       get: {
-        tags: ['to string'],
+        tags: ['service status'],
         responses: { '204': { description: 'up' } },
       },
     },

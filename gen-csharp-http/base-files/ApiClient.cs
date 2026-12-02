@@ -58,22 +58,29 @@ public sealed partial class ApiClient
     /// <summary>
     /// Sends a request, and reads the JSON of the response.
     /// </summary>
-    /// <returns>The value of the response. A response with the status 204 gives the default value of <typeparamref name="T"/>.</returns>
+    /// <returns>The value of the response. It is never <c>null</c>.</returns>
     /// <exception cref="ApiException">The status of the response is outside 200 to 299.</exception>
+    /// <exception cref="InvalidOperationException">The response has no value: its status is 204, or its JSON is <c>null</c>.</exception>
     public async Task<T> SendAsync<T>(ApiRequest request, CancellationToken cancellationToken = default)
     {
         using var response = await SendCoreAsync(request, cancellationToken).ConfigureAwait(false);
 
         if (response.StatusCode == HttpStatusCode.NoContent)
         {
-            return default!;
+            throw NoValue<T>(response);
         }
 
         var value = await response.Content
             .ReadFromJsonAsync<T>(_jsonOptions, cancellationToken)
             .ConfigureAwait(false);
 
-        return value!;
+        return value ?? throw NoValue<T>(response);
+    }
+
+    private static InvalidOperationException NoValue<T>(HttpResponseMessage response)
+    {
+        return new InvalidOperationException(
+            $"The API answered with the status {(int)response.StatusCode} and no value, where a {typeof(T).Name} is expected.");
     }
 
     /// <summary>
