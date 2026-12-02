@@ -200,7 +200,7 @@ client.things.patch_api_patches
 check(seen.request_body.to_s, "")
 
 check(client.things.get_api_convert_response(response2: "x"), 12)
-check(client.things.get_api_a, PetStore::Models::Inline::ResponsePage.new(total: 2))
+check(client.things.get_api_a, PetStore::Inline::ResponsePage.new(total: 2))
 check(client.request_api.get_api_b.total, 4)
 check(client.things.respond_to?(:get_api_xayb), false)
 check(client.things.respond_to?(:get_api_search), false)
@@ -230,6 +230,18 @@ made = client.services.create_api_services(body: PetStore::Models::Client.new(na
 check(made, ::Time.utc(2024, 5, 1, 10, 0, 0))
 check(JSON.parse(seen.request_body), { "name" => "c" })
 check(PetStore::Models::Models.new(count: 1).count, 1)
+check(PetStore::Models::Inline.new(x: 1).x, 1)
+
+# An inline class reads the component Owner, though a component is named
+# Models and another is named Inline.
+stubs.post("/v1/pets") { |env| seen = env; [200, {}, JSON.generate({ "owner" => { "id" => 2 } })] }
+
+pet = client.pets.create_api_pets(
+  body: PetStore::Inline::PetsPostBody.new(name: "Rex", owner: PetStore::Models::Owner.new(id: 1))
+)
+
+check(JSON.parse(seen.request_body), { "name" => "Rex", "owner" => { "id" => 1 } })
+check(pet, PetStore::Inline::PetsPostResponse200.new(owner: PetStore::Models::Owner.new(id: 2)))
 `
 
 Deno.test({
@@ -261,8 +273,8 @@ Deno.test({
     const { artifacts } = generate(wire)
 
     assertEquals(Object.keys(artifacts).toSorted(), [
+      'pet_store/inline/response_page.generated.rb',
       'pet_store/models.generated.rb',
-      'pet_store/models/inline/response_page.generated.rb',
       'pet_store/models/thing.generated.rb',
       'pet_store/request_service.generated.rb',
       'pet_store/services.generated.rb',
@@ -310,7 +322,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(clash)
 
-    assertEquals(Object.keys(artifacts).length, 9)
+    assertEquals(Object.keys(artifacts).length, 14)
 
     assertEquals(
       await checkRuby({

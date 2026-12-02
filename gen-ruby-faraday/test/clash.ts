@@ -60,6 +60,42 @@ export const clash = {
         },
       },
     },
+    // An inline class that reads a component, beside the components
+    // `Models` and `Inline`.
+    '/pets': {
+      post: {
+        tags: ['pets'],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string' },
+                  owner: { $ref: '#/components/schemas/Owner' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'The pet.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    owner: { $ref: '#/components/schemas/Owner' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   },
   components: {
     schemas: {
@@ -78,6 +114,9 @@ export const clash = {
       Client: { type: 'object', properties: { name: { type: 'string' } } },
       Time: { type: 'object', properties: { zone: { type: 'string' } } },
       Models: { type: 'object', properties: { count: { type: 'integer' } } },
+      // The module of the inline classes has this name too.
+      Inline: { type: 'object', properties: { x: { type: 'integer' } } },
+      Owner: { type: 'object', properties: { id: { type: 'integer' } } },
     },
   },
 }

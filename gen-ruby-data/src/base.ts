@@ -120,10 +120,13 @@ const MODELS_FOLDER = 'models'
 
 /**
  * The folder of the classes of inline objects that no class holds, which
- * is the module `Models::Inline`. A component is never in it, so the
- * class of an inline body never shares a file or a name with a component.
+ * is the module `Inline` of the root module. A component is always in
+ * `Models`, and the name of a service ends in `Service`, so no generated
+ * name is `Inline` in the root module. An inline class also reads a
+ * component as `Models::Owner` from there, even when a component has the
+ * name `Models`.
  */
-const INLINE_FOLDER = `${MODELS_FOLDER}/inline`
+const INLINE_FOLDER = 'inline'
 
 /**
  * The file that names the file of each model, so that a program loads
@@ -149,7 +152,7 @@ type RubyDataInlineFileArgs = {
 /**
  * The class of an inline object that no class holds, such as the body of
  * a request: its name, from its place in the document, and its file in
- * the folder of inline classes (`Models::Inline::PetsPostBody`). The
+ * the folder of inline classes (`Inline::PetsPostBody`). The
  * engine adds the suffix of generated files to the path of a model. This
  * path gets the same one.
  */

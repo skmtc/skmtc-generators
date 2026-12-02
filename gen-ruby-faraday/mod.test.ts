@@ -19,8 +19,8 @@ Deno.test('one file for each service, one for the services, and the models in th
   assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
 
   assertEquals(Object.keys(artifacts).toSorted(), [
+    'pet_store/inline/store_inventory_get_response200.generated.rb',
     'pet_store/models.generated.rb',
-    'pet_store/models/inline/store_inventory_get_response200.generated.rb',
     'pet_store/models/new_pet.generated.rb',
     'pet_store/models/pet.generated.rb',
     'pet_store/models/pet_status.generated.rb',
@@ -58,10 +58,8 @@ module PetStore
   assertStringIncludes(
     artifacts['pet_store/store_service.generated.rb'],
     `module PetStore
-  module Models
-    module Inline
-      autoload :StoreInventoryGetResponse200, ::File.expand_path("models/inline/store_inventory_get_response200.generated.rb", __dir__)
-    end
+  module Inline
+    autoload :StoreInventoryGetResponse200, ::File.expand_path("inline/store_inventory_get_response200.generated.rb", __dir__)
   end
 
   autoload :Service, ::File.expand_path("client.rb", __dir__)
@@ -336,20 +334,20 @@ Deno.test('an inline object of a shared response is declared once', () => {
 
   assertStringIncludes(
     artifacts['pet_store/things_service.generated.rb'],
-    'Models::Inline::ResponsePage.from_hash(response)',
+    'Inline::ResponsePage.from_hash(response)',
   )
   assertStringIncludes(
     artifacts['pet_store/request_service.generated.rb'],
-    'Models::Inline::ResponsePage.from_hash(response)',
+    'Inline::ResponsePage.from_hash(response)',
   )
   assertStringIncludes(
-    artifacts['pet_store/models/inline/response_page.generated.rb'],
+    artifacts['pet_store/inline/response_page.generated.rb'],
     'ResponsePage = ::Data.define(:total)',
   )
   // A program reads it with no other require, as it reads a component.
   assertStringIncludes(
     artifacts['pet_store/models.generated.rb'],
-    'autoload :ResponsePage, ::File.expand_path("models/inline/response_page.generated.rb", __dir__)',
+    'autoload :ResponsePage, ::File.expand_path("inline/response_page.generated.rb", __dir__)',
   )
 })
 
@@ -503,16 +501,16 @@ Deno.test('two inline bodies that give one name do not stop the run, and share t
   // schema by its name and its file only, so the second body gets the class
   // of the first. This test fails when the engine starts to tell them apart.
   assertStringIncludes(
-    artifacts['pet_store/models/inline/pets_post_body.generated.rb'],
+    artifacts['pet_store/inline/pets_post_body.generated.rb'],
     'PetsPostBody = ::Data.define(:name) do',
   )
   assertStringIncludes(
     artifacts['pet_store/a_service.generated.rb'],
-    '# @param body [Models::Inline::PetsPostBody]',
+    '# @param body [Inline::PetsPostBody]',
   )
   assertStringIncludes(
     artifacts['pet_store/b_service.generated.rb'],
-    '# @param body [Models::Inline::PetsPostBody]',
+    '# @param body [Inline::PetsPostBody]',
   )
 })
 
@@ -560,20 +558,20 @@ Deno.test('an inline body with the name of a component gets a class of its own',
   assertEquals(Object.keys(artifacts).toSorted(), [
     'pet_store/a_service.generated.rb',
     'pet_store/b_service.generated.rb',
+    'pet_store/inline/pets_post_body.generated.rb',
     'pet_store/models.generated.rb',
-    'pet_store/models/inline/pets_post_body.generated.rb',
     'pet_store/models/pets_post_body.generated.rb',
     'pet_store/services.generated.rb',
   ])
 
   // Each method reads the class of its own schema.
   assertStringIncludes(
-    artifacts['pet_store/models/inline/pets_post_body.generated.rb'],
+    artifacts['pet_store/inline/pets_post_body.generated.rb'],
     'PetsPostBody = ::Data.define(:name) do',
   )
   assertStringIncludes(
     artifacts['pet_store/a_service.generated.rb'],
-    '# @param body [Models::Inline::PetsPostBody]',
+    '# @param body [Inline::PetsPostBody]',
   )
   assertStringIncludes(
     artifacts['pet_store/models/pets_post_body.generated.rb'],
@@ -582,6 +580,40 @@ Deno.test('an inline body with the name of a component gets a class of its own',
   assertStringIncludes(
     artifacts['pet_store/b_service.generated.rb'],
     '# @return [Models::PetsPostBody]',
+  )
+})
+
+Deno.test('an inline class is in the module Inline of the root module, apart from a component named Inline or Models', () => {
+  const { artifacts } = generate(clash)
+
+  // A component `Inline` is a class in `Models`, so the module of the
+  // inline classes is not the same constant.
+  assertStringIncludes(
+    artifacts['pet_store/models/inline.generated.rb'],
+    `  module Models
+    # @!attribute [r] x`,
+  )
+  assertStringIncludes(
+    artifacts['pet_store/models.generated.rb'],
+    `module PetStore
+  module Inline
+    autoload :PetsPostBody, ::File.expand_path("inline/pets_post_body.generated.rb", __dir__)`,
+  )
+
+  // From `PetStore::Inline`, `Models` is `PetStore::Models`, and not the
+  // component `PetStore::Models::Models`.
+  assertStringIncludes(
+    artifacts['pet_store/inline/pets_post_body.generated.rb'],
+    `  module Inline
+    # @!attribute [r] name`,
+  )
+  assertStringIncludes(
+    artifacts['pet_store/inline/pets_post_body.generated.rb'],
+    'owner: hash["owner"] && Models::Owner.from_hash(hash["owner"])',
+  )
+  assertStringIncludes(
+    artifacts['pet_store/pets_service.generated.rb'],
+    '      Inline::PetsPostResponse200.from_hash(response)',
   )
 })
 

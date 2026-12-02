@@ -220,10 +220,12 @@ of `Transfer` and a component `TransferAmount` are two classes.
 
 An inline object that no class holds, such as the body of a request in
 `@skmtc/gen-ruby-faraday`, is a class in a file of its own. Its name comes from
-its place in the document. The class is in the module `Models::Inline`, in the
-folder `models/inline`: `Models::Inline::PetsPostBody`. A component is never in
-that module, so an inline class and a component with the same name are two
-classes.
+its place in the document. The class is in the module `Inline` of the root
+module, in the folder `inline`: `Inline::PetsPostBody`. A component is always in
+`Models`, so an inline class and a component with the same name are two classes.
+A component can have the name `Inline` or `Models`, because the module `Inline`
+is not in `Models`. An inline class refers to a component as `Models::Owner`,
+which is the module `Models` of the root module.
 
 ### Names
 

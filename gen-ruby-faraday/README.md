@@ -200,10 +200,11 @@ end
   Its accessor gets the suffix `_api`: `client.request_api`.
 - Two tags that give one accessor both get a service, and the second accessor
   gets a number (`request_api2`).
-- An inline body or response is a class in a file of its own, in
-  `Models::Inline`. `@skmtc/gen-ruby-data` gives it a name from its place in the
-  document. A component with the same name is a different class. Two inline
-  schemas that give one name get one class: see the limits in its README.
+- An inline body or response is a class in a file of its own. It is in the
+  module `Inline` of the root module (`Inline::PetsPostBody`).
+  `@skmtc/gen-ruby-data` gives it a name from its place in the document. A
+  component with the same name is a different class. Two inline schemas that
+  give one name get one class: see the limits in its README.
 - A method name comes from the method and the path (`get_api_pets_pet_id`), in
   snake case. Two paths of one service can differ only in what snake case
   removes. They give one name, and the run fails with
