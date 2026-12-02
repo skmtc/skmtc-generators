@@ -314,8 +314,7 @@ const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   python: checkPython,
   go: checkGo,
   kotlin: checkKotlin,
-  java: checkJava
-  kotlin: checkKotlin,
+  java: checkJava,
   ruby: checkRuby
 }
 

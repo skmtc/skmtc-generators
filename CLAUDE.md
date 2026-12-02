@@ -202,11 +202,9 @@ The coverage stage:
 - `.scripts/scorecard-setups.ts` has what each generator needs for a first
   run, its checker and its fallback types. Add an entry there for a new
   generator.
-- The compile stage needs `deno`, `go`, `python`, `pyright` and `javac` (as
-  for `test:typecheck` above) and `kotlinc` on the `PATH`. It also needs
-- The compile stage needs `deno`, `go`, `python`, `pyright`, `ruby` and
-  `kotlinc` on the `PATH`. `ruby` needs the gem of Faraday 2, as for
-  `test:typecheck` above. The stage also needs
+- The compile stage needs `deno`, `go`, `python`, `pyright`, `javac` and
+  `ruby` (as for `test:typecheck` above) and `kotlinc` on the `PATH`. `ruby`
+  needs the gem of Faraday 2. The stage also needs
   `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
   `jackson-databind` and `jackson-core` jars with `:` between them. It needs
   `JAVA_CLASSPATH` too, set to those three jars and the

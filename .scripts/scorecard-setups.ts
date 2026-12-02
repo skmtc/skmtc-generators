@@ -8,8 +8,7 @@
 import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
-export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java'
-export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'ruby'
+export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'ruby'
 
 export type Setup = {
   /** `settings` of `skmtc.config.json` that a run fails without. */
@@ -162,8 +161,7 @@ export const setups: Record<string, Setup> = {
 }
 
 /** How many documents each checker compiles for one generator. `kotlinc` takes about 20 seconds for a document. */
-export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20 }
-export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, ruby: 20 }
+export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, ruby: 20 }
 
 /** A run with more files than this is not compiled: one such document takes minutes. */
 export const MAX_COMPILED_FILES = 400
