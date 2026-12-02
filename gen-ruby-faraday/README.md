@@ -9,43 +9,56 @@ later, and needs the `faraday` gem.
 client = PetStore::Client.new(base_url: "https://api.example.com", token: token)
 
 pets = client.pets.get_api_pets(limit: 10)
-pet = client.pets.get_api_pets_pet_id(7)
+pet = client.pets.get_api_pets_pet_id(pet_id: 7)
+new_pet = client.pets.create_api_pets(body: PetStore::Models::NewPet.new(name: "Rex"))
 ```
 
 ## What it writes
 
 ```ruby
-# Everything about your pets.
-class PetsService < Service
-  # Find a pet by its id.
-  #
-  # GET /pets/{petId}
-  #
-  # @param pet_id [Integer]
-  # @return [Pet]
-  def get_api_pets_pet_id(pet_id)
-    response = @client.request(
-      :get,
-      "pets/#{escape(pet_id)}"
-    )
+module PetStore
+  module Models
+    autoload :Pet, ::File.expand_path("models/pet.generated.rb", __dir__)
+  end
 
-    Pet.from_hash(response)
+  autoload :Service, ::File.expand_path("client.rb", __dir__)
+
+  # Everything about your pets.
+  class PetsService < Service
+    # Find a pet by its id.
+    #
+    # GET /pets/{petId}
+    #
+    # @param pet_id [Integer]
+    # @return [Models::Pet]
+    def get_api_pets_pet_id(pet_id:)
+      response = @client.request(
+        method: :get,
+        path: "pets/#{escape(pet_id)}"
+      )
+
+      Models::Pet.from_hash(response)
+    end
   end
 end
 ```
 
-| Part of the document          | Ruby                                                                                                                   |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| The first tag of an operation | A service: `pets_service.rb` with `class PetsService`                                                                  |
-| An operation                  | A method of the service, named from its method and path                                                                |
-| A path parameter              | A parameter of the method by its place, escaped in the path                                                            |
-| A request body                | The parameter `body`, after the path parameters. A body that can be absent is `body = nil`                             |
-| A query parameter, a header   | A keyword parameter of the method. One that can be absent is `nil` when the caller gives none, and a `nil` is not sent |
-| The success response          | The value that the method returns. A response with no body gives `nil`                                                 |
-| Each service                  | A method of `Services` in `services.rb`, which the client includes: `client.pets`                                      |
+| Part of the document           | Ruby                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| The first tag of an operation  | A service: `pets_service.generated.rb` with `class PetsService`                                                    |
+| An operation                   | A method of the service, named from its method and path                                                            |
+| A parameter                    | A keyword of the method: a path parameter, a query parameter and a header. A path parameter is escaped in the path |
+| A request body                 | The keyword `body`                                                                                                 |
+| A parameter that can be absent | A keyword with the default `nil`, after those that the caller must give. A `nil` is not sent                       |
+| The success response           | The value that the method returns. A response with no body gives `nil`                                             |
+| Each service                   | A method of `Services` in `services.generated.rb`, which the client includes: `client.pets`                        |
 
 Each model comes from `@skmtc/gen-ruby-data`, which this generator installs with
-it. A body is sent as its `to_h`, and a response is read with `from_hash`.
+it. The models are in the module `Models`, in the folder `models`. A body is
+sent as its `as_json`, and a response is read with `from_hash`.
+
+The style follows `workos/workos-ruby`. The skill `skmtc-lang-ruby` lists what
+is copied from it, and where this SDK differs.
 
 ### The text of a value in a request
 
@@ -73,20 +86,25 @@ body of a JSON media type other than `application/json` is sent with its own
    document, so the generator does not write it. Add retries, logging and other
    authentication there.
 3. Add `faraday` (2.0 or later) to your `Gemfile`.
-4. Require the client: `require_relative "pet_store/client"`. Each other file is
-   loaded the first time that the code reads its class.
+4. Require the client: `require_relative "pet_store/client"`. It is the one file
+   that a program loads. Each other file is loaded the first time that the code
+   reads its class.
 5. To format the output, set `settings.formatter` in `skmtc.config.json`, for
    example to `"rubocop -A"`.
 
+`client.rb` names two generated files: `services.generated.rb` and
+`models.generated.rb`. If your project sets `settings.generatedSuffix`, change
+the two names in `client.rb` to match.
+
 ## The client
 
-| Call                                                    | What it does                                                                                                           |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `Client.new(base_url:, token: nil, headers: {})`        | Makes a client. It keeps no state between two requests, so many threads can use one client                             |
-| `token:`                                                | Sends `Authorization: Bearer <token>`                                                                                  |
-| `headers:`                                              | Sends each header with each request, such as an API key. A value for `Accept` replaces the default, `application/json` |
-| The block of `Client.new`                               | Gets the Faraday connection: add middleware, set a timeout or choose the adapter                                       |
-| `client.request(method, path, query:, headers:, body:)` | Sends one request, and returns the JSON value of the response. Each generated method calls it                          |
+| Call                                                      | What it does                                                                                                           |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `Client.new(base_url:, token: nil, headers: {})`          | Makes a client, with one Faraday connection                                                                            |
+| `token:`                                                  | Sends `Authorization: Bearer <token>`                                                                                  |
+| `headers:`                                                | Sends each header with each request, such as an API key. A value for `Accept` replaces the default, `application/json` |
+| The block of `Client.new`                                 | Gets the Faraday connection: add middleware, set a timeout or choose the adapter                                       |
+| `client.request(method:, path:, query:, headers:, body:)` | Sends one request, and returns the JSON value of the response. Each generated method calls it                          |
 
 ```ruby
 client = PetStore::Client.new(base_url: "https://api.example.com") do |faraday|
@@ -97,21 +115,33 @@ end
 
 ## Errors
 
-A method raises the error of Faraday for a request that gets no response
-(`Faraday::ConnectionFailed`, `Faraday::TimeoutError`), or an `APIError`:
+Every error that the SDK raises is a `PetStore::Error`, which is a
+`StandardError`. No class of Faraday reaches the caller.
 
 ```ruby
 begin
-  client.pets.get_api_pets_pet_id(7)
+  client.pets.get_api_pets_pet_id(pet_id: 7)
+rescue PetStore::NotFoundError
+  nil
 rescue PetStore::APIError => error
-  error.status   # 404
+  error.status   # 500
   error.body     # the JSON value of the response, or its text
   error.headers
 end
 ```
 
-An `APIError` reports a response with a status outside 200 to 299. It is a
-`PetStore::Error`, which is a `StandardError`.
+| Error                      | When                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `APIError`                 | A response with a status outside 200 to 299. Each class below is an `APIError` |
+| `BadRequestError`          | 400                                                                            |
+| `AuthenticationError`      | 401                                                                            |
+| `PermissionDeniedError`    | 403                                                                            |
+| `NotFoundError`            | 404                                                                            |
+| `ConflictError`            | 409                                                                            |
+| `UnprocessableEntityError` | 422                                                                            |
+| `RateLimitError`           | 429                                                                            |
+| `InternalServerError`      | 500 to 599                                                                     |
+| `APIConnectionError`       | The request got no response. The error of Faraday is its `cause`               |
 
 ## Limits
 
@@ -127,6 +157,9 @@ An `APIError` reports a response with a status outside 200 to 299. It is a
   that is the default of OpenAPI for its place.
 - A method returns the value of the response only. The status and the headers of
   a response that is not an error are not given.
+- A response with a body that the document declares, and that the server sends
+  empty, gives a `NoMethodError` on `nil` where the value is read.
+- A body is one keyword, `body:`. Its fields are not keywords of the method.
 - A required body that is `nil` is not sent, also when its schema says
   `nullable`.
 - A number in a path or a query is written as Ruby writes it: a large `Float`
@@ -136,26 +169,25 @@ An `APIError` reports a response with a status outside 200 to 299. It is a
   a method reads (`body`, `response`, `escape`).
 - A tag named as a member of the client or as a method of every Ruby object
   (`request`, `connection`, `class`, `send`) gets an accessor with the suffix
-  `_api`: `client.request_api`.
-- An inline body or response is a class in a file of its own.
+  `_api`: `client.request_api`. Two tags that give one accessor both get a
+  service, and the second accessor gets a number (`request_api2`).
+- An inline body or response is a class in a file of its own, in `Models`.
   `@skmtc/gen-ruby-data` names it from its place in the document: see the limits
   in its README.
-- Every name is in one Ruby module. Two clashes remain. For each, give one of
-  the two another name in the document or with an overlay, or change the name in
-  a clone of the generator (`src/base.ts`).
-
-  | Clash                                   | Example                                   | What happens                                        |
-  | --------------------------------------- | ----------------------------------------- | --------------------------------------------------- |
-  | A service and a model                   | The tag `web` beside a model `WebService` | The run fails: `Registered definition mismatch`     |
-  | Two tags and one accessor of the client | The tags `request` and `request api`      | The run fails: `both give the method 'request_api'` |
-- A method name comes from the method and the path (`get_api_pets_pet_id`).
-  Clone the generator and change `toMethodName` in `src/base.ts` to use other
-  names.
+- A method name comes from the method and the path (`get_api_pets_pet_id`), in
+  snake case. Two operations of one service whose paths differ only in what
+  snake case removes give one name, and the run fails with
+  `Registered definition mismatch`. Examples are `/orders` beside `/orders.` or
+  `/orders/`, `{envelope_id}` beside `{envelopeID}`, and
+  `/application.changeStage` beside `/application.change_stage`. Such a document
+  has the same path twice. Remove one of the two with an overlay.
+- To use other method names, clone the generator and change `toIdentifierName`
+  in `src/ServiceMethod.ts`.
 
 ## Change what it writes
 
 `skmtc clone <project> -g @skmtc/gen-ruby-faraday` copies the source into your
-project. The names are in `src/base.ts`. Each part of a method is one class: the
-request and its body in `src/Request.ts`, the response in `src/Response.ts`, the
-parameters in `src/OperationParameters.ts`, and the comment in
-`src/MethodDocumentation.ts`.
+project. The names of a service are in `src/base.ts`. Each part of a method is
+one class: the request and its body in `src/Request.ts`, the response in
+`src/Response.ts`, the parameters in `src/OperationParameters.ts` and
+`src/MethodSignature.ts`, and the comment in `src/MethodDocumentation.ts`.
