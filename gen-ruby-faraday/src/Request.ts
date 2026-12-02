@@ -1,17 +1,22 @@
-import type { Stringable } from '@skmtc/core/dsl'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation, OasRef, OasSchema } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { type RubyDataValue, toRubyDataValue } from '@skmtc/gen-ruby-data'
 import {
   RubyArguments,
+  RubyCall,
   RubyKeywordArgument,
 } from '@skmtc/lang-ruby/RubyArguments'
+import {
+  RubyInlineArguments,
+  RubyInstanceVariable,
+  RubySend,
+} from '@skmtc/lang-ruby/RubyExpression'
 import { RubyHash, RubyPair } from '@skmtc/lang-ruby/RubyHash'
-import { RubyPositionalParameter } from '@skmtc/lang-ruby/RubyMethod'
 import { RubyPathTemplate } from '@skmtc/lang-ruby/RubyPathTemplate'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
 import { RubySymbol } from '@skmtc/lang-ruby/RubySymbol'
-import { RubyYardParam } from '@skmtc/lang-ruby/RubyYard'
 import { toStringLiteral } from '@skmtc/lang-ruby/toStringLiteral'
 import { BODY } from './base.ts'
 import type { OperationParameters, Parameter } from './OperationParameters.ts'
@@ -21,32 +26,37 @@ type RequestBodyArgs = {
   destinationPath: string
   schema: OasSchema | OasRef<'schema'>
   required: boolean
+  description: string | undefined
   /** The media type that the body is sent as: `application/json`. */
   contentType: string
 }
 
 /**
- * The body of a request: the parameter `body` of the method. It renders
- * its YARD type, which gen-ruby-data writes for the schema: `NewPet`.
+ * The body of a request: the keyword `body` of the method. It renders
+ * its YARD type, which gen-ruby-data writes for the schema:
+ * `Models::NewPet`.
  *
- * `value.encode` is the JSON value that the request sends: `body.to_h`.
+ * `value.encode` is the JSON value that the request sends:
+ * `body.as_json`.
  */
 export class RequestBody extends RubySnippet {
+  name = 'body'
+  required: boolean
+  description: string | undefined
   value: RubyDataValue
-  /** The parameter of the method: `body`, or `body = nil`. */
-  parameter: RubyPositionalParameter
-  /** The YARD tag of the parameter: `@param body [NewPet]`. */
-  tag: RubyYardParam
-  /** The argument of the call that sends the body: `body: body.to_h`. */
+  /** The argument of the call that sends the body: `body: body.as_json`. */
   argument: RubyKeywordArgument
   /** The argument that names a media type other than the client's own. */
   contentType: RubyKeywordArgument | undefined
 
   constructor(
-    { context, destinationPath, schema, required, contentType }:
+    { context, destinationPath, schema, required, description, contentType }:
       RequestBodyArgs,
   ) {
     super({ context })
+
+    this.required = required
+    this.description = description
 
     this.value = toRubyDataValue({
       context,
@@ -55,13 +65,6 @@ export class RequestBody extends RubySnippet {
       required,
       subject: BODY,
     })
-
-    this.parameter = new RubyPositionalParameter({
-      name: BODY.ruby,
-      defaultValue: required ? undefined : 'nil',
-    })
-
-    this.tag = new RubyYardParam({ name: BODY.ruby, type: this.value })
 
     this.argument = new RubyKeywordArgument({
       name: 'body',
@@ -106,8 +109,8 @@ type RequestCallArgs = {
  *
  * ```ruby
  * @client.request(
- *   :get,
- *   "pets/#{escape(pet_id)}",
+ *   method: :get,
+ *   path: "pets/#{escape(pet_id)}",
  *   query: {
  *     "limit" => limit
  *   }
@@ -118,29 +121,40 @@ type RequestCallArgs = {
  * the body are there when the operation has them.
  */
 export class RequestCall {
-  arguments: RubyArguments
+  call: RubySend
 
   constructor({ operation, parameters, body }: RequestCallArgs) {
-    this.arguments = new RubyArguments([
-      new RubySymbol(operation.method),
-      new RubyPathTemplate({
-        path: operation.path,
-        values: new Map(
-          parameters.path.map((
-            parameter,
-          ) => [parameter.key, new PathValue(parameter)]),
-        ),
-      }),
-      new SentValues({ name: 'query', parameters: parameters.query }).argument,
-      new SentValues({ name: 'headers', parameters: parameters.header })
-        .argument,
-      body?.argument,
-      body?.contentType,
-    ])
+    this.call = new RubySend({
+      subject: new RubyInstanceVariable('client'),
+      method: 'request',
+      arguments: new RubyArguments([
+        new RubyKeywordArgument({
+          name: 'method',
+          value: new RubySymbol(operation.method),
+        }),
+        new RubyKeywordArgument({
+          name: 'path',
+          value: new RubyPathTemplate({
+            path: operation.path,
+            values: new Map(
+              parameters.path.map((
+                parameter,
+              ) => [parameter.key, new PathValue(parameter)]),
+            ),
+          }),
+        }),
+        new SentValues({ name: 'query', parameters: parameters.query })
+          .argument,
+        new SentValues({ name: 'headers', parameters: parameters.header })
+          .argument,
+        body?.argument,
+        body?.contentType,
+      ]),
+    })
   }
 
   toString(): string {
-    return `@client.request${this.arguments}`
+    return `${this.call}`
   }
 }
 
@@ -150,14 +164,17 @@ export class RequestCall {
  * stops a value that would change the path.
  */
 class PathValue {
-  value: Stringable
+  call: RubyCall
 
   constructor(parameter: Parameter) {
-    this.value = parameter.value.encode
+    this.call = new RubyCall({
+      name: 'escape',
+      arguments: new RubyInlineArguments([parameter.value.encode]),
+    })
   }
 
   toString(): string {
-    return `escape(${this.value})`
+    return `${this.call}`
   }
 }
 

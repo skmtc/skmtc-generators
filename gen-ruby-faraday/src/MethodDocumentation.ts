@@ -1,14 +1,12 @@
-import type { Stringable } from '@skmtc/core/dsl'
-import type { OasOperation } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { RubyList } from '@skmtc/lang-ruby/RubyList'
-import { RubyYardParam, RubyYardReturn } from '@skmtc/lang-ruby/RubyYard'
-import type { OperationParameters } from './OperationParameters.ts'
-import type { RequestBody } from './Request.ts'
+import { type RubyYardParam, RubyYardReturn } from '@skmtc/lang-ruby/RubyYard'
+import type { MethodSignature } from './MethodSignature.ts'
 
 type MethodDocumentationArgs = {
   operation: OasOperation
-  parameters: OperationParameters
-  body: RequestBody | undefined
+  signature: MethodSignature
   /** The YARD type of the value that the method returns. */
   returns: Stringable
 }
@@ -23,59 +21,32 @@ type MethodDocumentationArgs = {
  * # GET /pets/{petId}
  * #
  * # @param pet_id [Integer] The id of the pet.
- * # @return [Pet]
+ * # @return [Models::Pet]
  * ```
  */
 export class MethodDocumentation {
-  summary: Summary
+  parts: RubyList
   route: Route
   tags: RubyList<RubyYardParam | RubyYardReturn>
 
-  constructor(
-    { operation, parameters, body, returns }: MethodDocumentationArgs,
-  ) {
-    this.summary = new Summary(operation.summary ?? operation.description)
+  constructor({ operation, signature, returns }: MethodDocumentationArgs) {
     this.route = new Route(operation)
 
     this.tags = RubyList.toLines([
-      ...parameters.path.map((parameter) =>
-        new RubyYardParam({
-          name: parameter.name,
-          type: parameter,
-          description: parameter.description,
-        })
-      ),
-      body?.tag,
-      ...[...parameters.query, ...parameters.header].map((parameter) =>
-        new RubyYardParam({
-          name: parameter.name,
-          type: parameter,
-          description: parameter.description,
-        })
-      ),
+      ...signature.tags,
       new RubyYardReturn({ type: returns }),
+    ])
+
+    // An operation that says nothing about itself has no first paragraph.
+    this.parts = RubyList.toParagraphs([
+      operation.summary ?? operation.description,
+      this.route,
+      this.tags,
     ])
   }
 
   toString(): string {
-    return `${this.summary}${this.route}
-
-${this.tags}`
-  }
-}
-
-/** What an operation does, with the blank line below it. An operation that says nothing has neither. */
-class Summary {
-  text: string | undefined
-
-  constructor(text: string | undefined) {
-    this.text = text
-  }
-
-  toString(): string {
-    return this.text === undefined ? '' : `${this.text}
-
-`
+    return `${this.parts}`
   }
 }
 

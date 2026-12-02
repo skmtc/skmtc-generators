@@ -1,12 +1,11 @@
-// No own-path export in core for DeclaredProjection.
-import type { DeclaredProjection } from '@skmtc/core'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { rubyDataProjections } from '@skmtc/gen-ruby-data'
 import denoJson from '../deno.json' with { type: 'json' }
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { OperationSupport } from './OperationSupport.ts'
 import { ServiceMethod } from './ServiceMethod.ts'
-import { toServices } from './Services.ts'
+import { Services } from './Services.ts'
 
 // gen-ruby-data's are here because the value of a parameter, of a body
 // and of a response is rendered with `toRubyDataValue`, which inserts
@@ -29,7 +28,7 @@ export const rubyFaradayEntry = toOasOperationEntry<EnrichmentSchema>({
       variant,
     })
 
-    toServices(context).add({ operation, path: method.toExportPath() })
+    Services.of(context).add({ operation, path: method.toExportPath() })
   },
   // A method is written only when it can do its job: `OperationSupport`
   // has each rule.

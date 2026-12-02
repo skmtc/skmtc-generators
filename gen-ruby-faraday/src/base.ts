@@ -1,20 +1,20 @@
-// No own-path export in core for toEndpointName and withVariant.
-import { toEndpointName, withVariant } from '@skmtc/core'
-import type { OasOperation } from '@skmtc/core/oas'
+import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { RubyDataSubject } from '@skmtc/gen-ruby-data'
 import { rubyObjectMethods } from '@skmtc/lang-ruby/keywords'
+import { RubyLocal } from '@skmtc/lang-ruby/RubyExpression'
 import { RubyName } from '@skmtc/lang-ruby/RubyName'
 
-// '@/' is the project's basePath: the folder of the Ruby module. Every
-// generated file is in that one folder, with the hand-written
-// `client.rb` (`base-files/client.rb` in this package is a copy to start
-// from). The files of one folder are one Ruby module, and refer to each
-// other by name alone.
+// '@/' is the project's basePath: the folder of the root module of the
+// SDK. The services and the hand-written `client.rb`
+// (`base-files/client.rb` in this package is a copy to start from) are
+// in that folder, and so in the root module. The models of gen-ruby-data
+// are in the module `Models` below it, so a model cannot have the name
+// of a service or of a hand-written class.
 
-/** The hand-written file with the client, the error and the class of a service. */
+/** The hand-written file with the client, the errors and the class of a service. */
 export const CLIENT_PATH = '@/client.rb'
-
-/** The file of the module that has one method for each service. */
-export const SERVICES_PATH = '@/services.rb'
 
 /** The module that the hand-written `Client` includes: `client.pets`. */
 export const SERVICES_NAME = 'Services'
@@ -22,21 +22,40 @@ export const SERVICES_NAME = 'Services'
 /** The hand-written class that each service is made from. */
 export const SERVICE_BASE = 'Service'
 
-/** The two expressions that hold a value, for the router of gen-ruby-data. */
-export type Subject = {
-  json: string
-  ruby: string
+/** The body of a request: the parameter `body` of a method. */
+export const BODY: RubyDataSubject = {
+  json: new RubyLocal('body'),
+  ruby: new RubyLocal('body'),
 }
 
-/** The body of a request: the parameter `body` of a method. */
-export const BODY: Subject = { json: 'body', ruby: 'body' }
-
 /** The JSON value of a response: the variable `response` of a method. */
-export const RESPONSE: Subject = { json: 'response', ruby: 'response' }
+export const RESPONSE: RubyDataSubject = {
+  json: new RubyLocal('response'),
+  ruby: new RubyLocal('response'),
+}
 
-/** The service of an operation: its first tag. */
-export const toTag = (operation: OasOperation): string =>
-  operation.tags?.[0] ?? 'default'
+/**
+ * The names that a parameter cannot have: the names that each method
+ * declares, and the method of a service that a method reads.
+ */
+export const RESERVED_NAMES: readonly string[] = ['body', 'response', 'escape']
+
+/**
+ * The file of the module that has one method for each service:
+ * `services.generated.rb`. The hand-written client names this file. The
+ * engine adds the suffix of generated files to the path of a service.
+ * This path gets the same one.
+ */
+export class ServicesFile {
+  path: string
+
+  constructor(context: GenerateContextType) {
+    this.path = applyGeneratedSuffix(
+      '@/services.rb',
+      context.settings?.generatedSuffix ?? '.generated',
+    )
+  }
+}
 
 /**
  * The names that an accessor of a service cannot have: the methods of
@@ -52,47 +71,30 @@ const clientMembers: ReadonlySet<string> = new Set([
 ])
 
 /**
- * The method of `Services` that gives a service: `client.pets`. A tag
- * named as a member of the client gets the suffix `_api`:
- * `client.request_api`.
+ * The service of an operation, which is its first tag: the names that
+ * the tag gives.
  */
-export const toAccessorName = (operation: OasOperation): string => {
-  const name = new RubyName(toTag(operation)).toSnake()
+export class OperationService {
+  /** The tag as the document has it. */
+  tag: string
+  /**
+   * The method of `Services` that gives the service: `pets`, for
+   * `client.pets`. A tag named as a member of the client gets the suffix
+   * `_api`: `client.request_api`.
+   */
+  accessor: string
+  /** The class: `PetsService`. No hand-written class ends with `Service`. */
+  className: string
+  /** The file of the class, which holds its methods. */
+  path: string
 
-  return clientMembers.has(name) ? `${name}_api` : name
+  constructor(operation: OasOperation) {
+    this.tag = operation.tags?.[0] ?? 'default'
+
+    const accessor = new RubyName(this.tag).toSnake()
+
+    this.accessor = clientMembers.has(accessor) ? `${accessor}_api` : accessor
+    this.className = `${new RubyName(this.tag).toConstant()}Service`
+    this.path = `@/${new RubyName(this.className).toFileName()}.rb`
+  }
 }
-
-/**
- * The class of a service: `PetsService`. The suffix keeps it apart from a
- * model of the tag's name.
- */
-export const toServiceName = (operation: OasOperation): string =>
-  `${new RubyName(toTag(operation)).toConstant()}Service`
-
-/** The file of a service, which holds its class and its methods. */
-export const toServicePath = (operation: OasOperation): string =>
-  `@/${new RubyName(toServiceName(operation)).toFileName()}.rb`
-
-/**
- * The method of an operation, from its method and path, never from
- * `operationId`: `GET /pets/{petId}` is `get_api_pets_pet_id`.
- */
-export const toMethodName = (
-  operation: OasOperation,
-  variant: string,
-): string =>
-  new RubyName(withVariant(toEndpointName(operation), variant)).toSnake()
-
-/** The Ruby name of a parameter of a method: `petId` is `pet_id`. */
-export const toParameterName = (name: string): string =>
-  new RubyName(name).toSnake()
-
-/**
- * The names that a parameter cannot have: the names that each method
- * declares, and the method of a service that a method reads.
- */
-export const RESERVED_NAMES: readonly string[] = [
-  BODY.ruby,
-  RESPONSE.ruby,
-  'escape',
-]

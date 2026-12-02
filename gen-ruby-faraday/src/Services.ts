@@ -1,17 +1,19 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { createModule } from '@skmtc/lang-ruby/createIdentifier'
 import { defineAndRegister } from '@skmtc/lang-ruby/register'
 import { RubyBody } from '@skmtc/lang-ruby/RubyBody'
+import {
+  RubyInlineArguments,
+  RubyLocal,
+  RubyMemoized,
+  RubySend,
+} from '@skmtc/lang-ruby/RubyExpression'
 import { RubyMethod } from '@skmtc/lang-ruby/RubyMethod'
+import { RubyNameScope } from '@skmtc/lang-ruby/RubyNameScope'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
 import { RubyYardReturn } from '@skmtc/lang-ruby/RubyYard'
-import {
-  SERVICES_NAME,
-  SERVICES_PATH,
-  toAccessorName,
-  toServiceName,
-} from './base.ts'
+import { OperationService, SERVICES_NAME, ServicesFile } from './base.ts'
 
 type AddArgs = {
   operation: OasOperation
@@ -40,9 +42,11 @@ type AddArgs = {
  */
 export class Services extends RubySnippet {
   description =
-    `One method for each service of the API. A Client includes this module.`
-  /** The class of each service, by its accessor. */
-  services: Map<string, string> = new Map()
+    'One method for each service of the API. A Client includes this module.'
+  /** The classes of the services that the module has. */
+  classNames: Set<string> = new Set()
+  /** Two tags can give one accessor. The second one gets a number. */
+  names: RubyNameScope = new RubyNameScope()
   accessors: ServiceAccessor[] = []
   body: RubyBody
 
@@ -53,31 +57,39 @@ export class Services extends RubySnippet {
     this.body = new RubyBody(this.accessors)
   }
 
-  /**
-   * Adds the service of the operation's tag, unless the module has it.
-   * Two tags can give one accessor (`request` and `request api` both
-   * give `request_api`), and the module can hold one of them only, so
-   * that stops the run.
-   */
+  /** The services of this run: found, or made on the first call. */
+  static of(context: GenerateContextType): Services {
+    const { path } = new ServicesFile(context)
+
+    const existing = context.findDefinition({
+      name: SERVICES_NAME,
+      exportPath: path,
+    })
+
+    return existing?.value instanceof Services
+      ? existing.value
+      : defineAndRegister(context, {
+        identifier: createModule(SERVICES_NAME),
+        value: new Services({ context }),
+        destinationPath: path,
+      }).value
+  }
+
+  /** Adds the service of the operation's tag, unless the module has it. */
   add({ operation, path }: AddArgs): void {
-    const name = toAccessorName(operation)
-    const serviceName = toServiceName(operation)
-    const existing = this.services.get(name)
+    const { accessor, className } = new OperationService(operation)
 
-    if (existing !== undefined && existing !== serviceName) {
-      throw new Error(
-        `The tags of '${existing}' and '${serviceName}' both give the method '${name}' of the client. Give one of the two tags another name: in the document, or with an overlay when the document is not yours.`,
+    if (!this.classNames.has(className)) {
+      this.classNames.add(className)
+
+      this.accessors.push(
+        new ServiceAccessor({ name: this.names.claim(accessor), className }),
       )
-    }
-
-    if (existing === undefined) {
-      this.services.set(name, serviceName)
-      this.accessors.push(new ServiceAccessor({ name, serviceName }))
 
       // The class is loaded on the first call of its accessor.
       this.register({
-        imports: [{ path, name: serviceName }],
-        destinationPath: SERVICES_PATH,
+        imports: [{ path, name: className }],
+        destinationPath: new ServicesFile(this.context).path,
       })
     }
   }
@@ -89,7 +101,7 @@ export class Services extends RubySnippet {
 
 type ServiceAccessorArgs = {
   name: string
-  serviceName: string
+  className: string
 }
 
 /**
@@ -106,48 +118,24 @@ type ServiceAccessorArgs = {
 class ServiceAccessor {
   method: RubyMethod
 
-  constructor({ name, serviceName }: ServiceAccessorArgs) {
+  constructor({ name, className }: ServiceAccessorArgs) {
     this.method = new RubyMethod({
       name,
-      statements: [new ServiceInstance({ name, serviceName })],
-      documentation: new RubyYardReturn({ type: serviceName }),
+      statements: [
+        new RubyMemoized({
+          name,
+          value: new RubySend({
+            subject: className,
+            method: 'new',
+            arguments: new RubyInlineArguments([new RubyLocal('self')]),
+          }),
+        }),
+      ],
+      documentation: new RubyYardReturn({ type: className }),
     })
   }
 
   toString(): string {
     return `${this.method}`
   }
-}
-
-/** The one service of a client, made on the first read: `@pets ||= PetsService.new(self)`. */
-class ServiceInstance {
-  name: string
-  serviceName: string
-
-  constructor({ name, serviceName }: ServiceAccessorArgs) {
-    this.name = name
-    this.serviceName = serviceName
-  }
-
-  toString(): string {
-    return `@${this.name} ||= ${this.serviceName}.new(self)`
-  }
-}
-
-/** The services of this run: found, or made on the first call. */
-export const toServices = (context: GenerateContextType): Services => {
-  const existing = context.findDefinition({
-    name: SERVICES_NAME,
-    exportPath: SERVICES_PATH,
-  })
-
-  if (existing?.value instanceof Services) {
-    return existing.value
-  }
-
-  return defineAndRegister(context, {
-    identifier: createModule(SERVICES_NAME),
-    value: new Services({ context }),
-    destinationPath: SERVICES_PATH,
-  }).value
 }

@@ -10,6 +10,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkRuby } from '@skmtc/test-support'
+import { clash } from './clash.ts'
 import { edge } from './edge.ts'
 import { generate } from './generate.ts'
 import { petstore } from './petstore.ts'
@@ -58,11 +59,13 @@ stubs.get("/v1/pets/7") { |env| seen = env; [200, {}, JSON.generate(rex)] }
 stubs.delete("/v1/pets/7") { |env| seen = env; [204, {}, ""] }
 stubs.get("/v1/pets/8") { |env| seen = env; [404, { "X-Trace" => "t-1" }, JSON.generate({ "message" => "No pet 8" })] }
 stubs.get("/v1/pets/9") { |env| seen = env; [502, {}, "Bad gateway"] }
+stubs.get("/v1/pets/10") { |env| seen = env; [418, {}, ""] }
+stubs.get("/v1/pets/11") { raise Faraday::ConnectionFailed, "no route" }
 stubs.get("/v1/store/inventory") { |env| seen = env; [200, {}, JSON.generate({ "total" => 3, "byStatus" => { "sold" => 1 } })] }
 
-pets = client.pets.get_api_pets(limit: 10, status: PetStore::PetStatus::SOLD, x_request_id: "r-1")
+pets = client.pets.get_api_pets(limit: 10, status: PetStore::Models::PetStatus::SOLD, x_request_id: "r-1")
 
-check(pets, [PetStore::Pet.new(id: 7, name: "Rex", status: "sold", born_at: Time.utc(2024, 1, 2, 3, 4, 5))])
+check(pets, [PetStore::Models::Pet.new(id: 7, name: "Rex", status: "sold", born_at: Time.utc(2024, 1, 2, 3, 4, 5))])
 check(seen.url.to_s, "https://example.com/v1/pets?limit=10&status=sold")
 check(seen.request_headers["X-Request-Id"], "r-1")
 check(seen.request_headers["Authorization"], "Bearer secret")
@@ -73,21 +76,22 @@ client.pets.get_api_pets
 check(seen.url.to_s, "https://example.com/v1/pets")
 check(seen.request_headers.key?("X-Request-Id"), false)
 
-pet = client.pets.create_api_pets(PetStore::NewPet.new(name: "Rex", status: "sold"))
+pet = client.pets.create_api_pets(body: PetStore::Models::NewPet.new(name: "Rex", status: "sold"))
 
 check(pet.id, 7)
 check(seen.method, :post)
 check(JSON.parse(seen.request_body), { "name" => "Rex", "status" => "sold" })
 check(seen.request_headers["Content-Type"], "application/json")
 
-check(client.pets.get_api_pets_pet_id(7).name, "Rex")
-check(client.pets.delete_api_pets_pet_id(7), nil)
+check(client.pets.get_api_pets_pet_id(pet_id: 7).name, "Rex")
+check(client.pets.delete_api_pets_pet_id(pet_id: 7), nil)
 check(seen.method, :delete)
 
 begin
-  client.pets.get_api_pets_pet_id(8)
+  client.pets.get_api_pets_pet_id(pet_id: 8)
   raise "expected an APIError"
 rescue PetStore::APIError => error
+  check(error.class, PetStore::NotFoundError)
   check(error.status, 404)
   check(error.body, { "message" => "No pet 8" })
   check(error.headers["X-Trace"], "t-1")
@@ -95,12 +99,33 @@ rescue PetStore::APIError => error
 end
 
 begin
-  client.pets.get_api_pets_pet_id(9)
+  client.pets.get_api_pets_pet_id(pet_id: 9)
   raise "expected an APIError"
 rescue PetStore::APIError => error
+  check(error.class, PetStore::InternalServerError)
   check(error.status, 502)
   check(error.body, "Bad gateway")
 end
+
+begin
+  client.pets.get_api_pets_pet_id(pet_id: 10)
+  raise "expected an APIError"
+rescue PetStore::APIError => error
+  check(error.class, PetStore::APIError)
+  check(error.status, 418)
+end
+
+begin
+  client.pets.get_api_pets_pet_id(pet_id: 11)
+  raise "expected an APIConnectionError"
+rescue PetStore::APIConnectionError => error
+  check(error.cause.class, Faraday::ConnectionFailed)
+  check(error.is_a?(PetStore::Error), true)
+end
+
+# A model is read before any service is loaded, and JSON.generate writes it.
+check(PetStore::Models::PetStatus::ALL.include?("sold"), true)
+check(JSON.generate([PetStore::Models::NewPet.new(name: "Rex")]), '[{"name":"Rex"}]')
 
 inventory = client.store.get_api_store_inventory
 
@@ -123,23 +148,23 @@ stubs.get("/v1/convert/x") { |env| seen = env; [200, {}, JSON.generate(12)] }
 stubs.get("/v1/a") { |env| seen = env; [200, {}, JSON.generate({ "total" => 2 })] }
 stubs.get("/v1/b") { |env| seen = env; [200, {}, JSON.generate({ "total" => 4 })] }
 
-check(client.things.delete_api_things_id("a/b c"), nil)
+check(client.things.delete_api_things_id(id: "a/b c"), nil)
 
 [".", "..", ""].each do |id|
   begin
-    client.things.delete_api_things_id(id)
+    client.things.delete_api_things_id(id: id)
     raise "expected an ArgumentError"
   rescue ArgumentError => error
     check(error.message, "A path parameter cannot be #{id.inspect}")
   end
 end
 
-client.things.patch_api_things_id("t-1", PetStore::Thing.new(name: "n", deleted_at: at))
+client.things.patch_api_things_id(id: "t-1", body: PetStore::Models::Thing.new(name: "n", deleted_at: at))
 check(JSON.parse(seen.request_body), { "name" => "n", "deletedAt" => "2024-05-01T10:00:00Z" })
 check(seen.request_headers["Content-Type"], "application/merge-patch+json")
 
 result = client.things.get_api_events_at_ids_ref(
-  at, ["a", "b"], 7,
+  at: at, ids: ["a", "b"], ref: 7,
   since: at, created: 3, tags: ["x", "y"], x_since: at, x_name: "n"
 )
 
@@ -148,25 +173,50 @@ check(seen.url.query, "created=3&since=2024-05-01T10%3A00%3A00Z&tags=x&tags=y")
 check(seen.request_headers["X-Since"], "2024-05-01T10:00:00Z")
 check(seen.request_headers["X-Name"], "n")
 
-client.things.create_api_bulk(["a"])
+client.things.create_api_bulk(body: ["a"])
 check(seen.request_body, '["a"]')
 
 client.things.update_api_bulk
 check(seen.request_body.to_s, "")
 check(seen.request_headers.key?("Content-Type"), false)
 
-client.things.get_api_num_n(1.5, since: 2)
+client.things.get_api_num_n(n: 1.5, since: 2)
 check(seen.url.query, "since=2")
 
 client.things.patch_api_patches
 check(seen.request_body.to_s, "")
 
-check(client.things.get_api_convert_response("x"), 12)
-check(client.things.get_api_a, PetStore::ResponsePage.new(total: 2))
+check(client.things.get_api_convert_response(response2: "x"), 12)
+check(client.things.get_api_a, PetStore::Models::ResponsePage.new(total: 2))
 check(client.request_api.get_api_b.total, 4)
 check(client.things.respond_to?(:get_api_xayb), false)
 check(client.things.respond_to?(:get_api_search), false)
 check(client.things.respond_to?(:get_api_objects), false)
+`
+
+/** Models named as the hand-written classes, beside those classes. */
+const CLASH_SCRIPT = `${SETUP}
+stubs.get("/v1/errors") { |env| seen = env; [200, {}, JSON.generate({ "message" => "no" })] }
+stubs.get("/v1/services") { |env| seen = env; [200, {}, JSON.generate([{ "name" => "s", "client" => { "name" => "c" } }])] }
+stubs.post("/v1/services") { |env| seen = env; [200, {}, JSON.generate("2024-05-01T10:00:00Z")] }
+
+error = client.errors.get_api_errors
+
+check(error, PetStore::Models::Error.new(message: "no"))
+check(PetStore::Error.ancestors.include?(StandardError), true)
+check(PetStore::APIError.superclass, PetStore::Error)
+
+services = client.services.get_api_services
+
+check(services, [PetStore::Models::Service.new(name: "s", client: PetStore::Models::Client.new(name: "c"))])
+check(client.class, PetStore::Client)
+check(client.services.class.superclass, PetStore::Service)
+
+made = client.services.create_api_services(body: PetStore::Models::Client.new(name: "c"))
+
+check(made, ::Time.utc(2024, 5, 1, 10, 0, 0))
+check(JSON.parse(seen.request_body), { "name" => "c" })
+check(PetStore::Models::Models.new(count: 1).count, 1)
 `
 
 Deno.test({
@@ -177,7 +227,7 @@ Deno.test({
     const { artifacts } = generate(petstore)
 
     // Also fails when a file that the script does not need is missing.
-    assertEquals(Object.keys(artifacts).length, 7)
+    assertEquals(Object.keys(artifacts).length, 8)
 
     assertEquals(
       await checkRuby({
@@ -198,10 +248,11 @@ Deno.test({
     const { artifacts } = generate(wire)
 
     assertEquals(Object.keys(artifacts).toSorted(), [
+      'pet_store/models.generated.rb',
+      'pet_store/models/response_page.generated.rb',
+      'pet_store/models/thing.generated.rb',
       'pet_store/request_service.generated.rb',
-      'pet_store/response_page.generated.rb',
-      'pet_store/services.rb',
-      'pet_store/thing.generated.rb',
+      'pet_store/services.generated.rb',
       'pet_store/things_service.generated.rb',
     ])
 
@@ -226,13 +277,33 @@ Deno.test({
     assertEquals(Object.keys(artifacts).toSorted(), [
       'pet_store/files_service.generated.rb',
       'pet_store/request_service.generated.rb',
-      'pet_store/services.rb',
+      'pet_store/services.generated.rb',
     ])
 
     assertEquals(
       await checkRuby({
         artifacts: await withClient(artifacts),
         gems: ['faraday'],
+      }),
+      [],
+    )
+  },
+})
+
+Deno.test({
+  name:
+    'typecheck - models named as the hand-written classes compile beside them',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(clash)
+
+    assertEquals(Object.keys(artifacts).length, 9)
+
+    assertEquals(
+      await checkRuby({
+        artifacts: await withClient(artifacts),
+        gems: ['faraday'],
+        script: CLASH_SCRIPT,
       }),
       [],
     )

@@ -1,23 +1,24 @@
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/dsl'
-import {
-  RubyKeywordParameter,
-  RubyMethodValue,
-  RubyPositionalParameter,
-} from '@skmtc/lang-ruby/RubyMethod'
+import { toEndpointName } from '@skmtc/core/naming'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import { withVariant } from '@skmtc/core/withVariant'
+import { RubyMethodValue } from '@skmtc/lang-ruby/RubyMethod'
+import { RubyName } from '@skmtc/lang-ruby/RubyName'
 import { toRubyOasOperationProjectionBase } from '@skmtc/lang-ruby/toRubyOasOperationProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
-import { toMethodName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodDocumentation } from './MethodDocumentation.ts'
+import { MethodSignature } from './MethodSignature.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { RequestBody, RequestCall } from './Request.ts'
-import { ResponseRead, ResponseVoid } from './Response.ts'
+import { ResponseValue, ResponseVoid } from './Response.ts'
 import { Service } from './Service.ts'
 
 const ServiceMethodBase = toRubyOasOperationProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
+  // From the method and the path, never from `operationId`:
+  // `GET /pets/{petId}` is `get_api_pets_pet_id`.
   toIdentifierName: ({ operation, variant }) =>
-    toMethodName(operation, variant),
+    new RubyName(withVariant(toEndpointName(operation), variant)).toSnake(),
   toIdentifierType: () => ({ type: 'method' }),
   toIndex: () => Service,
 })
@@ -31,25 +32,24 @@ const ServiceMethodBase = toRubyOasOperationProjectionBase<EnrichmentSchema>({
  * # GET /pets/{petId}
  * #
  * # @param pet_id [Integer]
- * # @return [Pet]
- * def get_api_pets_pet_id(pet_id)
+ * # @return [Models::Pet]
+ * def get_api_pets_pet_id(pet_id:)
  *   response = @client.request(
- *     :get,
- *     "pets/#{escape(pet_id)}"
+ *     method: :get,
+ *     path: "pets/#{escape(pet_id)}"
  *   )
  *
- *   Pet.from_hash(response)
+ *   Models::Pet.from_hash(response)
  * end
  * ```
  *
- * The parameters are each path parameter and the body by their place,
- * and each query parameter and header by its name. The method returns
- * the value of the response, or `nil` for a response with no body.
+ * Each parameter is a keyword: the path parameters, the body, the query
+ * parameters and the headers. The method returns the value of the
+ * response, or `nil` for a response with no body.
  */
 export class ServiceMethod extends ServiceMethodBase {
   // The comment above the declaration: Ruby's definition reads it here.
   description: MethodDocumentation
-  response: ResponseRead | ResponseVoid
   value: RubyMethodValue
 
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
@@ -72,41 +72,28 @@ export class ServiceMethod extends ServiceMethodBase {
         destinationPath,
         schema,
         required: requestBody.required === true,
+        description: requestBody.description,
         contentType,
       })
     )
 
+    const signature = new MethodSignature({ parameters, body })
     const request = new RequestCall({ operation, parameters, body })
+    const schema = operation.toSuccessResponse()?.resolve().toSchema()
 
-    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
-
-    this.response = responseSchema === undefined
+    const response = schema === undefined
       ? new ResponseVoid(request)
-      : new ResponseRead({
-        context,
-        destinationPath,
-        schema: responseSchema,
-        request,
-      })
+      : new ResponseValue({ context, destinationPath, schema, request })
 
     this.description = new MethodDocumentation({
       operation,
-      parameters,
-      body,
-      returns: this.response.type,
+      signature,
+      returns: response.type,
     })
 
     this.value = new RubyMethodValue({
-      parameters: [
-        ...parameters.path.map(({ name }) =>
-          new RubyPositionalParameter({ name })
-        ),
-        body?.parameter,
-        ...[...parameters.query, ...parameters.header].map((parameter) =>
-          new RubyKeywordParameter(parameter)
-        ),
-      ],
-      statements: [this.response],
+      parameters: signature.parameters,
+      statements: [response],
     })
   }
 

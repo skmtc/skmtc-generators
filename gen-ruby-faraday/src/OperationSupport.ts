@@ -1,5 +1,5 @@
 import { isEmpty } from '@skmtc/core/isEmpty'
-import type { OasOperation, OasParameter } from '@skmtc/core/oas'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { RubyPathTemplate } from '@skmtc/lang-ruby/RubyPathTemplate'
 
 /** The HTTP methods that the client sends. */
@@ -55,27 +55,21 @@ export class OperationSupport {
 
     this.hasPlainParameters = operation
       .toParams(['path', 'query', 'header'])
-      .every((parameter) => !new ParameterShape(parameter).hasObject)
+      .map((parameter) => parameter.toSchema().resolve())
+      // The two tests below say whether the operation is supported. They
+      // render nothing, which is the job that the lint rule keeps for the
+      // router.
+      .map((schema) =>
+        // deno-lint-ignore skmtc/single-dispatch
+        schema.type === 'array' ? schema.items.resolve() : schema
+      )
+      // deno-lint-ignore skmtc/single-dispatch
+      .every((schema) => schema.type !== 'object')
   }
 
   /** Whether the operation gets a method. */
   get isSupported(): boolean {
     return this.hasMethod && this.hasJsonBody && this.hasJsonResponse &&
       this.hasDeclaredPath && this.hasPlainParameters
-  }
-}
-
-/** What the schema of a parameter holds. */
-class ParameterShape {
-  /** Whether the parameter is an object, or an array of objects. */
-  hasObject: boolean
-
-  constructor(parameter: OasParameter) {
-    const schema = parameter.toSchema().resolve()
-
-    // An object and a map have `properties`, and an array has `items`.
-    const items = 'items' in schema ? schema.items.resolve() : schema
-
-    this.hasObject = 'properties' in schema || 'properties' in items
   }
 }

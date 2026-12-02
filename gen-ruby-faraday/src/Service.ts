@@ -1,23 +1,17 @@
-// No own-path export in core for OasOperationIndexConstructorArgs.
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core'
+import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { RubyBody } from '@skmtc/lang-ruby/RubyBody'
 import { toRubyOasOperationIndexBase } from '@skmtc/lang-ruby/toRubyOasOperationIndexBase'
 import denoJson from '../deno.json' with { type: 'json' }
-import {
-  CLIENT_PATH,
-  SERVICE_BASE,
-  toServiceName,
-  toServicePath,
-  toTag,
-} from './base.ts'
+import { CLIENT_PATH, OperationService, SERVICE_BASE } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 
 const ServiceBase = toRubyOasOperationIndexBase<EnrichmentSchema>({
   id: denoJson.name,
-  toIdentifierName: ({ operation }) => toServiceName(operation),
+  toIdentifierName: ({ operation }) =>
+    new OperationService(operation).className,
   // The superclass is the hand-written class that holds the client.
   toIdentifierType: () => ({ type: 'class', typeName: SERVICE_BASE }),
-  toExportPath: ({ operation }) => toServicePath(operation),
+  toExportPath: ({ operation }) => new OperationService(operation).path,
 })
 
 /**
@@ -45,14 +39,14 @@ export class Service extends ServiceBase {
     super(args)
 
     const { context, operation } = args
+    const { tag } = new OperationService(operation)
 
     const document = context.document.type === 'oas'
       ? context.document.value
       : undefined
 
-    this.description = document?.tags?.find((tag) =>
-      tag.name === toTag(operation)
-    )?.description
+    this.description = document?.tags?.find(({ name }) => name === tag)
+      ?.description
 
     // The body reads `definitions` when it renders: the methods arrive
     // after this constructor.
