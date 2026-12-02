@@ -17,11 +17,11 @@ export class RequestLine {
 
   constructor(operation: OasOperation) {
     this.method = operation.method.toUpperCase()
-    this.path = toStringLiteral(operation.path)
+    this.path = operation.path
   }
 
   toString(): string {
-    return `.request(Method.${this.method}, ${this.path})`
+    return `.request(Method.${this.method}, ${toStringLiteral(this.path)})`
   }
 }
 
@@ -53,12 +53,12 @@ export class ParameterStep {
 
   constructor({ location, named }: ParameterStepArgs) {
     this.location = location
-    this.wireName = toStringLiteral(named.parameter.name)
+    this.wireName = named.parameter.name
     this.name = named.name
   }
 
   toString(): string {
-    return `.${this.location}(${this.wireName}, ${this.name})`
+    return `.${this.location}(${toStringLiteral(this.wireName)}, ${this.name})`
   }
 }
 
@@ -75,10 +75,10 @@ export class BodyStep {
   contentType: string
 
   constructor(contentType: string) {
-    this.contentType = toStringLiteral(contentType)
+    this.contentType = contentType
   }
 
   toString(): string {
-    return `.${BODY}(${BODY}, ${this.contentType})`
+    return `.${BODY}(${BODY}, ${toStringLiteral(this.contentType)})`
   }
 }

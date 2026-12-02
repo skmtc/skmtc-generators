@@ -24,8 +24,6 @@ export type NamedParameter = {
  * `body` would hide the body of an operation that has one.
  */
 export class OperationParameters {
-  /** The name of the parameter that takes the body, when the operation has one. */
-  body: string | undefined
   path: NamedParameter[]
   query: NamedParameter[]
   header: NamedParameter[]
@@ -33,7 +31,9 @@ export class OperationParameters {
   constructor(operation: OasOperation) {
     const names = new ScalaNameScope([CLIENT])
 
-    this.body = operation.toRequestBody(() => names.claim(BODY))
+    // The parameter that takes the body is always `body`: it has the name
+    // first, so a parameter of the document with that name gets a number.
+    operation.toRequestBody(() => names.claim(BODY))
 
     this.path = operation.toParams(['path']).map((parameter) => ({
       parameter,

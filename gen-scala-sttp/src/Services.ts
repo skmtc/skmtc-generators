@@ -1,18 +1,9 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { createTrait } from '@skmtc/lang-scala/createIdentifier'
-import { defineAndRegister } from '@skmtc/lang-scala/register'
 import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
 import { ScalaTrait } from '@skmtc/lang-scala/ScalaTrait'
-import { toGeneratedPath } from '@skmtc/lang-scala/toGeneratedPath'
-import {
-  CLIENT_NAME,
-  SERVICES_NAME,
-  SERVICES_PATH,
-  toAccessorName,
-  toServiceName,
-} from './base.ts'
+import { CLIENT_NAME, toAccessorName, toServiceName } from './base.ts'
 
 /**
  * The services of the client: a trait with one member for each tag. The
@@ -44,19 +35,6 @@ export class Services extends ScalaSnippet {
 
     // The trait reads the array when it renders: the services arrive later.
     this.value = new ScalaTrait({ selfType: CLIENT_NAME, members: this.accessors })
-  }
-
-  /** The services of this run: found, or made on the first call. */
-  static of(context: GenerateContextType): Services {
-    const destinationPath = toGeneratedPath(context, SERVICES_PATH)
-
-    const existing = context.findDefinition({ name: SERVICES_NAME, exportPath: destinationPath })
-
-    return existing?.value instanceof Services ? existing.value : defineAndRegister(context, {
-      identifier: createTrait(SERVICES_NAME),
-      value: new Services({ context }),
-      destinationPath,
-    }).value
   }
 
   /** Adds the service of the operation's tag, unless the trait has its member. */

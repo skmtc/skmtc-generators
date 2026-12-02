@@ -236,6 +236,33 @@ import sttp.client4.Request
   )
 })
 
+Deno.test('a cookie parameter is no parameter of the method, and no step of the request', () => {
+  const { artifacts } = generate(
+    toDocument('/sessions', 'get', {
+      tags: ['sessions'],
+      parameters: [
+        { name: 'tracking', in: 'cookie', required: true, schema: { type: 'string' } },
+        { name: 'limit', in: 'query', schema: { type: 'integer' } },
+      ],
+    }),
+  )
+
+  const service = artifacts['api/SessionsService.generated.scala']
+
+  assertStringIncludes(
+    service,
+    `  def getApiSessions(
+    limit: Option[Long] = None
+  ): Request[Either[ApiError, Unit]] =
+    client
+      .request(Method.GET, "/sessions")
+      .query("limit", limit)
+      .asUnit
+`,
+  )
+  assertEquals(service.includes('tracking'), false)
+})
+
 Deno.test('a body that can be absent is an Option with the default None', () => {
   const { artifacts } = generate(wire)
 

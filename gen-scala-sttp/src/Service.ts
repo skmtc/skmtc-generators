@@ -2,17 +2,8 @@ import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperatio
 import { ScalaClass } from '@skmtc/lang-scala/ScalaClass'
 import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaParameter } from '@skmtc/lang-scala/ScalaParameter'
-import { toScalaOasOperationIndexBase } from '@skmtc/lang-scala/toScalaOasOperationIndexBase'
-import denoJson from '../deno.json' with { type: 'json' }
-import { CLIENT, CLIENT_NAME, toServiceName, toServicePath, toTag } from './base.ts'
+import { CLIENT, CLIENT_NAME, ServiceBase, toTag } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-
-const ServiceBase = toScalaOasOperationIndexBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: ({ operation }) => toServiceName(operation),
-  toIdentifierType: () => ({ type: 'class' }),
-  toExportPath: ({ operation }) => toServicePath(operation),
-})
 
 /**
  * The service of one tag: a class with one method for each of its

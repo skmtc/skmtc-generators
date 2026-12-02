@@ -2,34 +2,25 @@ import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOpera
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { ScalaCircePlace } from '@skmtc/gen-scala-circe/ScalaCircePlace'
 import { FileScope } from '@skmtc/gen-scala-circe/ScalaCirceScope'
-import { ScalaChain } from '@skmtc/lang-scala/ScalaChain'
 import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaList } from '@skmtc/lang-scala/ScalaList'
 import { ScalaMethod } from '@skmtc/lang-scala/ScalaMethod'
-import { toScalaOasOperationProjectionBase } from '@skmtc/lang-scala/toScalaOasOperationProjectionBase'
-import denoJson from '../deno.json' with { type: 'json' }
 import {
   BODY,
-  CLIENT,
   METHOD_TYPE,
   REQUEST_TYPE,
   toBodyTypeName,
-  toMethodName,
   toResponseTypeName,
+  toServiceMethodBase,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodParameter, OperationInput } from './MethodParameter.ts'
 import { OperationParameters } from './OperationParameters.ts'
-import { BodyStep, ParameterStep, RequestLine } from './RequestSteps.ts'
 import { RequestType, ResponseDiscard, ResponseRead } from './ResponseSteps.ts'
 import { Service } from './Service.ts'
+import { ServiceRequest } from './ServiceRequest.ts'
 
-const ServiceMethodBase = toScalaOasOperationProjectionBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: ({ operation, variant }) => toMethodName(operation, variant),
-  toIdentifierType: () => ({ type: 'def' }),
-  toIndex: () => Service,
-})
+const ServiceMethodBase = toServiceMethodBase(Service)
 
 /**
  * The method of an operation: a member of its service.
@@ -110,17 +101,7 @@ export class ServiceMethod extends ServiceMethodBase {
         ...inputs.filter((input) => !input.required),
       ],
       result: new RequestType(response.type),
-      body: new ScalaChain({
-        receiver: CLIENT,
-        calls: [
-          new RequestLine(operation),
-          ...parameters.path.map((named) => new ParameterStep({ location: 'path', named })),
-          ...parameters.query.map((named) => new ParameterStep({ location: 'query', named })),
-          ...parameters.header.map((named) => new ParameterStep({ location: 'header', named })),
-          operation.toRequestBody(({ contentType }) => new BodyStep(contentType)),
-          response,
-        ],
-      }),
+      body: new ServiceRequest({ operation, parameters, response }),
     })
 
     this.register({
@@ -143,14 +124,17 @@ export class ServiceMethod extends ServiceMethodBase {
 class MethodSummary {
   summary: string | undefined
   route: Route
+  /** The summary and the route, with a blank line between them. */
+  paragraphs: ScalaList
 
   constructor(operation: OasOperation) {
     this.summary = operation.summary ?? operation.description
     this.route = new Route(operation)
+    this.paragraphs = ScalaList.toParagraphs([this.summary, this.route])
   }
 
   toString(): string {
-    return `${ScalaList.toParagraphs([this.summary, this.route])}`
+    return `${this.paragraphs}`
   }
 }
 

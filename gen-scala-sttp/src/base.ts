@@ -2,6 +2,11 @@ import { toEndpointName } from '@skmtc/core/naming'
 import { withVariant } from '@skmtc/core/withVariant'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { ScalaName } from '@skmtc/lang-scala/ScalaName'
+import { toScalaOasOperationIndexBase } from '@skmtc/lang-scala/toScalaOasOperationIndexBase'
+import { toScalaOasOperationProjectionBase } from '@skmtc/lang-scala/toScalaOasOperationProjectionBase'
+import denoJson from '../deno.json' with { type: 'json' }
+import type { EnrichmentSchema } from './enrichments.ts'
+import type { Service } from './Service.ts'
 
 // '@/' is the project's basePath: the folder of the Scala package. Every
 // generated file is in that one folder, with the hand-written
@@ -84,3 +89,25 @@ export const toResponseTypeName = (methodName: string): string =>
  */
 export const toParameterTypeName = (methodName: string, name: string): string =>
   `${new ScalaName(methodName).toType()}${new ScalaName(name).toType()}`
+
+/** The base of the class of a service: one file for each tag, with the name of the service. */
+export const ServiceBase = toScalaOasOperationIndexBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation }) => toServiceName(operation),
+  toIdentifierType: () => ({ type: 'class' }),
+  toExportPath: ({ operation }) => toServicePath(operation),
+})
+
+/**
+ * The base of the method of an operation: a member of the service that
+ * it is given. The file of the method gives the class of the service,
+ * which extends {@link ServiceBase}: this file cannot import that class
+ * as a value.
+ */
+export const toServiceMethodBase = (index: typeof Service) =>
+  toScalaOasOperationProjectionBase<EnrichmentSchema>({
+    id: denoJson.name,
+    toIdentifierName: ({ operation, variant }) => toMethodName(operation, variant),
+    toIdentifierType: () => ({ type: 'def' }),
+    toIndex: () => index,
+  })

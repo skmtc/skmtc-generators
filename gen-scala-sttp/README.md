@@ -1,8 +1,8 @@
 # @skmtc/gen-scala-sttp
 
 A Scala 3 SDK for an OpenAPI document, on
-[sttp client 4](https://sttp.softwaremill.com) and circe: a client, a
-service for each tag, and a typed method for each operation. A method
+[sttp client 4](https://sttp.softwaremill.com) and circe. It has a
+client, a service for each tag, and a typed method for each operation. A method
 gives an sttp request and sends nothing, so the SDK works with every
 sttp backend: synchronous, `Future`, cats-effect or ZIO. The output
 targets Scala 3.3 or later.
@@ -72,8 +72,8 @@ jq '.results[][].generate["@skmtc/gen-scala-sttp"]
 
 ### The text of a value in a request
 
-A parameter is written as its JSON value with no quotes, from the circe
-`Encoder` of its type.
+The client writes a parameter as its JSON value with no quotes, from the
+circe `Encoder` of its type.
 
 | Value | In a path, a query or a header |
 |---|---|
@@ -85,15 +85,15 @@ A parameter is written as its JSON value with no quotes, from the circe
 | An array in a path or a header | The items with commas between them: `a,b` |
 
 A path parameter that is empty, `.` or `..` throws an
-`IllegalArgumentException`, and no request is made: a server can read
-such a path as another resource. Change `ApiRequest.path` in your
-`Client.scala` for another rule.
+`IllegalArgumentException`, and the client makes no request. A server
+can read such a path as another resource. Change `ApiRequest.path` in
+your `Client.scala` for another rule.
 
 A number has no exponent: `1000000`, and not `1.0E6`.
 
-A body is sent with the `Content-Type` of the document: a JSON media
-type other than `application/json` keeps its own. A body that is `None`
-is not sent.
+The client sends a body with the `Content-Type` of the document. A JSON
+media type other than `application/json` keeps its own. The client sends
+no body for `None`.
 
 ## Set up a project
 
@@ -109,11 +109,14 @@ is not sent.
 
    ```scala
    libraryDependencies ++= Seq(
-     "com.softwaremill.sttp.client4" %% "core" % "4.0.13",
-     "io.circe" %% "circe-core" % "0.14.14",
-     "io.circe" %% "circe-parser" % "0.14.14"
+     "com.softwaremill.sttp.client4" %% "core" % "4.0.27",
+     "io.circe" %% "circe-core" % "0.14.17",
+     "io.circe" %% "circe-parser" % "0.14.17"
    )
    ```
+
+   sttp client 4.0.27 is the newest release that Scala 3.3 can read.
+   sttp client 4.1.4 needs Scala 3.9 or later.
 
 4. Set `settings.formatter` to `"scalafmt"` in `skmtc.config.json`.
 
@@ -150,17 +153,23 @@ the backend, in the effect of the backend.
 
 - The methods are `get`, `post`, `put`, `patch` and `delete`.
 - A request body and a response are JSON. An operation with another body
-  or response (a form, a multipart upload, a text or binary download)
-  gets no method: see "Operations with no method".
-- The `style` and `explode` of a parameter are not read. An array has
-  the form that is the default of OpenAPI for its place, and an object
-  is written as its JSON text. A cookie parameter is not sent.
+  or response gets no method: a form, a multipart upload, a text or
+  binary download. See "Operations with no method".
+- The generator ignores the `style` and `explode` of a parameter. An
+  array has the default form of OpenAPI for its place. An object is its
+  JSON text. The client sends no cookie parameter, and the method has no
+  parameter for one.
 - A `{name}` of a path that the operation does not declare as a
   parameter has no value. `ApiRequest.uri` then throws
-  `NoSuchElementException` when the request is made. Declare the
+  `NoSuchElementException` when the code calls the method. Declare the
   parameter in the document, or with an overlay.
 - A path parameter that is empty, `.` or `..` throws an
-  `IllegalArgumentException`. Every other failure is a `Left`.
+  `IllegalArgumentException`. A `{name}` with no parameter throws
+  `NoSuchElementException` (above). Every other failure is a `Left`.
+- The body of an `ApiError.Status` is text. The generator does not read
+  the error schema of the document. Read it with
+  `io.circe.parser.decode[ErrorBody](body)`. The reference guide gives
+  sttp's `ResponseException` here.
 - Two parameters that give one Scala name get a number (`id`, `id2`). So
   does a parameter named `client`, and a parameter named `body` of an
   operation that has a body. A parameter that is a keyword is in
@@ -172,8 +181,8 @@ the backend, in the effect of the backend.
   model named as a type of the SDK (`Client`, `ApiError`, `ApiRequest`,
   `Services`, `Request`, `Method`) the suffix `Model`. These clashes
   remain. For each, give one of the two another name in the document or
-  with an overlay, or change the name in a clone of the generator
-  (`src/base.ts`).
+  with an overlay. You can also change the name in a clone of the
+  generator (`src/base.ts`).
 
   | Clash | Example | What happens |
   |---|---|---|
@@ -189,6 +198,6 @@ the backend, in the effect of the backend.
 
 `skmtc clone <project> -g @skmtc/gen-scala-sttp` copies the source into
 your project. The names are in `src/base.ts`. Each part of a method is
-one class: a parameter in `src/MethodParameter.ts`, the calls of the
-request in `src/RequestSteps.ts`, and the response in
-`src/ResponseSteps.ts`.
+one class: a parameter in `src/MethodParameter.ts`, the request in
+`src/ServiceRequest.ts`, its calls in `src/RequestSteps.ts`, and the
+response in `src/ResponseSteps.ts`.
