@@ -113,7 +113,7 @@ type CsStjPropertyArgs = {
   context: GenerateContextType
   destinationPath: string
   key: string
-  /** The C# name: from `toPropertyName`, and unique in its record. */
+  /** The C# name: in Pascal case, and unique in its record. */
   name: string
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean

@@ -54,14 +54,39 @@ export const INTEGER_FORMATS: ReadonlyMap<string, LeafType> = new Map([
   ['int32', { name: 'int', namespace: undefined }],
 ])
 
+/**
+ * The types in the signatures of the SDK (`gen-csharp-http`): its
+ * hand-written classes, and the types of .NET that their public members
+ * and the methods of a service take and return. The models are in the
+ * same namespace, where a model of one of these names hides the type: a
+ * model named `Task` is the `Task` that a method returns. Real documents
+ * have such models, so the name of one gets the suffix `Model`.
+ */
+const RESERVED_NAMES: ReadonlySet<string> = new Set([
+  'ApiClient',
+  'ApiException',
+  'ApiRequest',
+  'CancellationToken',
+  'Exception',
+  'HttpClient',
+  'HttpMethod',
+  'HttpRequestMessage',
+  'HttpResponseHeaders',
+  'HttpStatusCode',
+  'JsonSerializerOptions',
+  'Task',
+])
+
 export const CsStjBase = toCsModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
 
   // The type name, from the ref only, in Pascal case. `toModelName` names
   // a component by its `refName`, and any other target by its whole
-  // pointer.
+  // pointer. A name that the SDK reads gets a suffix: `TaskModel`.
   toIdentifierName({ ref }): string {
-    return new CsName(toModelName(ref)).toPascal()
+    const name = new CsName(toModelName(ref)).toPascal()
+
+    return RESERVED_NAMES.has(name) ? `${name}Model` : name
   },
 
   // A model is an object with properties or a string with an `enum`:

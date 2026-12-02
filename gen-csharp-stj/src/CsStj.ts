@@ -53,7 +53,12 @@ const toCsStjValue = (position: Position): SchemaToValueFn =>
     case 'ref': {
       // A component that is a model is written as its name.
       if (csStjEntry.isSupported({ context, ref: schema, variant: 'main' })) {
-        return new CsStjRef({ context, destinationPath, ref: schema, modifiers })
+        return new CsStjRef({
+          context,
+          destinationPath,
+          ref: schema,
+          modifiers,
+        })
       }
 
       // A component that is no model is its own type at each use, with

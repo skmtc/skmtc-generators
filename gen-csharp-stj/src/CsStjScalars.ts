@@ -45,8 +45,9 @@ export class CsStjString extends CsSnippet {
   annotation: CsStjLeaf
 
   constructor(
-    { context, destinationPath, schema, modifiers, generatorKey }:
-      ScalarArgs<OasString>,
+    { context, destinationPath, schema, modifiers, generatorKey }: ScalarArgs<
+      OasString
+    >,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
@@ -74,8 +75,9 @@ export class CsStjNumber extends CsSnippet {
   annotation: CsStjLeaf
 
   constructor(
-    { context, destinationPath, schema, modifiers, generatorKey }:
-      ScalarArgs<OasNumber>,
+    { context, destinationPath, schema, modifiers, generatorKey }: ScalarArgs<
+      OasNumber
+    >,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
@@ -101,8 +103,9 @@ export class CsStjInteger extends CsSnippet {
   annotation: CsStjLeaf
 
   constructor(
-    { context, destinationPath, schema, modifiers, generatorKey }:
-      ScalarArgs<OasInteger>,
+    { context, destinationPath, schema, modifiers, generatorKey }: ScalarArgs<
+      OasInteger
+    >,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
@@ -127,8 +130,9 @@ export class CsStjBoolean extends CsSnippet {
   annotation: CsStjLeaf
 
   constructor(
-    { context, destinationPath, schema, modifiers, generatorKey }:
-      ScalarArgs<OasBoolean>,
+    { context, destinationPath, schema, modifiers, generatorKey }: ScalarArgs<
+      OasBoolean
+    >,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 

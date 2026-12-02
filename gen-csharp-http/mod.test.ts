@@ -359,7 +359,9 @@ Deno.test('an operation with a parameter in a form that the client does not writ
     {},
   )
   assertEquals(
-    generate(withOperation({ parameters: [{ ...tags, style: 'pipeDelimited' }] }))
+    generate(
+      withOperation({ parameters: [{ ...tags, style: 'pipeDelimited' }] }),
+    )
       .artifacts,
     {},
   )

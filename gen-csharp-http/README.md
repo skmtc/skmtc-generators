@@ -131,44 +131,51 @@ the status, the body as text, and the headers of the response.
 - A request body and a response are JSON. An operation with another body or
   response (a multipart upload, a binary download) gets no method.
 - An operation with a parameter that is an object, or an array of objects, gets
-  no method: in the path, in the query or in a header. The form of an object
-  there depends on its `style`, which the client does not write.
-- An operation whose path has a `{name}` that it does not declare as a parameter
-  gets no method.
-- The `style` and `explode` of a parameter are not read. An array has the form
-  that is the default of OpenAPI for its place.
-- A cookie parameter is not sent.
-- The response is the first success response of the document. A response with
-  the status 204 gives the default value of the type: `null` for a model.
+  no method: in the path, in the query or in a header.
+- An operation with a parameter in a form that the client does not write gets no
+  method: a `style` that is not the default of its place, or an array in the
+  query with `explode: false`.
+- An operation with a required cookie gets no method. A cookie that can be
+  absent is not sent.
+- A path with a `{name}` that the operation does not declare is sent as it is,
+  and the API refuses the request.
+- The response is the first success response of the document. A method that
+  gives a value never gives `null`: a response with the status 204 or with the
+  JSON `null` throws an `InvalidOperationException`, also when the schema of the
+  response says `nullable`.
 - Two parameters that give one C# name get a number (`id`, `id2`). So does a
   parameter named as a name that a method reads (`body`, `request`, `client`,
   `cancellationToken`).
-- A tag named as a member of the client (`SendAsync`, `ToString`, `ApiClient`)
-  gets a property with the suffix `Api`: `client.ToStringApi`.
+- Each read of `client.Pets` makes a new service. A service holds the client and
+  no more.
+- A method has no `<param>` comments.
+- `ApiRequest` writes a parameter with reflection
+  (`JsonSerializer.SerializeToElement`), so the SDK is not safe for trimming or
+  for native AOT.
 - An inline body or response is a record in a file of its own.
   `@skmtc/gen-csharp-stj` names it from its place in the document: see the
   limits in its README.
-- Every name is in one namespace. `@skmtc/gen-csharp-stj` gives a model the
-  suffix `Model` when it has the name of a type in the signatures of the SDK
-  (`Task`, `ApiClient`, `HttpStatusCode`, `CancellationToken`: the list is
-  `reservedNames` in its `src/base.ts`). A model named as another type that a
-  hand-written file reads (`Uri`, `List`) hides that type, and the compiler
-  reports it. These clashes remain. For each, give one of the two another name
-  in the document or with an overlay, or change the name in a clone of the
-  generator (`src/base.ts`).
+- Every name is in one namespace. The generator makes no check for these
+  clashes. For each, give one of the two another name in the document or with an
+  overlay, or change the name in a clone of the generator.
 
-  | Clash                                   | Example                                   | What happens                                          |
-  | --------------------------------------- | ----------------------------------------- | ----------------------------------------------------- |
-  | A service and a model                   | The tag `web` beside a model `WebService` | The run fails: `Registered definition mismatch`       |
-  | Two operations and one method           | `GET /pets/{id}` and `GET /pets/id`       | The run fails: `Registered definition mismatch`       |
-  | Two tags and one property of the client | The tags `ToString` and `to string api`   | The run fails: `both give the property 'ToStringApi'` |
+  | Clash                              | Example                                     | What happens                                                |
+  | ---------------------------------- | ------------------------------------------- | ----------------------------------------------------------- |
+  | A service and a model              | The tag `pets` beside a model `PetsService` | The run fails: `Registered definition mismatch`             |
+  | Two operations and one method      | `GET /pets/{id}` and `GET /pets/id`         | The run fails: `Registered definition mismatch`             |
+  | A model and a type of .NET         | A model `Uri` or `String`                   | The model hides the type of .NET, and the compiler says so  |
+  | A tag and a member of every object | The tag `ToString` or `Equals`              | The compiler reports a member that hides another (`CS0108`) |
+- `@skmtc/gen-csharp-stj` gives a model the suffix `Model` when it has the name
+  of a type in the signatures of the SDK (`Task`, `ApiClient`,
+  `CancellationToken`): `TaskModel`.
 - A method name comes from the method and the path (`GetApiPetsPetIdAsync`).
-  Clone the generator and change `toMethodName` in `src/base.ts` to use other
-  names.
+  Clone the generator and change `toIdentifierName` in `src/ServiceMethod.ts` to
+  use other names.
 
 ## Change what it writes
 
 `skmtc clone <project> -g @skmtc/gen-csharp-http` copies the source into your
-project. The names are in `src/base.ts`. Each part of a method is one class: the
-request and its parameters in `src/RequestSteps.ts`, the response in
-`src/ResponseSteps.ts`, and the signature in `src/ServiceMethod.ts`.
+project. The names of a tag are in `src/base.ts`. Each part of a method is one
+class: the request and its parameters in `src/RequestSteps.ts`, the response in
+`src/ResponseSteps.ts`, and the signature in `src/ServiceMethod.ts`. The rules
+for which operations get a method are in `src/OperationSupport.ts`.
