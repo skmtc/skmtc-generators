@@ -1,23 +1,21 @@
 {
-  "core": "jsr:@skmtc/core@0.63.4",
+  "core": "jsr:@skmtc/core@0.64.0",
   "generators": {
     "gen-arktype": {
       "language": "typescript",
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 20,
+        "failed": 11,
         "buckets": {
-          "… is recursive, which gen-… cannot render": 11,
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
-          "Registered definition mismatch": 8
+          "… is recursive, which gen-… cannot render": 11
         }
       },
       "compile": {
         "documents": 20,
-        "failed": 8,
+        "failed": 7,
         "buckets": {
-          "TS2589 Type instantiation is excessively deep and possibly infinite.": 8
+          "TS2589 Type instantiation is excessively deep and possibly infinite.": 7
         }
       }
     },
@@ -29,11 +27,10 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 14,
+        "failed": 6,
         "buckets": {
           "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
-          "Registered definition mismatch": 12
+          "Registered definition mismatch": 5
         }
       },
       "compile": null
@@ -45,11 +42,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 10,
+        "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
-          "Registered definition mismatch": 8
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -69,10 +64,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 4,
+        "failed": 1,
         "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 2,
-          "Registered definition mismatch": 2
+          "Registered definition mismatch": 1
         }
       },
       "compile": null
@@ -96,11 +90,11 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 14,
+        "failed": 10,
         "buckets": {
           "… has the property \"…\", which encoding/json cannot read from a struct tag": 3,
           "'…' has two schemas for the type '…'": 1,
-          "Registered definition mismatch": 12
+          "Registered definition mismatch": 8
         }
       },
       "compile": null
@@ -110,12 +104,12 @@
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 13,
+        "failed": 7,
         "buckets": {
           "… has the property \"…\", which encoding/json cannot read from a struct tag": 1,
           "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
           "'…' has two schemas for the type '…'": 1,
-          "Registered definition mismatch": 11
+          "Registered definition mismatch": 4
         }
       },
       "compile": {
@@ -132,10 +126,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 15,
+        "failed": 5,
         "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 4,
-          "Registered definition mismatch": 12
+          "Registered definition mismatch": 5
         }
       },
       "compile": null
@@ -147,12 +140,12 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 13,
+        "failed": 8,
         "buckets": {
           "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
           "'…' binds the name '…' twice": 1,
           "'…' has two schemas for the class '…'": 1,
-          "Registered definition mismatch": 10
+          "Registered definition mismatch": 5
         }
       },
       "compile": null
@@ -162,20 +155,20 @@
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 23,
+        "failed": 18,
         "buckets": {
           "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
           "$ref.startsWith is not a function": 5,
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
-          "Registered definition mismatch": 8,
           "Synthesized declaration '…' (from […]) collides with the component schema of the same class name — both would land in one Kotlin package. Re": 10,
           "Synthesized declaration '…' (from […]) is already claimed by a different schema position […] — two inline schemas converge to one Kotlin cla": 2
         }
       },
       "compile": {
         "documents": 8,
-        "failed": 0,
-        "buckets": {}
+        "failed": 1,
+        "buckets": {
+          "syntax error": 1
+        }
       }
     },
     "gen-kotlin-spring": {
@@ -185,13 +178,13 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 34,
+        "failed": 30,
         "buckets": {
           "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
           "$ref.startsWith is not a function": 4,
           "Cannot synthesize a declaration name": 10,
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 2,
-          "Registered definition mismatch": 10,
+          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file. `settings.generate": 1,
+          "Registered definition mismatch": 3,
           "Synthesized declaration '…' (from […]) collides with the component schema of the same class name — both would land in one Kotlin package. Re": 10,
           "Synthesized declaration '…' (from […]) is already claimed by a different schema position […] — two inline schemas converge to one Kotlin cla": 3
         }
@@ -207,7 +200,9 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 1
+          "@/docs/envelopes-envelopeId-documents-documentId-events-POST.generated.md": 1,
+          "@/docs/envelopes-envelopeid-documents-POST.generated.md": 1,
+          "@/docs/envelopes-envelopeId-requirements-POST.generated.md": 1
         }
       },
       "compile": null
@@ -229,10 +224,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 13,
+        "failed": 5,
         "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 2,
-          "Registered definition mismatch": 12
+          "Registered definition mismatch": 5
         }
       },
       "compile": null
@@ -242,10 +236,9 @@
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 8,
+        "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "Registered definition mismatch": 7
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -264,10 +257,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 11,
+        "failed": 3,
         "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 2,
-          "Registered definition mismatch": 9
+          "Registered definition mismatch": 3
         }
       },
       "compile": null
@@ -281,10 +273,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 5,
+        "failed": 2,
         "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 1,
-          "Registered definition mismatch": 4
+          "Registered definition mismatch": 2
         }
       },
       "compile": null
@@ -298,10 +289,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 5,
+        "failed": 2,
         "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 1,
-          "Registered definition mismatch": 4
+          "Registered definition mismatch": 2
         }
       },
       "compile": null
@@ -314,10 +304,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 4,
+        "failed": 1,
         "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 2,
-          "Registered definition mismatch": 2
+          "Registered definition mismatch": 1
         }
       },
       "compile": null
@@ -330,10 +319,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 13,
+        "failed": 4,
         "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
-          "Registered definition mismatch": 11
+          "Registered definition mismatch": 4
         }
       },
       "compile": null
@@ -346,10 +334,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 13,
+        "failed": 4,
         "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
-          "Registered definition mismatch": 11
+          "Registered definition mismatch": 4
         }
       },
       "compile": null
@@ -359,10 +346,9 @@
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 8,
+        "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "Registered definition mismatch": 7
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -376,11 +362,8 @@
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 10,
-        "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
-          "Registered definition mismatch": 8
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": {
         "documents": 20,
@@ -395,11 +378,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 10,
-        "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
-          "Registered definition mismatch": 8
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": {
         "documents": 20,
@@ -414,11 +394,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 10,
-        "buckets": {
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file.": 3,
-          "Registered definition mismatch": 8
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": {
         "documents": 20,
