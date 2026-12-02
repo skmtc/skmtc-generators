@@ -18,8 +18,8 @@ Its style follows `erlef/oidcc`, a hand-written Erlang client on `httpc` and the
 
 ## Set up a project
 
-1. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. This step is
-   required. The name of an Erlang file is the name of its module, so a file
+1. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. You must do
+   this step. The name of an Erlang file is the name of its module, so a file
    cannot be `pets_api.generated.erl`. With the default suffix the run fails,
    and the message names the setting.
 2. Point `basePath` at the `src` folder of your Erlang application.
@@ -28,7 +28,7 @@ Its style follows `erlef/oidcc`, a hand-written Erlang client on `httpc` and the
    every document, so the generator does not write it. Add retries, logging and
    other authentication there.
 4. Add `inets` to the `applications` of your `.app.src` file, and `ssl` for an
-   `https` URL. `httpc` needs them to be started.
+   `https` URL. `httpc` needs your application to start them.
 
 ## What it writes
 
@@ -78,8 +78,8 @@ with it:
   The module exports each of them. A response with no name also has a function
   that reads it, `get_api_pets_response_from_json/1`, which the module does not
   export.
-- The type of a path parameter is written in the spec of the function, with no
-  name of its own: `PetId :: integer()`.
+- The spec of the function has the type of a path parameter, with no name of its
+  own: `PetId :: integer()`.
 
 ### The options
 
@@ -90,16 +90,16 @@ the keys of a model are.
   a key that the map must have (`:=`). Any other is a key that the map can have
   (`=>`).
 - When the map has no required key, the service also has the function with one
-  argument less, which sends no option:
+  argument less. That function sends no option:
 
   ```erlang
   {ok, Pets} = pets_api:get_api_pets(Client),
   {ok, Pets} = pets_api:get_api_pets(Client, #{limit => 10}).
   ```
 
-- A query parameter or a header that the map does not have is not sent. This is
-  also true for a required one: only the type of the map says that the key is
-  there.
+- The client does not send a query parameter or a header that the map does not
+  have. This is also true for a required one: only the type of the map says that
+  the key is there.
 
 ### The response
 
@@ -123,7 +123,8 @@ The success response is the one of the lowest `2xx` status of the operation.
 | An array in a path or a header                | The items with commas between them: `a,b`                            |
 | A map                                         | None. The call stops with the error `{unsupported_parameter, Value}` |
 
-The body is sent as JSON, with the media type that the document gives it.
+The client sends the body as JSON, with the media type that the document gives
+it.
 
 ## The client
 
@@ -175,20 +176,20 @@ of the document. The client reads the body of each error with that one schema.
 - The methods are `get`, `post`, `put`, `patch` and `delete`.
 - A request body and a response are JSON. An operation with another body or
   response (a multipart upload, a binary download) gets no function.
-- Each status from 200 to 299 is a success, and the client reads its body with
-  the schema of the success response. It does not look at which statuses the
+- Each status from 200 to 299 is a success. The client reads its body with the
+  schema of the success response. It does not look at which statuses the
   document has. An answer with an empty body gives `ok`, also for an operation
   that has no such status.
-- The body of each error is read with one schema. An operation with a schema for
-  `404` and another for `422` gives the second as JSON with binary keys.
+- The client reads the body of each error with one schema. An operation with a
+  schema for `404` and another for `422` gives the second as JSON with binary
+  keys.
 - A parameter that is an object, or an array of objects, has no form in a
-  request: the client stops the call with `{unsupported_parameter,
-  Value}`
-  when you give it one. The form of an object there depends on its `style`,
-  which the client does not write.
-- The `style` and `explode` of a parameter are not read. An array has the form
-  that is the default of OpenAPI for its place.
-- A cookie parameter is not sent.
+  request. The client stops the call with `{unsupported_parameter, Value}` when
+  you give it one. The form of an object there depends on its `style`, which the
+  client does not write.
+- The generator does not read the `style` and `explode` of a parameter. An array
+  has the form that is the default of OpenAPI for its place.
+- The client does not send a cookie parameter.
 - A path parameter named `client`, `body`, `opts` or `request` has the variable
   of another argument of the function. Give the parameter another name in the
   document or with an overlay, or change the variables in a clone
@@ -197,28 +198,30 @@ of the document. The client reads the body of each error with that one schema.
   one value.
 - A body that the document says can be absent is still an argument of the
   function.
-- A response is read by `@skmtc/gen-erlang-json`, which does not check the type
-  of a string, a number or a boolean. See the limits of that package.
+- `@skmtc/gen-erlang-json` reads a response, and it does not check the type of a
+  string, a number or a boolean. See the limits of that package.
 - The name of a module is one name in the whole Erlang system. A service has the
   suffix `_api`, and a model of `@skmtc/gen-erlang-json` has the suffix
   `_model`. A tag named `api_client` gives `api_client_api`.
 - Two operations that give one function name fail the run:
   `Registered definition mismatch`. The paths `/orders` and `/orders.` give one
   name, and so do `/pets/{pet_id}` and `/pets/{petID}`. Give one of the two
-  paths another name in the document or with an overlay, or change the name in a
-  clone of the generator (`src/base.ts`).
+  paths another name in the document or with an overlay. You can also change the
+  name in a clone of the generator (`src/base.ts`).
 - A function name comes from the method and the path (`get_api_pets_pet_id`).
   Clone the generator and change `toIdentifierName` in `src/base.ts` to use
   other names.
-- The output is not formatted, and a function with many query parameters has a
-  long line. Run `erlfmt` on it if your project uses it.
+- No formatter runs on the output, and a function with many query parameters has
+  a long line. Run `erlfmt` on it if your project uses it.
 
 ## Change what it writes
 
 `skmtc clone <project> -g @skmtc/gen-erlang-httpc` copies the source into your
 project. The names and the variables are in `src/base.ts`. Each part of a
-function is one class: the function in `src/ServiceFunction.ts`, its arguments
-in `src/Arguments.ts`, the request in `src/Request.ts`, the response in
-`src/Response.ts`, and the `-moduledoc` of a service in `src/ServiceModule.ts`.
+function is one class. The function is in `src/ServiceFunction.ts`, and its
+arguments are in `src/Arguments.ts`. The request is in `src/Request.ts`, and the
+response is in `src/Response.ts`. The `-moduledoc` of a service is in
+`src/ServiceModule.ts`.
+
 What the document says about the responses of an operation is in
 `src/OperationResponses.ts`.

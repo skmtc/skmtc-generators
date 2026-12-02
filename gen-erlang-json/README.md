@@ -1,8 +1,9 @@
 # @skmtc/gen-erlang-json
 
-An Erlang module for each schema of an OpenAPI document: the type of the schema,
-and the functions that read and write it with the `json` module of OTP. The
-output needs no package outside OTP, and targets Erlang/OTP 27 or later.
+An Erlang module for each schema of an OpenAPI document. The module has the type
+of the schema, and the functions that read and write it with the `json` module
+of OTP. The output needs no package outside OTP, and targets Erlang/OTP 27 or
+later.
 
 ```erlang
 -module(order_model).
@@ -32,15 +33,15 @@ Order = order_model:decode(Body),
 Body2 = order_model:encode(Order#{notes => <<"Leave at the door.">>}).
 ```
 
-Its style follows `erlef/oidcc`, a hand-written Erlang client on the same `json`
-module: a type that names each field, an atom for a value of an enum, a binary
-for a string, and one type `t()` in each module. A model is a map with atom
+Its style is that of `erlef/oidcc`, a hand-written Erlang client on the same
+`json` module. A type names each field. A value of an enum is an atom, and a
+string is a binary. Each module has one type, `t()`. A model is a map with atom
 keys, and not a record.
 
 ## Set up a project
 
-1. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. This step is
-   required. Erlang reads the name of a file as the name of its module, and
+1. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. You must do
+   this step. Erlang reads the name of a file as the name of its module, and
    `order_model.generated.erl` is not a module name. With the default suffix the
    run fails, and the message names the setting.
 2. Point `basePath` at the `src` folder of your application.
@@ -99,8 +100,8 @@ So JSON from outside never makes a new atom, and cannot fill the atom table.
 
 ### What `from_json/1` does with a key or a value it does not know
 
-- A key that is no property is left out. An object with `additionalProperties`
-  keeps it, with its binary key.
+- The value does not have a key that is no property. An object with
+  `additionalProperties` keeps it, with its binary key.
 - A value that an enum does not have stays a binary. An API can add a value to
   an enum, and your code still reads the response:
 
@@ -117,8 +118,8 @@ So JSON from outside never makes a new atom, and cannot fill the atom table.
   ```
 
 - A value of an enum is an atom only when that is safe. The values `"true"`,
-  `"false"` and `"null"` stay binaries, because `json:encode/1` writes the atoms
-  `true`, `false` and `null` as JSON of another type. A value of more than 255
+  `"false"` and `"null"` stay binaries. `json:encode/1` writes the atoms `true`,
+  `false` and `null` as JSON of another type. A value of more than 255
   characters stays a binary, because an atom cannot hold it.
 
 ### What `from_json/1` checks
@@ -163,45 +164,44 @@ name (`Cat`).
 ### The module names
 
 A model named `OrderStatus` is the module `order_status_model`. Erlang has one
-space of module names for every application and for OTP itself, and the suffix
-keeps a model named `Lists`, `File` or `User` apart from the modules `lists`,
-`file` and `user`. To give the modules the prefix of your application in place
-of the suffix, clone the generator and change `toIdentifierName` in
-`src/base.ts`.
+space of module names for every application and for OTP itself. The suffix keeps
+a model named `Lists`, `File` or `User` apart from the modules `lists`, `file`
+and `user`. To give the modules the prefix of your application in place of the
+suffix, clone the generator and change `toIdentifierName` in `src/base.ts`.
 
 ## Limits
 
-- `from_json/1` does not check the type of a string, a number or a boolean. A
-  string where the schema has an integer is read as it is, and the type `t()`
-  says that it is an integer. Check the value where you need it
-  (`is_integer(Id)`).
-- A `readOnly` or a `writeOnly` property is not required in the type, and
-  `from_json/1` does not check that it is there: one type is for the request and
+- `from_json/1` does not check the type of a string, a number or a boolean. It
+  keeps a string where the schema has an integer. The type `t()` then says that
+  the value is an integer. Check the value where you need it (`is_integer(Id)`).
+- A `readOnly` or a `writeOnly` property is an optional key of the type. Also,
+  `from_json/1` does not check that it is there. One type is for the request and
   the response.
-- A `oneOf` or an `anyOf` with a model or an enum as a member, and no `mapping`
-  in its `discriminator`, is `json:decode_value()`: the value as `json:decode/1`
-  gave it, with binary keys. The JSON does not say which member a value is. Read
-  it with the `from_json/1` of the member you expect.
-- A `discriminator` with no `mapping` is not read. The values of its members are
-  then their names in the document, and many documents write other values there.
-- A member of a union that its `mapping` does not name, or that is no `$ref`,
-  has no clause in `from_json/1`. When the `mapping` names no member, the union
-  is read as one with no `mapping`.
+- Some unions have a model or an enum as a member, and no `mapping` in their
+  `discriminator`. Such a `oneOf` or `anyOf` is `json:decode_value()`: the value
+  as `json:decode/1` gave it, with binary keys. The JSON does not say which
+  member a value is. Read it with the `from_json/1` of the member you expect.
+- The generator does not read a `discriminator` with no `mapping`. The values of
+  its members are then their names in the document, and many documents write
+  other values there.
+- A member of a union has no clause in `from_json/1` when the `mapping` does not
+  name it. A member that is no `$ref` also has none. When the `mapping` names no
+  member, the generator reads the union as one with no `mapping`.
 - A string with a format is a `binary()`. Erlang has no type for a date or a
   UUID in its standard library: `calendar:rfc3339_to_system_time/1` reads a
   `date-time`.
-- An `allOf` that keeps a `$ref` fails the run, and the message names the
-  setting that makes the parser merge it (`settings.parse.intersections`).
-- Two models whose names differ only in case or in signs (`Pet` and `pet`,
-  `pet-id` and `pet_id`) ask for one module. The run fails. The message names
-  the module, and the `DUPLICATE_NAME` warning of the run names both schemas. A
-  model whose name has no letter of ASCII is the module `x_model`. Give one of
-  them another name in the document or with an overlay, or change
-  `toIdentifierName` in a clone.
+- An `allOf` that keeps a `$ref` fails the run. The message names the setting
+  that makes the parser merge it (`settings.parse.intersections`).
+- Two models ask for one module when their names differ only in case or in
+  signs. Examples: `Pet` and `pet`, `pet-id` and `pet_id`. The run fails. The
+  message names the module, and the `DUPLICATE_NAME` warning of the run names
+  both schemas. A model whose name has no letter of ASCII is the module
+  `x_model`. Give one of them another name in the document or with an overlay,
+  or change `toIdentifierName` in a clone.
 - A property name of more than 255 characters fails the run: an atom cannot hold
   it.
-- An integer `enum` has no clause for a value that it does not have: the type is
-  `1 | 2 | 3`, and any integer is read as it is.
+- An integer `enum` has no clause for a value that it does not have. The type is
+  `1 | 2 | 3`, and `from_json/1` keeps any integer as it is.
 
 ## For another generator
 
@@ -216,8 +216,8 @@ fallbackName }`.
 
 Two more exports are for a type with no name of its own:
 
-- `toErlangJsonValue`, the router, renders the type of a schema in the place
-  where it is used, such as a path parameter in a spec: `integer()`.
+- `toErlangJsonValue` is the router. It renders the type of a schema in its
+  place, such as a path parameter in a spec: `integer()`.
 - `ErlangJsonDecodeValue` renders `json:decode_value()`, for JSON that the
   document gives no schema.
 
@@ -225,6 +225,6 @@ Two more exports are for a type with no name of its own:
 
 `skmtc clone <project> -g @skmtc/gen-erlang-json` copies the source into your
 project. The names are in `src/base.ts`. Each schema type is one class behind
-the router in `src/ErlangJson.ts`: the class renders the type, and its `decoder`
+the router in `src/ErlangJson.ts`. The class renders the type, and its `decoder`
 renders the code that reads the value. The type and the three functions of a
 model are in `src/ErlangJsonProjection.ts`.

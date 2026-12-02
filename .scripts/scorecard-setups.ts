@@ -78,6 +78,13 @@ const CSHARP_TOP = /(?<![\w.@])(?:object|dynamic)(?!\w)/
 /** The types of System.Text.Json that hold any JSON. `CsStjUnknown` and `CsStjUnion` write `JsonElement`. */
 const CSHARP_JSON = /\bJson(?:Element|Node|Document)\b/
 
+/**
+ * `json:decode_value()` as the type of a schema. Each `from_json/1` takes
+ * a value of that type (`Json :: json:decode_value()`), which is no
+ * fallback, so the parameter of a spec does not count.
+ */
+const ERLANG_JSON_VALUE = /(?<!\w :: )json:decode_value\(\)/
+
 /** Python reads a dot in a file name as a package, so the suffix is off. */
 const python = { generatedSuffix: '' }
 
@@ -158,7 +165,12 @@ export const setups: Record<string, Setup> = {
     check: 'go',
     fallbacks: { types: [GO_ANY, /\binterface\{\}/, /json\.RawMessage/], values: STRINGS }
   },
-  'gen-erlang-json': { settings: erlang, check: 'erlang' },
+  // `ErlangJsonDecodeValue`, and the top types of Erlang.
+  'gen-erlang-json': {
+    settings: erlang,
+    check: 'erlang',
+    fallbacks: { types: [ERLANG_JSON_VALUE, /\b(?:term|any|map)\(\)/], values: STRINGS }
+  },
   'gen-erlang-httpc': { settings: erlang, check: 'erlang', baseFiles: 'gen-erlang-httpc/base-files' },
   // `KotlinUnknown` writes `Any?`, `KotlinObject` writes `Map<String, Any?>` for an object with no property, and `KotlinUnion` writes `JsonNode` for a union that is no sealed interface.
   'gen-kotlin-jackson': {
