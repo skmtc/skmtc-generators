@@ -126,10 +126,11 @@ export const setups: Record<string, Setup> = {
   },
   'gen-httpx-pydantic': { settings: python },
   // `RsSerdeUnknown` writes `serde_json::Value`, and the empty object as `HashMap<String, serde_json::Value>`.
+  // `RsSerdeUnionDecode` calls `serde_json::Value::deserialize`: a path into the type is no fallback.
   // Only a double quote starts a Rust string: a single quote starts a lifetime (`'de`).
   'gen-rust-serde': {
     check: 'rust',
-    fallbacks: { types: [/serde_json::Value/], values: [DOUBLE_QUOTED] }
+    fallbacks: { types: [/\bserde_json::Value\b(?!::)/], values: [DOUBLE_QUOTED] }
   },
   'gen-rust-reqwest': {
     check: 'rust',
