@@ -208,7 +208,7 @@ export const setups: Record<string, Setup> = {
   'gen-swift-codable': {
     check: 'swift',
     baseFiles: 'gen-swift-codable/base-files',
-    fallbacks: { types: [/\bJSONValue\b/, /\bAny\b/], values: STRINGS }
+    fallbacks: { types: [/\bJSONValue\b/], values: STRINGS }
   },
   'gen-swift-urlsession': {
     check: 'swift',
