@@ -229,8 +229,9 @@ The columns:
   than one line with a word in it. A template inside another template
   counts in `toString()` too. A key does not count. The own text
   of a template is the text outside its interpolations. A template does
-  not count when its own text is only a name (`${name}Params`,
-  `${a}_${b}`) or a path with a `/` (`@/${dir}/${name}.ts`). `${value}.optional()` and `${LIB}.Null` count.
+  not count when its own text is only a name or a path. `${name}Params`
+  and `${a}_${b}` are names. `@/${dir}/${name}.ts` has a `/`, so it is a
+  path. `${value}.optional()` and `${LIB}.Null` count.
   In `base.ts` at the
   root of `src`, a template builds a name or an export path. There, only a
   template with more than one line counts.
