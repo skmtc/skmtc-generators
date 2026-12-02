@@ -11,6 +11,8 @@ import {
   scoreSource,
   toBarFaults,
   toDifferences,
+  toGone,
+  toGoneFaults,
   toLimitedScore,
   toQuality,
   toRefused,
@@ -469,4 +471,64 @@ Deno.test('toTable - one row for each generator, and no router is a dash', () =>
   assertEquals(rows.length, 4)
   assertEquals(rows[2], '| gen-a | 10 | 2.00 | 4 | 0 | 14 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |')
   assertEquals(rows[3], '| gen-b | 10 | 1.50 | 4 | 0 | - | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 |')
+})
+
+Deno.test('countConcatenation - a callback that returns a string does not make the function around it one that returns a string', () => {
+  const counts = countConcatenation({
+    file: 'a.ts',
+    text: `
+      class A {
+        constructor(items: string[]) {
+          const names = items.map(item => { return \`\${item}\` })
+          this.lines.push('first')
+        }
+      }
+    `
+  })
+
+  assertEquals(counts.push, 0)
+})
+
+Deno.test('countConcatenation - a `+=` with a `+` on its right is one concatenation', () => {
+  const counts = countConcatenation({
+    file: 'a.ts',
+    text: `const f = (b: string): string => { let t = ''; t += 'a' + b; return t }`
+  })
+
+  assertEquals(counts, { plus: 0, plusEquals: 1, join: 0, push: 0 })
+})
+
+Deno.test('countConcatenation - only a throw and the message of an error or of invariant( are left out', () => {
+  const count = (text: string): number => countConcatenation({ file: 'a.ts', text }).plus
+
+  // The trap: a name that ends in `Error` is not an error.
+  assertEquals(count(`const f = () => Effect.mapError(x, e => 'code ' + e + ';')`), 1)
+  assertEquals(count(`const f = () => app.onError(e => 'code ' + e)`), 1)
+  assertEquals(count(`const f = () => new ApiError({ body: 'code ' + e })`), 1)
+  assertEquals(count(`const f = () => { throw new ApiError('no ' + e) }`), 0)
+  assertEquals(count(`const f = () => new Error('no ' + e)`), 0)
+  assertEquals(count(`const f = () => new TypeError('no ' + e)`), 0)
+  assertEquals(count(`const f = () => invariant(ok, 'no ' + e)`), 0)
+  assertEquals(count(`const f = () => assert(ok, 'no ' + e)`), 0)
+  // The first argument of `invariant(` is not its message.
+  assertEquals(count(`const f = () => invariant('a' + e === name, 'no name')`), 1)
+})
+
+Deno.test('countTemplates - an escaped newline counts the same with and without an interpolation', () => {
+  assertEquals(countTemplates({ file: 'a.ts', text: 'const a = `x\\ny`' }), 1)
+  assertEquals(countTemplates({ file: 'a.ts', text: 'const a = `${x}\\ny`' }), 1)
+})
+
+Deno.test('toGone - a name of the record or of the first record with no folder', () => {
+  assertEquals(toGone({ names: ['gen-a', 'gen-foo'], folders: ['gen-a', 'gen-b'] }), ['gen-foo'])
+  assertEquals(toGone({ names: [], folders: ['gen-a'] }), [])
+})
+
+Deno.test('toGoneFaults - a generator that was removed keeps no record and no place in the first record', () => {
+  // The trap: with the old entry, a new generator with the same name would skip the bar.
+  assertEquals(toGoneFaults({ recorded: ['gen-a', 'gen-foo'], first: ['gen-a', 'gen-foo'], folders: ['gen-a'] }), [
+    'gen-foo: the record has it, and no generator has that folder. Run `deno task quality --update`.',
+    'gen-foo: `FIRST_RECORD` in .scripts/quality.ts has it, and no generator has that folder. Remove it there.'
+  ])
+  assertEquals(toGoneFaults({ recorded: ['gen-a'], first: ['gen-a'], folders: ['gen-a', 'gen-new'] }), [])
 })

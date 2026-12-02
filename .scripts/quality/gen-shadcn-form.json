@@ -22,7 +22,7 @@
     "plus": 0,
     "plusEquals": 0,
     "join": 1,
-    "push": 1
+    "push": 0
   },
   "templates": 27,
   "imports": {

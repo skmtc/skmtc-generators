@@ -483,16 +483,39 @@ const hasAncestor = (node: ts.Node, test: (ancestor: ts.Node) => boolean): boole
   return test(parent) || hasAncestor(parent, test)
 }
 
-const isErrorCall = (node: ts.Node): boolean =>
-  (ts.isNewExpression(node) || ts.isCallExpression(node)) &&
-  /(Error|^invariant|^assert)$/.test(node.expression.getText())
+/** The error classes of the language. A class of a generator with `Error` at the end of its name can be a producer. */
+const ERROR_CLASSES = new Set(['Error', 'TypeError', 'RangeError', 'SyntaxError'])
+
+/** The calls that take a message as their second argument. */
+const ASSERTIONS = new Set(['invariant', 'assert'])
+
+/** The message of `new Error(message)` and of `invariant(condition, message)`, when the node is one of them. */
+const toMessage = (node: ts.Node): ts.Node | undefined => {
+  if (ts.isNewExpression(node) && ERROR_CLASSES.has(node.expression.getText())) {
+    return node.arguments?.[0]
+  }
+
+  return ts.isCallExpression(node) && ASSERTIONS.has(node.expression.getText()) ? node.arguments[1] : undefined
+}
+
+/** The node, or a node above it, is the message of an error. */
+const isUnderMessage = (node: ts.Node): boolean => {
+  const parent: ts.Node | undefined = node.parent
+
+  if (parent === undefined) {
+    return false
+  }
+
+  return toMessage(parent) === node || isUnderMessage(parent)
+}
 
 /**
- * In the message of an error: under a `throw`, `new …Error(` or
- * `invariant(`. A message is for a person, so it is not target code.
+ * In the message of an error: under a `throw`, or in the message argument
+ * of `new Error(` or of `invariant(`. A message is for a person, so it is
+ * not target code. A call with `Error` in its name (`Effect.mapError(`) is
+ * a call like any other.
  */
-const isInMessage = (node: ts.Node): boolean =>
-  hasAncestor(node, ancestor => ts.isThrowStatement(ancestor) || isErrorCall(ancestor))
+const isInMessage = (node: ts.Node): boolean => hasAncestor(node, ts.isThrowStatement) || isUnderMessage(node)
 
 /** The `toString()` of a producer: a method of the instances of a class. */
 const isToString = (node: ts.Node): boolean =>
@@ -563,9 +586,22 @@ const isStringy = (node: ts.Expression): boolean => {
 const isStringPlus = (node: ts.Node): node is ts.BinaryExpression =>
   isPlus(node) && (isStringy(node.left) || isStringy(node.right))
 
-/** The top `+` of a chain: `a + 'b' + c` is one concatenation. */
-const isPlusChain = (node: ts.Node): boolean =>
-  isStringPlus(node) && !isStringPlus(toParentOutsideParentheses(node))
+const isPlusEqualsToken = (node: ts.Node): boolean =>
+  ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusEqualsToken
+
+/**
+ * The top `+` of a chain: `a + 'b' + c` is one concatenation. The `+` on
+ * the right of a `+=` is a part of that `+=`, which is counted by itself.
+ */
+const isPlusChain = (node: ts.Node): boolean => {
+  if (!isStringPlus(node)) {
+    return false
+  }
+
+  const parent = toParentOutsideParentheses(node)
+
+  return !isStringPlus(parent) && !isPlusEqualsToken(parent)
+}
 
 type Declared = ts.VariableDeclaration | ts.PropertyDeclaration
 
@@ -590,7 +626,7 @@ const toNames = (nodes: ts.Node[], test: (node: Declared) => boolean): Set<strin
 
 const isPlusEquals = (node: ts.Node, stringNames: Set<string>): boolean =>
   ts.isBinaryExpression(node) &&
-  node.operatorToken.kind === ts.SyntaxKind.PlusEqualsToken &&
+  isPlusEqualsToken(node) &&
   (isStringy(node.right) || stringNames.has(node.left.getText()))
 
 /** `.join(`, `['join'](` and `.join.call(`. */
@@ -604,7 +640,24 @@ const isCodeJoin = (node: ts.Node): boolean =>
 const isStringResult = (node: ts.Expression | undefined): boolean =>
   node !== undefined && (isStringy(node) || isJoin(skipParentheses(node)))
 
-/** By its syntax: a `string` return type, `toString()`, or a `return` of a string or of a `.join(`. */
+/** The nodes of a function that are its own: those of a function inside it are left out. */
+const toOwnNodes = (node: ts.Node): ts.Node[] => {
+  const nodes: ts.Node[] = [node]
+
+  ts.forEachChild(node, child => {
+    if (!isFunctionLike(child)) {
+      nodes.push(...toOwnNodes(child))
+    }
+  })
+
+  return nodes
+}
+
+/**
+ * By its syntax: a `string` return type, `toString()`, or a `return` of a
+ * string or of a `.join(`. Only its own `return` counts: a callback inside
+ * it that returns a string does not make it a function that returns one.
+ */
 const returnsString = (node: ts.Node): boolean => {
   if (!isFunctionLike(node)) {
     return false
@@ -616,7 +669,7 @@ const returnsString = (node: ts.Node): boolean => {
 
   return ts.isArrowFunction(node) && !ts.isBlock(node.body)
     ? isStringResult(node.body)
-    : toNodes(node).some(inner => ts.isReturnStatement(inner) && isStringResult(inner.expression))
+    : toOwnNodes(node).some(inner => ts.isReturnStatement(inner) && isStringResult(inner.expression))
 }
 
 /** `.reduce(` with a callback that returns a string: a `.join(` by another name. */
@@ -872,6 +925,37 @@ export const toRefused = (current: QualityRecord): string[] =>
     .filter(([folder]) => !FIRST_RECORD.has(folder))
     .flatMap(([folder, quality]) => toBarFaults(quality).map(fault => `${folder}: ${fault} (the bar)`))
 
+type GoneArgs = {
+  names: string[]
+  /** The folders of the generators of the repository. */
+  folders: string[]
+}
+
+/** The names with no generator folder. */
+export const toGone = ({ names, folders }: GoneArgs): string[] => names.filter(name => !folders.includes(name))
+
+type GoneFaultsArgs = {
+  /** The generators with a record. */
+  recorded: string[]
+  /** The generators of the first record. */
+  first: string[]
+  folders: string[]
+}
+
+/**
+ * A generator that was removed, and that the record or the first record
+ * still has. A new generator with its name would be compared with the old
+ * numbers, and would not have to meet the bar.
+ */
+export const toGoneFaults = ({ recorded, first, folders }: GoneFaultsArgs): string[] => [
+  ...toGone({ names: recorded, folders }).map(
+    name => `${name}: the record has it, and no generator has that folder. Run \`deno task quality --update\`.`
+  ),
+  ...toGone({ names: first, folders }).map(
+    name => `${name}: \`FIRST_RECORD\` in .scripts/quality.ts has it, and no generator has that folder. Remove it there.`
+  )
+]
+
 const toTableRow = (cells: (string | number)[]): string => `| ${cells.join(' | ')} |`
 
 /** The record as a Markdown table, one row for each generator. */
@@ -951,7 +1035,23 @@ const printOthers = ({ generators }: QualityRecord): void => {
   }
 }
 
-const update = async (current: QualityRecord): Promise<number> => {
+type RunArgs = {
+  current: QualityRecord
+  /** The folders of every generator. `undefined` when `--generators` took only some: then no generator is known to be gone. */
+  folders: string[] | undefined
+}
+
+/** Removes the record of each generator that has no folder now. */
+const removeGone = async (folders: string[]): Promise<void> => {
+  const recorded = Object.keys((await readRecord()).generators)
+
+  for (const name of toGone({ names: recorded, folders })) {
+    await Deno.remove(new URL(`${name}.json`, RECORD_FOLDER))
+    console.log(`removed .scripts/quality/${name}.json: no generator has that folder`)
+  }
+}
+
+const update = async ({ current, folders }: RunArgs): Promise<number> => {
   const refused = toRefused(current)
 
   if (refused.length > 0) {
@@ -967,13 +1067,22 @@ const update = async (current: QualityRecord): Promise<number> => {
     await Deno.writeTextFile(new URL(`${folder}.json`, RECORD_FOLDER), `${JSON.stringify(quality, null, 2)}\n`)
   }
 
+  if (folders !== undefined) {
+    await removeGone(folders)
+  }
+
   console.log(`\nwrote .scripts/quality/: ${Object.keys(current.generators).join(', ')}`)
 
   return 0
 }
 
-const check = async (current: QualityRecord): Promise<number> => {
-  const faults = [...toDifferences(await readRecord(), current), ...toRefused(current)]
+const check = async ({ current, folders }: RunArgs): Promise<number> => {
+  const recorded = await readRecord()
+  const gone =
+    folders === undefined
+      ? []
+      : toGoneFaults({ recorded: Object.keys(recorded.generators), first: [...FIRST_RECORD], folders })
+  const faults = [...toDifferences(recorded, current), ...toRefused(current), ...gone]
 
   faults.forEach(fault => console.error(fault))
 
@@ -1008,11 +1117,13 @@ const main = async (args: string[]): Promise<number> => {
   console.log(toTable(current))
   printOthers(current)
 
+  const run = { current, folders: only === undefined ? all : undefined }
+
   if (args.includes('--update')) {
-    return await update(current)
+    return await update(run)
   }
 
-  return args.includes('--check') ? await check(current) : 0
+  return args.includes('--check') ? await check(run) : 0
 }
 
 if (import.meta.main) {
