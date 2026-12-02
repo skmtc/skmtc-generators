@@ -36,5 +36,9 @@ jobs:
       - name: Test the release script
         run: deno test --allow-read .scripts/release.test.ts
 
+      # The scorecard itself needs the documents, which CI does not have.
+      - name: Test the scorecard script
+        run: deno test --allow-read --allow-env --allow-sys .scripts/scorecard.test.ts
+
       - name: Build the registry
         run: deno task registry

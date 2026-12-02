@@ -79,6 +79,35 @@ The two Go packages need `go` (1.24 or later) on the `PATH`. They run
 `go mod tidy`, which needs the network the first time, then `go vet`, and
 `gen-go-http` runs `go test` on its SDK against a fake server.
 
+### The scorecard
+`deno task scorecard <documents-dir>` runs each generator over a fixed list
+of real documents, and prints one row for each generator: the runs that
+failed, and for a generator with a checker, the documents whose output did
+not compile. Under the table it lists why runs fail, and the level where
+each fault is to be fixed: core, the language package, or the generator.
+
+```bash
+deno task scorecard <documents-dir>            # the table
+deno task scorecard <documents-dir> --check    # fails when a number is worse than the record
+deno task scorecard <documents-dir> --update   # writes .scripts/scorecard.json
+deno task scorecard <documents-dir> --stages run --generators gen-zod   # a quick look at one generator
+```
+
+- The documents are not in the repository. `.scripts/scorecard-documents.json`
+  lists their paths in the folder, with a SHA-256 for each. The folder is
+  the `aggregators` folder of the harvest data. `--pick <step>` writes the
+  list again from a folder.
+- `.scripts/scorecard-setups.ts` has what each generator needs for a first
+  run, and its checker. Add an entry there for a new generator.
+- The compile stage needs `deno`, `go`, `python` and `pyright` (as for
+  `test:typecheck` above) and `kotlinc` on the `PATH`. It also needs
+  `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
+  `jackson-databind` and `jackson-core` jars with `:` between them.
+  `--stages run` needs none of them.
+- CI does not run it: CI does not have the documents. Run `--check` before a
+  change to core's pin or to what a generator renders, and `--update` with
+  the change when a number moves.
+
 ### Publishing
 Publish all generators:
 ```bash
