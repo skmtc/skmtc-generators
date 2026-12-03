@@ -56,10 +56,16 @@ Run tests for a specific generator:
 cd gen-[generator-name] && deno task test
 ```
 
-Or run tests with permissions from root:
+Or run the `test` task of every member from the root:
 ```bash
-deno test --allow-env --allow-sys --allow-read
+deno task test
 ```
+
+The root tasks find the members themselves: `test` runs
+`deno task --filter '@skmtc/*' test`, and `check` runs
+`deno check 'gen-*/mod.ts'`. A new generator needs no change to them.
+The filter matches each member by its name, and not the root, which has
+none, so the root `test` does not call itself.
 
 ### Checking the generated output
 These packages have `test/typecheck.test.ts`, which checks the generated
@@ -347,10 +353,8 @@ Rules:
   is under a `throw`, and the message of `new Error(` and of `invariant(`.
 
 ### Publishing
-Publish all generators:
-```bash
-deno task publish
-```
+Do not publish by hand. The `Publish` workflow runs `deno task release` on
+each merge to main. See "The generator registry" below.
 
 ## The generator registry
 
