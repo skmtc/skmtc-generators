@@ -51,7 +51,12 @@ export type CheckArgs = {
   paths: string[]
   /** What the output imports, for `deno check`. */
   imports: Record<string, string>
+  /** Lines of `[dependencies]`, for `cargo check`. */
+  crates: string[]
 }
+
+/** The folder a run writes to: `basePath` of the scorecard's runs. */
+const OUTPUT_FOLDER = 'out'
 
 const checkDeno = async ({ root, paths, imports }: CheckArgs): Promise<string[]> => {
   await Deno.writeTextFile(
@@ -218,12 +223,67 @@ const checkJava = async ({ root, paths }: CheckArgs): Promise<string[]> => {
         .map(line => line.replace(/^.*\.java:\d+: /, ''))
 }
 
+/** The crate that holds the output: its root is `lib.rs`, beside the folder of the output. */
+const toCargoToml = (crates: string[]): string => `[package]
+name = "sdk"
+version = "0.0.1"
+edition = "2021"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+${crates.join('\n')}
+`
+
+/**
+ * `cargo check` with each warning as an error, as the `test:typecheck` tasks
+ * of the Rust generators run it. Each run builds into one folder beside the
+ * runs, so that serde and reqwest are compiled once.
+ */
+const checkRust = async ({ root, crates }: CheckArgs): Promise<string[]> => {
+  await Deno.writeTextFile(join(root, 'Cargo.toml'), toCargoToml(crates))
+  await Deno.writeTextFile(join(root, 'lib.rs'), `pub mod ${OUTPUT_FOLDER};\n`)
+
+  const result = await new Deno.Command('cargo', {
+    args: ['check', '--quiet', '--color', 'never', '--message-format', 'short'],
+    cwd: root,
+    env: {
+      RUSTFLAGS: '-D warnings',
+      CARGO_TARGET_DIR: join(dirname(root), 'skmtc-scorecard-cargo-target')
+    },
+    stdout: 'piped',
+    stderr: 'piped'
+  })
+    .output()
+    .catch(error => {
+      throw error instanceof Deno.errors.NotFound
+        ? new Error('`cargo` is not on the PATH. Install it, or run the scorecard with `--stages run`.', {
+            cause: error
+          })
+        : error
+    })
+
+  const errors = new TextDecoder()
+    .decode(result.stderr)
+    .split('\n')
+    .filter(line => /\.rs:\d+:\d+: error/.test(line))
+    // A name is in backticks, and a bucket leaves out what is in quotes.
+    .map(line => line.replace(/^.*\.rs:\d+:\d+: error(\[E\d+\])?: /, '').replaceAll('`', "'"))
+
+  // A failure with no line of its own, such as a crate that cargo cannot get, is a fault too.
+  return result.code === 0 || errors.length > 0 ? errors : ['cargo check failed with no error line']
+}
+
 const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   deno: checkDeno,
   python: checkPython,
   go: checkGo,
   kotlin: checkKotlin,
-  java: checkJava
+  java: checkJava,
+  rust: checkRust
 }
 
 type CompileArgs = {
@@ -232,10 +292,9 @@ type CompileArgs = {
   imports: Record<string, string>
   /** A folder of hand-written files that the output imports. They go into the folder of the output. */
   baseFiles: URL | undefined
+  /** Lines of `[dependencies]`, for `cargo check`. */
+  crates: string[]
 }
-
-/** The folder a run writes to: `basePath` of the scorecard's runs. */
-const OUTPUT_FOLDER = 'out'
 
 const copyBaseFiles = async (baseFiles: URL, root: string): Promise<void> => {
   for await (const entry of Deno.readDir(baseFiles)) {
@@ -250,7 +309,8 @@ export const compile = async ({
   checker,
   artifacts,
   imports,
-  baseFiles
+  baseFiles,
+  crates
 }: CompileArgs): Promise<string[]> => {
   const root = await Deno.makeTempDir({ prefix: 'skmtc-scorecard-' })
 
@@ -266,7 +326,7 @@ export const compile = async ({
       await copyBaseFiles(baseFiles, root)
     }
 
-    return await checks[checker]({ root, paths, imports })
+    return await checks[checker]({ root, paths, imports, crates })
   } finally {
     await Deno.remove(root, { recursive: true })
   }

@@ -70,6 +70,7 @@ output with real tools:
 - Python output: `gen-pydantic`, `gen-httpx-pydantic` and `gen-typeddict`.
 - Go output: `gen-go-json` and `gen-go-http`.
 - Java output: `gen-java-jackson` and `gen-java-http`.
+- Rust output: `gen-rust-serde` and `gen-rust-reqwest`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -99,6 +100,11 @@ The two Java packages need `javac` (JDK 17 or later) on the `PATH`, and
 `javac --release 17` with each lint warning as an error. `gen-java-http`
 also needs `java` on the `PATH` and the `jackson-datatype-jsr310` jar in
 `JAVA_CLASSPATH`: it runs its SDK against a fake server.
+
+The two Rust packages need `cargo` on the `PATH`. They run `cargo check`,
+which needs the network the first time, to get the crates `serde` and
+`serde_json`. `gen-rust-reqwest` also gets `reqwest` and `tokio`, and runs
+`cargo test` on its SDK against a fake server.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -202,6 +208,10 @@ The coverage stage:
   `JAVA_CLASSPATH` too, set to those three jars and the
   `jackson-datatype-jsr310` jar.
   `--stages run` and `--stages coverage` need none of them.
+- The compile stage of a Rust generator needs `cargo`. It builds into
+  one folder, `skmtc-scorecard-cargo-target` in the temp folder of the
+  system, so that `cargo` compiles the crates once. The scorecard does not
+  remove it: delete it when you need the space.
 - CI does not run it: CI does not have the documents. Run `--check` before
   you change core's pin or what a generator renders. Run `--update` with
   the change when a number moves.
@@ -367,6 +377,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-go-http` - Go SDK on `net/http`: a service per tag with a method per operation (uses gen-go-json's router)
 - `gen-java-jackson` - Java record for each component, for Jackson (`@skmtc/lang-java`)
 - `gen-java-http` - Java SDK on `java.net.http.HttpClient`: a service class for each tag with a method for each operation (uses gen-java-jackson's router)
+- `gen-rust-serde` - Rust struct or enum for each component, for serde (`@skmtc/lang-rust`)
+- `gen-rust-reqwest` - Rust SDK on reqwest: one client with an async method for each operation (uses gen-rust-serde's router)
 
 ### Generator Pattern
 

@@ -1,0 +1,63 @@
+import { toModelName } from '@skmtc/core/refFns'
+import { RsName } from '@skmtc/lang-rust/RsName'
+import { toRsModelProjectionBase } from '@skmtc/lang-rust/toRsModelProjectionBase'
+import denoJson from '../deno.json' with { type: 'json' }
+import type { EnrichmentSchema } from './enrichments.ts'
+import { ObjectShape } from './ObjectShape.ts'
+import { StringEnum } from './StringEnum.ts'
+
+// '@/' is the project's basePath: the folder of the Rust module that holds
+// the generated files. The models are in its `types` folder, one file for
+// each, and the `mod.rs` of `types` makes each model public: a project
+// reads `types::Order`.
+
+/** The name of the field that holds the properties that the schema does not name. */
+export const ADDITIONAL_PROPERTIES_FIELD = 'additional_properties'
+
+/** The Rust name of a property of the document, as a field of a struct: `shipTo` is `ship_to`. */
+export const toFieldName = (key: string): string => new RsName(key).toSnake()
+
+/**
+ * The Rust name of a variant of an enum, from a value of a string `enum`
+ * (`in-transit` is `InTransit`) or from the name of a member of a union.
+ */
+export const toVariantName = (value: string): string => new RsName(value).toVariant()
+
+export const RsSerdeBase = toRsModelProjectionBase<EnrichmentSchema>({
+  id: denoJson.name,
+
+  // The type name, from the ref only, in upper camel case (`api_key` is
+  // `ApiKey`). `toModelName` names a component by its `refName`, and any
+  // other target by its whole pointer.
+  toIdentifierName({ ref }): string {
+    return new RsName(toModelName(ref)).toPascal()
+  },
+
+  // The kind of the declaration. An object with properties is a struct. A
+  // string with an `enum`, a `oneOf` and an `anyOf` are an enum. Every
+  // other schema is an alias, a second name of the Rust type:
+  // `pub type Tags = Vec<String>;`. `ObjectShape` and `StringEnum` say
+  // which form a schema has, to this function and to the class that
+  // renders the declaration.
+  toIdentifierType(ref, context) {
+    const schema = context.resolveSchemaRefOnce(ref)
+
+    switch (schema.type) {
+      case 'object':
+        return { type: new ObjectShape(schema).isStruct ? 'struct' : 'type' }
+      case 'string':
+        return { type: new StringEnum(schema).isEmpty ? 'type' : 'enum' }
+      case 'union':
+        return { type: 'enum' }
+      default:
+        return { type: 'type' }
+    }
+  },
+
+  // One file for each model, which is one module: `types/order.rs`.
+  toExportPath({ ref, enrichments, variant }): string {
+    const name = this.toIdentifierName({ ref, enrichments, variant })
+
+    return `@/types/${new RsName(name).toModuleName()}.rs`
+  },
+})

@@ -588,6 +588,85 @@
         }
       }
     },
+    "gen-rust-reqwest": {
+      "language": "rust",
+      "inserts": [
+        "gen-rust-serde"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 1,
+        "buckets": {
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      },
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": null
+      }
+    },
+    "gen-rust-serde": {
+      "language": "rust",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 1,
+        "buckets": {
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 38,
+        "fallback": [
+          "EmptyObject",
+          "OpenMap",
+          "NoType"
+        ],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
+          "mintlify-llms/specs/developer-fin-com.json": 9,
+          "mintlify-llms/specs/developer-suki-ai.json": 2,
+          "mintlify-llms/specs/developers-dwolla-com.json": 97,
+          "mintlify-llms/specs/developers-particle-network.json": 18,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 9,
+          "mintlify-llms/specs/docs-aiornot-com.json": 2,
+          "mintlify-llms/specs/docs-architect-exchange.json": 3,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 45,
+          "mintlify-llms/specs/docs-brew-new.json": 34,
+          "mintlify-llms/specs/docs-capy-ai.json": 2,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
+          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-doofinder-com.json": 3,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 10,
+          "mintlify-llms/specs/docs-factory-ai.json": 222,
+          "mintlify-llms/specs/docs-fish-audio.json": 1,
+          "mintlify-llms/specs/docs-geekai-co.json": 9,
+          "mintlify-llms/specs/docs-givebutter-com.json": 18
+        }
+      }
+    },
     "gen-shadcn-form": {
       "language": "typescript",
       "inserts": [

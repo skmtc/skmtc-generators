@@ -373,7 +373,8 @@ const toCompileBuckets = async ({ checker, artifacts, setup }: CompileBucketsArg
     checker,
     artifacts,
     imports: setup.imports ?? {},
-    baseFiles: setup.baseFiles === undefined ? undefined : new URL(`${setup.baseFiles}/`, ROOT)
+    baseFiles: setup.baseFiles === undefined ? undefined : new URL(`${setup.baseFiles}/`, ROOT),
+    crates: setup.crates ?? []
   })
 
   return [...new Set(errors.map(toBucket))].toSorted()
@@ -706,6 +707,15 @@ const printTable = ({ generators }: ScorecardRecord): void => {
       console.log(`  [${toLevel(bucket, generators)}] ${bucket}`)
       console.log(`      ${toOrigins(bucket, generators).join(', ')}`)
     })
+  }
+
+  const compileFaults = Object.entries(generators).flatMap(([folder, { compile }]) =>
+    Object.entries(compile?.buckets ?? {}).map(([bucket, documents]) => `  ${folder}: ${bucket} (${documents})`)
+  )
+
+  if (compileFaults.length > 0) {
+    console.log('\nWhy output does not compile, with the number of documents:')
+    compileFaults.forEach(fault => console.log(fault))
   }
 }
 
