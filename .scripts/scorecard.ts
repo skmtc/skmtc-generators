@@ -373,7 +373,7 @@ const toCompileBuckets = async ({ checker, artifacts, setup }: CompileBucketsArg
     checker,
     artifacts,
     imports: setup.imports ?? {},
-    baseFiles: setup.baseFiles === undefined ? undefined : new URL(`${setup.baseFiles}/`, ROOT),
+    baseFiles: [setup.baseFiles ?? []].flat().map(folder => new URL(`${folder}/`, ROOT)),
     crates: setup.crates ?? []
   })
 

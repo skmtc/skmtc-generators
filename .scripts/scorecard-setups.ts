@@ -8,7 +8,7 @@
 import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
-export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp' | 'erlang' | 'php'
+export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp' | 'erlang' | 'php' | 'swift'
 
 export type Setup = {
   /** `settings` of `skmtc.config.json` that a run fails without. */
@@ -17,8 +17,8 @@ export type Setup = {
   check?: Checker
   /** What the output imports, for `deno check`: the module and its npm specifier. */
   imports?: Record<string, string>
-  /** A folder of hand-written files that the output imports, from the root of the repository. They go beside the output. */
-  baseFiles?: string
+  /** Folders of hand-written files that the output needs, from the root of the repository. They go beside the output. */
+  baseFiles?: string | string[]
   /** What the output needs beside serde, for `cargo check`: lines of `[dependencies]` in `Cargo.toml`. */
   crates?: string[]
   /**
@@ -203,11 +203,21 @@ export const setups: Record<string, Setup> = {
     check: 'csharp',
     fallbacks: { types: [CSHARP_TOP, CSHARP_JSON], values: [DOUBLE_QUOTED] }
   },
-  'gen-csharp-http': { settings: csharp, check: 'csharp', baseFiles: 'gen-csharp-http/base-files' }
+  'gen-csharp-http': { settings: csharp, check: 'csharp', baseFiles: 'gen-csharp-http/base-files' },
+  // `SwiftCodableUnknown` and `SwiftCodableUnion` write `JSONValue`, and an object with no property is `[String: JSONValue]`.
+  'gen-swift-codable': {
+    check: 'swift',
+    baseFiles: 'gen-swift-codable/base-files',
+    fallbacks: { types: [/\bJSONValue\b/], values: STRINGS }
+  },
+  'gen-swift-urlsession': {
+    check: 'swift',
+    baseFiles: ['gen-swift-codable/base-files', 'gen-swift-urlsession/base-files']
+  }
 }
 
 /** How many documents each checker compiles for one generator. `kotlinc` takes about 20 seconds for a document. */
-export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20, erlang: 20, php: 20 }
+export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20, erlang: 20, php: 20, swift: 20 }
 
 /** A run with more files than this is not compiled: one such document takes minutes. */
 export const MAX_COMPILED_FILES = 400

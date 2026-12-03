@@ -74,6 +74,7 @@ output with real tools:
 - C# output: `gen-csharp-stj` and `gen-csharp-http`.
 - Erlang output: `gen-erlang-json` and `gen-erlang-httpc`.
 - PHP output: `gen-php-dto` and `gen-php-guzzle`.
+- Swift output: `gen-swift-codable` and `gen-swift-urlsession`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -123,6 +124,12 @@ generated file, which compiles it, and reads and writes a JSON document
 with the generated classes. `gen-php-guzzle` needs `composer` on the `PATH`
 too. It runs `composer require` for Guzzle, which needs the network the
 first time, and calls its SDK against a fake server.
+
+The two Swift packages need `swiftc` (Swift 5.9 or later) on the `PATH`.
+They run `swiftc -typecheck` on the output and the files of their
+`base-files/`. Each also compiles the output with the program
+`test/wire.swift` and runs it. The program checks the JSON that the models
+read and write, and the requests that the client makes.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -407,6 +414,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-erlang-httpc` - Erlang SDK on `httpc`: a module for each tag with a function for each operation (inserts gen-erlang-json)
 - `gen-php-dto` - PHP class or backed enum for each component, with `from` and `JsonSerializable` and no library (`@skmtc/lang-php`)
 - `gen-php-guzzle` - PHP SDK on Guzzle 7: a service for each tag, a method for each operation (uses gen-php-dto's router)
+- `gen-swift-codable` - Swift `Codable` struct or enum for each component (`@skmtc/lang-swift`)
+- `gen-swift-urlsession` - Swift SDK on `URLSession`: a service for each tag with an `async throws` method for each operation (uses gen-swift-codable's `SwiftCodableType`)
 
 ### Generator Pattern
 
