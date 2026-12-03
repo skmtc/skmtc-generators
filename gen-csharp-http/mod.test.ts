@@ -529,7 +529,7 @@ Deno.test('a required query parameter has no default value', () => {
   )
 })
 
-Deno.test('two operations that give one method of a service stop the run', () => {
+Deno.test('two operations that give one method of a service: the second has a counter', () => {
   const document = withOperation({}, '/pets/id')
 
   const { artifacts, manifest } = generate({
@@ -553,14 +553,14 @@ Deno.test('two operations that give one method of a service stop the run', () =>
     },
   })
 
-  assertEquals(artifacts, {})
   assertStringIncludes(
-    JSON.stringify(manifest.parseIssues),
-    `Registered definition mismatch: 'GetApiPetsIdAsync' in file '@/PetsService.generated.cs'`,
+    artifacts['Api/PetsService.generated.cs'],
+    'public Task GetApiPetsIdAsync2(string id, CancellationToken cancellationToken = default)',
   )
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })
 
-Deno.test('a service and a model of one name stop the run', () => {
+Deno.test('a service and a model of one name: the service has a counter, and the client reads it', () => {
   const { artifacts, manifest } = generate({
     ...withOperation({}),
     components: {
@@ -573,11 +573,15 @@ Deno.test('a service and a model of one name stop the run', () => {
     },
   })
 
-  assertEquals(artifacts, {})
   assertStringIncludes(
-    JSON.stringify(manifest.parseIssues),
-    `Registered definition mismatch: 'PetsService' in file '@/PetsService.generated.cs'`,
+    artifacts['Api/PetsService.generated.cs'],
+    'public sealed partial class PetsService2(ApiClient client)',
   )
+  assertStringIncludes(
+    artifacts['Api/ApiClientServices.generated.cs'],
+    'public PetsService2 Pets => _petsService ??= new(this);',
+  )
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })
 
 Deno.test('the source turns off no lint rule of Skmtc', async () => {

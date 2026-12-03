@@ -40,6 +40,8 @@ export class ClientServices extends CsSnippet {
 
 type ServiceAccessorArgs = {
   tag: OperationTag
+  /** The class of the service as the engine names it: a counter follows the name when a model has it too. */
+  serviceName: string
   description: TagDescription
 }
 
@@ -60,10 +62,10 @@ export class ServiceAccessor {
   serviceName: string
   comment: CsDocComment
 
-  constructor({ tag, description }: ServiceAccessorArgs) {
+  constructor({ tag, serviceName, description }: ServiceAccessorArgs) {
     this.name = tag.accessorName
     this.fieldName = tag.fieldName
-    this.serviceName = tag.serviceName
+    this.serviceName = serviceName
     this.comment = new CsDocComment(description)
   }
 

@@ -71,7 +71,11 @@ export class Service extends ServiceBase implements CsDeclared {
       }).value
 
     client.accessors.push(
-      new ServiceAccessor({ tag, description: this.description }),
+      new ServiceAccessor({
+        tag,
+        serviceName: this.settings.identifier.name,
+        description: this.description,
+      }),
     )
   }
 
