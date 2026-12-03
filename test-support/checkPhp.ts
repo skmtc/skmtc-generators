@@ -80,6 +80,38 @@ const toComposerOutput = async (root: string, packages: string[]): Promise<Deno.
   }
 }
 
+/** The files of the folder: a run's artifacts, the loader, the support files, the hand-written files and the test. */
+const toSources = async (
+  { artifacts, baseFiles = [], test, support = [] }: CheckPhpArgs
+): Promise<Map<string, string>> => {
+  const sources = new Map(
+    Object.keys(artifacts).toSorted().map(path => [join('generated', path), artifacts[path]])
+  )
+
+  sources.set('load.php', LOADER)
+
+  for (const file of support) {
+    sources.set(basename(file.pathname), await Deno.readTextFile(file))
+  }
+
+  for (const [index, folder] of baseFiles.entries()) {
+    for await (const entry of Deno.readDir(folder)) {
+      if (entry.isFile && entry.name.endsWith('.php')) {
+        sources.set(
+          join('generated', `base-files-${index}`, entry.name),
+          await Deno.readTextFile(new URL(entry.name, folder))
+        )
+      }
+    }
+  }
+
+  if (test) {
+    sources.set('test.php', await Deno.readTextFile(test))
+  }
+
+  return sources
+}
+
 /**
  * Write a run's artifacts to a folder of their own, with the hand-written
  * files and the Composer packages that they need, and load each file with
@@ -91,40 +123,12 @@ const toComposerOutput = async (root: string, packages: string[]): Promise<Deno.
  * Needs write, and `run=php` (with `composer` for `packages`), which the
  * default test tasks do not grant: call it from a `test:typecheck` task.
  */
-export const checkPhp = async ({
-  artifacts,
-  baseFiles = [],
-  packages = [],
-  test,
-  support = []
-}: CheckPhpArgs): Promise<string[]> => {
+export const checkPhp = async (args: CheckPhpArgs): Promise<string[]> => {
+  const { packages = [] } = args
   const root = await Deno.makeTempDir({ prefix: 'skmtc-generated-' })
 
   try {
-    const sources = new Map(
-      Object.keys(artifacts).toSorted().map(path => [join('generated', path), artifacts[path]])
-    )
-
-    sources.set('load.php', LOADER)
-
-    for (const file of support) {
-      sources.set(basename(file.pathname), await Deno.readTextFile(file))
-    }
-
-    for (const [index, folder] of baseFiles.entries()) {
-      for await (const entry of Deno.readDir(folder)) {
-        if (entry.isFile && entry.name.endsWith('.php')) {
-          sources.set(
-            join('generated', `base-files-${index}`, entry.name),
-            await Deno.readTextFile(new URL(entry.name, folder))
-          )
-        }
-      }
-    }
-
-    if (test) {
-      sources.set('test.php', await Deno.readTextFile(test))
-    }
+    const sources = await toSources(args)
 
     for (const [path, source] of sources) {
       const target = join(root, path)
