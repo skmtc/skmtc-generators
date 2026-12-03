@@ -308,10 +308,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 12,
+        "failed": 8,
         "buckets": {
           "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "Registered definition mismatch": 5,
           "The module '…' cannot be in '…'": 7
         }
       },
