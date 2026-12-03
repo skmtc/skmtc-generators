@@ -595,10 +595,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 6,
+        "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "Registered definition mismatch": 5
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
