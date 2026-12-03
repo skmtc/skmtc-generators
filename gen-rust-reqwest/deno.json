@@ -21,7 +21,7 @@
     "singleQuote": true
   },
   "lint": {
-    "plugins": ["jsr:@skmtc/lint-plugin@0.1.0"],
+    "plugins": ["jsr:@skmtc/lint-plugin@0.1.3"],
     "rules": {
       "exclude": ["no-slow-types"]
     }
