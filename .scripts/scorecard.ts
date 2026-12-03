@@ -11,7 +11,7 @@
  *    with the names removed.
  * 2. Does the output compile? For a generator with a checker, and a run
  *    that completed: `deno check`, `pyright` with an import of each module,
- *    `go vet`, `kotlinc` or `dotnet build` (`scorecard-checks.ts`).
+ *    `go vet`, `kotlinc`, `dotnet build` or `scala-cli compile` (`scorecard-checks.ts`).
  * 3. How much of a document does it render? The generator runs over each
  *    component of the fixture `test-support/coverage.openapi.json` (each
  *    operation, for an operation generator). A component is rendered, is

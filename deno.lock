@@ -12,6 +12,7 @@
     "jsr:@skmtc/lang-python@0.1.9": "0.1.9",
     "jsr:@skmtc/lang-ruby@0.1.0": "0.1.0",
     "jsr:@skmtc/lang-rust@0.2.0": "0.2.0",
+    "jsr:@skmtc/lang-scala@0.2.0": "0.2.0",
     "jsr:@skmtc/lang-swift@0.1.0": "0.1.0",
     "jsr:@skmtc/lang-typescript@0.19.9": "0.19.9",
     "jsr:@skmtc/lint-plugin@0.1.3": "0.1.3",
@@ -119,6 +120,14 @@
       "dependencies": [
         "jsr:@skmtc/core@0.65",
         "jsr:@std/path@^1.0.9"
+      ]
+    },
+    "@skmtc/lang-scala@0.2.0": {
+      "integrity": "94de3e76b6260dc23fd91f002dab9884020a63eb0dc2dd7405aee7003acd038c",
+      "dependencies": [
+        "jsr:@skmtc/core@0.65",
+        "jsr:@std/path@^1.0.9",
+        "npm:tiny-invariant@1.3.3"
       ]
     },
     "@skmtc/lang-swift@0.1.0": {
@@ -512,6 +521,21 @@
         "dependencies": [
           "jsr:@skmtc/core@0.65.0",
           "jsr:@skmtc/lang-rust@0.2.0",
+          "jsr:@std/assert@^1.0.10"
+        ]
+      },
+      "gen-scala-circe": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.65.0",
+          "jsr:@skmtc/lang-scala@0.2.0",
+          "jsr:@std/assert@^1.0.10"
+        ]
+      },
+      "gen-scala-sttp": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.65.0",
+          "jsr:@skmtc/gen-scala-circe@0.1.0",
+          "jsr:@skmtc/lang-scala@0.2.0",
           "jsr:@std/assert@^1.0.10"
         ]
       },
