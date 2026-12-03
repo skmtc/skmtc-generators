@@ -1,0 +1,139 @@
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import { PhpPropertyAccess } from '@skmtc/lang-php/PhpAccess'
+import { PhpNew } from '@skmtc/lang-php/PhpCall'
+import { PhpClassValue } from '@skmtc/lang-php/PhpClassValue'
+import { PhpList } from '@skmtc/lang-php/PhpList'
+import { PhpMethod } from '@skmtc/lang-php/PhpMethod'
+import { PhpMethodSet } from '@skmtc/lang-php/PhpMethodSet'
+import { PhpReturn } from '@skmtc/lang-php/PhpReturn'
+import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
+import {
+  OperationService,
+  toClientPath,
+  TRANSPORT_NAME,
+  TRANSPORT_PATH,
+  TRANSPORT_PROPERTY,
+} from './base.ts'
+import { TransportConstructor } from './TransportConstructor.ts'
+
+/**
+ * The client of the API: a class with one method for each tag, which
+ * gives the service of the tag. A caller writes
+ * `$client->pets()->getApiPets()`.
+ *
+ * ```php
+ * /**
+ *  * The client of the API. It has one method for each service.
+ *  *\/
+ * final readonly class Client
+ * {
+ *     public function __construct(
+ *         private ApiTransport $transport,
+ *     ) {
+ *     }
+ *
+ *     public function pets(): PetsService
+ *     {
+ *         return new PetsService($this->transport);
+ *     }
+ * }
+ * ```
+ *
+ * Many operations share a tag, so this is an accumulator: the entry finds
+ * or makes it (`transform` in `mod.ts`), and gives it each operation. The
+ * first operation of a tag adds the service.
+ */
+export class Client extends PhpSnippet {
+  // The doc comment above the declaration: PHP's definition reads it here.
+  description = 'The client of the API. It has one method for each service.'
+  destinationPath: string
+  /** The method of each service that the client has, by its name. */
+  accessors: Map<string, ServiceAccessor> = new Map()
+  value: PhpClassValue
+
+  constructor({ context }: { context: GenerateContextType }) {
+    super({ context })
+
+    this.destinationPath = toClientPath(context)
+
+    this.value = new PhpClassValue({
+      members: [
+        new PhpMethodSet({
+          members: [new TransportConstructor()],
+          methods: [new ServiceAccessors(this.accessors)],
+        }),
+      ],
+    })
+
+    this.register({
+      imports: [{ name: TRANSPORT_NAME, path: TRANSPORT_PATH }],
+      destinationPath: this.destinationPath,
+    })
+  }
+
+  /**
+   * Adds the service of the operation's tag. The method and the class of
+   * a service come from the same words of the tag, so one method is always
+   * one class, and a second operation of the tag changes nothing.
+   */
+  add(operation: OasOperation): void {
+    const service = new OperationService(operation)
+
+    this.accessors.set(service.accessor, new ServiceAccessor(service))
+
+    this.register({
+      imports: [{ name: service.className, path: service.path }],
+      destinationPath: this.destinationPath,
+    })
+  }
+
+  override toString(): string {
+    return `${this.value}`
+  }
+}
+
+/**
+ * The method of the client that gives one service:
+ *
+ * ```php
+ * public function pets(): PetsService
+ * {
+ *     return new PetsService($this->transport);
+ * }
+ * ```
+ */
+class ServiceAccessor extends PhpMethod {
+  constructor({ accessor, className }: OperationService) {
+    super({
+      name: accessor,
+      modifiers: ['public'],
+      parameters: [],
+      returnType: className,
+      statements: [
+        new PhpReturn(
+          new PhpNew({
+            className,
+            arguments: [new PhpPropertyAccess({ name: TRANSPORT_PROPERTY })],
+          }),
+        ),
+      ],
+    })
+  }
+}
+
+/**
+ * The methods of the client, with a blank line between them. It reads the
+ * services when it renders: they arrive after the client is made.
+ */
+class ServiceAccessors {
+  accessors: Map<string, ServiceAccessor>
+
+  constructor(accessors: Map<string, ServiceAccessor>) {
+    this.accessors = accessors
+  }
+
+  toString(): string {
+    return `${PhpList.toParagraphs(Array.from(this.accessors.values()))}`
+  }
+}

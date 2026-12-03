@@ -70,6 +70,11 @@ output with real tools:
 - Python output: `gen-pydantic`, `gen-httpx-pydantic` and `gen-typeddict`.
 - Go output: `gen-go-json` and `gen-go-http`.
 - Java output: `gen-java-jackson` and `gen-java-http`.
+- Rust output: `gen-rust-serde` and `gen-rust-reqwest`.
+- C# output: `gen-csharp-stj` and `gen-csharp-http`.
+- Erlang output: `gen-erlang-json` and `gen-erlang-httpc`.
+- PHP output: `gen-php-dto` and `gen-php-guzzle`.
+- Swift output: `gen-swift-codable` and `gen-swift-urlsession`.
 - Ruby output: `gen-ruby-data` and `gen-ruby-faraday`.
 
 ```bash
@@ -101,6 +106,31 @@ The two Java packages need `javac` (JDK 17 or later) on the `PATH`, and
 also needs `java` on the `PATH` and the `jackson-datatype-jsr310` jar in
 `JAVA_CLASSPATH`: it runs its SDK against a fake server.
 
+The two Rust packages need `cargo` on the `PATH`. They run `cargo check`,
+which needs the network the first time, to get the crates `serde` and
+`serde_json`. `gen-rust-reqwest` also gets `reqwest` and `tokio`, and runs
+`cargo test` on its SDK against a fake server.
+
+The two C# packages need `dotnet` (the .NET SDK 9 or later) on the `PATH`.
+They run `dotnet build` on the output, with warnings as errors, and
+`gen-csharp-http` runs its SDK against a fake server with `dotnet run`.
+
+The two Erlang packages need `erlc` and `erl` (Erlang/OTP 27 or later) on
+the `PATH`. `gen-erlang-json` compiles each module, then reads and writes
+JSON with them. `gen-erlang-httpc` compiles its SDK, then calls it against
+a fake server.
+
+`gen-php-dto` needs `php` (8.2 or later) on the `PATH`. It loads each
+generated file, which compiles it, and reads and writes a JSON document
+with the generated classes. `gen-php-guzzle` needs `composer` on the `PATH`
+too. It runs `composer require` for Guzzle, which needs the network the
+first time, and calls its SDK against a fake server.
+
+The two Swift packages need `swiftc` (Swift 5.9 or later) on the `PATH`.
+They run `swiftc -typecheck` on the output and the files of their
+`base-files/`. Each also compiles the output with the program
+`test/wire.swift` and runs it. The program checks the JSON that the models
+read and write, and the requests that the client makes.
 The two Ruby packages need `ruby` (3.2 or later) on the `PATH`. They run
 `ruby -wc` on each file, and then load every file. `gen-ruby-data` reads
 and writes JSON with the generated classes. `gen-ruby-faraday` also needs
@@ -151,8 +181,11 @@ The coverage stage:
   together, such as two names that clash, shows only there.
 - A fallback is a type that a generator writes when it has no code for a
   schema. Examples: `unknown` in TypeScript, `object` in Python, `any` and
-  `json.RawMessage` in Go. Kotlin has `Any?` and `JsonNode`, and Java has
-  `Object` and `JsonNode`.
+  `json.RawMessage` in Go. Kotlin has `Any?` and `JsonNode`, Java has
+  `Object` and `JsonNode`, and C# has `JsonElement`.
+- `gen-csharp-stj` writes no file for a component that has no C#
+  declaration, such as a string or an array. The stage records such a
+  component as failed. C# has no second name for a type.
 - `fallbacks` in `.scripts/scorecard-setups.ts` has them as regular
   expressions, in two lists:
   - `types` has each top type of the language and of the library (`any` and
@@ -202,14 +235,19 @@ The coverage stage:
 - `.scripts/scorecard-setups.ts` has what each generator needs for a first
   run, its checker and its fallback types. Add an entry there for a new
   generator.
-- The compile stage needs `deno`, `go`, `python`, `pyright`, `javac` and
-  `ruby` (as for `test:typecheck` above) and `kotlinc` on the `PATH`. `ruby`
-  needs the gem of Faraday 2. The stage also needs
+- The compile stage needs `deno`, `go`, `dotnet`, `python`, `pyright`, `javac`,
+  `php` and `ruby` (as for `test:typecheck` above) and `kotlinc` on the
+  `PATH`. `php` must be 8.3 or later, because the stage checks many files in
+  one `php -l`. `ruby` needs the gem of Faraday 2. It also needs
   `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
   `jackson-databind` and `jackson-core` jars with `:` between them. It needs
   `JAVA_CLASSPATH` too, set to those three jars and the
   `jackson-datatype-jsr310` jar.
   `--stages run` and `--stages coverage` need none of them.
+- The compile stage of a Rust generator needs `cargo`. It builds into
+  one folder, `skmtc-scorecard-cargo-target` in the temp folder of the
+  system, so that `cargo` compiles the crates once. The scorecard does not
+  remove it: delete it when you need the space.
 - CI does not run it: CI does not have the documents. Run `--check` before
   you change core's pin or what a generator renders. Run `--update` with
   the change when a number moves.
@@ -375,6 +413,16 @@ The repository uses Deno workspaces with the following generators:
 - `gen-go-http` - Go SDK on `net/http`: a service per tag with a method per operation (uses gen-go-json's router)
 - `gen-java-jackson` - Java record for each component, for Jackson (`@skmtc/lang-java`)
 - `gen-java-http` - Java SDK on `java.net.http.HttpClient`: a service class for each tag with a method for each operation (uses gen-java-jackson's router)
+- `gen-rust-serde` - Rust struct or enum for each component, for serde (`@skmtc/lang-rust`)
+- `gen-rust-reqwest` - Rust SDK on reqwest: one client with an async method for each operation (uses gen-rust-serde's router)
+- `gen-csharp-stj` - C# record for each component, for `System.Text.Json` (`@skmtc/lang-csharp`)
+- `gen-csharp-http` - C# SDK on `HttpClient`: a service for each tag with a method for each operation (uses gen-csharp-stj's router)
+- `gen-erlang-json` - Erlang module for each component: its type, and `decode/1` and `encode/1` on the `json` module of OTP (`@skmtc/lang-erlang`)
+- `gen-erlang-httpc` - Erlang SDK on `httpc`: a module for each tag with a function for each operation (inserts gen-erlang-json)
+- `gen-php-dto` - PHP class or backed enum for each component, with `from` and `JsonSerializable` and no library (`@skmtc/lang-php`)
+- `gen-php-guzzle` - PHP SDK on Guzzle 7: a service for each tag, a method for each operation (uses gen-php-dto's router)
+- `gen-swift-codable` - Swift `Codable` struct or enum for each component (`@skmtc/lang-swift`)
+- `gen-swift-urlsession` - Swift SDK on `URLSession`: a service for each tag with an `async throws` method for each operation (uses gen-swift-codable's `SwiftCodableType`)
 - `gen-ruby-data` - Ruby `Data` class for each object and module for each enum, in the module `Models` (`@skmtc/lang-ruby`)
 - `gen-ruby-faraday` - Ruby SDK on Faraday 2: a service for each tag, with a method for each operation (uses gen-ruby-data's router)
 

@@ -11,7 +11,7 @@
  *    with the names removed.
  * 2. Does the output compile? For a generator with a checker, and a run
  *    that completed: `deno check`, `pyright` with an import of each module,
- *    `go vet` or `kotlinc` (`scorecard-checks.ts`).
+ *    `go vet`, `kotlinc` or `dotnet build` (`scorecard-checks.ts`).
  * 3. How much of a document does it render? The generator runs over each
  *    component of the fixture `test-support/coverage.openapi.json` (each
  *    operation, for an operation generator). A component is rendered, is
@@ -136,8 +136,8 @@ export const toBucket = (message: string): string =>
     .replace(/#\/\S*/g, '#/…')
     .replace(/\bgen-[a-z-]+/g, 'gen-…')
     .replace(/^\S+ (?=.*, which )/, '… ')
-    // The code of a compiler error stays: `TS2589`.
-    .replace(/(?<!TS\d*)\d+/g, 'N')
+    // The code of a compiler error stays: `TS2589`, `CS0246`.
+    .replace(/(?<!(?:TS|CS)\d*)\d+/g, 'N')
     .split(': ')[0]
     .slice(0, 140)
 
@@ -373,7 +373,8 @@ const toCompileBuckets = async ({ checker, artifacts, setup }: CompileBucketsArg
     checker,
     artifacts,
     imports: setup.imports ?? {},
-    baseFiles: setup.baseFiles === undefined ? undefined : new URL(`${setup.baseFiles}/`, ROOT)
+    baseFiles: [setup.baseFiles ?? []].flat().map(folder => new URL(`${folder}/`, ROOT)),
+    crates: setup.crates ?? []
   })
 
   return [...new Set(errors.map(toBucket))].toSorted()
@@ -706,6 +707,15 @@ const printTable = ({ generators }: ScorecardRecord): void => {
       console.log(`  [${toLevel(bucket, generators)}] ${bucket}`)
       console.log(`      ${toOrigins(bucket, generators).join(', ')}`)
     })
+  }
+
+  const compileFaults = Object.entries(generators).flatMap(([folder, { compile }]) =>
+    Object.entries(compile?.buckets ?? {}).map(([bucket, documents]) => `  ${folder}: ${bucket} (${documents})`)
+  )
+
+  if (compileFaults.length > 0) {
+    console.log('\nWhy output does not compile, with the number of documents:')
+    compileFaults.forEach(fault => console.log(fault))
   }
 }
 

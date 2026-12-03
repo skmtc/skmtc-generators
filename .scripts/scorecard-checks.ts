@@ -27,7 +27,7 @@ const run = async ({ command, args, cwd }: CommandArgs): Promise<CommandResult> 
     const result = await new Deno.Command(command, {
       args,
       cwd,
-      env: { NO_COLOR: '1' },
+      env: { NO_COLOR: '1', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' },
       stdout: 'piped',
       stderr: 'piped'
     }).output()
@@ -47,6 +47,9 @@ const run = async ({ command, args, cwd }: CommandArgs): Promise<CommandResult> 
   }
 }
 
+/** The folder a run writes to: `basePath` of the scorecard's runs. */
+const OUTPUT_FOLDER = 'out'
+
 export type CheckArgs = {
   /** The folder the artifacts are written to. */
   root: string
@@ -54,6 +57,8 @@ export type CheckArgs = {
   paths: string[]
   /** What the output imports, for `deno check`. */
   imports: Record<string, string>
+  /** Lines of `[dependencies]`, for `cargo check`. */
+  crates: string[]
 }
 
 const checkDeno = async ({ root, paths, imports }: CheckArgs): Promise<string[]> => {
@@ -139,6 +144,35 @@ const checkGo = async ({ root }: CheckArgs): Promise<string[]> => {
         .map(line => line.replace(/^.*\.go:\d+:\d+: /, ''))
 }
 
+/**
+ * `erlc` over each module of the output, and over the hand-written modules
+ * beside them. A warning is not a fault: only an error of `erlc` is.
+ */
+const checkErlang = async ({ root }: CheckArgs): Promise<string[]> => {
+  const modules: string[] = []
+
+  for await (const entry of Deno.readDir(join(root, OUTPUT_FOLDER))) {
+    if (entry.isFile && entry.name.endsWith('.erl')) {
+      modules.push(join(OUTPUT_FOLDER, entry.name))
+    }
+  }
+
+  await Deno.mkdir(join(root, 'ebin'))
+
+  const { code, output } = await run({
+    command: 'erlc',
+    args: ['-o', 'ebin', ...modules.toSorted()],
+    cwd: root
+  })
+
+  return code === 0
+    ? []
+    : output
+        .split('\n')
+        .filter(line => /\.erl:\d+/.test(line) && !line.includes('Warning: '))
+        .map(line => line.replace(/^.*\.erl:\d+:(\d+:)? /, ''))
+}
+
 /** The variable with the jars that the Kotlin output needs: `jackson-annotations`, `jackson-databind` and `jackson-core`. */
 export const KOTLIN_CLASSPATH = 'SCORECARD_KOTLIN_CLASSPATH'
 
@@ -221,6 +255,255 @@ const checkJava = async ({ root, paths }: CheckArgs): Promise<string[]> => {
         .map(line => line.replace(/^.*\.java:\d+: /, ''))
 }
 
+/** The crate that holds the output: its root is `lib.rs`, beside the folder of the output. */
+const toCargoToml = (crates: string[]): string => `[package]
+name = "sdk"
+version = "0.0.1"
+edition = "2021"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+${crates.join('\n')}
+`
+
+/**
+ * `cargo check` with each warning as an error, as the `test:typecheck` tasks
+ * of the Rust generators run it. Each run builds into one folder beside the
+ * runs, so that serde and reqwest are compiled once.
+ */
+const checkRust = async ({ root, crates }: CheckArgs): Promise<string[]> => {
+  await Deno.writeTextFile(join(root, 'Cargo.toml'), toCargoToml(crates))
+  await Deno.writeTextFile(join(root, 'lib.rs'), `pub mod ${OUTPUT_FOLDER};\n`)
+
+  const result = await new Deno.Command('cargo', {
+    args: ['check', '--quiet', '--color', 'never', '--message-format', 'short'],
+    cwd: root,
+    env: {
+      RUSTFLAGS: '-D warnings',
+      CARGO_TARGET_DIR: join(dirname(root), 'skmtc-scorecard-cargo-target')
+    },
+    stdout: 'piped',
+    stderr: 'piped'
+  })
+    .output()
+    .catch(error => {
+      throw error instanceof Deno.errors.NotFound
+        ? new Error('`cargo` is not on the PATH. Install it, or run the scorecard with `--stages run`.', {
+            cause: error
+          })
+        : error
+    })
+
+  const errors = new TextDecoder()
+    .decode(result.stderr)
+    .split('\n')
+    .filter(line => /\.rs:\d+:\d+: error/.test(line))
+    // A name is in backticks, and a bucket leaves out what is in quotes.
+    .map(line => line.replace(/^.*\.rs:\d+:\d+: error(\[E\d+\])?: /, '').replaceAll('`', "'"))
+
+  // A failure with no line of its own, such as a crate that cargo cannot get, is a fault too.
+  return result.code === 0 || errors.length > 0 ? errors : ['cargo check failed with no error line']
+}
+
+/**
+ * The project of the C# output: a library that the compiler checks as a
+ * careful project does. A warning is an error, nullable reference types are
+ * on, and the project gives no `using` that a file does not write itself.
+ * CS1591 is off: a member with no description in the document has no comment.
+ */
+const CSHARP_PROJECT = `<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>CS1591</NoWarn>
+  </PropertyGroup>
+</Project>
+`
+
+/** `dotnet build` compiles every `.cs` file under the folder of the project. */
+const checkCsharp = async ({ root }: CheckArgs): Promise<string[]> => {
+  await Deno.writeTextFile(join(root, 'Generated.csproj'), CSHARP_PROJECT)
+
+  const { code, output } = await run({
+    command: 'dotnet',
+    args: ['build', '--nologo', '--verbosity', 'quiet'],
+    cwd: root
+  })
+
+  const errors = [...output.matchAll(/: error (\w+): (.*?)(?: \[[^\]]*\])?$/gm)].map(
+    match => `${match[1]} ${match[2]}`
+  )
+
+  // A build that fails with no error of the compiler (no SDK, no restore) must not pass.
+  return code === 0 ? [] : errors.length > 0 ? errors : [`dotnet build failed with no compiler error`]
+}
+
+/**
+ * A script that loads each file, with each warning as an error, and then
+ * reads the type of each parameter and each result of the loaded classes.
+ * PHP resolves the name of a class only when code runs, so a type that no
+ * file declares loads with no error. The classes of Guzzle and of PSR-7 are
+ * not there: the scorecard does not install them.
+ *
+ * It prints one line for each fault. A fatal error stops PHP, so it is
+ * printed when the script shuts down.
+ */
+const PHP_LOADER = String.raw`<?php
+
+declare(strict_types=1);
+
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+
+set_error_handler(static function (int $level, string $message, string $file, int $line): bool {
+    throw new ErrorException($message, 0, $level, $file, $line);
+});
+
+register_shutdown_function(static function (): void {
+    $error = error_get_last();
+
+    if ($error !== null) {
+        echo 'LOAD ', strtok($error['message'], "\n"), "\n";
+    }
+});
+
+$failed = false;
+
+foreach (json_decode(file_get_contents(__DIR__ . '/_files.json'), true) as $file) {
+    try {
+        require_once __DIR__ . '/' . $file;
+    } catch (Throwable $error) {
+        $failed = true;
+        echo 'LOAD ', get_class($error), ': ', strtok($error->getMessage(), "\n"), "\n";
+    }
+}
+
+$toNames = static function (?ReflectionType $type) use (&$toNames): array {
+    return match (true) {
+        $type instanceof ReflectionNamedType => $type->isBuiltin() ? [] : [$type->getName()],
+        $type instanceof ReflectionUnionType, $type instanceof ReflectionIntersectionType
+            => array_merge(...array_map($toNames, $type->getTypes())),
+        default => [],
+    };
+};
+
+$isKnown = static fn (string $name): bool => in_array($name, ['self', 'static'], true)
+    || str_starts_with($name, 'GuzzleHttp\\')
+    || str_starts_with($name, 'Psr\\')
+    || class_exists($name, false)
+    || interface_exists($name, false)
+    || enum_exists($name, false);
+
+foreach ([...get_declared_classes(), ...get_declared_interfaces()] as $class) {
+    $reflection = new ReflectionClass($class);
+
+    if (!str_starts_with((string) $reflection->getFileName(), __DIR__ . '/')) {
+        continue;
+    }
+
+    foreach ($reflection->getMethods() as $method) {
+        $types = [$method->getReturnType(), ...array_map(
+            static fn (ReflectionParameter $parameter): ?ReflectionType => $parameter->getType(),
+            $method->getParameters(),
+        )];
+
+        foreach (array_merge(...array_map($toNames, $types)) as $name) {
+            if (!$isKnown($name)) {
+                $failed = true;
+                echo "TYPE A method names a class that no file declares: '", $name, "' in '", $class, '::', $method->getName(), "'\n";
+            }
+        }
+    }
+}
+
+exit($failed ? 1 : 0);
+`
+
+/** A line of PHP's output with the file and the line removed: they differ from one document to the next. */
+const toPhpFault = (line: string): string =>
+  line.replace(/^PHP /, '').replace(/ in \S+\.php(:\d+| on line \d+)$/, '')
+
+/**
+ * Parses each file with `php -l`, and then loads them all in one process.
+ * PHP 8.3 or later: `php -l` takes more than one file from that version on.
+ */
+const checkPhp = async ({ root, paths }: CheckArgs): Promise<string[]> => {
+  const files: string[] = []
+
+  for await (const entry of Deno.readDir(join(root, OUTPUT_FOLDER))) {
+    if (entry.isFile && entry.name.endsWith('.php')) {
+      files.push(join(OUTPUT_FOLDER, entry.name))
+    }
+  }
+
+  const sources = [...new Set([...files.toSorted(), ...paths.filter(path => path.endsWith('.php'))])]
+
+  const lint = await run({
+    command: 'php',
+    args: ['-d', 'display_errors=stderr', '-d', 'log_errors=0', '-l', ...sources],
+    cwd: root
+  })
+
+  if (lint.code !== 0) {
+    return lint.output
+      .split('\n')
+      .filter(line => /error: /.test(line))
+      .map(line => `LINT ${toPhpFault(line)}`)
+  }
+
+  await Deno.writeTextFile(join(root, '_files.json'), JSON.stringify(sources))
+  await Deno.writeTextFile(join(root, '_load.php'), PHP_LOADER)
+
+  const load = await run({ command: 'php', args: ['_load.php'], cwd: root })
+
+  const faults = load.output
+    .split('\n')
+    .filter(line => line.startsWith('LOAD ') || line.startsWith('TYPE '))
+    .map(toPhpFault)
+
+  // A script that stops with no line of its own is a fault too: a check that cannot tell must not pass.
+  return load.code === 0 || faults.length > 0 ? faults : [`LOAD php stopped with the code ${load.code}`]
+}
+
+/** Each `.swift` file in a folder and the folders in it, as a path from `root`. */
+const toSwiftFiles = async (root: string, folder: string): Promise<string[]> => {
+  const files: string[] = []
+
+  for await (const entry of Deno.readDir(join(root, folder))) {
+    const path = join(folder, entry.name)
+
+    if (entry.isDirectory) {
+      files.push(...(await toSwiftFiles(root, path)))
+    } else if (entry.name.endsWith('.swift')) {
+      files.push(path)
+    }
+  }
+
+  return files.toSorted()
+}
+
+/** The output and the hand-written files are one module: `swiftc` checks each file against the others, and writes no binary. */
+const checkSwift = async ({ root }: CheckArgs): Promise<string[]> => {
+  const { code, output } = await run({
+    command: 'swiftc',
+    args: ['-typecheck', ...(await toSwiftFiles(root, OUTPUT_FOLDER))],
+    cwd: root
+  })
+
+  return code === 0
+    ? []
+    : output
+        .split('\n')
+        .filter(line => line.includes(': error: '))
+        .map(line => line.slice(line.indexOf(': error: ') + ': error: '.length))
 /**
  * A script that compiles each file, then loads each file and reads each
  * constant of the modules that the files made: a constant of another file is
@@ -315,6 +598,11 @@ const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   go: checkGo,
   kotlin: checkKotlin,
   java: checkJava,
+  rust: checkRust,
+  csharp: checkCsharp,
+  erlang: checkErlang,
+  php: checkPhp,
+  swift: checkSwift,
   ruby: checkRuby
 }
 
@@ -322,11 +610,16 @@ type CompileArgs = {
   checker: Checker
   artifacts: Record<string, string>
   imports: Record<string, string>
-  /** A folder of hand-written files that the output imports. They go into the folder of the output. */
-  baseFiles: URL | undefined
+  /** Folders of hand-written files that the output needs. They go into the folder of the output. */
+  baseFiles: URL[]
+  /** Lines of `[dependencies]`, for `cargo check`. */
+  crates: string[]
 }
 
 const copyBaseFiles = async (baseFiles: URL, root: string): Promise<void> => {
+  // A generator can write to another folder (`basePath` of its setup), and this one is then not there yet.
+  await Deno.mkdir(join(root, OUTPUT_FOLDER), { recursive: true })
+
   for await (const entry of Deno.readDir(baseFiles)) {
     if (entry.isFile) {
       await Deno.copyFile(new URL(entry.name, baseFiles), join(root, OUTPUT_FOLDER, entry.name))
@@ -339,7 +632,8 @@ export const compile = async ({
   checker,
   artifacts,
   imports,
-  baseFiles
+  baseFiles,
+  crates
 }: CompileArgs): Promise<string[]> => {
   const root = await Deno.makeTempDir({ prefix: 'skmtc-scorecard-' })
 
@@ -351,11 +645,11 @@ export const compile = async ({
       await Deno.writeTextFile(join(root, path), artifacts[path])
     }
 
-    if (baseFiles !== undefined) {
-      await copyBaseFiles(baseFiles, root)
+    for (const folder of baseFiles) {
+      await copyBaseFiles(folder, root)
     }
 
-    return await checks[checker]({ root, paths, imports })
+    return await checks[checker]({ root, paths, imports, crates })
   } finally {
     await Deno.remove(root, { recursive: true })
   }
