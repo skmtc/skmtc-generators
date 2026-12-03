@@ -4,6 +4,7 @@
     "jsr:@skmtc/core@0.65": "0.65.0",
     "jsr:@skmtc/core@0.65.0": "0.65.0",
     "jsr:@skmtc/lang-csharp@0.8.0": "0.8.0",
+    "jsr:@skmtc/lang-erlang@0.1.0": "0.1.0",
     "jsr:@skmtc/lang-go@0.2.8": "0.2.8",
     "jsr:@skmtc/lang-java@0.1.1": "0.1.1",
     "jsr:@skmtc/lang-kotlin@0.13.8": "0.13.8",
@@ -54,6 +55,13 @@
         "jsr:@skmtc/core@0.65",
         "jsr:@std/path@^1.0.9",
         "npm:tiny-invariant@1.3.3"
+      ]
+    },
+    "@skmtc/lang-erlang@0.1.0": {
+      "integrity": "40d9da5548a126a817667e5d9e952bb40b1329144f3c50b275ce4232dbf7ce45",
+      "dependencies": [
+        "jsr:@skmtc/core@0.65",
+        "jsr:@std/path@^1.0.9"
       ]
     },
     "@skmtc/lang-go@0.2.8": {
@@ -310,6 +318,21 @@
           "jsr:@std/assert@^1.0.10",
           "jsr:@std/log@~0.224.6",
           "npm:valibot@1.5.0"
+        ]
+      },
+      "gen-erlang-httpc": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.65.0",
+          "jsr:@skmtc/gen-erlang-json@0.1.0",
+          "jsr:@skmtc/lang-erlang@0.1.0",
+          "jsr:@std/assert@^1.0.10"
+        ]
+      },
+      "gen-erlang-json": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.65.0",
+          "jsr:@skmtc/lang-erlang@0.1.0",
+          "jsr:@std/assert@^1.0.10"
         ]
       },
       "gen-express": {
