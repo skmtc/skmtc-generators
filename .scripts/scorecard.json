@@ -907,12 +907,12 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 10,
+        "failed": 6,
         "buckets": {
           "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
           "'…' has two schemas for the class '…'": 1,
           "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file. `settings.generate": 1,
-          "Registered definition mismatch": 8
+          "Registered definition mismatch": 3
         }
       },
       "compile": {
