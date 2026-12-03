@@ -3,6 +3,7 @@
   "specifiers": {
     "jsr:@skmtc/core@0.65": "0.65.0",
     "jsr:@skmtc/core@0.65.0": "0.65.0",
+    "jsr:@skmtc/lang-csharp@0.8.0": "0.8.0",
     "jsr:@skmtc/lang-go@0.2.8": "0.2.8",
     "jsr:@skmtc/lang-java@0.1.1": "0.1.1",
     "jsr:@skmtc/lang-kotlin@0.13.8": "0.13.8",
@@ -45,6 +46,14 @@
         "npm:oxc-parser",
         "npm:tiny-invariant@1.3.3",
         "npm:valibot"
+      ]
+    },
+    "@skmtc/lang-csharp@0.8.0": {
+      "integrity": "6c1087ab571fe2e6870277b693575e529e80cebf0d5f190ed62afbc0522894f8",
+      "dependencies": [
+        "jsr:@skmtc/core@0.65",
+        "jsr:@std/path@^1.0.9",
+        "npm:tiny-invariant@1.3.3"
       ]
     },
     "@skmtc/lang-go@0.2.8": {
@@ -268,6 +277,21 @@
           "jsr:@std/log@~0.224.6",
           "jsr:@std/path@^1.1.2",
           "npm:valibot@1.5.0"
+        ]
+      },
+      "gen-csharp-http": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.65.0",
+          "jsr:@skmtc/gen-csharp-stj@0.1.0",
+          "jsr:@skmtc/lang-csharp@0.8.0",
+          "jsr:@std/assert@^1.0.10"
+        ]
+      },
+      "gen-csharp-stj": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.65.0",
+          "jsr:@skmtc/lang-csharp@0.8.0",
+          "jsr:@std/assert@^1.0.10"
         ]
       },
       "gen-effect-http": {
