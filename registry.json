@@ -1706,6 +1706,226 @@
       ]
     },
     {
+      "name": "gen-rust-reqwest",
+      "type": "registry:item",
+      "title": "@skmtc/gen-rust-reqwest",
+      "registryDependencies": [
+        "@skmtc/gen-rust-serde@0.1.0"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-rust-reqwest",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-rust": "jsr:@skmtc/lang-rust@0.2.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-rust-reqwest/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/deno.json"
+        },
+        {
+          "path": "gen-rust-reqwest/README.md",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/README.md"
+        },
+        {
+          "path": "gen-rust-reqwest/base-files/client.rs",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/base-files/client.rs"
+        },
+        {
+          "path": "gen-rust-reqwest/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/mod.ts"
+        },
+        {
+          "path": "gen-rust-reqwest/src/ClientMethod.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/src/ClientMethod.ts"
+        },
+        {
+          "path": "gen-rust-reqwest/src/ClientMethods.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/src/ClientMethods.ts"
+        },
+        {
+          "path": "gen-rust-reqwest/src/ClientRequest.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/src/ClientRequest.ts"
+        },
+        {
+          "path": "gen-rust-reqwest/src/MethodDescription.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/src/MethodDescription.ts"
+        },
+        {
+          "path": "gen-rust-reqwest/src/MethodParameter.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/src/MethodParameter.ts"
+        },
+        {
+          "path": "gen-rust-reqwest/src/MethodResult.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/src/MethodResult.ts"
+        },
+        {
+          "path": "gen-rust-reqwest/src/OperationParameters.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/src/OperationParameters.ts"
+        },
+        {
+          "path": "gen-rust-reqwest/src/OperationSupport.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/src/OperationSupport.ts"
+        },
+        {
+          "path": "gen-rust-reqwest/src/RequestSteps.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/src/RequestSteps.ts"
+        },
+        {
+          "path": "gen-rust-reqwest/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/src/base.ts"
+        },
+        {
+          "path": "gen-rust-reqwest/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/src/enrichments.ts"
+        },
+        {
+          "path": "gen-rust-reqwest/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-reqwest/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-rust-serde",
+      "type": "registry:item",
+      "title": "@skmtc/gen-rust-serde",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-rust-serde",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-rust": "jsr:@skmtc/lang-rust@0.2.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-rust-serde/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/deno.json"
+        },
+        {
+          "path": "gen-rust-serde/README.md",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/README.md"
+        },
+        {
+          "path": "gen-rust-serde/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/mod.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/ObjectShape.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/ObjectShape.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/RsSerde.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/RsSerde.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/RsSerdeArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/RsSerdeArray.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/RsSerdeDerive.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/RsSerdeDerive.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/RsSerdeInline.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/RsSerdeInline.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/RsSerdeObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/RsSerdeObject.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/RsSerdeProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/RsSerdeProjection.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/RsSerdeRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/RsSerdeRef.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/RsSerdeScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/RsSerdeScalars.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/RsSerdeString.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/RsSerdeString.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/RsSerdeStruct.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/RsSerdeStruct.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/RsSerdeUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/RsSerdeUnion.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/RsSerdeUnionDecode.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/RsSerdeUnionDecode.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/StringEnum.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/StringEnum.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/base.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/enrichments.ts"
+        },
+        {
+          "path": "gen-rust-serde/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-rust-serde/src/mod.ts"
+        }
+      ]
+    },
+    {
       "name": "gen-shadcn-form",
       "type": "registry:item",
       "title": "@skmtc/gen-shadcn-form",
