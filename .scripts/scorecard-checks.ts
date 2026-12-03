@@ -6,9 +6,6 @@ import { walk } from '@std/fs'
 import { dirname, join } from '@std/path'
 import type { Checker } from './scorecard-setups.ts'
 
-/** The folder a run writes to: `basePath` of the scorecard's runs. */
-const OUTPUT_FOLDER = 'out'
-
 type CommandArgs = {
   command: string
   args: string[]
@@ -504,6 +501,8 @@ const checkSwift = async ({ root }: CheckArgs): Promise<string[]> => {
         .split('\n')
         .filter(line => line.includes(': error: '))
         .map(line => line.slice(line.indexOf(': error: ') + ': error: '.length))
+}
+
 /**
  * A script that compiles each file, then loads each file and reads each
  * constant of the modules that the files made: a constant of another file is

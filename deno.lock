@@ -10,6 +10,7 @@
     "jsr:@skmtc/lang-kotlin@0.13.8": "0.13.8",
     "jsr:@skmtc/lang-php@0.2.0": "0.2.0",
     "jsr:@skmtc/lang-python@0.1.9": "0.1.9",
+    "jsr:@skmtc/lang-ruby@0.1.0": "0.1.0",
     "jsr:@skmtc/lang-rust@0.2.0": "0.2.0",
     "jsr:@skmtc/lang-swift@0.1.0": "0.1.0",
     "jsr:@skmtc/lang-typescript@0.19.9": "0.19.9",
@@ -102,6 +103,14 @@
       "integrity": "ef01774214b38d8c43613c4a29ff41ed226cfb5602362aac37745ab543399e7c",
       "dependencies": [
         "jsr:@skmtc/core@0.65",
+        "npm:tiny-invariant@1.3.3"
+      ]
+    },
+    "@skmtc/lang-ruby@0.1.0": {
+      "integrity": "55f930c802b59d8098fe8a17c69907a01ba58e3be75604d9d60b646f42806200",
+      "dependencies": [
+        "jsr:@skmtc/core@0.65",
+        "jsr:@std/path@^1.0.9",
         "npm:tiny-invariant@1.3.3"
       ]
     },
@@ -473,6 +482,21 @@
         "dependencies": [
           "jsr:@skmtc/core@0.65.0",
           "jsr:@skmtc/lang-python@0.1.9",
+          "jsr:@std/assert@^1.0.10"
+        ]
+      },
+      "gen-ruby-data": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.65.0",
+          "jsr:@skmtc/lang-ruby@0.1.0",
+          "jsr:@std/assert@^1.0.10"
+        ]
+      },
+      "gen-ruby-faraday": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.65.0",
+          "jsr:@skmtc/gen-ruby-data@0.1.0",
+          "jsr:@skmtc/lang-ruby@0.1.0",
           "jsr:@std/assert@^1.0.10"
         ]
       },
