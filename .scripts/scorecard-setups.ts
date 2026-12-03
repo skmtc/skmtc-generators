@@ -8,7 +8,7 @@
 import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
-export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust'
+export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp'
 
 export type Setup = {
   /** `settings` of `skmtc.config.json` that a run fails without. */
@@ -72,6 +72,12 @@ const PYTHON_TOP_QUOTED = /(?<=[=:[,|] ?"?)(?:object|Any)(?="?(?:$|[\],|)} \n]))
 /** `any` as a Go type. `GoJsonUnknown` writes it, and the empty object as `map[string]any`. */
 const GO_ANY = /(?<![\w.])any(?!\w)/
 
+/** `object` or `dynamic` as a C# type, and not a part of a name. */
+const CSHARP_TOP = /(?<![\w.@])(?:object|dynamic)(?!\w)/
+
+/** The types of System.Text.Json that hold any JSON. `CsStjUnknown` and `CsStjUnion` write `JsonElement`. */
+const CSHARP_JSON = /\bJson(?:Element|Node|Document)\b/
+
 /** Python reads a dot in a file name as a package, so the suffix is off. */
 const python = { generatedSuffix: '' }
 
@@ -85,6 +91,13 @@ const kotlin = {
     '@skmtc/gen-kotlin-spring': { _generator: { basePackage: 'com.example.api' } }
   }
 }
+
+/**
+ * The namespace of the C# output is the name of the folder it is written to.
+ * The hand-written files of `gen-csharp-http/base-files` are in the namespace
+ * `Api`, so the output goes to a folder of that name.
+ */
+const csharp = { basePath: './Api' }
 
 /** By the folder of the generator. A generator with no entry needs nothing, and has no checker. */
 export const setups: Record<string, Setup> = {
@@ -157,11 +170,18 @@ export const setups: Record<string, Setup> = {
   },
   'gen-java-http': { settings: java, check: 'java', baseFiles: 'gen-java-http/base-files' },
   // A type is written by the generator that writes the document that links to it.
-  'gen-md-types': { standalone: false }
+  'gen-md-types': { standalone: false },
+  // `CsStjUnknown` and `CsStjUnion` write `JsonElement`, and a record has it for the keys with no property. A C# text is in double quotes only.
+  'gen-csharp-stj': {
+    settings: csharp,
+    check: 'csharp',
+    fallbacks: { types: [CSHARP_TOP, CSHARP_JSON], values: [DOUBLE_QUOTED] }
+  },
+  'gen-csharp-http': { settings: csharp, check: 'csharp', baseFiles: 'gen-csharp-http/base-files' }
 }
 
 /** How many documents each checker compiles for one generator. `kotlinc` takes about 20 seconds for a document. */
-export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20 }
+export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20 }
 
 /** A run with more files than this is not compiled: one such document takes minutes. */
 export const MAX_COMPILED_FILES = 400

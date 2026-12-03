@@ -71,6 +71,7 @@ output with real tools:
 - Go output: `gen-go-json` and `gen-go-http`.
 - Java output: `gen-java-jackson` and `gen-java-http`.
 - Rust output: `gen-rust-serde` and `gen-rust-reqwest`.
+- C# output: `gen-csharp-stj` and `gen-csharp-http`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -105,6 +106,10 @@ The two Rust packages need `cargo` on the `PATH`. They run `cargo check`,
 which needs the network the first time, to get the crates `serde` and
 `serde_json`. `gen-rust-reqwest` also gets `reqwest` and `tokio`, and runs
 `cargo test` on its SDK against a fake server.
+
+The two C# packages need `dotnet` (the .NET SDK 9 or later) on the `PATH`.
+They run `dotnet build` on the output, with warnings as errors, and
+`gen-csharp-http` runs its SDK against a fake server with `dotnet run`.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -150,8 +155,11 @@ The coverage stage:
   together, such as two names that clash, shows only there.
 - A fallback is a type that a generator writes when it has no code for a
   schema. Examples: `unknown` in TypeScript, `object` in Python, `any` and
-  `json.RawMessage` in Go. Kotlin has `Any?` and `JsonNode`, and Java has
-  `Object` and `JsonNode`.
+  `json.RawMessage` in Go. Kotlin has `Any?` and `JsonNode`, Java has
+  `Object` and `JsonNode`, and C# has `JsonElement`.
+- `gen-csharp-stj` writes no file for a component that has no C#
+  declaration, such as a string or an array. The stage records such a
+  component as failed. C# has no second name for a type.
 - `fallbacks` in `.scripts/scorecard-setups.ts` has them as regular
   expressions, in two lists:
   - `types` has each top type of the language and of the library (`any` and
@@ -201,7 +209,7 @@ The coverage stage:
 - `.scripts/scorecard-setups.ts` has what each generator needs for a first
   run, its checker and its fallback types. Add an entry there for a new
   generator.
-- The compile stage needs `deno`, `go`, `python`, `pyright` and `javac` (as
+- The compile stage needs `deno`, `go`, `dotnet`, `python`, `pyright` and `javac` (as
   for `test:typecheck` above) and `kotlinc` on the `PATH`. It also needs
   `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
   `jackson-databind` and `jackson-core` jars with `:` between them. It needs
@@ -379,6 +387,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-java-http` - Java SDK on `java.net.http.HttpClient`: a service class for each tag with a method for each operation (uses gen-java-jackson's router)
 - `gen-rust-serde` - Rust struct or enum for each component, for serde (`@skmtc/lang-rust`)
 - `gen-rust-reqwest` - Rust SDK on reqwest: one client with an async method for each operation (uses gen-rust-serde's router)
+- `gen-csharp-stj` - C# record for each component, for `System.Text.Json` (`@skmtc/lang-csharp`)
+- `gen-csharp-http` - C# SDK on `HttpClient`: a service for each tag with a method for each operation (uses gen-csharp-stj's router)
 
 ### Generator Pattern
 
