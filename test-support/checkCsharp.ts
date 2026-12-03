@@ -34,6 +34,29 @@ const toProject = (outputType: 'Library' | 'Exe'): string => `<Project Sdk="Micr
 </Project>
 `
 
+/** The files of the project: a run's artifacts, the hand-written files, the program and the `.csproj`. */
+const toSources = async (
+  { artifacts, baseFiles = [], program }: CheckCsharpArgs
+): Promise<Map<string, string>> => {
+  const sources = new Map(Object.keys(artifacts).toSorted().map((path) => [path, artifacts[path]]))
+
+  for (const folder of baseFiles) {
+    for await (const entry of Deno.readDir(folder)) {
+      if (entry.isFile && entry.name.endsWith('.cs')) {
+        sources.set(entry.name, await Deno.readTextFile(new URL(entry.name, folder)))
+      }
+    }
+  }
+
+  if (program) {
+    sources.set(basename(program.pathname), await Deno.readTextFile(program))
+  }
+
+  sources.set('Generated.csproj', toProject(program ? 'Exe' : 'Library'))
+
+  return sources
+}
+
 /**
  * Write a run's artifacts to a C# project of their own, with the
  * hand-written files beside them, then run `dotnet build`, which compiles
@@ -46,27 +69,12 @@ const toProject = (outputType: 'Library' | 'Exe'): string => `<Project Sdk="Micr
  * Needs write, and `run=dotnet`, which the default test tasks do not
  * grant: call it from a `test:typecheck` task.
  */
-export const checkCsharp = async (
-  { artifacts, baseFiles = [], program }: CheckCsharpArgs
-): Promise<string[]> => {
+export const checkCsharp = async (args: CheckCsharpArgs): Promise<string[]> => {
+  const { program } = args
   const root = await Deno.makeTempDir({ prefix: 'skmtc-generated-' })
 
   try {
-    const sources = new Map(Object.keys(artifacts).toSorted().map((path) => [path, artifacts[path]]))
-
-    for (const folder of baseFiles) {
-      for await (const entry of Deno.readDir(folder)) {
-        if (entry.isFile && entry.name.endsWith('.cs')) {
-          sources.set(entry.name, await Deno.readTextFile(new URL(entry.name, folder)))
-        }
-      }
-    }
-
-    if (program) {
-      sources.set(basename(program.pathname), await Deno.readTextFile(program))
-    }
-
-    sources.set('Generated.csproj', toProject(program ? 'Exe' : 'Library'))
+    const sources = await toSources(args)
 
     const command = program ? 'run' : 'build'
 
