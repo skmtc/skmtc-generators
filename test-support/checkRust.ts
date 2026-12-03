@@ -29,6 +29,35 @@ serde_json = "1"
 ${dependencies.join('\n')}
 `
 
+/** The files of the crate: a run's artifacts, the hand-written files, the test, `Cargo.toml` and `lib.rs`. */
+const toSources = async (
+  { name, artifacts, baseFiles = [], dependencies = [], test }: CheckRustArgs
+): Promise<Map<string, string>> => {
+  const sources = new Map(
+    Object.keys(artifacts).toSorted().map(path => [join('src', path), artifacts[path]])
+  )
+
+  for (const folder of baseFiles) {
+    for await (const entry of Deno.readDir(folder)) {
+      if (entry.isFile && entry.name.endsWith('.rs')) {
+        sources.set(
+          join('src', name, entry.name),
+          await Deno.readTextFile(new URL(entry.name, folder))
+        )
+      }
+    }
+  }
+
+  if (test) {
+    sources.set(join('tests', basename(test.pathname)), await Deno.readTextFile(test))
+  }
+
+  sources.set('Cargo.toml', toCargoToml(dependencies))
+  sources.set(join('src', 'lib.rs'), `pub mod ${name};\n`)
+
+  return sources
+}
+
 /**
  * Write a run's artifacts to a Rust crate of their own, below a `lib.rs`
  * that declares their folder as a module, then run `cargo check` with
@@ -44,33 +73,12 @@ ${dependencies.join('\n')}
  * network the first time serde is not in the registry of cargo. Each run
  * builds into one shared folder, so that serde is compiled once.
  */
-export const checkRust = async (
-  { name, artifacts, baseFiles = [], dependencies = [], test }: CheckRustArgs
-): Promise<string[]> => {
+export const checkRust = async (args: CheckRustArgs): Promise<string[]> => {
+  const { test } = args
   const root = await Deno.makeTempDir({ prefix: 'skmtc-generated-' })
 
   try {
-    const sources = new Map(
-      Object.keys(artifacts).toSorted().map(path => [join('src', path), artifacts[path]])
-    )
-
-    for (const folder of baseFiles) {
-      for await (const entry of Deno.readDir(folder)) {
-        if (entry.isFile && entry.name.endsWith('.rs')) {
-          sources.set(
-            join('src', name, entry.name),
-            await Deno.readTextFile(new URL(entry.name, folder))
-          )
-        }
-      }
-    }
-
-    if (test) {
-      sources.set(join('tests', basename(test.pathname)), await Deno.readTextFile(test))
-    }
-
-    sources.set('Cargo.toml', toCargoToml(dependencies))
-    sources.set(join('src', 'lib.rs'), `pub mod ${name};\n`)
+    const sources = await toSources(args)
 
     for (const [path, source] of sources) {
       const target = join(root, path)
