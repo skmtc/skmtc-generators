@@ -72,10 +72,11 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 7,
+        "failed": 6,
         "buckets": {
+          "'…' has two schemas for the type '…'": 4,
           "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file. `settings.generate": 1,
-          "Registered definition mismatch": 7
+          "Registered definition mismatch": 2
         }
       },
       "compile": {
