@@ -1,5 +1,5 @@
 {
-  "core": "jsr:@skmtc/core@0.64.3",
+  "core": "jsr:@skmtc/core@0.65.0",
   "generators": {
     "gen-arktype": {
       "language": "typescript",
@@ -73,10 +73,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 6,
+        "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "Registered definition mismatch": 5
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": null,
@@ -154,10 +153,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 1,
-        "buckets": {
-          "Registered definition mismatch": 1
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": null,
       "coverage": {
@@ -176,10 +173,8 @@
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 3,
-        "buckets": {
-          "Registered definition mismatch": 3
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": null,
       "coverage": {
@@ -204,11 +199,11 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 10,
+        "failed": 9,
         "buckets": {
           "… has the property \"…\", which encoding/json cannot read from a struct tag": 3,
-          "'…' has two schemas for the type '…'": 1,
-          "Registered definition mismatch": 8
+          "'…' has two schemas for the type '…'": 4,
+          "Registered definition mismatch": 3
         }
       },
       "compile": null,
@@ -288,10 +283,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 5,
-        "buckets": {
-          "Registered definition mismatch": 5
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": null,
       "coverage": {
@@ -312,12 +305,11 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 8,
+        "failed": 6,
         "buckets": {
           "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
           "'…' binds the name '…' twice": 1,
-          "'…' has two schemas for the class '…'": 1,
-          "Registered definition mismatch": 5
+          "'…' has two schemas for the class '…'": 4
         }
       },
       "compile": null,
@@ -339,10 +331,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 4,
-        "buckets": {
-          "Registered definition mismatch": 4
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": {
         "documents": 20,
@@ -472,9 +462,8 @@
           "$ref.startsWith is not a function": 4,
           "Cannot synthesize a declaration name": 10,
           "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file. `settings.generate": 1,
-          "Registered definition mismatch": 3,
           "Synthesized declaration '…' (from […]) collides with the component schema of the same class name — both would land in one Kotlin package. Re": 10,
-          "Synthesized declaration '…' (from […]) is already claimed by a different schema position […] — two inline schemas converge to one Kotlin cla": 3
+          "Synthesized declaration '…' (from […]) is already claimed by a different schema position […] — two inline schemas converge to one Kotlin cla": 6
         }
       },
       "compile": null,
@@ -533,10 +522,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 5,
-        "buckets": {
-          "Registered definition mismatch": 5
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": null,
       "coverage": {
@@ -611,10 +598,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 3,
-        "buckets": {
-          "Registered definition mismatch": 3
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": null,
       "coverage": {
@@ -642,10 +627,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 2,
-        "buckets": {
-          "Registered definition mismatch": 2
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": null,
       "coverage": {
@@ -673,10 +656,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 2,
-        "buckets": {
-          "Registered definition mismatch": 2
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": null,
       "coverage": {
@@ -703,10 +684,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 1,
-        "buckets": {
-          "Registered definition mismatch": 1
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": null,
       "coverage": {
@@ -728,10 +707,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 4,
-        "buckets": {
-          "Registered definition mismatch": 4
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": null,
       "coverage": {
@@ -753,10 +730,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 4,
-        "buckets": {
-          "Registered definition mismatch": 4
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": null,
       "coverage": {
