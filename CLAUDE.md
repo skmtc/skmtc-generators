@@ -75,6 +75,7 @@ output with real tools:
 - Erlang output: `gen-erlang-json` and `gen-erlang-httpc`.
 - PHP output: `gen-php-dto` and `gen-php-guzzle`.
 - Swift output: `gen-swift-codable` and `gen-swift-urlsession`.
+- Scala output: `gen-scala-circe` and `gen-scala-sttp`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -130,6 +131,11 @@ They run `swiftc -typecheck` on the output and the files of their
 `base-files/`. Each also compiles the output with the program
 `test/wire.swift` and runs it. The program checks the JSON that the models
 read and write, and the requests that the client makes.
+
+The two Scala packages need `scala-cli` (1.5 or later) on the `PATH`.
+They run `scala-cli compile`, which needs the network the first time.
+`gen-scala-circe` then runs a hand-written test of the codecs, and
+`gen-scala-sttp` runs its SDK against a fake backend.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -229,10 +235,10 @@ The coverage stage:
 - `.scripts/scorecard-setups.ts` has what each generator needs for a first
   run, its checker and its fallback types. Add an entry there for a new
   generator.
-- The compile stage needs `deno`, `go`, `dotnet`, `python`, `pyright`, `javac`
-  and `php` (as for `test:typecheck` above) and `kotlinc` on the `PATH`. `php`
-  must be 8.3 or later, because the stage checks many files in one
-  `php -l`. It also needs `SCORECARD_KOTLIN_CLASSPATH`, set to the
+- The compile stage needs `deno`, `go`, `dotnet`, `python`, `pyright`, `javac`,
+  `php` and `scala-cli` (as for `test:typecheck` above) and `kotlinc` on the
+  `PATH`. `php` must be 8.3 or later, because the stage checks many files in
+  one `php -l`. It also needs `SCORECARD_KOTLIN_CLASSPATH`, set to the
   `jackson-annotations`, `jackson-databind` and `jackson-core` jars with `:`
   between them. It needs `JAVA_CLASSPATH` too, set to those three jars and
   the `jackson-datatype-jsr310` jar.
@@ -416,6 +422,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-php-guzzle` - PHP SDK on Guzzle 7: a service for each tag, a method for each operation (uses gen-php-dto's router)
 - `gen-swift-codable` - Swift `Codable` struct or enum for each component (`@skmtc/lang-swift`)
 - `gen-swift-urlsession` - Swift SDK on `URLSession`: a service for each tag with an `async throws` method for each operation (uses gen-swift-codable's `SwiftCodableType`)
+- `gen-scala-circe` - Scala 3 case class or enum for each component, with circe codecs (`@skmtc/lang-scala`)
+- `gen-scala-sttp` - Scala 3 SDK on sttp client 4: a service for each tag, with a method for each operation. It uses gen-scala-circe's router
 
 ### Generator Pattern
 

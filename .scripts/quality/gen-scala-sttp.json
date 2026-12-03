@@ -1,0 +1,22 @@
+{
+  "functions": 58,
+  "mean": 1.24,
+  "max": 4,
+  "over": 0,
+  "router": null,
+  "outsideClass": {
+    "allowed": 20,
+    "other": []
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 0,
+    "push": 0
+  },
+  "templates": 0,
+  "imports": {
+    "barrel": 0,
+    "ownPath": 25
+  }
+}

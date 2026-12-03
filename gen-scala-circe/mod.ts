@@ -1,0 +1,5 @@
+export { scalaCirceEntry as default, scalaCirceProjections } from './src/mod.ts'
+export { ScalaCirceProjection } from './src/ScalaCirceProjection.ts'
+export { toScalaCirceValue } from './src/ScalaCirce.ts'
+export { ScalaCircePlace } from './src/ScalaCircePlace.ts'
+export { CompanionScope, FileScope, type ScalaCirceScope } from './src/ScalaCirceScope.ts'
