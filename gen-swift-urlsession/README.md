@@ -147,22 +147,23 @@ status, the body and the `HTTPURLResponse`.
 - Two parameters that give one Swift name get a number (`id`, `id2`). So does a
   parameter named `body`, `client` or `response`.
 - Two paths of a document can give one method name: `/orders` and `/orders...`,
-  or `/envelopes/{envelope_id}` and `/envelopes/{envelopeID}`. The run then
-  fails with `Registered definition mismatch`. The message names both
-  operations. Remove one of them with an overlay.
+  or `/envelopes/{envelope_id}` and `/envelopes/{envelopeID}`. The second
+  method then gets a number (`getApiOrders2`), and the run gives a
+  `DUPLICATE_NAME` warning that names both operations. To choose the names,
+  remove one of them with an overlay.
 - A tag named as a member of the client (`session`, `headers`, `send`) gets a
   property with the suffix `API`: `client.sessionAPI`.
 - A service has the name of its tag and the suffix `Service`. A tag that ends in
   `Service` gets the suffix too: `EvaluationServiceService`. A document with
-  such a tag often has a model of the same name. One name for both fails the
-  run.
+  such a tag often has a model of the same name.
 - An inline body, response or parameter is a struct or an enum in the file of
   the service. It has the name of the method first: `CreateApiPetsBody`,
   `GetApiPetsResponse`, `GetApiPetsStatus`.
 - A model can have the name of a service: a component `PetsService` beside the
-  tag `pets`. The run then fails with `Registered definition mismatch`, and
-  writes no file. Give one of the two another name in the document or with an
-  overlay. You can also change `toServiceName` in a clone of the generator
+  tag `pets`. The service then gets a number (`PetsService2`, and
+  `client.pets` gives it), and the run gives a `DUPLICATE_NAME` warning. To
+  choose the names, give one of the two another name in the document or with
+  an overlay. You can also change `toServiceName` in a clone of the generator
   (`src/base.ts`).
 - A method name comes from the method and the path (`getApiPetsPetId`). To use
   other names, clone the generator and change `toMethodName` in `src/base.ts`.

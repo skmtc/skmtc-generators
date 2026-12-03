@@ -364,7 +364,7 @@ Deno.test('a parameter named response does not take the type name of the respons
   assertStringIncludes(store, '.query("response", response2)')
 })
 
-Deno.test('a model named as a service fails the run, and no file is written', () => {
+Deno.test('a model named as a service: the service gets a number, and the client reads it', () => {
   const document = structuredClone(petstore)
 
   Object.assign(document.components.schemas, {
@@ -373,13 +373,17 @@ Deno.test('a model named as a service fails the run, and no file is written', ()
 
   const { artifacts, manifest } = generate(document)
 
-  // The README has this as a limit: the two definitions have one name
-  // and one file.
-  assertEquals(Object.keys(artifacts), [])
+  // The README has this as a limit: core gives the second definition of
+  // the name a number.
+  const service = artifacts['Sources/PetStore/PetsService.generated.swift']
+
+  assertStringIncludes(service, 'public struct PetsService: Codable')
+  assertStringIncludes(service, 'public struct PetsService2: Sendable')
   assertStringIncludes(
-    JSON.stringify(manifest),
-    "Registered definition mismatch: 'PetsService'",
+    service,
+    'public var pets: PetsService2 { PetsService2(client: self) }',
   )
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })
 
 Deno.test('the comment of a method names the model of each error response that is a $ref', () => {
