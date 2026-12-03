@@ -76,6 +76,7 @@ output with real tools:
 - PHP output: `gen-php-dto` and `gen-php-guzzle`.
 - Swift output: `gen-swift-codable` and `gen-swift-urlsession`.
 - Scala output: `gen-scala-circe` and `gen-scala-sttp`.
+- Ruby output: `gen-ruby-data` and `gen-ruby-faraday`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -131,6 +132,12 @@ They run `swiftc -typecheck` on the output and the files of their
 `base-files/`. Each also compiles the output with the program
 `test/wire.swift` and runs it. The program checks the JSON that the models
 read and write, and the requests that the client makes.
+
+The two Ruby packages need `ruby` (3.2 or later) on the `PATH`. They run
+`ruby -wc` on each file, and then load every file. `gen-ruby-data` reads
+and writes JSON with the generated classes. `gen-ruby-faraday` also needs
+the gem of Faraday 2 (`gem install faraday`), and calls its SDK against
+Faraday's test adapter. A warning fails the task.
 
 The two Scala packages need `scala-cli` (1.5 or later) on the `PATH`.
 They run `scala-cli compile`, which needs the network the first time.
@@ -236,12 +243,13 @@ The coverage stage:
   run, its checker and its fallback types. Add an entry there for a new
   generator.
 - The compile stage needs `deno`, `go`, `dotnet`, `python`, `pyright`, `javac`,
-  `php` and `scala-cli` (as for `test:typecheck` above) and `kotlinc` on the
-  `PATH`. `php` must be 8.3 or later, because the stage checks many files in
-  one `php -l`. It also needs `SCORECARD_KOTLIN_CLASSPATH`, set to the
-  `jackson-annotations`, `jackson-databind` and `jackson-core` jars with `:`
-  between them. It needs `JAVA_CLASSPATH` too, set to those three jars and
-  the `jackson-datatype-jsr310` jar.
+  `php`, `scala-cli` and `ruby` (as for `test:typecheck` above) and `kotlinc`
+  on the `PATH`. `php` must be 8.3 or later, because the stage checks many
+  files in one `php -l`. `ruby` needs the gem of Faraday 2. It also needs
+  `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
+  `jackson-databind` and `jackson-core` jars with `:` between them. It needs
+  `JAVA_CLASSPATH` too, set to those three jars and the
+  `jackson-datatype-jsr310` jar.
   `--stages run` and `--stages coverage` need none of them.
 - The compile stage of a Rust generator needs `cargo`. It builds into
   one folder, `skmtc-scorecard-cargo-target` in the temp folder of the
@@ -424,6 +432,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-swift-urlsession` - Swift SDK on `URLSession`: a service for each tag with an `async throws` method for each operation (uses gen-swift-codable's `SwiftCodableType`)
 - `gen-scala-circe` - Scala 3 case class or enum for each component, with circe codecs (`@skmtc/lang-scala`)
 - `gen-scala-sttp` - Scala 3 SDK on sttp client 4: a service for each tag, with a method for each operation. It uses gen-scala-circe's router
+- `gen-ruby-data` - Ruby `Data` class for each object and module for each enum, in the module `Models` (`@skmtc/lang-ruby`)
+- `gen-ruby-faraday` - Ruby SDK on Faraday 2: a service for each tag, with a method for each operation (uses gen-ruby-data's router)
 
 ### Generator Pattern
 

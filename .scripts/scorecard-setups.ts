@@ -8,7 +8,7 @@
 import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
-export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp' | 'erlang' | 'php' | 'swift' | 'scala'
+export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp' | 'erlang' | 'php' | 'swift' | 'scala' | 'ruby'
 
 export type Setup = {
   /** `settings` of `skmtc.config.json` that a run fails without. */
@@ -90,6 +90,12 @@ const ERLANG_JSON_VALUE = /(?<!\w :: )json:decode_value\(\)/
  * arrow function (`fn (mixed $item)`): each read of a list has one.
  */
 const PHP_MIXED = /(?<![\w$\\]|fn \()mixed(?!\w)/
+/**
+ * `Object` as a YARD type. Ruby code has no place for a type, so each type
+ * of the output is in a YARD comment. The coverage stage does not count a
+ * line of comments, so it finds no fallback type in Ruby output.
+ */
+const RUBY_TOP = /(?<![\w:.])Object(?!\w)/
 
 /** `Json`, `JsonObject` or `Any` as a Scala type, and not a call on the object `Json` (`Json.obj`) or a part of a name (`asJson`). */
 const SCALA_JSON = /(?<![\w.])(?:Json|JsonObject|Any)(?![\w.(])/
@@ -190,6 +196,13 @@ export const setups: Record<string, Setup> = {
     check: 'kotlin',
     fallbacks: { types: [/\bAny\b/, /\bJson(?:Node|Element)\b/], values: STRINGS }
   },
+  // `RubyDataUnknown` writes `Object`, and `RubyDataMap` writes `Hash{String => Object}` for an object with no property.
+  'gen-ruby-data': {
+    check: 'ruby',
+    baseFiles: 'gen-ruby-data/base-files',
+    fallbacks: { types: [RUBY_TOP], values: STRINGS }
+  },
+  'gen-ruby-faraday': { check: 'ruby', baseFiles: 'gen-ruby-faraday/base-files' },
   'gen-kotlin-spring': { settings: kotlin },
   // `JacksonUnknown` writes `Object`, `JacksonObject` writes `Map<String, Object>` for an object with no property, and `JacksonUnion` writes `JsonNode` for a union that is no sealed interface.
   'gen-java-jackson': {
@@ -226,7 +239,7 @@ export const setups: Record<string, Setup> = {
 }
 
 /** How many documents each checker compiles for one generator. `kotlinc` and `scala-cli` each take about 20 seconds for a document. */
-export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20, erlang: 20, php: 20, swift: 20, scala: 20 }
+export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20, erlang: 20, php: 20, swift: 20, scala: 20, ruby: 20 }
 
 /** A run with more files than this is not compiled: one such document takes minutes. */
 export const MAX_COMPILED_FILES = 400

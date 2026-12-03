@@ -8,7 +8,7 @@
         "documents": 119,
         "failed": 11,
         "buckets": {
-          "… is recursive, which gen-… cannot render": 11
+          "\u2026 is recursive, which gen-\u2026 cannot render": 11
         }
       },
       "compile": {
@@ -28,17 +28,17 @@
         ],
         "failed": {
           "SelfCycle": [
-            "… is recursive, which gen-… cannot render"
+            "\u2026 is recursive, which gen-\u2026 cannot render"
           ],
           "CycleFirst": [
-            "… is recursive, which gen-… cannot render"
+            "\u2026 is recursive, which gen-\u2026 cannot render"
           ],
           "CycleSecond": [
-            "… is recursive, which gen-… cannot render"
+            "\u2026 is recursive, which gen-\u2026 cannot render"
           ]
         },
         "fixture": [
-          "… is recursive, which gen-… cannot render"
+          "\u2026 is recursive, which gen-\u2026 cannot render"
         ],
         "compile": [],
         "fallbackTypes": {
@@ -74,8 +74,8 @@
         "documents": 119,
         "failed": 6,
         "buckets": {
-          "'…' has two schemas for the type '…'": 4,
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file. `settings.generate": 1,
+          "'\u2026' has two schemas for the type '\u2026'": 4,
+          "File '\u2026' differs from '\u2026' only in case. On a file system that ignores case, as macOS'\u2026' do by default, they are one file. `settings.generate": 1,
           "Registered definition mismatch": 2
         }
       },
@@ -102,7 +102,7 @@
         "documents": 119,
         "failed": 5,
         "buckets": {
-          "'…' has two schemas for the type '…'": 1,
+          "'\u2026' has two schemas for the type '\u2026'": 1,
           "Registered definition mismatch": 4
         }
       },
@@ -231,7 +231,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
         }
       },
       "compile": null,
@@ -255,15 +255,15 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
         }
       },
       "compile": {
         "documents": 20,
         "failed": 1,
         "buckets": {
-          "TS2323 Cannot redeclare exported variable '…'.": 1,
-          "TS2484 Export declaration conflicts with exported declaration of '…'.": 1
+          "TS2323 Cannot redeclare exported variable '\u2026'.": 1,
+          "TS2484 Export declaration conflicts with exported declaration of '\u2026'.": 1
         }
       },
       "coverage": {
@@ -310,8 +310,8 @@
         "documents": 119,
         "failed": 8,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "The module '…' cannot be in '…'": 7
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
+          "The module '\u2026' cannot be in '\u2026'": 7
         }
       },
       "compile": {
@@ -337,8 +337,8 @@
         "documents": 119,
         "failed": 9,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "The module '…' cannot be in '…'": 9
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
+          "The module '\u2026' cannot be in '\u2026'": 9
         }
       },
       "compile": {
@@ -439,8 +439,8 @@
         "documents": 119,
         "failed": 9,
         "buckets": {
-          "… has the property \"…\", which encoding/json cannot read from a struct tag": 3,
-          "'…' has two schemas for the type '…'": 4,
+          "\u2026 has the property \"\u2026\", which encoding/json cannot read from a struct tag": 3,
+          "'\u2026' has two schemas for the type '\u2026'": 4,
           "Registered definition mismatch": 3
         }
       },
@@ -463,9 +463,9 @@
         "documents": 119,
         "failed": 7,
         "buckets": {
-          "… has the property \"…\", which encoding/json cannot read from a struct tag": 1,
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "'…' has two schemas for the type '…'": 1,
+          "\u2026 has the property \"\u2026\", which encoding/json cannot read from a struct tag": 1,
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
+          "'\u2026' has two schemas for the type '\u2026'": 1,
           "Registered definition mismatch": 4
         }
       },
@@ -545,9 +545,9 @@
         "documents": 119,
         "failed": 6,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "'…' binds the name '…' twice": 1,
-          "'…' has two schemas for the class '…'": 4
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
+          "'\u2026' binds the name '\u2026' twice": 1,
+          "'\u2026' has two schemas for the class '\u2026'": 4
         }
       },
       "compile": null,
@@ -595,7 +595,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
         }
       },
       "compile": {
@@ -648,10 +648,10 @@
         "documents": 119,
         "failed": 18,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
           "$ref.startsWith is not a function": 5,
-          "Synthesized declaration '…' (from […]) collides with the component schema of the same class name — both would land in one Kotlin package. Re": 10,
-          "Synthesized declaration '…' (from […]) is already claimed by a different schema position […] — two inline schemas converge to one Kotlin cla": 2
+          "Synthesized declaration '\u2026' (from [\u2026]) collides with the component schema of the same class name \u2014 both would land in one Kotlin package. Re": 10,
+          "Synthesized declaration '\u2026' (from [\u2026]) is already claimed by a different schema position [\u2026] \u2014 two inline schemas converge to one Kotlin cla": 2
         }
       },
       "compile": {
@@ -696,12 +696,12 @@
         "documents": 119,
         "failed": 30,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
           "$ref.startsWith is not a function": 4,
           "Cannot synthesize a declaration name": 10,
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file. `settings.generate": 1,
-          "Synthesized declaration '…' (from […]) collides with the component schema of the same class name — both would land in one Kotlin package. Re": 10,
-          "Synthesized declaration '…' (from […]) is already claimed by a different schema position […] — two inline schemas converge to one Kotlin cla": 6
+          "File '\u2026' differs from '\u2026' only in case. On a file system that ignores case, as macOS'\u2026' do by default, they are one file. `settings.generate": 1,
+          "Synthesized declaration '\u2026' (from [\u2026]) collides with the component schema of the same class name \u2014 both would land in one Kotlin package. Re": 10,
+          "Synthesized declaration '\u2026' (from [\u2026]) is already claimed by a different schema position [\u2026] \u2014 two inline schemas converge to one Kotlin cla": 6
         }
       },
       "compile": null,
@@ -782,8 +782,8 @@
         "documents": 119,
         "failed": 8,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "'…' has two schemas for the class '…'": 1,
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
+          "'\u2026' has two schemas for the class '\u2026'": 1,
           "Registered definition mismatch": 6
         }
       },
@@ -909,9 +909,9 @@
         "documents": 119,
         "failed": 6,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "'…' has two schemas for the class '…'": 1,
-          "File '…' differs from '…' only in case. On a file system that ignores case, as macOS'…' do by default, they are one file. `settings.generate": 1,
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
+          "'\u2026' has two schemas for the class '\u2026'": 1,
+          "File '\u2026' differs from '\u2026' only in case. On a file system that ignores case, as macOS'\u2026' do by default, they are one file. `settings.generate": 1,
           "Registered definition mismatch": 3
         }
       },
@@ -938,7 +938,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
         }
       },
       "compile": {
@@ -991,7 +991,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
         }
       },
       "compile": {
@@ -1017,7 +1017,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
         }
       },
       "compile": {
@@ -1260,7 +1260,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
         }
       },
       "compile": {
@@ -1385,7 +1385,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
+          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
         }
       },
       "compile": {
@@ -1575,6 +1575,155 @@
           "mintlify-llms/specs/docs-geekai-co.json": 2,
           "mintlify-llms/specs/docs-givebutter-com.json": 11
         }
+      }
+    },
+    "gen-ruby-data": {
+      "language": "ruby",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 0,
+        "buckets": {}
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 16,
+        "fallback": [],
+        "failed": {
+          "PlainString": [
+            "the run completed with no file for the subject"
+          ],
+          "DateTimeString": [
+            "the run completed with no file for the subject"
+          ],
+          "DateString": [
+            "the run completed with no file for the subject"
+          ],
+          "UuidString": [
+            "the run completed with no file for the subject"
+          ],
+          "ByteString": [
+            "the run completed with no file for the subject"
+          ],
+          "BinaryString": [
+            "the run completed with no file for the subject"
+          ],
+          "EmailString": [
+            "the run completed with no file for the subject"
+          ],
+          "UriString": [
+            "the run completed with no file for the subject"
+          ],
+          "PlainInteger": [
+            "the run completed with no file for the subject"
+          ],
+          "Int32Integer": [
+            "the run completed with no file for the subject"
+          ],
+          "Int64Integer": [
+            "the run completed with no file for the subject"
+          ],
+          "PlainNumber": [
+            "the run completed with no file for the subject"
+          ],
+          "FloatNumber": [
+            "the run completed with no file for the subject"
+          ],
+          "DoubleNumber": [
+            "the run completed with no file for the subject"
+          ],
+          "IntegerEnum": [
+            "the run completed with no file for the subject"
+          ],
+          "PlainBoolean": [
+            "the run completed with no file for the subject"
+          ],
+          "StringArray": [
+            "the run completed with no file for the subject"
+          ],
+          "RefArray": [
+            "the run completed with no file for the subject"
+          ],
+          "MapOnly": [
+            "the run completed with no file for the subject"
+          ],
+          "EmptyObject": [
+            "the run completed with no file for the subject"
+          ],
+          "OpenMap": [
+            "the run completed with no file for the subject"
+          ],
+          "NoType": [
+            "the run completed with no file for the subject"
+          ],
+          "DiscriminatedUnion": [
+            "the run completed with no file for the subject"
+          ],
+          "PlainUnion": [
+            "the run completed with no file for the subject"
+          ],
+          "AnyOfUnion": [
+            "the run completed with no file for the subject"
+          ]
+        },
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 0,
+          "mintlify-llms/specs/developer-fin-com.json": 0,
+          "mintlify-llms/specs/developer-suki-ai.json": 0,
+          "mintlify-llms/specs/developers-dwolla-com.json": 0,
+          "mintlify-llms/specs/developers-particle-network.json": 0,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 0,
+          "mintlify-llms/specs/docs-aiornot-com.json": 0,
+          "mintlify-llms/specs/docs-architect-exchange.json": 0,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 0,
+          "mintlify-llms/specs/docs-brew-new.json": 0,
+          "mintlify-llms/specs/docs-capy-ai.json": 0,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 0,
+          "mintlify-llms/specs/docs-context-dev.json": 0,
+          "mintlify-llms/specs/docs-doofinder-com.json": 0,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 0,
+          "mintlify-llms/specs/docs-factory-ai.json": 0,
+          "mintlify-llms/specs/docs-fish-audio.json": 0,
+          "mintlify-llms/specs/docs-geekai-co.json": 0,
+          "mintlify-llms/specs/docs-givebutter-com.json": 0
+        }
+      }
+    },
+    "gen-ruby-faraday": {
+      "language": "ruby",
+      "inserts": [
+        "gen-ruby-data"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 5,
+        "buckets": {
+          "Registered definition mismatch": 5
+        }
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      },
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": null
       }
     }
   }
