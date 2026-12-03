@@ -14,10 +14,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-arktype",
-          "version": "0.3.13",
+          "version": "0.3.14",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "valibot": "npm:valibot@1.5.0"
           }
         }
@@ -170,16 +170,16 @@
       "type": "registry:item",
       "title": "@skmtc/gen-effect-http",
       "registryDependencies": [
-        "@skmtc/gen-effect-schema@0.2.16"
+        "@skmtc/gen-effect-schema@0.2.17"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-effect-http",
-          "version": "0.1.36",
+          "version": "0.1.37",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8"
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9"
           }
         }
       },
@@ -276,7 +276,7 @@
       "type": "registry:item",
       "title": "@skmtc/gen-effect-schema",
       "registryDependencies": [
-        "@skmtc/gen-typescript@0.2.43"
+        "@skmtc/gen-typescript@0.2.44"
       ],
       "dependencies": [
         "valibot@1.5.0"
@@ -284,10 +284,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-effect-schema",
-          "version": "0.2.16",
+          "version": "0.2.17",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "valibot": "npm:valibot@1.5.0"
           }
         }
@@ -410,7 +410,7 @@
       "type": "registry:item",
       "title": "@skmtc/gen-express",
       "registryDependencies": [
-        "@skmtc/gen-valibot@0.3.16"
+        "@skmtc/gen-valibot@0.3.17"
       ],
       "dependencies": [
         "tiny-invariant@^1.3.3"
@@ -418,10 +418,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-express",
-          "version": "0.2.45",
+          "version": "0.2.46",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "tiny-invariant": "npm:tiny-invariant@^1.3.3"
           }
         }
@@ -510,10 +510,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-fetch-example",
-          "version": "0.1.33",
+          "version": "0.1.34",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "valibot": "npm:valibot@1.5.0"
           }
         }
@@ -571,16 +571,16 @@
       "type": "registry:item",
       "title": "@skmtc/gen-go-http",
       "registryDependencies": [
-        "@skmtc/gen-go-json@0.1.3"
+        "@skmtc/gen-go-json@0.1.4"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-go-http",
-          "version": "0.1.3",
+          "version": "0.1.4",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-go": "jsr:@skmtc/lang-go@0.2.7"
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-go": "jsr:@skmtc/lang-go@0.2.8"
           }
         }
       },
@@ -671,10 +671,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-go-json",
-          "version": "0.1.3",
+          "version": "0.1.4",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-go": "jsr:@skmtc/lang-go@0.2.7"
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-go": "jsr:@skmtc/lang-go@0.2.8"
           }
         }
       },
@@ -766,7 +766,7 @@
       "type": "registry:item",
       "title": "@skmtc/gen-hono",
       "registryDependencies": [
-        "@skmtc/gen-zod@0.6.16"
+        "@skmtc/gen-zod@0.6.17"
       ],
       "dependencies": [
         "tiny-invariant@^1.3.3"
@@ -774,10 +774,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-hono",
-          "version": "0.1.3",
+          "version": "0.1.4",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "tiny-invariant": "npm:tiny-invariant@^1.3.3"
           }
         }
@@ -960,16 +960,16 @@
       "type": "registry:item",
       "title": "@skmtc/gen-httpx-pydantic",
       "registryDependencies": [
-        "@skmtc/gen-pydantic@0.4.3"
+        "@skmtc/gen-pydantic@0.4.4"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-httpx-pydantic",
-          "version": "0.5.3",
+          "version": "0.5.4",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.8"
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.9"
           }
         }
       },
@@ -1075,10 +1075,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-java-jackson",
-          "version": "0.1.0",
+          "version": "0.1.1",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-java": "jsr:@skmtc/lang-java@0.1.0"
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-java": "jsr:@skmtc/lang-java@0.1.1"
           }
         }
       },
@@ -1205,16 +1205,16 @@
       "type": "registry:item",
       "title": "@skmtc/gen-md-docs",
       "registryDependencies": [
-        "@skmtc/gen-md-types@0.1.5"
+        "@skmtc/gen-md-types@0.1.6"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-md-docs",
-          "version": "0.4.5",
+          "version": "0.4.6",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8"
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9"
           }
         }
       },
@@ -1360,10 +1360,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-md-types",
-          "version": "0.1.5",
+          "version": "0.1.6",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8"
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9"
           }
         }
       },
@@ -1525,16 +1525,16 @@
       "type": "registry:item",
       "title": "@skmtc/gen-msw",
       "registryDependencies": [
-        "@skmtc/gen-typescript@0.2.43"
+        "@skmtc/gen-typescript@0.2.44"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-msw",
-          "version": "0.2.43",
+          "version": "0.2.44",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8"
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9"
           }
         }
       },
@@ -1595,10 +1595,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-pydantic",
-          "version": "0.4.3",
+          "version": "0.4.4",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.8"
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.9"
           }
         }
       },
@@ -1710,9 +1710,9 @@
       "type": "registry:item",
       "title": "@skmtc/gen-shadcn-form",
       "registryDependencies": [
-        "@skmtc/gen-tanstack-query-supabase-zod@0.2.49",
-        "@skmtc/gen-typescript@0.2.43",
-        "@skmtc/gen-zod@0.6.16"
+        "@skmtc/gen-tanstack-query-supabase-zod@0.2.50",
+        "@skmtc/gen-typescript@0.2.44",
+        "@skmtc/gen-zod@0.6.17"
       ],
       "dependencies": [
         "tiny-invariant@^1.3.3",
@@ -1721,10 +1721,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-shadcn-form",
-          "version": "0.3.47",
+          "version": "0.3.48",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "tiny-invariant": "npm:tiny-invariant@^1.3.3",
             "valibot": "npm:valibot@1.5.0"
           }
@@ -1838,8 +1838,8 @@
       "type": "registry:item",
       "title": "@skmtc/gen-shadcn-select",
       "registryDependencies": [
-        "@skmtc/gen-tanstack-query-supabase-zod@0.2.49",
-        "@skmtc/gen-typescript@0.2.43"
+        "@skmtc/gen-tanstack-query-supabase-zod@0.2.50",
+        "@skmtc/gen-typescript@0.2.44"
       ],
       "dependencies": [
         "tiny-invariant@^1.3.3",
@@ -1848,10 +1848,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-shadcn-select",
-          "version": "0.3.47",
+          "version": "0.3.48",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "tiny-invariant": "npm:tiny-invariant@^1.3.3",
             "valibot": "npm:valibot@1.5.0"
           }
@@ -1920,8 +1920,8 @@
       "type": "registry:item",
       "title": "@skmtc/gen-shadcn-table",
       "registryDependencies": [
-        "@skmtc/gen-tanstack-query-supabase-zod@0.2.49",
-        "@skmtc/gen-typescript@0.2.43"
+        "@skmtc/gen-tanstack-query-supabase-zod@0.2.50",
+        "@skmtc/gen-typescript@0.2.44"
       ],
       "dependencies": [
         "tiny-invariant@^1.3.3",
@@ -1930,10 +1930,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-shadcn-table",
-          "version": "0.3.47",
+          "version": "0.3.48",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "tiny-invariant": "npm:tiny-invariant@^1.3.3",
             "valibot": "npm:valibot@1.5.0"
           }
@@ -2007,7 +2007,7 @@
       "type": "registry:item",
       "title": "@skmtc/gen-supabase-hono",
       "registryDependencies": [
-        "@skmtc/gen-zod@0.6.16"
+        "@skmtc/gen-zod@0.6.17"
       ],
       "dependencies": [
         "tiny-invariant@^1.3.3"
@@ -2015,10 +2015,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-supabase-hono",
-          "version": "0.2.48",
+          "version": "0.2.49",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "tiny-invariant": "npm:tiny-invariant@^1.3.3"
           }
         }
@@ -2101,8 +2101,8 @@
       "type": "registry:item",
       "title": "@skmtc/gen-tanstack-query-fetch-zod",
       "registryDependencies": [
-        "@skmtc/gen-typescript@0.2.43",
-        "@skmtc/gen-zod@0.6.16"
+        "@skmtc/gen-typescript@0.2.44",
+        "@skmtc/gen-zod@0.6.17"
       ],
       "dependencies": [
         "tiny-invariant@^1.3.3"
@@ -2110,10 +2110,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-tanstack-query-fetch-zod",
-          "version": "0.2.49",
+          "version": "0.2.50",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "tiny-invariant": "npm:tiny-invariant@^1.3.3"
           }
         }
@@ -2201,8 +2201,8 @@
       "type": "registry:item",
       "title": "@skmtc/gen-tanstack-query-supabase-zod",
       "registryDependencies": [
-        "@skmtc/gen-typescript@0.2.43",
-        "@skmtc/gen-zod@0.6.16"
+        "@skmtc/gen-typescript@0.2.44",
+        "@skmtc/gen-zod@0.6.17"
       ],
       "dependencies": [
         "tiny-invariant@^1.3.3"
@@ -2210,10 +2210,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-tanstack-query-supabase-zod",
-          "version": "0.2.49",
+          "version": "0.2.50",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "tiny-invariant": "npm:tiny-invariant@^1.3.3"
           }
         }
@@ -2305,10 +2305,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-typeddict",
-          "version": "0.2.3",
+          "version": "0.2.4",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.8"
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.1.9"
           }
         }
       },
@@ -2411,10 +2411,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-typescript",
-          "version": "0.2.43",
+          "version": "0.2.44",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "valibot": "npm:valibot@1.5.0"
           }
         }
@@ -2557,7 +2557,7 @@
       "type": "registry:item",
       "title": "@skmtc/gen-valibot",
       "registryDependencies": [
-        "@skmtc/gen-typescript@0.2.43"
+        "@skmtc/gen-typescript@0.2.44"
       ],
       "dependencies": [
         "valibot@1.5.0"
@@ -2565,10 +2565,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-valibot",
-          "version": "0.3.16",
+          "version": "0.3.17",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "valibot": "npm:valibot@1.5.0"
           }
         }
@@ -2721,7 +2721,7 @@
       "type": "registry:item",
       "title": "@skmtc/gen-zod",
       "registryDependencies": [
-        "@skmtc/gen-typescript@0.2.43"
+        "@skmtc/gen-typescript@0.2.44"
       ],
       "dependencies": [
         "valibot@1.5.0"
@@ -2729,10 +2729,10 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-zod",
-          "version": "0.6.16",
+          "version": "0.6.17",
           "imports": {
-            "@skmtc/core": "jsr:@skmtc/core@0.64.3",
-            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.8",
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9",
             "valibot": "npm:valibot@1.5.0"
           }
         }
