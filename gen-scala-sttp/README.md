@@ -187,10 +187,10 @@ the backend, in the effect of the backend.
 
   | Clash | Example | What happens |
   |---|---|---|
-  | A service and a model | The tag `web` beside a model `WebService` | The compiler says `WebService is already defined` |
+  | A service and a model | The tag `web` beside a model `WebService` | The service is `WebService2`, and `client.web` gives it. The run gives a `DUPLICATE_NAME` warning |
   | A type of a method and a model | The inline body of `POST /pets` beside a model `CreateApiPetsBody` | The compiler says `CreateApiPetsBody is already defined` |
   | A tag and a member of the client | A tag named `request`, `baseUri` or `headers` | The compiler reports the two members of one name. Rename the member in your `Client.scala` |
-  | Two operations and one method of a service | `GET /pets/{id}` and `GET /pets/id`, or `/orders` and `/orders.` | The run fails: `Registered definition mismatch`. The name comes from core's `toEndpointName` |
+  | Two operations and one method of a service | `GET /pets/{id}` and `GET /pets/id`, or `/orders` and `/orders.` | The second method gets a number (`getApiPetsId2`), and the run gives a `DUPLICATE_NAME` warning. The name comes from core's `toEndpointName` |
 - A method name comes from the method and the path (`getApiPetsPetId`).
   Clone the generator and change `toMethodName` in `src/base.ts` to use
   other names.

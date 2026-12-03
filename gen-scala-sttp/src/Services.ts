@@ -3,7 +3,7 @@ import type { OasOperation } from '@skmtc/core/OasOperation'
 import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
 import { ScalaTrait } from '@skmtc/lang-scala/ScalaTrait'
-import { CLIENT_NAME, toAccessorName, toServiceName } from './base.ts'
+import { CLIENT_NAME, toAccessorName } from './base.ts'
 
 /**
  * The services of the client: a trait with one member for each tag. The
@@ -38,12 +38,12 @@ export class Services extends ScalaSnippet {
   }
 
   /** Adds the service of the operation's tag, unless the trait has its member. */
-  add(operation: OasOperation): void {
+  add({ operation, serviceName }: { operation: OasOperation; serviceName: string }): void {
     const name = toAccessorName(operation)
 
     if (!this.names.has(name)) {
       this.names.add(name)
-      this.accessors.push(new ServiceAccessor({ name, serviceName: toServiceName(operation) }))
+      this.accessors.push(new ServiceAccessor({ name, serviceName }))
     }
   }
 

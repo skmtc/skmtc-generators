@@ -417,3 +417,19 @@ Deno.test('two tags that give one member of the client are one service', () => {
   assertStringIncludes(service, 'def getApiA()')
   assertStringIncludes(service, 'def getApiB()')
 })
+
+Deno.test('a service named as a model gets a number, and the client reads the service by that name', () => {
+  const { artifacts, manifest } = generate({
+    ...toDocument('/pets', 'get', { tags: ['pets'] }),
+    components: {
+      schemas: { PetsService: { type: 'object', properties: { name: { type: 'string' } } } },
+    },
+  })
+
+  assertStringIncludes(artifacts['api/PetsService.generated.scala'], 'final class PetsService2(client: Client):')
+  assertStringIncludes(
+    artifacts['api/Services.generated.scala'],
+    'lazy val pets: PetsService2 = PetsService2(this)',
+  )
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})

@@ -1,9 +1,12 @@
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
+import { createTrait } from '@skmtc/lang-scala/createIdentifier'
+import { defineAndRegister } from '@skmtc/lang-scala/register'
 import { ScalaClass } from '@skmtc/lang-scala/ScalaClass'
 import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaParameter } from '@skmtc/lang-scala/ScalaParameter'
-import { CLIENT, CLIENT_NAME, ServiceBase, toTag } from './base.ts'
+import { CLIENT, CLIENT_NAME, SERVICES_NAME, ServiceBase, toServicesPath, toTag } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
+import { Services } from './Services.ts'
 
 /**
  * The service of one tag: a class with one method for each of its
@@ -40,6 +43,20 @@ export class Service extends ServiceBase {
       parameters: [new ScalaParameter({ name: CLIENT, type: CLIENT_NAME })],
       members: this.definitions,
     })
+
+    // The client gets the service by the name the engine gave it: a model
+    // of the same name gives the service a number (`PetsService2`).
+    // `Services` is one definition for the run, found or made here.
+    const destinationPath = toServicesPath(context)
+    const existing = context.findDefinition({ name: SERVICES_NAME, exportPath: destinationPath })
+
+    const services = existing?.value instanceof Services ? existing.value : defineAndRegister(context, {
+      identifier: createTrait(SERVICES_NAME),
+      value: new Services({ context }),
+      destinationPath,
+    }).value
+
+    services.add({ operation, serviceName: this.settings.identifier.name })
   }
 
   override toString(): string {
