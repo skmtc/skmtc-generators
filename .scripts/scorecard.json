@@ -1232,10 +1232,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 5,
-        "buckets": {
-          "Registered definition mismatch": 5
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": {
         "documents": 20,
