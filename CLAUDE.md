@@ -73,6 +73,7 @@ output with real tools:
 - Rust output: `gen-rust-serde` and `gen-rust-reqwest`.
 - C# output: `gen-csharp-stj` and `gen-csharp-http`.
 - Erlang output: `gen-erlang-json` and `gen-erlang-httpc`.
+- PHP output: `gen-php-dto` and `gen-php-guzzle`.
 
 ```bash
 cd gen-[generator-name] && deno task test:typecheck
@@ -116,6 +117,12 @@ The two Erlang packages need `erlc` and `erl` (Erlang/OTP 27 or later) on
 the `PATH`. `gen-erlang-json` compiles each module, then reads and writes
 JSON with them. `gen-erlang-httpc` compiles its SDK, then calls it against
 a fake server.
+
+`gen-php-dto` needs `php` (8.2 or later) on the `PATH`. It loads each
+generated file, which compiles it, and reads and writes a JSON document
+with the generated classes. `gen-php-guzzle` needs `composer` on the `PATH`
+too. It runs `composer require` for Guzzle, which needs the network the
+first time, and calls its SDK against a fake server.
 
 ### The scorecard
 `deno task scorecard <documents-dir>` runs each generator over a fixed list
@@ -215,12 +222,13 @@ The coverage stage:
 - `.scripts/scorecard-setups.ts` has what each generator needs for a first
   run, its checker and its fallback types. Add an entry there for a new
   generator.
-- The compile stage needs `deno`, `go`, `dotnet`, `python`, `pyright` and `javac` (as
-  for `test:typecheck` above) and `kotlinc` on the `PATH`. It also needs
-  `SCORECARD_KOTLIN_CLASSPATH`, set to the `jackson-annotations`,
-  `jackson-databind` and `jackson-core` jars with `:` between them. It needs
-  `JAVA_CLASSPATH` too, set to those three jars and the
-  `jackson-datatype-jsr310` jar.
+- The compile stage needs `deno`, `go`, `dotnet`, `python`, `pyright`, `javac`
+  and `php` (as for `test:typecheck` above) and `kotlinc` on the `PATH`. `php`
+  must be 8.3 or later, because the stage checks many files in one
+  `php -l`. It also needs `SCORECARD_KOTLIN_CLASSPATH`, set to the
+  `jackson-annotations`, `jackson-databind` and `jackson-core` jars with `:`
+  between them. It needs `JAVA_CLASSPATH` too, set to those three jars and
+  the `jackson-datatype-jsr310` jar.
   `--stages run` and `--stages coverage` need none of them.
 - The compile stage of a Rust generator needs `cargo`. It builds into
   one folder, `skmtc-scorecard-cargo-target` in the temp folder of the
@@ -397,6 +405,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-csharp-http` - C# SDK on `HttpClient`: a service for each tag with a method for each operation (uses gen-csharp-stj's router)
 - `gen-erlang-json` - Erlang module for each component: its type, and `decode/1` and `encode/1` on the `json` module of OTP (`@skmtc/lang-erlang`)
 - `gen-erlang-httpc` - Erlang SDK on `httpc`: a module for each tag with a function for each operation (inserts gen-erlang-json)
+- `gen-php-dto` - PHP class or backed enum for each component, with `from` and `JsonSerializable` and no library (`@skmtc/lang-php`)
+- `gen-php-guzzle` - PHP SDK on Guzzle 7: a service for each tag, a method for each operation (uses gen-php-dto's router)
 
 ### Generator Pattern
 
