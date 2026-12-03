@@ -44,6 +44,9 @@ const run = async ({ command, args, cwd }: CommandArgs): Promise<CommandResult> 
   }
 }
 
+/** The folder a run writes to: `basePath` of the scorecard's runs. */
+const OUTPUT_FOLDER = 'out'
+
 export type CheckArgs = {
   /** The folder the artifacts are written to. */
   root: string
@@ -54,9 +57,6 @@ export type CheckArgs = {
   /** Lines of `[dependencies]`, for `cargo check`. */
   crates: string[]
 }
-
-/** The folder a run writes to: `basePath` of the scorecard's runs. */
-const OUTPUT_FOLDER = 'out'
 
 const checkDeno = async ({ root, paths, imports }: CheckArgs): Promise<string[]> => {
   await Deno.writeTextFile(
@@ -139,6 +139,35 @@ const checkGo = async ({ root }: CheckArgs): Promise<string[]> => {
         .split('\n')
         .filter(line => /\.go:\d+/.test(line))
         .map(line => line.replace(/^.*\.go:\d+:\d+: /, ''))
+}
+
+/**
+ * `erlc` over each module of the output, and over the hand-written modules
+ * beside them. A warning is not a fault: only an error of `erlc` is.
+ */
+const checkErlang = async ({ root }: CheckArgs): Promise<string[]> => {
+  const modules: string[] = []
+
+  for await (const entry of Deno.readDir(join(root, OUTPUT_FOLDER))) {
+    if (entry.isFile && entry.name.endsWith('.erl')) {
+      modules.push(join(OUTPUT_FOLDER, entry.name))
+    }
+  }
+
+  await Deno.mkdir(join(root, 'ebin'))
+
+  const { code, output } = await run({
+    command: 'erlc',
+    args: ['-o', 'ebin', ...modules.toSorted()],
+    cwd: root
+  })
+
+  return code === 0
+    ? []
+    : output
+        .split('\n')
+        .filter(line => /\.erl:\d+/.test(line) && !line.includes('Warning: '))
+        .map(line => line.replace(/^.*\.erl:\d+:(\d+:)? /, ''))
 }
 
 /** The variable with the jars that the Kotlin output needs: `jackson-annotations`, `jackson-databind` and `jackson-core`. */
@@ -321,7 +350,8 @@ const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   kotlin: checkKotlin,
   java: checkJava,
   rust: checkRust,
-  csharp: checkCsharp
+  csharp: checkCsharp,
+  erlang: checkErlang
 }
 
 type CompileArgs = {

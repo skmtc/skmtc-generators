@@ -1,0 +1,53 @@
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import { ErlangLocalType } from '@skmtc/lang-erlang/ErlangLocalType'
+import { ErlangRemoteType } from '@skmtc/lang-erlang/ErlangRemoteType'
+import { ErlangSnippet } from '@skmtc/lang-erlang/ErlangSnippet'
+import { TYPE_NAME } from './base.ts'
+import { ErlangJsonProjection } from './ErlangJsonProjection.ts'
+
+/** Constructor arguments for {@link ErlangJsonType}. */
+export type ErlangJsonTypeArgs = {
+  context: GenerateContextType
+  /** The file of the generator that reads the type. */
+  destinationPath: string
+  schema: OasSchema | OasRef<'schema'>
+  /** The name of the type when the document gives the schema none. */
+  fallbackName: string
+}
+
+/**
+ * The type of a schema that another generator reads, as a spec of that
+ * generator writes it. It is for a value that the generator only sends:
+ * the parameters and the body of an operation.
+ *
+ * - A `$ref` is the type `t()` of the model's module: `pet_model:t()`.
+ * - A schema with no name becomes a type in the file of the generator
+ *   that reads it, under `fallbackName`: `create_pets_body()`.
+ *
+ * It is exported so that a generator does not write the name `t` itself.
+ */
+export class ErlangJsonType extends ErlangSnippet {
+  reference: ErlangRemoteType | ErlangLocalType
+
+  constructor(
+    { context, destinationPath, schema, fallbackName }: ErlangJsonTypeArgs,
+  ) {
+    super({ context })
+
+    const { name } = context.insertNormalizedModel(ErlangJsonProjection, {
+      schema,
+      fallbackName,
+      destinationPath,
+    }).identifier
+
+    this.reference = schema.isRef()
+      ? new ErlangRemoteType({ module: name, name: TYPE_NAME })
+      : new ErlangLocalType(name)
+  }
+
+  override toString(): string {
+    return `${this.reference}`
+  }
+}

@@ -8,7 +8,7 @@
 import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
-export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp'
+export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp' | 'erlang'
 
 export type Setup = {
   /** `settings` of `skmtc.config.json` that a run fails without. */
@@ -78,11 +78,21 @@ const CSHARP_TOP = /(?<![\w.@])(?:object|dynamic)(?!\w)/
 /** The types of System.Text.Json that hold any JSON. `CsStjUnknown` and `CsStjUnion` write `JsonElement`. */
 const CSHARP_JSON = /\bJson(?:Element|Node|Document)\b/
 
+/**
+ * `json:decode_value()` as the type of a schema. Each `from_json/1` takes
+ * a value of that type (`Json :: json:decode_value()`), which is no
+ * fallback, so the parameter of a spec does not count.
+ */
+const ERLANG_JSON_VALUE = /(?<!\w :: )json:decode_value\(\)/
+
 /** Python reads a dot in a file name as a package, so the suffix is off. */
 const python = { generatedSuffix: '' }
 
 /** A public Java type is in the file of its name, so the suffix is off. */
 const java = { generatedSuffix: '' }
+
+/** The file of an Erlang module has the name of the module, and a module name has no dot, so the suffix is off. */
+const erlang = { generatedSuffix: '' }
 
 /** The Kotlin generators need the package of the classes they write. */
 const kotlin = {
@@ -155,6 +165,13 @@ export const setups: Record<string, Setup> = {
     check: 'go',
     fallbacks: { types: [GO_ANY, /\binterface\{\}/, /json\.RawMessage/], values: STRINGS }
   },
+  // `ErlangJsonDecodeValue`, and the top types of Erlang.
+  'gen-erlang-json': {
+    settings: erlang,
+    check: 'erlang',
+    fallbacks: { types: [ERLANG_JSON_VALUE, /\b(?:term|any|map)\(\)/], values: STRINGS }
+  },
+  'gen-erlang-httpc': { settings: erlang, check: 'erlang', baseFiles: 'gen-erlang-httpc/base-files' },
   // `KotlinUnknown` writes `Any?`, `KotlinObject` writes `Map<String, Any?>` for an object with no property, and `KotlinUnion` writes `JsonNode` for a union that is no sealed interface.
   'gen-kotlin-jackson': {
     settings: kotlin,
@@ -181,7 +198,7 @@ export const setups: Record<string, Setup> = {
 }
 
 /** How many documents each checker compiles for one generator. `kotlinc` takes about 20 seconds for a document. */
-export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20 }
+export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20, erlang: 20 }
 
 /** A run with more files than this is not compiled: one such document takes minutes. */
 export const MAX_COMPILED_FILES = 400
