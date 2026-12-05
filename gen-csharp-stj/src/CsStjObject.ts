@@ -104,7 +104,7 @@ class CsStjInlineRecord extends CsSnippet {
   ) {
     super({ context, generatorKey })
 
-    this.name = toInlineRecordName(objectSchema.stackTrail)
+    this.name = toInlineRecordName(context, objectSchema.stackTrail)
     this.annotation = new CsStjOptional({ type: this.name, modifiers })
 
     const destinationPath = toInlineRecordPath(this.name, context)

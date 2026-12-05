@@ -4,6 +4,7 @@ import { toModelName, type RefParts } from '@skmtc/core/refFns'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { StackTrail } from '@skmtc/core/StackTrail'
 import {
+  go,
   type GoIdentifierType,
   GoName,
   toGoModelProjectionBase,
@@ -65,9 +66,19 @@ const toTypeName = (name: string): string => reservedNames.has(name) ? `${name}M
 /**
  * The type name of an inline object, from where it is in the document:
  * `OrderShipTo`.
+ *
+ * The run gives the name: when a component has it, the struct gets a
+ * counter (`OrderShipTo2`) and the run adds a `DUPLICATE_NAME` warning.
  */
-export const toInlineStructName = (stackTrail: StackTrail): string =>
-  toTypeName(toInlineTypeName(stackTrail))
+export const toInlineStructName = (context: GenerateContextType, stackTrail: StackTrail): string => {
+  const name = toTypeName(toInlineTypeName(stackTrail))
+
+  return context.claimInlineName({
+    name,
+    destinationPath: toInlineStructPath(name, context),
+    lang: go
+  })
+}
 
 /**
  * The file of an inline struct: one file for each, named after the

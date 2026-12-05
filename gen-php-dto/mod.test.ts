@@ -12,7 +12,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { formsFixture, namesFixture } from './test/fixtures.ts'
-import { generate } from './test/generate.ts'
+import { generate, settings } from './test/generate.ts'
 
 const intersectionFixture = {
   openapi: '3.0.3',
@@ -573,8 +573,43 @@ Deno.test('an allOf is one class with the properties of each member', () => {
   )
 })
 
-Deno.test('an inline object with the name of a component fails the run and names the class', () => {
+Deno.test('an inline object with the name of a component gets a counter, and the component keeps its name', () => {
   const { artifacts, manifest } = generate(clashFixture)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'src/Model/Order.php',
+    'src/Model/OrderGift.php',
+    'src/Model/OrderGift2.php',
+  ])
+  // The component has the property `id`, and the inline object has `wrap`.
+  assertStringIncludes(
+    artifacts['src/Model/OrderGift.php'],
+    'public ?string $id',
+  )
+  assertStringIncludes(
+    artifacts['src/Model/OrderGift2.php'],
+    'final readonly class OrderGift2 ',
+  )
+  assertStringIncludes(
+    artifacts['src/Model/OrderGift2.php'],
+    'public ?bool $wrap',
+  )
+  assertStringIncludes(
+    artifacts['src/Model/Order.php'],
+    'public ?OrderGift2 $gift',
+  )
+  assertStringIncludes(
+    JSON.stringify(manifest.parseIssues),
+    "so the inline definition has the name 'OrderGift2'",
+  )
+})
+
+Deno.test('deduplicate none: an inline object with the name of a component fails the run and names the class', () => {
+  const { artifacts, manifest } = generate(clashFixture, {
+    ...settings,
+    generate: { deduplicate: 'none' },
+  })
 
   // The message depends on which of the two the run reaches first.
   assertEquals(Object.keys(artifacts), [])

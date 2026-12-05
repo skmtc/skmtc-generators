@@ -327,3 +327,37 @@ Deno.test('a property name that encoding/json does not read stops the run', () =
   assertStringIncludes(report, '#/components/schemas/Reading has the property')
   assertStringIncludes(report, 'encoding/json cannot read from a struct tag')
 })
+
+Deno.test('an inline object with the name of a component gets a counter, and the component keeps its name', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Order: {
+          type: 'object',
+          properties: { gift: { type: 'object', properties: { wrap: { type: 'boolean' } } } }
+        },
+        OrderGift: { type: 'object', properties: { id: { type: 'string' } } }
+      }
+    }
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const output = Object.keys(artifacts)
+    .toSorted()
+    .map(file => artifacts[file])
+    .join('\n')
+
+  // The component has the property `id`, and the inline object has `wrap`.
+  assertStringIncludes(output, 'type OrderGift struct {')
+  assertStringIncludes(output, 'type OrderGift2 struct {')
+  assertStringIncludes(output, 'Gift *OrderGift2 `json:"gift,omitzero"`')
+  assertStringIncludes(
+    JSON.stringify(manifest.parseIssues),
+    "so the inline definition has the name 'OrderGift2'"
+  )
+})
+

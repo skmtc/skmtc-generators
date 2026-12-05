@@ -159,11 +159,11 @@ document: the property `gift` of `Order` gives `OrderGift`.
   in the document or with an overlay. You can also change the name in a clone of
   the generator (`src/base.ts`).
 
-  | Clash                            | Example                                                                  | What happens                                                                                        |
-  | -------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-  | An inline object and a component | The property `amount` of `Transfer`, beside a component `TransferAmount` | The run fails: `has two schemas for the type 'TransferAmount'`, or `Registered definition mismatch` |
-  | Two inline objects               | The properties `ship_to` and `shipTo` of one object                      | The run fails: `has two schemas for the type`                                                       |
-  | A model and a type of .NET       | A component `Guid`, `Uri` or `JsonElement`                               | The model hides the type of .NET in the namespace, and the compiler reports it                      |
+  | Clash                            | Example                                                                  | What happens                                                                                                                                                                              |
+  | -------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | An inline object and a component | The property `amount` of `Transfer`, beside a component `TransferAmount` | The inline record gets a counter (`TransferAmount2`), and the run adds a `DUPLICATE_NAME` warning. With `settings.generate.deduplicate` set to `"none"`, the run fails and names the type |
+  | Two inline objects               | The properties `ship_to` and `shipTo` of one object                      | The run fails: `has two schemas for the type`                                                                                                                                             |
+  | A model and a type of .NET       | A component `Guid`, `Uri` or `JsonElement`                               | The model hides the type of .NET in the namespace, and the compiler reports it                                                                                                            |
 - A model named as a type of .NET in the signatures of an SDK on `HttpClient`
   gets the suffix `Model`: `Task` is `TaskModel`. Real documents have a
   component `Task`, and it would hide the `Task` that each method returns. The

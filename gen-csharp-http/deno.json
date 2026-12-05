@@ -1,6 +1,6 @@
 {
   "name": "@skmtc/gen-csharp-http",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "exports": "./mod.ts",
   "tasks": {
@@ -13,7 +13,7 @@
   "imports": {
     "@skmtc/core": "jsr:@skmtc/core@0.65.0",
     "@skmtc/lang-csharp": "jsr:@skmtc/lang-csharp@0.8.0",
-    "@skmtc/gen-csharp-stj": "jsr:@skmtc/gen-csharp-stj@0.1.0",
+    "@skmtc/gen-csharp-stj": "jsr:@skmtc/gen-csharp-stj@0.1.1",
     "@std/assert": "jsr:@std/assert@^1.0.10"
   },
   "fmt": {

@@ -113,8 +113,8 @@ declaration. Its name comes from its place in the document: the property
 
   | Clash | Example | What happens |
   |---|---|---|
-  | An inline object and a component | The property `gift` of `Order`, beside a component `OrderGift` | The run fails: `has two schemas for the type 'OrderGift'`, with the place of each |
-  | Two inline objects | The properties `ship_to` and `shipTo` of one object | The same message |
+  | An inline object and a component | The property `gift` of `Order`, beside a component `OrderGift` | The inline struct gets a counter (`OrderGift2`), and the run adds a `DUPLICATE_NAME` warning. With `settings.generate.deduplicate` set to `"none"`, the run fails and names the type |
+  | Two inline objects | The properties `ship_to` and `shipTo` of one object | The run fails: `has two schemas for the type 'OrderShipTo'`, with the place of each |
   | The suffix `Model` and a component | `Response` beside `ResponseModel` | No failure: the second of the two is `ResponseModel2`, with a `DUPLICATE_NAME` warning in the manifest |
   | A constant of an enum and a type | `Order: { enum: ['status'] }` beside a component `OrderStatus` | The Go compiler reports `OrderStatus redeclared` |
 - A property name must be one that `encoding/json` reads from a struct

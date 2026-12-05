@@ -149,7 +149,7 @@ class GoJsonInlineStruct extends GoSnippet {
   ) {
     super({ context, generatorKey })
 
-    this.name = toInlineStructName(objectSchema.stackTrail)
+    this.name = toInlineStructName(context, objectSchema.stackTrail)
     this.annotation = new GoJsonOptional({ type: this.name, modifiers })
 
     // The struct has a file of its own, so that two files that use it

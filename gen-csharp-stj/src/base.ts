@@ -5,6 +5,7 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { toModelName } from '@skmtc/core/refFns'
 import type { StackTrail } from '@skmtc/core/StackTrail'
+import { csharp } from '@skmtc/lang-csharp/CsLang'
 import { CsName } from '@skmtc/lang-csharp/CsName'
 import { toCsModelProjectionBase } from '@skmtc/lang-csharp/toCsModelProjectionBase'
 import { toInlineTypeName } from '@skmtc/lang-csharp/toInlineTypeName'
@@ -113,9 +114,22 @@ export const toIdentifierType = (
 /**
  * The name of the record of an inline object, from its place in the
  * document: the property `gift` of `Order` gives `OrderGift`.
+ *
+ * The run gives the name: when a component has it, the record gets a
+ * counter (`OrderGift2`) and the run adds a `DUPLICATE_NAME` warning.
  */
-export const toInlineRecordName = (stackTrail: StackTrail): string =>
-  toInlineTypeName(stackTrail)
+export const toInlineRecordName = (
+  context: GenerateContextType,
+  stackTrail: StackTrail,
+): string => {
+  const name = toInlineTypeName(stackTrail)
+
+  return context.claimInlineName({
+    name,
+    destinationPath: toInlineRecordPath(name, context),
+    lang: csharp,
+  })
+}
 
 /**
  * The file of the record of an inline object: one file for each record,

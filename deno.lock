@@ -324,7 +324,7 @@
       "gen-csharp-http": {
         "dependencies": [
           "jsr:@skmtc/core@0.65.0",
-          "jsr:@skmtc/gen-csharp-stj@0.1.0",
+          "jsr:@skmtc/gen-csharp-stj@0.1.1",
           "jsr:@skmtc/lang-csharp@0.8.0",
           "jsr:@std/assert@^1.0.10"
         ]
@@ -387,7 +387,7 @@
       "gen-go-http": {
         "dependencies": [
           "jsr:@skmtc/core@0.65.0",
-          "jsr:@skmtc/gen-go-json@0.1.4",
+          "jsr:@skmtc/gen-go-json@0.1.5",
           "jsr:@skmtc/lang-go@0.2.8",
           "jsr:@std/assert@^1.0.10"
         ]
@@ -482,7 +482,7 @@
       "gen-php-guzzle": {
         "dependencies": [
           "jsr:@skmtc/core@0.65.0",
-          "jsr:@skmtc/gen-php-dto@0.1.0",
+          "jsr:@skmtc/gen-php-dto@0.1.1",
           "jsr:@skmtc/lang-php@0.2.0",
           "jsr:@std/assert@^1.0.10"
         ]

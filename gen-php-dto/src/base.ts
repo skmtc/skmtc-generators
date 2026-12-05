@@ -13,6 +13,7 @@ import type { Stringable } from '@skmtc/core/Stringable'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
 import { finalReadonlyClass } from '@skmtc/lang-php/createIdentifier'
 import type { PhpIdentifierType } from '@skmtc/lang-php/PhpIdentifier'
+import { php } from '@skmtc/lang-php/PhpLang'
 import { PhpName } from '@skmtc/lang-php/PhpName'
 import { PhpString } from '@skmtc/lang-php/PhpString'
 import { toGeneratedPath } from '@skmtc/lang-php/toGeneratedPath'
@@ -303,13 +304,25 @@ type PhpDtoInlineIdentityArgs = {
  * It has a file of its own, named after the class, as a model has. The
  * engine adds the suffix of generated files to the path of a model, and
  * this path gets the same one.
+ *
+ * The run gives the name: when a component has it, the class gets a
+ * counter (`OrderShipTo2`) and the run adds a `DUPLICATE_NAME` warning.
  */
 export class PhpDtoInlineIdentity {
   name: string
   path: string
 
   constructor({ context, inlineName }: PhpDtoInlineIdentityArgs) {
-    this.name = inlineName.toClassName()
+    const asked = inlineName.toClassName()
+
+    this.name = context.claimInlineName({
+      name: asked,
+      destinationPath: toGeneratedPath(
+        context,
+        `@/${MODEL_FOLDER}/${asked}.php`,
+      ),
+      lang: php,
+    })
     this.path = toGeneratedPath(context, `@/${MODEL_FOLDER}/${this.name}.php`)
   }
 }

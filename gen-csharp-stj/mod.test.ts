@@ -490,3 +490,52 @@ Deno.test('the source turns off no lint rule of Skmtc', async () => {
 
   assertEquals(ignores, [])
 })
+
+Deno.test('an inline object with the name of a component gets a counter, and the component keeps its name', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Transfer: {
+          type: 'object',
+          properties: {
+            amount: {
+              type: 'object',
+              properties: { value: { type: 'number' } },
+            },
+          },
+        },
+        TransferAmount: {
+          type: 'object',
+          properties: { currency: { type: 'string' } },
+        },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'Orders/Transfer.generated.cs',
+    'Orders/TransferAmount.generated.cs',
+    'Orders/TransferAmount2.generated.cs',
+  ])
+  // The component has the property `currency`, and the inline object has `value`.
+  assertStringIncludes(
+    artifacts['Orders/TransferAmount.generated.cs'],
+    'public string? Currency { get; init; }',
+  )
+  assertStringIncludes(
+    artifacts['Orders/TransferAmount2.generated.cs'],
+    'public sealed record TransferAmount2',
+  )
+  assertStringIncludes(
+    artifacts['Orders/Transfer.generated.cs'],
+    'public TransferAmount2? Amount { get; init; }',
+  )
+  assertStringIncludes(
+    JSON.stringify(manifest.parseIssues),
+    "so the inline definition has the name 'TransferAmount2'",
+  )
+})
