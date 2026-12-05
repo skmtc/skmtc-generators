@@ -177,10 +177,8 @@ export const JacksonBase = toJavaModelProjectionBase<EnrichmentSchema>({
   // A record, an enum and an interface are each a type at the top of a file.
   toIdentifierType: () => ({ type: 'type' }),
 
-  // One file for each model, named after its type, at the top of the package.
-  toExportPath({ ref, enrichments, variant }): string {
-    const name = this.toIdentifierName({ ref, enrichments, variant })
-
-    return `@/${name}.java`
-  },
+  // One file for each model, named after its type, at the top of the
+  // package. `name` is the name that the run gave the model, with its
+  // counter when two schemas ask for one type (`PetStatus2`).
+  toExportPath: ({ name }): string => `@/${name}.java`,
 })
