@@ -166,6 +166,206 @@
       ]
     },
     {
+      "name": "gen-csharp-http",
+      "type": "registry:item",
+      "title": "@skmtc/gen-csharp-http",
+      "registryDependencies": [
+        "@skmtc/gen-csharp-stj@0.1.0"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-csharp-http",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-csharp": "jsr:@skmtc/lang-csharp@0.8.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-csharp-http/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/deno.json"
+        },
+        {
+          "path": "gen-csharp-http/README.md",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/README.md"
+        },
+        {
+          "path": "gen-csharp-http/base-files/ApiClient.cs",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/base-files/ApiClient.cs"
+        },
+        {
+          "path": "gen-csharp-http/base-files/ApiException.cs",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/base-files/ApiException.cs"
+        },
+        {
+          "path": "gen-csharp-http/base-files/ApiRequest.cs",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/base-files/ApiRequest.cs"
+        },
+        {
+          "path": "gen-csharp-http/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/mod.ts"
+        },
+        {
+          "path": "gen-csharp-http/src/ClientServices.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/src/ClientServices.ts"
+        },
+        {
+          "path": "gen-csharp-http/src/OperationParameters.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/src/OperationParameters.ts"
+        },
+        {
+          "path": "gen-csharp-http/src/OperationSupport.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/src/OperationSupport.ts"
+        },
+        {
+          "path": "gen-csharp-http/src/RequestSteps.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/src/RequestSteps.ts"
+        },
+        {
+          "path": "gen-csharp-http/src/ResponseSteps.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/src/ResponseSteps.ts"
+        },
+        {
+          "path": "gen-csharp-http/src/Service.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/src/Service.ts"
+        },
+        {
+          "path": "gen-csharp-http/src/ServiceMethod.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/src/ServiceMethod.ts"
+        },
+        {
+          "path": "gen-csharp-http/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/src/base.ts"
+        },
+        {
+          "path": "gen-csharp-http/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/src/enrichments.ts"
+        },
+        {
+          "path": "gen-csharp-http/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-http/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-csharp-stj",
+      "type": "registry:item",
+      "title": "@skmtc/gen-csharp-stj",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-csharp-stj",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-csharp": "jsr:@skmtc/lang-csharp@0.8.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-csharp-stj/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/deno.json"
+        },
+        {
+          "path": "gen-csharp-stj/README.md",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/README.md"
+        },
+        {
+          "path": "gen-csharp-stj/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/mod.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/CsStj.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/CsStj.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/CsStjArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/CsStjArray.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/CsStjEnum.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/CsStjEnum.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/CsStjLeaf.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/CsStjLeaf.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/CsStjObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/CsStjObject.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/CsStjOptional.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/CsStjOptional.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/CsStjProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/CsStjProjection.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/CsStjRecord.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/CsStjRecord.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/CsStjRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/CsStjRef.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/CsStjScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/CsStjScalars.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/base.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/enrichments.ts"
+        },
+        {
+          "path": "gen-csharp-stj/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-csharp-stj/src/mod.ts"
+        }
+      ]
+    },
+    {
       "name": "gen-effect-http",
       "type": "registry:item",
       "title": "@skmtc/gen-effect-http",
@@ -402,6 +602,211 @@
           "path": "gen-effect-schema/src/options.ts",
           "type": "registry:file",
           "target": "~/gen-effect-schema/src/options.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-erlang-httpc",
+      "type": "registry:item",
+      "title": "@skmtc/gen-erlang-httpc",
+      "registryDependencies": [
+        "@skmtc/gen-erlang-json@0.1.0"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-erlang-httpc",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-erlang": "jsr:@skmtc/lang-erlang@0.1.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-erlang-httpc/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/deno.json"
+        },
+        {
+          "path": "gen-erlang-httpc/README.md",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/README.md"
+        },
+        {
+          "path": "gen-erlang-httpc/base-files/api_client.erl",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/base-files/api_client.erl"
+        },
+        {
+          "path": "gen-erlang-httpc/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/mod.ts"
+        },
+        {
+          "path": "gen-erlang-httpc/src/Arguments.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/src/Arguments.ts"
+        },
+        {
+          "path": "gen-erlang-httpc/src/OperationInputs.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/src/OperationInputs.ts"
+        },
+        {
+          "path": "gen-erlang-httpc/src/OperationResponses.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/src/OperationResponses.ts"
+        },
+        {
+          "path": "gen-erlang-httpc/src/OperationSupport.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/src/OperationSupport.ts"
+        },
+        {
+          "path": "gen-erlang-httpc/src/Request.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/src/Request.ts"
+        },
+        {
+          "path": "gen-erlang-httpc/src/Response.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/src/Response.ts"
+        },
+        {
+          "path": "gen-erlang-httpc/src/ServiceFunction.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/src/ServiceFunction.ts"
+        },
+        {
+          "path": "gen-erlang-httpc/src/ServiceModule.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/src/ServiceModule.ts"
+        },
+        {
+          "path": "gen-erlang-httpc/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/src/base.ts"
+        },
+        {
+          "path": "gen-erlang-httpc/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/src/enrichments.ts"
+        },
+        {
+          "path": "gen-erlang-httpc/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-httpc/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-erlang-json",
+      "type": "registry:item",
+      "title": "@skmtc/gen-erlang-json",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-erlang-json",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-erlang": "jsr:@skmtc/lang-erlang@0.1.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-erlang-json/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/deno.json"
+        },
+        {
+          "path": "gen-erlang-json/README.md",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/README.md"
+        },
+        {
+          "path": "gen-erlang-json/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/mod.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/ErlangJson.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/ErlangJson.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/ErlangJsonArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/ErlangJsonArray.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/ErlangJsonDecoder.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/ErlangJsonDecoder.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/ErlangJsonNullable.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/ErlangJsonNullable.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/ErlangJsonObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/ErlangJsonObject.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/ErlangJsonProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/ErlangJsonProjection.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/ErlangJsonReader.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/ErlangJsonReader.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/ErlangJsonRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/ErlangJsonRef.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/ErlangJsonScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/ErlangJsonScalars.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/ErlangJsonString.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/ErlangJsonString.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/ErlangJsonType.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/ErlangJsonType.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/ErlangJsonUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/ErlangJsonUnion.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/base.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/enrichments.ts"
+        },
+        {
+          "path": "gen-erlang-json/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-erlang-json/src/mod.ts"
         }
       ]
     },
@@ -1067,6 +1472,107 @@
       ]
     },
     {
+      "name": "gen-java-http",
+      "type": "registry:item",
+      "title": "@skmtc/gen-java-http",
+      "registryDependencies": [
+        "@skmtc/gen-java-jackson@0.1.1"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-java-http",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-java": "jsr:@skmtc/lang-java@0.1.1"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-java-http/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-java-http/deno.json"
+        },
+        {
+          "path": "gen-java-http/README.md",
+          "type": "registry:file",
+          "target": "~/gen-java-http/README.md"
+        },
+        {
+          "path": "gen-java-http/base-files/ApiClient.java",
+          "type": "registry:file",
+          "target": "~/gen-java-http/base-files/ApiClient.java"
+        },
+        {
+          "path": "gen-java-http/base-files/ApiException.java",
+          "type": "registry:file",
+          "target": "~/gen-java-http/base-files/ApiException.java"
+        },
+        {
+          "path": "gen-java-http/base-files/ApiRequest.java",
+          "type": "registry:file",
+          "target": "~/gen-java-http/base-files/ApiRequest.java"
+        },
+        {
+          "path": "gen-java-http/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-http/mod.ts"
+        },
+        {
+          "path": "gen-java-http/src/Api.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-http/src/Api.ts"
+        },
+        {
+          "path": "gen-java-http/src/OperationParameters.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-http/src/OperationParameters.ts"
+        },
+        {
+          "path": "gen-java-http/src/OperationSupport.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-http/src/OperationSupport.ts"
+        },
+        {
+          "path": "gen-java-http/src/RequestSteps.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-http/src/RequestSteps.ts"
+        },
+        {
+          "path": "gen-java-http/src/ResponseSteps.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-http/src/ResponseSteps.ts"
+        },
+        {
+          "path": "gen-java-http/src/Service.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-http/src/Service.ts"
+        },
+        {
+          "path": "gen-java-http/src/ServiceMethod.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-http/src/ServiceMethod.ts"
+        },
+        {
+          "path": "gen-java-http/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-http/src/base.ts"
+        },
+        {
+          "path": "gen-java-http/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-http/src/enrichments.ts"
+        },
+        {
+          "path": "gen-java-http/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-java-http/src/mod.ts"
+        }
+      ]
+    },
+    {
       "name": "gen-java-jackson",
       "type": "registry:item",
       "title": "@skmtc/gen-java-jackson",
@@ -1587,6 +2093,226 @@
       ]
     },
     {
+      "name": "gen-php-dto",
+      "type": "registry:item",
+      "title": "@skmtc/gen-php-dto",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-php-dto",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-php": "jsr:@skmtc/lang-php@0.2.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-php-dto/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/deno.json"
+        },
+        {
+          "path": "gen-php-dto/README.md",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/README.md"
+        },
+        {
+          "path": "gen-php-dto/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/mod.ts"
+        },
+        {
+          "path": "gen-php-dto/src/PhpDto.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/PhpDto.ts"
+        },
+        {
+          "path": "gen-php-dto/src/PhpDtoArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/PhpDtoArray.ts"
+        },
+        {
+          "path": "gen-php-dto/src/PhpDtoClass.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/PhpDtoClass.ts"
+        },
+        {
+          "path": "gen-php-dto/src/PhpDtoEnum.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/PhpDtoEnum.ts"
+        },
+        {
+          "path": "gen-php-dto/src/PhpDtoNullable.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/PhpDtoNullable.ts"
+        },
+        {
+          "path": "gen-php-dto/src/PhpDtoObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/PhpDtoObject.ts"
+        },
+        {
+          "path": "gen-php-dto/src/PhpDtoProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/PhpDtoProjection.ts"
+        },
+        {
+          "path": "gen-php-dto/src/PhpDtoRead.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/PhpDtoRead.ts"
+        },
+        {
+          "path": "gen-php-dto/src/PhpDtoRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/PhpDtoRef.ts"
+        },
+        {
+          "path": "gen-php-dto/src/PhpDtoRefTarget.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/PhpDtoRefTarget.ts"
+        },
+        {
+          "path": "gen-php-dto/src/PhpDtoScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/PhpDtoScalars.ts"
+        },
+        {
+          "path": "gen-php-dto/src/PhpDtoUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/PhpDtoUnion.ts"
+        },
+        {
+          "path": "gen-php-dto/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/base.ts"
+        },
+        {
+          "path": "gen-php-dto/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/enrichments.ts"
+        },
+        {
+          "path": "gen-php-dto/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/mod.ts"
+        },
+        {
+          "path": "gen-php-dto/src/types.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-dto/src/types.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-php-guzzle",
+      "type": "registry:item",
+      "title": "@skmtc/gen-php-guzzle",
+      "registryDependencies": [
+        "@skmtc/gen-php-dto@0.1.0"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-php-guzzle",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-php": "jsr:@skmtc/lang-php@0.2.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-php-guzzle/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/deno.json"
+        },
+        {
+          "path": "gen-php-guzzle/README.md",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/README.md"
+        },
+        {
+          "path": "gen-php-guzzle/base-files/ApiException.php",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/base-files/ApiException.php"
+        },
+        {
+          "path": "gen-php-guzzle/base-files/ApiTransport.php",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/base-files/ApiTransport.php"
+        },
+        {
+          "path": "gen-php-guzzle/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/mod.ts"
+        },
+        {
+          "path": "gen-php-guzzle/src/Client.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/src/Client.ts"
+        },
+        {
+          "path": "gen-php-guzzle/src/MethodSignature.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/src/MethodSignature.ts"
+        },
+        {
+          "path": "gen-php-guzzle/src/OperationParameters.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/src/OperationParameters.ts"
+        },
+        {
+          "path": "gen-php-guzzle/src/OperationSupport.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/src/OperationSupport.ts"
+        },
+        {
+          "path": "gen-php-guzzle/src/Response.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/src/Response.ts"
+        },
+        {
+          "path": "gen-php-guzzle/src/Service.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/src/Service.ts"
+        },
+        {
+          "path": "gen-php-guzzle/src/ServiceMethod.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/src/ServiceMethod.ts"
+        },
+        {
+          "path": "gen-php-guzzle/src/TransportConstructor.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/src/TransportConstructor.ts"
+        },
+        {
+          "path": "gen-php-guzzle/src/TransportRequest.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/src/TransportRequest.ts"
+        },
+        {
+          "path": "gen-php-guzzle/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/src/base.ts"
+        },
+        {
+          "path": "gen-php-guzzle/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/src/enrichments.ts"
+        },
+        {
+          "path": "gen-php-guzzle/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-php-guzzle/src/mod.ts"
+        }
+      ]
+    },
+    {
       "name": "gen-pydantic",
       "type": "registry:item",
       "title": "@skmtc/gen-pydantic",
@@ -1702,6 +2428,221 @@
           "path": "gen-pydantic/src/modifiers.ts",
           "type": "registry:file",
           "target": "~/gen-pydantic/src/modifiers.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-ruby-data",
+      "type": "registry:item",
+      "title": "@skmtc/gen-ruby-data",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-ruby-data",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-ruby": "jsr:@skmtc/lang-ruby@0.1.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-ruby-data/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/deno.json"
+        },
+        {
+          "path": "gen-ruby-data/README.md",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/README.md"
+        },
+        {
+          "path": "gen-ruby-data/base-files/omit.rb",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/base-files/omit.rb"
+        },
+        {
+          "path": "gen-ruby-data/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/mod.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/RubyData.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/RubyData.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/RubyDataArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/RubyDataArray.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/RubyDataClass.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/RubyDataClass.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/RubyDataConversion.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/RubyDataConversion.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/RubyDataInstance.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/RubyDataInstance.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/RubyDataObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/RubyDataObject.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/RubyDataProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/RubyDataProjection.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/RubyDataRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/RubyDataRef.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/RubyDataScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/RubyDataScalars.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/RubyDataString.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/RubyDataString.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/RubyDataUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/RubyDataUnion.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/base.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/enrichments.ts"
+        },
+        {
+          "path": "gen-ruby-data/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-data/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-ruby-faraday",
+      "type": "registry:item",
+      "title": "@skmtc/gen-ruby-faraday",
+      "registryDependencies": [
+        "@skmtc/gen-ruby-data@0.1.0"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-ruby-faraday",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-ruby": "jsr:@skmtc/lang-ruby@0.1.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-ruby-faraday/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/deno.json"
+        },
+        {
+          "path": "gen-ruby-faraday/README.md",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/README.md"
+        },
+        {
+          "path": "gen-ruby-faraday/base-files/client.rb",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/base-files/client.rb"
+        },
+        {
+          "path": "gen-ruby-faraday/base-files/omit.rb",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/base-files/omit.rb"
+        },
+        {
+          "path": "gen-ruby-faraday/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/mod.ts"
+        },
+        {
+          "path": "gen-ruby-faraday/src/MethodDocumentation.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/src/MethodDocumentation.ts"
+        },
+        {
+          "path": "gen-ruby-faraday/src/MethodSignature.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/src/MethodSignature.ts"
+        },
+        {
+          "path": "gen-ruby-faraday/src/OperationParameters.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/src/OperationParameters.ts"
+        },
+        {
+          "path": "gen-ruby-faraday/src/OperationSupport.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/src/OperationSupport.ts"
+        },
+        {
+          "path": "gen-ruby-faraday/src/Request.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/src/Request.ts"
+        },
+        {
+          "path": "gen-ruby-faraday/src/Response.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/src/Response.ts"
+        },
+        {
+          "path": "gen-ruby-faraday/src/Service.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/src/Service.ts"
+        },
+        {
+          "path": "gen-ruby-faraday/src/ServiceMethod.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/src/ServiceMethod.ts"
+        },
+        {
+          "path": "gen-ruby-faraday/src/Services.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/src/Services.ts"
+        },
+        {
+          "path": "gen-ruby-faraday/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/src/base.ts"
+        },
+        {
+          "path": "gen-ruby-faraday/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/src/enrichments.ts"
+        },
+        {
+          "path": "gen-ruby-faraday/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-ruby-faraday/src/mod.ts"
         }
       ]
     },
@@ -1922,6 +2863,226 @@
           "path": "gen-rust-serde/src/mod.ts",
           "type": "registry:file",
           "target": "~/gen-rust-serde/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-scala-circe",
+      "type": "registry:item",
+      "title": "@skmtc/gen-scala-circe",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-scala-circe",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-scala": "jsr:@skmtc/lang-scala@0.2.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-scala-circe/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/deno.json"
+        },
+        {
+          "path": "gen-scala-circe/README.md",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/README.md"
+        },
+        {
+          "path": "gen-scala-circe/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/mod.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCirce.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCirce.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCirceArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCirceArray.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCirceClass.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCirceClass.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCirceObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCirceObject.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCirceOptional.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCirceOptional.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCircePlace.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCircePlace.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCirceProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCirceProjection.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCirceRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCirceRef.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCirceScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCirceScalars.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCirceScope.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCirceScope.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCirceString.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCirceString.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCirceTaggedUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCirceTaggedUnion.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/ScalaCirceUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/ScalaCirceUnion.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/SchemaFacts.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/SchemaFacts.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/base.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/enrichments.ts"
+        },
+        {
+          "path": "gen-scala-circe/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-circe/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-scala-sttp",
+      "type": "registry:item",
+      "title": "@skmtc/gen-scala-sttp",
+      "registryDependencies": [
+        "@skmtc/gen-scala-circe@0.1.0"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-scala-sttp",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-scala": "jsr:@skmtc/lang-scala@0.2.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-scala-sttp/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/deno.json"
+        },
+        {
+          "path": "gen-scala-sttp/README.md",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/README.md"
+        },
+        {
+          "path": "gen-scala-sttp/base-files/Client.scala",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/base-files/Client.scala"
+        },
+        {
+          "path": "gen-scala-sttp/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/mod.ts"
+        },
+        {
+          "path": "gen-scala-sttp/src/MethodParameter.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/src/MethodParameter.ts"
+        },
+        {
+          "path": "gen-scala-sttp/src/OperationParameters.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/src/OperationParameters.ts"
+        },
+        {
+          "path": "gen-scala-sttp/src/OperationSupport.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/src/OperationSupport.ts"
+        },
+        {
+          "path": "gen-scala-sttp/src/RequestSteps.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/src/RequestSteps.ts"
+        },
+        {
+          "path": "gen-scala-sttp/src/ResponseSteps.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/src/ResponseSteps.ts"
+        },
+        {
+          "path": "gen-scala-sttp/src/Service.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/src/Service.ts"
+        },
+        {
+          "path": "gen-scala-sttp/src/ServiceMethod.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/src/ServiceMethod.ts"
+        },
+        {
+          "path": "gen-scala-sttp/src/ServiceRequest.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/src/ServiceRequest.ts"
+        },
+        {
+          "path": "gen-scala-sttp/src/Services.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/src/Services.ts"
+        },
+        {
+          "path": "gen-scala-sttp/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/src/base.ts"
+        },
+        {
+          "path": "gen-scala-sttp/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/src/enrichments.ts"
+        },
+        {
+          "path": "gen-scala-sttp/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-scala-sttp/src/mod.ts"
         }
       ]
     },
@@ -2313,6 +3474,216 @@
           "path": "gen-supabase-hono/src/toFirstSegment.ts",
           "type": "registry:file",
           "target": "~/gen-supabase-hono/src/toFirstSegment.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-swift-codable",
+      "type": "registry:item",
+      "title": "@skmtc/gen-swift-codable",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-swift-codable",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-swift": "jsr:@skmtc/lang-swift@0.1.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-swift-codable/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/deno.json"
+        },
+        {
+          "path": "gen-swift-codable/README.md",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/README.md"
+        },
+        {
+          "path": "gen-swift-codable/base-files/Indirect.swift",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/base-files/Indirect.swift"
+        },
+        {
+          "path": "gen-swift-codable/base-files/JSONCoding.swift",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/base-files/JSONCoding.swift"
+        },
+        {
+          "path": "gen-swift-codable/base-files/JSONValue.swift",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/base-files/JSONValue.swift"
+        },
+        {
+          "path": "gen-swift-codable/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/mod.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/EnumValues.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/EnumValues.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/SwiftCodable.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/SwiftCodable.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/SwiftCodableArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/SwiftCodableArray.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/SwiftCodableObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/SwiftCodableObject.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/SwiftCodableOptional.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/SwiftCodableOptional.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/SwiftCodableProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/SwiftCodableProjection.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/SwiftCodableRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/SwiftCodableRef.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/SwiftCodableScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/SwiftCodableScalars.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/SwiftCodableString.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/SwiftCodableString.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/SwiftCodableStruct.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/SwiftCodableStruct.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/SwiftCodableType.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/SwiftCodableType.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/SwiftCodableUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/SwiftCodableUnion.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/base.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/enrichments.ts"
+        },
+        {
+          "path": "gen-swift-codable/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-codable/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-swift-urlsession",
+      "type": "registry:item",
+      "title": "@skmtc/gen-swift-urlsession",
+      "registryDependencies": [
+        "@skmtc/gen-swift-codable@0.1.0"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-swift-urlsession",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.65.0",
+            "@skmtc/lang-swift": "jsr:@skmtc/lang-swift@0.1.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-swift-urlsession/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/deno.json"
+        },
+        {
+          "path": "gen-swift-urlsession/README.md",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/README.md"
+        },
+        {
+          "path": "gen-swift-urlsession/base-files/APIClient.swift",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/base-files/APIClient.swift"
+        },
+        {
+          "path": "gen-swift-urlsession/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/mod.ts"
+        },
+        {
+          "path": "gen-swift-urlsession/src/MethodErrors.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/src/MethodErrors.ts"
+        },
+        {
+          "path": "gen-swift-urlsession/src/MethodParameters.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/src/MethodParameters.ts"
+        },
+        {
+          "path": "gen-swift-urlsession/src/OperationSupport.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/src/OperationSupport.ts"
+        },
+        {
+          "path": "gen-swift-urlsession/src/SendStatement.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/src/SendStatement.ts"
+        },
+        {
+          "path": "gen-swift-urlsession/src/Service.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/src/Service.ts"
+        },
+        {
+          "path": "gen-swift-urlsession/src/ServiceMethod.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/src/ServiceMethod.ts"
+        },
+        {
+          "path": "gen-swift-urlsession/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/src/base.ts"
+        },
+        {
+          "path": "gen-swift-urlsession/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/src/enrichments.ts"
+        },
+        {
+          "path": "gen-swift-urlsession/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-swift-urlsession/src/mod.ts"
         }
       ]
     },
