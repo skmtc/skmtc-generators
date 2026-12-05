@@ -12,7 +12,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { edgeFixture } from './test/fixtures.ts'
-import { generate } from './test/generate.ts'
+import { generate, settings } from './test/generate.ts'
 
 const intersectionFixture = {
   openapi: '3.0.3',
@@ -533,6 +533,25 @@ Deno.test('two models that ask for one module get a module each, and the warning
     JSON.stringify(manifest),
     "both have the name 'pet_model'",
   )
+})
+
+Deno.test('deduplicate none: two models that ask for one module fail the run, and the message names both', () => {
+  const { artifacts, manifest } = generate(
+    {
+      openapi: '3.0.3',
+      info: { title: 'Names', version: '1.0.0' },
+      paths: {},
+      components: {
+        schemas: { Pet: { type: 'string' }, pet: { type: 'integer' } },
+      },
+    },
+    { ...settings, generate: { deduplicate: 'none' } },
+  )
+
+  assertEquals(artifacts, {})
+  assertStringIncludes(JSON.stringify(manifest), "'pet_model'")
+  assertStringIncludes(JSON.stringify(manifest), '|Pet|')
+  assertStringIncludes(JSON.stringify(manifest), '|pet|')
 })
 
 Deno.test('a module name is a plain atom that is no module of OTP', () => {
