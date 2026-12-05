@@ -39,8 +39,8 @@ export const ErlangJsonBase = toErlangModelProjectionBase<EnrichmentSchema>({
   // A model is a module: its type, and the functions that read and write it.
   toIdentifierType: () => ({ type: 'module' }),
 
-  // One file for each model. The name of the file is the name of the module.
-  toExportPath({ ref, enrichments, variant }): string {
-    return `@/${this.toIdentifierName({ ref, enrichments, variant })}.erl`
-  },
+  // One file for each model. The name of the file is the name of the
+  // module: `name` is the name that the run gave the model, with its
+  // counter when two schemas ask for one module (`pet_model2`).
+  toExportPath: ({ name }): string => `@/${name}.erl`,
 })

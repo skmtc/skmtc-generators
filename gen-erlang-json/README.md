@@ -195,11 +195,13 @@ suffix, clone the generator and change `toIdentifierName` in `src/base.ts`.
 - An `allOf` that keeps a `$ref` fails the run. The message names the setting
   that makes the parser merge it (`settings.parse.intersections`).
 - Two models ask for one module when their names differ only in case or in
-  signs. Examples: `Pet` and `pet`, `pet-id` and `pet_id`. The run fails. The
-  message names the module, and the `DUPLICATE_NAME` warning of the run names
-  both schemas. A model whose name has no letter of ASCII is the module
-  `x_model`. Give one of them another name in the document or with an overlay,
-  or change `toIdentifierName` in a clone.
+  signs. Examples: `Pet` and `pet`, `pet-id` and `pet_id`. The second gets a
+  counter and a file of its own (`pet_model2` in `pet_model2.erl`), and the
+  `DUPLICATE_NAME` warning of the run names both schemas. With
+  `settings.generate.deduplicate` set to `"none"`, the run fails and names the
+  two. A model whose name has no letter of ASCII is the module `x_model`. For
+  another name, change the document, use an overlay, or change
+  `toIdentifierName` in a clone.
 - A property name of more than 255 characters fails the run: an atom cannot hold
   it.
 - An integer `enum` has no clause for a value that it does not have. The type is

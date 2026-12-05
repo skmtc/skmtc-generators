@@ -18,7 +18,7 @@ import {
   textFixture,
   unionFixture,
 } from './test/fixtures.ts'
-import { generate } from './test/generate.ts'
+import { generate, settings } from './test/generate.ts'
 
 const intersectionFixture = {
   openapi: '3.0.3',
@@ -436,6 +436,103 @@ public record OrderItem(
   @JsonAnySetter @JsonAnyGetter Map<String, Object> additionalProperties2
 `,
   )
+})
+
+Deno.test('two components that give one type name get a file each, with the name of its type', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        PetStatus: { type: 'object', properties: { a: { type: 'string' } } },
+        pet_status: { type: 'object', properties: { b: { type: 'string' } } },
+        Pet: {
+          type: 'object',
+          properties: { status: { $ref: '#/components/schemas/pet_status' } },
+        },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'orders/Pet.java',
+    'orders/PetStatus.java',
+    'orders/PetStatus2.java',
+  ])
+  assertStringIncludes(
+    artifacts['orders/PetStatus2.java'],
+    'public record PetStatus2(',
+  )
+  // A reference to the second model reads the type with the counter.
+  assertStringIncludes(
+    artifacts['orders/Pet.java'],
+    '@JsonProperty("status") PetStatus2 status',
+  )
+  assertStringIncludes(
+    JSON.stringify(manifest),
+    "both have the name 'PetStatus'",
+  )
+})
+
+const namesFixture2 = {
+  openapi: '3.0.3',
+  info: { title: 'Names', version: '1.0.0' },
+  paths: {},
+  components: {
+    schemas: {
+      PetStatus: { type: 'object', properties: { a: { type: 'string' } } },
+      pet_status: { type: 'object', properties: { b: { type: 'string' } } },
+    },
+  },
+}
+
+Deno.test('deduplicate none: two components that give one type name fail the run, and the message names both', () => {
+  const { artifacts, manifest } = generate(namesFixture2, {
+    ...settings,
+    generate: { deduplicate: 'none' },
+  })
+
+  assertEquals(Object.keys(artifacts), [])
+  assertStringIncludes(JSON.stringify(manifest), 'PetStatus')
+  assertStringIncludes(JSON.stringify(manifest), 'pet_status')
+})
+
+Deno.test('a sealed union with a counter: its members implement the name with the counter', () => {
+  const member = (value: string) => ({
+    type: 'object',
+    required: ['kind'],
+    properties: { kind: { type: 'string', enum: [value] } },
+  })
+
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        pet: { type: 'object', properties: { a: { type: 'string' } } },
+        Pet: {
+          oneOf: [
+            { $ref: '#/components/schemas/Cat' },
+            { $ref: '#/components/schemas/Dog' },
+          ],
+          discriminator: { propertyName: 'kind' },
+        },
+        Cat: member('cat'),
+        Dog: member('dog'),
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  assertStringIncludes(
+    artifacts['orders/Pet2.java'],
+    'public sealed interface Pet2 permits Cat, Dog, Pet2.Unknown',
+  )
+  assertStringIncludes(artifacts['orders/Cat.java'], 'implements Pet2')
+  assertStringIncludes(artifacts['orders/Dog.java'], 'implements Pet2')
 })
 
 Deno.test('a nested type never has the name of a model, of a type the file reads, or of its own file', () => {
