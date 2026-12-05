@@ -3,11 +3,14 @@
  * Release: cascade workspace version bumps down the dependency tree
  * and publish to the JSR registry.
  *
- * ALREADY-PUBLISHED ONLY: a package the registry has never seen (404 on
- * meta.json) is skipped entirely — never planned, never published. CI can
- * therefore run this against public jsr.io without auto-creating the
- * mirror-only generators (kotlin/…); publishing a NEW package
- * is a deliberate manual act, not a cascade side effect.
+ * KNOWN PACKAGES ONLY: a package the registry does not know is skipped
+ * entirely — never planned, never published. CI can therefore run this
+ * against public jsr.io without auto-creating the mirror-only generators
+ * (kotlin/…); adding a NEW package is a deliberate manual act, not a
+ * cascade side effect. On jsr.io that act is creating the package and
+ * linking it to this repository in its settings: it then has no version
+ * and its meta.json is still a 404, but its API answers, so the next run
+ * publishes its first version.
  *
  * The registry is the single source of truth for what is published;
  * each package's `deno.json` is the source of truth for its version.
@@ -224,9 +227,22 @@ type RegistryState =
   | { state: 'unknown-package' }
   | { state: 'known'; hasVersion: boolean }
 
-/** The registry's view of `name@version`: package never published (404),
- *  or known with/without this exact version. */
-const registryState = async (
+/**
+ * The API URL of `name` on public jsr.io, or `null` for another registry.
+ * jsr.io serves `meta.json` only once a package has a version, so a package
+ * created on jsr.io and linked to this repository, with nothing published
+ * yet, answers 404 there; only its API says it exists.
+ */
+export const packageApiUrl = (jsrUrl: string, name: string): string | null => {
+  if (new URL(jsrUrl).host !== 'jsr.io') return null
+  const found = /^@([^/]+)\/(.+)$/.exec(name)
+  return found ? `https://api.jsr.io/scopes/${found[1]}/packages/${found[2]}` : null
+}
+
+/** The registry's view of `name@version`: package unknown to the registry,
+ *  or known with/without this exact version. A package created on jsr.io
+ *  with no version yet is known without it, so its first version ships. */
+export const registryState = async (
   jsrUrl: string,
   name: string,
   version: string,
@@ -235,7 +251,15 @@ const registryState = async (
   const res = await fetch(`${jsrUrl}${name}/meta.json${search}`)
   if (res.status === 404) {
     await res.body?.cancel()
-    return { state: 'unknown-package' }
+    const apiUrl = packageApiUrl(jsrUrl, name)
+    if (apiUrl === null) return { state: 'unknown-package' }
+    const api = await fetch(apiUrl)
+    await api.body?.cancel()
+    if (api.status === 404) return { state: 'unknown-package' }
+    if (!api.ok) {
+      throw new Error(`Registry lookup for ${name} failed: ${api.status} ${api.statusText}`)
+    }
+    return { state: 'known', hasVersion: false }
   }
   if (!res.ok) {
     throw new Error(
@@ -303,7 +327,7 @@ export const release = async (): Promise<void> => {
     }
     const state = await registryState(jsrUrl, pkg.name, pkg.version)
     if (state.state === 'unknown-package') {
-      console.log(`  skipped    ${pkg.name}@${pkg.version}  (not on this registry — new packages publish manually)`)
+      console.log(`  skipped    ${pkg.name}@${pkg.version}  (not on this registry — create it on jsr.io and link this repository first)`)
       neverPublished.add(pkg.name)
       continue
     }

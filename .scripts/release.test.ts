@@ -1,5 +1,5 @@
 import { assertEquals } from '@std/assert'
-import { isPublished } from './release.ts'
+import { isPublished, packageApiUrl, registryState } from './release.ts'
 
 type Answer = { status: number; body: unknown }
 
@@ -80,4 +80,58 @@ Deno.test('isPublished - a package the registry does not know was not published'
   )
 
   assertEquals(published, false)
+})
+
+Deno.test('packageApiUrl - names the jsr.io API for a scoped package', () => {
+  assertEquals(
+    packageApiUrl('https://jsr.io/', '@skmtc/gen-ruby-data'),
+    'https://api.jsr.io/scopes/skmtc/packages/gen-ruby-data'
+  )
+})
+
+Deno.test('packageApiUrl - has none for another registry', () => {
+  assertEquals(packageApiUrl('https://jsr.skmtc.co.uk/', '@skmtc/gen-ruby-data'), null)
+})
+
+// A package created on jsr.io and linked to this repository, with no version
+// yet: meta.json is a 404 until its first version, the API answers 200.
+Deno.test('registryState - a package created on jsr.io with no version is known', async () => {
+  const state = await withRegistry(
+    [
+      { status: 404, body: {} },
+      { status: 200, body: { scope: 'skmtc', name: 'gen-x', versionCount: 0 } }
+    ],
+    async urls => {
+      const result = await registryState('https://jsr.io/', '@skmtc/gen-x', '0.1.0')
+      assertEquals(urls, [
+        'https://jsr.io/@skmtc/gen-x/meta.json',
+        'https://api.jsr.io/scopes/skmtc/packages/gen-x'
+      ])
+      return result
+    }
+  )
+
+  assertEquals(state, { state: 'known', hasVersion: false })
+})
+
+Deno.test('registryState - a package jsr.io does not have is unknown', async () => {
+  const state = await withRegistry(
+    [
+      { status: 404, body: {} },
+      { status: 404, body: { code: 'packageNotFound' } }
+    ],
+    () => registryState('https://jsr.io/', '@skmtc/gen-x', '0.1.0')
+  )
+
+  assertEquals(state, { state: 'unknown-package' })
+})
+
+Deno.test('registryState - another registry is not asked for its API', async () => {
+  const state = await withRegistry([{ status: 404, body: {} }], async urls => {
+    const result = await registryState('https://registry.test/', '@skmtc/gen-x', '0.1.0')
+    assertEquals(urls, ['https://registry.test/@skmtc/gen-x/meta.json'])
+    return result
+  })
+
+  assertEquals(state, { state: 'unknown-package' })
 })
