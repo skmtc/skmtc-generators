@@ -11,9 +11,9 @@ import { STEREOTYPE_PACKAGE } from './lib.ts'
  *
  * Every method answers `501 NOT_IMPLEMENTED` through the generated
  * `ApiErrorHandler`, so the application starts and every endpoint responds
- * before any logic exists. It is a SCAFFOLD: run `skmtc eject` on the file
- * before writing logic into it, which renames it, records it in
- * `settings.ejected` and stops generators writing it.
+ * before any logic exists. It is a SCAFFOLD, and each generate writes it
+ * again: copy the class into a file of your own and turn
+ * `emitServiceImplementations` off before writing logic into it.
  *
  * An Index: each operation of the tag inserts its `override fun`.
  */
@@ -28,7 +28,8 @@ export class SpringServiceImplementationClass extends SpringServiceImplementatio
     this.serviceName = toServiceName(toApiTag(args.operation.tags))
     this.description =
       `Scaffolded implementation of ${this.serviceName} — every method answers 501. ` +
-      'Run `skmtc eject` on this file before replacing a body with real logic.'
+      'Each generate writes this file again: copy the class into a file of your own ' +
+      'and turn `emitServiceImplementations` off before replacing a body with real logic.'
 
     this.annotations = [
       new KtAnnotation({

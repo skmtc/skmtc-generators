@@ -46,11 +46,12 @@ class DefaultUsersService : UsersService {
 }
 ```
 
-`skmtc eject` the file before writing logic into it: that renames it,
-records it in `settings.ejected`, and stops generators writing it. A
-later schema change then reaches the ejected class as a COMPILE error
-from the regenerated interface, which is the point — a new operation
-must not disappear silently.
+The scaffold is a generated file, and each `skmtc generate` writes it
+again. Before you write logic into a class, copy the class into a file
+of your own and turn `emitServiceImplementations` off. A later schema
+change then reaches your class as a COMPILE error from the regenerated
+interface, which is the point — a new operation must not disappear
+silently.
 
 ## Usage
 

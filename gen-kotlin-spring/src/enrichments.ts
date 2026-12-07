@@ -79,7 +79,7 @@ export const generatorConfigSchema = v.object({
    * have to be typed out by hand. OFF by default: the file is a starting
    * point for hand-written code, and turning it on for a project that
    * already has implementations would add a second bean per interface.
-   * Eject a scaffold before writing logic into it.
+   * Copy a scaffold out, and turn this off, before writing logic into it.
    *
    * Absent reads as off — `v.optional` WITHOUT a valibot default, so the
    * schema's input and output types stay identical (a default makes the

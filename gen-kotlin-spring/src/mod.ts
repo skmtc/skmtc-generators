@@ -26,7 +26,7 @@ import denoJson from '../deno.json' with { type: 'json' }
  * With the `emitServiceImplementations` enrichment on, a
  * `Default<Tag>Service.generated.kt` scaffold is written beside each tag
  * file — every method throwing 501 — as a starting point for the
- * hand-written half. Eject it before writing logic into it.
+ * hand-written half. Copy it out before writing logic into it.
  *
  * Config (`basePackage`) is read from the `generator` enrichment scope
  * (`skmtc.config.json#settings.enrichments[id]._generator`), not constructor options — so

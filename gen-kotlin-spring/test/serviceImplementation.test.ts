@@ -157,7 +157,8 @@ Deno.test('one scaffold per tag, byte-pinned', () => {
       'import org.springframework.web.server.ResponseStatusException\n' +
       '\n' +
       '/** Scaffolded implementation of UsersService — every method answers 501. ' +
-      'Run `skmtc eject` on this file before replacing a body with real logic. */\n' +
+      'Each generate writes this file again: copy the class into a file of your own ' +
+      'and turn `emitServiceImplementations` off before replacing a body with real logic. */\n' +
       '@Service\n' +
       'class DefaultUsersService : UsersService {\n' +
       'override fun getUsersId(id: String, verbose: Boolean?): User = ' +
@@ -201,7 +202,8 @@ Deno.test('a no-content operation scaffolds without a return type', () => {
       'import org.springframework.web.server.ResponseStatusException\n' +
       '\n' +
       '/** Scaffolded implementation of HealthService — every method answers 501. ' +
-      'Run `skmtc eject` on this file before replacing a body with real logic. */\n' +
+      'Each generate writes this file again: copy the class into a file of your own ' +
+      'and turn `emitServiceImplementations` off before replacing a body with real logic. */\n' +
       '@Service\n' +
       'class DefaultHealthService : HealthService {\n' +
       'override fun headPing() = ' +
