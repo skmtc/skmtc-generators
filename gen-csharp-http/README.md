@@ -167,9 +167,6 @@ the status, the body as text, and the headers of the response.
   README. The engine can give an inline schema a name from the method only as a
   model with a declaration. A body that is a list or a string has no declaration
   in C#. So the router of `@skmtc/gen-csharp-stj` writes each type, in one way.
-- `settings.ejected` does not reach `ApiClientServices.generated.cs`: the file
-  keeps the suffix of generated files. The engine applies that setting to the
-  file of a service only.
 - Every name is in one namespace. The generator makes no check for these
   clashes. For each, give one of the two another name in the document or with an
   overlay. You can also change the name in a clone of the generator.
