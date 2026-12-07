@@ -70,7 +70,7 @@ export const toApiExportPath = (tag: string, basePackage: string): string => {
 /**
  * The implementation scaffold's export path — the same package as the tag
  * file, so the class needs no import of the interface it implements, and its
- * own file so `skmtc eject` can hand it over one tag at a time.
+ * own file so the class of one tag can be copied out at a time.
  */
 export const toServiceImplementationExportPath = (tag: string, basePackage: string): string => {
   return toExportPathInPackage(basePackage, toServiceImplementationName(tag))
