@@ -168,9 +168,6 @@ document: the property `gift` of `Order` gives `OrderGift`.
   gets the suffix `Model`: `Task` is `TaskModel`. Real documents have a
   component `Task`, and it would hide the `Task` that each method returns. The
   names are in `RESERVED_NAMES` in `src/base.ts`.
-- `settings.ejected` does not reach the record of an inline object: the file
-  keeps the suffix of generated files. The engine applies that setting to the
-  file of a model only.
 - A property can have the name of its record, or of a member that every record
   has (`Equals`, `ToString`). It then gets a number: `Equals2`. The key on the
   wire does not change.
