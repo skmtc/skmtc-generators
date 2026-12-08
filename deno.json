@@ -51,7 +51,11 @@
     "@skmtc/gen-swift-codable": "./gen-swift-codable/mod.ts",
     "@skmtc/gen-swift-urlsession": "./gen-swift-urlsession/mod.ts",
     "@skmtc/gen-scala-circe": "./gen-scala-circe/mod.ts",
-    "@skmtc/gen-scala-sttp": "./gen-scala-sttp/mod.ts"
+    "@skmtc/gen-scala-sttp": "./gen-scala-sttp/mod.ts",
+    "@skmtc/gen-cli": "./gen-cli/mod.ts",
+    "@skmtc/gen-sdk": "./gen-sdk/mod.ts",
+    "@skmtc/gen-cli-zod": "./gen-cli-zod/mod.ts",
+    "@skmtc/gen-cli-typescript": "./gen-cli-typescript/mod.ts"
   },
   "tasks": {
     "test": "deno task --filter '@skmtc/*' test",
@@ -104,6 +108,10 @@
     "./gen-scala-circe",
     "./gen-scala-sttp",
     "./gen-fetch-example",
+    "./gen-cli",
+    "./gen-sdk",
+    "./gen-cli-zod",
+    "./gen-cli-typescript",
     "./test-support"
   ],
   "minimumDependencyAge": "0",
