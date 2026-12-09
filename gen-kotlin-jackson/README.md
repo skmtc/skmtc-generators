@@ -11,6 +11,30 @@ members. Kotlin has no intersection type, so the run fails, and the error
 names the schema. To have the parser merge each `allOf`, set
 `settings.parse.intersections` to `"merge"` in `skmtc.config.json`.
 
+## A union with a discriminator
+
+A `oneOf` or an `anyOf` with a `discriminator`, whose members are each a
+`$ref` to an object, is a sealed interface. Each member is a data class
+that implements it:
+
+```kotlin
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "kind")
+@JsonSubTypes(JsonSubTypes.Type(value = Cat::class, name = "cat"), JsonSubTypes.Type(value = Dog::class, name = "dog"))
+sealed interface Pet
+```
+
+The `name` of a member is the value of the discriminator that says a JSON
+object is that member. It comes from the first of these that gives one:
+
+1. The key of `discriminator.mapping` that points at the member.
+2. The one value that the member allows for the property itself, such as
+   `kind: { enum: ['cat'] }`.
+3. The name of the schema of the member, as OpenAPI has it.
+
+An inline member has the name that the parser gives it, such as
+`Pet_oneOf_0`. No JSON has that name as a value. Give such a member an
+`enum` of one value for the property, or a key in `mapping`.
+
 ## Naming a model
 
 A model is named from its `refName` (the last segment of its `$ref`).
