@@ -48,14 +48,24 @@ extension APIClient {
 | A request body                   | The parameter `body`. Required parameters come first, in the order path, query, header, body                    |
 | The success response             | The result of the method. A response with no body gives a method with no result                                 |
 | A response with another status   | The error `APIError`, which the method throws                                                                   |
-| An inline object                 | A struct in the file of the service, named after the method: `GetApiStoreInventoryResponse`                     |
+| An inline object, union or enum  | A model in a file of its own, named after the method: `GetApiStoreInventoryResponse`                            |
 | The `description` of a parameter | A line `- Parameter limit: …` in the comment of the method                                                      |
 | An operation with `deprecated`   | `@available(*, deprecated, message: "Deprecated in the API document.")` above the method. The compiler then gives a warning where code calls it |
 | An error response with a `$ref`  | A line `- Throws: …` in the comment of the method. It names the model of the body for each status: `` `ErrorBody` for 404 `` |
 
 Each type comes from `@skmtc/gen-swift-codable`, which this generator installs
-with it. That generator also declares the struct or the enum of an inline schema
-of a method.
+with it. The parser makes each inline object, union and enum of two values or
+more of a method a component. Its name comes from the method and its place:
+
+| Inline schema                       | Swift type                     |
+| ----------------------------------- | ------------------------------ |
+| The body of `POST /pets`            | `CreateApiPetsBody`            |
+| The response of `GET /store/inventory` | `GetApiStoreInventoryResponse` |
+| The parameter `filter` of `GET /search` | `GetApiSearchFilterParam`   |
+
+gen-swift-codable renders each one as a model in a file of its own. An enum of
+one value stays in place. gen-swift-codable declares it in the file of the
+service, with the name of the method first: `GetApiPetsStatus`.
 
 ### The text of a value in a request
 
@@ -156,9 +166,9 @@ status, the body and the `HTTPURLResponse`.
 - A service has the name of its tag and the suffix `Service`. A tag that ends in
   `Service` gets the suffix too: `EvaluationServiceService`. A document with
   such a tag often has a model of the same name.
-- An inline body, response or parameter is a struct or an enum in the file of
-  the service. It has the name of the method first: `CreateApiPetsBody`,
-  `GetApiPetsResponse`, `GetApiPetsStatus`.
+- gen-swift-codable renders each component that the parser makes from an inline
+  schema. This is also true for a schema of an operation that gets no method,
+  such as the body of a multipart upload.
 - A model can have the name of a service: a component `PetsService` beside the
   tag `pets`. The service then gets a number (`PetsService2`, and
   `client.pets` gives it), and the run gives a `DUPLICATE_NAME` warning. To
@@ -171,7 +181,8 @@ status, the body and the `HTTPURLResponse`.
 - The generator does not read `servers`. A document can have many servers, a
   relative URL or a URL with variables. Give `baseURL` when you make the client.
 - The comment of a method names the model of an error response only when its
-  schema is a `$ref`. An inline error schema gets no model.
+  schema is a `$ref`. The parser gives an inline object a `$ref`. An inline
+  array or scalar gets no model.
 
 ## Change what it writes
 

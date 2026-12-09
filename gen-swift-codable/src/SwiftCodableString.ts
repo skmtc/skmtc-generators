@@ -35,8 +35,9 @@ type SwiftCodableStringArgs = {
  * A string with an `enum` is an enum, which a type position can only
  * name: `SwiftCodableInlineEnum` declares the enum in the scope and
  * gives its name. The scope of a model makes it the declaration of the
- * model. Inside a struct, the scope declares it as a nested type:
- * `Pet.Status`.
+ * model. The parser makes an enum of two values or more a component, so
+ * only an enum of one value comes to another scope. Inside a struct, the
+ * scope declares it as a nested type: `Cat.Kind`.
  */
 export class SwiftCodableString extends SwiftSnippet {
   type = 'string' as const

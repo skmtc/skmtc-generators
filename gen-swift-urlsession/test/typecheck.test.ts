@@ -26,7 +26,7 @@ Deno.test({
     const { artifacts } = generate(petstore)
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 5)
+    assertEquals(Object.keys(artifacts).length, 7)
 
     assertEquals(await checkSwift({ artifacts, baseFiles }), [])
   },
@@ -39,8 +39,13 @@ Deno.test({
     const { artifacts } = generate(edge)
 
     assertEquals(Object.keys(artifacts).toSorted(), [
+      'Sources/PetStore/CreateApiFilesBody.generated.swift',
       'Sources/PetStore/DefaultService.generated.swift',
       'Sources/PetStore/FilesService.generated.swift',
+      'Sources/PetStore/GetApiUsersIdNotesShapeParam.generated.swift',
+      'Sources/PetStore/PatchApiUsersIdNotesBody.generated.swift',
+      'Sources/PetStore/PatchApiUsersIdNotesFilterParam.generated.swift',
+      'Sources/PetStore/PatchApiUsersIdNotesResponse.generated.swift',
       'Sources/PetStore/RequestService.generated.swift',
       'Sources/PetStore/SessionService.generated.swift',
     ])

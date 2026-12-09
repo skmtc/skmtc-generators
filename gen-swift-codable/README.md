@@ -98,38 +98,49 @@ alias, a second name of the Swift type: `typealias Tags = [String]`,
 ### An inline object and an inline enum
 
 Swift has no struct and no enum that a property can write in place of its type.
-An inline object or an inline enum of a property is a type inside the struct. It
-has the name of the property:
+The parser makes each inline object, union and enum of two values or more a
+component. Its name comes from its place in the document. Thus each one is a
+model in a file of its own:
+
+| Inline schema                                    | Component                    | Swift type                   |
+| ------------------------------------------------ | ---------------------------- | ---------------------------- |
+| The object of the property `gift` of `Order`     | `Order_properties_gift`      | `OrderPropertiesGift`        |
+| The enum of the property `channel` of `Order`    | `Order_properties_channel`   | `OrderPropertiesChannel`     |
+| The object of the items of `Pets`                | `Pets_items`                 | `PetsItems`                  |
+| The map of the property `scores` of `Holder`     | `Holder_properties_scores`   | `HolderPropertiesScores`     |
 
 ```swift
 public struct Order: Codable, Hashable, Sendable {
-    public var gift: Gift?
-    public var channel: Channel?
-    public var lines: [LinesItem]
+    public var gift: OrderPropertiesGift?
+    public var channel: OrderPropertiesChannel?
 
     public init(…) { … }
-
-    public struct Gift: Codable, Hashable, Sendable { … }
-
-    public enum Channel: String, Codable, Hashable, Sendable, CaseIterable {
-        case web
-        case store
-    }
-
-    public struct LinesItem: Codable, Hashable, Sendable { … }
 
     enum CodingKeys: String, CodingKey { … }
 }
 ```
 
-Code outside the struct reads the type as `Order.Gift`. A nested type cannot
-meet a component: `Order.Gift` and a component `OrderGift` are two types. The
-items of an array add `Item` to the name, and the values of a dictionary add
-`Value`.
+An enum of one value stays in place. The struct declares it inside itself,
+with the name of the property:
 
-A type alias has no braces. A component can be an array or a dictionary of an
-inline object. That object is a struct in the file of the alias, with the name
-of the alias first: `typealias Pets = [PetsItem]`.
+```swift
+public struct Cat: Codable, Hashable, Sendable {
+    public var kind: Kind
+
+    public init(…) { … }
+
+    public enum Kind: String, Codable, Hashable, Sendable, CaseIterable {
+        case cat
+    }
+
+    enum CodingKeys: String, CodingKey { … }
+}
+```
+
+Code outside the struct reads the type as `Cat.Kind`. The items of an array add
+`Item` to the name, and the values of a dictionary add `Value`. A type alias has
+no braces, so it declares such an enum in its file, with the name of the alias
+first.
 
 ### A union
 
@@ -162,8 +173,8 @@ The enum is on the wire what its member is: it adds no key. `init(from:)` tries
 each member in the order of the document. Only one member reads a value, because
 each member refuses the discriminator strings of the others. A value that no
 member reads throws a `DecodingError`. A case has the name of the model of its
-member. A member that is no `$ref` is a type inside the enum, with its number in
-the name: `case member2(Member2)`.
+member. The parser makes an inline object of a union a component, such as
+`Shape_oneOf_1`. Its case is `case shapeOneOf1(ShapeOneOf1)`.
 
 Every other union is `JSONValue`: see "Limits".
 
@@ -261,11 +272,11 @@ calls `Date.ISO8601FormatStyle`. Set these platforms in your `Package.swift`.
   (`Tree: { type: array, items: { $ref: Tree } }`). It gives a type alias that
   refers to itself, which Swift refuses. Clone the generator and give that model
   a struct of its own.
-- Inside a struct, a nested type hides a model of the same name. Example: an
-  `Order` has an inline property `gift`, and a property that is a `$ref` to a
-  component `Gift`. Both properties then have the type `Order.Gift`. Move the
-  inline schema to `components.schemas` under a name of its own, in the document
-  or with an overlay.
+- Inside a struct, a nested type hides a model of the same name. Example: a
+  `Cat` has a property `kind` with an enum of one value, and a property that is
+  a `$ref` to a component `Kind`. Both properties then have the type
+  `Cat.Kind`. Move the enum to `components.schemas` under a name of its own, in
+  the document or with an overlay.
 - Every top-level type is in one module, so each name must be different in the
   whole module. The clashes in the table below remain. For each, give one of the
   two another name in the document or with an overlay. You can also change the
@@ -273,7 +284,6 @@ calls `Date.ISO8601FormatStyle`. Set these platforms in your `Package.swift`.
 
   | Clash                                               | Example                                                                    | What happens                                                                                                  |
   | --------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-  | The type of an alias's items and a component        | `Pets` that is an array of an inline object, beside a component `PetsItem` | `swiftc` reports `invalid redeclaration of 'PetsItem'`                                                        |
   | The suffix `Model` and a component                  | `Error` beside `ErrorModel`                                                | The second model gets a number, `ErrorModel2`, and is in the file of the first (`ErrorModel.generated.swift`) |
   | Two components that differ in case or in signs only | `user_group` beside `UserGroup`                                            | The second model gets a number, `UserGroup2`, and is in the file of the first (`UserGroup.generated.swift`)   |
 

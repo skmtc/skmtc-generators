@@ -28,11 +28,16 @@ type SwiftCodableObjectArgs = {
 /**
  * An object: the name of a struct, or a dictionary.
  *
- * With properties it is a struct, which a type position can only name:
- * `SwiftCodableInlineStruct` declares the struct in the scope and gives
- * its name. With none it is a dictionary of the schema of its values:
- * `[String: T]` for `additionalProperties`, and `[String: JSONValue]`
- * for an object that names none.
+ * With properties it is a struct: `SwiftCodableInlineStruct` declares
+ * the struct in the scope and gives its name. With none it is a
+ * dictionary of the schema of its values: `[String: T]` for
+ * `additionalProperties`, and `[String: JSONValue]` for an object that
+ * names none.
+ *
+ * The parser makes each object of the document a component, so an
+ * object of the document arrives here as the schema of a model only.
+ * Another generator can still give this generator an object of its own,
+ * such as the object of `toParametersObject()`.
  */
 export class SwiftCodableObject extends SwiftSnippet {
   type = 'object' as const
@@ -95,9 +100,9 @@ type SwiftCodableInlineStructArgs = {
 
 /**
  * An object with properties: a struct that the scope declares, and its
- * name. The scope of a model makes it the declaration of the model.
- * Inside a struct, the scope declares it as a nested type:
- * `Order.ShipTo`.
+ * name. The scope of a model makes it the declaration of the model. The
+ * scope of another declaration declares it in the file of that
+ * declaration.
  */
 class SwiftCodableInlineStruct extends SwiftSnippet {
   // What this form is in the TypeSystemObject contract.

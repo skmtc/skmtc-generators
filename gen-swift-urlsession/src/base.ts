@@ -165,6 +165,12 @@ export const toParameterName = (name: string): string =>
  * The name of a type that an inline schema of a method needs, from the
  * name of the method and the part that the schema is: `getApiPets` and
  * `status` give `GetApiPetsStatus`.
+ *
+ * The parser makes each inline object, union and enum of two values or
+ * more a component, with a name of its own (`CreateApiPetsBody`,
+ * `GetApiPetsStatusParam`), so the schema of a method has a `$ref` to
+ * it. Only an enum of one value, alone or as the items of an array,
+ * still needs a type that gen-swift-codable declares under this name.
  */
 const toInlineTypeName = (methodName: string, part: string): string =>
   new SwiftName(`${methodName} ${part}`).toType()
@@ -176,7 +182,8 @@ export const toResponseTypeName = (methodName: string): string =>
 /**
  * The type of an inline error response of a method: `GetApiPetsError`.
  * The comment of a method names only an error response that is a
- * `$ref`, so no type of this name is declared.
+ * `$ref`, so no type of this name is declared. `SwiftCodableType` takes
+ * a name for each schema, so the comment gives it this one.
  */
 export const toErrorTypeName = (methodName: string): string =>
   toInlineTypeName(methodName, ERROR_TYPE)
@@ -205,6 +212,9 @@ export const toParameterTypeName = (
  * The names that a parameter of the document cannot have: the body, the
  * property that each method reads the client from, and the two names
  * that give a parameter the type name of the body or of the response.
+ * The parser gives an inline body or response that name, so a parameter
+ * named `response` with an enum of one value would declare it a second
+ * time.
  */
 export const RESERVED_NAMES: readonly string[] = [
   BODY,

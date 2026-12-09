@@ -21,7 +21,7 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 12)
+    assertEquals(Object.keys(artifacts).length, 15)
 
     assertEquals(await checkSwift({ artifacts, baseFiles }), [])
   },
@@ -33,7 +33,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(edgeFixture)
 
-    assertEquals(Object.keys(artifacts).length, 9)
+    assertEquals(Object.keys(artifacts).length, 11)
 
     assertEquals(await checkSwift({ artifacts, baseFiles }), [])
   },
@@ -45,7 +45,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(namesFixture)
 
-    assertEquals(Object.keys(artifacts).length, 16)
+    assertEquals(Object.keys(artifacts).length, 19)
 
     assertEquals(await checkSwift({ artifacts, baseFiles }), [])
   },

@@ -22,9 +22,11 @@ type MethodErrorsArgs = {
  * ```
  *
  * A caller reads the body with `try error.decode(ErrorBody.self)`. Only
- * an error response whose schema is a `$ref` is in the line: an inline
- * schema has no model that a caller can name. The comment leaves the
- * line out when no response has a model.
+ * an error response whose schema is a `$ref` is in the line. The parser
+ * makes an inline object, union or enum a component, so it has a `$ref`
+ * (`GetApiPets500Response`). An inline array or scalar has no model that
+ * a caller can name. The comment leaves the line out when no response
+ * has a model.
  */
 export class MethodErrors {
   bodies: SwiftList<ErrorBodyDoc>

@@ -28,10 +28,13 @@ type SwiftCodableTypeArgs = {
  *
  * A `$ref` is the name of its model, which this generator declares once
  * in the file of the model. A schema with a Swift type is that type
- * (`Int`, `[Pet]`). An inline object and an inline enum have no type
- * that a place can write, so this generator declares one in the file of
- * the declaration, under `name`, and writes that name. The items of an
- * array add `Item` to it, and the values of a dictionary add `Value`.
+ * (`Int`, `[Pet]`). The parser makes each inline object, union and enum
+ * of two values or more a component, so such a schema is a `$ref`. An
+ * enum of one value, and an object that another generator builds, have
+ * no type that a place can write. This generator declares one in the
+ * file of the declaration, under `name`, and writes that name. The items
+ * of an array add `Item` to it, and the values of a dictionary add
+ * `Value`.
  */
 export class SwiftCodableType extends SwiftSnippet {
   type: TypeSystemValue
