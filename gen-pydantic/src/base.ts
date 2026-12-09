@@ -145,7 +145,7 @@ export const PydanticBase = toPyModelProjectionBase<EnrichmentSchema>({
   toIdentifierType(ref, context) {
     const schema = context.resolveSchemaRefOnce(ref)
 
-    return schema.type === 'object' && !isEmpty(schema.properties ?? {})
+    return schema.type === 'object' && !isEmpty(schema.properties)
       ? { type: 'class' }
       : { type: 'type-alias' }
   },

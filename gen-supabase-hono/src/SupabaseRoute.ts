@@ -52,10 +52,13 @@ export class SupabaseRoute extends TsSnippet {
 
     const args = [`supabase: c.get('supabase')`]
 
-    this.withBearerAuth =
-      operation.security
-        ?.flatMap(sec => sec.toSecurityScheme())
-        ?.some(sc => sc.type === 'http' && sc.scheme.toLowerCase() === 'bearer') ?? false
+    this.withBearerAuth = operation.security
+      .map(requirements =>
+        requirements
+          .flatMap(sec => sec.toSecurityScheme())
+          .some(sc => sc.type === 'http' && sc.scheme.toLowerCase() === 'bearer')
+      )
+      .valueOr(false)
 
     if (this.withBearerAuth) {
       args.push(`claims: c.get('claims')`)

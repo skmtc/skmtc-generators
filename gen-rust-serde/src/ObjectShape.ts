@@ -9,7 +9,6 @@ export class ObjectShape {
   isStruct: boolean
 
   constructor(objectSchema: OasObject) {
-    // `properties` is `null` on a nullable object with a `null` default.
-    this.isStruct = !isEmpty(objectSchema.properties ?? {})
+    this.isStruct = !isEmpty(objectSchema.properties)
   }
 }

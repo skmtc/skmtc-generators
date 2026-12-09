@@ -1,6 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { createEnum } from '@skmtc/lang-scala/createIdentifier'
@@ -38,8 +39,8 @@ export class ScalaCirceString extends ScalaSnippet {
   type = 'string' as const
   stringSchema: OasString
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   annotation: ScalaCirceOptional
   /**
@@ -93,8 +94,8 @@ export class ScalaCirceString extends ScalaSnippet {
 export class ScalaCirceDeclaredString extends ScalaSnippet {
   type = 'string' as const
   stringSchema: OasString
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   // The comment above the declaration: the projection reads it here.
   doc: ScalaDoc
@@ -135,7 +136,7 @@ export class ScalaCirceDeclaredString extends ScalaSnippet {
 type ScalaCirceFormatArgs = {
   context: GenerateContextType
   destinationPath: string
-  format: string | undefined
+  format: Maybe<string>
 }
 
 /**
@@ -148,12 +149,12 @@ class ScalaCirceFormat extends ScalaSnippet {
   constructor({ context, destinationPath, format }: ScalaCirceFormatArgs) {
     super({ context })
 
-    const formatType = FORMAT_TYPES.get(format ?? '')
+    const formatType = format.map((format) => FORMAT_TYPES.get(format) ?? nothing)
 
-    this.name = formatType?.name ?? scalaTypes.string
+    this.name = formatType.map(({ name }) => name).valueOr(scalaTypes.string)
 
     this.register({
-      imports: formatType === undefined ? {} : { [formatType.module]: [formatType.name] },
+      imports: formatType.map(({ module, name }) => ({ [module]: [name] })).valueOr({}),
       destinationPath,
     })
   }

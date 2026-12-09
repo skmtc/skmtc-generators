@@ -125,7 +125,8 @@ class OptionField extends GoSnippet {
         destinationPath,
         context,
       }),
-      description: parameter.description,
+      // `GoField` takes a string, or `undefined` for none.
+      description: parameter.description.valueOr(undefined),
       // A header is not in the query: the method sets it on the request.
       tags: [
         inQuery

@@ -1,6 +1,6 @@
 {
   "functions": 50,
-  "mean": 2.48,
+  "mean": 2.24,
   "max": 12,
   "over": 1,
   "router": {
@@ -34,6 +34,6 @@
   "templates": 14,
   "imports": {
     "barrel": 0,
-    "ownPath": 75
+    "ownPath": 77
   }
 }

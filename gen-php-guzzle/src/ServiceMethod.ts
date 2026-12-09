@@ -1,9 +1,11 @@
+import { List } from '@skmtc/core/List'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { PhpClassName } from '@skmtc/lang-php/PhpClassName'
 import { PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
 import { PhpFunctionValue } from '@skmtc/lang-php/PhpFunctionValue'
-import { PhpList, type PhpListItem } from '@skmtc/lang-php/PhpList'
+import type { PhpListItem } from '@skmtc/lang-php/PhpList'
 import {
   API_EXCEPTION_NAME,
   API_EXCEPTION_PATH,
@@ -138,13 +140,13 @@ export class ServiceMethod extends ServiceMethodBase {
  * ```
  */
 class MethodDescription {
-  paragraphs: PhpList
+  paragraphs: List
 
   constructor(operation: OasOperation) {
-    this.paragraphs = PhpList.toParagraphs([
-      operation.summary ?? operation.description,
+    this.paragraphs = new List<Stringable>([
+      operation.summary.or(operation.description),
       new RequestLine(operation),
-    ])
+    ], '\n\n')
   }
 
   toString(): string {

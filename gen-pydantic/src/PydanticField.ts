@@ -7,6 +7,7 @@ import {
 } from '@skmtc/lang-python'
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
@@ -36,7 +37,7 @@ export class PydanticField extends PySnippet {
   name: string
   type: TypeSystemValue
   assignment: FieldDefault | FieldAlias
-  docstring: PyDocstring
+  docstring: Maybe<PyDocstring>
 
   constructor(
     { context, destinationPath, key, name, property, required }:
@@ -59,9 +60,15 @@ export class PydanticField extends PySnippet {
       ? new FieldDefault({ required })
       : new FieldAlias({ context, destinationPath, required, key })
 
-    this.docstring = new PyDocstring(
-      'description' in property ? property.description : undefined,
-    )
+    // A reference holds the text that the document gives next to it, and a
+    // schema holds a `Maybe`. A custom value has no description.
+    const description = property.isRef()
+      ? Maybe.fromUndefined(property.description)
+      : 'description' in property
+      ? property.description
+      : nothing
+
+    this.docstring = description.map((text) => new PyDocstring(text))
   }
 
   override toString(): string {

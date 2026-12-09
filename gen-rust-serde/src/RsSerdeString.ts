@@ -1,6 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import { createEnum } from '@skmtc/lang-rust/createIdentifier'
 import { RsAttribute, RsNameValue } from '@skmtc/lang-rust/RsAttribute'
@@ -33,8 +34,8 @@ export class RsSerdeString extends RsSnippet {
   type = 'string' as const
   stringSchema: OasString
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   annotation: RsSerdeInline | RsOption
 
@@ -83,8 +84,8 @@ export class RsSerdeString extends RsSnippet {
 export class RsSerdeDeclaredString extends RsSnippet {
   type = 'string' as const
   stringSchema: OasString
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   // The attributes above the declaration: the projection reads them here.
   attributes: RsSerdeEnum['attributes']
@@ -146,7 +147,7 @@ type RsSerdeEnumArgs = {
 export class RsSerdeEnum extends RsSnippet {
   // The comment and the attributes above the declaration: Rust's
   // definition reads them here.
-  description: string | undefined
+  description: Maybe<string>
   attributes: RsSerdeDerive[]
   variants: RsSerdeEnumVariant[]
   value: RsEnum

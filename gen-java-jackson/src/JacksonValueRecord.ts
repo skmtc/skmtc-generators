@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { Stringable } from '@skmtc/core/Stringable'
 import type { JavaBlockItem } from '@skmtc/lang-java/JavaBlock'
 import { JavaCompactConstructor } from '@skmtc/lang-java/JavaConstructor'
@@ -14,7 +15,7 @@ type JacksonValueRecordArgs = {
   name: string
   /** The Java type of the schema, as a type position writes it. */
   type: Stringable
-  description: string | undefined
+  description: Maybe<string>
   /** The nested types of the file, which the record renders in its body. */
   nestedTypes: JavaBlockItem
 }

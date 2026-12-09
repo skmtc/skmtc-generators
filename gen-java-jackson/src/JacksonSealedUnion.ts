@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { JavaBlockItem } from '@skmtc/lang-java/JavaBlock'
 import { JavaDoc } from '@skmtc/lang-java/JavaDoc'
 import { JavaRecord } from '@skmtc/lang-java/JavaRecord'
@@ -18,7 +19,7 @@ type JacksonSealedUnionArgs = {
   destinationPath: string
   /** The name of the interface. */
   name: string
-  description: string | undefined
+  description: Maybe<string>
   /** The nested types of the file, which the interface renders in its body. */
   nestedTypes: JavaBlockItem
   sealed: SealedUnion

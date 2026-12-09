@@ -7,11 +7,12 @@ import { OasObject } from '@skmtc/core/OasObject'
 import { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { Present, nothing } from '@skmtc/core/Nothing'
 
 Deno.test('ValibotUnion - simple union with two types', () => {
   const valibotUnion = new ValibotUnion({
     context: toGenerateContext(),
-    members: [new OasString({ enums: undefined, format: undefined }), new OasNumber()],
+    members: [new OasString({ ...OasString.filler, enums: nothing, format: nothing }), new OasNumber(OasNumber.filler)],
     discriminator: undefined,
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
@@ -25,9 +26,9 @@ Deno.test('ValibotUnion - union with three types', () => {
   const valibotUnion = new ValibotUnion({
     context: toGenerateContext(),
     members: [
-      new OasString({ enums: undefined, format: undefined }),
-      new OasNumber(),
-      new OasBoolean()
+      new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+      new OasNumber(OasNumber.filler),
+      new OasBoolean(OasBoolean.filler)
     ],
     discriminator: undefined,
     modifiers: { required: true },
@@ -41,7 +42,7 @@ Deno.test('ValibotUnion - union with three types', () => {
 Deno.test('ValibotUnion - nullable union', () => {
   const valibotUnion = new ValibotUnion({
     context: toGenerateContext(),
-    members: [new OasString({ enums: undefined, format: undefined }), new OasNumber()],
+    members: [new OasString({ ...OasString.filler, enums: nothing, format: nothing }), new OasNumber(OasNumber.filler)],
     discriminator: undefined,
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
@@ -54,7 +55,7 @@ Deno.test('ValibotUnion - nullable union', () => {
 Deno.test('ValibotUnion - optional union', () => {
   const valibotUnion = new ValibotUnion({
     context: toGenerateContext(),
-    members: [new OasString({ enums: undefined, format: undefined }), new OasNumber()],
+    members: [new OasString({ ...OasString.filler, enums: nothing, format: nothing }), new OasNumber(OasNumber.filler)],
     discriminator: undefined,
     modifiers: { required: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
@@ -69,17 +70,19 @@ Deno.test('ValibotUnion - union with discriminator', () => {
     context: toGenerateContext(),
     members: [
       new OasObject({
+        ...OasObject.filler,
         properties: {
-          type: new OasString({ enums: ['cat'], format: undefined }),
-          meow: new OasBoolean()
+          type: new OasString({ ...OasString.filler, enums: new Present(['cat']), format: nothing }),
+          meow: new OasBoolean(OasBoolean.filler)
         },
         required: ['type', 'meow'],
         additionalProperties: undefined
       }),
       new OasObject({
+        ...OasObject.filler,
         properties: {
-          type: new OasString({ enums: ['dog'], format: undefined }),
-          bark: new OasBoolean()
+          type: new OasString({ ...OasString.filler, enums: new Present(['dog']), format: nothing }),
+          bark: new OasBoolean(OasBoolean.filler)
         },
         required: ['type', 'bark'],
         additionalProperties: undefined
@@ -99,10 +102,11 @@ Deno.test('ValibotUnion - union with discriminator', () => {
 
 const toPet = ({ kind, nullable, kindEnums }: { kind: string; nullable?: boolean; kindEnums?: string[] }) =>
   new OasObject({
+    ...OasObject.filler,
     nullable,
     properties: {
-      type: new OasString({ enums: kindEnums ?? [kind], format: undefined }),
-      [kind]: new OasBoolean()
+      type: new OasString({ ...OasString.filler, enums: new Present(kindEnums ?? [kind]), format: nothing }),
+      [kind]: new OasBoolean(OasBoolean.filler)
     },
     required: ['type', kind],
     additionalProperties: undefined
@@ -129,9 +133,10 @@ Deno.test('ValibotUnion - a discriminator with a nullable member renders v.union
 
 Deno.test('ValibotUnion - a discriminator with a member holding a record renders v.union', () => {
   const withRecord = new OasObject({
-    properties: { type: new OasString({ enums: ['bag'], format: undefined }) },
+    ...OasObject.filler,
+    properties: { type: new OasString({ ...OasString.filler, enums: new Present(['bag']), format: nothing }) },
     required: ['type'],
-    additionalProperties: new OasString({ enums: undefined, format: undefined })
+    additionalProperties: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
   })
 
   assertEquals(
@@ -144,7 +149,8 @@ Deno.test('ValibotUnion - a discriminator with a member holding a record renders
 // options in turn (seven of Cloudflare's discriminated unions).
 Deno.test('ValibotUnion - a discriminator whose property holds no literal stays a variant', () => {
   const plain = new OasObject({
-    properties: { type: new OasString({ enums: undefined, format: undefined }) },
+    ...OasObject.filler,
+    properties: { type: new OasString({ ...OasString.filler, enums: nothing, format: nothing }) },
     required: ['type'],
     additionalProperties: undefined
   })
@@ -157,7 +163,8 @@ Deno.test('ValibotUnion - a discriminator whose property holds no literal stays 
 
 Deno.test('ValibotUnion - a discriminator with a member missing the key renders v.union', () => {
   const keyless = new OasObject({
-    properties: { name: new OasString({ enums: undefined, format: undefined }) },
+    ...OasObject.filler,
+    properties: { name: new OasString({ ...OasString.filler, enums: nothing, format: nothing }) },
     required: ['name'],
     additionalProperties: undefined
   })

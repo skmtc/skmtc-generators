@@ -14,7 +14,11 @@ export class EnumValues {
 
   constructor(stringSchema: OasString) {
     this.values = Array.from(
-      new Set((stringSchema.enums ?? []).filter((value) => value !== null)),
+      new Set(
+        stringSchema.enums
+          .map((values: (string | null)[]) => values.filter((value) => value !== null))
+          .valueOr([]),
+      ),
     )
   }
 

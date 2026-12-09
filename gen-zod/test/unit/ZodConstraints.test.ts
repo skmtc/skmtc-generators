@@ -1,5 +1,6 @@
 import { assertEquals } from "@std/assert";
 import { ZodConstraint } from "../../src/ZodConstraints.ts";
+import { Maybe } from "@skmtc/core/Nothing";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
 
 Deno.test("ZodConstraint - with valid value", () => {
@@ -12,12 +13,16 @@ Deno.test("ZodConstraint - with valid value", () => {
   assertEquals(constraint.toString(), ".min(5)");
 });
 
+// The constraint takes no `undefined`: its callers build it with `map` over
+// a `Maybe`, so an absent value makes no constraint.
 Deno.test("ZodConstraint - with undefined value", () => {
-  const constraint = new ZodConstraint({
-    context: toGenerateContext(),
-    name: "min",
-    value: undefined,
-  });
+  const constraint = Maybe.fromUndefined<number>(undefined).map((value) =>
+    new ZodConstraint({
+      context: toGenerateContext(),
+      name: "min",
+      value,
+    })
+  );
 
   assertEquals(constraint.toString(), "");
 });

@@ -1,5 +1,6 @@
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { Stringable } from '@skmtc/core/Stringable'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { LIB } from './lib.ts'
 
 /**
@@ -9,11 +10,11 @@ import { LIB } from './lib.ts'
  * `OasArray.defaultValue`, …); the router lifts it here so every leaf
  * applies it the same way.
  */
-export type EffectModifiers = Modifiers & { defaultValue?: unknown }
+export type EffectModifiers = Modifiers & { defaultValue?: Maybe<unknown> }
 
 /** What a leaf imports from `effect`: the schema library, and `Effect` when a default is decoded in. */
-export const libImports = ({ defaultValue }: EffectModifiers): string[] =>
-  defaultValue === undefined ? [LIB] : [LIB, 'Effect']
+export const libImports = ({ defaultValue = nothing }: EffectModifiers): string[] =>
+  defaultValue.map((): string[] => [LIB, 'Effect']).valueOr([LIB])
 
 /**
  * Optional, nullable and default, applied ONCE at each leaf's render.
@@ -38,15 +39,15 @@ export const libImports = ({ defaultValue }: EffectModifiers): string[] =>
  */
 export const applyModifiers = (
   value: Stringable,
-  { required, nullable, defaultValue }: EffectModifiers,
+  { required, nullable, defaultValue = nothing }: EffectModifiers,
 ): string => {
   const withNullable = nullable ? `${LIB}.NullOr(${value})` : `${value}`
 
-  if (defaultValue !== undefined) {
-    return `${withNullable}.pipe(${LIB}.withDecodingDefaultType(Effect.succeed(${
-      JSON.stringify(defaultValue)
+  const withDefault = defaultValue.map((value) =>
+    `${withNullable}.pipe(${LIB}.withDecodingDefaultType(Effect.succeed(${
+      JSON.stringify(value)
     })))`
-  }
+  )
 
-  return required ? withNullable : `${LIB}.optional(${withNullable})`
+  return withDefault.valueOr(required ? withNullable : `${LIB}.optional(${withNullable})`)
 }

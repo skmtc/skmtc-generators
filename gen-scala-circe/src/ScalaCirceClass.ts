@@ -192,6 +192,7 @@ class ScalaCirceField extends ScalaSnippet {
   required: boolean
   /** Whether a caller can leave the field out. */
   hasDefault: boolean
+  /** `ScalaDoc` leaves out a field whose description is `undefined`, so `nothing` becomes `undefined` here. */
   description: string | undefined
   type: TypeSystemValue
   field: ScalaParameter
@@ -204,7 +205,12 @@ class ScalaCirceField extends ScalaSnippet {
     this.key = key
     this.name = name
     this.required = required
-    this.description = 'description' in property ? property.description : undefined
+    // A reference gives its sibling `description` as a string or `undefined`, and a schema as a `Maybe`.
+    this.description = property.isRef()
+      ? property.description
+      : 'description' in property
+      ? property.description.valueOr(undefined)
+      : undefined
 
     this.type = toScalaCirceValue(place)({
       destinationPath,

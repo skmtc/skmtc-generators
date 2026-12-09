@@ -28,7 +28,7 @@ export const toParameterName = (name: string): string => {
  * The tag an operation groups under: the FIRST tag, or `'Default'`
  * when untagged (a multi-tag operation joins its first tag only).
  */
-export const toApiTag = (tags: string[] | undefined): string => {
+export const toApiTag = (tags: readonly string[] | undefined): string => {
   return tags?.[0] ?? 'Default'
 }
 

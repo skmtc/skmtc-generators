@@ -160,8 +160,12 @@ export const schemaToField = ({
   }
 
   if (schema.type === 'string') {
-    if (schema.enums?.length) {
-      const enums = schema.enums.flatMap(item => (typeof item === 'string' ? [item] : []))
+    // An `enum` with no value has no option to show, so it gets the text
+    // input, as a string with no `enum` does.
+    const values: (string | null)[] = schema.enums.valueOr([])
+
+    if (values.length > 0) {
+      const enums = values.flatMap(item => (typeof item === 'string' ? [item] : []))
 
       return new SelectInput({
         context,

@@ -1,6 +1,7 @@
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { toPyOasOperationIndexBase } from '@skmtc/lang-python'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -40,7 +41,7 @@ class ResourceClass extends ApiClass {
       destinationPath,
       baseName: flavor.resourceBase,
       basePath: RESOURCE_BASE_PATH,
-      description: tag?.description,
+      description: Maybe.fromUndefined(tag).map((tag) => tag.description),
       members,
     })
   }

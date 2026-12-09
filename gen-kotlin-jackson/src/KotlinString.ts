@@ -1,6 +1,7 @@
 import { createEnumClass, defineAndRegister, KtSnippet } from '@skmtc/lang-kotlin'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasString } from '@skmtc/core/OasString'
 import { applyModifiers } from './modifiers.ts'
@@ -21,14 +22,14 @@ export class KotlinString extends KtSnippet {
   type = 'string' as const
   stringSchema: OasString
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
 
   /** The synthesized enum class's name, when enum members forced one. */
   private reference: string | null = null
   /** The `java.time` type this format maps to, when one does. */
-  private formatType: string | undefined
+  private formatType: Maybe<string> = nothing
 
   constructor(
     { context, stringSchema, generatorKey, modifiers, destinationPath }: KotlinStringArgs,
@@ -49,7 +50,9 @@ export class KotlinString extends KtSnippet {
     // exactly like an inline object (the name derives from the schema's
     // stackTrail). A `null` member is the nullable-enum idiom, a fact
     // about the property, not an entry — KotlinEnumEntries filters it.
-    const entries = (stringSchema.enums ?? []).filter((value) => value !== null)
+    const entries = stringSchema.enums
+      .map((values: (string | null)[]) => values.filter((value) => value !== null))
+      .valueOr([])
 
     if (entries.length > 0) {
       const name = toSynthesizedName(context, stringSchema.stackTrail)
@@ -95,16 +98,16 @@ export class KotlinString extends KtSnippet {
 
     // Enums win: a format on an enum-valued string describes the members,
     // not the property's type.
-    this.formatType = stringSchema.format
-      ? STRING_FORMAT_TYPES.get(stringSchema.format)
-      : undefined
+    this.formatType = stringSchema.format.map(
+      (format) => STRING_FORMAT_TYPES.get(format) ?? nothing,
+    )
 
-    if (this.formatType) {
+    this.formatType.map((formatType) =>
       this.register({
-        imports: { [JAVA_TIME_PACKAGE]: [this.formatType] },
+        imports: { [JAVA_TIME_PACKAGE]: [formatType] },
         destinationPath
       })
-    }
+    )
   }
 
   override toString(): string {
@@ -117,6 +120,6 @@ export class KotlinString extends KtSnippet {
     // SLOT(string-constraints): minLength / maxLength / pattern live on
     // this.stringSchema; Kotlin's type system cannot express them, so they
     // are dropped rather than encoded.
-    return applyModifiers(this.reference ?? this.formatType ?? 'String', this.modifiers)
+    return applyModifiers(this.reference ?? this.formatType.valueOr('String'), this.modifiers)
   }
 }

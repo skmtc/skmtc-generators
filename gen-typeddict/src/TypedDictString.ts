@@ -3,6 +3,7 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasString } from '@skmtc/core/OasString'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { applyModifiers } from './modifiers.ts'
 import { TypedDictLiteral } from './TypedDictLiteral.ts'
 
@@ -24,8 +25,8 @@ export class TypedDictString extends PySnippet {
   type = 'string' as const
   stringSchema: OasString
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   annotation: TypedDictLiteral | 'str'
 
@@ -39,16 +40,19 @@ export class TypedDictString extends PySnippet {
       stackTrail: stringSchema.stackTrail.clone(),
     })
 
-    const { enums = [] } = stringSchema
-
     this.stringSchema = stringSchema
     this.format = stringSchema.format
     this.enums = stringSchema.enums
     this.modifiers = modifiers
 
-    this.annotation = enums.length === 0
-      ? 'str'
-      : new TypedDictLiteral({ context, destinationPath, values: enums })
+    // An empty enum is `str`, as a string with no enum.
+    this.annotation = this.enums
+      .map((values) =>
+        values.length === 0
+          ? nothing
+          : new TypedDictLiteral({ context, destinationPath, values })
+      )
+      .valueOr('str')
   }
 
   override toString(): string {

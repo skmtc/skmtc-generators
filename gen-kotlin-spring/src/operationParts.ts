@@ -99,9 +99,13 @@ export const toResponseStatusName = (code: string | undefined): string | undefin
   }
 }
 
-/** The KDoc line: the operation's summary, else its description. */
+/**
+ * The KDoc line: the operation's summary, else its description.
+ * `KtDocumented` takes a plain string, so `nothing` becomes `undefined` here.
+ */
 export const toDescription = (operation: OasOperation): string | undefined => {
-  const summary = operation.summary ?? operation.description
-
-  return summary?.replaceAll('*/', '* /')
+  return operation.summary
+    .or(operation.description)
+    .map(summary => summary.replaceAll('*/', '* /'))
+    .valueOr(undefined)
 }

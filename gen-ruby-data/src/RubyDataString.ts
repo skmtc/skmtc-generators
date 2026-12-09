@@ -1,6 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { RubyArray } from '@skmtc/lang-ruby/RubyArray'
@@ -48,8 +49,8 @@ export class RubyDataString extends RubySnippet {
   type = 'string' as const
   stringSchema: OasString
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   value: RubyDataFormat | RubyDataPlain
   decode: Stringable
@@ -77,17 +78,21 @@ export class RubyDataString extends RubySnippet {
     this.enums = stringSchema.enums
     this.modifiers = modifiers
 
-    const format = FORMAT_TYPES.get(stringSchema.format ?? '')
-
-    this.value = format === undefined
-      ? new RubyDataPlain({ context, modifiers, subject, name: 'String' })
-      : new RubyDataFormat({
-        context,
-        destinationPath,
-        format,
-        modifiers,
-        subject,
-      })
+    // A format that Ruby has no class for stays a `String`.
+    this.value = this.format
+      .map((format) => FORMAT_TYPES.get(format) ?? nothing)
+      .map((format) =>
+        new RubyDataFormat({
+          context,
+          destinationPath,
+          format,
+          modifiers,
+          subject,
+        })
+      )
+      .valueOr(
+        new RubyDataPlain({ context, modifiers, subject, name: 'String' }),
+      )
 
     this.decode = this.value.decode
     this.encode = this.value.encode
@@ -188,10 +193,10 @@ export class RubyDataEnum extends RubySnippet {
   // system, which the engine asks of a value that it declares.
   type = 'string' as const
   modifiers: Modifiers = { required: true }
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   // The comment above the declaration: Ruby's definition reads it here.
-  description: string | undefined
+  description: Maybe<string>
   constants: RubyList<RubyDataEnumConstant>
   /** The constant that holds every value. */
   all: RubyAssignment
@@ -212,15 +217,17 @@ export class RubyDataEnum extends RubySnippet {
     // have the name of the constant that holds every value.
     const names = new RubyNameScope([ALL])
 
-    const constants = (stringSchema.enums ?? [])
-      // `null` is a member of an OpenAPI 3.1 enum. It is not a string.
-      .filter((value) => value !== null)
-      .map((value) =>
-        new RubyDataEnumConstant({
-          name: names.claim(new RubyName(value).toScreaming()),
-          value,
-        })
-      )
+    const constants = this.enums.map((enums: Array<string | null>) =>
+      enums
+        // `null` is a member of an OpenAPI 3.1 enum. It is not a string.
+        .filter((value) => value !== null)
+        .map((value) =>
+          new RubyDataEnumConstant({
+            name: names.claim(new RubyName(value).toScreaming()),
+            value,
+          })
+        )
+    ).valueOr([])
 
     this.constants = RubyList.toLines(constants)
 

@@ -1,6 +1,7 @@
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import { createEnum } from '@skmtc/lang-swift/createIdentifier'
 import { SwiftList } from '@skmtc/lang-swift/SwiftList'
@@ -41,8 +42,8 @@ export class SwiftCodableString extends SwiftSnippet {
   type = 'string' as const
   stringSchema: OasString
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   annotation: SwiftCodableOptional
 
@@ -89,7 +90,7 @@ export class SwiftCodableString extends SwiftSnippet {
 type SwiftCodableFormatArgs = {
   context: GenerateContextType
   destinationPath: string
-  format: string | undefined
+  format: Maybe<string>
 }
 
 /**
@@ -102,7 +103,9 @@ class SwiftCodableFormat extends SwiftSnippet {
   constructor({ context, destinationPath, format }: SwiftCodableFormatArgs) {
     super({ context })
 
-    const { name, imports } = FORMAT_TYPES.get(format ?? '') ?? STRING_TYPE
+    const { name, imports } = format
+      .map((format) => FORMAT_TYPES.get(format) ?? nothing)
+      .valueOr(STRING_TYPE)
 
     this.name = name
 

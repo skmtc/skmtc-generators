@@ -126,7 +126,7 @@ type EffectObjectPropertiesArgs = {
 
 class EffectObjectProperties extends TsSnippet {
   properties: Record<string, TypeSystemValue>
-  required: string[]
+  required: readonly string[]
   /** Per-property readOnly/writeOnly. Not rendered: one variant. */
   visibility: Record<string, Visibility>
 
@@ -136,7 +136,7 @@ class EffectObjectProperties extends TsSnippet {
       generatorKey,
       destinationPath,
       properties,
-      required = [],
+      required,
       coerce = false,
     }: EffectObjectPropertiesArgs,
   ) {

@@ -12,7 +12,9 @@ export class StringEnum {
   isEmpty: boolean
 
   constructor(stringSchema: OasString) {
-    this.values = (stringSchema.enums ?? []).filter((value) => value !== null)
+    this.values = stringSchema.enums
+      .map((values: (string | null)[]) => values.filter((value) => value !== null))
+      .valueOr([])
     this.isEmpty = this.values.length === 0
   }
 }

@@ -124,10 +124,10 @@ type TsObjectPropertiesArgs = {
 
 class TsObjectProperties extends SnippetBase {
   properties: Record<string, TypeSystemValue>
-  required: string[]
+  required: readonly string[]
   indexSignature: TsIndexSignature | null
 
-  constructor({ context, generatorKey, properties, required = [], indexSignature }: TsObjectPropertiesArgs) {
+  constructor({ context, generatorKey, properties, required, indexSignature }: TsObjectPropertiesArgs) {
     super({ context, generatorKey })
 
     this.required = required

@@ -1,3 +1,4 @@
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { PhpClassValue } from '@skmtc/lang-php/PhpClassValue'
 import { PhpMethodSet } from '@skmtc/lang-php/PhpMethodSet'
@@ -34,7 +35,7 @@ import { TransportConstructor } from './TransportConstructor.ts'
  */
 export class Service extends ServiceBase {
   // The doc comment above the declaration: PHP's definition reads it here.
-  description: string | undefined
+  description: Maybe<string>
   value: PhpClassValue
 
   constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
@@ -43,9 +44,10 @@ export class Service extends ServiceBase {
     const { context, operation } = args
     const { tag } = new OperationService(operation)
 
-    this.description = context.document.value.tags?.find(({ name }) =>
-      name === tag
-    )?.description
+    this.description = Maybe.fromUndefined(
+      context.document.value.tags?.find(({ name }) => name === tag)
+        ?.description,
+    )
 
     // The method set reads `definitions` when it renders: the methods
     // arrive after this constructor.

@@ -44,12 +44,9 @@ export class PydanticModel extends PySnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required = [], additionalProperties } = objectSchema
+    const { properties, required, additionalProperties } = objectSchema
 
-    // `properties` is `null` on a nullable object with a `null` default.
-    const fieldProperties = properties ?? {}
-
-    this.fields = new FieldNames(Object.keys(fieldProperties)).all.map((
+    this.fields = new FieldNames(Object.keys(properties)).all.map((
       { key, name },
     ) =>
       new PydanticField({
@@ -57,13 +54,13 @@ export class PydanticModel extends PySnippet {
         destinationPath,
         key,
         name,
-        property: fieldProperties[key],
+        property: properties[key],
         // One class serves the request and the response. A `readOnly`
         // property is in responses only and a `writeOnly` one in requests
         // only, so neither can be required in the class.
         required: required.includes(key) &&
-          !fieldProperties[key].isReadOnly() &&
-          !fieldProperties[key].isWriteOnly(),
+          !properties[key].isReadOnly() &&
+          !properties[key].isWriteOnly(),
       })
     )
 
@@ -82,7 +79,8 @@ export class PydanticModel extends PySnippet {
 
     this.value = new PyClassValue({
       bases: ['BaseModel'],
-      description: objectSchema.description,
+      // `PyClassValue` takes the text itself, or `undefined` for none.
+      description: objectSchema.description.valueOr(undefined),
       members: [...this.fields, this.extraFields],
     })
 

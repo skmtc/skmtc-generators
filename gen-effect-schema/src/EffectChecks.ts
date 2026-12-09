@@ -1,6 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { SnippetBase } from '@skmtc/core/SnippetBase'
-import { List } from '@skmtc/lang-typescript'
+import { List } from '@skmtc/core/List'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { LIB } from './lib.ts'
 
 type EffectCheckArgs = {
@@ -33,12 +34,13 @@ export class EffectCheck extends SnippetBase {
  * nothing when there are none. Every constrained leaf (string, number,
  * integer, array) owns one of these.
  */
-export class EffectChecks extends List<EffectCheck[]> {
-  constructor() {
-    super([], { separator: ', ' })
+export class EffectChecks extends List<EffectCheck> {
+  /** @param checks The filters. One that the schema does not ask for is `nothing`. */
+  constructor(checks: readonly Maybe<EffectCheck>[]) {
+    super(checks, ', ')
   }
 
   override toString(): string {
-    return this.values.length === 0 ? '' : `.check(${super.toString()})`
+    return this.isNothing() ? '' : `.check(${super.toString()})`
   }
 }

@@ -1,7 +1,7 @@
 {
   "functions": 55,
-  "mean": 2.31,
-  "max": 9,
+  "mean": 2.18,
+  "max": 10,
   "over": 0,
   "router": {
     "name": "GoJson.ts: toGoJsonValue",
@@ -22,6 +22,6 @@
   "templates": 1,
   "imports": {
     "barrel": 0,
-    "ownPath": 61
+    "ownPath": 65
   }
 }

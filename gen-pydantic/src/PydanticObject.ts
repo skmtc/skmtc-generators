@@ -56,7 +56,7 @@ export class PydanticObject extends PySnippet {
     this.modifiers = modifiers
 
     const { additionalProperties } = objectSchema
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
+    const hasProperties = !isEmpty(objectSchema.properties)
 
     this.objectProperties = hasProperties
       ? new InlineModel({ context, generatorKey, destinationPath, objectSchema })
@@ -107,7 +107,7 @@ export class PydanticDeclaredObject extends PySnippet {
     this.modifiers = modifiers
 
     const { additionalProperties } = objectSchema
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
+    const hasProperties = !isEmpty(objectSchema.properties)
 
     this.objectProperties = hasProperties
       ? new PydanticModel({ context, generatorKey, destinationPath, objectSchema })

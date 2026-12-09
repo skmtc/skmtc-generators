@@ -55,7 +55,7 @@ export class ZodObject extends TsSnippet {
 
     const { properties, required, additionalProperties } = objectSchema;
 
-    const hasProperties = properties && !isEmpty(properties);
+    const hasProperties = !isEmpty(properties);
 
     this.recordProperties = additionalProperties
       ? new ZodRecord({
@@ -126,14 +126,14 @@ type ZodObjectPropertiesArgs = {
 
 class ZodObjectProperties extends TsSnippet {
   properties: Record<string, TypeSystemValue>;
-  required: string[];
+  required: readonly string[];
 
   constructor({
     context,
     generatorKey,
     destinationPath,
     properties,
-    required = [],
+    required,
     coerce = false,
   }: ZodObjectPropertiesArgs) {
     super({ context, generatorKey });
@@ -145,7 +145,7 @@ class ZodObjectProperties extends TsSnippet {
         const value = toZodValue({
           destinationPath,
           schema: property,
-          required: required?.includes(key),
+          required: required.includes(key),
           context,
           coerce,
         });

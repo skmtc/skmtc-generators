@@ -9,6 +9,7 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasString } from '@skmtc/core/OasString'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { FORMAT_TYPES, toConstantName } from './base.ts'
 import { GoJsonOptional } from './GoJsonOptional.ts'
 
@@ -32,8 +33,8 @@ export class GoJsonString extends GoSnippet {
   type = 'string' as const
   stringSchema: OasString
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   annotation: GoJsonFormat | GoJsonOptional
 
@@ -52,9 +53,13 @@ export class GoJsonString extends GoSnippet {
     this.enums = stringSchema.enums
     this.modifiers = modifiers
 
-    this.annotation = FORMAT_TYPES.has(stringSchema.format ?? '')
-      ? new GoJsonFormat({ context, destinationPath, format: stringSchema.format, modifiers })
-      : new GoJsonOptional({ type: 'string', modifiers })
+    this.annotation = this.format
+      .map((format) =>
+        FORMAT_TYPES.has(format)
+          ? new GoJsonFormat({ context, destinationPath, format, modifiers })
+          : nothing
+      )
+      .valueOr(new GoJsonOptional({ type: 'string', modifiers }))
   }
 
   override toString(): string {
@@ -77,8 +82,8 @@ type GoJsonDeclaredStringArgs = GoJsonStringArgs & {
 export class GoJsonDeclaredString extends GoSnippet {
   type = 'string' as const
   stringSchema: OasString
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   value: GoJsonFormat | GoJsonEnum | 'string'
 
@@ -104,20 +109,28 @@ export class GoJsonDeclaredString extends GoSnippet {
     this.modifiers = modifiers
 
     // `null` is a member of an OpenAPI 3.1 enum. It is not a string.
-    const values = (stringSchema.enums ?? []).filter((value) => value !== null)
+    const values = this.enums
+      .map((enums: (string | null)[]) =>
+        enums.filter((value): value is string => value !== null)
+      )
+      .valueOr([])
 
     const text = values.length === 0 ? 'string' : new GoJsonEnum({ typeName, values })
 
     // The declared type is never a pointer: `null` is a fact of where it
     // is used.
-    this.value = FORMAT_TYPES.has(stringSchema.format ?? '')
-      ? new GoJsonFormat({
-        context,
-        destinationPath,
-        format: stringSchema.format,
-        modifiers: { required: true },
-      })
-      : text
+    this.value = this.format
+      .map((format) =>
+        FORMAT_TYPES.has(format)
+          ? new GoJsonFormat({
+            context,
+            destinationPath,
+            format,
+            modifiers: { required: true },
+          })
+          : nothing
+      )
+      .valueOr(text)
   }
 
   override toString(): string {
@@ -128,7 +141,7 @@ export class GoJsonDeclaredString extends GoSnippet {
 type GoJsonFormatArgs = {
   context: GenerateContextType
   destinationPath: string
-  format: string | undefined
+  format: string
   modifiers: Modifiers
 }
 
@@ -144,7 +157,7 @@ class GoJsonFormat extends GoSnippet {
   ) {
     super({ context })
 
-    const { name, imports, nilable } = FORMAT_TYPES.get(format ?? '') ??
+    const { name, imports, nilable } = FORMAT_TYPES.get(format) ??
       { name: 'string', imports: [], nilable: false }
 
     this.type = nilable ? name : new GoJsonOptional({ type: name, modifiers })

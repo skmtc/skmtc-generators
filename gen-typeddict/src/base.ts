@@ -80,11 +80,11 @@ export const TypedDictBase = toPyModelProjectionBase<EnrichmentSchema>({
   toIdentifierType(ref, context) {
     const schema = context.resolveSchemaRefOnce(ref)
 
-    if (schema.type !== 'object' || isEmpty(schema.properties ?? {})) {
+    if (schema.type !== 'object' || isEmpty(schema.properties)) {
       return { type: 'type-alias' }
     }
 
-    return { type: toModelKind(Object.keys(schema.properties ?? {})) }
+    return { type: toModelKind(Object.keys(schema.properties)) }
   },
 
   // One module for each model.

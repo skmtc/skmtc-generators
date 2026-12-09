@@ -5,6 +5,7 @@ import { ZodObject } from "./ZodObject.ts";
 import { ZodUnion } from "./ZodUnion.ts";
 import { ZodIntersection } from "./ZodIntersection.ts";
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { SchemaType, TypeSystemArgs, TypeSystemOutput } from '@skmtc/core/TypeSystem'
 import type { ZodModifiers } from "./applyModifiers.ts";
 import { generatorSchema } from "./enrichments.ts";
@@ -34,14 +35,17 @@ const appliesDefaults = (context: GenerateContextType): boolean =>
  * gen-effect-schema's `toDefaultValue`. The setting is read only for a node
  * that has a default.
  */
-const toDefaultValue = (context: GenerateContextType, schema: SchemaType): unknown => {
-  const value = "default" in schema
-    ? schema.default
-    : "defaultValue" in schema
-    ? schema.defaultValue
-    : undefined;
+const toDefaultValue = (context: GenerateContextType, schema: SchemaType): Maybe<unknown> => {
+  // Core gives each as a `Maybe`. A ref and a custom value have no such field.
+  const value = Maybe.fromUndefined(
+    "default" in schema
+      ? schema.default
+      : "defaultValue" in schema
+      ? schema.defaultValue
+      : undefined,
+  );
 
-  return value !== undefined && appliesDefaults(context) ? value : undefined;
+  return value.map((value) => (appliesDefaults(context) ? value : nothing));
 };
 
 /**
@@ -145,7 +149,7 @@ export const toZodValue: ToZodValue = ({
           (member) =>
             !(
               member.type === "object" &&
-              Object.keys(member.properties ?? {}).length === 0 &&
+              Object.keys(member.properties).length === 0 &&
               member.additionalProperties === undefined
             ),
         ),

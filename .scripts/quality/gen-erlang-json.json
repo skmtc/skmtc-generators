@@ -1,7 +1,7 @@
 {
   "functions": 78,
-  "mean": 1.6,
-  "max": 7,
+  "mean": 1.56,
+  "max": 6,
   "over": 0,
   "router": {
     "name": "ErlangJson.ts: toErlangJsonValue",
@@ -20,6 +20,6 @@
   "templates": 0,
   "imports": {
     "barrel": 0,
-    "ownPath": 64
+    "ownPath": 68
   }
 }

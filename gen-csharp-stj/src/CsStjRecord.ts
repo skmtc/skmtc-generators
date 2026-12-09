@@ -2,6 +2,7 @@ import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -63,7 +64,7 @@ export class CsStjRecord extends CsSnippet {
   // The type of each property by its key.
   properties: Record<string, TypeSystemValue>
   // The comment above the declaration: C#'s definition reads it here.
-  description: string | undefined
+  description: Maybe<string>
   value: CsRecord
 
   constructor(
@@ -76,7 +77,7 @@ export class CsStjRecord extends CsSnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required = [], additionalProperties } = objectSchema
+    const { properties, required, additionalProperties } = objectSchema
 
     this.description = objectSchema.description
 
@@ -85,8 +86,7 @@ export class CsStjRecord extends CsSnippet {
     // record has.
     const names = new CsNameScope([typeName, ...csRecordMembers])
 
-    // `properties` is `null` on a nullable object with a `null` default.
-    this.members = Object.entries(properties ?? {}).map(([key, property]) =>
+    this.members = Object.entries(properties).map(([key, property]) =>
       new CsStjProperty({
         context,
         destinationPath,

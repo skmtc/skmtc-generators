@@ -3,6 +3,7 @@ import { toModelRef } from '@skmtc/core/ModelDriver'
 import { GoSnippet, isGoIdentifier } from '@skmtc/lang-go'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { FORMAT_TYPES } from './base.ts'
 import { GoJsonOptional } from './GoJsonOptional.ts'
@@ -76,10 +77,19 @@ export class GoJsonRef extends GoSnippet {
 
     // An alias of a type that can be `nil` is never a pointer. An alias of
     // `time.Time` is a pointer where the value can be absent.
-    const format = FORMAT_TYPES.get('format' in target ? target.format ?? '' : '')
+    // A target that is a reference holds the format that the document
+    // gives next to it.
+    const targetFormat: Maybe<string> = target.isRef()
+      ? Maybe.fromUndefined(target.format)
+      : 'format' in target
+      ? target.format
+      : nothing
+    const nilable = targetFormat
+      .map((format) => FORMAT_TYPES.get(format)?.nilable ?? nothing)
+      .valueOr(true)
 
     const isNilable = isGoIdentifier(identifier) && identifier.type === 'alias' &&
-      format?.nilable !== false
+      nilable
 
     this.annotation = isNilable
       ? this.name

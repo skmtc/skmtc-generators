@@ -1,7 +1,7 @@
 {
   "functions": 88,
-  "mean": 1.76,
-  "max": 8,
+  "mean": 1.7,
+  "max": 7,
   "over": 0,
   "router": {
     "name": "RubyData.ts: toRubyDataValue",
@@ -20,6 +20,6 @@
   "templates": 0,
   "imports": {
     "barrel": 0,
-    "ownPath": 69
+    "ownPath": 71
   }
 }

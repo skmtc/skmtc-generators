@@ -1,3 +1,4 @@
+import type { Maybe } from '@skmtc/core/Nothing'
 import { LIB } from './lib.ts'
 import type { EffectModifiers } from './modifiers.ts'
 
@@ -42,6 +43,8 @@ export const toLiterals = (
 /** The leaf's modifiers, nullable if the enum lists `null` among its members. */
 export const withNullMember = (
   modifiers: EffectModifiers,
-  enums: readonly (Literal | null)[] | undefined,
+  enums: Maybe<readonly (Literal | null)[]>,
 ): EffectModifiers =>
-  enums?.includes(null) ? { ...modifiers, nullable: true } : modifiers
+  enums.map((values) => values.includes(null)).valueOr(false)
+    ? { ...modifiers, nullable: true }
+    : modifiers

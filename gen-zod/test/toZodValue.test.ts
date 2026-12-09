@@ -516,7 +516,7 @@ Deno.test("toZodValue - union with nullable member", () => {
 
 Deno.test("toZodValue - a schema type it has no case for fails and names the type", () => {
   // As if core had added a type after this router was written.
-  const schema = Object.assign(new OasString({}), { type: "tuple" });
+  const schema = Object.assign(new OasString(OasString.filler), { type: "tuple" });
 
   assertThrows(
     () =>

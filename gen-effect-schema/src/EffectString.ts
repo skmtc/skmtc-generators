@@ -7,6 +7,7 @@ import {
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { OasString } from '@skmtc/core/OasString'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import {
   applyModifiers,
   type EffectModifiers,
@@ -28,11 +29,11 @@ type EffectStringArgs = {
 export class EffectString extends TsSnippet {
   type = 'string' as const
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   checks: EffectChecks
   /** A `pattern` JavaScript rejects, left unchecked and named in a comment. */
-  skippedPattern: string | undefined
+  skippedPattern: Maybe<string>
   modifiers: EffectModifiers
 
   constructor(
@@ -48,51 +49,36 @@ export class EffectString extends TsSnippet {
     this.format = stringSchema.format
     this.enums = stringSchema.enums
     this.modifiers = modifiers
-    this.checks = new EffectChecks()
 
     // A format Effect 4 has no check for stays a plain string.
-    const formatCheck = this.format === undefined ? undefined : formatChecks.get(this.format)
+    const format = this.format
+      .map((format) => formatChecks.get(format) ?? nothing)
+      .map((name) => new EffectCheck({ context, name }))
+    const minLength = stringSchema.minLength.map((value) =>
+      new EffectCheck({ context, name: 'isMinLength', value })
+    )
+    const maxLength = stringSchema.maxLength.map((value) =>
+      new EffectCheck({ context, name: 'isMaxLength', value })
+    )
 
-    if (formatCheck !== undefined) {
-      this.checks.values.push(new EffectCheck({ context, name: formatCheck }))
-    }
+    // An enum drops the pattern (see `toString()`), so it has nothing to warn
+    // about. An empty pattern checks nothing.
+    const pattern = this.enums.isNothing()
+      ? stringSchema.pattern.map((pattern) => (pattern === '' ? nothing : pattern))
+      : nothing
+    const literal = pattern.map(toPatternLiteral)
 
-    if (stringSchema.minLength !== undefined) {
-      this.checks.values.push(
-        new EffectCheck({
-          context,
-          name: 'isMinLength',
-          value: stringSchema.minLength,
-        }),
-      )
-    }
+    this.skippedPattern = literal.isNothing() ? pattern : nothing
 
-    if (stringSchema.maxLength !== undefined) {
-      this.checks.values.push(
-        new EffectCheck({
-          context,
-          name: 'isMaxLength',
-          value: stringSchema.maxLength,
-        }),
-      )
-    }
+    // A warning sets this model's result to 'warning', so the CLI and the
+    // manifest show it, not only the comment in the output.
+    this.skippedPattern.map((skipped) => context.logger.warn(toSkippedPatternNote(skipped)))
 
-    // An enum drops the pattern (see `toString()`), so it has nothing to warn about.
-    if (stringSchema.pattern && stringSchema.enums === undefined) {
-      const literal = toPatternLiteral(stringSchema.pattern)
+    const regex = literal.map((value) =>
+      new EffectCheck({ context, name: 'isPattern', value })
+    )
 
-      if (literal === undefined) {
-        this.skippedPattern = stringSchema.pattern
-
-        // A warning sets this model's result to 'warning', so the CLI and
-        // the manifest show it, not only the comment in the output.
-        context.logger.warn(toSkippedPatternNote(stringSchema.pattern))
-      } else {
-        this.checks.values.push(
-          new EffectCheck({ context, name: 'isPattern', value: literal }),
-        )
-      }
-    }
+    this.checks = new EffectChecks([format, minLength, maxLength, regex])
 
     this.register({
       imports: { [LIB_MODULE]: libImports(modifiers) },
@@ -107,20 +93,17 @@ export class EffectString extends TsSnippet {
     // would not match it. An enum lists every value it accepts, so it drops
     // the format, length and pattern checks. An empty `enum: []` goes to
     // `toLiterals` too: it accepts nothing.
-    if (this.enums !== undefined) {
-      return applyModifiers(
-        toLiterals(this.enums),
-        withNullMember(this.modifiers, this.enums),
+    const content = this.enums
+      .map((enums) =>
+        applyModifiers(toLiterals(enums), withNullMember(this.modifiers, this.enums))
       )
-    }
-
-    const content = applyModifiers(`${LIB}.String${this.checks}`, this.modifiers)
+      .valueOr(applyModifiers(`${LIB}.String${this.checks}`, this.modifiers))
 
     // The trap: a pattern written for another engine (`(?i)`) makes the
     // whole file fail to parse, and throwing fails the whole run. So the
     // check is left out, and the comment says which pattern and why.
-    return this.skippedPattern === undefined ? content : withDescription(content, {
-      description: toSkippedPatternNote(this.skippedPattern),
+    return withDescription(content, {
+      description: this.skippedPattern.map(toSkippedPatternNote),
     })
   }
 }
@@ -130,26 +113,26 @@ const toSkippedPatternNote = (pattern: string): string =>
   `pattern ${toStringLiteral(pattern)} is not a JavaScript regex, so it is not checked`
 
 /**
- * The pattern as a regex literal, or `undefined` when JavaScript rejects it.
+ * The pattern as a regex literal, or `nothing` when JavaScript rejects it.
  *
  * The trap: without the `u` flag, `^\p{L}+$` is valid and matches the text
  * `p{L}`, not a letter. JSON Schema patterns mean Unicode, so `u` comes
  * first. A pattern valid only without it (`\-` outside a class) falls back to
  * no flag.
  */
-const toPatternLiteral = (pattern: string): string | undefined =>
-  tryRegExpLiteral(pattern, 'u') ?? tryRegExpLiteral(pattern, '')
+const toPatternLiteral = (pattern: string): Maybe<string> =>
+  tryRegExpLiteral(pattern, 'u').or(tryRegExpLiteral(pattern, ''))
 
 /**
  * `toRegExpLiteral` lets the engine escape the literal, and throws a
  * `SyntaxError` on a pattern or flags it rejects.
  */
-const tryRegExpLiteral = (pattern: string, flags: string): string | undefined => {
+const tryRegExpLiteral = (pattern: string, flags: string): Maybe<string> => {
   try {
-    return toRegExpLiteral(pattern, flags)
+    return new Present(toRegExpLiteral(pattern, flags))
   } catch (error) {
     if (error instanceof SyntaxError) {
-      return undefined
+      return nothing
     }
 
     throw error

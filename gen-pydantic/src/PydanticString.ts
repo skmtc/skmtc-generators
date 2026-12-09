@@ -3,6 +3,7 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasString } from '@skmtc/core/OasString'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { applyModifiers } from './modifiers.ts'
 import { PydanticLiteral } from './PydanticLiteral.ts'
 
@@ -18,10 +19,10 @@ export class PydanticString extends PySnippet {
   type = 'string' as const
   stringSchema: OasString
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
-  annotation: PydanticLiteral | PydanticStringFormat
+  annotation: Maybe<PydanticLiteral> | PydanticStringFormat
 
   constructor(
     { context, stringSchema, generatorKey, destinationPath, modifiers }:
@@ -33,16 +34,25 @@ export class PydanticString extends PySnippet {
       stackTrail: stringSchema.stackTrail.clone(),
     })
 
-    const { enums = [], format } = stringSchema
-
     this.stringSchema = stringSchema
-    this.format = format
+    this.format = stringSchema.format
     this.enums = stringSchema.enums
     this.modifiers = modifiers
 
-    this.annotation = enums.length === 0
-      ? new PydanticStringFormat({ context, destinationPath, format })
-      : new PydanticLiteral({ context, destinationPath, values: enums })
+    const literal = this.enums.map((values) =>
+      values.length === 0
+        ? nothing
+        : new PydanticLiteral({ context, destinationPath, values })
+    )
+
+    // A string with no enum, or with an empty one, has the type of its format.
+    this.annotation = literal.isNothing()
+      ? new PydanticStringFormat({
+        context,
+        destinationPath,
+        format: this.format,
+      })
+      : literal
   }
 
   override toString(): string {
@@ -61,7 +71,7 @@ const formatTypes: ReadonlyMap<string, { module: string; name: string }> =
 type PydanticStringFormatArgs = {
   context: GenerateContextType
   destinationPath: string
-  format: string | undefined
+  format: Maybe<string>
 }
 
 /** A string with no enum: `str`, or the type of its format. */
@@ -71,16 +81,13 @@ class PydanticStringFormat extends PySnippet {
   constructor({ context, destinationPath, format }: PydanticStringFormatArgs) {
     super({ context })
 
-    const formatType = formatTypes.get(format ?? '')
+    const formatType = format.map((format) => formatTypes.get(format) ?? nothing)
 
-    this.name = formatType?.name ?? 'str'
+    this.name = formatType.map(({ name }) => name).valueOr('str')
 
-    if (formatType !== undefined) {
-      this.register({
-        imports: { [formatType.module]: [formatType.name] },
-        destinationPath,
-      })
-    }
+    formatType.map(({ module, name }) =>
+      this.register({ imports: { [module]: [name] }, destinationPath })
+    )
   }
 
   override toString(): string {

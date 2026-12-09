@@ -1,6 +1,7 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -76,7 +77,7 @@ export class PhpDtoClass extends PhpSnippet {
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, PhpDtoValue>
   // The doc comment above the declaration: PHP's definition reads it here.
-  description: string | undefined
+  description: Maybe<string>
   construct: PhpConstructor
   from: PhpDtoFrom
   jsonSerialize: PhpDtoJsonSerialize
@@ -92,7 +93,7 @@ export class PhpDtoClass extends PhpSnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required = [] } = objectSchema
+    const { properties, required } = objectSchema
 
     this.description = objectSchema.description
 
@@ -100,8 +101,7 @@ export class PhpDtoClass extends PhpSnippet {
     // class cannot have two properties of one name.
     const names = new PhpVariableNames()
 
-    // `properties` is `null` on a nullable object with a `null` default.
-    const fields = Object.entries(properties ?? {}).map(([key, property]) =>
+    const fields = Object.entries(properties).map(([key, property]) =>
       new PhpDtoProperty({
         context,
         destinationPath,

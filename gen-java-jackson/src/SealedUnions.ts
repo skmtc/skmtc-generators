@@ -38,7 +38,9 @@ class DiscriminatorValues {
       : undefined
 
     this.values = property instanceof OasString
-      ? (property.enums ?? []).filter((value) => value !== null)
+      ? property.enums
+        .map((values: (string | null)[]) => values.filter((value) => value !== null))
+        .valueOr([])
       : []
   }
 }

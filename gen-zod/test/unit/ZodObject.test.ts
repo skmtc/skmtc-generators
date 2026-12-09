@@ -5,14 +5,16 @@ import { OasObject } from "@skmtc/core/OasObject";
 import { OasString } from "@skmtc/core/OasString";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
 import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
+import { nothing } from "@skmtc/core/Nothing";
 
 Deno.test("ZodObject - simple object with required properties", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        id: new OasString({ enums: undefined, format: undefined }),
-        name: new OasString({ enums: undefined, format: undefined }),
+        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
       },
       required: ["id", "name"],
       additionalProperties: undefined,
@@ -32,9 +34,10 @@ Deno.test("ZodObject - object with optional properties", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        id: new OasString({ enums: undefined, format: undefined }),
-        description: new OasString({ enums: undefined, format: undefined }),
+        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+        description: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
       },
       required: ["id"],
       additionalProperties: undefined,
@@ -54,6 +57,7 @@ Deno.test("ZodObject - empty object", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {},
       required: [],
       additionalProperties: undefined,
@@ -70,11 +74,13 @@ Deno.test("ZodObject - object with additionalProperties", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {},
       required: [],
       additionalProperties: new OasString({
-        enums: undefined,
-        format: undefined,
+        ...OasString.filler,
+        enums: nothing,
+        format: nothing,
       }),
     }),
     modifiers: { required: true },
@@ -89,11 +95,12 @@ Deno.test("ZodObject - object with properties and additionalProperties", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        id: new OasString({ enums: undefined, format: undefined }),
+        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
       },
       required: ["id"],
-      additionalProperties: new OasNumber(),
+      additionalProperties: new OasNumber(OasNumber.filler),
     }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
@@ -110,8 +117,9 @@ Deno.test("ZodObject - nullable object", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        id: new OasString({ enums: undefined, format: undefined }),
+        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
       },
       required: ["id"],
       additionalProperties: undefined,
@@ -128,8 +136,9 @@ Deno.test("ZodObject - optional object", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        id: new OasString({ enums: undefined, format: undefined }),
+        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
       },
       required: ["id"],
       additionalProperties: undefined,

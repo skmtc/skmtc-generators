@@ -21,7 +21,7 @@ const toContext = () =>
   })
 
 // As if core had added a type after these were written.
-const tuple = () => Object.assign(new OasString({}), { type: 'tuple' })
+const tuple = () => Object.assign(new OasString(OasString.filler), { type: 'tuple' })
 
 Deno.test('toEffectValue - a schema type it has no case for fails and names the type', () => {
   assertThrows(

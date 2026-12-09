@@ -124,7 +124,8 @@ export class ClientMethod extends PySnippet {
     this.value = new PyFunctionValue({
       parameters: this.parameters,
       returnType: this.returnType,
-      description: operation.summary ?? operation.description,
+      // `PyFunctionValue` takes the text itself, or `undefined` for none.
+      description: operation.summary.or(operation.description).valueOr(undefined),
       statements: [this.request],
     })
   }

@@ -1,6 +1,7 @@
 import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toEndpointName } from '@skmtc/core/naming'
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionBaseConfig } from '@skmtc/core/toOasOperationProjectionBase'
 import { withVariant } from '@skmtc/core/withVariant'
@@ -100,20 +101,20 @@ type TagDescriptionArgs = {
  * tag with no description renders nothing.
  */
 export class TagDescription {
-  text: string | undefined
+  text: Maybe<string>
 
   constructor({ context, tag }: TagDescriptionArgs) {
     const document = context.document.type === 'oas'
       ? context.document.value
       : undefined
 
-    this.text = document?.tags
-      ?.find(({ name }) => name === tag.name)
-      ?.description
+    this.text = Maybe.fromUndefined(
+      document?.tags.find(({ name }) => name === tag.name),
+    ).map((found) => found.description)
   }
 
   toString(): string {
-    return this.text ?? ''
+    return `${this.text}`
   }
 }
 

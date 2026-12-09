@@ -244,7 +244,7 @@ const walkSchema = (
 }
 
 type RequestSurface = {
-  parameters?: (OasParameter | OasRef<'parameter'>)[] | undefined
+  parameters?: readonly (OasParameter | OasRef<'parameter'>)[] | undefined
   requestBody?: OasRequestBody | OasRef<'requestBody'> | undefined
   responses: Record<string, OasResponse | OasRef<'response'>>
 }

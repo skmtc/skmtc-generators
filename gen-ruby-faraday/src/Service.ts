@@ -1,3 +1,4 @@
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { RubyBody } from '@skmtc/lang-ruby/RubyBody'
 import {
@@ -26,7 +27,7 @@ import type { EnrichmentSchema } from './enrichments.ts'
  */
 export class Service extends ServiceBase {
   // The comment above the declaration: Ruby's definition reads it here.
-  description: string | undefined
+  description: Maybe<string>
   body: RubyBody
 
   constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
@@ -39,8 +40,9 @@ export class Service extends ServiceBase {
       ? context.document.value
       : undefined
 
-    this.description = document?.tags?.find(({ name }) => name === tag)
-      ?.description
+    this.description = Maybe.fromUndefined(
+      document?.tags?.find(({ name }) => name === tag)?.description,
+    )
 
     // The body reads `definitions` when it renders: the methods arrive
     // after this constructor.

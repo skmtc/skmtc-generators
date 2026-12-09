@@ -69,7 +69,9 @@ export class KotlinProjection extends KotlinJacksonBase {
     // object, enum, union or typealias model all render as class-level
     // KDoc (the Driver wraps this projection as the definition's value,
     // so the protocol reads off it).
-    this.description = 'description' in schema ? schema.description : undefined
+    // `KtDocumented` takes a plain string. A reference gives its sibling
+    // `description` as a string or `undefined`, and a schema as a `Maybe`.
+    this.description = schema.isRef() ? schema.description : schema.description.valueOr(undefined)
 
     // The declaration kinds branch on the SAME guards `toIdentifierType`
     // used to pick the head (shape.ts), so the head and the value it is

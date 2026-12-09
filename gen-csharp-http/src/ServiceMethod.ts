@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import type { OasRef } from '@skmtc/core/OasRef'
@@ -47,7 +48,7 @@ export class ServiceMethod extends toServiceMethodBase(() => Service)
   // The comment above the declaration and the type before the name of
   // the method: C#'s definition reads them here.
   description: MethodSummary
-  remarks: string | undefined
+  remarks: Maybe<string>
   returnType: Stringable
   value: CsMethodValue
 
@@ -127,21 +128,22 @@ class Route {
  * is not written a second time.
  */
 class OperationText {
-  summary: string | undefined
-  remarks: string | undefined
+  summary: Maybe<string>
+  remarks: Maybe<string>
 
   constructor(operation: OasOperation) {
-    this.summary = operation.summary ?? operation.description
+    this.summary = operation.summary.or(operation.description)
 
-    this.remarks = operation.summary === undefined ||
-        operation.description === operation.summary
-      ? undefined
-      : operation.description
+    this.remarks = operation.summary.map((summary) =>
+      operation.description.map((description) =>
+        description === summary ? nothing : description
+      )
+    )
   }
 }
 
 type MethodSummaryArgs = {
-  summary: string | undefined
+  summary: Maybe<string>
   route: Route
 }
 
@@ -156,7 +158,7 @@ type MethodSummaryArgs = {
  * ```
  */
 class MethodSummary {
-  summary: string | undefined
+  summary: Maybe<string>
   route: Route
 
   constructor({ summary, route }: MethodSummaryArgs) {
@@ -165,9 +167,13 @@ class MethodSummary {
   }
 
   toString(): string {
-    return this.summary === undefined ? `${this.route}` : `${this.summary}
+    return this.summary
+      .map((summary) =>
+        `${summary}
 
 ${this.route}`
+      )
+      .valueOr(`${this.route}`)
   }
 }
 

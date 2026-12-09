@@ -5,6 +5,7 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasNumber } from '@skmtc/core/OasNumber'
+import { Maybe } from '@skmtc/core/Nothing'
 
 type ValibotNumberArgs = {
   context: GenerateContextType
@@ -18,19 +19,19 @@ type ValibotNumberArgs = {
 export class ValibotNumber extends TsSnippet {
   type = 'number' as const
   modifiers: Modifiers
-  enums: number[] | (number | null)[] | undefined
+  enums: Maybe<number[] | (number | null)[]>
 
   constructor({ context, generatorKey, destinationPath, modifiers, schema }: ValibotNumberArgs) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
 
     this.modifiers = modifiers
-    this.enums = schema?.enums
+    this.enums = Maybe.fromUndefined(schema?.enums)
 
     this.register({ imports: { valibot: [{ '*': 'v' }] }, destinationPath })
   }
 
   override toString(): string {
-    const content = this.enums ? toNumberEnum(this.enums) : 'v.number()'
+    const content = this.enums.map(toNumberEnum).valueOr('v.number()')
 
     return applyModifiers(content, this.modifiers)
   }

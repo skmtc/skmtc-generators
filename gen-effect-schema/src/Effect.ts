@@ -6,6 +6,7 @@
  */
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EffectModifiers } from './modifiers.ts'
@@ -56,20 +57,21 @@ const rendersDefaults = (context: GenerateContextType): boolean =>
 const toDefaultValue = (
   context: GenerateContextType,
   schema: SchemaType,
-): unknown => {
+): Maybe<unknown> => {
   if (!rendersDefaults(context)) {
-    return undefined
+    return nothing
   }
 
+  // Core gives each as a `Maybe`. A ref and a custom value have no such field.
   if ('default' in schema) {
-    return schema.default
+    return Maybe.fromUndefined(schema.default)
   }
 
   if ('defaultValue' in schema) {
-    return schema.defaultValue
+    return Maybe.fromUndefined(schema.defaultValue)
   }
 
-  return undefined
+  return nothing
 }
 
 export const toEffectValueImpl = (

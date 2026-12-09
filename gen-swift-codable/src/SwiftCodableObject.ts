@@ -58,7 +58,7 @@ export class SwiftCodableObject extends SwiftSnippet {
 
     // `false` and no value both give `true`: the object names no schema
     // for its values.
-    this.shape = isEmpty(objectSchema.properties ?? {})
+    this.shape = isEmpty(objectSchema.properties)
       ? new SwiftCodableDictionary({
         context,
         generatorKey,

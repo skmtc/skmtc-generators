@@ -1,13 +1,13 @@
 {
   "name": "@skmtc/gen-shadcn-select",
-  "version": "0.3.48",
+  "version": "0.3.49",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.50",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.44",
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.17",
-    "@skmtc/core": "jsr:@skmtc/core@0.65.0",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.19.9"
+    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.51",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.45",
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.18",
+    "@skmtc/core": "jsr:@skmtc/core@0.71.0",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.0"
   },
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read",
@@ -19,7 +19,7 @@
   },
   "lint": {
     "plugins": [
-      "jsr:@skmtc/lint-plugin@0.1.3"
+      "jsr:@skmtc/lint-plugin@0.1.4"
     ],
     "rules": {
       "exclude": [

@@ -11,6 +11,7 @@ import type { OasRef } from "@skmtc/core/OasRef";
 import type { OasSchema } from "@skmtc/core/OasSchema";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
 import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
+import { nothing, Present } from "@skmtc/core/Nothing";
 
 const toZodUnion = ({
   members,
@@ -23,7 +24,7 @@ const toZodUnion = ({
 }) =>
   new ZodUnion({
     context: toGenerateContext(),
-    schema: new OasUnion({ members, discriminator }),
+    schema: new OasUnion({ ...OasUnion.filler, members, discriminator }),
     modifiers,
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
@@ -32,8 +33,8 @@ const toZodUnion = ({
 Deno.test("ZodUnion - simple union with two types", () => {
   const zodUnion = toZodUnion({
     members: [
-      new OasString({ enums: undefined, format: undefined }),
-      new OasNumber(),
+      new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+      new OasNumber(OasNumber.filler),
     ],
   });
 
@@ -43,9 +44,9 @@ Deno.test("ZodUnion - simple union with two types", () => {
 Deno.test("ZodUnion - union with three types", () => {
   const zodUnion = toZodUnion({
     members: [
-      new OasString({ enums: undefined, format: undefined }),
-      new OasNumber(),
-      new OasBoolean(),
+      new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+      new OasNumber(OasNumber.filler),
+      new OasBoolean(OasBoolean.filler),
     ],
   });
 
@@ -58,8 +59,8 @@ Deno.test("ZodUnion - union with three types", () => {
 Deno.test("ZodUnion - nullable union", () => {
   const zodUnion = toZodUnion({
     members: [
-      new OasString({ enums: undefined, format: undefined }),
-      new OasNumber(),
+      new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+      new OasNumber(OasNumber.filler),
     ],
     modifiers: { required: true, nullable: true },
   });
@@ -73,8 +74,8 @@ Deno.test("ZodUnion - nullable union", () => {
 Deno.test("ZodUnion - optional union", () => {
   const zodUnion = toZodUnion({
     members: [
-      new OasString({ enums: undefined, format: undefined }),
-      new OasNumber(),
+      new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+      new OasNumber(OasNumber.filler),
     ],
     modifiers: { required: false },
   });
@@ -89,17 +90,19 @@ Deno.test("ZodUnion - union with discriminator", () => {
   const zodUnion = toZodUnion({
     members: [
       new OasObject({
+        ...OasObject.filler,
         properties: {
-          type: new OasString({ enums: ["cat"], format: undefined }),
-          meow: new OasBoolean(),
+          type: new OasString({ ...OasString.filler, enums: new Present(["cat"]), format: nothing }),
+          meow: new OasBoolean(OasBoolean.filler),
         },
         required: ["type", "meow"],
         additionalProperties: undefined,
       }),
       new OasObject({
+        ...OasObject.filler,
         properties: {
-          type: new OasString({ enums: ["dog"], format: undefined }),
-          bark: new OasBoolean(),
+          type: new OasString({ ...OasString.filler, enums: new Present(["dog"]), format: nothing }),
+          bark: new OasBoolean(OasBoolean.filler),
         },
         required: ["type", "bark"],
         additionalProperties: undefined,
@@ -123,10 +126,11 @@ const toPet = (
   },
 ) =>
   new OasObject({
+    ...OasObject.filler,
     nullable,
     properties: {
-      type: new OasString({ enums: kindEnums ?? [kind], format: undefined }),
-      [kind]: new OasBoolean(),
+      type: new OasString({ ...OasString.filler, enums: new Present(kindEnums ?? [kind]), format: nothing }),
+      [kind]: new OasBoolean(OasBoolean.filler),
     },
     required: required ?? ["type", kind],
     additionalProperties: undefined,
@@ -153,7 +157,8 @@ Deno.test("ZodUnion - a discriminator with a nullable member renders z.union", (
 // (seven of Cloudflare's discriminated unions).
 Deno.test("ZodUnion - a discriminator whose property holds no literal renders z.union", () => {
   const plain = new OasObject({
-    properties: { type: new OasString({ enums: undefined, format: undefined }) },
+    ...OasObject.filler,
+    properties: { type: new OasString({ ...OasString.filler, enums: nothing, format: nothing }) },
     required: ["type"],
     additionalProperties: undefined,
   });
@@ -184,9 +189,10 @@ Deno.test("ZodUnion - a member that does not require the discriminator renders z
 // zod 4 takes the `.catchall` form as an option.
 Deno.test("ZodUnion - a discriminator with a member holding a record stays discriminated", () => {
   const withRecord = new OasObject({
-    properties: { type: new OasString({ enums: ["bag"], format: undefined }) },
+    ...OasObject.filler,
+    properties: { type: new OasString({ ...OasString.filler, enums: new Present(["bag"]), format: nothing }) },
     required: ["type"],
-    additionalProperties: new OasString({ enums: undefined, format: undefined }),
+    additionalProperties: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
   });
 
   assertEquals(

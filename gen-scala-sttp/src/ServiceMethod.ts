@@ -126,9 +126,10 @@ class MethodSummary {
   route: Route
 
   constructor(operation: OasOperation) {
-    const text = operation.summary ?? operation.description
-
-    this.summary = text === undefined ? new NoSummary() : new SummaryText(text)
+    this.summary = operation.summary
+      .or(operation.description)
+      .map((text) => new SummaryText(text))
+      .valueOr(new NoSummary())
     this.route = new Route(operation)
   }
 

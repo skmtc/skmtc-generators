@@ -4,6 +4,7 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 
 type ValibotBooleanArgs = {
   context: GenerateContextType
@@ -17,13 +18,13 @@ type ValibotBooleanArgs = {
 export class ValibotBoolean extends TsSnippet {
   type = 'boolean' as const
   modifiers: Modifiers
-  enums: boolean[] | (boolean | null)[] | undefined
+  enums: Maybe<boolean[] | (boolean | null)[]>
 
   constructor({ context, generatorKey, destinationPath, modifiers, schema }: ValibotBooleanArgs) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
 
     this.modifiers = modifiers
-    this.enums = schema?.enums
+    this.enums = Maybe.fromUndefined(schema?.enums)
 
     this.register({ imports: { valibot: [{ '*': 'v' }] }, destinationPath })
   }
@@ -35,16 +36,16 @@ export class ValibotBoolean extends TsSnippet {
     // A `null` among the values comes with `nullable`, which
     // `applyModifiers` renders, as in `toNumberEnum`. An empty `enum: []`
     // accepts nothing.
-    const members: Array<boolean | null> | undefined = this.enums
-    const values = members?.filter((value): value is boolean => value !== null)
+    const literal = this.enums.map((members: Array<boolean | null>) => {
+      const values = members.filter((value): value is boolean => value !== null)
 
-    const content =
-      values === undefined || values.length > 1
-        ? 'v.boolean()'
-        : values.length === 0
-          ? members?.includes(null) ? 'v.null()' : 'v.never()'
-          : `v.literal(${values[0]})`
+      if (values.length === 0) {
+        return members.includes(null) ? 'v.null()' : 'v.never()'
+      }
 
-    return applyModifiers(content, this.modifiers)
+      return values.length === 1 ? `v.literal(${values[0]})` : nothing
+    })
+
+    return applyModifiers(literal.valueOr('v.boolean()'), this.modifiers)
   }
 }

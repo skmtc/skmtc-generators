@@ -278,7 +278,7 @@ Deno.test('a schema type with no case fails and names the type', () => {
   const [context] = contexts
 
   // As if core had added a type after this router was written.
-  const schema = Object.assign(new OasString({}), { type: 'tuple' })
+  const schema = Object.assign(new OasString(OasString.filler), { type: 'tuple' })
 
   assertThrows(
     () =>

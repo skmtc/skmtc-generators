@@ -1,8 +1,8 @@
 {
   "functions": 170,
-  "mean": 1.89,
-  "max": 13,
-  "over": 3,
+  "mean": 1.78,
+  "max": 12,
+  "over": 2,
   "router": null,
   "outsideClass": {
     "allowed": 6,
@@ -45,6 +45,6 @@
   "templates": 5,
   "imports": {
     "barrel": 0,
-    "ownPath": 73
+    "ownPath": 95
   }
 }

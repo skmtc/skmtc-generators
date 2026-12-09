@@ -6,6 +6,7 @@ import type { OasInteger } from '@skmtc/core/OasInteger'
 import type { OasNumber } from '@skmtc/core/OasNumber'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { Maybe } from '@skmtc/core/Nothing'
 import {
   applyModifiers,
   type EffectModifiers,
@@ -35,35 +36,27 @@ const numericChecks = (
   context: GenerateContextType,
   schema: NumericSchema,
 ): EffectChecks => {
-  const checks = new EffectChecks()
+  const minimum = schema.minimum.map((value) =>
+    new EffectCheck({
+      context,
+      name: schema.exclusiveMinimum ? 'isGreaterThan' : 'isGreaterThanOrEqualTo',
+      value,
+    })
+  )
 
-  if (schema.minimum !== undefined) {
-    const name = schema.exclusiveMinimum
-      ? 'isGreaterThan'
-      : 'isGreaterThanOrEqualTo'
-    checks.values.push(
-      new EffectCheck({ context, name, value: schema.minimum }),
-    )
-  }
+  const maximum = schema.maximum.map((value) =>
+    new EffectCheck({
+      context,
+      name: schema.exclusiveMaximum ? 'isLessThan' : 'isLessThanOrEqualTo',
+      value,
+    })
+  )
 
-  if (schema.maximum !== undefined) {
-    const name = schema.exclusiveMaximum ? 'isLessThan' : 'isLessThanOrEqualTo'
-    checks.values.push(
-      new EffectCheck({ context, name, value: schema.maximum }),
-    )
-  }
+  const multipleOf = schema.multipleOf.map((value) =>
+    new EffectCheck({ context, name: 'isMultipleOf', value })
+  )
 
-  if (schema.multipleOf !== undefined) {
-    checks.values.push(
-      new EffectCheck({
-        context,
-        name: 'isMultipleOf',
-        value: schema.multipleOf,
-      }),
-    )
-  }
-
-  return checks
+  return new EffectChecks([minimum, maximum, multipleOf])
 }
 
 /**
@@ -74,9 +67,9 @@ const numericChecks = (
 const numericImports = (
   modifiers: EffectModifiers,
   coerce: boolean,
-  enums: readonly unknown[] | undefined,
+  enums: Maybe<readonly unknown[]>,
 ): string[] =>
-  coerce && enums?.length
+  coerce && enums.map((values) => values.length > 0).valueOr(false)
     ? [...libImports(modifiers), 'SchemaTransformation']
     : libImports(modifiers)
 
@@ -84,7 +77,7 @@ export class EffectNumber extends TsSnippet {
   type = 'number' as const
   modifiers: EffectModifiers
   coerce: boolean
-  enums: number[] | (number | null)[] | undefined
+  enums: Maybe<number[] | (number | null)[]>
   checks: EffectChecks
 
   constructor(
@@ -118,9 +111,9 @@ export class EffectNumber extends TsSnippet {
     // schema of the same component refuses, as the agreement test found.
     const base = this.coerce ? `${LIB}.FiniteFromString` : `${LIB}.Finite`
     // An empty `enum: []` goes to `toLiterals` too: it accepts nothing.
-    const content = this.enums !== undefined
-      ? toLiterals(this.enums, this.coerce ? base : undefined)
-      : `${base}${this.checks}`
+    const content = this.enums
+      .map((enums) => toLiterals(enums, this.coerce ? base : undefined))
+      .valueOr(`${base}${this.checks}`)
 
     return applyModifiers(content, withNullMember(this.modifiers, this.enums))
   }
@@ -130,8 +123,8 @@ export class EffectInteger extends TsSnippet {
   type = 'integer' as const
   modifiers: EffectModifiers
   coerce: boolean
-  format: 'int32' | 'int64' | undefined
-  enums: number[] | (number | null)[] | undefined
+  format: Maybe<'int32' | 'int64'>
+  enums: Maybe<number[] | (number | null)[]>
   checks: EffectChecks
 
   constructor(
@@ -166,9 +159,9 @@ export class EffectInteger extends TsSnippet {
     const base = this.coerce
       ? `${LIB}.NumberFromString.check(${LIB}.isInt())`
       : `${LIB}.Int`
-    const content = this.enums !== undefined
-      ? toLiterals(this.enums, this.coerce ? base : undefined)
-      : `${base}${this.checks}`
+    const content = this.enums
+      .map((enums) => toLiterals(enums, this.coerce ? base : undefined))
+      .valueOr(`${base}${this.checks}`)
 
     return applyModifiers(content, withNullMember(this.modifiers, this.enums))
   }
@@ -186,7 +179,7 @@ export class EffectBoolean extends TsSnippet {
   type = 'boolean' as const
   modifiers: EffectModifiers
   coerce: boolean
-  enums: boolean[] | (boolean | null)[] | undefined
+  enums: Maybe<boolean[] | (boolean | null)[]>
 
   constructor(
     {
@@ -218,9 +211,9 @@ export class EffectBoolean extends TsSnippet {
     // A one-member enum narrows to the literal, which is what keeps a
     // union discriminated on `true` / `false` narrow at the consumer.
     const base = this.coerce ? BOOLEAN_FROM_STRING : `${LIB}.Boolean`
-    const content = this.enums !== undefined
-      ? toLiterals(this.enums, this.coerce ? base : undefined)
-      : base
+    const content = this.enums
+      .map((enums) => toLiterals(enums, this.coerce ? base : undefined))
+      .valueOr(base)
 
     return applyModifiers(content, withNullMember(this.modifiers, this.enums))
   }

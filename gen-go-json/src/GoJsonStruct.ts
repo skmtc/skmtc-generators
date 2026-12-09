@@ -9,6 +9,7 @@ import {
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -56,14 +57,15 @@ export class GoJsonStruct extends GoSnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required = [] } = objectSchema
+    const { properties, required } = objectSchema
 
-    this.description = objectSchema.description
+    // Go's definition reads a string, or `undefined` for none.
+    this.description = objectSchema.description.valueOr(undefined)
 
     // `encoding/json` reads a name from a tag only when it has letters,
     // digits, spaces and common signs. For any other name it uses the Go
     // name of the field, with no error.
-    const unreadable = Object.keys(properties ?? {}).find((key) => !isJsonTagName(key))
+    const unreadable = Object.keys(properties).find((key) => !isJsonTagName(key))
 
     if (unreadable !== undefined) {
       throw new Error(
@@ -77,8 +79,7 @@ export class GoJsonStruct extends GoSnippet {
     // struct cannot have two fields of one name.
     const names = new GoNameScope()
 
-    // `properties` is `null` on a nullable object with a `null` default.
-    this.fields = Object.entries(properties ?? {}).map(([key, property]) =>
+    this.fields = Object.entries(properties).map(([key, property]) =>
       new GoJsonField({
         context,
         destinationPath,
@@ -150,7 +151,14 @@ class GoJsonField extends GoSnippet {
     this.field = new GoField({
       name,
       type: this.type,
-      description: 'description' in property ? property.description : undefined,
+      // A reference holds the text that the document gives next to it, and a
+      // schema holds a `Maybe`. A custom value has no description. `GoField`
+      // takes a string, or `undefined` for none.
+      description: (property.isRef()
+        ? Maybe.fromUndefined(property.description)
+        : 'description' in property
+        ? property.description
+        : nothing).valueOr(undefined),
       tags: [
         new GoTag({ key: 'json', name: key, options: required ? [] : ['omitzero'] }),
       ],

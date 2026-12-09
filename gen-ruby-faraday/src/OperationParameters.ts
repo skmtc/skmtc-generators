@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import { type RubyDataValue, toRubyDataValue } from '@skmtc/gen-ruby-data'
@@ -85,7 +86,7 @@ export class Parameter extends RubySnippet {
   /** The name as the request sends it: `petId`. */
   key: string
   required: boolean
-  description: string | undefined
+  description: Maybe<string>
   value: RubyDataValue
 
   constructor({ context, destinationPath, parameter, name }: ParameterArgs) {

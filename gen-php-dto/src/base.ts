@@ -1,5 +1,6 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { isEmpty } from '@skmtc/core/isEmpty'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasInteger } from '@skmtc/core/OasInteger'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasString } from '@skmtc/core/OasString'
@@ -148,7 +149,7 @@ export class PhpDtoEnumDeclaration {
   identifierType = ENUM
   /** Whether the schema says `nullable` itself. A declaration has no place for that. */
   isNullable: boolean
-  description: string | undefined
+  description: Maybe<string>
   backing: 'string' | 'int'
   members: PhpDtoEnumMember[]
   schema: OasString | OasInteger
@@ -208,26 +209,28 @@ export const toPhpDtoDeclarationValue = (
 ): PhpDtoDeclaration => {
   switch (schema.type) {
     case 'object':
-      return isEmpty(schema.properties ?? {})
+      return isEmpty(schema.properties)
         ? new PhpDtoNoDeclaration(schema)
         : new PhpDtoClassDeclaration(schema)
     case 'string':
       return toEnumDeclaration({
         schema,
         backing: 'string',
-        members: (schema.enums ?? []).filter((value) => value !== null).map((
-          value,
-        ) =>
-          new PhpDtoEnumMember({ text: value, value: new PhpString(value) })
-        ),
+        members: schema.enums.map((enums: Array<string | null>) =>
+          enums.filter((value) => value !== null).map((value) =>
+            new PhpDtoEnumMember({ text: value, value: new PhpString(value) })
+          )
+        ).valueOr([]),
       })
     case 'integer':
       return toEnumDeclaration({
         schema,
         backing: 'int',
-        members: (schema.enums ?? []).filter((value) => value !== null).map((
-          value,
-        ) => new PhpDtoEnumMember({ text: toIntegerCaseText(value), value })),
+        members: schema.enums.map((enums: Array<number | null>) =>
+          enums.filter((value) => value !== null).map((value) =>
+            new PhpDtoEnumMember({ text: toIntegerCaseText(value), value })
+          )
+        ).valueOr([]),
       })
     default:
       return new PhpDtoNoDeclaration(schema)

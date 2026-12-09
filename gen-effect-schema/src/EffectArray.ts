@@ -44,20 +44,16 @@ export class EffectArray extends TsSnippet {
 
     this.modifiers = modifiers
     this.coerce = coerce
-    this.checks = new EffectChecks()
-
     const { items, minItems, maxItems } = arraySchema
 
-    if (minItems !== undefined) {
-      this.checks.values.push(
-        new EffectCheck({ context, name: 'isMinLength', value: minItems }),
-      )
-    }
-    if (maxItems !== undefined) {
-      this.checks.values.push(
-        new EffectCheck({ context, name: 'isMaxLength', value: maxItems }),
-      )
-    }
+    this.checks = new EffectChecks([
+      minItems.map((value) =>
+        new EffectCheck({ context, name: 'isMinLength', value })
+      ),
+      maxItems.map((value) =>
+        new EffectCheck({ context, name: 'isMaxLength', value })
+      ),
+    ])
 
     // The items value is built by recursing through the router — a
     // snippet, never a string. This is what keeps nested refs cached.

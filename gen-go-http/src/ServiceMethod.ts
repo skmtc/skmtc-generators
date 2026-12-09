@@ -110,7 +110,8 @@ export class ServiceMethod extends ServiceMethodBase {
 
     this.description = `${
       GoList.toParagraphs([
-        operation.summary ?? operation.description,
+        // `GoList` leaves out an `undefined` item.
+        operation.summary.or(operation.description).valueOr(undefined),
         new Route(operation),
       ])
     }`

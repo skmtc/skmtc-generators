@@ -1,6 +1,7 @@
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { ErlangAtom } from '@skmtc/lang-erlang/ErlangAtom'
@@ -39,8 +40,8 @@ export class ErlangJsonString extends ErlangSnippet {
   type = 'string' as const
   stringSchema: OasString
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   value: ErlangJsonBinary | ErlangJsonEnum
   null: ErlangJsonNull
@@ -65,15 +66,21 @@ export class ErlangJsonString extends ErlangSnippet {
     // that an atom can hold, and that `json:encode/1` writes back as the
     // same string. Any other value stays a binary, as a value that the
     // enum does not have.
-    const values = Array.from(new Set(stringSchema.enums ?? [])).filter(
-      (value): value is string =>
-        value !== null && !JSON_ATOMS.has(value) &&
-        ErlangAtom.toLength(value) <= ErlangAtom.MAX_LENGTH,
+    const values = this.enums.map((enums: Array<string | null>) =>
+      Array.from(new Set(enums)).filter(
+        (value): value is string =>
+          value !== null && !JSON_ATOMS.has(value) &&
+          ErlangAtom.toLength(value) <= ErlangAtom.MAX_LENGTH,
+      )
     )
 
-    this.value = values.length === 0
-      ? new ErlangJsonBinary(subject)
-      : new ErlangJsonEnum({ values, subject })
+    // An enum with no value that is safe as an atom is a binary, as no
+    // enum is.
+    this.value = values
+      .map((values) =>
+        values.length === 0 ? nothing : new ErlangJsonEnum({ values, subject })
+      )
+      .valueOr(new ErlangJsonBinary(subject))
 
     this.null = new ErlangJsonNull(modifiers)
     this.decoder = this.value.decoder

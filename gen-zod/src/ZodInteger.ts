@@ -1,4 +1,6 @@
-import { TsSnippet, List } from '@skmtc/lang-typescript'
+import { TsSnippet } from '@skmtc/lang-typescript'
+import { List } from '@skmtc/core/List'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
@@ -18,9 +20,9 @@ type ZodIntegerArgs = {
 export class ZodInteger extends TsSnippet {
   type = "integer" as const;
   modifiers: ZodModifiers;
-  format?: "int32" | "int64";
-  enums?: number[] | (number | null)[];
-  constraints: List<ZodConstraint[]>;
+  format: Maybe<"int32" | "int64">;
+  enums: Maybe<number[] | (number | null)[]>;
+  constraints: List<ZodConstraint>;
   /** See `ToZodValue`. */
   coerce: boolean;
   constructor(
@@ -34,68 +36,37 @@ export class ZodInteger extends TsSnippet {
     this.coerce = coerce;
     this.modifiers = modifiers;
 
-    this.constraints = new List<ZodConstraint[]>([], {
-      skipEmpty: true,
-      separator: "",
-    });
+    const minimum = schema.minimum.map((value) =>
+      new ZodConstraint({ context, name: schema.exclusiveMinimum ? "gt" : "gte", value })
+    );
+    const maximum = schema.maximum.map((value) =>
+      new ZodConstraint({ context, name: schema.exclusiveMaximum ? "lt" : "lte", value })
+    );
+    const multipleOf = schema.multipleOf.map((value) =>
+      new ZodConstraint({ context, name: "multipleOf", value })
+    );
 
-    if (schema.minimum !== undefined) {
-      if (schema.exclusiveMinimum) {
-        this.constraints.values.push(
-          new ZodConstraint({ context, name: "gt", value: schema.minimum }),
-        );
-      } else {
-        this.constraints.values.push(
-          new ZodConstraint({ context, name: "gte", value: schema.minimum }),
-        );
-      }
-    }
-
-    if (schema.maximum !== undefined) {
-      if (schema.exclusiveMaximum) {
-        this.constraints.values.push(
-          new ZodConstraint({ context, name: "lt", value: schema.maximum }),
-        );
-      } else {
-        this.constraints.values.push(
-          new ZodConstraint({ context, name: "lte", value: schema.maximum }),
-        );
-      }
-    }
-
-    if (schema.multipleOf !== undefined) {
-      this.constraints.values.push(
-        new ZodConstraint({
-          context,
-          name: "multipleOf",
-          value: schema.multipleOf,
-        }),
-      );
-    }
+    this.constraints = new List([minimum, maximum, multipleOf], "");
 
     this.register({ imports: { zod: ["z"] }, destinationPath });
   }
 
   override toString(): string {
-    const { enums } = this;
-
-    let content: string;
-
-    if (enums && Array.isArray(enums)) {
-      // An empty `enum: []` accepts nothing, and `z.union([])` does not
-      // type-check.
-      content = enums.length === 0
+    // An empty `enum: []` accepts nothing, and `z.union([])` does not
+    // type-check.
+    const literals = this.enums.map((enums) =>
+      enums.length === 0
         ? "z.never()"
         : enums.length === 1
         ? `z.literal(${enums[0]})`
-        : `z.union([${enums.map((e) => `z.literal(${e})`).join(", ")}])`;
-      return applyModifiers(content, this.modifiers);
-    } else {
-      // `Number("")` is 0, so blank text is made absent before it is read.
-      content = this.coerce
-        ? `z.preprocess((value) => typeof value === "string" && value.trim() === "" ? undefined : value, z.coerce.number().int()${this.constraints})`
-        : `z.number().int()${this.constraints}`;
-      return applyModifiers(content, this.modifiers);
-    }
+        : `z.union([${enums.map((e) => `z.literal(${e})`).join(", ")}])`
+    );
+
+    // `Number("")` is 0, so blank text is made absent before it is read.
+    const content = this.coerce
+      ? `z.preprocess((value) => typeof value === "string" && value.trim() === "" ? undefined : value, z.coerce.number().int()${this.constraints})`
+      : `z.number().int()${this.constraints}`;
+
+    return applyModifiers(literals.valueOr(content), this.modifiers);
   }
 }

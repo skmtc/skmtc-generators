@@ -64,7 +64,7 @@ export class HonoRoute extends HonoBase {
 
     // An operation with no `security` of its own has the document's.
     // `security: []` on the operation removes it.
-    const requirements = operation.security ?? context.document.value.security ?? []
+    const requirements = operation.toEffectiveSecurity()
 
     this.handlers = new List(
       [

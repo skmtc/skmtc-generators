@@ -11,7 +11,7 @@ Deno.test('TsUnion - simple union with two types', () => {
   const tsUnion = new TsUnion({
     context: toGenerateContext(),
     destinationPath: '/test',
-    members: [new OasString(), new OasNumber()],
+    members: [new OasString(OasString.filler), new OasNumber(OasNumber.filler)],
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
@@ -23,7 +23,7 @@ Deno.test('TsUnion - union with three types', () => {
   const tsUnion = new TsUnion({
     context: toGenerateContext(),
     destinationPath: '/test',
-    members: [new OasString(), new OasNumber(), new OasBoolean()],
+    members: [new OasString(OasString.filler), new OasNumber(OasNumber.filler), new OasBoolean(OasBoolean.filler)],
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
@@ -35,7 +35,7 @@ Deno.test('TsUnion - nullable union', () => {
   const tsUnion = new TsUnion({
     context: toGenerateContext(),
     destinationPath: '/test',
-    members: [new OasString(), new OasNumber()],
+    members: [new OasString(OasString.filler), new OasNumber(OasNumber.filler)],
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
@@ -47,7 +47,7 @@ Deno.test('TsUnion - optional union', () => {
   const tsUnion = new TsUnion({
     context: toGenerateContext(),
     destinationPath: '/test',
-    members: [new OasString(), new OasNumber()],
+    members: [new OasString(OasString.filler), new OasNumber(OasNumber.filler)],
     modifiers: { required: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
@@ -59,7 +59,7 @@ Deno.test('TsUnion - union with discriminator', () => {
   const tsUnion = new TsUnion({
     context: toGenerateContext(),
     destinationPath: '/test',
-    members: [new OasString(), new OasNumber()],
+    members: [new OasString(OasString.filler), new OasNumber(OasNumber.filler)],
     discriminator: new OasDiscriminator({ propertyName: 'type' }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })

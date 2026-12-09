@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import type { Stringable } from '@skmtc/core/Stringable'
@@ -174,19 +175,19 @@ class WithoutOptions {
  * ```
  */
 class FunctionDoc {
-  summary: string | undefined
+  summary: Maybe<string>
   method: string
   path: string
 
   constructor(operation: OasOperation) {
-    this.summary = operation.summary ?? operation.description
+    this.summary = operation.summary.or(operation.description)
     this.method = operation.method.toUpperCase()
     this.path = operation.path
   }
 
   toString(): string {
-    return this.summary === undefined
-      ? `${this.method} ${this.path}`
-      : `${this.summary}\n\n${this.method} ${this.path}`
+    return this.summary
+      .map((summary) => `${summary}\n\n${this.method} ${this.path}`)
+      .valueOr(`${this.method} ${this.path}`)
   }
 }

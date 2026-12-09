@@ -115,9 +115,12 @@ const toIdentifierType = (ref: RefParts, context: GenerateContextType): GoIdenti
     case 'ref':
       return toIdentifierType(schema, context)
     case 'object':
-      return { type: isEmpty(schema.properties ?? {}) ? 'alias' : 'type' }
+      return { type: isEmpty(schema.properties) ? 'alias' : 'type' }
     case 'string':
-      return { type: FORMAT_TYPES.has(schema.format ?? '') ? 'alias' : 'type' }
+      return {
+        type: schema.format.map((format) => FORMAT_TYPES.has(format) ? 'alias' : 'type')
+          .valueOr('type'),
+      }
     case 'number':
     case 'integer':
     case 'boolean':

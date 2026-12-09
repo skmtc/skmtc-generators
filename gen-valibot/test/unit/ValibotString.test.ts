@@ -4,12 +4,13 @@ import { OasString } from '@skmtc/core/OasString'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { Present, nothing } from '@skmtc/core/Nothing'
 import { formatActions } from '../../src/formats.ts'
 
 Deno.test('ValibotString - basic string type', () => {
   const valibotString = new ValibotString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ enums: undefined, format: undefined }),
+    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -21,7 +22,7 @@ Deno.test('ValibotString - basic string type', () => {
 Deno.test('ValibotString - single enum value', () => {
   const valibotString = new ValibotString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ enums: ['value1'], format: undefined }),
+    stringSchema: new OasString({ ...OasString.filler, enums: new Present(['value1']), format: nothing }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -33,7 +34,7 @@ Deno.test('ValibotString - single enum value', () => {
 Deno.test('ValibotString - multiple enum values', () => {
   const valibotString = new ValibotString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ enums: ['val1', 'val2', 'val3'], format: undefined }),
+    stringSchema: new OasString({ ...OasString.filler, enums: new Present(['val1', 'val2', 'val3']), format: nothing }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -45,7 +46,7 @@ Deno.test('ValibotString - multiple enum values', () => {
 Deno.test('ValibotString - nullable string', () => {
   const valibotString = new ValibotString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ enums: undefined, format: undefined }),
+    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -57,7 +58,7 @@ Deno.test('ValibotString - nullable string', () => {
 Deno.test('ValibotString - optional string', () => {
   const valibotString = new ValibotString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ enums: undefined, format: undefined }),
+    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
     modifiers: { required: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -69,7 +70,7 @@ Deno.test('ValibotString - optional string', () => {
 Deno.test('ValibotString - optional and nullable string', () => {
   const valibotString = new ValibotString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ enums: undefined, format: undefined }),
+    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
     modifiers: { required: false, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -102,7 +103,7 @@ const mappedFormats: Array<[string, string]> = [
 
 for (const [format, expected] of mappedFormats) {
   Deno.test(`ValibotString - format ${format} renders ${expected}`, () => {
-    assertEquals(toValibotString(new OasString({ format })).toString(), expected)
+    assertEquals(toValibotString(new OasString({ ...OasString.filler, format: new Present(format) })).toString(), expected)
   })
 }
 
@@ -111,39 +112,39 @@ Deno.test('ValibotString - every format in formatActions has a test', () => {
 })
 
 Deno.test('ValibotString - a format valibot has no action for stays v.string()', () => {
-  assertEquals(toValibotString(new OasString({ format: 'duration' })).toString(), 'v.string()')
-  assertEquals(toValibotString(new OasString({ format: 'uri-template' })).toString(), 'v.string()')
+  assertEquals(toValibotString(new OasString({ ...OasString.filler, format: new Present('duration') })).toString(), 'v.string()')
+  assertEquals(toValibotString(new OasString({ ...OasString.filler, format: new Present('uri-template') })).toString(), 'v.string()')
 })
 
 // The trap: a format name such as `constructor` is a key of every object.
 Deno.test('ValibotString - a format named after an Object.prototype key stays v.string()', () => {
-  assertEquals(toValibotString(new OasString({ format: 'constructor' })).toString(), 'v.string()')
+  assertEquals(toValibotString(new OasString({ ...OasString.filler, format: new Present('constructor') })).toString(), 'v.string()')
 })
 
 Deno.test('ValibotString - with minLength', () => {
   assertEquals(
-    toValibotString(new OasString({ minLength: 3 })).toString(),
+    toValibotString(new OasString({ ...OasString.filler, minLength: new Present(3) })).toString(),
     'v.pipe(v.string(), v.minLength(3))'
   )
 })
 
 Deno.test('ValibotString - with maxLength', () => {
   assertEquals(
-    toValibotString(new OasString({ maxLength: 20 })).toString(),
+    toValibotString(new OasString({ ...OasString.filler, maxLength: new Present(20) })).toString(),
     'v.pipe(v.string(), v.maxLength(20))'
   )
 })
 
 Deno.test('ValibotString - a length of 0 keeps its check', () => {
   assertEquals(
-    toValibotString(new OasString({ minLength: 0, maxLength: 0 })).toString(),
+    toValibotString(new OasString({ ...OasString.filler, minLength: new Present(0), maxLength: new Present(0) })).toString(),
     'v.pipe(v.string(), v.minLength(0), v.maxLength(0))'
   )
 })
 
 Deno.test('ValibotString - a format keeps its length checks and modifiers', () => {
   assertEquals(
-    toValibotString(new OasString({ format: 'email', minLength: 3, maxLength: 20 }), {
+    toValibotString(new OasString({ ...OasString.filler, format: new Present('email'), minLength: new Present(3), maxLength: new Present(20) }), {
       required: false,
       nullable: true
     }).toString(),
@@ -153,43 +154,43 @@ Deno.test('ValibotString - a format keeps its length checks and modifiers', () =
 
 Deno.test('ValibotString - a pattern renders v.regex() with the u flag', () => {
   assertEquals(
-    toValibotString(new OasString({ pattern: '^[a-z/]+$' })).toString(),
+    toValibotString(new OasString({ ...OasString.filler, pattern: new Present('^[a-z/]+$') })).toString(),
     'v.pipe(v.string(), v.regex(/^[a-z/]+$/u))'
   )
 })
 
 Deno.test('ValibotString - a pattern valid only without the u flag renders without it', () => {
   assertEquals(
-    toValibotString(new OasString({ pattern: '^a\\-b$' })).toString(),
+    toValibotString(new OasString({ ...OasString.filler, pattern: new Present('^a\\-b$') })).toString(),
     'v.pipe(v.string(), v.regex(/^a\\-b$/))'
   )
 })
 
 Deno.test('ValibotString - a pattern comes after the format and the lengths', () => {
   assertEquals(
-    toValibotString(new OasString({ format: 'email', maxLength: 20, pattern: '@example\\.com$' })).toString(),
+    toValibotString(new OasString({ ...OasString.filler, format: new Present('email'), maxLength: new Present(20), pattern: new Present('@example\\.com$') })).toString(),
     'v.pipe(v.string(), v.email(), v.maxLength(20), v.regex(/@example\\.com$/u))'
   )
 })
 
 Deno.test('ValibotString - a pattern JavaScript rejects is left out, with a comment', () => {
   assertEquals(
-    toValibotString(new OasString({ pattern: '(?i)abc' })).toString(),
+    toValibotString(new OasString({ ...OasString.filler, pattern: new Present('(?i)abc') })).toString(),
     "/**\n * pattern '(?i)abc' is not a JavaScript regex, so it is not checked\n */\nv.string()"
   )
 })
 
 Deno.test('ValibotString - an enum beside a pattern JavaScript rejects does not skip or warn', () => {
-  const valibotString = toValibotString(new OasString({ enums: ['a', 'b'], pattern: '(?i)abc' }))
+  const valibotString = toValibotString(new OasString({ ...OasString.filler, enums: new Present(['a', 'b']), pattern: new Present('(?i)abc') }))
 
-  assertEquals(valibotString.skippedPattern, undefined)
+  assertEquals(valibotString.skippedPattern, nothing)
   assertEquals(valibotString.toString(), "v.picklist(['a', 'b'])")
 })
 
 Deno.test('ValibotString - an enum drops its format, length and pattern checks', () => {
   assertEquals(
     toValibotString(
-      new OasString({ enums: ['a@example.com', 'b@example.com'], format: 'email', maxLength: 20, pattern: '^x' })
+      new OasString({ ...OasString.filler, enums: new Present(['a@example.com', 'b@example.com']), format: new Present('email'), maxLength: new Present(20), pattern: new Present('^x') })
     ).toString(),
     "v.picklist(['a@example.com', 'b@example.com'])"
   )

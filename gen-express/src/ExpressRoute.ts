@@ -59,10 +59,13 @@ export class ExpressRoute extends TsSnippet {
     })
 
     // Check for auth
-    this.withAuth =
-      operation.security
-        ?.flatMap(sec => sec.toSecurityScheme())
-        ?.some(sc => sc.type === 'http' && sc.scheme.toLowerCase() === 'bearer') ?? false
+    this.withAuth = operation.security
+      .map(security =>
+        security
+          .flatMap(sec => sec.toSecurityScheme())
+          .some(sc => sc.type === 'http' && sc.scheme.toLowerCase() === 'bearer')
+      )
+      .valueOr(false)
 
     // Build service arguments
     const args = []

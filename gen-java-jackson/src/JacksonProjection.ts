@@ -1,4 +1,5 @@
 import type { ModelProjectionConstructorArgs } from '@skmtc/core/modelTypes'
+import { Maybe } from '@skmtc/core/Nothing'
 import { toModelKey } from '@skmtc/core/refFns'
 import { toNestedTypes } from '@skmtc/lang-java/register'
 import { toJacksonValue } from './Jackson.ts'
@@ -59,7 +60,8 @@ export class JacksonProjection extends JacksonBase {
         destinationPath,
         name,
         nestedTypes,
-        description: 'description' in schema ? schema.description : undefined,
+        // A reference gives its sibling `description` as a string or `undefined`.
+        description: schema.isRef() ? Maybe.fromUndefined(schema.description) : schema.description,
         type: value,
       })
   }

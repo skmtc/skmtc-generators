@@ -1,12 +1,13 @@
 import { withOptional } from "./withOptional.ts";
 import { withNullable } from "./withNullable.ts";
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 
 /**
  * The engine's modifiers plus the schema's `default`, which the router
  * lifts off the schema node only when `applyDefaults` is on (see `Zod.ts`).
  */
-export type ZodModifiers = Modifiers & { defaultValue?: unknown };
+export type ZodModifiers = Modifiers & { defaultValue?: Maybe<unknown> };
 
 /**
  * Nullable first, then optional or default: `.nullable().default(null)`.
@@ -27,15 +28,11 @@ export type ZodModifiers = Modifiers & { defaultValue?: unknown };
  */
 export const applyModifiers = (content: string, modifiers: ZodModifiers, cyclic = false) => {
   const postNullable = withNullable(content, modifiers);
-  const { defaultValue } = modifiers;
+  const withDefault = cyclic ? nothing : Maybe.fromUndefined(modifiers.defaultValue).map((value) => {
+    const method = typeof value === "object" && value !== null ? "prefault" : "default";
 
-  if (defaultValue !== undefined && !cyclic) {
-    const method = typeof defaultValue === "object" && defaultValue !== null ? "prefault" : "default";
+    return `${postNullable}.${method}(${JSON.stringify(value)})`;
+  });
 
-    return `${postNullable}.${method}(${JSON.stringify(defaultValue)})`;
-  }
-
-  const postOptional = withOptional(postNullable, modifiers);
-
-  return postOptional.toString();
+  return withDefault.valueOr(withOptional(postNullable, modifiers).toString());
 };

@@ -35,7 +35,7 @@ export class ArktypeObject extends TsSnippet {
   additionalProperties: ArktypeValue | undefined
   /** The index signature's key, quoted for the object literal. */
   indexKey: string
-  required: string[]
+  required: readonly string[]
 
   constructor({
     context,
@@ -47,10 +47,10 @@ export class ArktypeObject extends TsSnippet {
     super({ context, generatorKey, stackTrail: objectSchema.stackTrail.clone() })
 
     this.modifiers = modifiers
-    this.required = objectSchema.required ?? []
+    this.required = objectSchema.required
 
     this.properties = Object.fromEntries(
-      Object.entries(objectSchema.properties ?? {}).map(([key, property]) => [
+      Object.entries(objectSchema.properties).map(([key, property]) => [
         key,
         // Always `required: true` — a property's optionality is carried by the
         // `key?` spelling below, not by the value.

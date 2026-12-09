@@ -217,10 +217,10 @@ export class RubyDataDeclaration {
     // deno-lint-ignore skmtc/single-dispatch
     switch (schema.type) {
       case 'object':
-        this.object = isEmpty(schema.properties ?? {}) ? undefined : schema
+        this.object = isEmpty(schema.properties) ? undefined : schema
         break
       case 'string':
-        this.enumeration = schema.enums === undefined ? undefined : schema
+        this.enumeration = schema.enums.isNothing() ? undefined : schema
         break
       default:
     }

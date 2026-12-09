@@ -1,6 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasUnion } from '@skmtc/core/OasUnion'
@@ -138,7 +139,7 @@ type RsSerdeUnionEnumArgs = {
 export class RsSerdeUnionEnum extends RsSnippet {
   // The comment and the attributes above the declaration, and the blocks
   // after it: Rust's definition reads them here.
-  description: string | undefined
+  description: Maybe<string>
   attributes: (RsSerdeDerive | RsAttribute)[]
   implementations: RsTraitImpl[]
   variants: RsSerdeUnionVariant[]

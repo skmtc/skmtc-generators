@@ -1,3 +1,4 @@
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { SwiftArgument, SwiftCall } from '@skmtc/lang-swift/SwiftCall'
 import { SwiftComment } from '@skmtc/lang-swift/SwiftComment'
@@ -67,9 +68,9 @@ export class Service extends ServiceBase implements SwiftDocumented {
       ? context.document.value
       : undefined
 
-    const description = document?.tags?.find((tag) =>
-      tag.name === toTag(operation)
-    )?.description
+    const description = Maybe.fromUndefined(
+      document?.tags.find((tag) => tag.name === toTag(operation)),
+    ).map((tag) => tag.description)
 
     const serviceName = this.settings.identifier.name
 
