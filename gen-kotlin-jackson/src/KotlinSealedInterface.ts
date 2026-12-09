@@ -6,8 +6,7 @@ import { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { OasString } from '@skmtc/core/OasString'
 import type { OasUnion } from '@skmtc/core/OasUnion'
-import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { toKotlinValue } from './Kotlin.ts'
+import { KotlinRef } from './KotlinRef.ts'
 import { JACKSON_ANNOTATION_PACKAGE } from './lib.ts'
 import { toMemberTag } from './sealedMembership.ts'
 
@@ -27,11 +26,14 @@ type KotlinSubTypeArgs = {
 }
 
 /**
- * One `@JsonSubTypes` entry. Holds the walked member ref SNIPPET — never
- * its rendered string — so the member's name stays in the value chain
- * and its model construction/import stitching ride along. A `KtSnippet`
+ * One `@JsonSubTypes` entry. Holds the member's reference, so the model
+ * of the member is built and its import is registered. A `KtSnippet`
  * (not a plain Stringable) so the entry's span carries the member ref's
  * stackTrail like every other node in the tree.
+ *
+ * The entry names the class of the member (`Cat::class`), and not a type.
+ * So it writes the name of the reference with no `?`: a member can say
+ * `nullable`, and `Cat?::class` does not compile.
  *
  * The tag is the value of the discriminator that says a JSON object is
  * this member. It is the key of `mapping` that points at the member. With
@@ -44,7 +46,7 @@ type KotlinSubTypeArgs = {
  * the member comes before that name.
  */
 class KotlinSubType extends KtSnippet {
-  member: TypeSystemValue
+  member: KotlinRef
   tag: string
 
   constructor(
@@ -52,11 +54,12 @@ class KotlinSubType extends KtSnippet {
   ) {
     super({ context, generatorKey, stackTrail: member.stackTrail.clone() })
 
-    this.member = toKotlinValue({
-      schema: member,
-      required: true,
-      destinationPath,
+    this.member = new KotlinRef({
       context,
+      destinationPath,
+      ref: member,
+      modifiers: { required: true },
+      schema: member,
     })
 
     const { propertyName, mapping = {} } = discriminator
@@ -77,7 +80,7 @@ class KotlinSubType extends KtSnippet {
   }
 
   override toString(): string {
-    return `JsonSubTypes.Type(value = ${this.member}::class, name = "${this.tag}")`
+    return `JsonSubTypes.Type(value = ${this.member.name}::class, name = "${this.tag}")`
   }
 }
 

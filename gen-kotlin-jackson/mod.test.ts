@@ -902,6 +902,43 @@ Deno.test('a member that allows one value for the discriminator has that value a
   )
 })
 
+Deno.test('a member that can be null is still named as a class in the sub types', () => {
+  // The trap: a reference to a nullable class has a `?`, and `Cat?::class`
+  // does not compile.
+  const { artifacts, manifest } = generate(
+    toDocument({
+      Cat: {
+        type: 'object',
+        nullable: true,
+        required: ['kind'],
+        properties: { kind: { type: 'string' }, meow: { type: 'boolean' } }
+      },
+      Dog: {
+        type: 'object',
+        required: ['kind'],
+        properties: { kind: { type: 'string' }, bark: { type: 'boolean' } }
+      },
+      Pet: {
+        oneOf: [{ $ref: '#/components/schemas/Cat' }, { $ref: '#/components/schemas/Dog' }],
+        discriminator: { propertyName: 'kind' }
+      },
+      Owner: {
+        type: 'object',
+        required: ['cat'],
+        properties: { cat: { $ref: '#/components/schemas/Cat' } }
+      }
+    })
+  )
+
+  assertNoResultErrors(manifest)
+  assertStringIncludes(
+    artifacts['com/example/models/Pet.generated.kt'],
+    '@JsonSubTypes(JsonSubTypes.Type(value = Cat::class, name = "Cat"), JsonSubTypes.Type(value = Dog::class, name = "Dog"))'
+  )
+  // A property of that class keeps the `?`.
+  assertStringIncludes(artifacts['com/example/models/Owner.generated.kt'], 'val cat: Cat? = null')
+})
+
 Deno.test('a required property keeps the null of its inline object or enum', () => {
   // The trap: the parser moves `nullable` to the component it makes, and
   // the property has a `$ref` with no keyword of its own.
