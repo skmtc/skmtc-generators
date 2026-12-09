@@ -118,7 +118,7 @@ Deno.test('Responses - renders the JSON schema when a non-JSON media type comes 
     responses.toString(),
     [
       '## Responses',
-      '### `200` — A pet\n\nContent types: `text/plain`, `application/vnd.api+json`\n\n`object`\n- **id** `integer`'
+      '### `200` — A pet\n\nContent types: `text/plain`, `application/vnd.api+json`\n\n[`GetApiPetsResponse`](#type-GetApiPetsResponse)'
     ].join('\n\n')
   )
 })

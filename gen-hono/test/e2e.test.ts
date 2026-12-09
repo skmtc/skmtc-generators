@@ -32,6 +32,7 @@ Deno.test('e2e - one file for each operation, the app, and each model once', () 
     'src/routes/users/getApiUsersMeRoute.generated.ts',
     'src/routes/users/getApiUsersRoute.generated.ts',
     'src/routes/users/updateApiUsersIdAvatarRoute.generated.ts',
+    'src/types/getApiSearchResponse.generated.ts',
     'src/types/newUser.generated.ts',
     'src/types/problem.generated.ts',
     'src/types/user.generated.ts',
@@ -107,6 +108,14 @@ Deno.test('e2e - parameters of each location have a validator and reach the hand
   assertStringIncludes(
     file,
     'export type GetApiUsersInput = { context: Context<AppEnv>, query: z.output<typeof getApiUsersQuery>, headers: z.output<typeof getApiUsersHeaders>, cookies: z.output<typeof getApiUsersCookies> };',
+  )
+})
+
+// The parser makes the inline response object a component: the route imports its model.
+Deno.test('e2e - the route imports the model of an inline response object', () => {
+  assertStringIncludes(
+    route('search/getApiSearchRoute'),
+    "import {getApiSearchResponse} from '@/types/getApiSearchResponse.generated.ts'",
   )
 })
 

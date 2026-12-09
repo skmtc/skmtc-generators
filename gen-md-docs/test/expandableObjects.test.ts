@@ -113,14 +113,13 @@ Deno.test("expandable objects - an object's page defines it and the types only i
       '# <a id="type-charge"></a>Charge',
       [
         '`object`',
-        '- **customer** `union`',
-        '  - `string`',
-        '  - [`Customer`](#type-customer)',
+        '- **customer** [`ChargePropertiesCustomer`](#type-Charge_properties_customer)',
         '- **outcome** [`ChargeOutcome`](#type-charge_outcome)',
         '- **refunded_from** [`Charge`](#type-charge)'
       ].join('\n'),
       '## Referenced types',
       '### <a id="type-charge_outcome"></a>ChargeOutcome\n\n`object`\n- **reason** `string`\n- **charge** [`Charge`](#type-charge)',
+      '### <a id="type-Charge_properties_customer"></a>ChargePropertiesCustomer\n\n`union`\n- `string`\n- [`Customer`](#type-customer)',
       '### <a id="type-customer"></a>Customer\n\nSee [`Customer`](customer.md).'
     ].join('\n\n')
   )

@@ -32,8 +32,11 @@ type SchemaRowPart = Name | TypeInfo | AliasTypeInfo | UnresolvedTypeInfo | Titl
  * description, each only when it has one.
  *
  * A `$ref` renders as a leaf by its name, linked to its definition in the
- * "Referenced types" section of the document it is written in. Inline
- * (anonymous) schemas have no name to reference, so they expand in place.
+ * "Referenced types" section of the document it is written in. The parser
+ * makes each inline object, union and intersection a component, so a
+ * property, an array's items and a union member reach this as a `$ref`. A
+ * schema with no name (a component's own schema, a member of an
+ * intersection) expands in place.
  *
  * The rows link to types by anchor and depend on no document, so one type's
  * rows serve every document that defines it. A `DocumentSchema` places them in

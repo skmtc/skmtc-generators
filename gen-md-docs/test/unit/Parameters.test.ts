@@ -1,7 +1,6 @@
 import { assert, assertEquals } from '@std/assert'
 import { OasArray } from '@skmtc/core/OasArray'
 import { OasInteger } from '@skmtc/core/OasInteger'
-import { OasObject } from '@skmtc/core/OasObject'
 import { OasParameter } from '@skmtc/core/OasParameter'
 import { OasString } from '@skmtc/core/OasString'
 import { Parameters } from '../../src/snippets/Parameters.ts'
@@ -51,24 +50,40 @@ Deno.test('Parameters - separates multiple parameters with a blank line', () => 
   )
 })
 
-Deno.test('Parameters - expands the fields of an object parameter', () => {
+Deno.test('Parameters - an object parameter links to its type by the name the parser gives it', () => {
+  // The parser makes the inline object a component, so the parameter has a $ref.
+  const parsed = toParsedDocument({
+    openapi: '3.0.0',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        get: {
+          parameters: [
+            {
+              name: 'filter',
+              in: 'query',
+              description: 'Filter criteria',
+              schema: { type: 'object', properties: { status: { type: 'string' } } }
+            }
+          ],
+          responses: { '204': { description: 'No pets' } }
+        }
+      }
+    }
+  })
+
+  assert(parsed.type === 'oas')
+
   const snippet = new Parameters({
-    context: toGenerateContext(),
+    context: toGenerateContext({ oasDocument: parsed }),
     destinationPath: DOC,
     title: 'Query parameters',
-    parameters: [
-      new OasParameter({
-        ...OasParameter.filler, name: 'filter',
-        location: 'query',
-        description: new Present('Filter criteria'),
-        schema: new OasObject({ ...OasObject.filler, properties: { status: new OasString(OasString.filler) } })
-      })
-    ]
+    parameters: parsed.value.operations[0].toParams(['query'])
   })
 
   assertEquals(
     snippet.toString(),
-    '## Query parameters\n\n**filter** `object` — Filter criteria\n- **status** `string`'
+    '## Query parameters\n\n**filter** [`GetApiPetsFilterParam`](#type-GetApiPetsFilterParam) — Filter criteria'
   )
 })
 
@@ -149,6 +164,6 @@ Deno.test('Parameters - a content parameter renders the JSON schema when a non-J
 
   assertEquals(
     snippet.toString(),
-    '## Query parameters\n\n**filter** `object`\n- **status** `string`\n\nContent types: `text/plain`, `application/vnd.api+json`'
+    '## Query parameters\n\n**filter** [`GetApiPetsFilterParam`](#type-GetApiPetsFilterParam)\n\nContent types: `text/plain`, `application/vnd.api+json`'
   )
 })

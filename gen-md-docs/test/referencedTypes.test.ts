@@ -74,7 +74,12 @@ Deno.test('referenced types - two refNames shown by the same name are both defin
 
   assertStringIncludes(markdown, '- **lower** [`Pet`](#type-pet)')
   assertStringIncludes(markdown, '- **upper** [`Pet`](#type-Pet)')
-  assertEquals(toTypeHeadings(markdown), ['### <a id="type-Pet"></a>Pet', '### <a id="type-pet"></a>Pet'])
+  // The parser makes the response object a component too, so it has a heading of its own.
+  assertEquals(toTypeHeadings(markdown), [
+    '### <a id="type-GetApiPetsResponse"></a>GetApiPetsResponse',
+    '### <a id="type-Pet"></a>Pet',
+    '### <a id="type-pet"></a>Pet'
+  ])
   assertStringIncludes(markdown, '### <a id="type-pet"></a>Pet\n\n`object`\n- **name** `string`')
   assertStringIncludes(markdown, '### <a id="type-Pet"></a>Pet\n\n`object`\n- **id** `integer`')
 })

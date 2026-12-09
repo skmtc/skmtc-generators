@@ -5,7 +5,7 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { Stringable } from '@skmtc/core/Stringable'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { OasObject } from '@skmtc/core/OasObject'
+import type { OasObject } from '@skmtc/core/OasObject'
 import { getLabel, schemaToField } from '../schemaToField.ts'
 import { openModel, repeatsModel, type OpenModels } from '../openModels.ts'
 import { toTsValue } from '@skmtc/gen-typescript'
@@ -41,7 +41,7 @@ export class Table extends TsSnippet {
     return resolvedSchema.type === 'object'
       ? new ObjectTable({
           context,
-          schema,
+          schema: resolvedSchema,
           name,
           label,
           destinationPath,
@@ -130,7 +130,7 @@ export class SimpleTable extends TsSnippet {
 
 type ObjectTableArgs = {
   context: GenerateContextType
-  schema: OasSchema | OasRef<'schema'>
+  schema: OasObject
   name: string
   label: string | undefined
   destinationPath: string
@@ -148,7 +148,7 @@ export class ObjectTable extends TsSnippet {
   constructor({
     context,
     label,
-    schema,
+    schema: parentSchema,
     name,
     isRequired,
     destinationPath,
@@ -156,18 +156,6 @@ export class ObjectTable extends TsSnippet {
     openModels
   }: ObjectTableArgs) {
     super({ context })
-
-    const resolvedSchema = schema.resolve()
-
-    const parentSchema =
-      resolvedSchema.type === 'object'
-        ? resolvedSchema
-        : new OasObject({
-            ...OasObject.filler,
-            properties: {
-              name: resolvedSchema
-            }
-          })
 
     // The headers and the cells both come from `items`, so a column that would
     // repeat a model is left out of both.

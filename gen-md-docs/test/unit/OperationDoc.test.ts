@@ -54,6 +54,9 @@ Deno.test('OperationDoc - composes the full operation document', () => {
       '**id** `string` required — The pet identifier',
       '## Responses',
       '### `200` — A pet',
+      '[`GetApiPetsIdResponse`](#type-GetApiPetsIdResponse)',
+      '## Referenced types',
+      '### <a id="type-GetApiPetsIdResponse"></a>GetApiPetsIdResponse',
       '`object`\n- **id** `integer`\n- **name** `string`'
     ].join('\n\n')
   )
@@ -87,7 +90,7 @@ Deno.test('OperationDoc - renders the JSON request body schema when a non-JSON m
 
   assertStringIncludes(
     document,
-    '## Request body\n\nContent types: `text/plain`, `application/vnd.api+json`\n\n`object`\n- **name** `string`'
+    '## Request body\n\nContent types: `text/plain`, `application/vnd.api+json`\n\n[`CreateApiPetsBody`](#type-CreateApiPetsBody)'
   )
 })
 

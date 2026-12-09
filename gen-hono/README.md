@@ -65,6 +65,10 @@ change the generator.
 The resource is the first segment of the path. Names come from the method and the path, never from
 `operationId`: `GET /users/{id}` is `getApiUsersId`.
 
+The parser makes each object, union and enum (two values or more) of the document a model. A model gets its name from
+its place: the object of the `200` response of `GET /search` is `getApiSearchResponse`, in
+`@/types/`. The route file keeps the schema of the parameters and each array or scalar.
+
 For `GET /users/{id}`, with a `200` and a `404` response:
 
 ```ts
