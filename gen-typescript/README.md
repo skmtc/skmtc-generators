@@ -125,6 +125,22 @@ The name of a type comes from the name of its schema, in PascalCase:
 file is `@/types/<name>.generated.ts`, with a lower-case first letter:
 `@/types/userProfile.generated.ts`.
 
+One function makes each name:
+[`toIdentifierName` in `src/base.ts`](https://github.com/skmtc/skmtc-generators/blob/main/gen-typescript/src/base.ts#L10).
+To change the rule for every model,
+[clone the generator](#change-what-it-writes) and edit that function. For
+example, this gives `UserDto` for `User`:
+
+```ts
+toIdentifierName({ ref, enrichments }): string {
+  return enrichments.subject?.name ?? sanitize(`${capitalize(camelCase(ref.refName))}Dto`, { type: 'type' }).name
+},
+```
+
+The file and the imports follow the name: `@/types/userDto.generated.ts`. To
+change the name of one model and keep the rule, see
+[Naming a model](#naming-a-model).
+
 ### Nested schemas
 
 The parser makes each nested object a component of the document. Its name
@@ -171,6 +187,10 @@ export const typescriptEntry = toTypescriptEntry({
 An `enum` on the string comes before its format.
 
 ## Naming a model
+
+This section is about the name of one model. To change how every name is
+made, edit `toIdentifierName` in `src/base.ts`: see
+[Names and files](#names-and-files).
 
 A model is named from its `refName` (the last segment of its `$ref`). Two
 models can have names that come out the same, such as `pet` and `Pet`, or
