@@ -12,6 +12,14 @@
  * compiler, and sends JSON through its codecs.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
+import { CustomValue } from '@skmtc/core/CustomValue'
+import { GenerateContext } from '@skmtc/core/GenerateContext'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { OasDocument } from '@skmtc/core/OasDocument'
+import { OasObject } from '@skmtc/core/OasObject'
+import * as log from '@std/log/logger'
+import scalaCirceEntry from './mod.ts'
+import { ScalaCirceClass } from './src/ScalaCirceClass.ts'
 import { edgeFixture, inlineFixture, namesFixture } from './test/fixtures.ts'
 import { generate } from './test/generate.ts'
 
@@ -621,6 +629,50 @@ type Anything = Json
   assertStringIncludes(artifacts['orders/Animal.generated.scala'], 'final case class Animal(')
   // A $ref to a component that is a $ref is a second name of the target of both.
   assertStringIncludes(artifacts['orders/Creature.generated.scala'], 'type Creature = ClientModel')
+})
+
+Deno.test('a number or an integer with another format keeps the Scala type of no format', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Other formats', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Score: { type: 'number', format: 'double' },
+        Total: { type: 'integer', format: 'int64' },
+      },
+    },
+  })
+
+  assertStringIncludes(artifacts['orders/Score.generated.scala'], 'type Score = Double')
+  assertStringIncludes(artifacts['orders/Total.generated.scala'], 'type Total = Long')
+})
+
+Deno.test('a property that another generator gave as a custom value has no description, and renders as it is', () => {
+  const context = new GenerateContext({
+    document: { type: 'oas', value: new OasDocument() },
+    settings: undefined,
+    logger: new log.Logger('test', 'ERROR'),
+    captureCurrentResult: () => {},
+    // @ts-expect-error - the map is generic over the enrichment type; one entry is not
+    toGeneratorConfigMap: () => ({ [scalaCirceEntry.id]: scalaCirceEntry }),
+  })
+
+  const holder = new ScalaCirceClass({
+    context,
+    destinationPath: '@/orders/Holder.generated.scala',
+    generatorKey: toGeneratorOnlyKey({ generatorId: scalaCirceEntry.id }),
+    objectSchema: new OasObject({
+      ...OasObject.filler,
+      properties: { extra: new CustomValue({ context, value: 'Custom' }) },
+      required: ['extra'],
+    }),
+    typeName: 'Holder',
+    reference: 'Holder',
+  })
+
+  assertEquals(holder.fields.map((field) => field.description), [undefined])
+  assertEquals(`${holder.fields[0]}`, 'extra: Custom')
 })
 
 Deno.test('a value that can be absent is one Option, in a field and in a list', () => {

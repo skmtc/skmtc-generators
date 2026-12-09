@@ -332,6 +332,36 @@ namespace Orders;
   ])
 })
 
+Deno.test('a format with no C# type of its own keeps the type of its schema', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Other formats', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Contact: {
+          type: 'object',
+          required: ['email', 'score', 'total'],
+          properties: {
+            email: { type: 'string', format: 'email' },
+            score: { type: 'number', format: 'double' },
+            total: { type: 'integer', format: 'int64' },
+          },
+        },
+      },
+    },
+  })
+
+  const properties = artifacts['Orders/Contact.generated.cs'].split('\n')
+    .filter((line) => line.startsWith('    public '))
+
+  assertEquals(properties, [
+    '    public required string Email { get; init; }',
+    '    public required double Score { get; init; }',
+    '    public required long Total { get; init; }',
+  ])
+})
+
 Deno.test('no property has the name of another, of its record or of a member of every record', () => {
   const { artifacts } = generate(edgeFixture)
   const event = artifacts['Orders/Event.generated.cs']

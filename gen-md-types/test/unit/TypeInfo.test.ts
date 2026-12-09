@@ -2,6 +2,7 @@ import { assertEquals, assertThrows } from '@std/assert'
 import { OasArray } from '@skmtc/core/OasArray'
 import { OasBoolean } from '@skmtc/core/OasBoolean'
 import { OasInteger } from '@skmtc/core/OasInteger'
+import { OasNumber } from '@skmtc/core/OasNumber'
 import { OasObject } from '@skmtc/core/OasObject'
 import { OasString } from '@skmtc/core/OasString'
 import { OasUnion } from '@skmtc/core/OasUnion'
@@ -105,5 +106,30 @@ Deno.test('TypeInfo - a schema type it has no case for fails and names the type'
     () => new TypeInfo({ context: toGenerateContext(), ...inline(schema), required: true }),
     Error,
     'Unhandled schema type: tuple'
+  )
+})
+
+Deno.test('TypeInfo - writes no empty format and no null default, and shows write-only', () => {
+  const snippet = new TypeInfo({
+    context: toGenerateContext(),
+    ...inline(new OasString({ ...OasString.filler, format: new Present(''), nullable: true, writeOnly: true, default: new Present(null) })),
+    required: false
+  })
+
+  assertEquals(snippet.toString(), '`string` nullable write-only')
+})
+
+Deno.test('TypeInfo - a number shows its multiple, an array its maximum items, an object its property counts', () => {
+  const context = toGenerateContext()
+  const toInfo = (schema: OasSchema) => `${new TypeInfo({ context, ...inline(schema), required: false })}`
+
+  assertEquals(toInfo(new OasNumber({ ...OasNumber.filler, multipleOf: new Present(5) })), '`number` (multiple of: 5)')
+  assertEquals(
+    toInfo(new OasArray({ ...OasArray.filler, items: new OasString(OasString.filler), maxItems: new Present(3) })),
+    '`string[]` (max items: 3)'
+  )
+  assertEquals(
+    toInfo(new OasObject({ ...OasObject.filler, minProperties: new Present(1), maxProperties: new Present(4) })),
+    '`object` (min properties: 1, max properties: 4)'
   )
 })

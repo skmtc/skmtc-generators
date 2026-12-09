@@ -560,6 +560,29 @@ Deno.test('a model that is not an object and not an enum is a record of its Java
   )
 })
 
+Deno.test('a number or an integer with another format keeps the Java type of no format', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Other formats', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Score: { type: 'number', format: 'double' },
+        Total: { type: 'integer', format: 'int64' },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['orders/Score.java'],
+    '  @JsonValue Double value\n',
+  )
+  assertStringIncludes(
+    artifacts['orders/Total.java'],
+    '  @JsonValue Long value\n',
+  )
+})
+
 Deno.test('a model that is one $ref is a copy of the model it names, and a second $ref wraps it', () => {
   const { artifacts } = generate(namesFixture)
 

@@ -240,6 +240,15 @@ Deno.test('ArktypeString - a pattern JavaScript rejects takes the value form, so
   )
 })
 
+Deno.test('ArktypeString - an empty pattern checks nothing, so the string keeps its string syntax', () => {
+  const arktypeString = toArktypeString(new OasString({ ...OasString.filler, pattern: new Present('') }))
+
+  assertEquals(arktypeString.pattern, nothing)
+  assertEquals(arktypeString.skippedPattern, nothing)
+  assertEquals(arktypeString.stringSyntax, 'string')
+  assertEquals(arktypeString.toString(), '"string"')
+})
+
 Deno.test('ArktypeString - an enum beside a pattern JavaScript rejects does not skip or warn', () => {
   const arktypeString = toArktypeString(new OasString({ ...OasString.filler, enums: new Present(['a', 'b']), pattern: new Present('(?i)abc') }))
 

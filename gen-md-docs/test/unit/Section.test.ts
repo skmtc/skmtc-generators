@@ -2,7 +2,7 @@ import { assert, assertEquals } from '@std/assert'
 import { OasNumber } from '@skmtc/core/OasNumber'
 import { OasObject } from '@skmtc/core/OasObject'
 import { OasString } from '@skmtc/core/OasString'
-import { Section } from '../../src/snippets/Section.ts'
+import { Section, toRequestBodySection } from '../../src/snippets/Section.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
 import { toContent } from '../../src/toContent.ts'
@@ -93,4 +93,29 @@ Deno.test('toContent - lists a non-JSON media type, but not a plain single appli
   const response = operation.responses['200']
   assert(response !== undefined && !response.isRef())
   assertEquals(toContent(response.content).listedMediaTypes, [])
+})
+
+Deno.test('toRequestBodySection - a body with a description and no schema is a section, and one with neither is nothing', () => {
+  const parsed = toParsedDocument({
+    openapi: '3.0.0',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: {
+      '/described': {
+        post: { requestBody: { description: 'Any bytes', content: {} }, responses: { '204': { description: 'ok' } } }
+      },
+      '/empty': {
+        post: { requestBody: { content: {} }, responses: { '204': { description: 'ok' } } }
+      }
+    }
+  })
+  assert(parsed.type === 'oas')
+
+  const context = toGenerateContext({ oasDocument: parsed })
+  const [described, empty] = parsed.value.operations
+  assert(described !== undefined && empty !== undefined)
+
+  const section = toRequestBodySection({ context, requestBody: described.requestBody, destinationPath: DOC })
+
+  assertEquals(`${section}`, '## Request body\n\nAny bytes')
+  assertEquals(toRequestBodySection({ context, requestBody: empty.requestBody, destinationPath: DOC }), nothing)
 })

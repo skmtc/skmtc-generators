@@ -180,6 +180,13 @@ Deno.test('ValibotString - a pattern JavaScript rejects is left out, with a comm
   )
 })
 
+Deno.test('ValibotString - an empty pattern checks nothing, so it renders no v.regex() and no comment', () => {
+  const valibotString = toValibotString(new OasString({ ...OasString.filler, pattern: new Present('') }))
+
+  assertEquals(valibotString.skippedPattern, nothing)
+  assertEquals(valibotString.toString(), 'v.string()')
+})
+
 Deno.test('ValibotString - an enum beside a pattern JavaScript rejects does not skip or warn', () => {
   const valibotString = toValibotString(new OasString({ ...OasString.filler, enums: new Present(['a', 'b']), pattern: new Present('(?i)abc') }))
 

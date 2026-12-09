@@ -264,6 +264,17 @@ Deno.test("ZodString - a pattern JavaScript rejects is left out, with a comment"
   );
 });
 
+Deno.test("ZodString - minLength 0 checks nothing, so it renders no .min()", () => {
+  assertEquals(toZodString(new OasString({ ...OasString.filler, minLength: new Present(0) })).toString(), "z.string()");
+});
+
+Deno.test("ZodString - an empty pattern checks nothing, so it renders no .regex() and no comment", () => {
+  const zodString = toZodString(new OasString({ ...OasString.filler, pattern: new Present("") }));
+
+  assertEquals(zodString.skippedPattern, nothing);
+  assertEquals(zodString.toString(), "z.string()");
+});
+
 Deno.test("ZodString - an enum beside a pattern JavaScript rejects does not skip or warn", () => {
   const zodString = toZodString(new OasString({ ...OasString.filler, enums: new Present(["a", "b"]), pattern: new Present("(?i)abc") }));
 

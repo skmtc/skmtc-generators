@@ -287,6 +287,27 @@ Deno.test('an operation with no tag is in the default service, with its body', (
   )
 })
 
+Deno.test('a parameter with a description gets a Parameter line in the comment of its method', () => {
+  const document = structuredClone(petstore)
+
+  Object.assign(document.paths['/pets/{petId}'].get.parameters[0], {
+    description: 'The id of the pet.',
+  })
+
+  const { artifacts } = generate(document)
+
+  assertStringIncludes(
+    artifacts[PETS],
+    `    /// Find a pet by its id.
+    ///
+    /// GET /pets/{petId}
+    ///
+    /// - Parameter petId: The id of the pet.
+    public func getApiPetsPetId(petId: Int) async throws -> Pet {
+`,
+  )
+})
+
 Deno.test('a method is named from its method and path, never from operationId', () => {
   const document = structuredClone(petstore)
 

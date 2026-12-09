@@ -553,6 +553,25 @@ Deno.test('a COMPONENT named after a structural marker keeps its own name in syn
   )
 })
 
+Deno.test('a component that is a reference to a reference takes the description beside it as KDoc', () => {
+  // `Alias` → `Middle` → `Target`: one step from `Alias` is `Middle`, which
+  // is still a reference, with its description as a string.
+  const { artifacts, manifest } = generate({
+    ...toDocument({
+      Target: { type: 'object', properties: { id: { type: 'string' } } },
+      Middle: { $ref: '#/components/schemas/Target', description: 'The middle.' },
+      Alias: { $ref: '#/components/schemas/Middle' }
+    }),
+    openapi: '3.1.0'
+  })
+
+  assertNoResultErrors(manifest)
+  assertStringIncludes(
+    artifacts['com/example/models/Alias.generated.kt'],
+    '/** The middle. */\ntypealias Alias = Target'
+  )
+})
+
 Deno.test('allOf-composed union members qualify — the canonical base-composition idiom', () => {
   // The OpenAPI spec's flagship polymorphism style: shared fields on a
   // base, members compose via allOf, parent is a discriminated oneOf.

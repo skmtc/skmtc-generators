@@ -123,3 +123,24 @@ Deno.test("OperationDoc - notes a parameter's serialization, lists a content par
   assertStringIncludes(document, '**Headers**\n\n- **X-Old** `string` _(deprecated)_')
   assertStringIncludes(document, '**Links**\n\n- **next** → `listPets` — The next page')
 })
+
+Deno.test('OperationDoc - leaves out the Responses section of an operation with no responses', () => {
+  const parsed = toParsedDocument({
+    openapi: '3.0.0',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: { '/ping': { get: { summary: 'Ping', responses: {} } } }
+  })
+
+  assert(parsed.type === 'oas')
+
+  const document = toOperationDocument({ parsed, operation: parsed.value.operations[0] })
+
+  assertEquals(
+    document,
+    [
+      '---\ntype: operation\ntitle: "Ping"\nmethod: GET\npath: "/ping"\n---',
+      '# Ping',
+      '`GET` `/ping`'
+    ].join('\n\n')
+  )
+})

@@ -1,4 +1,5 @@
 import { assert, assertEquals } from '@std/assert'
+import { OasArray } from '@skmtc/core/OasArray'
 import { OasInteger } from '@skmtc/core/OasInteger'
 import { OasObject } from '@skmtc/core/OasObject'
 import { OasParameter } from '@skmtc/core/OasParameter'
@@ -68,6 +69,47 @@ Deno.test('Parameters - expands the fields of an object parameter', () => {
   assertEquals(
     snippet.toString(),
     '## Query parameters\n\n**filter** `object` — Filter criteria\n- **status** `string`'
+  )
+})
+
+Deno.test('Parameters - a parameter with neither schema nor content renders its name and description', () => {
+  const snippet = new Parameters({
+    context: toGenerateContext(),
+    destinationPath: DOC,
+    title: 'Header parameters',
+    parameters: [
+      new OasParameter({
+        ...OasParameter.filler, name: 'X-Trace',
+        location: 'header',
+        description: new Present('The trace identifier')
+      })
+    ]
+  })
+
+  assertEquals(snippet.toString(), '## Header parameters\n\n**X-Trace** — The trace identifier')
+})
+
+Deno.test('Parameters - notes deprecated, a non-default style and explode, and allowReserved', () => {
+  const snippet = new Parameters({
+    context: toGenerateContext(),
+    destinationPath: DOC,
+    title: 'Query parameters',
+    parameters: [
+      new OasParameter({
+        ...OasParameter.filler, name: 'tags',
+        location: 'query',
+        deprecated: true,
+        style: 'pipeDelimited',
+        explode: true,
+        allowReserved: true,
+        schema: new OasArray({ ...OasArray.filler, items: new OasString(OasString.filler) })
+      })
+    ]
+  })
+
+  assertEquals(
+    snippet.toString(),
+    '## Query parameters\n\n**tags** `string[]`\n\n_deprecated, style: pipeDelimited, exploded, allows reserved characters_'
   )
 })
 

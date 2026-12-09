@@ -1,4 +1,6 @@
 import { assert, assertEquals } from '@std/assert'
+import { OasDocument } from '@skmtc/core/OasDocument'
+import { OasSecurityRequirement } from '@skmtc/core/OasSecurityRequirement'
 import { Security } from '../../src/snippets/Security.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
@@ -49,4 +51,14 @@ Deno.test('Security - lists requirements with scheme kind and scopes', () => {
       '- `bearerAuth` (HTTP bearer)'
     ].join('\n')
   )
+})
+
+Deno.test('Security - names a scheme the document does not declare as it is, with no scopes', () => {
+  const security = new Security({
+    context: toGenerateContext(),
+    security: [new OasSecurityRequirement({ requirement: { missing: [] } }, new OasDocument())],
+    securitySchemes: undefined
+  })
+
+  assertEquals(security.toString(), ['## Security', '', '- `missing`'].join('\n'))
 })

@@ -276,3 +276,92 @@ Deno.test('toSiteTypeInfo - a site it has no case for fails and names its type',
     'Unhandled schema site type: inline'
   )
 })
+
+Deno.test('Schema - writes the title in italics before the description', () => {
+  const snippet = new Schema({
+    context: toGenerateContext(),
+    name: 'name',
+    schema: new OasString({ ...OasString.filler, title: new Present('Pet name'), description: new Present('What the pet is called') }),
+    required: false
+  })
+
+  assertEquals(snippet.toString(), '**name** `string` _Pet name_ — What the pet is called')
+})
+
+Deno.test('Schema - a required $ref that names nothing, and an array of one, are marked unresolved after required', () => {
+  const parsed = toParsedDocument({
+    openapi: '3.0.0',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: {
+      '/one': {
+        post: {
+          requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/Missing' } } } },
+          responses: { '200': { description: 'ok' } }
+        }
+      },
+      '/many': {
+        post: {
+          requestBody: {
+            content: { 'application/json': { schema: { type: 'array', items: { $ref: '#/components/schemas/Missing' } } } }
+          },
+          responses: { '200': { description: 'ok' } }
+        }
+      }
+    }
+  }, { system: docsSystem })
+
+  assert(parsed.type === 'oas')
+
+  const [one, many] = parsed.value.operations.map(operation => operation.toRequestBody(({ schema }) => schema))
+  assertExists(one)
+  assertExists(many)
+
+  const context = toGenerateContext({ oasDocument: parsed })
+
+  assertEquals(`${new Schema({ context, name: undefined, schema: one, required: true })}`, '`Missing` required (unresolved $ref)')
+  assertEquals(`${new Schema({ context, name: undefined, schema: many, required: true })}`, '`Missing[]` required (unresolved $ref)')
+})
+
+Deno.test('Schema - a $ref to an alias links to the alias, required when it is, and its definition shows the external docs', () => {
+  const parsed = toParsedDocument({
+    openapi: '3.0.0',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        post: {
+          requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/PetAlias' } } } },
+          responses: { '200': { description: 'ok' } }
+        }
+      }
+    },
+    components: {
+      schemas: {
+        PetAlias: { $ref: '#/components/schemas/Pet' },
+        Pet: {
+          type: 'object',
+          properties: { name: { type: 'string' } },
+          externalDocs: { url: 'https://example.com/pets', description: 'Pet docs' }
+        }
+      }
+    }
+  })
+
+  assert(parsed.type === 'oas')
+
+  const bodyRef = parsed.value.operations[0].toRequestBody(({ schema }) => schema)
+  assertExists(bodyRef)
+
+  const context = toGenerateContext({ oasDocument: parsed })
+  const body = new Schema({ context, name: undefined, schema: bodyRef, required: true })
+
+  assertEquals(body.toString(), '[`PetAlias`](#type-PetAlias) required')
+  assertEquals(`${new Schema({ context, name: undefined, schema: bodyRef, required: false })}`, '[`PetAlias`](#type-PetAlias)')
+
+  new DocumentSchema({ context, schema: body, documentPath: DOC })
+  const file = context.getFile(DOC)
+  assert(file instanceof MdFile)
+  assertEquals(
+    `${file.index.sections.get('Pet')}`,
+    '### <a id="type-Pet"></a>Pet\n\n`object`\n- **name** `string`\n\n**See also:** [Pet docs](https://example.com/pets)'
+  )
+})

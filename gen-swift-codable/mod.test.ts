@@ -477,6 +477,22 @@ Deno.test('the kind of a declaration follows the Swift type of the schema', () =
   )
 })
 
+Deno.test('a number with a format other than float is a Double', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Other formats', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: { Score: { type: 'number', format: 'double' } },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['Sources/Orders/Score.generated.swift'],
+    'public typealias Score = Double\n',
+  )
+})
+
 Deno.test('each type renders where a property writes it', () => {
   const { artifacts } = generate(namesFixture)
 

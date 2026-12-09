@@ -115,3 +115,25 @@ Deno.test('toSchemeDetail - a security scheme type it has no case for fails and 
     'Unhandled security scheme type: mutualTLS'
   )
 })
+
+Deno.test('TopHeader - an OAuth2 scheme with no flows and no scopes is named OAuth2 alone', () => {
+  const parsed = toParsedDocument({
+    openapi: '3.0.3',
+    info: { title: 'Schemes', version: '1' },
+    paths: {},
+    components: { securitySchemes: { oauth: { type: 'oauth2', flows: {} } } }
+  })
+  assert(parsed.type === 'oas')
+
+  const index = new TopHeader({
+    context: toGenerateContext({ oasDocument: parsed }),
+    title: 'Schemes',
+    version: undefined,
+    description: nothing,
+    servers: [],
+    externalDocs: undefined,
+    securitySchemes: parsed.value.components?.securitySchemes
+  })
+
+  assertStringIncludes(`${index}`, '## Authentication\n\n- `oauth` — OAuth2')
+})

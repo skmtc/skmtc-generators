@@ -11,6 +11,12 @@
  * `test/typecheck.test.ts` compiles this same output with `erlc`.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
+import { CustomValue } from '@skmtc/core/CustomValue'
+import { GenerateContext } from '@skmtc/core/GenerateContext'
+import { OasDocument } from '@skmtc/core/OasDocument'
+import { OasObject } from '@skmtc/core/OasObject'
+import * as log from '@std/log/logger'
+import erlangJsonEntry, { toErlangJsonValue } from './mod.ts'
 import { edgeFixture } from './test/fixtures.ts'
 import { generate } from './test/generate.ts'
 
@@ -389,6 +395,91 @@ Deno.test('null is a value of a type only where the schema says so', () => {
                         Value
                 end};`,
   )
+})
+
+Deno.test('an enum with no value that is safe as an atom is a binary, as no enum is', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Unsafe enum', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: { Flag: { type: 'string', enum: ['true', 'false'] } },
+    },
+  })
+  const flag = artifacts['orders/src/flag_model.erl']
+
+  assertStringIncludes(flag, '-type t() :: binary().')
+  assertStringIncludes(flag, 'from_json(Json) ->\n    Json.')
+})
+
+Deno.test('an integer enum with no number in it is integer(), as no enum is', () => {
+  const { artifacts } = generate({
+    openapi: '3.1.0',
+    info: { title: 'Null enum', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: { Level: { type: ['integer', 'null'], enum: [null] } },
+    },
+  })
+  const level = artifacts['orders/src/level_model.erl']
+
+  assertStringIncludes(level, '-type t() :: integer() | null.')
+  assertStringIncludes(level, 'from_json(Json) ->\n    Json.')
+})
+
+Deno.test('a component that is a reference to a reference takes the description beside it', () => {
+  const { artifacts } = generate({
+    openapi: '3.1.0',
+    info: { title: 'Reference chain', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Target: { type: 'object', properties: { id: { type: 'string' } } },
+        Middle: {
+          $ref: '#/components/schemas/Target',
+          description: 'The middle.',
+        },
+        Alias: { $ref: '#/components/schemas/Middle' },
+      },
+    },
+  })
+  const alias = artifacts['orders/src/alias_model.erl']
+
+  assertStringIncludes(alias, '-moduledoc "The middle.".')
+  assertStringIncludes(
+    alias,
+    '-doc "The middle.".\n-type t() :: target_model:t().',
+  )
+  assertStringIncludes(
+    alias,
+    'from_json(Json) ->\n    target_model:from_json(Json).',
+  )
+})
+
+Deno.test('a property that another generator gave as a custom value has no comment, and renders as it is', () => {
+  const context = new GenerateContext({
+    document: { type: 'oas', value: new OasDocument() },
+    settings: undefined,
+    logger: new log.Logger('test', 'ERROR'),
+    captureCurrentResult: () => {},
+    // @ts-expect-error - the map is generic over the enrichment type; one entry is not
+    toGeneratorConfigMap: () => ({ [erlangJsonEntry.id]: erlangJsonEntry }),
+  })
+
+  const value = toErlangJsonValue({
+    context,
+    destinationPath: '@/holder_model.erl',
+    schema: new OasObject({
+      ...OasObject.filler,
+      properties: { extra: new CustomValue({ context, value: 'custom()' }) },
+      required: ['extra'],
+    }),
+    required: true,
+    subject: 'Json',
+    depth: 0,
+  })
+
+  assertEquals(`${value}`, '#{\n    extra := custom()\n}')
 })
 
 Deno.test('a component that says nullable itself reads null in its own module', () => {
