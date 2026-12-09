@@ -160,6 +160,25 @@ const fixture = {
   },
 }
 
+/** An inline enum and an inline object with a `default`: the parser makes each a component. */
+const inlineDefaultsDocument = {
+  openapi: '3.0.3',
+  info: { title: 'Inline defaults', version: '1.0.0' },
+  paths: {},
+  components: {
+    schemas: {
+      Order: {
+        type: 'object',
+        properties: {
+          status: { type: 'string', enum: ['a', 'b'], default: 'a' },
+          size: { type: 'integer', default: 3 },
+          plain: { type: 'string', enum: ['x', 'y'] },
+        },
+      },
+    },
+  },
+}
+
 type GenerateOptions = {
   /** The document, when a test needs one the fixture is not. */
   document?:
@@ -167,6 +186,7 @@ type GenerateOptions = {
     | typeof additionalPropertiesDocument
     | typeof patternDocument
     | typeof emptyEnumDocument
+    | typeof inlineDefaultsDocument
   /** This generator's `_generator` scope: `defaults`. */
   generator?: EnrichmentSchema['generator']
   /** Run the query-params consumer below alongside, as a route generator would. */
@@ -751,6 +771,25 @@ Deno.test('a component named with the reserved suffix is refused by name', () =>
     JSON.stringify(manifest.results),
     '"DateFromString":{"variant":{"main":"error"}}',
   )
+})
+
+Deno.test('a property keeps the default of its inline enum', () => {
+  // The trap: the parser moves `default` to the component it makes, and
+  // `Schema.optional(OrderPropertiesStatus)` does not run the default of
+  // the model.
+  const order = generate({ document: inlineDefaultsDocument, generator: { defaults: true } })
+    .artifacts['schema-effect/order.generated.ts']
+
+  assertStringIncludes(
+    order,
+    'status: OrderPropertiesStatus.pipe(Schema.withDecodingDefaultType(Effect.succeed("a")))',
+  )
+  assertStringIncludes(order, 'size: Schema.Int.pipe(Schema.withDecodingDefaultType(Effect.succeed(3)))')
+  assertStringIncludes(order, 'plain: Schema.optional(OrderPropertiesPlain)')
+
+  const without = generate({ document: inlineDefaultsDocument }).artifacts['schema-effect/order.generated.ts']
+
+  assertStringIncludes(without, 'status: Schema.optional(OrderPropertiesStatus)')
 })
 
 Deno.test('a default is decoded in only where the project asks for it', () => {
