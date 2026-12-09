@@ -10,6 +10,12 @@
  * `test/typecheck.test.ts` compiles this same output with `go vet`.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
+import { CustomValue } from '@skmtc/core/CustomValue'
+import { GenerateContext } from '@skmtc/core/GenerateContext'
+import { OasDocument } from '@skmtc/core/OasDocument'
+import { OasObject } from '@skmtc/core/OasObject'
+import * as log from '@std/log/logger'
+import goJsonEntry, { toGoJsonType } from './mod.ts'
 import { edgeFixture, namesFixture } from './test/fixtures.ts'
 import { generate } from './test/generate.ts'
 
@@ -297,6 +303,45 @@ Deno.test('an allOf that keeps a $ref fails the run, and names the setting', () 
   assertStringIncludes(
     JSON.stringify(manifest),
     'Set settings.parse.intersections to \\"merge\\"',
+  )
+})
+
+Deno.test('an object that another generator gives with no $ref is a struct in place, and a pointer where it can be absent', () => {
+  const context = new GenerateContext({
+    document: { type: 'oas', value: new OasDocument() },
+    settings: undefined,
+    logger: new log.Logger('test', 'ERROR'),
+    captureCurrentResult: () => {},
+    // @ts-expect-error - the map is generic over the enrichment type; one entry is not
+    toGeneratorConfigMap: () => ({ [goJsonEntry.id]: goJsonEntry }),
+  })
+
+  const destinationPath = '@/orders/holder.generated.go'
+
+  // The parser gives no such schema where a type is written: each object of
+  // a document is a component.
+  const toObject = (nullable: boolean) =>
+    new OasObject({
+      ...OasObject.filler,
+      nullable,
+      properties: { wrap: new CustomValue({ context, value: 'bool' }) },
+      required: ['wrap'],
+    })
+
+  const toType = (nullable: boolean, required: boolean) =>
+    `${toGoJsonType({ context, destinationPath, schema: toObject(nullable), required })}`
+
+  const struct = 'struct {\n\tWrap bool `json:"wrap"`\n}'
+
+  // The trap: the zero value of a struct is a value, so `null` and an
+  // absent value need a pointer.
+  assertEquals(
+    [toType(false, true), toType(true, true), toType(false, false)],
+    [struct, `*${struct}`, `*${struct}`],
+  )
+  assertEquals(
+    `${toGoJsonType({ context, destinationPath, schema: new OasObject({ ...OasObject.filler }), required: false })}`,
+    'map[string]any',
   )
 })
 

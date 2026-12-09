@@ -3,7 +3,7 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import { goJsonEntry } from './mod.ts'
 import { GoJsonArray } from './GoJsonArray.ts'
-import { GoJsonObject } from './GoJsonObject.ts'
+import { GoJsonDeclaredObject, GoJsonObject } from './GoJsonObject.ts'
 import { GoJsonDeclaredRef, GoJsonRef } from './GoJsonRef.ts'
 import { GoJsonDeclaredString, GoJsonString } from './GoJsonString.ts'
 import { GoJsonUnion } from './GoJsonUnion.ts'
@@ -17,15 +17,17 @@ import {
 
 /**
  * Where a schema renders, and the name of the type that a declaration
- * declares. Go writes two schemas in two ways:
+ * declares. Go writes three schemas in two ways:
  *
  * - A string with an enum is a type with a constant for each value where
  *   it is declared, and `string` where a type is written.
  * - A `$ref` is the name of its target where it is declared, and a
  *   pointer to it where a type is written and the value can be absent.
  *
- * An object has one form. The parser makes each object of the document a
- * component, so a type position has a `$ref` to it and not the object.
+ * - An object with properties is a struct where it is declared. Where a
+ *   type is written and the value can be absent, it is a pointer to the
+ *   struct. The parser makes each object of the document a component, so
+ *   a type position of a document has a `$ref` to it and not the object.
  */
 type Position = { declares: string } | undefined
 
@@ -65,13 +67,21 @@ const toGoJsonValue = (position: Position): SchemaToValueFn =>
         schema,
       })
     case 'object':
-      return new GoJsonObject({
-        context,
-        destinationPath,
-        objectSchema: schema,
-        modifiers,
-        generatorKey,
-      })
+      return position === undefined
+        ? new GoJsonObject({
+          context,
+          destinationPath,
+          objectSchema: schema,
+          modifiers,
+          generatorKey,
+        })
+        : new GoJsonDeclaredObject({
+          context,
+          destinationPath,
+          objectSchema: schema,
+          modifiers,
+          generatorKey,
+        })
     case 'union':
       return new GoJsonUnion({
         context,

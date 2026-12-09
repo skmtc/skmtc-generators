@@ -8,6 +8,7 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toGoJsonType } from './GoJson.ts'
+import { GoJsonOptional } from './GoJsonOptional.ts'
 import { GoJsonStruct } from './GoJsonStruct.ts'
 import { GoJsonUnknown } from './GoJsonScalars.ts'
 
@@ -23,14 +24,65 @@ type GoJsonObjectArgs = {
 }
 
 /**
- * An object: the value of a model's own definition.
+ * An object where a type is written: in a field, in a slice, in a map.
+ *
+ * It has the forms of `GoJsonDeclaredObject`. A struct is a value of its
+ * own, so where it can be absent or `null` it is a pointer:
+ * `*struct { … }`. A map can be `nil` itself.
+ *
+ * The parser makes each object of a document a component, so a type
+ * position of a document has a `$ref`. An object that another generator
+ * gives with no `$ref` arrives here.
+ */
+export class GoJsonObject extends GoSnippet {
+  type = 'object' as const
+  objectProperties: GoJsonStruct | null
+  recordProperties: GoJsonMap | null
+  modifiers: Modifiers
+  value: GoJsonOptional | GoJsonDeclaredObject
+
+  constructor(
+    { context, generatorKey, destinationPath, objectSchema, modifiers }:
+      GoJsonObjectArgs,
+  ) {
+    super({
+      context,
+      generatorKey,
+      stackTrail: objectSchema.stackTrail.clone(),
+    })
+
+    this.modifiers = modifiers
+
+    const declared = new GoJsonDeclaredObject({
+      context,
+      generatorKey,
+      destinationPath,
+      objectSchema,
+      modifiers,
+    })
+
+    this.objectProperties = declared.objectProperties
+    this.recordProperties = declared.recordProperties
+
+    this.value = declared.objectProperties
+      ? new GoJsonOptional({ type: declared, modifiers })
+      : declared
+  }
+
+  override toString(): string {
+    return `${this.value}`
+  }
+}
+
+/**
+ * An object where it is declared: the value of a model's own definition.
  *
  * With properties it is a struct. With `additionalProperties` only it is
  * `map[string]T`. With neither it is `map[string]any`. `toIdentifierType`
  * in `base.ts` gives the definition its kind by the same rule: a type, or
  * an alias.
  */
-export class GoJsonObject extends GoSnippet {
+export class GoJsonDeclaredObject extends GoSnippet {
   type = 'object' as const
   objectProperties: GoJsonStruct | null
   recordProperties: GoJsonMap | null
