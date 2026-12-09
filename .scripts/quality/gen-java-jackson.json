@@ -1,7 +1,7 @@
 {
   "functions": 65,
-  "mean": 1.74,
-  "max": 4,
+  "mean": 1.78,
+  "max": 7,
   "over": 0,
   "router": {
     "name": "Jackson.ts: toJacksonValue",

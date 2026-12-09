@@ -6,32 +6,59 @@ import { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { OasString } from '@skmtc/core/OasString'
 import type { OasUnion } from '@skmtc/core/OasUnion'
-import type { StackTrail } from '@skmtc/core/StackTrail'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toKotlinValue } from './Kotlin.ts'
 import { JACKSON_ANNOTATION_PACKAGE } from './lib.ts'
 import { toMemberTag } from './sealedMembership.ts'
 
-type KotlinMemberTagArgs = {
+type KotlinSealedInterfaceArgs = {
+  context: GenerateContextType
+  destinationPath: string
+  unionSchema: OasUnion
+  generatorKey: GeneratorKey
+}
+
+type KotlinSubTypeArgs = {
+  context: GenerateContextType
+  generatorKey: GeneratorKey
+  destinationPath: string
   member: OasRef<'schema'>
   discriminator: OasDiscriminator
 }
 
 /**
- * The value of the discriminator that says a JSON object is one member.
- * It is the key of `mapping` that points at the member. With no such key,
- * it is the one value that the member allows for the property
- * (`kind: { enum: ['cat'] }`). With neither, it is the name of the
- * member's schema, as OpenAPI has it.
+ * One `@JsonSubTypes` entry. Holds the walked member ref SNIPPET — never
+ * its rendered string — so the member's name stays in the value chain
+ * and its model construction/import stitching ride along. A `KtSnippet`
+ * (not a plain Stringable) so the entry's span carries the member ref's
+ * stackTrail like every other node in the tree.
+ *
+ * The tag is the value of the discriminator that says a JSON object is
+ * this member. It is the key of `mapping` that points at the member. With
+ * no such key, it is the one value that the member allows for the property
+ * (`kind: { enum: ['cat'] }`). With neither, it is the name of the member's
+ * schema, as OpenAPI has it.
  *
  * The parser makes an inline member a component with a name from its
  * place (`Pet_oneOf_0`), which no JSON has as a value. So the value of
  * the member comes before that name.
  */
-class KotlinMemberTag {
+class KotlinSubType extends KtSnippet {
+  member: TypeSystemValue
   tag: string
 
-  constructor({ member, discriminator }: KotlinMemberTagArgs) {
+  constructor(
+    { context, generatorKey, destinationPath, member, discriminator }: KotlinSubTypeArgs,
+  ) {
+    super({ context, generatorKey, stackTrail: member.stackTrail.clone() })
+
+    this.member = toKotlinValue({
+      schema: member,
+      required: true,
+      destinationPath,
+      context,
+    })
+
     const { propertyName, mapping = {} } = discriminator
 
     const target = member.resolve()
@@ -47,40 +74,6 @@ class KotlinMemberTag {
       : []
 
     this.tag = toMemberTag(member, mapping, values.length === 1 ? values[0] : member.refName)
-  }
-}
-
-type KotlinSealedInterfaceArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  unionSchema: OasUnion
-  generatorKey: GeneratorKey
-}
-
-type KotlinSubTypeArgs = {
-  context: GenerateContextType
-  generatorKey: GeneratorKey
-  stackTrail: StackTrail
-  member: TypeSystemValue
-  tag: string
-}
-
-/**
- * One `@JsonSubTypes` entry. Holds the walked member ref SNIPPET — never
- * its rendered string — so the member's name stays in the value chain
- * and its model construction/import stitching ride along. A `KtSnippet`
- * (not a plain Stringable) so the entry's span carries the member ref's
- * stackTrail like every other node in the tree.
- */
-class KotlinSubType extends KtSnippet {
-  member: TypeSystemValue
-  tag: string
-
-  constructor({ context, generatorKey, stackTrail, member, tag }: KotlinSubTypeArgs) {
-    super({ context, generatorKey, stackTrail })
-
-    this.member = member
-    this.tag = tag
   }
 
   override toString(): string {
@@ -132,19 +125,12 @@ export class KotlinSealedInterface extends KtSnippet {
         )
       }
 
-      const value = toKotlinValue({
-        schema: member,
-        required: true,
-        destinationPath,
-        context,
-      })
-
       return new KotlinSubType({
         context,
         generatorKey,
-        stackTrail: member.stackTrail.clone(),
-        member: value,
-        tag: new KotlinMemberTag({ member, discriminator }).tag,
+        destinationPath,
+        member,
+        discriminator,
       })
     })
 

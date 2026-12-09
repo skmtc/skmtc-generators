@@ -1,11 +1,11 @@
 {
-  "functions": 49,
+  "functions": 51,
   "mean": 2.14,
   "max": 9,
   "over": 0,
   "router": {
     "name": "GoJson.ts: toGoJsonValue",
-    "score": 16
+    "score": 17
   },
   "outsideClass": {
     "allowed": 10,
