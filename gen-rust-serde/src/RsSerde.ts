@@ -6,7 +6,7 @@ import { RsSerdeArray } from './RsSerdeArray.ts'
 import { RsSerdeDeclaredObject, RsSerdeObject } from './RsSerdeObject.ts'
 import { RsSerdeDeclaredRef, RsSerdeRef } from './RsSerdeRef.ts'
 import { RsSerdeDeclaredString, RsSerdeString } from './RsSerdeString.ts'
-import { RsSerdeDeclaredUnion, RsSerdeUnion } from './RsSerdeUnion.ts'
+import { RsSerdeDeclaredUnion } from './RsSerdeUnion.ts'
 import {
   RsSerdeBoolean,
   RsSerdeInteger,
@@ -16,13 +16,16 @@ import {
 } from './RsSerdeScalars.ts'
 
 /**
- * Where a schema renders. Rust writes four schemas in more than one way:
+ * Where a schema renders. Rust writes some schemas in more than one way:
  *
- * - An object with properties is the body of a struct where it is
- *   declared, and the name of a struct where a type is written.
- * - A string with an `enum`, a `oneOf` and an `anyOf` are the body of an
- *   enum where they are declared, and the name of an enum where a type is
- *   written.
+ * - An object with properties, a `oneOf` and an `anyOf` are the body of
+ *   a struct or an enum where they are declared. Rust can only name a
+ *   struct or an enum where a type is written. The parser makes each of
+ *   them a component, so such a position has a `$ref`.
+ * - An object with no properties is a `HashMap` in both positions.
+ * - A string with an `enum` is the body of an enum where it is declared.
+ *   Where a type is written, it is `String`: an enum of two values or
+ *   more is a component, and the position has a `$ref`.
  * - A `$ref` is the name of its target where it is declared. Where a type
  *   is written, it is a `Box` inside a cycle, unless it is an `element`:
  *   an item of a `Vec` or a value of a `HashMap`, which is on the heap.
@@ -91,21 +94,19 @@ const toRsSerdeValue = (position: Position): SchemaToValueFn =>
           generatorKey,
         })
     case 'union':
-      return declares
-        ? new RsSerdeDeclaredUnion({
-          context,
-          destinationPath,
-          unionSchema: schema,
-          modifiers,
-          generatorKey,
-        })
-        : new RsSerdeUnion({
-          context,
-          destinationPath,
-          unionSchema: schema,
-          modifiers,
-          generatorKey,
-        })
+      if (!declares) {
+        throw new Error(
+          `${schema.stackTrail.toSchemaPointer()} is a union where a type is written, which gen-rust-serde cannot render: Rust can only name an enum there. The parser makes each union of the document a component, so such a position has a $ref.`,
+        )
+      }
+
+      return new RsSerdeDeclaredUnion({
+        context,
+        destinationPath,
+        unionSchema: schema,
+        modifiers,
+        generatorKey,
+      })
     case 'intersection':
       throw new Error(
         `${schema.stackTrail.toSchemaPointer()} is an allOf that keeps a $ref, which gen-rust-serde cannot render: Rust has no intersection of types. Set settings.parse.intersections to "merge" in skmtc.config.json, and the parser merges each allOf into one schema.`,

@@ -143,7 +143,7 @@ async fn a_response_with_no_body_gives_no_value() {
 }
 
 #[tokio::test]
-async fn an_inline_response_is_a_struct() {
+async fn an_inline_response_is_a_model() {
     let (client, _requests) = serve(200, r#"{"total": 3, "byStatus": {"sold": 2}}"#);
 
     let inventory = client.get_api_store_inventory().await.unwrap();

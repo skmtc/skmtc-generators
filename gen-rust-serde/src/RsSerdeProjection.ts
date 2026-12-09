@@ -66,7 +66,8 @@ export class RsSerdeProjection extends RsSerdeBase {
   }
 
   // These two statics let another generator insert an inline schema with
-  // `insertNormalizedModel`. Its definition is an alias.
+  // `insertNormalizedModel`. Its definition is an alias, so an object with
+  // properties and a union, which have no type in place, stop the run.
   static schemaToValueFn = (...args: Parameters<typeof toRsSerdeType>) => {
     return toRsSerdeType(...args)
   }

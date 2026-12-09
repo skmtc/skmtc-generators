@@ -5,13 +5,11 @@ import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { createStruct } from '@skmtc/lang-rust/createIdentifier'
 import { RsGeneric } from '@skmtc/lang-rust/RsGeneric'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
 import { RsOption } from '@skmtc/lang-rust/RsType'
 import { ObjectShape } from './ObjectShape.ts'
 import { toRsSerdeElement } from './RsSerde.ts'
-import { RsSerdeInline } from './RsSerdeInline.ts'
 import { RsSerdeUnknown } from './RsSerdeScalars.ts'
 import { RsSerdeStruct } from './RsSerdeStruct.ts'
 
@@ -26,14 +24,17 @@ type RsSerdeObjectArgs = {
 /**
  * An object where a type is written: in a field, in a `Vec`, in a variant.
  *
- * With properties it is a struct, which a type position can only name:
- * `RsSerdeInlineStruct` declares the struct beside the definition that
- * uses it. With no properties it is a map of its `additionalProperties`.
+ * It is a map of its `additionalProperties`: `HashMap<String, T>`. An
+ * object with properties is a struct, which Rust can only name, so it
+ * has no form here. The parser makes each object of the document a
+ * component, and such a position has a `$ref`.
  */
 export class RsSerdeObject extends RsSnippet {
   type = 'object' as const
-  objectProperties: RsSerdeInlineStruct | null
-  recordProperties: RsSerdeMap | null
+  // The two fields of the TypeSystemObject contract that peers read. A
+  // struct has no form here, so there are no properties.
+  objectProperties: null = null
+  recordProperties: RsSerdeMap
   modifiers: Modifiers
 
   constructor(
@@ -45,15 +46,15 @@ export class RsSerdeObject extends RsSnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
+    if (new ObjectShape(objectSchema).isStruct) {
+      throw new Error(
+        `${objectSchema.stackTrail.toSchemaPointer()} is an object with properties where a type is written, which gen-rust-serde cannot render: Rust can only name a struct there. The parser makes each object of the document a component, so such a position has a $ref.`,
+      )
+    }
+
     this.modifiers = modifiers
 
-    const { isStruct } = new ObjectShape(objectSchema)
-
-    this.objectProperties = isStruct
-      ? new RsSerdeInlineStruct({ context, generatorKey, destinationPath, objectSchema, modifiers })
-      : null
-
-    this.recordProperties = isStruct ? null : new RsSerdeMap({
+    this.recordProperties = new RsSerdeMap({
       context,
       generatorKey,
       destinationPath,
@@ -63,16 +64,17 @@ export class RsSerdeObject extends RsSnippet {
   }
 
   override toString(): string {
-    return `${this.objectProperties ?? this.recordProperties}`
+    return `${this.recordProperties}`
   }
 }
 
 /**
  * An object where it is declared: the value of a model's own definition.
  *
- * With properties it is the body of a struct. With none it is the map
- * that the type position writes. `toIdentifierType` in `base.ts` gives the
- * definition its kind by the same rule: a struct, or an alias.
+ * With properties it is the body of a struct. With none it is a map of
+ * its `additionalProperties`, as `RsSerdeObject` writes it.
+ * `toIdentifierType` in `base.ts` gives the definition its kind by the
+ * same rule: a struct, or an alias.
  */
 export class RsSerdeDeclaredObject extends RsSnippet {
   type = 'object' as const
@@ -112,40 +114,6 @@ export class RsSerdeDeclaredObject extends RsSnippet {
 
   override toString(): string {
     return `${this.objectProperties ?? this.recordProperties}`
-  }
-}
-
-/**
- * An inline object with properties: a struct declared in the file that
- * uses it, and its name there.
- */
-class RsSerdeInlineStruct extends RsSnippet {
-  // The type of each property by its key: the contract that peers read.
-  properties: Record<string, TypeSystemValue>
-  name: RsSerdeInline
-
-  constructor(
-    { context, generatorKey, destinationPath, objectSchema, modifiers }: RsSerdeObjectArgs,
-  ) {
-    super({ context, generatorKey })
-
-    const struct = new RsSerdeStruct({ context, generatorKey, destinationPath, objectSchema })
-
-    this.properties = struct.properties
-
-    this.name = new RsSerdeInline({
-      context,
-      generatorKey,
-      destinationPath,
-      stackTrail: objectSchema.stackTrail,
-      createIdentifier: createStruct,
-      value: struct,
-      modifiers,
-    })
-  }
-
-  override toString(): string {
-    return `${this.name}`
   }
 }
 

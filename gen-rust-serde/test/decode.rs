@@ -4,7 +4,7 @@
 use sdk::models::types::{Figure, Message, Shape};
 
 #[test]
-fn a_member_that_is_not_a_ref_is_named_by_no_value() {
+fn the_type_of_a_member_is_not_a_value_of_the_discriminator() {
     let square: Figure = serde_json::from_str(r#"{"shape":"Square","side":2.0}"#).unwrap();
 
     assert!(matches!(square, Figure::Square(_)));

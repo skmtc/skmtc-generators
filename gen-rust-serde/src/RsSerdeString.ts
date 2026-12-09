@@ -3,7 +3,6 @@ import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
-import { createEnum } from '@skmtc/lang-rust/createIdentifier'
 import { RsAttribute, RsNameValue } from '@skmtc/lang-rust/RsAttribute'
 import { RsEnum, RsUnitVariant } from '@skmtc/lang-rust/RsEnum'
 import { RsNameScope } from '@skmtc/lang-rust/RsNameScope'
@@ -11,7 +10,6 @@ import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
 import { RsOption } from '@skmtc/lang-rust/RsType'
 import { toVariantName } from './base.ts'
 import { ENUM_TRAITS, RsSerdeDerive } from './RsSerdeDerive.ts'
-import { RsSerdeInline } from './RsSerdeInline.ts'
 import { StringEnum } from './StringEnum.ts'
 
 type RsSerdeStringArgs = {
@@ -27,8 +25,9 @@ type RsSerdeStringArgs = {
  * can be absent. Every format is a `String`: serde has no type of its own
  * for a date or a UUID.
  *
- * A string with an `enum` is a Rust enum, which a type position can only
- * name: `RsSerdeInline` declares it beside the definition that uses it.
+ * A string with an `enum` of two values or more is a component, so a
+ * type position has a `$ref` to it. An `enum` of one value stays here,
+ * and is a `String`.
  */
 export class RsSerdeString extends RsSnippet {
   type = 'string' as const
@@ -37,10 +36,10 @@ export class RsSerdeString extends RsSnippet {
   format: Maybe<string>
   enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
-  annotation: RsSerdeInline | RsOption
+  annotation: RsOption
 
   constructor(
-    { context, stringSchema, generatorKey, destinationPath, modifiers }: RsSerdeStringArgs,
+    { context, stringSchema, generatorKey, modifiers }: RsSerdeStringArgs,
   ) {
     super({
       context,
@@ -53,19 +52,7 @@ export class RsSerdeString extends RsSnippet {
     this.enums = stringSchema.enums
     this.modifiers = modifiers
 
-    const { values, isEmpty } = new StringEnum(stringSchema)
-
-    this.annotation = isEmpty
-      ? new RsOption({ type: 'String', modifiers })
-      : new RsSerdeInline({
-        context,
-        generatorKey,
-        destinationPath,
-        stackTrail: stringSchema.stackTrail,
-        createIdentifier: createEnum,
-        value: new RsSerdeEnum({ context, generatorKey, destinationPath, stringSchema, values }),
-        modifiers,
-      })
+    this.annotation = new RsOption({ type: 'String', modifiers })
   }
 
   override toString(): string {

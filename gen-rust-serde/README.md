@@ -89,23 +89,25 @@ Rust type: `pub type Tags = Vec<String>;`.
 
 ### An inline object, enum or union
 
-Rust has no struct and no enum that a field can declare in place. Thus
-an inline object, an inline string with an `enum` and an inline union
-each get a declaration. It is in the file of the model that uses it. The
-name comes from the place in the document: the property `gift` of
-`Order` gives `OrderGift`, and member 2 of a union gives `…Variant2`.
-The type is public from the module of its file:
-`types::order::OrderGift`. When two places give one name (the
-properties `type` and `_type` both give `MessageType`), the second type
-gets a number: `MessageType2`.
+Rust has no struct and no enum that a field can declare in place. The
+parser makes each inline object, each inline union and each string with
+an `enum` of two values or more a model. The name of the model comes
+from its place in the document. The property `gift` of `Order` gives
+`OrderPropertiesGift`, in the file `types/order_properties_gift.rs`.
+Member 3 of an `anyOf` gives `…AnyOf3`. The field names that model, as
+it names each component. An inline map is a model too, and it is an
+alias: `pub type OrderPropertiesLabels = HashMap<String, String>;`.
+
+A string with an `enum` of one value stays in place, and is a `String`.
 
 ### A union
 
 A `oneOf` or an `anyOf` is an enum with `#[serde(untagged)]`. Its JSON
 is the JSON of a member, with nothing around it. This is the form that
 OpenAPI has. A member that is a `$ref` gives a variant with the name of
-its component. Any other member gives a variant with the name of its
-type (`String`, `Object`). serde reads the JSON into the first variant that
+its component. An inline object is a model, so it is a `$ref` too. Any
+other member gives a variant with the name of its type (`String`,
+`Array`). serde reads the JSON into the first variant that
 takes it, in the order of the document.
 
 A struct takes any JSON object that has its required properties. So
@@ -137,14 +139,18 @@ impl<'de> Deserialize<'de> for Shape {
 
 The values of a member are the keys of `discriminator.mapping` that
 point at it. A member with no key has the name of its schema as its
-value, as OpenAPI has it. A member that is not a `$ref` has no name, so
-no value names it, and the `match` has no arm for it. Each member
+value, as OpenAPI has it. An inline object member has the name that the
+parser gives it, such as `Figure_oneOf_0`. A member that is not a
+`$ref` has no name, so no value names it, and the `match` has no arm
+for it. Each member
 declares the discriminator as a property and writes it. So serde writes
 the union as it writes the member.
 
 The members of a union can each allow only their own value for the
 discriminator (an `enum` of one value in each). Such a union keeps the
-derived `Deserialize`: a member then refuses the JSON of the others.
+derived `Deserialize`, and serde reads the first member that takes the
+JSON. An `enum` of one value that is not a component is a `String`, so
+a member does not refuse the value of another member. See the limits.
 
 ## Set up a project
 
@@ -172,12 +178,19 @@ derived `Deserialize`: a member then refuses the JSON of the others.
 - A union with no `discriminator` takes the first member that reads the
   JSON. Two members with the same required properties are then both
   read as the first one. Give the union a `discriminator`.
+- A union whose members each allow only their own value for the
+  `discriminator` is read in the same way: the first member that reads
+  the JSON. The property is a `String` in each member, so two members
+  with the same required properties are both read as the first one.
+  Make the `enum` of each member a component. It is then a Rust enum,
+  and a member refuses the value of another member.
 - A union with a `discriminator` reads only two kinds of value. They
   are a key of `mapping`, and the name of the schema of a member. The
   generator
   matches a target of `mapping` with a member by the name of the
-  member's `$ref`. Such a union never reads a member that is not a
-  `$ref`: make it a component.
+  member's `$ref`. The value of an inline object member is the name
+  that the parser gives it, which the JSON of an API does not use. Make
+  such a member a component, or give it a key in `mapping`.
 - Every string format is a `String`: `date-time`, `date`, `uuid`,
   `byte`. The output needs no crate for dates. To use `chrono` or `uuid`
   types, clone the generator and change `RsSerdeString` in

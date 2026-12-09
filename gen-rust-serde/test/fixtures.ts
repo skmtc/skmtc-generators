@@ -150,7 +150,8 @@ export const edgeFixture = {
         required: ['owner'],
         properties: { owner: { $ref: '#/components/schemas/Owner' } },
       },
-      // An inline union, with members that are not components.
+      // An inline union, with members that are not components. The parser
+      // makes the union and each object member a model of its own.
       Reading: {
         type: 'object',
         required: ['value'],
@@ -178,7 +179,8 @@ export const edgeFixture = {
         required: ['of'],
         properties: { of: { $ref: '#/components/schemas/Expression' } },
       },
-      // A struct that holds itself through an inline object and a map.
+      // A struct that holds itself through an inline object and a map. The
+      // parser makes each of them a model of its own.
       Folder: {
         type: 'object',
         properties: {
@@ -231,8 +233,9 @@ export const namesFixture = {
           },
         },
       },
-      // A member that is not a `$ref` has no name, so no value of the
-      // discriminator names it. The description has a code block with no
+      // An inline member. The parser makes it a model of its own, so the
+      // name of that model is its value of the discriminator, and its type
+      // (`object`) is not. The description has a code block with no
       // language, which `cargo test` would compile as Rust.
       Figure: {
         description: 'A figure. Example:\n```\n{"shape": "Square"}\n```',
@@ -247,6 +250,7 @@ export const namesFixture = {
         discriminator: { propertyName: 'shape' },
       },
       // Two properties whose places give one name to their inline types.
+      // The parser gives the two models two names.
       Message: {
         type: 'object',
         properties: {
