@@ -11,14 +11,14 @@
  *
  * `test/typecheck.test.ts` compiles this same output with `cargo check`.
  */
-import { assertEquals, assertStringIncludes } from '@std/assert'
+import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
 import { CustomValue } from '@skmtc/core/CustomValue'
 import { GenerateContext } from '@skmtc/core/GenerateContext'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import { OasDocument } from '@skmtc/core/OasDocument'
 import { OasObject } from '@skmtc/core/OasObject'
 import * as log from '@std/log/logger'
-import rsSerdeEntry from './mod.ts'
+import rsSerdeEntry, { toRsSerdeType } from './mod.ts'
 import { RsSerdeStruct } from './src/RsSerdeStruct.ts'
 import { edgeFixture, namesFixture } from './test/fixtures.ts'
 import { generate } from './test/generate.ts'
@@ -423,6 +423,37 @@ Deno.test('a property that another generator gave as a custom value has no doc c
   })
 
   assertEquals(`${struct}`, '{\n    pub extra: Custom,\n}')
+})
+
+Deno.test('an object that another generator gives with no $ref is a map, and one with properties fails', () => {
+  const context = new GenerateContext({
+    document: { type: 'oas', value: new OasDocument() },
+    settings: undefined,
+    logger: new log.Logger('test', 'ERROR'),
+    captureCurrentResult: () => {},
+    // @ts-expect-error - the map is generic over the enrichment type; one entry is not
+    toGeneratorConfigMap: () => ({ [rsSerdeEntry.id]: rsSerdeEntry }),
+  })
+
+  const destinationPath = '@/models/types/holder.rs'
+
+  // The parser gives no such schema where a type is written: each object of
+  // a document is a component.
+  const map = new OasObject({ ...OasObject.filler })
+  const struct = new OasObject({
+    ...OasObject.filler,
+    properties: { extra: new CustomValue({ context, value: 'Custom' }) },
+  })
+
+  assertEquals(
+    `${toRsSerdeType({ context, destinationPath, schema: map, required: true })}`,
+    'HashMap<String, serde_json::Value>',
+  )
+  assertThrows(
+    () => toRsSerdeType({ context, destinationPath, schema: struct, required: true }),
+    Error,
+    'is an object with properties where a type is written',
+  )
 })
 
 Deno.test('a declared type is never an Option, and each reference to it is one', () => {

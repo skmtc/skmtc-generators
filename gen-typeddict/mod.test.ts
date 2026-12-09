@@ -354,6 +354,43 @@ Deno.test('an object with properties where a type is written fails and names its
   )
 })
 
+Deno.test('a map and an empty object that another generator gives with no $ref are a dict', () => {
+  const contexts: GenerateContextType[] = []
+
+  generate(
+    {
+      ...typedDictEntry,
+      transform: ({ context }) => {
+        contexts.push(context)
+      },
+    },
+    {
+      openapi: '3.0.3',
+      info: { title: 'Maps', version: '1.0.0' },
+      paths: {},
+      components: {
+        schemas: { Tags: { type: 'object', additionalProperties: { type: 'string' } }, Extra: { type: 'object' } },
+      },
+    },
+  )
+
+  const [context] = contexts
+
+  // The parser gives a `$ref` to such a component: as if another generator
+  // had passed its schema.
+  const toType = (name: string) =>
+    `${
+      toTypedDictType({
+        context,
+        destinationPath: '@/typed_dicts/holder_typed_dict.py',
+        schema: context.resolveSchemaRefOnce(toSchemaComponentRef(name as RefName)),
+        required: true,
+      })
+    }`
+
+  assertEquals([toType('Tags'), toType('Extra')], ['dict[str, str]', 'dict[str, object]'])
+})
+
 // The trap: the text next to a `$ref` is the raw text of the document, so an
 // empty one gave an empty docstring, and a YAML block scalar its trailing line
 // break.
