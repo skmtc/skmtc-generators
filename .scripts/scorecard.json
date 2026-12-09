@@ -301,10 +301,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 9,
+        "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "… module '…' cannot be in '…'": 8
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -328,10 +327,9 @@
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 10,
+        "failed": 1,
         "buckets": {
-          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
-          "… module '…' cannot be in '…'": 10
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -353,6 +351,7 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 13,
           "mintlify-llms/specs/developer-suki-ai.json": 5,
           "mintlify-llms/specs/developers-particle-network.json": 23,
           "mintlify-llms/specs/docs-abliteration-ai.json": 20,
@@ -371,8 +370,7 @@
           "mintlify-llms/specs/docs-gowinston-ai.json": 18,
           "mintlify-llms/specs/docs-immutable-com.json": 17,
           "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 10,
-          "mintlify-llms/specs/docs-mcpjam-com.json": 54,
-          "mintlify-llms/specs/docs-munsit-com.json": 1
+          "mintlify-llms/specs/docs-mcpjam-com.json": 54
         }
       }
     },

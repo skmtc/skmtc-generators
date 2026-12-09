@@ -1,13 +1,15 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { toModelRef } from '@skmtc/core/ModelDriver'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
+import { fromModelKey } from '@skmtc/core/refFns'
 import { JavaDoc, JavaDocParam } from '@skmtc/lang-java/JavaDoc'
 import { JavaName } from '@skmtc/lang-java/JavaName'
 import { JavaNameScope } from '@skmtc/lang-java/JavaNameScope'
 import { JavaComponent, JavaRecord } from '@skmtc/lang-java/JavaRecord'
-import { ADDITIONAL_PROPERTIES_NAME, toTypeName } from './base.ts'
+import { ADDITIONAL_PROPERTIES_NAME } from './base.ts'
 import { toJacksonValue } from './Jackson.ts'
 import {
   JacksonAlwaysInclude,
@@ -19,6 +21,7 @@ import {
   JacksonTypeName,
 } from './JacksonAnnotations.ts'
 import { JacksonMap } from './JacksonMap.ts'
+import { JacksonProjection } from './JacksonProjection.ts'
 import type { SealedMembership } from './SealedUnions.ts'
 
 type JacksonRecordArgs = {
@@ -142,9 +145,15 @@ class UnionMembership {
   constructor({ context, destinationPath, membership }: UnionMembershipArgs) {
     this.key = membership?.key
 
-    this.interfaceName = membership === undefined
-      ? undefined
-      : toTypeName(membership.unionName)
+    // The name that the run gave the union, with its counter when another
+    // model has the name (`Pet2`).
+    this.interfaceName = membership === undefined ? undefined : toModelRef({
+      context,
+      ref: fromModelKey(membership.unionName),
+      destinationPath,
+      projection: JacksonProjection,
+      variant: 'main',
+    }).settings.identifier.name
 
     this.typeName = membership === undefined ? undefined : new JacksonTypeName({
       context,

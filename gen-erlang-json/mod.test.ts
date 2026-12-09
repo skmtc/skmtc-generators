@@ -19,7 +19,7 @@ import { OasObject } from '@skmtc/core/OasObject'
 import * as log from '@std/log/logger'
 import erlangJsonEntry, { toErlangJsonValue } from './mod.ts'
 import { edgeFixture } from './test/fixtures.ts'
-import { generate } from './test/generate.ts'
+import { generate, settings } from './test/generate.ts'
 
 const intersectionFixture = {
   openapi: '3.0.3',
@@ -619,25 +619,58 @@ Deno.test('a map of maps of models is a module for each level', () => {
   )
 })
 
-Deno.test('two models that ask for one module fail the run, and the message names both', () => {
+Deno.test('two models that ask for one module get a module each, and the warning names both', () => {
   const { artifacts, manifest } = generate({
     openapi: '3.0.3',
     info: { title: 'Names', version: '1.0.0' },
     paths: {},
     components: {
-      schemas: { Pet: { type: 'string' }, pet: { type: 'integer' } },
+      schemas: {
+        Pet: { type: 'string' },
+        pet: { type: 'integer' },
+        Owner: {
+          type: 'object',
+          properties: { pet: { $ref: '#/components/schemas/pet' } },
+        },
+      },
     },
   })
 
-  assertEquals(artifacts, {})
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'orders/src/owner_model.erl',
+    'orders/src/pet_model.erl',
+    'orders/src/pet_model2.erl',
+  ])
+  assertStringIncludes(
+    artifacts['orders/src/pet_model2.erl'],
+    '-module(pet_model2).',
+  )
+  // A reference to the second model reads the module with the counter.
+  assertStringIncludes(artifacts['orders/src/owner_model.erl'], 'pet_model2:')
   assertStringIncludes(
     JSON.stringify(manifest),
     "both have the name 'pet_model'",
   )
-  assertStringIncludes(
-    JSON.stringify(manifest),
-    "The module 'pet_model2' cannot be in",
+})
+
+Deno.test('deduplicate none: two models that ask for one module fail the run, and the message names both', () => {
+  const { artifacts, manifest } = generate(
+    {
+      openapi: '3.0.3',
+      info: { title: 'Names', version: '1.0.0' },
+      paths: {},
+      components: {
+        schemas: { Pet: { type: 'string' }, pet: { type: 'integer' } },
+      },
+    },
+    { ...settings, generate: { deduplicate: 'none' } },
   )
+
+  assertEquals(artifacts, {})
+  assertStringIncludes(JSON.stringify(manifest), "'pet_model'")
+  assertStringIncludes(JSON.stringify(manifest), '|Pet|')
+  assertStringIncludes(JSON.stringify(manifest), '|pet|')
 })
 
 Deno.test('a module name is a plain atom that is no module of OTP', () => {

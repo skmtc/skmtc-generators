@@ -300,7 +300,7 @@
       "gen-erlang-httpc": {
         "dependencies": [
           "jsr:@skmtc/core@0.72.1",
-          "jsr:@skmtc/gen-erlang-json@0.2.0",
+          "jsr:@skmtc/gen-erlang-json@0.2.1",
           "jsr:@skmtc/lang-erlang@0.1.13",
           "jsr:@std/assert@^1.0.10"
         ]
@@ -360,7 +360,7 @@
       "gen-java-http": {
         "dependencies": [
           "jsr:@skmtc/core@0.72.1",
-          "jsr:@skmtc/gen-java-jackson@0.2.0",
+          "jsr:@skmtc/gen-java-jackson@0.2.1",
           "jsr:@skmtc/lang-java@0.2.1",
           "jsr:@std/assert@^1.0.10"
         ]
