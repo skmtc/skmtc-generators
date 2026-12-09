@@ -15,8 +15,9 @@
 TypeScript type for each schema of an OpenAPI document.
 
 - **Types only.** The generated files import no library.
-- **One file for each model.** A type imports the types it refers to, with
-  `import type`.
+- **One file for each model, by default.** A type imports the types it refers
+  to, with `import type`. The file structure is yours to choose: see
+  [Names and files](#names-and-files).
 - **Other generators build on it.** `@skmtc/gen-zod`, for example, installs
   this generator and writes each type beside its Zod schema.
 - **You can edit it.** `skmtc clone` copies the source into your project, and
@@ -140,6 +141,19 @@ toIdentifierName({ ref, enrichments }): string {
 The file and the imports follow the name: `@/types/userDto.generated.ts`. To
 change the name of one model and keep the rule, see
 [Naming a model](#naming-a-model).
+
+The file structure is yours to choose too. `toExportPath`, in the same file,
+gives each model its file. It can return any path: a folder for each group
+of models, another file name, or one file for every model. For example, this
+puts every type in `src/models.generated.ts`:
+
+```ts
+toExportPath(): string {
+  return `@/models.generated.ts`
+}
+```
+
+Types in the same file need no import, and the generator writes none.
 
 ### Nested schemas
 
