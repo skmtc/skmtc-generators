@@ -610,13 +610,13 @@
       "type": "registry:item",
       "title": "@skmtc/gen-erlang-httpc",
       "registryDependencies": [
-        "@skmtc/gen-erlang-json@0.2.0"
+        "@skmtc/gen-erlang-json@0.2.1"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-erlang-httpc",
-          "version": "0.2.0",
+          "version": "0.2.1",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.72.1",
             "@skmtc/lang-erlang": "jsr:@skmtc/lang-erlang@0.1.13"
@@ -710,7 +710,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-erlang-json",
-          "version": "0.2.0",
+          "version": "0.2.1",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.72.1",
             "@skmtc/lang-erlang": "jsr:@skmtc/lang-erlang@0.1.13"
@@ -1476,13 +1476,13 @@
       "type": "registry:item",
       "title": "@skmtc/gen-java-http",
       "registryDependencies": [
-        "@skmtc/gen-java-jackson@0.2.0"
+        "@skmtc/gen-java-jackson@0.2.1"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-java-http",
-          "version": "0.2.0",
+          "version": "0.2.1",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.72.1",
             "@skmtc/lang-java": "jsr:@skmtc/lang-java@0.2.1"
@@ -1581,7 +1581,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-java-jackson",
-          "version": "0.2.0",
+          "version": "0.2.1",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.72.1",
             "@skmtc/lang-java": "jsr:@skmtc/lang-java@0.2.1"
