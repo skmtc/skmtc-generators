@@ -84,16 +84,10 @@ type RsSerdeUnionEnumArgs = {
  * value:
  *
  * - With no `discriminator`, serde reads the JSON into the first variant
- *   that takes it (`RsSerdeDerivedDecode`). The same serves a union whose
- *   members each allow only their own values for the discriminator
- *   (`isDiscriminable`): no key of `mapping` and no name of a schema is
- *   sure to be one of those values, so the property cannot name the
- *   variant. An `enum` of one value is a `String`, so the first variant
- *   that takes the JSON is the right one only when the members differ in
- *   their required properties.
- * - With a `discriminator` that is a plain string in a member, any member
- *   would take any value. The value of the property then names the
- *   variant (`RsSerdeTagDecode`).
+ *   that takes it (`RsSerdeDerivedDecode`).
+ * - With a `discriminator`, the value of the property names the variant
+ *   (`RsSerdeTagDecode`). The property is a `String` in each member, so
+ *   any member would take the value of another.
  */
 export class RsSerdeUnionEnum extends RsSnippet {
   // The comment and the attributes above the declaration, and the blocks
@@ -128,7 +122,7 @@ export class RsSerdeUnionEnum extends RsSnippet {
       })
     )
 
-    const decode = discriminator === undefined || unionSchema.isDiscriminable()
+    const decode = discriminator === undefined
       ? new RsSerdeDerivedDecode()
       : new RsSerdeTagDecode({ discriminator, variants: this.variants })
 

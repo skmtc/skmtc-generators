@@ -41,7 +41,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(namesFixture, '.generated')
 
-    assertEquals(Object.keys(artifacts).length, 29)
+    assertEquals(Object.keys(artifacts).length, 32)
 
     // `decode.rs` reads JSON into the models: a union with a discriminator,
     // and two properties of one Rust name.

@@ -1,7 +1,7 @@
 //! Reads and writes the models of the names fixture as JSON, as a project
 //! that uses them does.
 
-use sdk::models::types::{Figure, Message, Shape};
+use sdk::models::types::{Figure, Message, Reptile, Shape};
 
 #[test]
 fn the_type_of_a_member_is_not_a_value_of_the_discriminator() {
@@ -28,6 +28,18 @@ fn a_union_reads_the_member_that_its_discriminator_names() {
     let circle: Shape = serde_json::from_str(r#"{"shape":"round","radius":1.5}"#).unwrap();
 
     assert!(matches!(circle, Shape::Circle(_)));
+}
+
+#[test]
+fn a_member_is_named_by_the_one_value_that_it_allows() {
+    // The trap: the two members have the same properties, so the first one
+    // takes the JSON of the second.
+    let lizard: Reptile = serde_json::from_str(r#"{"kind":"lizard","length":0.2}"#).unwrap();
+
+    assert!(matches!(lizard, Reptile::ReptileOneOf1(_)));
+
+    // The name that the parser gives a member is not a value of the property.
+    assert!(serde_json::from_str::<Reptile>(r#"{"kind":"Reptile_oneOf_0"}"#).is_err());
 }
 
 #[test]

@@ -1,12 +1,54 @@
 import { KtAnnotation, KtSnippet } from '@skmtc/lang-kotlin'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
+import { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import { OasString } from '@skmtc/core/OasString'
 import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { StackTrail } from '@skmtc/core/StackTrail'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toKotlinValue } from './Kotlin.ts'
 import { JACKSON_ANNOTATION_PACKAGE } from './lib.ts'
 import { toMemberTag } from './sealedMembership.ts'
+
+type KotlinMemberTagArgs = {
+  member: OasRef<'schema'>
+  discriminator: OasDiscriminator
+}
+
+/**
+ * The value of the discriminator that says a JSON object is one member.
+ * It is the key of `mapping` that points at the member. With no such key,
+ * it is the one value that the member allows for the property
+ * (`kind: { enum: ['cat'] }`). With neither, it is the name of the
+ * member's schema, as OpenAPI has it.
+ *
+ * The parser makes an inline member a component with a name from its
+ * place (`Pet_oneOf_0`), which no JSON has as a value. So the value of
+ * the member comes before that name.
+ */
+class KotlinMemberTag {
+  tag: string
+
+  constructor({ member, discriminator }: KotlinMemberTagArgs) {
+    const { propertyName, mapping = {} } = discriminator
+
+    const target = member.resolve()
+
+    const property = target instanceof OasObject
+      ? target.properties?.[propertyName]?.resolve()
+      : undefined
+
+    const values = property instanceof OasString
+      ? property.enums
+        .map((values: (string | null)[]) => values.filter((value) => value !== null))
+        .valueOr([])
+      : []
+
+    this.tag = toMemberTag(member, mapping, values.length === 1 ? values[0] : member.refName)
+  }
+}
 
 type KotlinSealedInterfaceArgs = {
   context: GenerateContextType
@@ -83,8 +125,6 @@ export class KotlinSealedInterface extends KtSnippet {
       )
     }
 
-    const mapping = discriminator.mapping ?? {}
-
     this.subTypes = members.map((member) => {
       if (!member.isRef()) {
         throw new Error(
@@ -104,7 +144,7 @@ export class KotlinSealedInterface extends KtSnippet {
         generatorKey,
         stackTrail: member.stackTrail.clone(),
         member: value,
-        tag: toMemberTag(member, mapping),
+        tag: new KotlinMemberTag({ member, discriminator }).tag,
       })
     })
 

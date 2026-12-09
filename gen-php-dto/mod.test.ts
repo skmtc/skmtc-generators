@@ -847,6 +847,42 @@ Deno.test('a member of a discriminator with no mapping has its name as its value
   )
 })
 
+Deno.test('a member that allows one value for the discriminator has that value, and not its name', () => {
+  // The trap: the parser names an inline member `Holder_properties_pet_oneOf_0`,
+  // and no JSON has such a name as a value.
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Union fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Dog: { type: 'object', required: ['kind'], properties: { kind: { type: 'string', enum: ['dog'] } } },
+        Holder: {
+          type: 'object',
+          required: ['pet'],
+          properties: {
+            pet: {
+              oneOf: [
+                { type: 'object', required: ['kind'], properties: { kind: { type: 'string', enum: ['cat'] } } },
+                { $ref: '#/components/schemas/Dog' },
+              ],
+              discriminator: { propertyName: 'kind' },
+            },
+          },
+        },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['src/Model/Holder.php'],
+    `            pet: match ($attributes['pet']['kind'] ?? null) {
+                'cat' => HolderPropertiesPetOneOf0::from($attributes['pet']),
+                'dog' => Dog::from($attributes['pet']),
+`,
+  )
+})
+
 Deno.test('a map is written as an object, and a class gives an object to json_encode', () => {
   const settings = generate(formsFixture).artifacts['src/Model/Settings.php']
 

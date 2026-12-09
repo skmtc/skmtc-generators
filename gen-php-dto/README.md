@@ -143,7 +143,11 @@ A `oneOf` or an `anyOf` has one of three forms.
   ```
 
   The values come from the `mapping` of the discriminator. A member that the
-  `mapping` does not name has the name of its schema as its value.
+  `mapping` does not name has the values that it allows for the property
+  itself (`kind: { enum: ['cat'] }`). A member with neither has the name of
+  its schema as its value. For an inline member that name is the one that
+  the parser gives it (`Pet_oneOf_0`), which no JSON has: give such a member
+  an `enum` for the property, or a key in `mapping`.
 - **Each member a string, a number, an integer or a boolean.** The type is the
   union of their PHP types (`string|int`). `json_decode` gives each one in its
   PHP form, so `from` reads the value as it is.

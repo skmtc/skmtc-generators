@@ -312,12 +312,14 @@ const collectParentClaims = (
 /**
  * The wire tag for one member under one parent: the `discriminator.mapping`
  * key whose value points at the member (`#/components/schemas/Dog`, or a
- * value that ends in `Dog`), else the member's refName (the OpenAPI
- * default when `mapping` is absent or does not name the member).
+ * value that ends in `Dog`), else `unmapped`. That is the member's refName
+ * (the OpenAPI default when `mapping` is absent or does not name the
+ * member), unless the caller knows a better value.
  */
 export const toMemberTag = (
   member: RefParts,
   mapping: Record<string, string>,
+  unmapped: string = member.refName,
 ): string => {
   for (const [tag, target] of Object.entries(mapping)) {
     const targetRef = toRefParts({ $ref: target })
@@ -332,5 +334,5 @@ export const toMemberTag = (
     }
   }
 
-  return member.refName
+  return unmapped
 }

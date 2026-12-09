@@ -871,6 +871,61 @@ Deno.test('an inline enum of one value renders as its scalar', () => {
   assertStringIncludes(artifacts['com/example/models/Slot.generated.kt'], 'val kind: String,\n    val day: LocalDate\n')
 })
 
+Deno.test('a member that allows one value for the discriminator has that value as its tag', () => {
+  // The trap: the parser names an inline member `Pet_oneOf_0`, and no JSON
+  // has such a name as a value.
+  const { artifacts, manifest } = generate(
+    toDocument({
+      Dog: {
+        type: 'object',
+        required: ['kind'],
+        properties: { kind: { type: 'string', enum: ['dog'] }, bark: { type: 'boolean' } }
+      },
+      Pet: {
+        oneOf: [
+          {
+            type: 'object',
+            required: ['kind'],
+            properties: { kind: { type: 'string', enum: ['cat'] }, meow: { type: 'boolean' } }
+          },
+          { $ref: '#/components/schemas/Dog' }
+        ],
+        discriminator: { propertyName: 'kind' }
+      }
+    })
+  )
+
+  assertNoResultErrors(manifest)
+  assertStringIncludes(
+    artifacts['com/example/models/Pet.generated.kt'],
+    '@JsonSubTypes(JsonSubTypes.Type(value = PetOneOf0::class, name = "cat"), JsonSubTypes.Type(value = Dog::class, name = "dog"))'
+  )
+})
+
+Deno.test('a required property keeps the null of its inline object or enum', () => {
+  // The trap: the parser moves `nullable` to the component it makes, and
+  // the property has a `$ref` with no keyword of its own.
+  const { artifacts, manifest } = generate(
+    toDocument({
+      Order: {
+        type: 'object',
+        required: ['gift', 'status'],
+        properties: {
+          gift: { type: 'object', nullable: true, properties: { wrap: { type: 'boolean' } } },
+          status: { type: 'string', nullable: true, enum: ['a', 'b'] },
+          note: { type: 'object', nullable: true, properties: { text: { type: 'string' } } },
+        },
+      },
+    })
+  )
+
+  assertNoResultErrors(manifest)
+  assertStringIncludes(
+    artifacts['com/example/models/Order.generated.kt'],
+    'val gift: OrderPropertiesGift? = null,\n    val status: OrderPropertiesStatus? = null,\n    val note: OrderPropertiesNote? = null\n'
+  )
+})
+
 Deno.test('a format naming an Object.prototype member is not a type', () => {
   const { artifacts, manifest } = generate(
     toDocument({

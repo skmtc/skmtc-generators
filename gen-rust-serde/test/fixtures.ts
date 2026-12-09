@@ -249,6 +249,24 @@ export const namesFixture = {
         ],
         discriminator: { propertyName: 'shape' },
       },
+      // Two inline members with the same properties. Each allows one value
+      // for the discriminator, and that value names it: the name that the
+      // parser gives a member is not in any JSON.
+      Reptile: {
+        oneOf: [
+          {
+            type: 'object',
+            required: ['kind'],
+            properties: { kind: { type: 'string', enum: ['snake'] }, length: { type: 'number' } },
+          },
+          {
+            type: 'object',
+            required: ['kind'],
+            properties: { kind: { type: 'string', enum: ['lizard'] }, length: { type: 'number' } },
+          },
+        ],
+        discriminator: { propertyName: 'kind' },
+      },
       // Two properties whose places give one name to their inline types.
       // The parser gives the two models two names.
       Message: {
