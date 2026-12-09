@@ -398,6 +398,58 @@ An item holds the modules that `mod.ts` reaches, `README.md` and the
 license file. It has no test file. `.scripts/build-registry.ts` has
 the format.
 
+## Demo videos
+
+The demo GIF of a README is a recording of a terminal, made with
+[VHS](https://github.com/charmbracelet/vhs). VHS runs a `.tape` file: a
+script of the keys to type and the time to wait. It writes a GIF, an MP4 or
+a WebM.
+
+- **Tools.** `brew install vhs`. VHS needs `ttyd` and `ffmpeg` on the `PATH`.
+  VHS 0.10.0 made `assets/demo.gif`.
+- **The first tape.** `assets/demo.tape` made `assets/demo.gif` on
+  2025-11-20. It drives the terminal UI of the CLI (`skmtc` with no
+  arguments): it creates the project `gringotts-ui`, selects generators and
+  generates from `gringotts-api/openapi.json`. That document is not in this
+  repository.
+- **Record.** Run `vhs <path to the tape>` in a new folder that has what the
+  tape names and no `.skmtc/`. The GIF goes to the folder you run it in
+  (`Output demo.gif`).
+- **Settings.** Keep these in each tape, so that the videos look alike:
+  `Set Shell "bash"`, `Set FontSize 32`, `Set Width 1600`, `Set Height 1000`.
+- **Check the frames.** A tape does not fail when the screen is not the one
+  it expects. It types on. Before you commit a GIF, look at its frames:
+  `ffmpeg -i demo.gif -vf fps=1/4 frame%02d.png`.
+- **Files.** Put a GIF in `assets/` at the root, with its tape beside it. For
+  the video of one generator, use the name of the generator:
+  `assets/gen-zod.gif` and `assets/gen-zod.tape`.
+- **Links.** Link a GIF from a README with its absolute URL:
+  `https://raw.githubusercontent.com/skmtc/skmtc-generators/main/assets/<name>.gif`.
+  A relative `assets/demo.gif` in `gen-x/README.md` points into the package
+  folder and does not load.
+
+State on 2026-12-09, with CLI 0.22.6 on macOS:
+
+- `assets/demo.tape` does not replay to its end. After the project name, the
+  terminal UI shows "No generators found". The picker reads
+  `{JSR_URL}/api/packages`, which on jsr.io lists the packages of every
+  scope, 100 at a time, and none of the first 100 is a `gen-*` package.
+- Each `skmtc` run starts with the line
+  `Info Failed to resolve 'cmd' for allow-run: cannot find binary path`. It
+  shows in a recording.
+- Thus a new video cannot use the terminal UI yet. A tape that types the
+  commands works without it: `skmtc init`, `skmtc install <generator>`,
+  `skmtc generate`, and then `cat` of a generated file. A test recording of
+  these four steps with `@skmtc/gen-typescript` completed.
+- In that recording, the Petstore document
+  (`https://petstore3.swagger.io/api/v3/openapi.json`) filled the screen
+  with parse warnings for its `xml` properties. Use a document that parses
+  with no warning.
+- The output is not formatted, so a type is one long line on the screen.
+  Format the file before the tape shows it, or show a short one.
+
+Update this state when it changes.
+
 ## Architecture
 
 This is a Deno workspace containing multiple code generators for the Skmtc framework. Each generator transforms OpenAPI/JSON Schema definitions into specific output formats.
