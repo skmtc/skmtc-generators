@@ -1,5 +1,5 @@
 import { isEmpty } from '@skmtc/core/isEmpty'
-import { createType, findInlineType, GoSnippet } from '@skmtc/lang-go'
+import { GoSnippet } from '@skmtc/lang-go'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
@@ -7,9 +7,7 @@ import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { toInlineStructName, toInlineStructPath } from './base.ts'
 import { toGoJsonType } from './GoJson.ts'
-import { GoJsonOptional } from './GoJsonOptional.ts'
 import { GoJsonStruct } from './GoJsonStruct.ts'
 import { GoJsonUnknown } from './GoJsonScalars.ts'
 
@@ -22,60 +20,6 @@ type GoJsonObjectArgs = {
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
-}
-
-/**
- * An object where a type is written: in a field, in a slice, in a result.
- *
- * An object schema has four forms. With properties it is a struct, which
- * a type position can only name: `GoJsonInlineStruct` declares the struct
- * beside the definition that uses it. With `additionalProperties` only it
- * is `map[string]T`. With neither it is `map[string]any`. A map can be
- * `nil`, so it is never a pointer.
- */
-export class GoJsonObject extends GoSnippet {
-  type = 'object' as const
-  objectProperties: GoJsonInlineStruct | null
-  recordProperties: GoJsonMap | null
-  modifiers: Modifiers
-
-  constructor(
-    { context, generatorKey, destinationPath, objectSchema, modifiers }:
-      GoJsonObjectArgs,
-  ) {
-    super({
-      context,
-      generatorKey,
-      stackTrail: objectSchema.stackTrail.clone(),
-    })
-
-    this.modifiers = modifiers
-
-    const { additionalProperties } = objectSchema
-    const hasProperties = !isEmpty(objectSchema.properties)
-
-    this.objectProperties = hasProperties
-      ? new GoJsonInlineStruct({
-        context,
-        generatorKey,
-        objectSchema,
-        modifiers,
-      })
-      : null
-
-    this.recordProperties = !hasProperties && additionalProperties
-      ? new GoJsonMap({
-        context,
-        generatorKey,
-        destinationPath,
-        schema: additionalProperties,
-      })
-      : null
-  }
-
-  override toString(): string {
-    return `${this.objectProperties ?? this.recordProperties ?? EMPTY_OBJECT}`
-  }
 }
 
 /**
@@ -122,63 +66,6 @@ export class GoJsonDeclaredObject extends GoSnippet {
 
   override toString(): string {
     return `${this.objectProperties ?? this.recordProperties ?? EMPTY_OBJECT}`
-  }
-}
-
-type GoJsonInlineStructArgs = {
-  context: GenerateContextType
-  objectSchema: OasObject
-  modifiers: Modifiers
-  generatorKey: GeneratorKey
-}
-
-/**
- * An inline object with properties: a struct declared in a file of its
- * own, and its name. The name comes from where the schema is in the
- * document, so each walk of one schema gives one struct, from any file.
- * A second schema with the same name stops the run (`findInlineType`): a
- * component of that name has the same file.
- */
-class GoJsonInlineStruct extends GoSnippet {
-  name: string
-  properties: Record<string, TypeSystemValue>
-  annotation: GoJsonOptional
-
-  constructor(
-    { context, generatorKey, objectSchema, modifiers }: GoJsonInlineStructArgs,
-  ) {
-    super({ context, generatorKey })
-
-    this.name = toInlineStructName(objectSchema.stackTrail)
-    this.annotation = new GoJsonOptional({ type: this.name, modifiers })
-
-    // The struct has a file of its own, so that two files that use it
-    // declare it once.
-    const structPath = toInlineStructPath(this.name, context)
-
-    const struct = new GoJsonStruct({
-      context,
-      generatorKey,
-      destinationPath: structPath,
-      objectSchema,
-    })
-
-    this.properties = struct.properties
-
-    findInlineType(context, {
-      name: this.name,
-      stackTrail: objectSchema.stackTrail,
-      destinationPath: structPath,
-    }) ??
-      this.defineAndRegister({
-        identifier: createType(this.name),
-        value: struct,
-        destinationPath: structPath,
-      })
-  }
-
-  override toString(): string {
-    return `${this.annotation}`
   }
 }
 

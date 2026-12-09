@@ -1,13 +1,10 @@
-import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import { toModelName, type RefParts } from '@skmtc/core/refFns'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { StackTrail } from '@skmtc/core/StackTrail'
 import {
   type GoIdentifierType,
   GoName,
   toGoModelProjectionBase,
-  toInlineTypeName,
 } from '@skmtc/lang-go'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -61,32 +58,6 @@ const reservedNames: ReadonlySet<string> = new Set([
 
 /** A type named as the hand-written file names one gets the suffix `Model`. */
 const toTypeName = (name: string): string => reservedNames.has(name) ? `${name}Model` : name
-
-/**
- * The type name of an inline object, from where it is in the document:
- * `OrderShipTo`.
- */
-export const toInlineStructName = (stackTrail: StackTrail): string =>
-  toTypeName(toInlineTypeName(stackTrail))
-
-/**
- * The file of an inline struct: one file for each, named after the
- * struct, as a model has. Every file of the folder is one Go package, so
- * the struct is declared once for each file that uses it. A component of
- * the same name has the same file, and the run then fails with a message
- * that names both schemas.
- *
- * The engine adds the suffix of generated files to the path of a model.
- * This path gets the same one.
- */
-export const toInlineStructPath = (
-  name: string,
-  context: GenerateContextType,
-): string =>
-  applyGeneratedSuffix(
-    `@/${new GoName(name).toFileName()}.go`,
-    context.settings?.generatedSuffix ?? '.generated',
-  )
 
 /** The name of the constant of an enum value: `PetStatusAvailable`. */
 export const toConstantName = (typeName: string, value: string): string =>

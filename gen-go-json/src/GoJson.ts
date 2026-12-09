@@ -3,7 +3,7 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import { goJsonEntry } from './mod.ts'
 import { GoJsonArray } from './GoJsonArray.ts'
-import { GoJsonDeclaredObject, GoJsonObject } from './GoJsonObject.ts'
+import { GoJsonDeclaredObject } from './GoJsonObject.ts'
 import { GoJsonDeclaredRef, GoJsonRef } from './GoJsonRef.ts'
 import { GoJsonDeclaredString, GoJsonString } from './GoJsonString.ts'
 import { GoJsonUnion } from './GoJsonUnion.ts'
@@ -64,21 +64,19 @@ const toGoJsonValue = (position: Position): SchemaToValueFn =>
         schema,
       })
     case 'object':
-      return position === undefined
-        ? new GoJsonObject({
-          context,
-          destinationPath,
-          objectSchema: schema,
-          modifiers,
-          generatorKey,
-        })
-        : new GoJsonDeclaredObject({
-          context,
-          destinationPath,
-          objectSchema: schema,
-          modifiers,
-          generatorKey,
-        })
+      if (position === undefined) {
+        throw new Error(
+          `${schema.stackTrail.toSchemaPointer()} is an object where a type is written, which gen-go-json cannot render: Go can only name a struct there. The parser makes each object of the document a component, so such a position has a $ref. Insert an object of your own as a model, with insertNormalizedModel.`,
+        )
+      }
+
+      return new GoJsonDeclaredObject({
+        context,
+        destinationPath,
+        objectSchema: schema,
+        modifiers,
+        generatorKey,
+      })
     case 'union':
       return new GoJsonUnion({
         context,
