@@ -1,5 +1,6 @@
 import { isDefaultRefPath, toRefPointer, type RefParts } from '@skmtc/core/refFns'
 import { isEmpty } from '@skmtc/core/isEmpty'
+import { Maybe } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
@@ -58,13 +59,14 @@ export const isDataClassSchema = (schema: ModelSchema): schema is OasObject => {
 
 /** A string with enum members → `enum class Name { … }`. */
 export const isEnumClassSchema = (schema: ModelSchema): schema is OasString => {
-  if ('properties' in schema || !('enums' in schema) || !schema.enums) {
+  if ('properties' in schema || !('enums' in schema)) {
     return false
   }
 
   // `enums` also appears on numeric schemas; only STRING members can be an
-  // `enum class` whose wire form Jackson reads from `@JsonProperty`.
-  const enums: readonly unknown[] = schema.enums
+  // `enum class` whose wire form Jackson reads from `@JsonProperty`. A
+  // reference gives its sibling `enum` as an array or `undefined`.
+  const enums: readonly unknown[] = Maybe.fromUndefined(schema.enums).valueOr([])
 
   return enums.length > 0 &&
     enums.every((value) => value === null || typeof value === 'string')

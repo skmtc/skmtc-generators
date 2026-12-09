@@ -1,5 +1,6 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { RefParts } from '@skmtc/core/refFns'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createAlias } from '@skmtc/lang-go'
@@ -38,7 +39,14 @@ export class GoJsonProjection extends GoJsonBase {
 
     const schema = context.resolveSchemaRefOnce(ref)
 
-    this.description = 'description' in schema ? schema.description : undefined
+    // A reference holds the text that the document gives next to it, and a
+    // schema holds a `Maybe`. Go's definition reads a string, or `undefined`
+    // for none.
+    this.description = (schema.isRef()
+      ? Maybe.fromUndefined(schema.description)
+      : 'description' in schema
+      ? schema.description
+      : nothing).valueOr(undefined)
 
     this.value = toGoJsonDeclaration(settings.identifier.name)({
       schema,

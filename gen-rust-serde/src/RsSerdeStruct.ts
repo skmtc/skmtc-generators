@@ -1,6 +1,7 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -45,7 +46,7 @@ export class RsSerdeStruct extends RsSnippet {
   properties: Record<string, TypeSystemValue>
   // The comment and the attributes above the declaration: Rust's
   // definition reads them here.
-  description: string | undefined
+  description: Maybe<string>
   attributes: RsSerdeDerive[]
   value: RsStruct
 
@@ -58,7 +59,7 @@ export class RsSerdeStruct extends RsSnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required = [], additionalProperties } = objectSchema
+    const { properties, required, additionalProperties } = objectSchema
 
     this.description = objectSchema.description
 
@@ -70,8 +71,7 @@ export class RsSerdeStruct extends RsSnippet {
     // struct cannot have two fields of one name.
     const names = new RsNameScope()
 
-    // `properties` is `null` on a nullable object with a `null` default.
-    this.fields = Object.entries(properties ?? {}).map(([key, property]) =>
+    this.fields = Object.entries(properties).map(([key, property]) =>
       new RsSerdeField({
         context,
         destinationPath,
@@ -150,10 +150,19 @@ class RsSerdeField extends RsSnippet {
       context,
     })
 
+    // A `$ref` holds the description beside it as plain text. A custom
+    // value has none.
+    const description = property.isRef()
+      ? Maybe.fromUndefined(property.description)
+      : 'description' in property
+      ? property.description
+      : nothing
+
     this.field = new RsField({
       name,
       type: this.type,
-      description: 'description' in property ? property.description : undefined,
+      // `RsField` takes plain text, and writes no comment for `''`.
+      description: description.valueOr(''),
       attributes: [
         new RsAttribute({
           name: 'serde',

@@ -6,6 +6,7 @@
  */
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EffectModifiers } from './modifiers.ts'
@@ -49,27 +50,30 @@ const rendersDefaults = (context: GenerateContextType): boolean =>
 
 /**
  * The schema's `default`, wherever the engine keeps it: `default` on the
- * scalar and object nodes, `defaultValue` on arrays. A ref carries none —
- * OpenAPI 3.0 drops a `$ref`'s siblings — so a default on a named model
- * has to be written on an inline one. The same lift as gen-zod's.
+ * scalar and object nodes and on a ref, `defaultValue` on arrays. A ref
+ * gives the `default` next to it as a plain value or `undefined`, and a
+ * custom value has none. The same lift as gen-zod's.
  */
 const toDefaultValue = (
   context: GenerateContextType,
   schema: SchemaType,
-): unknown => {
+): Maybe<unknown> => {
   if (!rendersDefaults(context)) {
-    return undefined
+    return nothing
   }
 
+  // A schema gives each as a `Maybe`, and a ref gives its sibling `default`
+  // as a plain value or `undefined`: `Maybe.fromUndefined` takes either. A
+  // custom value has no such field.
   if ('default' in schema) {
-    return schema.default
+    return Maybe.fromUndefined(schema.default)
   }
 
   if ('defaultValue' in schema) {
-    return schema.defaultValue
+    return Maybe.fromUndefined(schema.defaultValue)
   }
 
-  return undefined
+  return nothing
 }
 
 export const toEffectValueImpl = (

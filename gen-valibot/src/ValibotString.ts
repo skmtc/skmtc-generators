@@ -6,6 +6,8 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasString } from '@skmtc/core/OasString'
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 
 type ValibotStringArgs = {
   context: GenerateContextType
@@ -17,12 +19,12 @@ type ValibotStringArgs = {
 
 export class ValibotString extends TsSnippet {
   type = 'string' as const
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   /** `v.string()`, piped through the checks of its format, lengths and pattern. */
   pipe: ValibotPipe
   /** A `pattern` JavaScript rejects, left unchecked and named in a comment. */
-  skippedPattern: string | undefined
+  skippedPattern: Maybe<string>
   modifiers: Modifiers
   constructor({
     context,
@@ -36,37 +38,37 @@ export class ValibotString extends TsSnippet {
     this.enums = stringSchema.enums
     this.format = stringSchema.format
     this.modifiers = modifiers
-    this.pipe = new ValibotPipe({ schema: 'v.string()' })
 
     // A format valibot has no action for stays a plain string.
-    const formatAction = this.format === undefined ? undefined : formatActions.get(this.format)
+    const format = this.format
+      .map(format => formatActions.get(format) ?? nothing)
+      .map(name => new ValibotAction({ context, name }))
+    const minLength = stringSchema.minLength.map(
+      value => new ValibotAction({ context, name: 'minLength', value })
+    )
+    const maxLength = stringSchema.maxLength.map(
+      value => new ValibotAction({ context, name: 'maxLength', value })
+    )
 
-    if (formatAction !== undefined) {
-      this.pipe.values.push(new ValibotAction({ context, name: formatAction }))
-    }
+    // An enum drops the pattern (see `toString()`), so it has nothing to warn
+    // about. An empty pattern checks nothing.
+    const pattern = this.enums.isNothing()
+      ? stringSchema.pattern.map(pattern => (pattern === '' ? nothing : pattern))
+      : nothing
+    const literal = pattern.map(toPatternLiteral)
 
-    if (stringSchema.minLength !== undefined) {
-      this.pipe.values.push(new ValibotAction({ context, name: 'minLength', value: stringSchema.minLength }))
-    }
+    this.skippedPattern = literal.isNothing() ? pattern : nothing
 
-    if (stringSchema.maxLength !== undefined) {
-      this.pipe.values.push(new ValibotAction({ context, name: 'maxLength', value: stringSchema.maxLength }))
-    }
+    // A warning sets this model's result to 'warning', so the CLI and the
+    // manifest show it, not only the comment in the output.
+    this.skippedPattern.map(skipped => context.logger.warn(toSkippedPatternNote(skipped)))
 
-    // An enum drops the pattern (see `toString()`), so it has nothing to warn about.
-    if (stringSchema.pattern && stringSchema.enums === undefined) {
-      const literal = toPatternLiteral(stringSchema.pattern)
+    const regex = literal.map(value => new ValibotAction({ context, name: 'regex', value }))
 
-      if (literal === undefined) {
-        this.skippedPattern = stringSchema.pattern
-
-        // A warning sets this model's result to 'warning', so the CLI and
-        // the manifest show it, not only the comment in the output.
-        context.logger.warn(toSkippedPatternNote(stringSchema.pattern))
-      } else {
-        this.pipe.values.push(new ValibotAction({ context, name: 'regex', value: literal }))
-      }
-    }
+    this.pipe = new ValibotPipe({
+      schema: 'v.string()',
+      actions: new List([format, minLength, maxLength, regex])
+    })
 
     this.register({ imports: { valibot: [{ '*': 'v' }] }, destinationPath })
   }
@@ -74,17 +76,16 @@ export class ValibotString extends TsSnippet {
   override toString(): string {
     // An enum lists every value it accepts, so the format, length and
     // pattern checks add nothing.
-    if (Array.isArray(this.enums)) {
-      return applyModifiers(toEnumContent(this.enums), this.modifiers)
-    }
-
-    const content = applyModifiers(`${this.pipe}`, this.modifiers)
+    const content = applyModifiers(
+      this.enums.map(toEnumContent).valueOr(`${this.pipe}`),
+      this.modifiers
+    )
 
     // The trap: a pattern written for another engine (`(?i)`) makes the
     // whole file fail to parse, and throwing fails the whole run. So the
     // check is left out, and the comment says which pattern and why.
-    return this.skippedPattern === undefined ? content : withDescription(content, {
-      description: toSkippedPatternNote(this.skippedPattern)
+    return withDescription(content, {
+      description: this.skippedPattern.map(toSkippedPatternNote)
     })
   }
 }
@@ -115,26 +116,26 @@ const toSkippedPatternNote = (pattern: string): string =>
   `pattern ${toStringLiteral(pattern)} is not a JavaScript regex, so it is not checked`
 
 /**
- * The pattern as a regex literal, or `undefined` when JavaScript rejects it.
+ * The pattern as a regex literal, or `nothing` when JavaScript rejects it.
  *
  * The trap: without the `u` flag, `^\p{L}+$` is valid and matches the text
  * `p{L}`, not a letter. JSON Schema patterns mean Unicode, so `u` comes
  * first. A pattern valid only without it (`\-` outside a class) falls back to
  * no flag.
  */
-const toPatternLiteral = (pattern: string): string | undefined =>
-  tryRegExpLiteral(pattern, 'u') ?? tryRegExpLiteral(pattern, '')
+const toPatternLiteral = (pattern: string): Maybe<string> =>
+  tryRegExpLiteral(pattern, 'u').or(tryRegExpLiteral(pattern, ''))
 
 /**
  * `toRegExpLiteral` lets the engine escape the literal, and throws a
  * `SyntaxError` on a pattern or flags it rejects.
  */
-const tryRegExpLiteral = (pattern: string, flags: string): string | undefined => {
+const tryRegExpLiteral = (pattern: string, flags: string): Maybe<string> => {
   try {
-    return toRegExpLiteral(pattern, flags)
+    return new Present(toRegExpLiteral(pattern, flags))
   } catch (error) {
     if (error instanceof SyntaxError) {
-      return undefined
+      return nothing
     }
 
     // `new RegExp` with string arguments throws only a SyntaxError, so no

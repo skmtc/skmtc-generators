@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { toJacksonValue } from '@skmtc/gen-java-jackson'
@@ -89,13 +90,13 @@ export class ServiceMethod extends ServiceMethodBase {
         destinationPath,
         methodName,
         schema: responseSchema,
-        description: success?.description,
+        description: Maybe.fromUndefined(success?.description),
       })
 
     this.method = new JavaMethod({
       name: methodName,
       javadoc: new JavaDoc({
-        text: operation.summary ?? operation.description,
+        text: operation.summary.or(operation.description),
         paragraphs: [new Route(operation)],
         params: [
           ...parameters.all.map(({ parameter, name }) =>

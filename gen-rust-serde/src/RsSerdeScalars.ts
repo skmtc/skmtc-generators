@@ -32,7 +32,7 @@ export class RsSerdeNumber extends RsSnippet {
     this.modifiers = modifiers
 
     this.annotation = new RsOption({
-      type: schema.format === 'float' ? 'f32' : 'f64',
+      type: schema.format.map((format) => (format === 'float' ? 'f32' : 'f64')).valueOr('f64'),
       modifiers,
     })
   }
@@ -58,7 +58,7 @@ export class RsSerdeInteger extends RsSnippet {
     this.modifiers = modifiers
 
     this.annotation = new RsOption({
-      type: schema.format === 'int32' ? 'i32' : 'i64',
+      type: schema.format.map((format) => (format === 'int32' ? 'i32' : 'i64')).valueOr('i64'),
       modifiers,
     })
   }

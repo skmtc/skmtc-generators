@@ -1,4 +1,5 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
+import { Maybe } from '@skmtc/core/Nothing'
 import type { Stringable } from '@skmtc/core/Stringable'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { RefParts } from '@skmtc/core/refFns'
@@ -37,7 +38,7 @@ export class RsSerdeProjection extends RsSerdeBase {
   value: TypeSystemValue
   // The comment and the attributes above the declaration: Rust's
   // definition reads them here.
-  description: string | undefined
+  description: Maybe<string>
   attributes: RsListItem<Stringable>[]
   // The blocks after the declaration: the `Deserialize` of a union with a
   // discriminator.
@@ -48,7 +49,10 @@ export class RsSerdeProjection extends RsSerdeBase {
 
     const schema = context.resolveSchemaRefOnce(ref)
 
-    this.description = 'description' in schema ? schema.description : undefined
+    // A `$ref` holds the description beside it as plain text.
+    this.description = schema.isRef()
+      ? Maybe.fromUndefined(schema.description)
+      : schema.description
 
     this.value = toRsSerdeDeclaration({
       schema,

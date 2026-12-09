@@ -2,6 +2,7 @@ import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { nothing } from '@skmtc/core/Nothing'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
 import type { OasInteger } from '@skmtc/core/OasInteger'
 import type { OasNumber } from '@skmtc/core/OasNumber'
@@ -110,11 +111,11 @@ export class ErlangJsonInteger extends ErlangSnippet {
     this.schema = schema
     this.modifiers = modifiers
 
-    const values = ErlangList.toUnion(schema.enums ?? [])
-
-    this.value = values.values.length === 0
-      ? new ErlangLocalType('integer')
-      : values
+    // An enum with no number in it is `integer()`, as no enum is.
+    this.value = schema.enums
+      .map((enums) => ErlangList.toUnion(enums))
+      .map((values) => (values.values.length === 0 ? nothing : values))
+      .valueOr(new ErlangLocalType('integer'))
 
     this.null = new ErlangJsonNull(modifiers)
     this.decoder = new ErlangJsonPass(subject)

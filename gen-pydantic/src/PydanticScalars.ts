@@ -2,6 +2,7 @@ import { PySnippet } from '@skmtc/lang-python'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { nothing } from '@skmtc/core/Nothing'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
 import type { OasInteger } from '@skmtc/core/OasInteger'
 import type { OasNumber } from '@skmtc/core/OasNumber'
@@ -56,20 +57,23 @@ export class PydanticInteger extends PySnippet {
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
-    const enums: (number | null)[] = schema.enums ?? []
-    const integers = enums.filter((value) => value !== null)
-
     this.schema = schema
     this.modifiers = modifiers
 
-    this.annotation = integers.length > 0 && integers.every(Number.isSafeInteger)
-      ? new PydanticExactLiteral({
-        context,
-        destinationPath,
-        alias: 'ExactInt',
-        values: enums,
+    this.annotation = schema.enums
+      .map((enums: (number | null)[]) => {
+        const integers = enums.filter((value) => value !== null)
+
+        return integers.length > 0 && integers.every(Number.isSafeInteger)
+          ? new PydanticExactLiteral({
+            context,
+            destinationPath,
+            alias: 'ExactInt',
+            values: enums,
+          })
+          : nothing
       })
-      : 'int'
+      .valueOr('int')
   }
 
   override toString(): string {
@@ -94,20 +98,23 @@ export class PydanticBoolean extends PySnippet {
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
-    const enums: (boolean | null)[] = schema.enums ?? []
-    const booleans = new Set(enums.filter((value) => value !== null))
-
     this.schema = schema
     this.modifiers = modifiers
 
-    this.annotation = booleans.size === 1
-      ? new PydanticExactLiteral({
-        context,
-        destinationPath,
-        alias: 'ExactBool',
-        values: enums,
+    this.annotation = schema.enums
+      .map((enums: (boolean | null)[]) => {
+        const booleans = new Set(enums.filter((value) => value !== null))
+
+        return booleans.size === 1
+          ? new PydanticExactLiteral({
+            context,
+            destinationPath,
+            alias: 'ExactBool',
+            values: enums,
+          })
+          : nothing
       })
-      : 'bool'
+      .valueOr('bool')
   }
 
   override toString(): string {

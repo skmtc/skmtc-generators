@@ -4,12 +4,13 @@ import { OasString } from "@skmtc/core/OasString";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
 import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 import type { Modifiers } from "@skmtc/core/Modifiers";
+import { nothing, Present } from "@skmtc/core/Nothing";
 import { formatSchemas } from "../../src/formats.ts";
 
 Deno.test("ZodString - basic string type", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
-    stringSchema: new OasString(),
+    stringSchema: new OasString(OasString.filler),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
@@ -21,7 +22,7 @@ Deno.test("ZodString - basic string type", () => {
 Deno.test("ZodString - single enum value", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ enums: ["value1"], format: undefined }),
+    stringSchema: new OasString({ ...OasString.filler, enums: new Present(["value1"]), format: nothing }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
@@ -34,8 +35,9 @@ Deno.test("ZodString - multiple enum values", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
     stringSchema: new OasString({
-      enums: ["val1", "val2", "val3"],
-      format: undefined,
+      ...OasString.filler,
+      enums: new Present(["val1", "val2", "val3"]),
+      format: nothing,
     }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
@@ -48,7 +50,7 @@ Deno.test("ZodString - multiple enum values", () => {
 Deno.test("ZodString - nullable string", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
-    stringSchema: new OasString(),
+    stringSchema: new OasString(OasString.filler),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
@@ -60,7 +62,7 @@ Deno.test("ZodString - nullable string", () => {
 Deno.test("ZodString - optional string", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
-    stringSchema: new OasString(),
+    stringSchema: new OasString(OasString.filler),
     modifiers: { required: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
@@ -72,7 +74,7 @@ Deno.test("ZodString - optional string", () => {
 Deno.test("ZodString - optional and nullable string", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
-    stringSchema: new OasString(),
+    stringSchema: new OasString(OasString.filler),
     modifiers: { required: false, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
@@ -85,9 +87,10 @@ Deno.test("ZodString - with minLength", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
     stringSchema: new OasString({
-      enums: undefined,
-      format: undefined,
-      minLength: 5,
+      ...OasString.filler,
+      enums: nothing,
+      format: nothing,
+      minLength: new Present(5),
     }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
@@ -101,9 +104,10 @@ Deno.test("ZodString - with maxLength", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
     stringSchema: new OasString({
-      enums: undefined,
-      format: undefined,
-      maxLength: 100,
+      ...OasString.filler,
+      enums: nothing,
+      format: nothing,
+      maxLength: new Present(100),
     }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
@@ -117,7 +121,7 @@ Deno.test("ZodString - maxLength 0 keeps its check", () => {
   // The trap: 0 is falsy, and a schema with it accepts only the empty string.
   const zodString = new ZodString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ maxLength: 0 }),
+    stringSchema: new OasString({ ...OasString.filler, maxLength: new Present(0) }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
@@ -130,10 +134,11 @@ Deno.test("ZodString - with minLength and maxLength", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
     stringSchema: new OasString({
-      enums: undefined,
-      format: undefined,
-      minLength: 5,
-      maxLength: 100,
+      ...OasString.filler,
+      enums: nothing,
+      format: nothing,
+      minLength: new Present(5),
+      maxLength: new Present(100),
     }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
@@ -147,10 +152,11 @@ Deno.test("ZodString - with minLength and maxLength and optional", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
     stringSchema: new OasString({
-      enums: undefined,
-      format: undefined,
-      minLength: 5,
-      maxLength: 100,
+      ...OasString.filler,
+      enums: nothing,
+      format: nothing,
+      minLength: new Present(5),
+      maxLength: new Present(100),
     }),
     modifiers: { required: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
@@ -166,9 +172,10 @@ Deno.test("ZodString - an enum drops its length checks, which z.enum has no meth
   const zodString = new ZodString({
     context: toGenerateContext(),
     stringSchema: new OasString({
-      enums: ["block", "challenge"],
-      format: undefined,
-      maxLength: 12,
+      ...OasString.filler,
+      enums: new Present(["block", "challenge"]),
+      format: nothing,
+      maxLength: new Present(12),
     }),
     modifiers: { required: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
@@ -203,7 +210,7 @@ const mappedFormats: Array<[string, string]> = [
 
 for (const [format, expected] of mappedFormats) {
   Deno.test(`ZodString - format ${format} renders ${expected}`, () => {
-    assertEquals(toZodString(new OasString({ format })).toString(), expected);
+    assertEquals(toZodString(new OasString({ ...OasString.filler, format: new Present(format) })).toString(), expected);
   });
 }
 
@@ -212,17 +219,17 @@ Deno.test("ZodString - every format in formatSchemas has a test", () => {
 });
 
 Deno.test("ZodString - a format Zod 4 has no check for stays z.string()", () => {
-  assertEquals(toZodString(new OasString({ format: "uri-template" })).toString(), "z.string()");
+  assertEquals(toZodString(new OasString({ ...OasString.filler, format: new Present("uri-template") })).toString(), "z.string()");
 });
 
 // The trap: a format name such as `constructor` is a key of every object.
 Deno.test("ZodString - a format named after an Object.prototype key stays z.string()", () => {
-  assertEquals(toZodString(new OasString({ format: "constructor" })).toString(), "z.string()");
+  assertEquals(toZodString(new OasString({ ...OasString.filler, format: new Present("constructor") })).toString(), "z.string()");
 });
 
 Deno.test("ZodString - a format keeps its length checks and modifiers", () => {
   const zodString = toZodString(
-    new OasString({ format: "email", minLength: 3, maxLength: 20 }),
+    new OasString({ ...OasString.filler, format: new Present("email"), minLength: new Present(3), maxLength: new Present(20) }),
     { required: false, nullable: true },
   );
 
@@ -231,42 +238,53 @@ Deno.test("ZodString - a format keeps its length checks and modifiers", () => {
 
 Deno.test("ZodString - a pattern renders .regex() with the u flag", () => {
   assertEquals(
-    toZodString(new OasString({ pattern: "^[a-z/]+$" })).toString(),
+    toZodString(new OasString({ ...OasString.filler, pattern: new Present("^[a-z/]+$") })).toString(),
     "z.string().regex(/^[a-z/]+$/u)",
   );
 });
 
 Deno.test("ZodString - a pattern valid only without the u flag renders without it", () => {
   assertEquals(
-    toZodString(new OasString({ pattern: "^a\\-b$" })).toString(),
+    toZodString(new OasString({ ...OasString.filler, pattern: new Present("^a\\-b$") })).toString(),
     "z.string().regex(/^a\\-b$/)",
   );
 });
 
 Deno.test("ZodString - a pattern comes after the format and the lengths", () => {
   assertEquals(
-    toZodString(new OasString({ format: "email", maxLength: 20, pattern: "@example\\.com$" })).toString(),
+    toZodString(new OasString({ ...OasString.filler, format: new Present("email"), maxLength: new Present(20), pattern: new Present("@example\\.com$") })).toString(),
     "z.email().max(20).regex(/@example\\.com$/u)",
   );
 });
 
 Deno.test("ZodString - a pattern JavaScript rejects is left out, with a comment", () => {
   assertEquals(
-    toZodString(new OasString({ pattern: "(?i)abc" })).toString(),
+    toZodString(new OasString({ ...OasString.filler, pattern: new Present("(?i)abc") })).toString(),
     "/**\n * pattern '(?i)abc' is not a JavaScript regex, so it is not checked\n */\nz.string()",
   );
 });
 
-Deno.test("ZodString - an enum beside a pattern JavaScript rejects does not skip or warn", () => {
-  const zodString = toZodString(new OasString({ enums: ["a", "b"], pattern: "(?i)abc" }));
+Deno.test("ZodString - minLength 0 checks nothing, so it renders no .min()", () => {
+  assertEquals(toZodString(new OasString({ ...OasString.filler, minLength: new Present(0) })).toString(), "z.string()");
+});
 
-  assertEquals(zodString.skippedPattern, undefined);
+Deno.test("ZodString - an empty pattern checks nothing, so it renders no .regex() and no comment", () => {
+  const zodString = toZodString(new OasString({ ...OasString.filler, pattern: new Present("") }));
+
+  assertEquals(zodString.skippedPattern, nothing);
+  assertEquals(zodString.toString(), "z.string()");
+});
+
+Deno.test("ZodString - an enum beside a pattern JavaScript rejects does not skip or warn", () => {
+  const zodString = toZodString(new OasString({ ...OasString.filler, enums: new Present(["a", "b"]), pattern: new Present("(?i)abc") }));
+
+  assertEquals(zodString.skippedPattern, nothing);
   assertEquals(zodString.toString(), "z.enum(['a', 'b'])");
 });
 
 Deno.test("ZodString - an enum drops its format and pattern checks", () => {
   assertEquals(
-    toZodString(new OasString({ enums: ["a@example.com", "b@example.com"], format: "email", pattern: "^x" }))
+    toZodString(new OasString({ ...OasString.filler, enums: new Present(["a@example.com", "b@example.com"]), format: new Present("email"), pattern: new Present("^x") }))
       .toString(),
     "z.enum(['a@example.com', 'b@example.com'])",
   );

@@ -1,3 +1,5 @@
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { SwiftCodableType } from '@skmtc/gen-swift-codable'
@@ -9,7 +11,6 @@ import {
 import { SwiftComment } from '@skmtc/lang-swift/SwiftComment'
 import type { SwiftDocumented } from '@skmtc/lang-swift/SwiftDefinition'
 import { SwiftFunctionValue } from '@skmtc/lang-swift/SwiftFunctionValue'
-import { SwiftList } from '@skmtc/lang-swift/SwiftList'
 import { toSwiftOasOperationProjectionBase } from '@skmtc/lang-swift/toSwiftOasOperationProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import {
@@ -132,7 +133,7 @@ export class ServiceMethod extends ServiceMethodBase
 type MethodCommentArgs = {
   operation: OasOperation
   /** The line of each parameter that the document describes. */
-  docs: (ParameterDoc | undefined)[]
+  docs: Maybe<ParameterDoc>[]
   /** The line that names the model of each error response. */
   errors: MethodErrors
 }
@@ -154,21 +155,21 @@ type MethodCommentArgs = {
  * operation with no summary starts with its route.
  */
 class MethodComment {
-  summary: string
+  summary: Maybe<string>
   method: string
   path: string
   // The lines that DocC reads as sections: each parameter, then what the
   // method throws when the document names a model for it.
-  sections: SwiftList<ParameterDoc | MethodErrors>
+  sections: List<ParameterDoc | MethodErrors>
 
   constructor({ operation, docs, errors }: MethodCommentArgs) {
-    this.summary = operation.summary ?? operation.description ?? ''
+    this.summary = operation.summary.or(operation.description)
     this.method = operation.method.toUpperCase()
     this.path = operation.path
-    this.sections = SwiftList.toLines([
+    this.sections = new List<ParameterDoc | MethodErrors>([
       ...docs,
-      errors.bodies.values.length === 0 ? undefined : errors,
-    ])
+      errors.bodies.values.length === 0 ? nothing : errors,
+    ], '\n')
   }
 
   toString(): string {

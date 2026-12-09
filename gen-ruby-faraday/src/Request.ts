@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -26,7 +27,7 @@ type RequestBodyArgs = {
   destinationPath: string
   schema: OasSchema | OasRef<'schema'>
   required: boolean
-  description: string | undefined
+  description: Maybe<string>
   /** The media type that the body is sent as: `application/json`. */
   contentType: string
 }
@@ -42,7 +43,7 @@ type RequestBodyArgs = {
 export class RequestBody extends RubySnippet {
   name = 'body'
   required: boolean
-  description: string | undefined
+  description: Maybe<string>
   value: RubyDataValue
   /** The argument of the call that sends the body: `body: body.as_json`. */
   argument: RubyKeywordArgument

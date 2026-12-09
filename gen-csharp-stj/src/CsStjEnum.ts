@@ -1,6 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import { CsAttribute, CsAttributes } from '@skmtc/lang-csharp/CsAttribute'
 import { CsEnum, CsEnumMember } from '@skmtc/lang-csharp/CsEnum'
@@ -42,12 +43,12 @@ type CsStjEnumArgs = {
 export class CsStjEnum extends CsSnippet {
   type = 'string' as const
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   // The comment and the attribute above the head: C#'s definition reads
   // them here.
-  description: string | undefined
+  description: Maybe<string>
   attributes: CsAttributes
   value: CsEnum
 
@@ -73,9 +74,10 @@ export class CsStjEnum extends CsSnippet {
     const names = new CsNameScope()
 
     this.value = new CsEnum(
-      (schema.enums ?? [])
+      schema.enums
         // `null` is a member of an OpenAPI 3.1 enum. It is not a string.
-        .filter((value) => value !== null)
+        .map((values: (string | null)[]) => values.filter((value) => value !== null))
+        .valueOr([])
         .map((value) =>
           new CsEnumMember({
             // `in_progress` is `InProgress`.

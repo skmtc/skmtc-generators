@@ -2,6 +2,7 @@ import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -124,7 +125,7 @@ export class RubyDataClass extends RubySnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required = [], additionalProperties } = objectSchema
+    const { properties, required, additionalProperties } = objectSchema
 
     this.data = new RubyTopConstant('Data')
     this.nest = new RubyDataNest({ name, stackTrail: objectSchema.stackTrail })
@@ -133,8 +134,7 @@ export class RubyDataClass extends RubySnippet {
     // class cannot have two members of one name.
     const names = new RubyNameScope(RESERVED_MEMBERS)
 
-    // `properties` is `null` on a nullable object with a `null` default.
-    const members = Object.entries(properties ?? {}).map(([key, property]) =>
+    const members = Object.entries(properties).map(([key, property]) =>
       new RubyDataMember({
         context,
         destinationPath,
@@ -265,7 +265,7 @@ type RubyDataField = {
   name: string
   /** Whether the caller of `new` must give the member. */
   required: boolean
-  description: string | undefined
+  description: Maybe<string>
   value: RubyDataValue
   /** What `from_hash` gives the member. */
   read: Stringable
@@ -293,7 +293,7 @@ class RubyDataMember {
   key: string
   name: string
   required: boolean
-  description: string | undefined
+  description: Maybe<string>
   value: RubyDataValue
   absence: RubyDataAbsence
   read: RubyDataRead
@@ -306,9 +306,13 @@ class RubyDataMember {
     this.key = key
     this.name = name
     this.required = required
-    this.description = 'description' in property
+    // A `$ref` has the description next to it as a string, and a schema
+    // has a `Maybe`. A custom value has none.
+    this.description = property.isRef()
+      ? Maybe.fromUndefined(property.description)
+      : 'description' in property
       ? property.description
-      : undefined
+      : nothing
 
     this.value = toRubyDataValue({
       context,
@@ -472,7 +476,9 @@ type RubyDataAdditionalMemberArgs = {
 class RubyDataAdditionalMember {
   name: string
   required = false
-  description = 'The keys of the JSON object that are not a property.'
+  description = new Present(
+    'The keys of the JSON object that are not a property.',
+  )
   value: RubyDataAdditional
   read: Stringable
   parameter: RubyKeywordParameter
@@ -546,7 +552,7 @@ class RubyDataAdditional extends RubySnippet {
 }
 
 type RubyDataClassDocumentationArgs = {
-  description: string | undefined
+  description: Maybe<string>
   fields: RubyDataField[]
 }
 
@@ -562,8 +568,8 @@ type RubyDataClassDocumentationArgs = {
  * ```
  */
 class RubyDataClassDocumentation {
-  /** `undefined` for a schema that says nothing about itself. */
-  description: string | undefined
+  /** `nothing` for a schema that says nothing about itself. */
+  description: Maybe<string>
   attributes: RubyList<RubyYardAttribute>
 
   constructor({ description, fields }: RubyDataClassDocumentationArgs) {
@@ -574,18 +580,20 @@ class RubyDataClassDocumentation {
         new RubyYardAttribute({
           name: field.name,
           type: field.value,
-          description: field.description,
+          description: field.description.valueOr(''),
         })
       ),
     )
   }
 
   toString(): string {
-    return this.description === undefined
-      ? `${this.attributes}`
-      : `${this.description}
+    return this.description
+      .map((description) =>
+        `${description}
 
 ${this.attributes}`
+      )
+      .valueOr(`${this.attributes}`)
   }
 }
 

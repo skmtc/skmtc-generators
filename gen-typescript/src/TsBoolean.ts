@@ -2,6 +2,7 @@ import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
 
@@ -22,7 +23,7 @@ type TsBooleanArgs = {
 export class TsBoolean extends TsSnippet {
   type = 'boolean' as const
   modifiers: Modifiers
-  enums?: boolean[] | (boolean | null)[]
+  enums: Maybe<boolean[] | (boolean | null)[]>
 
   constructor({ context, modifiers, booleanSchema, generatorKey }: TsBooleanArgs) {
     super({ context, generatorKey, stackTrail: booleanSchema.stackTrail.clone() })
@@ -32,21 +33,15 @@ export class TsBoolean extends TsSnippet {
   }
 
   override toString(): string {
-    const { enums } = this
-
     // `enum: [true]` → TS literal type `true`; `enum: [true, false]`
     // carries no extra info vs an unconstrained boolean. Multi-value
     // boolean enums fall through to plain `boolean` rather than
     // emitting `true | false` (functionally identical, but the wider
     // form reads cleaner). An empty `enum: []` accepts nothing.
-    if (enums && enums.length === 0) {
-      return applyModifiers('never', this.modifiers)
-    }
+    const literal = this.enums.map(enums =>
+      enums.length === 0 ? 'never' : enums.length === 1 ? `${enums[0]}` : nothing
+    )
 
-    if (enums && enums.length === 1) {
-      return applyModifiers(`${enums[0]}`, this.modifiers)
-    }
-
-    return applyModifiers(`boolean`, this.modifiers)
+    return applyModifiers(literal.valueOr('boolean'), this.modifiers)
   }
 }

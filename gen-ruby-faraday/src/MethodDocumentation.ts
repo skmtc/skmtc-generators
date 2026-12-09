@@ -1,3 +1,4 @@
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { RubyList } from '@skmtc/lang-ruby/RubyList'
@@ -25,13 +26,13 @@ type MethodDocumentationArgs = {
  * ```
  */
 export class MethodDocumentation {
-  /** `undefined` for an operation that says nothing about itself. */
-  summary: string | undefined
+  /** `nothing` for an operation that says nothing about itself. */
+  summary: Maybe<string>
   route: Route
   tags: RubyList<RubyYardParam | RubyYardReturn>
 
   constructor({ operation, signature, returns }: MethodDocumentationArgs) {
-    this.summary = operation.summary ?? operation.description
+    this.summary = operation.summary.or(operation.description)
     this.route = new Route(operation)
 
     this.tags = RubyList.toLines([
@@ -41,15 +42,17 @@ export class MethodDocumentation {
   }
 
   toString(): string {
-    return this.summary === undefined
-      ? `${this.route}
-
-${this.tags}`
-      : `${this.summary}
+    return this.summary
+      .map((summary) =>
+        `${summary}
 
 ${this.route}
 
 ${this.tags}`
+      )
+      .valueOr(`${this.route}
+
+${this.tags}`)
   }
 }
 

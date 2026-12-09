@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
 import type { Stringable } from '@skmtc/core/Stringable'
@@ -213,9 +214,9 @@ export class BodyStep {
  */
 export class Requirement {
   required: boolean
-  description: string
+  description: Maybe<string>
 
-  constructor(required: boolean, description = '') {
+  constructor(required: boolean, description: Maybe<string> = nothing) {
     this.required = required
     this.description = description
   }

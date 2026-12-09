@@ -50,7 +50,8 @@ let scalarMap: Record<string, string> = { ...defaults }
  */
 export const getCustomScalar = (format: string | undefined): string | undefined => {
   if (format === undefined) return undefined
-  if (format in scalarMap) return scalarMap[format]
+  // `in` would match a key of `Object.prototype`, such as `toString`.
+  if (Object.hasOwn(scalarMap, format)) return scalarMap[format]
   return 'unknown'
 }
 

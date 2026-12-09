@@ -68,7 +68,9 @@ export class EnumValues {
 
   constructor(stringSchema: OasString) {
     // `null` is a member of an OpenAPI 3.1 enum. It is not a value of the enum.
-    this.values = (stringSchema.enums ?? []).filter((value) => value !== null)
+    this.values = stringSchema.enums
+      .map((values: (string | null)[]) => values.filter((value) => value !== null))
+      .valueOr([])
     this.hasValues = this.values.length > 0
   }
 }

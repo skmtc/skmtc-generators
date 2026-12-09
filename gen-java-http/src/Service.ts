@@ -1,3 +1,4 @@
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { JavaClass } from '@skmtc/lang-java/JavaClass'
 import { JavaConstructor } from '@skmtc/lang-java/JavaConstructor'
@@ -70,7 +71,7 @@ export class Service extends ServiceBase {
 
 /** What the document says about the tag of an operation. */
 class TagDescription {
-  text: string | undefined
+  text: Maybe<string>
 
   constructor(
     { context, operation }: OasOperationIndexConstructorArgs<EnrichmentSchema>,
@@ -80,6 +81,6 @@ class TagDescription {
       ? context.document.value
       : undefined
 
-    this.text = document?.tags?.find(({ name }) => name === tag)?.description
+    this.text = Maybe.fromUndefined(document?.tags?.find(({ name }) => name === tag)?.description)
   }
 }

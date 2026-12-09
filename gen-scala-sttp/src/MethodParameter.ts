@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { toScalaCirceValue } from '@skmtc/gen-scala-circe/ScalaCirce'
@@ -16,7 +17,7 @@ type MethodParameterArgs = {
   name: string
   schema: OasSchema | OasRef<'schema'>
   required: boolean
-  description: string | undefined
+  description: Maybe<string>
   /** Where the type is written: the file of the service declares an inline type. */
   place: ScalaCircePlace
 }
@@ -34,6 +35,7 @@ type MethodParameterArgs = {
 export class MethodParameter extends ScalaSnippet {
   name: string
   required: boolean
+  /** `ScalaDoc` leaves out a parameter whose description is `undefined`, so `nothing` becomes `undefined` here. */
   description: string | undefined
   parameter: ScalaParameter
 
@@ -44,7 +46,7 @@ export class MethodParameter extends ScalaSnippet {
 
     this.name = name
     this.required = required
-    this.description = description
+    this.description = description.valueOr(undefined)
 
     this.parameter = new ScalaParameter({
       name,

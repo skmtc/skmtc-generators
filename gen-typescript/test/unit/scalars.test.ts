@@ -24,6 +24,12 @@ Deno.test('scalars - unknown format defaults to unknown', () => {
   assertEquals(getCustomScalar('TotallyMadeUp'), 'unknown')
 })
 
+Deno.test('scalars - a format named after an Object.prototype key is unknown', () => {
+  resetCustomScalars()
+  assertEquals(getCustomScalar('toString'), 'unknown')
+  assertEquals(getCustomScalar('constructor'), 'unknown')
+})
+
 Deno.test('scalars - setCustomScalars merges over defaults', () => {
   resetCustomScalars()
   setCustomScalars({ DateTime: 'string', JSON: 'unknown', BigInt: 'bigint' })

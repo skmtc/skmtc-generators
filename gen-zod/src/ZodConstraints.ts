@@ -5,12 +5,12 @@ type ZodConstraintArgs = {
   context: GenerateContextType;
   name: string;
   /** A number, or code such as a regex literal. */
-  value: number | string | undefined;
+  value: number | string;
 };
 
 export class ZodConstraint extends SnippetBase {
   name: string;
-  value: number | string | undefined;
+  value: number | string;
   constructor({ context, name, value }: ZodConstraintArgs) {
     super({ context });
 
@@ -19,8 +19,6 @@ export class ZodConstraint extends SnippetBase {
   }
 
   override toString(): string {
-    return typeof this.value === "undefined"
-      ? ""
-      : `.${this.name}(${this.value})`;
+    return `.${this.name}(${this.value})`;
   }
 }

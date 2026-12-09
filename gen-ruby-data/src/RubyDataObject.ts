@@ -72,7 +72,7 @@ export class RubyDataObject extends RubySnippet {
 
     this.modifiers = args.modifiers
 
-    this.value = isEmpty(args.objectSchema.properties ?? {})
+    this.value = isEmpty(args.objectSchema.properties)
       ? new RubyDataMap({
         ...args,
         schema: args.objectSchema.additionalProperties,

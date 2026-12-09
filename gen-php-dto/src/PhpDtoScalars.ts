@@ -1,5 +1,6 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
 import type { OasInteger } from '@skmtc/core/OasInteger'
 import type { OasNumber } from '@skmtc/core/OasNumber'
@@ -25,8 +26,8 @@ export class PhpDtoString extends PhpSnippet {
   /** The PHP type with no `?`. A union of scalars names it. */
   scalar = 'string'
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   annotation: PhpDtoNullable
   /** The PHP type says all there is. */

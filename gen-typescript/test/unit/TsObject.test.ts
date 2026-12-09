@@ -8,9 +8,10 @@ import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 
 Deno.test('TsObject - simple object with required properties', () => {
   const oasObject = new OasObject({
+    ...OasObject.filler,
     properties: {
-      id: new OasString(),
-      name: new OasString()
+      id: new OasString(OasString.filler),
+      name: new OasString(OasString.filler)
     },
     required: ['id', 'name']
   })
@@ -28,10 +29,11 @@ Deno.test('TsObject - simple object with required properties', () => {
 
 Deno.test('TsObject - object with optional properties', () => {
   const oasObject = new OasObject({
+    ...OasObject.filler,
     properties: {
-      id: new OasString(),
-      name: new OasString(),
-      age: new OasNumber({ nullable: true })
+      id: new OasString(OasString.filler),
+      name: new OasString(OasString.filler),
+      age: new OasNumber({ ...OasNumber.filler, nullable: true })
     },
     required: ['id']
   })
@@ -51,7 +53,7 @@ Deno.test('TsObject - object with optional properties', () => {
 })
 
 Deno.test('TsObject - empty object', () => {
-  const oasObject = new OasObject({})
+  const oasObject = new OasObject(OasObject.filler)
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
@@ -66,7 +68,8 @@ Deno.test('TsObject - empty object', () => {
 
 Deno.test('TsObject - object with additionalProperties', () => {
   const oasObject = new OasObject({
-    additionalProperties: new OasString()
+    ...OasObject.filler,
+    additionalProperties: new OasString(OasString.filler)
   })
 
   const tsObject = new TsObject({
@@ -85,8 +88,9 @@ Deno.test('TsObject - object with additionalProperties', () => {
 // `unknown`. The record goes into the object as an index signature instead.
 Deno.test('TsObject - an open object keeps each named property readable as its own type', () => {
   const oasObject = new OasObject({
+    ...OasObject.filler,
     properties: {
-      app_id: new OasString()
+      app_id: new OasString(OasString.filler)
     },
     required: ['app_id'],
     additionalProperties: true
@@ -108,12 +112,13 @@ Deno.test('TsObject - an open object keeps each named property readable as its o
 // properties repeats, which TypeScript reads as the same type.
 Deno.test('TsObject - a typed record takes in the type of each named property', () => {
   const oasObject = new OasObject({
+    ...OasObject.filler,
     properties: {
-      id: new OasString(),
-      name: new OasString()
+      id: new OasString(OasString.filler),
+      name: new OasString(OasString.filler)
     },
     required: ['id', 'name'],
-    additionalProperties: new OasNumber()
+    additionalProperties: new OasNumber(OasNumber.filler)
   })
 
   const tsObject = new TsObject({
@@ -134,12 +139,13 @@ Deno.test('TsObject - a typed record takes in the type of each named property', 
 // type must take in `undefined` too, or TS2411 fires on `age`.
 Deno.test('TsObject - a typed record takes in undefined from an optional property', () => {
   const oasObject = new OasObject({
+    ...OasObject.filler,
     properties: {
-      id: new OasString(),
-      age: new OasNumber()
+      id: new OasString(OasString.filler),
+      age: new OasNumber(OasNumber.filler)
     },
     required: ['id'],
-    additionalProperties: new OasString()
+    additionalProperties: new OasString(OasString.filler)
   })
 
   const tsObject = new TsObject({
@@ -160,12 +166,13 @@ Deno.test('TsObject - a typed record takes in undefined from an optional propert
 // must take in `null` too, or TS2411 fires on `note`.
 Deno.test('TsObject - a typed record takes in null from a nullable property', () => {
   const oasObject = new OasObject({
+    ...OasObject.filler,
     properties: {
-      id: new OasString(),
-      note: new OasString({ nullable: true })
+      id: new OasString(OasString.filler),
+      note: new OasString({ ...OasString.filler, nullable: true })
     },
     required: ['id', 'note'],
-    additionalProperties: new OasNumber()
+    additionalProperties: new OasNumber(OasNumber.filler)
   })
 
   const tsObject = new TsObject({
@@ -184,8 +191,9 @@ Deno.test('TsObject - a typed record takes in null from a nullable property', ()
 
 Deno.test('TsObject - nullable object', () => {
   const oasObject = new OasObject({
+    ...OasObject.filler,
     properties: {
-      name: new OasString()
+      name: new OasString(OasString.filler)
     },
     required: ['name']
   })
@@ -203,8 +211,9 @@ Deno.test('TsObject - nullable object', () => {
 
 Deno.test('TsObject - optional object', () => {
   const oasObject = new OasObject({
+    ...OasObject.filler,
     properties: {
-      value: new OasString()
+      value: new OasString(OasString.filler)
     },
     required: ['value']
   })

@@ -46,7 +46,7 @@ export class MethodSignature {
       new RubyYardParam({
         name: parameter.name,
         type: parameter,
-        description: parameter.description,
+        description: parameter.description.valueOr(''),
       })
     )
   }

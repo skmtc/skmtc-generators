@@ -1,6 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
 import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import type { OasInteger } from '@skmtc/core/OasInteger'
@@ -39,8 +40,8 @@ type ScalarArgs<Schema> = {
 export class CsStjString extends CsSnippet {
   type = 'string' as const
   // format + enums are part of the TypeSystemString contract peers rely on.
-  format: string | undefined
-  enums: string[] | (string | null)[] | undefined
+  format: Maybe<string>
+  enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   annotation: CsStjLeaf
 
@@ -58,7 +59,7 @@ export class CsStjString extends CsSnippet {
     this.annotation = new CsStjLeaf({
       context,
       destinationPath,
-      leaf: STRING_FORMATS.get(schema.format ?? '') ?? STRING,
+      leaf: schema.format.map((format) => STRING_FORMATS.get(format) ?? nothing).valueOr(STRING),
       modifiers,
     })
   }
@@ -86,7 +87,7 @@ export class CsStjNumber extends CsSnippet {
     this.annotation = new CsStjLeaf({
       context,
       destinationPath,
-      leaf: NUMBER_FORMATS.get(schema.format ?? '') ?? DOUBLE,
+      leaf: schema.format.map((format) => NUMBER_FORMATS.get(format) ?? nothing).valueOr(DOUBLE),
       modifiers,
     })
   }
@@ -114,7 +115,7 @@ export class CsStjInteger extends CsSnippet {
     this.annotation = new CsStjLeaf({
       context,
       destinationPath,
-      leaf: INTEGER_FORMATS.get(schema.format ?? '') ?? LONG,
+      leaf: schema.format.map((format) => INTEGER_FORMATS.get(format) ?? nothing).valueOr(LONG),
       modifiers,
     })
   }

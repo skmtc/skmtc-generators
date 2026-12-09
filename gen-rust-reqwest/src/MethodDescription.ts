@@ -1,5 +1,6 @@
+import { List } from '@skmtc/core/List'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { RsList } from '@skmtc/lang-rust/RsList'
 import type { NamedParameter } from './OperationParameters.ts'
 
 type MethodDescriptionArgs = {
@@ -24,18 +25,23 @@ type MethodDescriptionArgs = {
  * ```
  */
 export class MethodDescription {
-  summary: Paragraph
-  description: Paragraph
+  summary: Maybe<Paragraph>
+  description: Maybe<Paragraph>
   route: Route
   arguments: Arguments | NoArguments
 
   constructor({ operation, parameters }: MethodDescriptionArgs) {
-    const described = parameters.filter(({ parameter }) => parameter.description !== undefined)
+    const described = new List<Argument>(
+      parameters.map(({ name, parameter }) =>
+        parameter.description.map((description) => new Argument({ name, description }))
+      ),
+      '\n',
+    )
 
-    this.summary = new Paragraph(operation.summary)
-    this.description = new Paragraph(operation.description)
+    this.summary = operation.summary.map((text) => new Paragraph(text))
+    this.description = operation.description.map((text) => new Paragraph(text))
     this.route = new Route(operation)
-    this.arguments = described.length === 0 ? new NoArguments() : new Arguments(described)
+    this.arguments = described.isNothing() ? new NoArguments() : new Arguments(described)
   }
 
   toString(): string {
@@ -45,18 +51,17 @@ export class MethodDescription {
 
 /**
  * A text of the document as a paragraph that another one follows: the
- * text and a blank line. A text that the document does not have renders
- * nothing.
+ * text and a blank line.
  */
 class Paragraph {
-  text: string | undefined
+  text: string
 
-  constructor(text: string | undefined) {
+  constructor(text: string) {
     this.text = text
   }
 
   toString(): string {
-    return this.text === undefined ? '' : `${this.text}
+    return `${this.text}
 
 `
   }
@@ -82,10 +87,10 @@ class Route {
  * line, after a blank line.
  */
 class Arguments {
-  lines: RsList<Argument>
+  lines: List<Argument>
 
-  constructor(parameters: NamedParameter[]) {
-    this.lines = RsList.toLines(parameters.map((named) => new Argument(named)))
+  constructor(lines: List<Argument>) {
+    this.lines = lines
   }
 
   toString(): string {
@@ -103,6 +108,13 @@ class NoArguments {
   }
 }
 
+type ArgumentArgs = {
+  /** The name of the parameter in the method. */
+  name: string
+  /** What the document says about the parameter. */
+  description: string
+}
+
 /**
  * One argument of a method, with the description of its parameter on one
  * line. Clippy warns about a second line of a list item that has no indent
@@ -111,11 +123,11 @@ class NoArguments {
  */
 class Argument {
   name: string
-  description: string | undefined
+  description: string
 
-  constructor({ name, parameter }: NamedParameter) {
+  constructor({ name, description }: ArgumentArgs) {
     this.name = name
-    this.description = parameter.description?.trim().replaceAll(/\s*[\r\n]+\s*/g, ' ')
+    this.description = description.trim().replaceAll(/\s*[\r\n]+\s*/g, ' ')
   }
 
   toString(): string {

@@ -163,6 +163,7 @@ export class ObjectTable extends TsSnippet {
       resolvedSchema.type === 'object'
         ? resolvedSchema
         : new OasObject({
+            ...OasObject.filler,
             properties: {
               name: resolvedSchema
             }

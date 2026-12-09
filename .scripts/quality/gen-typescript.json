@@ -1,11 +1,11 @@
 {
   "functions": 52,
-  "mean": 2,
+  "mean": 1.88,
   "max": 6,
   "over": 0,
   "router": {
     "name": "Ts.ts: toTsValue",
-    "score": 17
+    "score": 16
   },
   "outsideClass": {
     "allowed": 8,
@@ -31,6 +31,6 @@
   "templates": 4,
   "imports": {
     "barrel": 0,
-    "ownPath": 81
+    "ownPath": 84
   }
 }

@@ -57,7 +57,7 @@ export class KotlinEnumEntries extends KtSnippet {
       stackTrail: stringSchema.stackTrail.clone(),
     })
 
-    const enums: readonly (string | null)[] = stringSchema.enums ?? []
+    const enums: readonly (string | null)[] = stringSchema.enums.valueOr([])
 
     this.entries = enums
       // A `null` member is OpenAPI 3.1's nullable-enum idiom; it is a

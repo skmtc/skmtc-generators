@@ -32,7 +32,8 @@ export class GoJsonNumber extends GoSnippet {
     this.modifiers = modifiers
 
     this.annotation = new GoJsonOptional({
-      type: schema.format === 'float' ? 'float32' : 'float64',
+      type: schema.format.map((format) => format === 'float' ? 'float32' : 'float64')
+        .valueOr('float64'),
       modifiers,
     })
   }
@@ -58,7 +59,8 @@ export class GoJsonInteger extends GoSnippet {
     this.modifiers = modifiers
 
     this.annotation = new GoJsonOptional({
-      type: schema.format === 'int32' ? 'int32' : 'int64',
+      type: schema.format.map((format) => format === 'int32' ? 'int32' : 'int64')
+        .valueOr('int64'),
       modifiers,
     })
   }

@@ -98,7 +98,7 @@ export const toTsValue: SchemaToValueFn = ({
           member =>
             !(
               member.type === 'object' &&
-              Object.keys(member.properties ?? {}).length === 0 &&
+              Object.keys(member.properties).length === 0 &&
               member.additionalProperties === undefined
             )
         )

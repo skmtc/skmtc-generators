@@ -1,7 +1,7 @@
 {
-  "functions": 54,
-  "mean": 2.91,
-  "max": 8,
+  "functions": 52,
+  "mean": 2.65,
+  "max": 6,
   "over": 0,
   "router": {
     "name": "Effect.ts: toEffectValueImpl",
@@ -37,6 +37,6 @@
   "templates": 11,
   "imports": {
     "barrel": 0,
-    "ownPath": 49
+    "ownPath": 61
   }
 }

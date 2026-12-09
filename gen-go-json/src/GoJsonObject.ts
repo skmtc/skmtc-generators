@@ -52,7 +52,7 @@ export class GoJsonObject extends GoSnippet {
     this.modifiers = modifiers
 
     const { additionalProperties } = objectSchema
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
+    const hasProperties = !isEmpty(objectSchema.properties)
 
     this.objectProperties = hasProperties
       ? new GoJsonInlineStruct({
@@ -104,7 +104,7 @@ export class GoJsonDeclaredObject extends GoSnippet {
     this.modifiers = modifiers
 
     const { additionalProperties } = objectSchema
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
+    const hasProperties = !isEmpty(objectSchema.properties)
 
     this.objectProperties = hasProperties
       ? new GoJsonStruct({ context, generatorKey, destinationPath, objectSchema })

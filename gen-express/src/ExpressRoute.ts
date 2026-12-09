@@ -58,11 +58,12 @@ export class ExpressRoute extends TsSnippet {
       requestBodySchema
     })
 
-    // Check for auth
-    this.withAuth =
-      operation.security
-        ?.flatMap(sec => sec.toSecurityScheme())
-        ?.some(sc => sc.type === 'http' && sc.scheme.toLowerCase() === 'bearer') ?? false
+    // An operation with no `security` of its own has the document's.
+    // `security: []` on the operation removes it.
+    this.withAuth = operation
+      .toEffectiveSecurity()
+      .flatMap(sec => sec.toSecurityScheme())
+      .some(sc => sc.type === 'http' && sc.scheme.toLowerCase() === 'bearer')
 
     // Build service arguments
     const args = []

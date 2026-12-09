@@ -5,6 +5,7 @@ import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { Stringable } from '@skmtc/core/Stringable'
+import { toProse } from '@skmtc/core/toProse'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { ScalaCaseClass } from '@skmtc/lang-scala/ScalaCaseClass'
 import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
@@ -192,6 +193,7 @@ class ScalaCirceField extends ScalaSnippet {
   required: boolean
   /** Whether a caller can leave the field out. */
   hasDefault: boolean
+  /** `ScalaDoc` leaves out a field whose description is `undefined`, so `nothing` becomes `undefined` here. */
   description: string | undefined
   type: TypeSystemValue
   field: ScalaParameter
@@ -204,7 +206,13 @@ class ScalaCirceField extends ScalaSnippet {
     this.key = key
     this.name = name
     this.required = required
-    this.description = 'description' in property ? property.description : undefined
+    // A reference gives its sibling `description` as raw text or `undefined`, so `toProse`
+    // trims it and drops an empty one. A schema gives it as a `Maybe`.
+    this.description = property.isRef()
+      ? toProse(property.description).valueOr(undefined)
+      : 'description' in property
+      ? property.description.valueOr(undefined)
+      : undefined
 
     this.type = toScalaCirceValue(place)({
       destinationPath,

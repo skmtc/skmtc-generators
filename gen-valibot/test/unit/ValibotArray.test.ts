@@ -3,11 +3,12 @@ import { ValibotArray } from '../../src/ValibotArray.ts'
 import { OasString } from '@skmtc/core/OasString'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { nothing } from '@skmtc/core/Nothing'
 
 Deno.test('ValibotArray - array of strings', () => {
   const valibotArray = new ValibotArray({
     context: toGenerateContext(),
-    items: new OasString({ enums: undefined, format: undefined }),
+    items: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -19,7 +20,7 @@ Deno.test('ValibotArray - array of strings', () => {
 Deno.test('ValibotArray - nullable array', () => {
   const valibotArray = new ValibotArray({
     context: toGenerateContext(),
-    items: new OasString({ enums: undefined, format: undefined }),
+    items: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -31,7 +32,7 @@ Deno.test('ValibotArray - nullable array', () => {
 Deno.test('ValibotArray - optional array', () => {
   const valibotArray = new ValibotArray({
     context: toGenerateContext(),
-    items: new OasString({ enums: undefined, format: undefined }),
+    items: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
     modifiers: { required: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'

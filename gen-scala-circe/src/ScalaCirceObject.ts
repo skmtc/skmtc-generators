@@ -200,7 +200,8 @@ type ScalaCirceMapArgs = {
  */
 export class ScalaCirceMap extends ScalaSnippet {
   value: TypeSystemValue
-  map: ScalaGeneric
+  /** `Map[String, T]`. A snippet has a `map` of its own, so the field has another name. */
+  mapType: ScalaGeneric
 
   constructor(
     { context, generatorKey, destinationPath, schema, place }: ScalaCirceMapArgs,
@@ -218,13 +219,13 @@ export class ScalaCirceMap extends ScalaSnippet {
         new ScalaCircePlace({ scope: place.scope, name: toValueTypeName(place.name) }),
       )({ destinationPath, schema, required: true, context })
 
-    this.map = new ScalaGeneric({
+    this.mapType = new ScalaGeneric({
       name: scalaTypes.map,
       arguments: [scalaTypes.string, this.value],
     })
   }
 
   override toString(): string {
-    return `${this.map}`
+    return `${this.mapType}`
   }
 }

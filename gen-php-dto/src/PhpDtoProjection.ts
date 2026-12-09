@@ -1,6 +1,7 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { RefParts } from '@skmtc/core/refFns'
 import { PhpName } from '@skmtc/lang-php/PhpName'
 import {
@@ -38,7 +39,7 @@ type ConstructorArgs = {
 export class PhpDtoProjection extends PhpDtoBase {
   value: PhpDtoClass | PhpDtoEnum
   // The doc comment above the declaration: PHP's definition reads it here.
-  description: string | undefined
+  description: Maybe<string>
 
   constructor({ context, ref, settings, destinationPath }: ConstructorArgs) {
     super({ context, ref, settings })

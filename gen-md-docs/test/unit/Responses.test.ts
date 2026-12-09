@@ -152,3 +152,44 @@ Deno.test('Responses - a text/plain-only response still renders its schema', () 
     ['## Responses', '### `200` — A greeting\n\nContent type: `text/plain`\n\n`string`'].join('\n\n')
   )
 })
+
+Deno.test('Responses - a header with no schema renders its name and description, and a link with no target or description its name', () => {
+  const parsed = toParsedDocument({
+    openapi: '3.0.3',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        get: {
+          responses: {
+            '200': {
+              description: 'Pets',
+              headers: {
+                'X-Rate': { description: 'Calls left', content: { 'text/plain': { schema: { type: 'integer' } } } }
+              },
+              links: { next: {} }
+            }
+          }
+        }
+      }
+    }
+  })
+
+  assert(parsed.type === 'oas')
+
+  const context = toGenerateContext({ oasDocument: parsed })
+  const responses = new Responses({
+    context,
+    responses: parsed.value.operations[0].responses,
+    destinationPath: DOC
+  })
+
+  assertEquals(
+    responses.toString(),
+    [
+      '## Responses',
+      '### `200` — Pets',
+      '**Headers**\n\n- **X-Rate** — Calls left',
+      '**Links**\n\n- **next**'
+    ].join('\n\n')
+  )
+})

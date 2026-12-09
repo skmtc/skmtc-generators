@@ -5,6 +5,7 @@ import { ZodObject } from "./ZodObject.ts";
 import { ZodUnion } from "./ZodUnion.ts";
 import { ZodIntersection } from "./ZodIntersection.ts";
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { SchemaType, TypeSystemArgs, TypeSystemOutput } from '@skmtc/core/TypeSystem'
 import type { ZodModifiers } from "./applyModifiers.ts";
 import { generatorSchema } from "./enrichments.ts";
@@ -29,19 +30,24 @@ const appliesDefaults = (context: GenerateContextType): boolean =>
 
 /**
  * The schema's `default`, wherever the engine keeps it: `default` on the
- * scalar and object nodes, `defaultValue` on arrays. A ref carries none:
- * OpenAPI 3.0 drops a `$ref`'s siblings. The same lift as
- * gen-effect-schema's `toDefaultValue`. The setting is read only for a node
- * that has a default.
+ * scalar and object nodes and on a ref, `defaultValue` on arrays. A ref
+ * gives the `default` next to it as a plain value or `undefined`, and a
+ * custom value has none. The same lift as gen-effect-schema's
+ * `toDefaultValue`. The setting is read only for a node that has a default.
  */
-const toDefaultValue = (context: GenerateContextType, schema: SchemaType): unknown => {
-  const value = "default" in schema
-    ? schema.default
-    : "defaultValue" in schema
-    ? schema.defaultValue
-    : undefined;
+const toDefaultValue = (context: GenerateContextType, schema: SchemaType): Maybe<unknown> => {
+  // A schema gives each as a `Maybe`, and a ref gives its sibling `default`
+  // as a plain value or `undefined`: `Maybe.fromUndefined` takes either. A
+  // custom value has no such field.
+  const value = Maybe.fromUndefined(
+    "default" in schema
+      ? schema.default
+      : "defaultValue" in schema
+      ? schema.defaultValue
+      : undefined,
+  );
 
-  return value !== undefined && appliesDefaults(context) ? value : undefined;
+  return value.map((value) => (appliesDefaults(context) ? value : nothing));
 };
 
 /**
@@ -145,7 +151,7 @@ export const toZodValue: ToZodValue = ({
           (member) =>
             !(
               member.type === "object" &&
-              Object.keys(member.properties ?? {}).length === 0 &&
+              Object.keys(member.properties).length === 0 &&
               member.additionalProperties === undefined
             ),
         ),

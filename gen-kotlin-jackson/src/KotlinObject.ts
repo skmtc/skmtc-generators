@@ -230,7 +230,7 @@ type KotlinObjectPropertiesArgs = {
  */
 export class KotlinObjectProperties extends KtSnippet {
   properties: Record<string, TypeSystemValue>
-  required: string[]
+  required: readonly string[]
   /** Per-property readOnly/writeOnly — see SLOT(visibility). */
   visibility: Record<string, Visibility>
   parameterList: KtParameterList

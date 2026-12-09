@@ -2,6 +2,7 @@ import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { TsSnippet } from "@skmtc/lang-typescript";
 
 type ZodBooleanArgs = {
@@ -25,7 +26,7 @@ type ZodBooleanArgs = {
 export class ZodBoolean extends TsSnippet {
   type = "boolean" as const;
   modifiers: ZodModifiers;
-  enums?: boolean[] | (boolean | null)[];
+  enums: Maybe<boolean[] | (boolean | null)[]>;
   /** See `ToZodValue`. */
   coerce: boolean;
 
@@ -43,22 +44,22 @@ export class ZodBoolean extends TsSnippet {
   }
 
   override toString(): string {
-    const { enums } = this;
-
-    if (enums && Array.isArray(enums)) {
-      // Matches the same `length === 1` → `z.literal(...)` shape used
-      // by `ZodNumber`, `ZodInteger`, and `ZodString`. Multi-value
-      // enums on a boolean (`enum: [true, false]`) carry no extra
-      // information vs an unconstrained boolean — fall through to
-      // `z.boolean()`. An empty `enum: []` accepts nothing.
-      const content = enums.length === 0
+    // Matches the same `length === 1` → `z.literal(...)` shape used
+    // by `ZodNumber`, `ZodInteger`, and `ZodString`. Multi-value
+    // enums on a boolean (`enum: [true, false]`) carry no extra
+    // information vs an unconstrained boolean — fall through to
+    // `z.boolean()`. An empty `enum: []` accepts nothing.
+    const literal = this.enums.map((enums) =>
+      enums.length === 0
         ? "z.never()"
         : enums.length === 1
         ? `z.literal(${enums[0]})`
-        : `z.boolean()`;
-      return applyModifiers(content, this.modifiers);
-    }
+        : `z.boolean()`
+    );
 
-    return applyModifiers(this.coerce ? `z.stringbool()` : `z.boolean()`, this.modifiers);
+    return applyModifiers(
+      literal.valueOr(this.coerce ? `z.stringbool()` : `z.boolean()`),
+      this.modifiers,
+    );
   }
 }

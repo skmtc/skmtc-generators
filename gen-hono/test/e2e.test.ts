@@ -229,7 +229,7 @@ const edge = runE2eFixture({
   document: edgeDocument,
 }).artifacts
 
-// The trap: core leaves `operation.security` undefined when the operation
+// The trap: core gives `operation.security` as `nothing` when the operation
 // inherits the document's, so a route that reads only its own is open.
 Deno.test('e2e - an operation with no security of its own has the gate of the document', () => {
   assertStringIncludes(

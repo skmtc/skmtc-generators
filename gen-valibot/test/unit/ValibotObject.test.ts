@@ -5,14 +5,16 @@ import { OasString } from '@skmtc/core/OasString'
 import { OasNumber } from '@skmtc/core/OasNumber'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { nothing } from '@skmtc/core/Nothing'
 
 Deno.test('ValibotObject - simple object with required properties', () => {
   const valibotObject = new ValibotObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        id: new OasString({ enums: undefined, format: undefined }),
-        name: new OasString({ enums: undefined, format: undefined })
+        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
       },
       required: ['id', 'name'],
       additionalProperties: undefined
@@ -29,9 +31,10 @@ Deno.test('ValibotObject - object with optional properties', () => {
   const valibotObject = new ValibotObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        id: new OasString({ enums: undefined, format: undefined }),
-        description: new OasString({ enums: undefined, format: undefined })
+        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+        description: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
       },
       required: ['id'],
       additionalProperties: undefined
@@ -51,6 +54,7 @@ Deno.test('ValibotObject - empty object', () => {
   const valibotObject = new ValibotObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {},
       required: [],
       additionalProperties: undefined
@@ -67,9 +71,10 @@ Deno.test('ValibotObject - object with additionalProperties', () => {
   const valibotObject = new ValibotObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {},
       required: [],
-      additionalProperties: new OasString({ enums: undefined, format: undefined })
+      additionalProperties: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
     }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
@@ -83,11 +88,12 @@ Deno.test('ValibotObject - object with properties and additionalProperties', () 
   const valibotObject = new ValibotObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        id: new OasString({ enums: undefined, format: undefined })
+        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
       },
       required: ['id'],
-      additionalProperties: new OasNumber()
+      additionalProperties: new OasNumber(OasNumber.filler)
     }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
@@ -104,8 +110,9 @@ Deno.test('ValibotObject - nullable object', () => {
   const valibotObject = new ValibotObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        id: new OasString({ enums: undefined, format: undefined })
+        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
       },
       required: ['id'],
       additionalProperties: undefined
@@ -122,8 +129,9 @@ Deno.test('ValibotObject - optional object', () => {
   const valibotObject = new ValibotObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        id: new OasString({ enums: undefined, format: undefined })
+        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
       },
       required: ['id'],
       additionalProperties: undefined

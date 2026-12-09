@@ -2,6 +2,7 @@ import { KtSnippet } from '@skmtc/lang-kotlin'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { nothing } from '@skmtc/core/Nothing'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
 import type { OasInteger } from '@skmtc/core/OasInteger'
 import type { OasNumber } from '@skmtc/core/OasNumber'
@@ -37,10 +38,9 @@ export class KotlinNumber extends KtSnippet {
 
   override toString(): string {
     // SLOT(number): OpenAPI's `format` picks the JVM width.
-    return applyModifiers(
-      this.schema.format === 'float' ? 'Float' : 'Double',
-      this.modifiers,
-    )
+    const type = this.schema.format.map((format) => (format === 'float' ? 'Float' : nothing))
+
+    return applyModifiers(type.valueOr('Double'), this.modifiers)
   }
 }
 
@@ -60,10 +60,9 @@ export class KotlinInteger extends KtSnippet {
 
   override toString(): string {
     // SLOT(integer): `int64` overflows `Int`, so it widens to `Long`.
-    return applyModifiers(
-      this.schema.format === 'int64' ? 'Long' : 'Int',
-      this.modifiers,
-    )
+    const type = this.schema.format.map((format) => (format === 'int64' ? 'Long' : nothing))
+
+    return applyModifiers(type.valueOr('Int'), this.modifiers)
   }
 }
 

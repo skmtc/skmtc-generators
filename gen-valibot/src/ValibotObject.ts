@@ -52,7 +52,7 @@ export class ValibotObject extends TsSnippet {
 
     const { properties, required, additionalProperties } = objectSchema
 
-    const hasProperties = properties && !isEmpty(properties)
+    const hasProperties = !isEmpty(properties)
 
     this.recordProperties = additionalProperties
       ? new ValibotRecord({
@@ -107,7 +107,7 @@ type ValibotObjectPropertiesArgs = {
 
 class ValibotObjectProperties extends SnippetBase {
   properties: Record<string, TypeSystemValue>
-  required: string[]
+  required: readonly string[]
   rest: TypeSystemValue | 'true' | undefined
 
   constructor({
@@ -115,7 +115,7 @@ class ValibotObjectProperties extends SnippetBase {
     generatorKey,
     destinationPath,
     properties,
-    required = [],
+    required,
     rest
   }: ValibotObjectPropertiesArgs) {
     super({ context, generatorKey })
@@ -128,7 +128,7 @@ class ValibotObjectProperties extends SnippetBase {
         const value = toValibotValue({
           destinationPath,
           schema: property,
-          required: required?.includes(key),
+          required: required.includes(key),
           context
         })
 

@@ -1,6 +1,7 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -99,7 +100,7 @@ export class SwiftCodableStruct extends SwiftSnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required = [] } = objectSchema
+    const { properties, required } = objectSchema
 
     // Two keys can give one Swift name (`user-id` and `user_id`), and a
     // struct cannot have two properties of one name.
@@ -107,8 +108,7 @@ export class SwiftCodableStruct extends SwiftSnippet {
 
     const nestedTypes = new SwiftNestedTypes({ context, toTypeName })
 
-    // `properties` is `null` on a nullable object with a `null` default.
-    this.fields = Object.entries(properties ?? {}).map(([key, property]) =>
+    this.fields = Object.entries(properties).map(([key, property]) =>
       new SwiftCodableField({
         context,
         destinationPath,
@@ -266,20 +266,24 @@ class SwiftCodableField extends SwiftSnippet {
  * each property, and the attribute gives a warning there.
  */
 class SwiftCodableFieldDoc {
-  description: string | undefined
+  description: Maybe<string>
   deprecation: string | undefined
 
   constructor(property: OasSchema | OasRef<'schema'> | CustomValue) {
-    this.description = 'description' in property
+    // A `$ref` holds the description beside it as plain text. A custom
+    // value has none.
+    this.description = property.isRef()
+      ? Maybe.fromUndefined(property.description)
+      : 'description' in property
       ? property.description
-      : undefined
+      : nothing
     this.deprecation = 'deprecated' in property && property.deprecated === true
       ? DEPRECATION_NOTE
       : undefined
   }
 
   toString(): string {
-    return `${this.description ?? ''}
+    return `${this.description}
 
 ${this.deprecation ?? ''}`
   }

@@ -10,9 +10,11 @@ import {
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
+import { toProse } from '@skmtc/core/toProse'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { type ModelKind, toModelKind } from './base.ts'
 import { toTypedDictType } from './TypedDict.ts'
@@ -60,10 +62,9 @@ export class TypedDictModel extends PySnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required = [], description } = objectSchema
+    const { properties, required, description } = objectSchema
 
-    // `properties` is `null` on a nullable object with a `null` default.
-    this.fields = Object.entries(properties ?? {}).map(([key, property]) =>
+    this.fields = Object.entries(properties).map(([key, property]) =>
       new TypedDictField({
         context,
         destinationPath,
@@ -114,7 +115,7 @@ export class TypedDictField extends PySnippet {
   key: string
   type: TypeSystemValue
   required: boolean
-  description: string | undefined
+  description: Maybe<string>
 
   constructor(
     { context, destinationPath, key, property, required }: TypedDictFieldArgs,
@@ -123,9 +124,14 @@ export class TypedDictField extends PySnippet {
 
     this.key = key
     this.required = required
-    this.description = 'description' in property
+    // A reference holds the raw text that the document gives next to it, so
+    // `toProse` trims it and drops an empty one. A schema holds a `Maybe`. A
+    // custom value has no description.
+    this.description = property.isRef()
+      ? toProse(property.description)
+      : 'description' in property
       ? property.description
-      : undefined
+      : nothing
 
     this.type = toTypedDictType({
       destinationPath,
@@ -152,13 +158,13 @@ class ClassMember {
   key: string
   type: TypeSystemValue
   required: boolean
-  docstring: PyDocstring
+  docstring: Maybe<PyDocstring>
 
   constructor({ key, type, required, description }: TypedDictField) {
     this.key = key
     this.type = type
     this.required = required
-    this.docstring = new PyDocstring(description)
+    this.docstring = description.map((text) => new PyDocstring(text))
   }
 
   toString(): string {
@@ -172,7 +178,7 @@ ${this.docstring}`
 
 type FormArgs = {
   fields: TypedDictField[]
-  description: string | undefined
+  description: Maybe<string>
 }
 
 /** The class form: what follows `class OrderTypedDict`. */
@@ -182,7 +188,8 @@ class ClassForm {
   constructor({ fields, description }: FormArgs) {
     this.value = new PyClassValue({
       bases: ['TypedDict'],
-      description,
+      // `PyClassValue` takes the text itself, or `undefined` for none.
+      description: description.valueOr(undefined),
       members: fields.map((field) => new ClassMember(field)),
     })
   }
@@ -226,7 +233,7 @@ class QuotedType {
  */
 class FunctionalForm {
   call: PyCall
-  docstring: PyDocstring
+  docstring: Maybe<PyDocstring>
 
   constructor({ name, fields, description }: FormArgs & { name: string }) {
     this.call = new PyCall({
@@ -241,7 +248,7 @@ class FunctionalForm {
       ],
     })
 
-    this.docstring = new PyDocstring(description)
+    this.docstring = description.map((text) => new PyDocstring(text))
   }
 
   toString(): string {

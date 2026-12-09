@@ -3,6 +3,7 @@ import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -66,7 +67,7 @@ export class ErlangJsonObject extends ErlangSnippet {
   objectProperties: ErlangJsonFields | null
   recordProperties: ErlangJsonRecord | null
   modifiers: Modifiers
-  map: ErlangMap
+  value: ErlangMap
   null: ErlangJsonNull
   decoder: ErlangJsonNullable
 
@@ -90,7 +91,7 @@ export class ErlangJsonObject extends ErlangSnippet {
     this.modifiers = modifiers
     this.null = new ErlangJsonNull(modifiers)
 
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
+    const hasProperties = !isEmpty(objectSchema.properties)
     const otherKeys = new ErlangJsonOtherKeys({ objectSchema, hasProperties })
 
     const scope = { context, generatorKey, destinationPath, subject, depth }
@@ -108,7 +109,7 @@ export class ErlangJsonObject extends ErlangSnippet {
       })
       : null
 
-    this.map = new ErlangMap([
+    this.value = new ErlangMap([
       ...(this.objectProperties?.fields ?? []),
       this.recordProperties,
     ])
@@ -121,7 +122,7 @@ export class ErlangJsonObject extends ErlangSnippet {
   }
 
   override toString(): string {
-    return `${this.map}${this.null}`
+    return `${this.value}${this.null}`
   }
 }
 
@@ -185,10 +186,9 @@ class ErlangJsonFields {
     { context, destinationPath, objectSchema, rest, subject, depth }:
       ErlangJsonFieldsArgs,
   ) {
-    const { properties, required = [] } = objectSchema
+    const { properties, required } = objectSchema
 
-    // `properties` is `null` on a nullable object with a `null` default.
-    this.fields = Object.entries(properties ?? {}).map(([key, property]) =>
+    this.fields = Object.entries(properties).map(([key, property]) =>
       new ErlangJsonField({
         context,
         destinationPath,
@@ -237,7 +237,7 @@ type ErlangJsonFieldArgs = {
  */
 class ErlangJsonField {
   name: string
-  comment: ErlangComment
+  comment: Maybe<ErlangComment>
   value: ErlangJsonValue
   association: ErlangAssociation | ErlangExactAssociation
   /** The key as a pattern that a map must have, when the property is required: `id := _`. */
@@ -254,9 +254,15 @@ class ErlangJsonField {
 
     this.name = key
 
-    this.comment = new ErlangComment(
-      'description' in property ? property.description : undefined,
-    )
+    // A `$ref` has the description next to it as a string, and a schema
+    // has a `Maybe`. A custom value has none.
+    const description = property.isRef()
+      ? Maybe.fromUndefined(property.description)
+      : 'description' in property
+      ? property.description
+      : nothing
+
+    this.comment = description.map((text) => new ErlangComment(text))
 
     this.value = toErlangJsonValue({
       destinationPath,

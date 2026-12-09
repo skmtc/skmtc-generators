@@ -1,6 +1,6 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { SnippetBase } from '@skmtc/core/SnippetBase'
-import { List } from '@skmtc/lang-typescript'
+import type { List } from '@skmtc/core/List'
 
 type ValibotActionArgs = {
   context: GenerateContextType
@@ -30,22 +30,24 @@ export class ValibotAction extends SnippetBase {
 type ValibotPipeArgs = {
   /** The schema the actions check, such as `v.string()`. */
   schema: string
+  /** The actions. One that the schema does not ask for is `nothing`. */
+  actions: List<ValibotAction>
 }
 
 /**
  * A schema and the actions that check it, rendered as `v.pipe(schema, a, b)`,
  * or the schema alone when there are none.
  */
-export class ValibotPipe extends List<ValibotAction[]> {
+export class ValibotPipe {
   schema: string
+  actions: List<ValibotAction>
 
-  constructor({ schema }: ValibotPipeArgs) {
-    super([], { separator: ', ' })
-
+  constructor({ schema, actions }: ValibotPipeArgs) {
     this.schema = schema
+    this.actions = actions
   }
 
-  override toString(): string {
-    return this.values.length === 0 ? this.schema : `v.pipe(${this.schema}, ${super.toString()})`
+  toString(): string {
+    return this.actions.isNothing() ? this.schema : `v.pipe(${this.schema}, ${this.actions})`
   }
 }

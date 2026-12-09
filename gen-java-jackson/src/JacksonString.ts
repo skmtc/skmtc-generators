@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import { JavaNestedType } from '@skmtc/lang-java/JavaNestedType'
 import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
@@ -58,7 +59,9 @@ class EnumValues {
   values: string[]
 
   constructor(schema: OasString) {
-    this.values = (schema.enums ?? []).filter((value) => value !== null)
+    this.values = schema.enums
+      .map((values: (string | null)[]) => values.filter((value) => value !== null))
+      .valueOr([])
   }
 }
 
@@ -100,7 +103,7 @@ type NestedEnumArgs = {
   destinationPath: string
   inlineName: string
   values: string[]
-  description: string | undefined
+  description: Maybe<string>
 }
 
 /** An inline string with an enum: a nested enum of the file, and its name. */
@@ -162,7 +165,9 @@ class JacksonFormat extends JavaTypeName {
     super({
       context,
       destinationPath,
-      qualifiedName: FORMAT_TYPES.get(stringSchema.format ?? '') ?? STRING,
+      qualifiedName: stringSchema.format
+        .map((format) => FORMAT_TYPES.get(format) ?? nothing)
+        .valueOr(STRING),
     })
   }
 }

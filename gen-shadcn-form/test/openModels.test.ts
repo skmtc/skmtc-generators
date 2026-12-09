@@ -20,15 +20,17 @@ Deno.test('repeatsModel - a one-member union repeats the model its member repeat
         type: 'oas',
         value: new OasDocument({
           openapi: '3.0.0',
-          info: new OasInfo({ title: 'Fixture API', version: '1.0.0' }),
+          info: new OasInfo({ ...OasInfo.filler, title: 'Fixture API', version: '1.0.0' }),
           operations: [],
-          components: new OasComponents({ schemas: { ['Node' as RefName]: new OasObject({}) } })
+          components: new OasComponents({
+            schemas: { ['Node' as RefName]: new OasObject(OasObject.filler) }
+          })
         })
       },
       currentStackTrail: new StackTrail([])
     }
   )
-  const schema = new OasUnion({ members: [ref] })
+  const schema = new OasUnion({ ...OasUnion.filler, members: [ref] })
 
   assert(repeatsModel({ schema, openModels: openModel({ schema: ref, openModels: new Set() }) }))
   assertFalse(repeatsModel({ schema, openModels: new Set() }))

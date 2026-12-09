@@ -21,7 +21,8 @@ type JacksonMapArgs = {
  * gives `Map<String, Object>`.
  */
 export class JacksonMap extends JavaSnippet {
-  map: JavaTypeName
+  /** `Map`, with its import. A snippet has a `map` of its own, so the field has another name. */
+  mapType: JavaTypeName
   value: JacksonType
 
   constructor(
@@ -31,7 +32,7 @@ export class JacksonMap extends JavaSnippet {
 
     const { additionalProperties } = objectSchema
 
-    this.map = new JavaTypeName({
+    this.mapType = new JavaTypeName({
       context,
       destinationPath,
       qualifiedName: MAP,
@@ -48,6 +49,6 @@ export class JacksonMap extends JavaSnippet {
   }
 
   override toString(): string {
-    return `${this.map}<String, ${this.value}>`
+    return `${this.mapType}<String, ${this.value}>`
   }
 }

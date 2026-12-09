@@ -1,11 +1,11 @@
 {
   "functions": 105,
-  "mean": 2.2,
+  "mean": 2.01,
   "max": 9,
   "over": 0,
   "router": {
     "name": "snippets/TypeInfo.ts: toTypeFacets",
-    "score": 15
+    "score": 10
   },
   "outsideClass": {
     "allowed": 9,
@@ -45,6 +45,6 @@
   "templates": 3,
   "imports": {
     "barrel": 0,
-    "ownPath": 87
+    "ownPath": 98
   }
 }

@@ -1,6 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { nothing } from '@skmtc/core/Nothing'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
 import type { OasInteger } from '@skmtc/core/OasInteger'
 import type { OasNumber } from '@skmtc/core/OasNumber'
@@ -34,7 +35,9 @@ export class ScalaCirceNumber extends ScalaSnippet {
     this.modifiers = modifiers
 
     this.annotation = new ScalaCirceOptional({
-      type: schema.format === 'float' ? scalaTypes.float : scalaTypes.double,
+      type: schema.format
+        .map((format) => (format === 'float' ? scalaTypes.float : nothing))
+        .valueOr(scalaTypes.double),
       modifiers,
     })
   }
@@ -60,7 +63,9 @@ export class ScalaCirceInteger extends ScalaSnippet {
     this.modifiers = modifiers
 
     this.annotation = new ScalaCirceOptional({
-      type: schema.format === 'int32' ? scalaTypes.int : scalaTypes.long,
+      type: schema.format
+        .map((format) => (format === 'int32' ? scalaTypes.int : nothing))
+        .valueOr(scalaTypes.long),
       modifiers,
     })
   }

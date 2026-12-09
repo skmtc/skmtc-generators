@@ -1,5 +1,6 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe } from '@skmtc/core/Nothing'
 import type { RefParts } from '@skmtc/core/refFns'
 import type { SchemaToValueFn } from '@skmtc/core/TypeSystem'
 import { createType } from '@skmtc/lang-erlang/createIdentifier'
@@ -50,7 +51,11 @@ export class ErlangJsonProjection extends ErlangJsonBase {
     super({ context, ref, settings })
 
     const schema = context.resolveSchemaRefOnce(ref)
-    const description = 'description' in schema ? schema.description : undefined
+    // A `$ref` has the description next to it as a string, and a schema
+    // has a `Maybe`.
+    const description = schema.isRef()
+      ? Maybe.fromUndefined(schema.description)
+      : schema.description
     const model = new ErlangLocalType(TYPE_NAME)
 
     this.doc = new ErlangDoc({ text: description, attribute: 'moduledoc' })
@@ -122,7 +127,7 @@ export class ErlangJsonProjection extends ErlangJsonBase {
           context,
           identifier: createType(TYPE_NAME),
           value: this.type,
-          description,
+          description: description.valueOr(''),
         }),
         ...[this.decode, this.encode, this.fromJson].map((value) =>
           new ErlangDefinition({ context, identifier: value.identifier, value })

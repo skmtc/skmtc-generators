@@ -1,3 +1,4 @@
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
 import { GoMethodSet, toGoOasOperationIndexBase } from '@skmtc/lang-go'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -37,7 +38,12 @@ export class Service extends ServiceBase {
 
     const document = context.document.type === 'oas' ? context.document.value : undefined
 
-    this.description = document?.tags?.find((tag) => tag.name === toTag(operation))?.description
+    const tag = document?.tags?.find((tag) => tag.name === toTag(operation))
+
+    // Go's definition reads a string, or `undefined` for none.
+    this.description = Maybe.fromUndefined(tag)
+      .map((tag) => tag.description)
+      .valueOr(undefined)
 
     // The method set reads `definitions` when it renders: the methods
     // arrive after this constructor.

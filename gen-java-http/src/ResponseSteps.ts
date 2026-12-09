@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
 import { type JacksonType, toJacksonValue } from '@skmtc/gen-java-jackson'
 import { VOID } from '@skmtc/lang-java/JavaMethod'
@@ -19,7 +20,7 @@ type ResponseDecodeArgs = {
   methodName: string
   schema: SchemaType
   /** What the document says about the response. */
-  description: string | undefined
+  description: Maybe<string>
 }
 
 /**
@@ -60,7 +61,7 @@ export class ResponseDecode extends JavaSnippet {
       qualifiedName: TYPE_REFERENCE,
     })
 
-    this.description = description ?? RETURN_DESCRIPTION
+    this.description = description.valueOr(RETURN_DESCRIPTION)
   }
 
   override toString(): string {

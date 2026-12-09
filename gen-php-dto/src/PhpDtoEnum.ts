@@ -1,5 +1,6 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { PhpEnumCase, PhpEnumValue } from '@skmtc/lang-php/PhpEnumValue'
 import { PhpCaseNames } from '@skmtc/lang-php/PhpNameScope'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
@@ -33,7 +34,7 @@ type PhpDtoEnumArgs = {
  */
 export class PhpDtoEnum extends PhpSnippet {
   // The doc comment above the declaration: PHP's definition reads it here.
-  description: string | undefined
+  description: Maybe<string>
   value: PhpEnumValue
 
   constructor({ context, generatorKey, declaration }: PhpDtoEnumArgs) {

@@ -1,5 +1,9 @@
 import { assertEquals } from "@std/assert";
 import { ZodConstraint } from "../../src/ZodConstraints.ts";
+import { nothing } from "@skmtc/core/Nothing";
+import { OasNumber } from "@skmtc/core/OasNumber";
+import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
+import { ZodNumber } from "../../src/ZodNumber.ts";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
 
 Deno.test("ZodConstraint - with valid value", () => {
@@ -12,14 +16,19 @@ Deno.test("ZodConstraint - with valid value", () => {
   assertEquals(constraint.toString(), ".min(5)");
 });
 
-Deno.test("ZodConstraint - with undefined value", () => {
-  const constraint = new ZodConstraint({
+// The constraint takes no `undefined`: `ZodNumber` builds it with `map` over
+// a `Maybe`, so an absent value makes no constraint, even where the flag that
+// picks its name is set.
+Deno.test("ZodConstraint - an absent minimum makes no constraint", () => {
+  const zodNumber = new ZodNumber({
     context: toGenerateContext(),
-    name: "min",
-    value: undefined,
+    modifiers: { required: true },
+    schema: new OasNumber({ ...OasNumber.filler, minimum: nothing, exclusiveMinimum: true }),
+    generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
+    destinationPath: "/test",
   });
 
-  assertEquals(constraint.toString(), "");
+  assertEquals(zodNumber.toString(), "z.number()");
 });
 
 Deno.test("ZodConstraint - with zero value", () => {

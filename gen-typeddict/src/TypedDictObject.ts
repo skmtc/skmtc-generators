@@ -59,7 +59,7 @@ export class TypedDictObject extends PySnippet {
     this.modifiers = modifiers
 
     const { additionalProperties } = objectSchema
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
+    const hasProperties = !isEmpty(objectSchema.properties)
 
     this.objectProperties = hasProperties
       ? new InlineModel({ context, generatorKey, destinationPath, objectSchema })
@@ -114,7 +114,7 @@ export class TypedDictDeclaredObject extends PySnippet {
     this.modifiers = modifiers
 
     const { additionalProperties } = objectSchema
-    const hasProperties = !isEmpty(objectSchema.properties ?? {})
+    const hasProperties = !isEmpty(objectSchema.properties)
 
     this.objectProperties = hasProperties
       ? new TypedDictModel({

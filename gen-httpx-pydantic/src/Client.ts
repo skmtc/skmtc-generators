@@ -1,5 +1,6 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
+import { nothing } from '@skmtc/core/Nothing'
 import {
   createClass,
   createFunction,
@@ -50,7 +51,7 @@ export class ClientClass extends PySnippet {
       destinationPath: CLIENT_PATH,
       baseName: flavor.clientBase,
       basePath: CLIENT_BASE_PATH,
-      description: undefined,
+      description: nothing,
       members: this.accessors,
     })
   }

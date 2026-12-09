@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { type Maybe, type Nothing, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import type { OasRef } from '@skmtc/core/OasRef'
@@ -104,7 +105,7 @@ export class MethodParameter extends SwiftSnippet {
   required: boolean
   parameter: SwiftParameter
   step: SwiftCall
-  doc: ParameterDoc | undefined
+  doc: Maybe<ParameterDoc>
 
   constructor(
     { context, destinationPath, parameter, name, methodName }:
@@ -131,9 +132,7 @@ export class MethodParameter extends SwiftSnippet {
       arguments: [new SwiftStringLiteral(parameter.name), name],
     })
 
-    this.doc = parameter.description === undefined
-      ? undefined
-      : new ParameterDoc({ name, description: parameter.description })
+    this.doc = parameter.description.map((description) => new ParameterDoc({ name, description }))
   }
 
   override toString(): string {
@@ -161,7 +160,7 @@ export class BodyParameter extends SwiftSnippet {
   required: boolean
   parameter: SwiftParameter
   step: SwiftCall
-  doc: undefined
+  doc: Nothing = nothing
 
   constructor(
     { context, destinationPath, schema, required, contentType, methodName }:

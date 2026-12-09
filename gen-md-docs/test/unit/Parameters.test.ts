@@ -1,4 +1,5 @@
 import { assert, assertEquals } from '@std/assert'
+import { OasArray } from '@skmtc/core/OasArray'
 import { OasInteger } from '@skmtc/core/OasInteger'
 import { OasObject } from '@skmtc/core/OasObject'
 import { OasParameter } from '@skmtc/core/OasParameter'
@@ -6,6 +7,7 @@ import { OasString } from '@skmtc/core/OasString'
 import { Parameters } from '../../src/snippets/Parameters.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
+import { Present } from '@skmtc/core/Nothing'
 
 /** The document the snippets are written in, suffixed as the engine names a projection's file. */
 const DOC = '@/docs/test.generated.md'
@@ -17,11 +19,11 @@ Deno.test('Parameters - renders a heading and a parameter with its description',
     title: 'Path parameters',
     parameters: [
       new OasParameter({
-        name: 'id',
+        ...OasParameter.filler, name: 'id',
         location: 'path',
         required: true,
-        description: 'The pet identifier',
-        schema: new OasString({})
+        description: new Present('The pet identifier'),
+        schema: new OasString(OasString.filler)
       })
     ]
   })
@@ -38,8 +40,8 @@ Deno.test('Parameters - separates multiple parameters with a blank line', () => 
     destinationPath: DOC,
     title: 'Query parameters',
     parameters: [
-      new OasParameter({ name: 'page', location: 'query', schema: new OasInteger({}) }),
-      new OasParameter({ name: 'limit', location: 'query', schema: new OasInteger({}) })
+      new OasParameter({ ...OasParameter.filler, name: 'page', location: 'query', schema: new OasInteger(OasInteger.filler) }),
+      new OasParameter({ ...OasParameter.filler, name: 'limit', location: 'query', schema: new OasInteger(OasInteger.filler) })
     ]
   })
 
@@ -56,10 +58,10 @@ Deno.test('Parameters - expands the fields of an object parameter', () => {
     title: 'Query parameters',
     parameters: [
       new OasParameter({
-        name: 'filter',
+        ...OasParameter.filler, name: 'filter',
         location: 'query',
-        description: 'Filter criteria',
-        schema: new OasObject({ properties: { status: new OasString({}) } })
+        description: new Present('Filter criteria'),
+        schema: new OasObject({ ...OasObject.filler, properties: { status: new OasString(OasString.filler) } })
       })
     ]
   })
@@ -67,6 +69,47 @@ Deno.test('Parameters - expands the fields of an object parameter', () => {
   assertEquals(
     snippet.toString(),
     '## Query parameters\n\n**filter** `object` — Filter criteria\n- **status** `string`'
+  )
+})
+
+Deno.test('Parameters - a parameter with neither schema nor content renders its name and description', () => {
+  const snippet = new Parameters({
+    context: toGenerateContext(),
+    destinationPath: DOC,
+    title: 'Header parameters',
+    parameters: [
+      new OasParameter({
+        ...OasParameter.filler, name: 'X-Trace',
+        location: 'header',
+        description: new Present('The trace identifier')
+      })
+    ]
+  })
+
+  assertEquals(snippet.toString(), '## Header parameters\n\n**X-Trace** — The trace identifier')
+})
+
+Deno.test('Parameters - notes deprecated, a non-default style and explode, and allowReserved', () => {
+  const snippet = new Parameters({
+    context: toGenerateContext(),
+    destinationPath: DOC,
+    title: 'Query parameters',
+    parameters: [
+      new OasParameter({
+        ...OasParameter.filler, name: 'tags',
+        location: 'query',
+        deprecated: true,
+        style: 'pipeDelimited',
+        explode: true,
+        allowReserved: true,
+        schema: new OasArray({ ...OasArray.filler, items: new OasString(OasString.filler) })
+      })
+    ]
+  })
+
+  assertEquals(
+    snippet.toString(),
+    '## Query parameters\n\n**tags** `string[]`\n\n_deprecated, style: pipeDelimited, exploded, allows reserved characters_'
   )
 })
 

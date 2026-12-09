@@ -1,6 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { SnippetBase } from '@skmtc/core/SnippetBase'
-import { List } from '@skmtc/lang-typescript'
 import { LIB } from './lib.ts'
 
 type EffectCheckArgs = {
@@ -25,20 +24,5 @@ export class EffectCheck extends SnippetBase {
 
   override toString(): string {
     return `${LIB}.${this.name}(${this.value ?? ''})`
-  }
-}
-
-/**
- * The filters a schema carries, rendered as one `.check(a, b)` call, or
- * nothing when there are none. Every constrained leaf (string, number,
- * integer, array) owns one of these.
- */
-export class EffectChecks extends List<EffectCheck[]> {
-  constructor() {
-    super([], { separator: ', ' })
-  }
-
-  override toString(): string {
-    return this.values.length === 0 ? '' : `.check(${super.toString()})`
   }
 }

@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
 import type { OasInteger } from '@skmtc/core/OasInteger'
 import type { OasNumber } from '@skmtc/core/OasNumber'
@@ -16,7 +17,7 @@ type ScalarArgs<Schema> = {
  * absent value, and a list holds the class only.
  */
 export class JacksonNumber extends JavaSnippet {
-  format: string | undefined
+  format: Maybe<'float' | 'double'>
 
   constructor({ context, schema }: ScalarArgs<OasNumber>) {
     super({
@@ -29,13 +30,13 @@ export class JacksonNumber extends JavaSnippet {
   }
 
   override toString(): string {
-    return this.format === 'float' ? 'Float' : 'Double'
+    return this.format.map((format) => (format === 'float' ? 'Float' : nothing)).valueOr('Double')
   }
 }
 
 /** An integer: `Long`, or `Integer` for the format `int32`. */
 export class JacksonInteger extends JavaSnippet {
-  format: string | undefined
+  format: Maybe<'int32' | 'int64'>
 
   constructor({ context, schema }: ScalarArgs<OasInteger>) {
     super({
@@ -48,7 +49,7 @@ export class JacksonInteger extends JavaSnippet {
   }
 
   override toString(): string {
-    return this.format === 'int32' ? 'Integer' : 'Long'
+    return this.format.map((format) => (format === 'int32' ? 'Integer' : nothing)).valueOr('Long')
   }
 }
 

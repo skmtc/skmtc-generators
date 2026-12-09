@@ -34,7 +34,7 @@ export class RouteFallback {
 
   constructor({ context, operation, destinationPath }: RouteFallbackArgs) {
     const named = Object.keys(operation.responses).filter(isExactStatus)
-    const fallback = operation.responses.default?.resolve()
+    const fallback = operation.responses['default']?.resolve()
     const schema = fallback?.toSchema()
 
     this.json = schema === undefined ? [] : [{

@@ -278,7 +278,7 @@ Deno.test('a schema type with no case fails and names the type', () => {
   const [context] = contexts
 
   // As if core had added a type after this router was written.
-  const schema = Object.assign(new OasString({}), { type: 'tuple' })
+  const schema = Object.assign(new OasString(OasString.filler), { type: 'tuple' })
 
   assertThrows(
     () =>
@@ -401,4 +401,34 @@ Deno.test('an inline object with the name of a model fails the run: one that its
     JSON.stringify(own.manifest),
     "Registered definition mismatch: 'OrderTypedDict' in file '@/typed_dicts/order_typed_dict.py'",
   )
+})
+
+// The trap: the text next to a `$ref` is the raw text of the document, so an
+// empty one gave an empty docstring, and a YAML block scalar its trailing line
+// break.
+Deno.test('the description next to a reference is prose: an empty one gives no docstring, and the text is trimmed', () => {
+  const owner = { type: 'object', required: ['name'], properties: { name: { type: 'string' } } }
+  const { artifacts } = generate(typedDictEntry, {
+    openapi: '3.1.0',
+    info: { title: 'Ref descriptions', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Owner: owner,
+        Pet: {
+          type: 'object',
+          required: ['blank', 'owner'],
+          properties: {
+            blank: { $ref: '#/components/schemas/Owner', description: '' },
+            owner: { $ref: '#/components/schemas/Owner', description: 'Override\n' },
+          },
+        },
+      },
+    },
+  })
+
+  const pet = artifacts['typed_dicts/pet_typed_dict.py']
+
+  assertEquals(pet.includes('""""""'), false)
+  assertStringIncludes(pet, '    blank: OwnerTypedDict\n\n    owner: OwnerTypedDict\n    """Override"""\n')
 })

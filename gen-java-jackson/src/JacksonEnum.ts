@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { JavaDoc } from '@skmtc/lang-java/JavaDoc'
 import { JavaEnum, JavaEnumConstant } from '@skmtc/lang-java/JavaEnum'
 import { JavaName } from '@skmtc/lang-java/JavaName'
@@ -12,7 +13,7 @@ type JacksonEnumArgs = {
   /** The name of the enum. */
   name: string
   values: string[]
-  description: string | undefined
+  description: Maybe<string>
 }
 
 /**

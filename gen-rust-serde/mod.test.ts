@@ -11,6 +11,14 @@
  * `test/typecheck.test.ts` compiles this same output with `cargo check`.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
+import { CustomValue } from '@skmtc/core/CustomValue'
+import { GenerateContext } from '@skmtc/core/GenerateContext'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { OasDocument } from '@skmtc/core/OasDocument'
+import { OasObject } from '@skmtc/core/OasObject'
+import * as log from '@std/log/logger'
+import rsSerdeEntry from './mod.ts'
+import { RsSerdeStruct } from './src/RsSerdeStruct.ts'
 import { edgeFixture, namesFixture } from './test/fixtures.ts'
 import { generate } from './test/generate.ts'
 
@@ -359,6 +367,47 @@ Deno.test('the kind of a declaration follows the Rust type of the schema', () =>
     artifacts['models/types/creature.rs'],
     'use super::value::Value;\n\npub type Creature = Value;\n',
   )
+})
+
+Deno.test('a number or an integer with another format keeps the Rust type of no format', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Other formats', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Score: { type: 'number', format: 'double' },
+        Total: { type: 'integer', format: 'int64' },
+      },
+    },
+  })
+
+  assertStringIncludes(artifacts['models/types/score.rs'], 'pub type Score = f64;\n')
+  assertStringIncludes(artifacts['models/types/total.rs'], 'pub type Total = i64;\n')
+})
+
+Deno.test('a property that another generator gave as a custom value has no doc comment, and renders as it is', () => {
+  const context = new GenerateContext({
+    document: { type: 'oas', value: new OasDocument() },
+    settings: undefined,
+    logger: new log.Logger('test', 'ERROR'),
+    captureCurrentResult: () => {},
+    // @ts-expect-error - the map is generic over the enrichment type; one entry is not
+    toGeneratorConfigMap: () => ({ [rsSerdeEntry.id]: rsSerdeEntry }),
+  })
+
+  const struct = new RsSerdeStruct({
+    context,
+    destinationPath: '@/models/types/holder.rs',
+    generatorKey: toGeneratorOnlyKey({ generatorId: rsSerdeEntry.id }),
+    objectSchema: new OasObject({
+      ...OasObject.filler,
+      properties: { extra: new CustomValue({ context, value: 'Custom' }) },
+      required: ['extra'],
+    }),
+  })
+
+  assertEquals(`${struct}`, '{\n    pub extra: Custom,\n}')
 })
 
 Deno.test('a declared type is never an Option, and each reference to it is one', () => {

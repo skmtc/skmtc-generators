@@ -4,7 +4,13 @@ import { assertEquals } from '@std/assert'
 import { OasOperation } from '@skmtc/core/OasOperation'
 import { ClientRequest } from './ClientRequest.ts'
 
-const operation = new OasOperation({ path: '/pets', method: 'get', pathItem: undefined, responses: {} })
+const operation = new OasOperation({
+  ...OasOperation.filler,
+  path: '/pets',
+  method: 'get',
+  pathItem: undefined,
+  responses: {},
+})
 
 /** A clone that reads the bytes of the response. */
 class BytesStep {

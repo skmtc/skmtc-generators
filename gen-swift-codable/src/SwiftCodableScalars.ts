@@ -1,6 +1,7 @@
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { nothing } from '@skmtc/core/Nothing'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
 import type { OasInteger } from '@skmtc/core/OasInteger'
 import type { OasNumber } from '@skmtc/core/OasNumber'
@@ -33,7 +34,7 @@ export class SwiftCodableNumber extends SwiftSnippet {
     this.modifiers = modifiers
 
     this.annotation = new SwiftCodableOptional({
-      type: schema.format === 'float' ? 'Float' : 'Double',
+      type: schema.format.map((format) => (format === 'float' ? 'Float' : 'Double')).valueOr('Double'),
       modifiers,
     })
   }
@@ -59,7 +60,7 @@ export class SwiftCodableInteger extends SwiftSnippet {
     this.modifiers = modifiers
 
     this.annotation = new SwiftCodableOptional({
-      type: INTEGER_TYPES.get(schema.format ?? '') ?? 'Int',
+      type: schema.format.map((format) => INTEGER_TYPES.get(format) ?? nothing).valueOr('Int'),
       modifiers,
     })
   }

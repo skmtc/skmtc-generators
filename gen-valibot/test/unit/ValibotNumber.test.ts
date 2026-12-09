@@ -3,6 +3,7 @@ import { ValibotNumber } from '../../src/ValibotNumber.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { OasNumber } from '@skmtc/core/OasNumber'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { Present } from '@skmtc/core/Nothing'
 
 Deno.test('ValibotNumber - basic number type', () => {
   const valibotNumber = new ValibotNumber({
@@ -54,7 +55,7 @@ Deno.test('ValibotNumber - an enum is its literals', () => {
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test',
-    schema: new OasNumber({ enums: [0.5, 1] })
+    schema: new OasNumber({ ...OasNumber.filler, enums: new Present([0.5, 1]) })
   })
 
   assertEquals(valibotNumber.toString(), 'v.picklist([0.5, 1])')

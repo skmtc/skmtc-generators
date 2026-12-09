@@ -1,7 +1,7 @@
 {
   "functions": 51,
-  "mean": 2.31,
-  "max": 8,
+  "mean": 2.12,
+  "max": 6,
   "over": 0,
   "router": {
     "name": "Valibot.ts: toValibotValue",
@@ -31,6 +31,6 @@
   "templates": 10,
   "imports": {
     "barrel": 0,
-    "ownPath": 78
+    "ownPath": 84
   }
 }

@@ -12,6 +12,14 @@
  * compiler, and sends JSON through its codecs.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
+import { CustomValue } from '@skmtc/core/CustomValue'
+import { GenerateContext } from '@skmtc/core/GenerateContext'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { OasDocument } from '@skmtc/core/OasDocument'
+import { OasObject } from '@skmtc/core/OasObject'
+import * as log from '@std/log/logger'
+import scalaCirceEntry from './mod.ts'
+import { ScalaCirceClass } from './src/ScalaCirceClass.ts'
 import { edgeFixture, inlineFixture, namesFixture } from './test/fixtures.ts'
 import { generate } from './test/generate.ts'
 
@@ -623,6 +631,50 @@ type Anything = Json
   assertStringIncludes(artifacts['orders/Creature.generated.scala'], 'type Creature = ClientModel')
 })
 
+Deno.test('a number or an integer with another format keeps the Scala type of no format', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Other formats', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Score: { type: 'number', format: 'double' },
+        Total: { type: 'integer', format: 'int64' },
+      },
+    },
+  })
+
+  assertStringIncludes(artifacts['orders/Score.generated.scala'], 'type Score = Double')
+  assertStringIncludes(artifacts['orders/Total.generated.scala'], 'type Total = Long')
+})
+
+Deno.test('a property that another generator gave as a custom value has no description, and renders as it is', () => {
+  const context = new GenerateContext({
+    document: { type: 'oas', value: new OasDocument() },
+    settings: undefined,
+    logger: new log.Logger('test', 'ERROR'),
+    captureCurrentResult: () => {},
+    // @ts-expect-error - the map is generic over the enrichment type; one entry is not
+    toGeneratorConfigMap: () => ({ [scalaCirceEntry.id]: scalaCirceEntry }),
+  })
+
+  const holder = new ScalaCirceClass({
+    context,
+    destinationPath: '@/orders/Holder.generated.scala',
+    generatorKey: toGeneratorOnlyKey({ generatorId: scalaCirceEntry.id }),
+    objectSchema: new OasObject({
+      ...OasObject.filler,
+      properties: { extra: new CustomValue({ context, value: 'Custom' }) },
+      required: ['extra'],
+    }),
+    typeName: 'Holder',
+    reference: 'Holder',
+  })
+
+  assertEquals(holder.fields.map((field) => field.description), [undefined])
+  assertEquals(`${holder.fields[0]}`, 'extra: Custom')
+})
+
 Deno.test('a value that can be absent is one Option, in a field and in a list', () => {
   const { artifacts } = generate(namesFixture)
 
@@ -775,6 +827,39 @@ Deno.test('a case of an enum never has the name of the enum or of a name its com
   case Kind2 extends Kind("kind")
   case Encoder2 extends Kind("encoder")
   case String extends Kind("string")
+`,
+  )
+})
+
+// The trap: the text next to a `$ref` is the raw text of the document, so an
+// empty one gave a bare `@param blank`, and a YAML block scalar a stray ` *`
+// line.
+Deno.test('the description next to a reference is prose: an empty one gives no @param, and the text is trimmed', () => {
+  const { artifacts } = generate({
+    openapi: '3.1.0',
+    info: { title: 'Ref descriptions', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Owner: { type: 'object', required: ['name'], properties: { name: { type: 'string' } } },
+        Pet: {
+          type: 'object',
+          required: ['blank', 'owner'],
+          properties: {
+            blank: { $ref: '#/components/schemas/Owner', description: '' },
+            owner: { $ref: '#/components/schemas/Owner', description: 'Override\n' },
+          },
+        },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['orders/Pet.generated.scala'],
+    `/** @param owner
+  *   Override
+  */
+final case class Pet(
 `,
   )
 })

@@ -5,15 +5,17 @@ import { OasString } from '@skmtc/core/OasString'
 import { OasNumber } from '@skmtc/core/OasNumber'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { nothing } from '@skmtc/core/Nothing'
 import arktypeEntry from '@skmtc/gen-arktype'
 
 Deno.test('ArktypeObject - simple object with required properties', () => {
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        name: new OasString({ enums: undefined, format: undefined }),
-        age: new OasNumber()
+        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+        age: new OasNumber(OasNumber.filler)
       },
       required: ['name', 'age'],
       additionalProperties: undefined
@@ -30,9 +32,10 @@ Deno.test('ArktypeObject - object with optional properties', () => {
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        name: new OasString({ enums: undefined, format: undefined }),
-        age: new OasNumber()
+        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+        age: new OasNumber(OasNumber.filler)
       },
       required: ['name'],
       additionalProperties: undefined
@@ -49,6 +52,7 @@ Deno.test('ArktypeObject - empty object', () => {
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {},
       required: [],
       additionalProperties: undefined
@@ -65,9 +69,10 @@ Deno.test('ArktypeObject - object with additionalProperties', () => {
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {},
       required: [],
-      additionalProperties: new OasString({ enums: undefined, format: undefined })
+      additionalProperties: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
     }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
@@ -81,11 +86,12 @@ Deno.test('ArktypeObject - object with properties and additionalProperties', () 
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        name: new OasString({ enums: undefined, format: undefined })
+        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
       },
       required: ['name'],
-      additionalProperties: new OasNumber()
+      additionalProperties: new OasNumber(OasNumber.filler)
     }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
@@ -99,8 +105,9 @@ Deno.test('ArktypeObject - nullable object', () => {
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        name: new OasString({ enums: undefined, format: undefined })
+        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
       },
       required: ['name'],
       additionalProperties: undefined
@@ -117,8 +124,9 @@ Deno.test('ArktypeObject - optional object', () => {
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
+      ...OasObject.filler,
       properties: {
-        name: new OasString({ enums: undefined, format: undefined })
+        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
       },
       required: ['name'],
       additionalProperties: undefined

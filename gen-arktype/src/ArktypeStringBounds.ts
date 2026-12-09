@@ -1,12 +1,13 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { SnippetBase } from '@skmtc/core/SnippetBase'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { formatKeywords } from './formats.ts'
 
 type ArktypeStringBoundsArgs = {
   context: GenerateContextType
-  format: string | undefined
-  minLength: number | undefined
-  maxLength: number | undefined
+  format: Maybe<string>
+  minLength: Maybe<number>
+  maxLength: Maybe<number>
 }
 
 /**
@@ -15,14 +16,14 @@ type ArktypeStringBoundsArgs = {
  */
 export class ArktypeStringBounds extends SnippetBase {
   keyword: string
-  minLength: number | undefined
-  maxLength: number | undefined
+  minLength: Maybe<number>
+  maxLength: Maybe<number>
 
   constructor({ context, format, minLength, maxLength }: ArktypeStringBoundsArgs) {
     super({ context })
 
     // A format arktype has no keyword for stays a plain string.
-    this.keyword = (format === undefined ? undefined : formatKeywords.get(format)) ?? 'string'
+    this.keyword = format.map(format => formatKeywords.get(format) ?? nothing).valueOr('string')
     this.minLength = minLength
     this.maxLength = maxLength
   }
@@ -32,14 +33,10 @@ export class ArktypeStringBounds extends SnippetBase {
 
     // A suffix binds after a bound: `string <= 20[]` is an array of strings
     // of at most 20, so a parent adds `[]` with no parentheses.
-    if (minLength !== undefined && maxLength !== undefined) {
-      return `${minLength} <= ${keyword} <= ${maxLength}`
-    }
+    const both = minLength.map(min => maxLength.map(max => `${min} <= ${keyword} <= ${max}`))
+    const lower = minLength.map(min => `${keyword} >= ${min}`)
+    const upper = maxLength.map(max => `${keyword} <= ${max}`)
 
-    if (minLength !== undefined) {
-      return `${keyword} >= ${minLength}`
-    }
-
-    return maxLength === undefined ? keyword : `${keyword} <= ${maxLength}`
+    return both.or(lower).or(upper).valueOr(keyword)
   }
 }

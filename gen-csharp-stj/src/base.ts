@@ -102,9 +102,9 @@ export const toIdentifierType = (
 ): 'record' | 'enum' | undefined => {
   switch (schema.type) {
     case 'object':
-      return isEmpty(schema.properties ?? {}) ? undefined : 'record'
+      return isEmpty(schema.properties) ? undefined : 'record'
     case 'string':
-      return schema.enums === undefined ? undefined : 'enum'
+      return schema.enums.isNothing() ? undefined : 'enum'
     default:
       return undefined
   }

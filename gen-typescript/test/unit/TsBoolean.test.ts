@@ -2,6 +2,7 @@ import { assertEquals } from '@std/assert'
 import { TsBoolean } from '../../src/TsBoolean.ts'
 import { OasBoolean } from '@skmtc/core/OasBoolean'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { Present } from '@skmtc/core/Nothing'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 
 const context = toGenerateContext()
@@ -12,7 +13,7 @@ Deno.test('TsBoolean - basic boolean type', () => {
   const tsBoolean = new TsBoolean({
     context,
     modifiers: { required: true },
-    booleanSchema: new OasBoolean(),
+    booleanSchema: new OasBoolean(OasBoolean.filler),
     generatorKey
   })
 
@@ -23,7 +24,7 @@ Deno.test('TsBoolean - nullable boolean', () => {
   const tsBoolean = new TsBoolean({
     context,
     modifiers: { required: true, nullable: true },
-    booleanSchema: new OasBoolean(),
+    booleanSchema: new OasBoolean(OasBoolean.filler),
     generatorKey
   })
 
@@ -34,7 +35,7 @@ Deno.test('TsBoolean - optional boolean', () => {
   const tsBoolean = new TsBoolean({
     context,
     modifiers: { required: false },
-    booleanSchema: new OasBoolean(),
+    booleanSchema: new OasBoolean(OasBoolean.filler),
     generatorKey
   })
 
@@ -45,7 +46,7 @@ Deno.test('TsBoolean - optional and nullable boolean', () => {
   const tsBoolean = new TsBoolean({
     context,
     modifiers: { required: false, nullable: true },
-    booleanSchema: new OasBoolean(),
+    booleanSchema: new OasBoolean(OasBoolean.filler),
     generatorKey
   })
 
@@ -60,7 +61,7 @@ Deno.test('TsBoolean - single-value enum [true] emits TS literal type `true`', (
   const tsBoolean = new TsBoolean({
     context,
     modifiers: { required: true },
-    booleanSchema: new OasBoolean({ enums: [true] }),
+    booleanSchema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([true]) }),
     generatorKey
   })
 
@@ -71,7 +72,7 @@ Deno.test('TsBoolean - single-value enum [false] emits TS literal type `false`',
   const tsBoolean = new TsBoolean({
     context,
     modifiers: { required: true },
-    booleanSchema: new OasBoolean({ enums: [false] }),
+    booleanSchema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([false]) }),
     generatorKey
   })
 
@@ -87,7 +88,7 @@ Deno.test(
     const tsBoolean = new TsBoolean({
       context,
       modifiers: { required: true },
-      booleanSchema: new OasBoolean({ enums: [true, false] }),
+      booleanSchema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([true, false]) }),
       generatorKey
     })
 
@@ -99,7 +100,7 @@ Deno.test('TsBoolean - literal enum composes with nullable/optional', () => {
   const tsBoolean = new TsBoolean({
     context,
     modifiers: { required: false, nullable: true },
-    booleanSchema: new OasBoolean({ enums: [true] }),
+    booleanSchema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([true]) }),
     generatorKey
   })
 

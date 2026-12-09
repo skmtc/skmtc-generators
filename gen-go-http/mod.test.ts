@@ -165,6 +165,30 @@ func (s *PetsService) DeleteAPIPetsPetID(ctx context.Context, petID int64) (*Res
   )
 })
 
+Deno.test('a description is the comment of a method with no summary', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Descriptions', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        delete: {
+          tags: ['pets'],
+          description: 'Remove all the pets.',
+          responses: { '204': { description: 'done' } },
+        },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['api/pets_service.generated.go'],
+    `// Remove all the pets.
+//
+// DELETE /pets
+func (s *PetsService) DeleteAPIPets(`,
+  )
+})
+
 Deno.test('an inline response is a struct in a file of its own', () => {
   const { artifacts } = generate(petstore)
 
