@@ -4,19 +4,20 @@
  * Fixture coverage: snake_case wire keys (@JsonProperty), the hard
  * keyword `object` (backticked, unannotated), enum class with wire
  * mapping, optional/nullable single-?, shared ref (Address x2 -> one
- * definition), self-recursion (Category); inline object/enum synthesis
- * as stackTrail-named declarations in their own models-package files
- * (Order.metadata/Order.priority), the
+ * definition), self-recursion (Category); an inline object and enum,
+ * which the parser makes components with their own files
+ * (Order.metadata → OrderPropertiesMetadata, Order.priority →
+ * OrderPropertiesPriority), the
  * mixed props+additionalProperties catch-all (Settings), a
  * discriminated union as sealed interface + @JsonTypeInfo/@JsonSubTypes
  * (PaymentMethod — mapped tags AND the refName-default tag), member
  * supertype clause + discriminator-property omission, the JsonNode
  * fallback for a non-qualifying union (LegacyValue), and INLINE
- * discriminated unions (stage 2): a component-property union
- * (Order.refund → sealed OrderRefund, members multi-parented) and an
- * operation-position union (/checkout requestBody →
- * CreateApiCheckoutBody) declared through the member-side
- * ensureSealedParent even though NO operation generator runs here.
+ * discriminated unions, which the parser makes components too: a
+ * property union (Order.refund → sealed OrderPropertiesRefund, members
+ * multi-parented) and an operation-position union (/checkout
+ * requestBody → CreateApiCheckoutBody), written even though NO
+ * operation generator runs here.
  *
  * Authored 2026-08-03 via the skmtc-model-v3 + skmtc-lang-kotlin-v3
  * skills (task1k, run kotlin-jackson-1); validated against the Reapit
@@ -112,16 +113,16 @@ Deno.test('every model renders to its own file in the fixed package', () => {
     'com/example/models/LegacyValue.generated.kt',
     'com/example/models/Order.generated.kt',
     'com/example/models/OrderItem.generated.kt',
-    'com/example/models/OrderMetadata.generated.kt',
-    'com/example/models/OrderPriority.generated.kt',
-    'com/example/models/OrderRefund.generated.kt',
+    'com/example/models/OrderPropertiesMetadata.generated.kt',
+    'com/example/models/OrderPropertiesPriority.generated.kt',
+    'com/example/models/OrderPropertiesRefund.generated.kt',
     'com/example/models/OrderStatus.generated.kt',
     'com/example/models/PaymentMethod.generated.kt',
     'com/example/models/Settings.generated.kt',
     'com/example/models/StoreCreditPayment.generated.kt',
     'com/example/models/Widget.generated.kt',
-    'com/example/models/WidgetItems.generated.kt',
-    'com/example/models/WidgetProperties.generated.kt'
+    'com/example/models/WidgetPropertiesItems.generated.kt',
+    'com/example/models/WidgetPropertiesProperties.generated.kt'
   ])
 })
 
@@ -137,8 +138,8 @@ Deno.test('basePackage is a REQUIRED enrichment — configured packages land, mi
     }
   })
 
-  // A real consumer package flows through the ONE path policy —
-  // component models AND synthesized declarations alike.
+  // A real consumer package flows through the ONE path policy, for each
+  // component and each model the parser makes from an inline schema.
   const configured = toArtifacts({
     traceId: 'gen-kotlin-jackson-test',
     spanId: 'base-package',
@@ -157,7 +158,7 @@ Deno.test('basePackage is a REQUIRED enrichment — configured packages land, mi
 
   assertEquals(Object.keys(configured.artifacts).toSorted(), [
     'com/acme/orders/Order.generated.kt',
-    'com/acme/orders/OrderMetadata.generated.kt'
+    'com/acme/orders/OrderPropertiesMetadata.generated.kt'
   ])
   assertStringIncludes(
     configured.artifacts['com/acme/orders/Order.generated.kt'],
@@ -183,108 +184,44 @@ Deno.test('basePackage is a REQUIRED enrichment — configured packages land, mi
   assertEquals(Object.keys(missing.artifacts), [])
 })
 
-Deno.test('property keys that spell structural markers still name their siblings', () => {
+Deno.test('property keys that spell structural markers still name their models', () => {
   const { artifacts } = generate()
 
-  // `properties`, `items` and `schema` here are USER KEYS, not trail
-  // structure — classification is positional (`properties` consumes the
-  // following frame as a key), so they contribute their PascalCased
-  // selves instead of vanishing or mapping to container segments.
+  // `properties`, `items` and `schema` here are USER KEYS, not structure.
+  // The parser names the model of a property from its place
+  // (`Widget_properties_properties`), so each key keeps its own name.
   assertEquals(
     artifacts['com/example/models/Widget.generated.kt'],
     `package com.example.models
 
 data class Widget(
-    val properties: WidgetProperties,
-    val items: WidgetItems? = null,
+    val properties: WidgetPropertiesProperties,
+    val items: WidgetPropertiesItems? = null,
     val schema: String? = null
 )
 `
   )
   assertStringIncludes(
-    artifacts['com/example/models/WidgetProperties.generated.kt'],
-    'data class WidgetProperties'
+    artifacts['com/example/models/WidgetPropertiesProperties.generated.kt'],
+    'data class WidgetPropertiesProperties'
   )
   assertStringIncludes(
-    artifacts['com/example/models/WidgetItems.generated.kt'],
-    'data class WidgetItems'
+    artifacts['com/example/models/WidgetPropertiesItems.generated.kt'],
+    'data class WidgetPropertiesItems'
   )
 })
 
-Deno.test('synthesized name colliding with a component class name fails the run loudly', () => {
-  const { artifacts, manifest } = generate(toDocument({
-    Order: {
-      type: 'object',
-      properties: {
-        metadata: { type: 'object', properties: { source: { type: 'string' } } }
-      }
-    },
-    OrderMetadata: {
-      type: 'object',
-      properties: { unrelated: { type: 'integer' } }
-    }
-  }))
-
-  // Kotlin redeclaration scope is the PACKAGE: the inline Order.metadata
-  // would synthesize `OrderMetadata` beside the real component of that
-  // name — two files, one package, no compile. The claim throws instead:
-  // Order fails, and a generate error fails the run, so nothing is written.
-  assertHasResultError(manifest)
-  assertEquals(artifacts, {})
-  assertStringIncludes(
-    manifest.parseIssues.find(issue => issue.type === 'RUN_FAILED')?.message ?? '',
-    'OrderMetadata'
-  )
-})
-
-Deno.test('two inline schemas converging to one name fail loudly instead of sharing a type', () => {
-  const { manifest } = generate(toDocument({
-    Order: {
-      type: 'object',
-      properties: {
-        metaData: { type: 'object', properties: { a: { type: 'string' } } },
-        meta_data: { type: 'object', properties: { b: { type: 'integer' } } }
-      }
-    }
-  }))
-
-  // Both keys camelCase to `OrderMetaData`. A probe hit on the first
-  // claimant's declaration would silently give `meta_data` the WRONG
-  // shape — the claim registry throws on the position mismatch instead.
-  assertHasResultError(manifest)
-})
-
-Deno.test('a LATE collision fails the run, so the siblings declared before it leave no files', () => {
-  const { artifacts, manifest } = generate(toDocument({
-    Order: {
-      type: 'object',
-      properties: {
-        good: { type: 'object', properties: { a: { type: 'string' } } },
-        metaData: { type: 'object', properties: { b: { type: 'string' } } },
-        meta_data: { type: 'object', properties: { c: { type: 'integer' } } }
-      }
-    }
-  }))
-
-  // The collision lands on the third inline property, after `good` and
-  // `metaData` declared their own files. A generate error fails the run,
-  // so none of them is written: no orphan files and no header-only stub
-  // for Order. The manifest error on Order is the signal.
-  assertHasResultError(manifest)
-  assertEquals(artifacts, {})
-})
-
-Deno.test('an inline component-property union synthesizes its sealed parent beside the models', () => {
+Deno.test('an inline property union is a sealed model beside the other models', () => {
   const { artifacts } = generate()
 
-  // Order.refund is an ANONYMOUS oneOf — its sealed interface is
-  // synthesized under the stackTrail-derived name (the `oneOf` combinator
-  // frame is structural and elided) into its OWN models-package file:
-  // Kotlin requires sealed subtypes in the parent's package, and the
-  // members are component models there. Mapped tag for CardPayment,
-  // refName default for the unmapped StoreCreditPayment.
+  // Order.refund is an ANONYMOUS oneOf. The parser makes it the component
+  // `Order_properties_refund`, so its sealed interface has its OWN file
+  // in the models package: Kotlin requires sealed subtypes in the
+  // parent's package, and the members are component models there. Mapped
+  // tag for CardPayment, refName default for the unmapped
+  // StoreCreditPayment.
   assertEquals(
-    artifacts['com/example/models/OrderRefund.generated.kt'],
+    artifacts['com/example/models/OrderPropertiesRefund.generated.kt'],
     `package com.example.models
 
 import com.fasterxml.jackson.annotation.JsonSubTypes
@@ -292,7 +229,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "method")
 @JsonSubTypes(JsonSubTypes.Type(value = CardPayment::class, name = "card"), JsonSubTypes.Type(value = StoreCreditPayment::class, name = "StoreCreditPayment"))
-sealed interface OrderRefund
+sealed interface OrderPropertiesRefund
 `
   )
 
@@ -301,21 +238,20 @@ sealed interface OrderRefund
   // Jackson — no per-member tag to conflict).
   assertStringIncludes(
     artifacts['com/example/models/Order.generated.kt'],
-    'val refund: OrderRefund? = null'
+    'val refund: OrderPropertiesRefund? = null'
   )
   assertStringIncludes(
     artifacts['com/example/models/StoreCreditPayment.generated.kt'],
-    ') : OrderRefund, PaymentMethod'
+    ') : PaymentMethod, OrderPropertiesRefund'
   )
 })
 
 Deno.test('an operation-position union is declared by its MEMBERS when nothing else walks it', () => {
   const { artifacts } = generate()
 
-  // /checkout's requestBody union is claimed by the document scan, but
-  // NO operation generator runs in this suite — the only route to the
-  // declaration is a member's ensureSealedParent. A ` : Parent` clause
-  // over an undeclared parent must be impossible by construction.
+  // The parser makes /checkout's requestBody union a component, so the
+  // model sweep writes it. NO operation generator runs in this suite, and
+  // a ` : Parent` clause over an undeclared parent must not happen.
   assertEquals(
     artifacts['com/example/models/CreateApiCheckoutBody.generated.kt'],
     `package com.example.models
@@ -354,14 +290,17 @@ const sealedProbeUnion = {
   discriminator: { propertyName: 'kind' }
 }
 
-Deno.test('an underivable-trail union degrades to pre-synthesis behavior — never a document-wide failure', () => {
-  // A qualifying union under components/requestBodies carries a trail
-  // toSynthesizedName cannot derive. The scan SKIPS it (the shared
-  // derivability probe), so members render without a clause and every
-  // model — including one with nothing to do with the union — still
-  // renders. Deriving eagerly inside the memoized scan would instead
-  // throw during EVERY model's construction: zero files, all subjects
-  // failed.
+/** The name of the one sealed interface in a run's output. */
+const toSealedName = (artifacts: Record<string, string>): string | undefined => {
+  return Object.values(artifacts)
+    .map((kotlin) => /sealed interface (\w+)/.exec(kotlin)?.[1])
+    .find((name) => name !== undefined)
+}
+
+Deno.test('a union under components/requestBodies is sealed, and its members declare it', () => {
+  // The parser makes the union a component, so the scan claims its
+  // members, and every model, including one with nothing to do with the
+  // union, still renders.
   const { artifacts, manifest } = generate({
     openapi: '3.0.0',
     info: { title: 'requestBodies-isolation', version: '0.0.0' },
@@ -376,16 +315,16 @@ Deno.test('an underivable-trail union degrades to pre-synthesis behavior — nev
 
   assertNoResultErrors(manifest)
   assertStringIncludes(artifacts['com/example/models/Unrelated.generated.kt'], 'data class Unrelated')
-  assertEquals(artifacts['com/example/models/CardX.generated.kt'].includes(' : '), false)
+  assertStringIncludes(
+    artifacts['com/example/models/CheckoutBody.generated.kt'],
+    'sealed interface CheckoutBody'
+  )
+  assertStringIncludes(artifacts['com/example/models/CardX.generated.kt'], ') : CheckoutBody')
 })
 
-Deno.test('the scan walks webhooks without erupting; underivable webhook trails degrade the same way', () => {
-  // core keeps webhooks SEPARATE from operations — the scan must cover
-  // them. Webhook trails are not yet derivable, so today this degrades
-  // exactly like the requestBodies case (no claims, no clauses, no
-  // sealed declaration from EITHER side — both key on the same
-  // derivability probe); teaching toSynthesizedName the webhooks root
-  // upgrades scan, render site and members in lockstep.
+Deno.test('a union in a webhook body is sealed, and its members declare it', () => {
+  // core keeps webhooks SEPARATE from operations. The parser makes the
+  // union a component all the same, with a name from its place.
   const { artifacts, manifest } = generate({
     openapi: '3.1.0',
     info: { title: 'webhooks', version: '0.0.0' },
@@ -402,14 +341,17 @@ Deno.test('the scan walks webhooks without erupting; underivable webhook trails 
   })
 
   assertNoResultErrors(manifest)
-  assertEquals(artifacts['com/example/models/CardX.generated.kt'].includes(' : '), false)
+
+  const sealedName = toSealedName(artifacts)
+
+  assertEquals(sealedName?.startsWith('WebhooksOrderEvent'), true)
+  assertStringIncludes(artifacts['com/example/models/CardX.generated.kt'], `) : ${sealedName}`)
 })
 
-Deno.test('a union in a response HEADER is claimed and sealed — full request-surface coverage', () => {
-  // Headers (and the parameter `content` alternative) are walkable
-  // positions the scan must claim: paths-rooted trails ARE derivable,
-  // so the members ensure the sealed parent into existence and declare
-  // the supertype — with no operation generator registered.
+Deno.test('a union in a response HEADER is sealed — full request-surface coverage', () => {
+  // A header is one more place the parser takes a union from. The
+  // members declare the sealed parent with no operation generator
+  // registered.
   const { artifacts, manifest } = generate({
     openapi: '3.0.0',
     info: { title: 'header-union', version: '0.0.0' },
@@ -427,24 +369,18 @@ Deno.test('a union in a response HEADER is claimed and sealed — full request-s
 
   assertNoResultErrors(manifest)
   assertStringIncludes(
-    artifacts['com/example/models/GetApiMetaResponseHeadersXPayment.generated.kt'],
-    'sealed interface GetApiMetaResponseHeadersXPayment'
+    artifacts['com/example/models/GetApiMetaResponseXPaymentHeader.generated.kt'],
+    'sealed interface GetApiMetaResponseXPaymentHeader'
   )
   assertStringIncludes(
     artifacts['com/example/models/CardX.generated.kt'],
-    ') : GetApiMetaResponseHeadersXPayment'
+    ') : GetApiMetaResponseXPaymentHeader'
   )
 })
 
 Deno.test('a parameter-position union names by the parameter NAME, never the array index', () => {
-  // The trail addresses parameters by ARRAY INDEX (its JSON-Pointer
-  // contract — `parameters` is an array in the source document), but an
-  // absolute index in a public class name would churn whenever a spec
-  // edit reorders parameters. The document-scan lookup resolves the
-  // index back to the parameter's NAME — the unrelated `page` parameter
-  // ahead of `filter` is here precisely so the derived name proves
-  // itself reorder-stable. The trail stays the only positional input;
-  // no naming hint is threaded.
+  // The unrelated `page` parameter ahead of `filter` is here so that the
+  // name proves itself stable when a spec edit reorders parameters.
   const { artifacts, manifest } = generate({
     openapi: '3.0.0',
     info: { title: 'param-union', version: '0.0.0' },
@@ -468,25 +404,18 @@ Deno.test('a parameter-position union names by the parameter NAME, never the arr
     false
   )
   assertStringIncludes(
-    artifacts['com/example/models/GetApiXFilter.generated.kt'],
-    'sealed interface GetApiXFilter'
+    artifacts['com/example/models/GetApiXFilterParam.generated.kt'],
+    'sealed interface GetApiXFilterParam'
   )
   assertStringIncludes(
     artifacts['com/example/models/CardX.generated.kt'],
-    ') : GetApiXFilter'
+    ') : GetApiXFilterParam'
   )
 })
 
-Deno.test('a $ref-ed parameter degrades with the rest of the components/<section> family', () => {
-  // The ref itself is core's business — `OasOperation.toParams()`
-  // resolves it and no generator ever sees an `OasRef<'parameter'>`.
-  // What decides the outcome is where the resolved SCHEMA was parsed:
-  // under `components/parameters/…`, a root this derivation does not
-  // know, so the position is underivable and the union degrades exactly
-  // like one under `components/requestBodies` — no claim, no clause, no
-  // declaration from either side, no error. The parameter-NAME lookup
-  // cannot reach it, and that is one root to teach rather than a
-  // parameter-specific gap.
+Deno.test('a union in a $ref-ed parameter is named from the component parameter', () => {
+  // `OasOperation.toParams()` resolves the ref. The parser makes the
+  // union under `components/parameters/Filter` a component of its own.
   const { artifacts, manifest } = generate({
     openapi: '3.0.0',
     info: { title: 'ref-param-union', version: '0.0.0' },
@@ -505,14 +434,16 @@ Deno.test('a $ref-ed parameter degrades with the rest of the components/<section
   })
 
   assertNoResultErrors(manifest)
-  assertEquals(artifacts['com/example/models/GetApiXFilter.generated.kt'], undefined)
-  assertEquals(artifacts['com/example/models/CardX.generated.kt'].includes(' : '), false)
+  assertStringIncludes(
+    artifacts['com/example/models/FilterParam.generated.kt'],
+    'sealed interface FilterParam'
+  )
+  assertStringIncludes(artifacts['com/example/models/CardX.generated.kt'], ') : FilterParam')
 })
 
 Deno.test('a HEADER named after a structural marker keeps its own name', () => {
-  // `headers` introduces a user-chosen key and consumes it literally —
-  // the same positional rule as `properties` — so a header named
-  // `items` names `...HeadersItems`, never the array-items marker.
+  // A header named `items` names `...ItemsHeader`, never the array-items
+  // marker.
   const { artifacts, manifest } = generate({
     openapi: '3.0.0',
     info: { title: 'header-named-items', version: '0.0.0' },
@@ -530,15 +461,13 @@ Deno.test('a HEADER named after a structural marker keeps its own name', () => {
 
   assertNoResultErrors(manifest)
   assertStringIncludes(
-    artifacts['com/example/models/GetApiMetaResponseHeadersItems.generated.kt'],
-    'sealed interface GetApiMetaResponseHeadersItems'
+    artifacts['com/example/models/GetApiMetaResponseItemsHeader.generated.kt'],
+    'sealed interface GetApiMetaResponseItemsHeader'
   )
 })
 
-Deno.test('a COMPONENT named after a structural marker keeps its own name in synthesized siblings', () => {
-  // The first frame after components/schemas is a user-chosen component
-  // name, consumed positionally — a component named `items` must not be
-  // read as the array-items marker (`ItemsNested`, not `ItemNested`).
+Deno.test('a COMPONENT named after a structural marker keeps its own name in the models of its properties', () => {
+  // A component named `items` must not be read as the array-items marker.
   const { artifacts, manifest } = generate(toDocument({
     items: {
       type: 'object',
@@ -548,8 +477,8 @@ Deno.test('a COMPONENT named after a structural marker keeps its own name in syn
 
   assertNoResultErrors(manifest)
   assertStringIncludes(
-    artifacts['com/example/models/ItemsNested.generated.kt'],
-    'data class ItemsNested'
+    artifacts['com/example/models/ItemsPropertiesNested.generated.kt'],
+    'data class ItemsPropertiesNested'
   )
 })
 
@@ -649,13 +578,13 @@ data class Dog(
   )
 })
 
-Deno.test('Order pins the full render (wire names, keyword, optionality, synthesized siblings)', () => {
+Deno.test('Order pins the full render (wire names, keyword, optionality, models of inline schemas)', () => {
   const { artifacts } = generate()
 
-  // Order.metadata (inline object) and Order.priority (inline string
-  // enum) synthesize as stackTrail-named SIBLING declarations in the
-  // same file; the properties reference them by NAME — type position
-  // never carries structure (the kotlin-debug synthesis arc).
+  // The parser makes Order.metadata (inline object), Order.priority
+  // (inline string enum) and Order.refund (inline union) components, and
+  // the properties reference them by NAME: a type position never carries
+  // structure.
   assertEquals(
     artifacts['com/example/models/Order.generated.kt'],
     `package com.example.models
@@ -673,10 +602,10 @@ data class Order(
     val billingAddress: Address? = null,
     @JsonProperty("customer_notes")
     val customerNotes: String? = null,
-    val metadata: OrderMetadata? = null,
-    val priority: OrderPriority? = null,
+    val metadata: OrderPropertiesMetadata? = null,
+    val priority: OrderPropertiesPriority? = null,
     val payment: PaymentMethod? = null,
-    val refund: OrderRefund? = null
+    val refund: OrderPropertiesRefund? = null
 )
 `
   )
@@ -750,7 +679,7 @@ data class CardPayment(
     val lastFour: String,
     @JsonProperty("expiry_month")
     val expiryMonth: Int? = null
-) : OrderRefund, PaymentMethod, CreateApiCheckoutBody
+) : PaymentMethod, CreateApiCheckoutBody, OrderPropertiesRefund
 `
   )
 })
@@ -916,9 +845,30 @@ Deno.test('an enum with a format is still an enum — the format describes the m
 
   const slot = artifacts['com/example/models/Slot.generated.kt']
 
-  assertStringIncludes(slot, 'val day: SlotDay')
+  assertStringIncludes(slot, 'val day: SlotPropertiesDay')
   assertEquals(slot.includes('java.time'), false)
-  assertStringIncludes(artifacts['com/example/models/SlotDay.generated.kt'], 'enum class SlotDay')
+  assertStringIncludes(artifacts['com/example/models/SlotPropertiesDay.generated.kt'], 'enum class SlotPropertiesDay')
+})
+
+// The parser keeps an enum of one value in its place, so it has no model.
+// It renders as its scalar, with the type of its format.
+Deno.test('an inline enum of one value renders as its scalar', () => {
+  const { artifacts, manifest } = generate(
+    toDocument({
+      Slot: {
+        type: 'object',
+        properties: {
+          kind: { type: 'string', enum: ['slot'] },
+          day: { type: 'string', format: 'date', enum: ['2026-01-01'] }
+        },
+        required: ['kind', 'day']
+      }
+    })
+  )
+
+  assertNoResultErrors(manifest)
+  assertEquals(Object.keys(artifacts), ['com/example/models/Slot.generated.kt'])
+  assertStringIncludes(artifacts['com/example/models/Slot.generated.kt'], 'val kind: String,\n    val day: LocalDate\n')
 })
 
 Deno.test('a format naming an Object.prototype member is not a type', () => {

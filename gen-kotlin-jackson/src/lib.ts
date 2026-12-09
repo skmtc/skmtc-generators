@@ -1,8 +1,3 @@
-import { toGeneratorEnrichment } from '@skmtc/core/readEnrichments'
-import type { GenerateContextType } from '@skmtc/core/generate'
-import denoJson from '../deno.json' with { type: 'json' }
-import { generatorConfigSchema } from './enrichments.ts'
-
 /**
  * SLOT(library): the emitted library, in one place.
  *
@@ -47,12 +42,9 @@ export const STRING_FORMAT_TYPES: ReadonlyMap<string, string> = new Map([
 ])
 
 /**
- * The models-package file a named declaration lands in — the single
- * path policy behind `toExportPath` AND every synthesized declaration.
- * An INLINE union's sealed interface cannot live in its referencing
- * file: Kotlin requires sealed subtypes in the PARENT'S package, and
- * the members are component models living here — so the parent joins
- * them, and the referencing file imports it by name.
+ * The models-package file a model lands in — the path policy behind
+ * `toExportPath`. Every model shares one package, which also satisfies
+ * Kotlin's rule that sealed subtypes live in the parent's package.
  *
  * The package comes from the REQUIRED `generator`-scope `basePackage`
  * enrichment (validated in enrichments.ts — no default: a placeholder
@@ -61,12 +53,6 @@ export const STRING_FORMAT_TYPES: ReadonlyMap<string, string> = new Map([
  * (`@/com/acme/models/Order.generated.kt` → `package com.acme.models`),
  * and all models sharing the one configured package is what makes
  * `KtFile`'s same-package suppression drop every cross-model import.
- *
- * Two callers, one formula: sites holding `context` use
- * {@link toModelExportPath}; `base.ts`'s `toExportPath` — which
- * receives the validated enrichments instead of context — uses
- * {@link toModelExportPathInPackage} directly. Both MUST resolve the
- * same package or the cache key and the synthesized placement drift.
  */
 export const toModelExportPathInPackage = (basePackage: string, name: string): string => {
   return toExportPathInPackage(basePackage, name)
@@ -79,13 +65,4 @@ export const toModelExportPathInPackage = (basePackage: string, name: string): s
  */
 export const toExportPathInPackage = (basePackage: string, name: string): string => {
   return `@/${basePackage.split('.').join('/')}/${name}.generated.kt`
-}
-
-export const toModelExportPath = (context: GenerateContextType, name: string): string => {
-  return toModelExportPathInPackage(toBasePackage(context), name)
-}
-
-/** The validated generator-scope package, read off context at need. */
-export const toBasePackage = (context: GenerateContextType): string => {
-  return toGeneratorEnrichment(context, denoJson.name, generatorConfigSchema).basePackage
 }

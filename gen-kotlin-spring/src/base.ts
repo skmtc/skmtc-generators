@@ -60,8 +60,8 @@ export const toControllerName = (tag: string): string => {
 /**
  * The tag file's export path — ONE file per tag holding both the
  * service interface and the controller (the note-25 amendment: a
- * single destination keeps inline-shape synthesis and imports
- * deduplicated). Segments after `@/` ARE the package directories.
+ * single destination keeps imports deduplicated). Segments after `@/`
+ * ARE the package directories.
  */
 export const toApiExportPath = (tag: string, basePackage: string): string => {
   return toExportPathInPackage(basePackage, `${toTagBase(tag)}Api`)

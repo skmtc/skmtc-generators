@@ -1,72 +1,18 @@
-import { createSealedInterface, defineAndRegister, KtAnnotation, KtSnippet } from '@skmtc/lang-kotlin'
+import { KtAnnotation, KtSnippet } from '@skmtc/lang-kotlin'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { StackTrail } from '@skmtc/core/StackTrail'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toKotlinValue } from './Kotlin.ts'
-import { JACKSON_ANNOTATION_PACKAGE, toModelExportPath } from './lib.ts'
+import { JACKSON_ANNOTATION_PACKAGE } from './lib.ts'
 import { toMemberTag } from './sealedMembership.ts'
-import { toSynthesizedName } from './toSynthesizedName.ts'
-import { claimSynthesizedName } from './synthesizedNames.ts'
 
 type KotlinSealedInterfaceArgs = {
   context: GenerateContextType
   destinationPath: string
   unionSchema: OasUnion
   generatorKey: GeneratorKey
-}
-
-type EnsureSealedParentArgs = {
-  generatorKey: GeneratorKey
-  unionSchema: OasUnion
-}
-
-/**
- * Declare an INLINE qualifying union's sealed interface exactly once and
- * return its name. Two kinds of consumer race to need it — the union's
- * own render site (`KotlinUnion`, type position) and each MEMBER's
- * data-class projection (the ` : Parent` clause) — and construction
- * order between them is arbitrary, so ownership goes to whoever arrives
- * FIRST, arbitrated by the claim registry (a same-position re-claim is
- * `'reuse'`; collisions throw there).
- *
- * PLACEMENT is the models package, never the caller's file: Kotlin
- * requires sealed subtypes in the parent's package, and the members are
- * component models in `BASE_PACKAGE` — so the parent joins them, and
- * callers reference it through a registered import (same-package
- * suppression drops it where redundant). The name derives from the union
- * node's own stackTrail — the SAME derivation the membership scan used
- * when it claimed the members, so the clause and the reference cannot
- * disagree.
- */
-export const ensureSealedParent = (
-  context: GenerateContextType,
-  { generatorKey, unionSchema }: EnsureSealedParentArgs,
-): string => {
-  const name = toSynthesizedName(context, unionSchema.stackTrail)
-
-  const claim = claimSynthesizedName(context, {
-    name,
-    stackTrail: unionSchema.stackTrail,
-  })
-
-  if (claim === 'declare') {
-    const sealedPath = toModelExportPath(context, name)
-
-    defineAndRegister(context, {
-      identifier: createSealedInterface(name),
-      value: new KotlinSealedInterface({
-        context,
-        generatorKey,
-        destinationPath: sealedPath,
-        unionSchema,
-      }),
-      destinationPath: sealedPath,
-    })
-  }
-
-  return name
 }
 
 type KotlinSubTypeArgs = {

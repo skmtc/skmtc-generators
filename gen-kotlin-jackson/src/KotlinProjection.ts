@@ -9,7 +9,7 @@ import type { KtAnnotation } from '@skmtc/lang-kotlin'
 import { toKotlinValue } from './Kotlin.ts'
 import { KotlinEnumEntries } from './KotlinEnumEntries.ts'
 import { KotlinObjectProperties, KotlinRecord } from './KotlinObject.ts'
-import { ensureSealedParent, KotlinSealedInterface } from './KotlinSealedInterface.ts'
+import { KotlinSealedInterface } from './KotlinSealedInterface.ts'
 import { KotlinJacksonBase } from './base.ts'
 import { isDataClassSchema, isEnumClassSchema, isSealedUnion } from './shape.ts'
 import { toSealedMembership } from './sealedMembership.ts'
@@ -87,18 +87,11 @@ export class KotlinProjection extends KotlinJacksonBase {
       // sanctioned identity door, not a naming-policy copy.
       const claims = toSealedMembership(context).get(toModelKey(ref)) ?? []
 
-      // A component parent's display name comes through the sanctioned
-      // identity door. A synthesized parent (an INLINE union) is
-      // ENSURED into existence here — nothing guarantees any other walk
-      // reaches an operation-position union, and a ` : Parent` clause
-      // over an undeclared parent must be impossible by construction.
+      // Each parent is a model (from core 0.72 the parser makes each
+      // union of the document one), so its display name comes through the
+      // sanctioned identity door.
       const supertypes = claims.map((claim) =>
-        claim.parent.type === 'component'
-          ? toParentName({ context, ref: claim.parent.ref, destinationPath })
-          : ensureSealedParent(context, {
-            generatorKey,
-            unionSchema: claim.parent.union,
-          })
+        toParentName({ context, ref: claim.parent, destinationPath })
       )
 
       this.value = new KotlinObjectProperties({
@@ -118,8 +111,8 @@ export class KotlinProjection extends KotlinJacksonBase {
         // discriminator, so a member of two unions with different
         // discriminator properties can lose them all and render an empty
         // `data class` — illegal Kotlin, emitted without an error.
-        // Predates inline unions; they make multi-parenting common
-        // enough to matter. The fix is either checking survival against
+        // A union at a property or a body is a model too, which makes
+        // multi-parenting common enough to matter. The fix is either checking survival against
         // the full claim set or keeping the property with
         // `@JsonTypeInfo(visible = true)` — a stage-3 decision.
         omittedProperties: new Set(
@@ -175,12 +168,12 @@ export class KotlinProjection extends KotlinJacksonBase {
 
   // These two statics make the projection consumable by PEER generators
   // via insertNormalizedModel — keep them. CAVEAT: that door is only
-  // sound for `$ref` schemas. For an INLINE object, core's generic glue
-  // joins the identifier head to the value's type-position render —
-  // invalid Kotlin reported as success (the head+value gap; see the
-  // parked core PR #105). Peers pass inline schemas through the
-  // exported `toKotlinValue` router instead, which synthesizes named
-  // declarations.
+  // sound for `$ref` schemas. The value is the type-position router, so
+  // an object with properties that has no `$ref` (such as the object of
+  // `toParametersObject()`) reaches the router's throw (the head+value
+  // gap, skmtc-lang-kotlin §8b). Peers pass the schemas of a parameter,
+  // a body or a response through the exported `toKotlinValue` router,
+  // where each object, enum and union is a `$ref`.
   static schemaToValueFn = (...args: Parameters<typeof toKotlinValue>) => {
     return toKotlinValue(...args)
   }

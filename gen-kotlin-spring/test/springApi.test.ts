@@ -261,11 +261,10 @@ Deno.test('untagged operations land in DefaultApi', () => {
 })
 
 Deno.test('an inline enum query parameter names by the PARAMETER name, stably', () => {
-  // The jackson peer resolves a parameters/<index> trail position to
-  // the parameter's NAME via its document scan (PR #30) — this is the
-  // operation-generator side of that contract: the enum class is
-  // GetApiUsersIdStatus (not an index-derived name), it lands in the
-  // models package, and the signature references it across packages.
+  // The parser makes the enum of a parameter a component, named from the
+  // operation and the parameter NAME: the enum class is
+  // GetApiUsersIdStatusParam (not an index-derived name), it lands in
+  // the models package, and the signature references it across packages.
   // The unrelated `page` parameter ahead of `status` proves the name
   // reorder-stable.
   const { artifacts, manifest } = runFixture({ document: enumParamDocument })
@@ -273,12 +272,12 @@ Deno.test('an inline enum query parameter names by the PARAMETER name, stably', 
   assertNoResultErrors(manifest)
 
   assertEquals(
-    artifacts['server/src/main/kotlin/com/example/models/GetApiUsersIdStatus.generated.kt'],
+    artifacts['server/src/main/kotlin/com/example/models/GetApiUsersIdStatusParam.generated.kt'],
     'package com.example.models\n' +
       '\n' +
       'import com.fasterxml.jackson.annotation.JsonProperty\n' +
       '\n' +
-      'enum class GetApiUsersIdStatus {\n' +
+      'enum class GetApiUsersIdStatusParam {\n' +
       '    @JsonProperty("active")\n' +
       '    ACTIVE,\n' +
       '    @JsonProperty("inactive")\n' +
@@ -287,7 +286,7 @@ Deno.test('an inline enum query parameter names by the PARAMETER name, stably', 
   )
   assertStringIncludes(
     artifacts['server/src/main/kotlin/com/example/spring/UsersApi.generated.kt'],
-    '@RequestParam("status") status: GetApiUsersIdStatus?'
+    '@RequestParam("status") status: GetApiUsersIdStatusParam?'
   )
 })
 

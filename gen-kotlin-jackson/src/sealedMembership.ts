@@ -16,31 +16,6 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasUnion } from '@skmtc/core/OasUnion'
 import { isSealedUnion } from './shape.ts'
-import { toSynthesizedNameOrNull } from './toSynthesizedName.ts'
-
-/**
- * The identity of a claiming sealed parent. A TOP-LEVEL union is a
- * component — the claim carries its real `RefName` and the consumer
- * derives the display name through the sanctioned identity door
- * (`context.toModelContentSettings`). An INLINE union has no refName —
- * the claim carries the union NODE itself: a member consuming the claim
- * must be able to `ensureSealedParent` the declaration into existence,
- * because nothing guarantees any walk ever reaches an
- * operation-position union (this generator may run without an operation
- * generator beside it) — whoever needs the name first declares it,
- * arbitrated by the claim registry.
- *
- * Deliberately NO name field: `toSynthesizedName` throws on a trail it
- * cannot derive (the loud per-subject rule), and this scan runs inside
- * every model's construction — deriving eagerly here would turn one
- * underivable union into a whole-document failure. Underivable unions
- * are instead SKIPPED at claim time (`toSynthesizedNameOrNull` — the
- * derivability answer every site shares), consumers derive the name
- * lazily, and identity inside the scan keys on the TRAIL.
- */
-export type SealedParentIdentity =
-  | { type: 'component'; ref: RefParts }
-  | { type: 'synthesized'; union: OasUnion }
 
 /**
  * One sealed parent's claim on a member model — everything the member's
@@ -56,7 +31,11 @@ export type SealedParentIdentity =
  * and the kotlinx one-tag-per-class conflict rule does not apply.
  */
 export type SealedParent = {
-  parent: SealedParentIdentity
+  /**
+   * The parent's real `ref`. The member derives the display name through
+   * the sanctioned identity door (`context.toModelContentSettings`).
+   */
+  parent: RefParts
   discriminatorPropertyName: string
 }
 
@@ -75,10 +54,13 @@ export type SealedParent = {
  * and `document.value.webhooks` (core keeps them in SEPARATE arrays),
  * each contributing parameters (both the direct `schema` and the
  * `content` media-type alternative), request bodies, responses, and
- * response headers (again schema OR `content`) — because a qualifying
- * union can sit inline at any of those positions and its members still
- * need their supertype clause. A ref to a component is not followed: every
- * component is walked from its own root, so following it would only
+ * response headers (again schema OR `content`). From core 0.72 each union
+ * of the document is a component, so the scan claims each qualifying
+ * union in `components.schemas`. The walk is for a `$ref` whose target
+ * is not a component (`#/components/schemas/H/$defs/pet`): that target is
+ * a model of its own, which can be a qualifying union, and its members
+ * need their supertype clause too. A ref to a component is not followed:
+ * every component is walked from its own root, so following it would only
  * double-visit (or loop). Any other ref's target is walked once.
  *
  * NOT covered, and not coverable here: parameters declared at the PATH
@@ -140,31 +122,10 @@ export const toSealedMembership = (
       }
 
       if (isSealedUnion(context, target)) {
-        collectParentClaims(
-          { type: 'component', ref: { refName: ref.refName, refPath: ref.refPath } },
-          target,
-          membership,
-        )
+        collectParentClaims({ refName: ref.refName, refPath: ref.refPath }, target, membership)
       }
 
-      walkSchema(target, seen, visitInline)
-    }
-
-    const visitInline = (node: OasSchema | OasRef<'schema'>): void => {
-      if (node.isRef()) {
-        visitRef(node)
-        return
-      }
-
-      // Claim only what can be NAMED: an underivable trail (a root
-      // `toSynthesizedNameOrNull` does not know) is skipped, so its
-      // members render without a clause and the union render site falls
-      // back to `JsonNode` — the same shared derivability answer at
-      // every site, degrading consistently instead of one site
-      // declaring what another cannot name.
-      if (isSealedUnion(context, node) && toSynthesizedNameOrNull(context, node.stackTrail) !== null) {
-        collectParentClaims({ type: 'synthesized', union: node }, node, membership)
-      }
+      walkSchema(target, seen, visitRef)
     }
 
     const schemas = document.value.components?.schemas ?? {}
@@ -177,14 +138,10 @@ export const toSealedMembership = (
 
       if (isSealedUnion(context, schema)) {
         // The key IS a real component refName — parsed, not fabricated.
-        collectParentClaims(
-          { type: 'component', ref: fromModelKey(key) },
-          schema,
-          membership,
-        )
+        collectParentClaims(fromModelKey(key), schema, membership)
       }
 
-      walkSchema(schema, seen, visitInline)
+      walkSchema(schema, seen, visitRef)
     }
 
     // Operations AND webhooks — core keeps them in SEPARATE arrays, and
@@ -194,7 +151,7 @@ export const toSealedMembership = (
     // whose members never declare the supertype — uncompilable Kotlin,
     // emitted silently.
     for (const subject of [...document.value.operations, ...document.value.webhooks]) {
-      walkRequestSurface(subject, seen, visitInline)
+      walkRequestSurface(subject, seen, visitRef)
     }
   }
 
@@ -214,7 +171,7 @@ export const toSealedMembership = (
 const walkSchema = (
   root: OasSchema,
   seen: Set<OasSchema>,
-  visit: (node: OasSchema | OasRef<'schema'>) => void,
+  visit: (ref: OasRef<'schema'>) => void,
 ): void => {
   if ('members' in root) {
     for (const member of root.members) {
@@ -258,7 +215,7 @@ type RequestSurface = {
 const walkRequestSurface = (
   { parameters, requestBody, responses }: RequestSurface,
   seen: Set<OasSchema>,
-  visit: (node: OasSchema | OasRef<'schema'>) => void,
+  visit: (ref: OasRef<'schema'>) => void,
 ): void => {
   const walkMediaTypes = (content: Record<string, OasMediaType> | undefined): void => {
     for (const mediaType of Object.values(content ?? {})) {
@@ -307,7 +264,7 @@ const isWalkable = (
 const walkSchemaOrRef = (
   node: OasSchema | OasRef<'schema'>,
   seen: Set<OasSchema>,
-  visit: (node: OasSchema | OasRef<'schema'>) => void,
+  visit: (ref: OasRef<'schema'>) => void,
 ): void => {
   if (node.isRef()) {
     visit(node)
@@ -319,18 +276,11 @@ const walkSchemaOrRef = (
   }
 
   seen.add(node)
-  visit(node)
   walkSchema(node, seen, visit)
 }
 
-const toParentKey = (parent: SealedParentIdentity): string => {
-  return parent.type === 'component'
-    ? `component:${toModelKey(parent.ref)}`
-    : `synthesized:${parent.union.stackTrail.stackTrail.join('/')}`
-}
-
 const collectParentClaims = (
-  parent: SealedParentIdentity,
+  parent: RefParts,
   union: OasUnion,
   membership: Map<string, SealedParent[]>,
 ): void => {
@@ -350,7 +300,7 @@ const collectParentClaims = (
     const memberKey = toModelKey(member)
     const claims = membership.get(memberKey) ?? []
 
-    if (claims.some((claim) => toParentKey(claim.parent) === toParentKey(parent))) {
+    if (claims.some((claim) => toModelKey(claim.parent) === toModelKey(parent))) {
       continue
     }
 

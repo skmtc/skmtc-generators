@@ -51,8 +51,7 @@ type AssertImplementationNameFreeArgs = {
  * `class DefaultUsersService` in the same package.
  *
  * Throwing fails that one subject rather than emitting a file that cannot
- * compile, matching how gen-kotlin-jackson's `claimSynthesizedName` guards
- * the same hazard for synthesized names.
+ * compile.
  */
 export const assertImplementationNameFree = (
   { context, implementationName, tag }: AssertImplementationNameFreeArgs

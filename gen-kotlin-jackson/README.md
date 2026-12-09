@@ -13,7 +13,15 @@ names the schema. To have the parser merge each `allOf`, set
 
 ## Naming a model
 
-A model is named from its `refName` (the last segment of its `$ref`). Two
+A model is named from its `refName` (the last segment of its `$ref`).
+
+The parser makes each inline object, union, and enum of two values or more
+into a component. The key of that component comes from its place, so the
+property `gift` of `Order` gives the data class `OrderPropertiesGift` in
+its own file. An enum of one value stays in its place, and its type is the
+type of its scalar, such as `String`.
+
+Two
 models can have names that come out the same, such as `pet` and `Pet`, or
 refs to `…/A/properties/disk` and `…/B/properties/disk`. The second one
 then gets a counter in its name, such as `Pet2`, and the manifest has a

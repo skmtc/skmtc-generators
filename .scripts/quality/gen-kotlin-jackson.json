@@ -1,30 +1,25 @@
 {
-  "functions": 79,
-  "mean": 3.46,
-  "max": 20,
-  "over": 3,
+  "functions": 62,
+  "mean": 2.95,
+  "max": 12,
+  "over": 1,
   "router": {
     "name": "Kotlin.ts: toKotlinValue",
     "score": 14
   },
   "outsideClass": {
-    "allowed": 11,
+    "allowed": 9,
     "other": [
       "KotlinEnumEntries.ts: toEnumEntryName",
       "KotlinProjection.ts: toParentName",
-      "KotlinSealedInterface.ts: ensureSealedParent",
-      "lib.ts: toBasePackage",
       "lib.ts: toExportPathInPackage",
-      "lib.ts: toModelExportPath",
       "lib.ts: toModelExportPathInPackage",
       "modifiers.ts: applyModifiers",
       "modifiers.ts: isNullish",
       "sealedMembership.ts: collectParentClaims",
       "sealedMembership.ts: isWalkable",
       "sealedMembership.ts: toMemberTag",
-      "sealedMembership.ts: toParentKey",
       "sealedMembership.ts: toSealedMembership",
-      "sealedMembership.ts: visitInline",
       "sealedMembership.ts: visitRef",
       "sealedMembership.ts: walkMediaTypes",
       "sealedMembership.ts: walkRequestSurface",
@@ -34,28 +29,18 @@
       "shape.ts: isEnumClassSchema",
       "shape.ts: isSealedUnion",
       "shape.ts: peekSchema",
-      "shape.ts: toModelShape",
-      "synthesizedNames.ts: claimSynthesizedName",
-      "synthesizedNames.ts: toClaims",
-      "toSynthesizedName.ts: toDocumentRootedName",
-      "toSynthesizedName.ts: toNameInTarget",
-      "toSynthesizedName.ts: toOperationRootedName",
-      "toSynthesizedName.ts: toParameterName",
-      "toSynthesizedName.ts: toRefTargetRootedName",
-      "toSynthesizedName.ts: toSegments",
-      "toSynthesizedName.ts: toSynthesizedName",
-      "toSynthesizedName.ts: toSynthesizedNameOrNull"
+      "shape.ts: toModelShape"
     ]
   },
   "concatenation": {
     "plus": 0,
     "plusEquals": 0,
-    "join": 9,
-    "push": 8
+    "join": 3,
+    "push": 0
   },
-  "templates": 7,
+  "templates": 5,
   "imports": {
     "barrel": 0,
-    "ownPath": 98
+    "ownPath": 86
   }
 }
