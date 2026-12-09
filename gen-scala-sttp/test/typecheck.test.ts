@@ -27,7 +27,7 @@ Deno.test({
     const { artifacts } = generate(petstore)
 
     // Also fails when a file that `SdkCheck.scala` does not need is missing.
-    assertEquals(Object.keys(artifacts).length, 6)
+    assertEquals(Object.keys(artifacts).length, 8)
 
     assertEquals(
       await checkScala({
@@ -47,6 +47,8 @@ Deno.test({
     const { artifacts } = generate(wire)
 
     assertEquals(Object.keys(artifacts).toSorted(), [
+      'api/GetApiEventsAtIdsRefCreatedParam.generated.scala',
+      'api/GetApiEventsAtIdsRefRefParam.generated.scala',
       'api/Kind.generated.scala',
       'api/ReportsService.generated.scala',
       'api/Services.generated.scala',
@@ -71,8 +73,11 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(edge)
 
-    // A failed run renders no files, and nothing then fails the check.
+    // A failed run renders no files, and nothing then fails the check. The
+    // parser makes the multipart body a component, so it is a model, though
+    // the operation gets no method.
     assertEquals(Object.keys(artifacts).toSorted(), [
+      'api/CreateApiFilesBody.generated.scala',
       'api/FilesService.generated.scala',
       'api/ReportsService.generated.scala',
       'api/Services.generated.scala',

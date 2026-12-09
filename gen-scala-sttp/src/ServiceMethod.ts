@@ -46,8 +46,11 @@ const ServiceMethodBase = toServiceMethodBase(Service)
  * caller can leave out. The method sends nothing: it gives an sttp
  * request, which the caller sends with a backend.
  *
- * The type of an inline body, response or parameter is declared in the
- * file of the service, with a name from the name of the method.
+ * The parser makes each inline object, union and enum of two values or
+ * more of a body, a response or a parameter a model, with a name from
+ * its operation (`CreateApiPetsBody`). An enum of one value stays in
+ * place: its enum is declared in the file of the service, with a name
+ * from the name of the method.
  */
 export class ServiceMethod extends ServiceMethodBase {
   // The comment above the declaration: Scala's definition reads it here.

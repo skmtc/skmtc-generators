@@ -6,16 +6,18 @@ import { ScalaQualified } from '@skmtc/lang-scala/ScalaQualified'
 import { register } from '@skmtc/lang-scala/register'
 
 /**
- * Where the type of an inline schema is declared. Scala has no type with
- * named fields that a field can write in place: an inline object is a
- * case class with a name, and an inline enum is an enum with a name. The
- * producer of the inline schema declares that type in a scope, and writes
- * the name that the scope gives.
+ * Where the enum of an inline string with one value is declared. Scala
+ * has no type of one string that a field can write in place, so such a
+ * string is an enum with a name. Its producer declares that enum in a
+ * scope, and writes the name that the scope gives.
+ *
+ * The parser makes each other inline enum, object and union a component,
+ * so only an enum of one value needs a scope.
  *
  * - {@link CompanionScope}: the companion of the class that has the
- *   property. `Order.ShipTo`.
+ *   property. `Cat.Kind`.
  * - {@link FileScope}: the file itself, for a schema that no class holds:
- *   the body of an operation, the items of a type alias.
+ *   a parameter of an operation, the items of a type alias.
  */
 export type ScalaCirceScope = {
   /** The names that the scope has. A second type of one name gets a number. */
@@ -27,7 +29,7 @@ export type ScalaCirceScope = {
 }
 
 type CompanionScopeArgs = {
-  /** The class that has the companion, as code writes it: `Order`, `Order.ShipTo`. */
+  /** The class that has the companion, as code writes it: `Cat`. */
   owner: Stringable
   /** The name of the class in its own scope: a type of the companion cannot have it. */
   ownerName: string
@@ -35,8 +37,8 @@ type CompanionScopeArgs = {
 
 /**
  * The companion of a case class. A type that is declared there has a
- * name that no model can have (`Order.ShipTo`), so it never clashes with
- * a component, and two classes can each have a type named `ShipTo`.
+ * name that no model can have (`Cat.Kind`), so it never clashes with a
+ * component, and two classes can each have a type named `Kind`.
  *
  * The companion reads `definitions` when it renders.
  */
@@ -67,7 +69,7 @@ type FileScopeArgs = {
 
 /**
  * A file. A type that is declared there is a type of the package, and
- * code writes its name as it is: `CreateApiOrdersBody`.
+ * code writes its name as it is: `GetApiPetsKind`.
  */
 export class FileScope implements ScalaCirceScope {
   context: GenerateContextType

@@ -18,7 +18,7 @@ type MethodParameterArgs = {
   schema: OasSchema | OasRef<'schema'>
   required: boolean
   description: Maybe<string>
-  /** Where the type is written: the file of the service declares an inline type. */
+  /** Where the type is written: the file of the service declares an inline enum of one value. */
   place: ScalaCircePlace
 }
 
@@ -64,7 +64,7 @@ type OperationInputArgs = {
   context: GenerateContextType
   destinationPath: string
   scope: ScalaCirceScope
-  /** The name of the method, which the name of an inline type starts with. */
+  /** The name of the method, which the name of an inline enum of one value starts with. */
   methodName: string
   named: NamedParameter
 }

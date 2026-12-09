@@ -32,8 +32,9 @@ type ScalaCirceStringArgs = {
 /**
  * A string where a type is written: `String`, the type of its format
  * (`OffsetDateTime`, `LocalDate`, `UUID`), the name of the enum of its
- * values (`Order.Status`), or an `Option` of one of them where it can be
- * absent.
+ * one value (`Cat.Kind`), or an `Option` of one of them where it can be
+ * absent. The parser makes a string with two values or more a component,
+ * so such a position has a `$ref`.
  */
 export class ScalaCirceString extends ScalaSnippet {
   type = 'string' as const
@@ -173,9 +174,11 @@ type ScalaCirceInlineEnumArgs = {
 }
 
 /**
- * An inline string with values: an enum that the scope of its place
+ * An inline string with one value: an enum that the scope of its place
  * declares, and the name that code writes for it. For a property of a
- * class, that is the companion of the class: `Order.Status`.
+ * class, that is the companion of the class: `Cat.Kind`. The parser
+ * leaves such an enum in place, and makes an enum of two values or more
+ * a component.
  */
 class ScalaCirceInlineEnum extends ScalaSnippet {
   reference: Stringable

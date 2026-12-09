@@ -4,7 +4,6 @@ import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { Stringable } from '@skmtc/core/Stringable'
 import { toProse } from '@skmtc/core/toProse'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { ScalaCaseClass } from '@skmtc/lang-scala/ScalaCaseClass'
@@ -37,8 +36,6 @@ type ScalaCirceClassArgs = {
   generatorKey: GeneratorKey
   /** The name of the case class that the declaration declares. */
   typeName: string
-  /** The class as code outside its scope writes it: `Order`, `Order.ShipTo`. */
-  reference: Stringable
 }
 
 /**
@@ -48,7 +45,8 @@ type ScalaCirceClassArgs = {
  * ```scala
  * (
  *   id: String,
- *   shipTo: Option[Order.ShipTo] = None
+ *   shipTo: Option[Address] = None,
+ *   kind: Order.Kind = Order.Kind.Order
  * )
  *
  * object Order:
@@ -56,7 +54,7 @@ type ScalaCirceClassArgs = {
  *
  *   given Decoder[Order] = …
  *
- *   final case class ShipTo( … )
+ *   enum Kind(val value: String): …
  * ```
  *
  * The fields that a caller must give come first, in the order of the
@@ -71,8 +69,10 @@ type ScalaCirceClassArgs = {
  * keys that the class has no property for: see {@link ScalaCirceRest}.
  * With no `additionalProperties`, the decoder leaves out such a key.
  *
- * The type of an inline property (an object with properties, or an enum)
- * is declared in the companion, after the codecs.
+ * The parser makes each object, union and enum of two values or more a
+ * component, so a property of one of them is a `$ref`. An enum of one
+ * value stays in place: its enum is declared in the companion, after the
+ * codecs.
  */
 export class ScalaCirceClass extends ScalaSnippet {
   fields: ScalaCirceField[]
@@ -85,8 +85,7 @@ export class ScalaCirceClass extends ScalaSnippet {
   companion: ScalaObject
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, typeName, reference }:
-      ScalaCirceClassArgs,
+    { context, generatorKey, destinationPath, objectSchema, typeName }: ScalaCirceClassArgs,
   ) {
     super({
       context,
@@ -100,7 +99,7 @@ export class ScalaCirceClass extends ScalaSnippet {
     // case class cannot have two fields of one name.
     const names = new ScalaNameScope()
 
-    const scope = new CompanionScope({ owner: reference, ownerName: typeName })
+    const scope = new CompanionScope({ owner: typeName, ownerName: typeName })
 
     // `properties` is `null` on a nullable object with a `null` default.
     const fields = Object.entries(properties ?? {}).map(([key, property]) =>
@@ -170,7 +169,7 @@ type ScalaCirceFieldArgs = {
   name: string
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean
-  /** Where the type of the property is written: the companion declares an inline type. */
+  /** Where the type of the property is written: the companion declares an inline enum of one value. */
   place: ScalaCircePlace
 }
 
@@ -462,7 +461,7 @@ type ScalaCirceRestArgs = {
   schema: boolean | OasSchema | OasRef<'schema'> | undefined
   /** The Scala name of the field: unique in its class. */
   name: string
-  /** Where the type of the values is written: the companion declares an inline type. */
+  /** Where the type of the values is written: the companion declares an inline enum of one value. */
   place: ScalaCircePlace
   /** The fields of the declared properties: the map holds every other key. */
   fields: ScalaCirceField[]

@@ -58,7 +58,8 @@ description.
 | A required property with an inline `enum` of one value | A field with that value as its default: `kind: Cat.Kind = Cat.Kind.Cat` |
 | An object with properties and `additionalProperties` | A case class with a last field `additionalProperties: Map[String, T] = Map.empty` |
 | A string with an `enum` | `enum OrderStatus(val value: String)`, with a case for each value (`OrderStatus.Pending`) and its codecs |
-| An inline object with properties, an inline string with an `enum` | A case class or an enum in the companion of the class that has the property: `Order.Gift`, `Order.Status` |
+| An inline object, an inline union, an inline string with an `enum` of two values or more | A model in a file of its own. The parser makes it a component, with a name from its place: `OrderPropertiesGift` |
+| An inline string with an `enum` of one value | An enum in the companion of the class that has the property: `Cat.Kind` |
 | A string, a number, an integer, a boolean | `String`, `Double`, `Long`, `Boolean`. The formats `float` and `int32` give `Float` and `Int` |
 | A string with the format `date-time`, `date` or `uuid` | `OffsetDateTime`, `LocalDate`, `UUID` |
 | An array | `List[Pet]` |
@@ -189,48 +190,53 @@ is `Json`.
 Inside the enum, the name `Cat` is the case. Thus the type of the value
 has the package before it: `orders.Cat`.
 
-### An inline object and an inline enum
+### An inline object, union or enum
 
-Scala has no class that a field can declare in place and that a caller
-can name. The companion of the class with the property declares the type
-of an inline property. The type has the name of the property:
+The parser of Skmtc makes each inline object and union a component. It
+does the same for each inline string with an `enum` of two values or
+more. The place of the schema gives the name of the component. The
+property `gift` of `Order` is the model `OrderPropertiesGift`. The body
+of `POST /users` is `CreateApiUsersBody`. Each such model is in a file of
+its own, as a model of the document is:
 
 ```scala
 final case class Order(
   id: String,
-  gift: Option[Order.Gift] = None,
-  status: Option[Order.Status] = None
+  gift: Option[OrderPropertiesGift] = None,
+  status: Option[OrderPropertiesStatus] = None
+)
+```
+
+An inline string with an `enum` of one value stays in its place. Scala
+has no type of one string that a field can write in place, so the
+companion of the class with the property declares an enum. The enum has
+the name of the property:
+
+```scala
+final case class Cat(
+  kind: Cat.Kind = Cat.Kind.Cat
 )
 
-object Order:
-  given Encoder.AsObject[Order] = …
+object Cat:
+  given Encoder.AsObject[Cat] = …
 
-  given Decoder[Order] = …
+  given Decoder[Cat] = …
 
-  final case class Gift(
-    wrap: Boolean
-  )
+  enum Kind(val value: String):
+    case Cat extends Kind("cat")
 
-  object Gift:
-    …
-
-  enum Status(val value: String):
-    case Pending extends Status("pending")
-    case Shipped extends Status("shipped")
-
-  object Status:
+  object Kind:
     …
 ```
 
-No component can have the name `Order.Gift`, so an inline type never
-clashes with a component, and two classes can each have a `Gift`. The
-items of an inline list get the name of the property with `Item`
-(`Order.LinesItem`). The values of an inline map get it with `Value`. An
-inline union with a discriminator is an enum in the companion too.
+No component can have the name `Cat.Kind`, so this enum never clashes
+with a component, and two classes can each have a `Kind`. The items of
+an inline list get the name of the property with `Item`
+(`Order.LinesItem`). The values of an inline map get it with `Value`.
 
-A type alias has no companion. A component can be an array of inline
-objects. Its items are a class of the same file, with the name of the
-component and `Item`: `type Batches = List[BatchesItem]`.
+A type alias has no companion. The file of the alias declares the enum.
+For a component that is an array of such enums, the enum has the name of
+the component and `Item`: `type Modes = List[ModesItem]`.
 
 ## Set up a project
 
@@ -274,8 +280,8 @@ component and `Item`: `type Batches = List[BatchesItem]`.
   Only an inline `enum` gives one.
 - An enum of integers is a `Long`.
 - An enum has a fixed set of cases. The decoder fails for a value that
-  the API adds later, and the message names the value. This is so for an
-  inline enum and for a union too.
+  the API adds later, and the message names the value. This is so for a
+  union too.
 - An `OffsetDateTime` needs an offset. A date and time with none
   (`2024-01-01T10:00:00`) fails to decode.
 - An `allOf` that keeps a `$ref` fails the run. The message names the
@@ -296,8 +302,8 @@ component and `Item`: `type Batches = List[BatchesItem]`.
     `Method`. A model with the name of one gets the suffix too.
   - Two components that get one name are two models. The second one gets
     a number (`OptionModel2`), in the file of the first one.
-  - Two inline types of one class that get one name get a number too
-    (`Order.ShipTo`, `Order.ShipTo2`).
+  - Two inline enums of one value in one class that get one name get a
+    number too (`Cat.Kind`, `Cat.Kind2`).
 
   The clashes in the table remain, and the Scala compiler reports each.
   Give one of the two another name in the document or with an overlay.
@@ -306,9 +312,8 @@ component and `Item`: `type Batches = List[BatchesItem]`.
 
   | Clash | Example | What the compiler says |
   |---|---|---|
-  | An inline type of a class and a model that the same class refers to | The inline property `address` of `Order`, and a property of `Order` that is a `$ref` to `Address` | `Found: Address, Required: Order.Address`: in the companion, `Address` is the inline type |
-  | The inline items of a type alias and a component | The component `Batches` (an array of inline objects) beside a component `BatchesItem` | `BatchesItem is already defined` |
-  | Two components whose names differ only in case | `imagedata` and `ImageData` | `Generated class api.ImageData differs only in case from api.Imagedata` |
+  | An inline enum of one value in a class and a model that the same class refers to | The property `kind` of `Cat` (an `enum` of one value), and a property of `Cat` that is a `$ref` to `Kind` | `Found: Kind, Required: Cat.Kind`: in the companion, `Kind` is the inline enum |
+  | The inline items of a type alias and a component | The component `Modes` (an array of an `enum` of one value) beside a component `ModesItem` | `ModesItem is already defined` |  | Two components whose names differ only in case | `imagedata` and `ImageData` | `Generated class api.ImageData differs only in case from api.Imagedata` |
 
 ## Change what it writes
 
@@ -318,4 +323,4 @@ your project. The names and the kind of each declaration are in
 router in `src/ScalaCirce.ts`. The codecs of a case class are in
 `src/ScalaCirceClass.ts`, and those of a union with a discriminator in
 `src/ScalaCirceTaggedUnion.ts`. `src/ScalaCirceScope.ts` has the scope
-that declares an inline type.
+that declares an inline enum of one value.

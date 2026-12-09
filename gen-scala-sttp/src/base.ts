@@ -79,19 +79,20 @@ export const toMethodName = (operation: OasOperation, variant: string): string =
 export const toParameterName = (name: string): string => new ScalaName(name).toTerm()
 
 /**
- * The type of an inline request body, from the name of its method:
- * `CreateApiPetsBody`. It is declared in the file of the service.
+ * The enum of a request body that is an inline enum of one value, from
+ * the name of its method: `CreateApiPetsBody`. It is declared in the file
+ * of the service. The parser makes each other inline body a component.
  */
 export const toBodyTypeName = (methodName: string): string =>
   `${new ScalaName(methodName).toType()}Body`
 
-/** The type of an inline response, from the name of its method: `GetApiPetsResponse`. */
+/** The enum of a response that is an inline enum of one value, from the name of its method: `GetApiPetsResponse`. */
 export const toResponseTypeName = (methodName: string): string =>
   `${new ScalaName(methodName).toType()}Response`
 
 /**
- * The type of an inline parameter (an enum, an object), from the name of
- * its method and its own name: `GetApiPetsSort`.
+ * The enum of a parameter that is an inline enum of one value, from the
+ * name of its method and its own name: `GetApiPetsMode`.
  */
 export const toParameterTypeName = (methodName: string, name: string): string =>
   `${new ScalaName(methodName).toType()}${new ScalaName(name).toType()}`
