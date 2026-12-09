@@ -3,12 +3,11 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { JavaBlockItem } from '@skmtc/lang-java/JavaBlock'
 import { JavaDoc, JavaDocParam } from '@skmtc/lang-java/JavaDoc'
 import { JavaName } from '@skmtc/lang-java/JavaName'
 import { JavaNameScope } from '@skmtc/lang-java/JavaNameScope'
 import { JavaComponent, JavaRecord } from '@skmtc/lang-java/JavaRecord'
-import { ADDITIONAL_PROPERTIES_NAME, toInlineName, toTypeName } from './base.ts'
+import { ADDITIONAL_PROPERTIES_NAME, toTypeName } from './base.ts'
 import { toJacksonValue } from './Jackson.ts'
 import {
   JacksonAlwaysInclude,
@@ -28,13 +27,6 @@ type JacksonRecordArgs = {
   objectSchema: OasObject
   /** The name of the record. */
   name: string
-  /**
-   * What the name of an inline property starts with: nothing for the
-   * record of the file, and the name of a nested record for its own.
-   */
-  holder: string
-  /** The nested types of the file, for the record of the file. A nested record has none. */
-  nestedTypes: JavaBlockItem
   /** The sealed union that names the model of the record as a member. */
   membership: SealedMembership | undefined
 }
@@ -76,8 +68,6 @@ export class JacksonRecord extends JavaRecord {
       destinationPath,
       objectSchema,
       name,
-      holder,
-      nestedTypes,
       membership,
     }: JacksonRecordArgs,
   ) {
@@ -98,7 +88,6 @@ export class JacksonRecord extends JavaRecord {
           name: names.claim(new JavaName(key).toMemberName()),
           property,
           required: required.has(key),
-          inlineName: toInlineName(holder, key),
         })
       )
 
@@ -125,11 +114,9 @@ export class JacksonRecord extends JavaRecord {
             destinationPath,
             objectSchema,
             name: names.claim(ADDITIONAL_PROPERTIES_NAME),
-            inlineName: holder,
           }),
       ],
       interfaces: [union.interfaceName],
-      members: [nestedTypes],
     })
   }
 }
@@ -176,8 +163,6 @@ type JacksonComponentArgs = {
   property: OasSchema | OasRef<'schema'> | CustomValue
   /** Whether the object requires the property. */
   required: boolean
-  /** The name that the property asks for when it is an inline object or enum. */
-  inlineName: string
 }
 
 /**
@@ -200,7 +185,7 @@ class JacksonComponent extends JavaComponent {
   description: JavaDocParam
 
   constructor(
-    { context, destinationPath, key, name, property, required, inlineName }:
+    { context, destinationPath, key, name, property, required }:
       JacksonComponentArgs,
   ) {
     super({
@@ -209,7 +194,6 @@ class JacksonComponent extends JavaComponent {
         context,
         destinationPath,
         schema: property,
-        inlineName,
       }),
       annotations: [
         new WrittenNull({ context, destinationPath, property, required })
@@ -257,8 +241,6 @@ type JacksonAdditionalPropertiesArgs = {
   objectSchema: OasObject
   /** The Java name, unique in its record. */
   name: string
-  /** The name that the record gives its inline types, which an inline value adds `Value` to. */
-  inlineName: string
 }
 
 /**
@@ -274,7 +256,7 @@ type JacksonAdditionalPropertiesArgs = {
  */
 class JacksonAdditionalProperties extends JavaComponent {
   constructor(
-    { context, destinationPath, objectSchema, name, inlineName }:
+    { context, destinationPath, objectSchema, name }:
       JacksonAdditionalPropertiesArgs,
   ) {
     super({
@@ -283,7 +265,6 @@ class JacksonAdditionalProperties extends JavaComponent {
         context,
         destinationPath,
         objectSchema,
-        inlineName,
       }),
       annotations: [
         new JacksonAnySetter({ context, destinationPath }),

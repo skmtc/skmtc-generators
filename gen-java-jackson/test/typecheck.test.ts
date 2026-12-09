@@ -24,7 +24,7 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 12)
+    assertEquals(Object.keys(artifacts).length, 13)
 
     assertEquals(await checkJava({ artifacts }), [])
   },
@@ -36,7 +36,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(edgeFixture)
 
-    assertEquals(Object.keys(artifacts).length, 7)
+    assertEquals(Object.keys(artifacts).length, 8)
 
     assertEquals(await checkJava({ artifacts }), [])
   },
@@ -67,12 +67,12 @@ Deno.test({
 })
 
 Deno.test({
-  name: 'typecheck - nested types that ask for a taken name compile',
+  name: 'typecheck - inline schemas beside a model of the same name compile',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = generate(clashFixture)
 
-    assertEquals(Object.keys(artifacts).length, 3)
+    assertEquals(Object.keys(artifacts).length, 5)
 
     assertEquals(await checkJava({ artifacts }), [])
   },
@@ -84,7 +84,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(unionFixture)
 
-    assertEquals(Object.keys(artifacts).length, 9)
+    assertEquals(Object.keys(artifacts).length, 12)
 
     assertEquals(await checkJava({ artifacts }), [])
   },

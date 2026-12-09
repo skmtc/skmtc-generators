@@ -10,7 +10,6 @@ import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
 import {
   DEPRECATED,
   EXCEPTIONS,
-  toParameterTypeName,
   toServiceMethodBase,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -72,7 +71,6 @@ export class ServiceMethod extends ServiceMethodBase {
       new RequestBody({
         context,
         destinationPath,
-        methodName,
         names: parameters.names,
         schema,
         required: requestBody.required === true,
@@ -88,7 +86,6 @@ export class ServiceMethod extends ServiceMethodBase {
       : new ResponseDecode({
         context,
         destinationPath,
-        methodName,
         schema: responseSchema,
         description: Maybe.fromUndefined(success?.description),
       })
@@ -120,7 +117,7 @@ export class ServiceMethod extends ServiceMethodBase {
       returnType: response.type,
       parameters: [
         ...parameters.all.map((named) =>
-          new MethodParameter({ context, destinationPath, methodName, named })
+          new MethodParameter({ context, destinationPath, named })
         ),
         body?.parameter,
       ],
@@ -163,8 +160,6 @@ class Route {
 type MethodParameterArgs = {
   context: GenerateContextType
   destinationPath: string
-  /** The name of the method, which an inline enum takes its name from. */
-  methodName: string
   named: NamedParameter
 }
 
@@ -173,12 +168,12 @@ type MethodParameterArgs = {
  * `Long petId`, `GetApiPetsStatusParam status`.
  *
  * Its type is the one that gen-java-jackson writes for the schema, which
- * is a class, so the parameter can be `null`. An inline enum is a nested
- * enum of the service, named from the method and the parameter.
+ * is a class, so the parameter can be `null`. The parser makes an inline
+ * enum a model, named from the operation and the parameter.
  */
 class MethodParameter extends JavaParameter {
   constructor(
-    { context, destinationPath, methodName, named }: MethodParameterArgs,
+    { context, destinationPath, named }: MethodParameterArgs,
   ) {
     super({
       name: named.name,
@@ -186,7 +181,6 @@ class MethodParameter extends JavaParameter {
         context,
         destinationPath,
         schema: named.parameter.toSchema(),
-        inlineName: toParameterTypeName(methodName, named.parameter.name),
       }),
     })
   }

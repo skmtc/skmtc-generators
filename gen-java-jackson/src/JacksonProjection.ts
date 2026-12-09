@@ -1,7 +1,6 @@
 import type { ModelProjectionConstructorArgs } from '@skmtc/core/modelTypes'
 import { Maybe } from '@skmtc/core/Nothing'
 import { toModelKey } from '@skmtc/core/refFns'
-import { toNestedTypes } from '@skmtc/lang-java/register'
 import { toJacksonValue } from './Jackson.ts'
 import { JacksonBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -23,9 +22,6 @@ import { JacksonValueRecord } from './JacksonValueRecord.ts'
  *
  * public record Tags(@JsonValue List<String> value) { … }
  * ```
- *
- * The declaration gets the nested types of its file: the inline objects
- * and the inline enums of the model.
  */
 export class JacksonProjection extends JacksonBase {
   declaration: JacksonDeclarable | JacksonValueRecord
@@ -39,16 +35,13 @@ export class JacksonProjection extends JacksonBase {
 
     const destinationPath = settings.exportPath
     const { name } = settings.identifier
-    const nestedTypes = toNestedTypes(context, destinationPath)
     const schema = context.resolveSchemaRefOnce(ref)
 
     const value = toJacksonValue({
       context,
       destinationPath,
       schema,
-      // The model of the file adds no name to its inline types: `Item`.
-      inlineName: '',
-      model: { name, schemaName: toModelKey(ref), nestedTypes },
+      model: { name, schemaName: toModelKey(ref) },
     })
 
     // An object, a string and a union render their own declaration. Java
@@ -59,7 +52,6 @@ export class JacksonProjection extends JacksonBase {
         context,
         destinationPath,
         name,
-        nestedTypes,
         // A reference gives its sibling `description` as a string or `undefined`.
         description: schema.isRef() ? Maybe.fromUndefined(schema.description) : schema.description,
         type: value,

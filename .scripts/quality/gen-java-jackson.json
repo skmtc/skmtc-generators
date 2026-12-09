@@ -1,14 +1,14 @@
 {
-  "functions": 76,
-  "mean": 1.67,
+  "functions": 65,
+  "mean": 1.74,
   "max": 4,
   "over": 0,
   "router": {
     "name": "Jackson.ts: toJacksonValue",
-    "score": 13
+    "score": 14
   },
   "outsideClass": {
-    "allowed": 11,
+    "allowed": 8,
     "other": []
   },
   "concatenation": {

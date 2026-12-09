@@ -2,7 +2,7 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasObject } from '@skmtc/core/OasObject'
 import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
 import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
-import { GENERATOR_KEY, toInlineName, VALUE } from './base.ts'
+import { GENERATOR_KEY } from './base.ts'
 import { type JacksonType, toJacksonValue } from './Jackson.ts'
 import { JacksonUnknown } from './JacksonScalars.ts'
 import { MAP } from './lib.ts'
@@ -11,8 +11,6 @@ type JacksonMapArgs = {
   context: GenerateContextType
   destinationPath: string
   objectSchema: OasObject
-  /** The name that the object asks for, which an inline value adds `Value` to. */
-  inlineName: string
 }
 
 /**
@@ -26,7 +24,7 @@ export class JacksonMap extends JavaSnippet {
   value: JacksonType
 
   constructor(
-    { context, destinationPath, objectSchema, inlineName }: JacksonMapArgs,
+    { context, destinationPath, objectSchema }: JacksonMapArgs,
   ) {
     super({ context, generatorKey: GENERATOR_KEY })
 
@@ -43,7 +41,6 @@ export class JacksonMap extends JavaSnippet {
         context,
         destinationPath,
         schema: additionalProperties,
-        inlineName: toInlineName(inlineName, VALUE),
       })
       : new JacksonUnknown({ context })
   }

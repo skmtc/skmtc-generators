@@ -1,6 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Maybe } from '@skmtc/core/Nothing'
-import type { JavaBlockItem } from '@skmtc/lang-java/JavaBlock'
 import { JavaDoc } from '@skmtc/lang-java/JavaDoc'
 import { JavaRecord } from '@skmtc/lang-java/JavaRecord'
 import { JavaSealedInterface } from '@skmtc/lang-java/JavaSealedInterface'
@@ -20,8 +19,6 @@ type JacksonSealedUnionArgs = {
   /** The name of the interface. */
   name: string
   description: Maybe<string>
-  /** The nested types of the file, which the interface renders in its body. */
-  nestedTypes: JavaBlockItem
   sealed: SealedUnion
 }
 
@@ -45,7 +42,7 @@ type JacksonSealedUnionArgs = {
  */
 export class JacksonSealedUnion extends JavaSealedInterface {
   constructor(
-    { context, destinationPath, name, description, nestedTypes, sealed }:
+    { context, destinationPath, name, description, sealed }:
       JacksonSealedUnionArgs,
   ) {
     const unknown = new JavaMember({ owner: name, name: UNKNOWN_NAME })
@@ -74,7 +71,6 @@ export class JacksonSealedUnion extends JavaSealedInterface {
           components: [],
           interfaces: [name],
         }),
-        nestedTypes,
       ],
     })
   }

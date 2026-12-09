@@ -62,9 +62,9 @@ final class WireTest {
     OffsetDateTime result = api.things().getApiEventsAtIdsRef(
         AT,
         List.of("a", "b"),
-        new TextNode("x y"),
+        new GetApiEventsAtIdsRefRefParam(new TextNode("x y")),
         AT,
-        new IntNode(5),
+        new GetApiEventsAtIdsRefCreatedParam(new IntNode(5)),
         List.of("a", "b&c"),
         AT,
         "Rex");
@@ -83,7 +83,7 @@ final class WireTest {
     OffsetDateTime result = api.things().getApiEventsAtIdsRef(
         AT,
         List.of("a"),
-        new IntNode(1),
+        new GetApiEventsAtIdsRefRefParam(new IntNode(1)),
         null,
         null,
         null,
@@ -151,7 +151,7 @@ final class WireTest {
   static void aPathParameterNamedAsANameOfTheMethodGetsANumber(FakeServer server, Api api) throws Exception {
     server.answer(200, "\"done\"");
 
-    assertEquals(new TextNode("done"), api.things().getApiConvertRequest("x"), "result");
+    assertEquals(new TextNode("done"), api.things().getApiConvertRequest("x").value(), "result");
     assertEquals("/v1/convert/x", server.path, "path");
   }
 
@@ -165,15 +165,15 @@ final class WireTest {
   static void anObjectIsSentInTheDefaultStyleOfItsPlace(FakeServer server, Api api) throws Exception {
     server.answer(204, "");
 
-    api.things().getApiSearch(new ThingsService.GetApiSearchFilterParam("a b", 5L));
+    api.things().getApiSearch(new GetApiSearchFilterParam("a b", 5L));
 
     assertEquals("name=a%20b&limit=5", server.query, "an object in the query");
 
-    api.things().getApiSearch(new ThingsService.GetApiSearchFilterParam(null, null));
+    api.things().getApiSearch(new GetApiSearchFilterParam(null, null));
 
     assertEquals(null, server.query, "an object with no value");
 
-    api.things().getApiObjects(new ThingsService.GetApiObjectsXObjParam("Rex"));
+    api.things().getApiObjects(new GetApiObjectsXObjParam("Rex"));
 
     assertEquals("name,Rex", server.headers.getFirst("X-Obj"), "an object in a header");
   }
@@ -181,7 +181,7 @@ final class WireTest {
   static void aDateTimeKeepsItsOffset(FakeServer server, Api api) throws Exception {
     server.answer(200, "\"2024-05-01T12:00:00+02:00\"");
 
-    OffsetDateTime result = api.things().getApiEventsAtIdsRef(AT, List.of("a"), new IntNode(1), null, null, null, null, null);
+    OffsetDateTime result = api.things().getApiEventsAtIdsRef(AT, List.of("a"), new GetApiEventsAtIdsRefRefParam(new IntNode(1)), null, null, null, null, null);
 
     assertEquals(OffsetDateTime.parse("2024-05-01T12:00:00+02:00"), result, "the date-time");
     assertEquals("+02:00", result.getOffset().getId(), "the offset");

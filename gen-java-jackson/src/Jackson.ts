@@ -1,7 +1,6 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
-import type { JavaBlockItem } from '@skmtc/lang-java/JavaBlock'
 import { JacksonArray } from './JacksonArray.ts'
 import { JacksonObject } from './JacksonObject.ts'
 import { JacksonRef } from './JacksonRef.ts'
@@ -24,8 +23,6 @@ export type JacksonModel = {
   name: string
   /** The name of the schema of the model, which a sealed union knows it by. */
   schemaName: string
-  /** The nested types of the file, which the declaration renders in its body. */
-  nestedTypes: JavaBlockItem
 }
 
 /** Arguments for {@link toJacksonValue}. */
@@ -34,13 +31,6 @@ export type JacksonTypeArgs = {
   /** The file that writes the type. */
   destinationPath: string
   schema: SchemaType
-  /**
-   * The name that the schema asks for when it is an inline object or an
-   * inline enum, which Java declares as a nested type of the file:
-   * `ShipTo`, `CreateApiPetsBody`. The nested type gets this name, or
-   * this name with a number when the file cannot have it.
-   */
-  inlineName: string
   /**
    * The declaration position: the schema is the model of the file. An
    * object, a string and a union then render their declaration. Leave it
@@ -68,7 +58,9 @@ export type JacksonType =
  * type of a schema chooses a producer.
  *
  * Where a type is written, each producer renders the Java type of its
- * schema: `String`, `List<Pet>`, `Pet`.
+ * schema: `String`, `List<Pet>`, `Pet`. The parser makes each object,
+ * union and enum of the document a component, so such a position has a
+ * `$ref` to it.
  *
  * Java writes three schemas in another way where they are declared, as
  * the model of a file (`model` is set). `JacksonObject`, `JacksonString`
@@ -81,7 +73,7 @@ export type JacksonType =
  * the parameters of a client method.
  */
 export const toJacksonValue = (
-  { schema, destinationPath, context, inlineName, model }: JacksonTypeArgs,
+  { schema, destinationPath, context, model }: JacksonTypeArgs,
 ): JacksonType => {
   switch (schema.type) {
     case 'custom':
@@ -89,13 +81,18 @@ export const toJacksonValue = (
     case 'ref':
       return new JacksonRef({ context, destinationPath, ref: schema })
     case 'array':
-      return new JacksonArray({ context, destinationPath, schema, inlineName })
+      return new JacksonArray({ context, destinationPath, schema })
     case 'object':
+      if (model === undefined) {
+        throw new Error(
+          `${schema.stackTrail.toSchemaPointer()} is an object where a type is written, which gen-java-jackson cannot render: Java can only name a record there. The parser makes each object of the document a component, so such a position has a $ref.`,
+        )
+      }
+
       return new JacksonObject({
         context,
         destinationPath,
         objectSchema: schema,
-        inlineName,
         model,
       })
     case 'union':
@@ -109,7 +106,6 @@ export const toJacksonValue = (
         context,
         destinationPath,
         stringSchema: schema,
-        inlineName,
         model,
       })
     case 'number':
