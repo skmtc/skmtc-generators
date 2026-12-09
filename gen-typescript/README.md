@@ -14,13 +14,15 @@
 `@skmtc/gen-typescript` is a [Skmtc](https://skmtc.dev) generator. It writes a
 TypeScript type for each schema of an OpenAPI document.
 
-- **Types only.** The generated files import no library.
-- **One file for each model.** A type imports the types it refers to, with
-  `import type`.
-- **Other generators build on it.** `@skmtc/gen-zod`, for example, installs
-  this generator and writes each type beside its Zod schema.
-- **You can edit it.** `skmtc clone` copies the source into your project, and
-  you change the code it writes.
+- **Types only.** One type for each schema, in a file of its own by default.
+  The files import no library.
+- **Built to combine.** Query hooks, forms and validators from other Skmtc
+  generators use these types by name. Skmtc writes each type once and adds
+  the imports. See
+  [Use it with other generators](#use-it-with-other-generators).
+- **Yours to change.** [Names, file structure](#names-and-files) and the code
+  itself are TypeScript in the generator. `skmtc clone` copies it into your project.
+  Change a name there, and each generator that uses the types follows.
 
 ## Getting started
 
@@ -97,6 +99,79 @@ export type UserPropertiesRole = 'admin' | 'member'
 The enum of `role` is a model of its own, with a name from its place in the
 document. [Nested schemas](#nested-schemas) says which schemas get one.
 
+## Use it with other generators
+
+Skmtc generators build on each other. A generator asks another generator for
+the code it needs, and uses it by name. Skmtc writes that code once and adds
+the import. You set no order and no links between the generators.
+
+Install a Zod generator and a query generator:
+
+```bash
+skmtc install @skmtc/gen-zod @skmtc/gen-tanstack-query-fetch-zod my-api
+```
+
+For the Petstore document, the hook of `POST /pet` then starts with these
+lines:
+
+```ts
+import {type Pet, pet} from '@/types/pet.generated.ts'
+import {useMutation, useQueryClient, UseMutationOptions} from '@tanstack/react-query'
+
+export type UseCreateApiPetArgs = {body: Pet};
+```
+
+The query generator wrote neither `Pet` nor `pet`. It asked this generator
+for the type and `@skmtc/gen-zod` for the schema. You did not install this
+generator: the query generator brought it, and it writes only the types that
+another generator asks for.
+
+Forms go one level further. `@skmtc/gen-shadcn-form` asks for a hook, the
+hook asks for a schema and a type, and all of them use the same types.
+
+### Change one generator, and the others follow
+
+[Clone this generator](#change-what-it-writes) and add `Dto` to its names, as
+[Names and files](#names-and-files) shows. Generate again. The same hook, from
+the same published query generator, starts with these lines:
+
+```ts
+import type {PetDto} from '@/types/petDto.generated.ts'
+import {pet} from '@/types/pet.generated.ts'
+import {useMutation, useQueryClient, UseMutationOptions} from '@tanstack/react-query'
+
+export type UseCreateApiPetArgs = {body: PetDto};
+```
+
+You changed one function. The new name, the new file and the import are in
+each hook that uses the type.
+
+For how this works, see
+[Definitions and files](https://github.com/skmtc/skmtc/blob/main/deno/docs/concepts/definitions-and-files.md)
+and
+[Cross-generator coordination](https://github.com/skmtc/skmtc/blob/main/deno/docs/concepts/cross-generator-coordination.md)
+in the Skmtc documentation.
+
+### In your own generator
+
+A generator asks for a type with `TsProjection`. This is how
+[`MutationEndpoint.ts`](https://github.com/skmtc/skmtc-generators/blob/main/gen-tanstack-query-fetch-zod/src/MutationEndpoint.ts)
+of the query generator gets the type of a request body:
+
+```ts
+import { TsProjection } from '@skmtc/gen-typescript'
+
+const requestBody = this.insertNormalizedModel(TsProjection, {
+  schema: operation.toRequestBody(({ schema }) => schema) ?? OasVoid.empty(),
+  fallbackName: capitalize(`${toEndpointName(operation)}Body`)
+})
+
+this.requestBodyTsName = requestBody.identifier.name
+```
+
+The call gives the name of the type. The entry of that generator also lists
+`typescriptProjections`, from this package, in its `projections`.
+
 ## What it writes
 
 | Schema | TypeScript |
@@ -124,6 +199,35 @@ The name of a type comes from the name of its schema, in PascalCase:
 `user-profile` and `api_response` give `UserProfile` and `ApiResponse`. The
 file is `@/types/<name>.generated.ts`, with a lower-case first letter:
 `@/types/userProfile.generated.ts`.
+
+One function makes each name:
+[`toIdentifierName` in `src/base.ts`](https://github.com/skmtc/skmtc-generators/blob/main/gen-typescript/src/base.ts#L10).
+To change the rule for every model,
+[clone the generator](#change-what-it-writes) and edit that function. For
+example, this gives `UserDto` for `User`:
+
+```ts
+toIdentifierName({ ref, enrichments }): string {
+  return enrichments.subject?.name ?? sanitize(`${capitalize(camelCase(ref.refName))}Dto`, { type: 'type' }).name
+},
+```
+
+The file and the imports follow the name: `@/types/userDto.generated.ts`. To
+change the name of one model and keep the rule, see
+[Naming a model](#naming-a-model).
+
+The file structure is yours to choose too. `toExportPath`, in the same file,
+gives each model its file. It can return any path: a folder for each group
+of models, another file name, or one file for every model. For example, this
+puts every type in `src/models.generated.ts`:
+
+```ts
+toExportPath(): string {
+  return `@/models.generated.ts`
+}
+```
+
+Types in the same file need no import, and the generator writes none.
 
 ### Nested schemas
 
@@ -171,6 +275,10 @@ export const typescriptEntry = toTypescriptEntry({
 An `enum` on the string comes before its format.
 
 ## Naming a model
+
+This section is about the name of one model. To change how every name is
+made, edit `toIdentifierName` in `src/base.ts`: see
+[Names and files](#names-and-files).
 
 A model is named from its `refName` (the last segment of its `$ref`). Two
 models can have names that come out the same, such as `pet` and `Pet`, or
