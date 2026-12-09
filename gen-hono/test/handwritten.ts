@@ -88,7 +88,7 @@ export const updateApiUsersIdAvatar: UpdateApiUsersIdAvatarHandler = async ({ bo
 export const searchHandlers =
   `import type { GetApiSearchHandler } from '@/routes/search/getApiSearchRoute.generated.ts'
 
-// The body is typed number, boolean and string[]: the query is passed as it is.
+// The body is typed as the query is: the query is passed as it is.
 export const getApiSearch: GetApiSearchHandler = ({ query }) => ({ status: 200, body: query })
 `
 
@@ -119,6 +119,11 @@ const expectations: [string, Request, number, string][] = [
   ['a number parameter keeps its constraints', new Request('http://x/search?limit=0&active=true&tags=a'), 400, '{"message":"invalid"}'],
   ['blank text is not the number 0', new Request('http://x/search?limit=&active=true&tags=a'), 400, '{"message":"invalid"}'],
   ['text that is not a number is refused', new Request('http://x/search?limit=two&active=true&tags=a'), 400, '{"message":"invalid"}'],
+  ['a union parameter reads a number from text', new Request('http://x/search?limit=2&active=true&tags=a&q=10'), 200, '{"limit":2,"active":true,"tags":["a"],"q":10}'],
+  ['a union parameter reads a boolean from text', new Request('http://x/search?limit=2&active=true&tags=a&q=true'), 200, '{"limit":2,"active":true,"tags":["a"],"q":true}'],
+  ['a union parameter refuses text that no member reads', new Request('http://x/search?limit=2&active=true&tags=a&q=ten'), 400, '{"message":"invalid"}'],
+  ['a parameter that is a $ref to a number is read from text', new Request('http://x/search?limit=2&active=true&tags=a&page=5&mode=fast'), 200, '{"limit":2,"active":true,"tags":["a"],"page":5,"mode":"fast"}'],
+  ['a parameter that is a $ref keeps the constraints of its model', new Request('http://x/search?limit=2&active=true&tags=a&page=0'), 400, '{"message":"invalid"}'],
   ['a declared failure is served with its status', new Request('http://x/users/u2'), 404, '{"message":"no such user"}'],
   ['a gated route refuses a caller with no token', new Request('http://x/users/u1', { method: 'DELETE' }), 401, '{"message":"unauthorized"}'],
   ['a gated route lets a caller with the token in', new Request('http://x/users/u1', { method: 'DELETE', headers: { authorization: 'Bearer secret' } }), 204, ''],

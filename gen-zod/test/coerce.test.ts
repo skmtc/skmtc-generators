@@ -7,7 +7,10 @@ import { assertEquals } from "@std/assert";
 import { StackTrail } from "@skmtc/core/StackTrail";
 import { toSchemaV3 } from "@skmtc/core/toSchemasV3";
 import type { OpenAPIV3 } from "openapi-types";
+import type { RefName } from "@skmtc/core/RefName";
+import { toSchemaComponentRef } from "@skmtc/core/refFns";
 import { toZodValue } from "../src/Zod.ts";
+import { ZodProjection } from "../src/ZodProjection.ts";
 import { toGenerateContext } from "./helpers/toGenerateContext.ts";
 import { toParseContext } from "./helpers/toParseContext.ts";
 
@@ -70,5 +73,80 @@ Deno.test("coerce - it reaches the members of a union", () => {
   assertEquals(
     coerced({ oneOf: [{ type: "integer" }, { type: "string" }] }),
     "z.union([z.preprocess((value) => typeof value === \"string\" && value.trim() === \"\" ? undefined : value, z.coerce.number().int()), z.string()])",
+  );
+});
+
+const models: Record<string, OpenAPIV3.SchemaObject> = {
+  PageSize: { type: "integer", minimum: 1 },
+  Mode: { type: "string", enum: ["fast", "slow"] },
+  Tree: {
+    type: "object",
+    properties: {
+      depth: { type: "integer" },
+      children: { type: "array", items: { $ref: "#/components/schemas/Tree" } },
+    },
+  },
+  Query: {
+    type: "object",
+    properties: {
+      page: { $ref: "#/components/schemas/PageSize" },
+      mode: { $ref: "#/components/schemas/Mode" },
+      tree: { $ref: "#/components/schemas/Tree" },
+    },
+  },
+};
+
+const toModelsContext = () =>
+  toGenerateContext({
+    oasDocument: toParseContext({ schemas: models }).parse(new StackTrail(["TEST"])),
+  });
+
+// The trap: a model reads JSON, so `pageSize` refuses the text `10`.
+Deno.test("coerce - a $ref is the twin of its model that reads text, and a string model has no twin", () => {
+  const context = toModelsContext();
+
+  assertEquals(
+    toZodValue({
+      schema: context.resolveSchemaRefOnce(toSchemaComponentRef("Query" as RefName)),
+      destinationPath: "/test",
+      required: true,
+      context,
+      coerce: true,
+    }).toString(),
+    "z.object({page: pageSizeFromString.optional(), mode: mode.optional(), tree: treeFromString.optional()})",
+  );
+});
+
+Deno.test("coerce - the twin coerces what its model holds, and refers to the twin of each model in it", () => {
+  const context = toModelsContext();
+
+  const toTwin = (name: string) =>
+    context.insertModel(ZodProjection, toSchemaComponentRef(name as RefName), {
+      variant: "main",
+      options: { coerce: true },
+    });
+
+  assertEquals(
+    toTwin("PageSize").toValue().toString(),
+    "z.preprocess((value) => typeof value === \"string\" && value.trim() === \"\" ? undefined : value, z.coerce.number().int().gte(1))",
+  );
+  assertEquals(toTwin("PageSize").toName(), "pageSizeFromString");
+  assertEquals(
+    toTwin("Tree").toValue().toString(),
+    "z.object({depth: z.preprocess((value) => typeof value === \"string\" && value.trim() === \"\" ? undefined : value, z.coerce.number().int()).optional(), get children() { return z.preprocess((value) => Array.isArray(value) ? value : [value], z.array(treeFromString)).optional() }})",
+  );
+});
+
+Deno.test("coerce - without it a $ref is its model", () => {
+  const context = toModelsContext();
+
+  assertEquals(
+    toZodValue({
+      schema: context.resolveSchemaRefOnce(toSchemaComponentRef("Query" as RefName)),
+      destinationPath: "/test",
+      required: true,
+      context,
+    }).toString(),
+    "z.object({page: pageSize.optional(), mode: mode.optional(), tree: tree.optional()})",
   );
 });

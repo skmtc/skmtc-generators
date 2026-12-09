@@ -45,7 +45,8 @@ export const job = z.object({state: z.string().default("queued"), tags: z.array(
 });
 
 // The parser makes the object of `Config.opts` a model of its own, and its
-// default goes with it. zod 4 runs the prefault inside `.optional()`.
+// default goes with it. The property takes the default of that model: with
+// `.optional()` in its place the type of `opts` could be `undefined`.
 Deno.test("defaults - an object default is .prefault(), so the defaults inside it fill in", () => {
   const artifacts = generate({ applyDefaults: true });
 
@@ -61,7 +62,7 @@ export const configPropertiesOpts = z.object({enabled: z.boolean().default(true)
     `import {configPropertiesOpts} from '@/types/configPropertiesOpts.generated.ts'
 import {z} from 'zod'
 
-export const config = z.object({opts: configPropertiesOpts.optional()});
+export const config = z.object({opts: configPropertiesOpts.prefault({})});
 `,
   );
 });

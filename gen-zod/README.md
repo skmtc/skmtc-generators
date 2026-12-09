@@ -712,8 +712,23 @@ const value = toZodValue({ schema, required: true, destinationPath, context, coe
   text is refused, and so is text that is not a number.
 - `coerce` passes down to the properties of an object, the items of an array
   and the members of a union.
-- A `$ref` stays a reference to its model, and the model does not coerce.
+- A `$ref` is a reference to the twin of its model that reads text. The
+  twin has the name of the model with `FromString` at its end, in a file of
+  its own: `pageSizeFromString` in `pageSizeFromString.generated.ts`. It
+  coerces what the model holds, and a `$ref` in it is a reference to a twin
+  too. The parser makes each inline union, object and enum of two values or
+  more a model. Thus a parameter with such a schema is a `$ref`.
+- A model that is a string has no twin. A string reads the same from text
+  as from JSON.
+- A component whose own name ends with `FromString` can have the name and
+  the file of the twin of another component. The run then fails for that
+  definition. Rename the component, or give it a `name` enrichment.
 - An enum of numbers or booleans stays a set of literals, and does not coerce.
 - A model that `zodEntry` writes is never coerced. `coerce` is for the
   generator that calls the router. [`@skmtc/gen-hono`](https://jsr.io/@skmtc/gen-hono)
-  is an example.
+  is an example. To get the twin of one model, insert the model with the
+  option `coerce`:
+
+  ```ts
+  context.insertModel(ZodProjection, ref, { destinationPath, options: { coerce: true } })
+  ```

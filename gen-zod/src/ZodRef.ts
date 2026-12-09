@@ -7,6 +7,7 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { RefParts } from '@skmtc/core/refFns'
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
 import { ZodProjection } from "./ZodProjection.ts";
+import type { ZodOptions } from "./base.ts";
 import denoJson from "../deno.json" with { type: "json" };
 type ConstructorProps = {
   context: GenerateContextType;
@@ -15,8 +16,17 @@ type ConstructorProps = {
   ref: RefParts;
   /** The originating ref schema node — for fine-grained attribution. */
   schema?: OasSchema | OasRef<"schema">;
+  /** The reference names the twin of the model that reads text. */
+  coerce?: boolean;
 };
 
+/**
+ * A `$ref`: the name of its model.
+ *
+ * Under `coerce` it is the name of the twin of the model that reads text
+ * (`limitFromString`). The model itself reads JSON, and refuses the text
+ * `10` for a number.
+ */
 export class ZodRef extends TsSnippet {
   type = "ref" as const;
   modifiers: ZodModifiers;
@@ -33,7 +43,7 @@ export class ZodRef extends TsSnippet {
    */
   lazyModel: boolean;
   constructor(
-    { context, ref, destinationPath, modifiers, schema }:
+    { context, ref, destinationPath, modifiers, schema, coerce = false }:
       ConstructorProps,
   ) {
     super({
@@ -50,13 +60,17 @@ export class ZodRef extends TsSnippet {
     // comes back `suspended`; any other reference inside a cycle comes back
     // `inCycle`. Both are deferred, because any model of a cycle can be the
     // first one loaded. `toModelRef` constructs or reuses every other model,
-    // and stitches the import, the reference back's included.
+    // and stitches the import, the reference back's included. The options
+    // are part of the identity: with them the reference names the twin.
+    const options: ZodOptions = coerce ? { coerce: true } : undefined;
+
     const modelRef = toModelRef({
       context,
       ref,
       destinationPath,
       projection: ZodProjection,
       variant: "main",
+      options,
     });
 
     this.name = modelRef.settings.identifier.name;
