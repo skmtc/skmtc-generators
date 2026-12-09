@@ -195,11 +195,12 @@ export class KotlinObjectProperties extends KtSnippet {
     // a per-property one.
     const parameters: KtParameterArgs[] = propertyEntries.map(
       ([key, property]) => {
-        // A reference holds the `nullable` of its target too, so the
-        // default follows the modifiers of the value.
+        // The default follows the modifiers of the value, which give the
+        // type its `?`. A reference holds the `nullable` of its target too.
+        // A custom value has no modifiers.
         const value = this.properties[key]
 
-        const modifiers: Modifiers = value.type === 'ref' ? value.modifiers : {
+        const modifiers: Modifiers = 'modifiers' in value ? value.modifiers : {
           required: required.includes(key),
           nullable: 'nullable' in property ? property.nullable : undefined,
         }
