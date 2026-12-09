@@ -44,7 +44,7 @@ deno install -g -A --unstable-worker-options jsr:@skmtc/cli -n skmtc -f
 skmtc
 ```
 
-![](assets/demo.gif)
+![The Skmtc terminal UI creates a project and installs generators](https://raw.githubusercontent.com/skmtc/skmtc-generators/main/assets/demo.gif)
 
 ## Create project and generate artifacts using CLI
 
