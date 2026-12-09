@@ -96,7 +96,7 @@ export class EffectRef extends TsSnippet {
       // no annotation on its suspend holds against the model's type.
       if (coerced) {
         throw new Error(
-          `${ref.refName} is recursive and referenced from a path or query parameter, which its FromString twin cannot express — inline the parameter's schema instead`,
+          `${ref.refName} is recursive and referenced from a path or query parameter, which its FromString twin cannot express — give the parameter a schema that does not refer back to itself`,
         )
       }
 

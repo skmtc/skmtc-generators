@@ -60,8 +60,9 @@ export class EffectProjection extends EffectBase {
   }
 
   // These two statics make the projection consumable by PEER generators
-  // via insertNormalizedModel — keep them. Core's inline branch passes no
-  // options, so `coerce` is off here whatever the call said (options.ts).
+  // via insertNormalizedModel — keep them. For a schema with no `$ref`, core
+  // passes no options, so `coerce` is off here whatever the call said
+  // (options.ts).
   static schemaToValueFn = (...args: Parameters<typeof toEffectValue>) => {
     return toEffectValue(...args)
   }

@@ -128,8 +128,10 @@ Deno.test({
       document: cycleDocument,
     });
 
-    // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 11);
+    // A failed run renders no files, and nothing then fails the check. The
+    // parser makes three enums, a map and a member of a union models of
+    // their own.
+    assertEquals(Object.keys(artifacts).length, 16);
 
     assertEquals(await checkGenerated({ artifacts, imports: { zod: ZOD } }), []);
   },
@@ -173,7 +175,9 @@ Deno.test({
       document: cycleEdgeDocument,
     });
 
-    assertEquals(Object.keys(artifacts).length, 4);
+    // The parser makes the object of `Holder.meta` and the union of
+    // `Chain.next` models of their own.
+    assertEquals(Object.keys(artifacts).length, 6);
 
     assertEquals(
       await checkGenerated({
@@ -355,8 +359,9 @@ Deno.test({
       document: intersectionCycleDocument,
     });
 
-    // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 3);
+    // A failed run renders no files, and nothing then fails the check. The
+    // parser makes the `items` of `Node.children` a model of its own.
+    assertEquals(Object.keys(artifacts).length, 4);
 
     assertEquals(
       await checkGenerated({
@@ -454,7 +459,8 @@ Deno.test({
 /**
  * Checks gen-typescript's type against a schema with `.default()`, and
  * throws when a parse does not fill a default in. `Repo`, `Job` and `Config`
- * are gen-typescript's own output, moved to `@/ts/` because they share
+ * are gen-typescript's own output, moved to `@/ts/` with each file they
+ * import (`Config` imports the model of its `opts`), because they share
  * gen-zod's file names. Node, a getter in a cycle, only has to compile;
  * Tree, an object that holds one, also fills the default inside it.
  *
@@ -549,15 +555,20 @@ for (const zod of [ZOD_4_1, ZOD]) {
         document: defaultDocument,
       }).artifacts;
 
-      assertEquals(Object.keys(zodArtifacts).length, 6);
+      // The parser makes the objects of `Tree.meta` and `Config.opts` and
+      // the object member of `Setting` models of their own.
+      assertEquals(Object.keys(zodArtifacts).length, 9);
 
       assertEquals(
         await checkGenerated({
           artifacts: {
             ...zodArtifacts,
-            "src/ts/repo.generated.ts": tsArtifacts["src/types/repo.generated.ts"],
-            "src/ts/job.generated.ts": tsArtifacts["src/types/job.generated.ts"],
-            "src/ts/config.generated.ts": tsArtifacts["src/types/config.generated.ts"],
+            ...Object.fromEntries(
+              Object.entries(tsArtifacts).map(([path, source]) => [
+                path.replace("src/types/", "src/ts/"),
+                source.replaceAll("'@/types/", "'@/ts/"),
+              ]),
+            ),
             "src/consumer.ts": defaultConsumer,
           },
           imports: { zod },

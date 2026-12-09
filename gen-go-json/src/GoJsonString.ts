@@ -25,8 +25,9 @@ type GoJsonStringArgs = {
  * A string where a type is written: `string`, `*string` where it can be
  * absent, or the type of its format (`time.Time`, `*time.Time`, `[]byte`).
  *
- * An inline enum is a `string`: its values have no type of their own to
- * be constants of. A component that is an enum has one: see
+ * An enum that is not a component is a `string`: its values have no type
+ * of their own to be constants of. The parser leaves only an enum with
+ * one value in place. A component that is an enum has a type: see
  * {@link GoJsonDeclaredString}.
  */
 export class GoJsonString extends GoSnippet {

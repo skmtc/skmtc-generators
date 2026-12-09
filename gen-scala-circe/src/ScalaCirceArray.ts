@@ -24,7 +24,8 @@ type ScalaCirceArrayArgs = {
 
 /**
  * An array: `List[Pet]`, or `Option[List[Pet]]` where it can be absent.
- * The type of inline items gets the name of the array with `Item`.
+ * The enum of items that are an inline enum of one value gets the name of
+ * the array with `Item`.
  */
 export class ScalaCirceArray extends ScalaSnippet {
   type = 'array' as const

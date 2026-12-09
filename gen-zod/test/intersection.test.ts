@@ -40,9 +40,14 @@ Deno.test("an open empty object beside a oneOf member that closes a cycle is lef
     document: objectOneOfCycleDocument,
   });
 
+  // The parser makes each member of the `oneOf` a model of its own.
   assertStringIncludes(
     artifacts["src/types/field.generated.ts"],
-    "export const field: z.ZodType<Field> = z.lazy(() => z.union([z.object({type: z.literal('string')}), arrayField]));",
+    "export const field: z.ZodType<Field> = z.lazy(() => z.union([fieldOneOf0, fieldOneOf1]));",
+  );
+  assertStringIncludes(
+    artifacts["src/types/fieldOneOf1.generated.ts"],
+    "export const fieldOneOf1: z.ZodType<FieldOneOf1> = z.lazy(() => arrayField);",
   );
 });
 
@@ -55,7 +60,7 @@ Deno.test("a closed empty object beside a oneOf member that closes a cycle stays
   });
 
   assertStringIncludes(
-    artifacts["src/types/closedField.generated.ts"],
+    artifacts["src/types/closedFieldOneOf1.generated.ts"],
     "z.object({}).and(closedArrayField)",
   );
 });
@@ -112,9 +117,9 @@ Deno.test("a discriminated union of intersections renders as a plain union", () 
   );
 });
 
-// The property's getter defers the ref inside the intersection, as it
-// defers any ref in a cycle. A model that is an intersection has no
-// property on the way, so the whole model is `z.lazy`.
+// A model that is an intersection has no property on the way, so the whole
+// model is `z.lazy`. The parser makes the `items` of `Node.children` such a
+// model, and the property's getter defers the ref to it.
 Deno.test("a ref that closes a cycle is deferred inside the intersection", () => {
   const { artifacts } = runE2eFixture({
     peers,
@@ -125,7 +130,11 @@ Deno.test("a ref that closes a cycle is deferred inside the intersection", () =>
 
   assertStringIncludes(
     artifacts["src/types/node.generated.ts"],
-    "export const node = z.object({name: z.string(), get children() { return z.array(node.and(z.object({extra: z.string().optional()}))) }});",
+    "export const node = z.object({name: z.string(), get children() { return z.array(nodePropertiesChildrenItems) }});",
+  );
+  assertStringIncludes(
+    artifacts["src/types/nodePropertiesChildrenItems.generated.ts"],
+    "export const nodePropertiesChildrenItems: z.ZodType<NodePropertiesChildrenItems> = z.lazy(() => node.and(z.object({extra: z.string().optional()})));",
   );
   assertStringIncludes(
     artifacts["src/types/closed.generated.ts"],

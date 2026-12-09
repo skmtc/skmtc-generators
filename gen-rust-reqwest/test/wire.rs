@@ -6,8 +6,7 @@ use std::net::TcpListener;
 use std::sync::mpsc::{channel, Receiver};
 use std::thread;
 
-use sdk::api::operations::ThingsThingNamePartsTypePatchParameters6;
-use sdk::api::types::{PartType, Thing};
+use sdk::api::types::{PartType, PatchApiThingsThingNamePartsTypeSortParam, Thing};
 use sdk::api::{Client, Error};
 
 /// What the fake server got.
@@ -92,7 +91,7 @@ async fn each_value_has_its_form_on_the_wire() {
             Some(20),
             Some(true),
             None,
-            Some(ThingsThingNamePartsTypePatchParameters6::CreatedAt),
+            Some(PatchApiThingsThingNamePartsTypeSortParam::CreatedAt),
             Some(0.1),
             Some(vec![1, 2]),
             Some(thing()),

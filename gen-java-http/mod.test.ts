@@ -1,7 +1,7 @@
 /**
  * Engine gate: the pet store runs through the real pipeline with both
  * generators. It covers path, query and header parameters, a `$ref` body,
- * a `$ref` and an inline response, an operation with no response body,
+ * a `$ref` and an inline response (a model of its own), an operation with no response body,
  * and two services.
  *
  * `test/java/SdkTest.java` calls this same output against a fake server.
@@ -19,6 +19,8 @@ Deno.test('one file for each service, one for the services, and the models', () 
 
   assertEquals(Object.keys(artifacts).toSorted(), [
     'api/Api.java',
+    'api/GetApiStoreInventoryResponse.java',
+    'api/GetApiStoreInventoryResponsePropertiesByStatus.java',
     'api/NewPet.java',
     'api/Pet.java',
     'api/PetStatus.java',
@@ -143,11 +145,11 @@ Deno.test('a response with no body gives a method that returns nothing', () => {
   )
 })
 
-Deno.test('an inline response is a record inside its service, named from the method', () => {
+Deno.test('an inline response is a model of its own, named from the operation', () => {
   const { artifacts } = generate(petstore)
 
   // A service with no description has no doc comment, and a request with
-  // no values has no call. The record follows the methods.
+  // no values has no call. The service holds its methods only.
   assertStringIncludes(
     artifacts['api/StoreService.java'],
     `public final class StoreService {
@@ -167,14 +169,17 @@ Deno.test('an inline response is a record inside its service, named from the met
 
     return client.send(request, new TypeReference<GetApiStoreInventoryResponse>() {});
   }
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record GetApiStoreInventoryResponse(
-    @JsonProperty("total") Long total,
-    @JsonProperty("byStatus") Map<String, Long> byStatus
-  ) {}
 }
+`,
+  )
+
+  // gen-java-jackson renders the model, and the map in it is a model too.
+  assertStringIncludes(
+    artifacts['api/GetApiStoreInventoryResponse.java'],
+    `public record GetApiStoreInventoryResponse(
+  @JsonProperty("total") Long total,
+  @JsonProperty("byStatus") GetApiStoreInventoryResponsePropertiesByStatus byStatus
+) {}
 `,
   )
 })
@@ -245,8 +250,12 @@ Deno.test('an inline body, an inline enum of a parameter and a deprecated operat
   })
 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  // The inline body and the inline enum are models of their own. A body
+  // that is a model has the name of the model.
   assertEquals(Object.keys(artifacts).toSorted(), [
     'api/Api.java',
+    'api/CreateApiPetsBody.java',
+    'api/CreateApiPetsSortParam.java',
     'api/PetsService.java',
   ])
 
@@ -256,30 +265,23 @@ Deno.test('an inline body, an inline enum of a parameter and a deprecated operat
    * <p>POST /pets
    *
    * @param sort (required)
-   * @param body (optional)
+   * @param createApiPetsBody (optional)
    */
   @Deprecated
-  public void createApiPets(CreateApiPetsSortParam sort, CreateApiPetsBody body) throws IOException, InterruptedException {
+  public void createApiPets(CreateApiPetsSortParam sort, CreateApiPetsBody createApiPetsBody) throws IOException, InterruptedException {
     ApiRequest request = new ApiRequest("POST", "/pets")
         .query("sort", sort)
-        .optionalBody(body);
+        .optionalBody(createApiPetsBody);
 
     client.send(request);
   }
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record CreateApiPetsBody(
-    @JsonProperty("name") String name
-  ) {}
-
-  public enum CreateApiPetsSortParam {
-    @JsonProperty("name") NAME,
-    @JsonProperty("age") AGE,
-    @JsonEnumDefaultValue UNDEFINED
-  }
 }
 `,
+  )
+
+  assertStringIncludes(
+    artifacts['api/CreateApiPetsSortParam.java'],
+    'public enum CreateApiPetsSortParam {\n',
   )
 })
 
@@ -384,7 +386,7 @@ Deno.test('a response that is not a model is read into its Java type', () => {
   assertStringIncludes(things, 'import java.time.OffsetDateTime;')
   assertStringIncludes(
     things,
-    'public OffsetDateTime getApiEventsAtIdsRef(OffsetDateTime at, List<String> ids, JsonNode ref, OffsetDateTime since, JsonNode created, List<String> tags, OffsetDateTime xSince, String xName) throws IOException, InterruptedException {',
+    'public OffsetDateTime getApiEventsAtIdsRef(OffsetDateTime at, List<String> ids, GetApiEventsAtIdsRefRefParam ref, OffsetDateTime since, GetApiEventsAtIdsRefCreatedParam created, List<String> tags, OffsetDateTime xSince, String xName) throws IOException, InterruptedException {',
   )
   assertStringIncludes(
     things,
@@ -392,7 +394,7 @@ Deno.test('a response that is not a model is read into its Java type', () => {
   )
 })
 
-Deno.test('a parameter that is an object is a nested record of the service', () => {
+Deno.test('a parameter that is an object is a model of its own', () => {
   const { artifacts, manifest } = generate(wire)
 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
@@ -404,14 +406,17 @@ Deno.test('a parameter that is an object is a nested record of the service', () 
     things,
     'public void getApiSearch(GetApiSearchFilterParam filter) throws ',
   )
-  assertStringIncludes(things, '  public record GetApiSearchFilterParam(\n')
+  assertStringIncludes(
+    artifacts['api/GetApiSearchFilterParam.java'],
+    'public record GetApiSearchFilterParam(\n',
+  )
   assertStringIncludes(
     things,
     'public void getApiObjects(GetApiObjectsXObjParam xObj) throws ',
   )
   assertStringIncludes(
     things,
-    'public void deleteApiObjects(List<DeleteApiObjectsFiltersParamItem> filters) throws ',
+    'public void deleteApiObjects(List<DeleteApiObjectsFiltersParamItems> filters) throws ',
   )
 })
 
@@ -449,12 +454,16 @@ Deno.test('a parameter named as the body or the response of its method keeps its
 
   assertStringIncludes(
     pets,
-    'public CreateApiPetsResponse createApiPets(CreateApiPetsResponseParam response, CreateApiPetsBodyParam body, CreateApiPetsBody body2) throws ',
+    'public CreateApiPetsResponse createApiPets(CreateApiPetsResponseParam response, CreateApiPetsBodyParam body, CreateApiPetsBody createApiPetsBody) throws ',
   )
-  assertStringIncludes(pets, '  public enum CreateApiPetsResponseParam {\n')
-  assertStringIncludes(pets, '  public enum CreateApiPetsBodyParam {\n')
-  assertStringIncludes(pets, '  public record CreateApiPetsBody(\n')
-  assertStringIncludes(pets, '  public record CreateApiPetsResponse(\n')
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'api/Api.java',
+    'api/CreateApiPetsBody.java',
+    'api/CreateApiPetsBodyParam.java',
+    'api/CreateApiPetsResponse.java',
+    'api/CreateApiPetsResponseParam.java',
+    'api/PetsService.java',
+  ])
 })
 
 Deno.test('the parameters of a method are in the order of the document', () => {

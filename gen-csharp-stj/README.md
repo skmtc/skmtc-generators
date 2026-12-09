@@ -114,10 +114,13 @@ a number.
 
 ### An inline object
 
-C# has no record that a property can declare in place. An inline object is a
-record of its own, in a file of its own (`OrderGift.generated.cs`). Thus each
-file that uses it finds one declaration. Its name comes from its place in the
-document: the property `gift` of `Order` gives `OrderGift`.
+C# has no record that a property can declare in place. The parser of Skmtc
+makes each inline object a component, and the property gets a `$ref` to it. Thus
+an inline object is a model, in a file of its own. The parser gives it a key
+from its place in the document: the property `gift` of `Order` is
+`Order_properties_gift`. The record is `OrderPropertiesGift`, in
+`OrderPropertiesGift.generated.cs`. The parser also makes each inline enum of
+two values or more a component, so it is a C# enum.
 
 ## Set up a project
 
@@ -140,7 +143,8 @@ document: the property `gift` of `Order` gives `OrderGift`.
   example is a request body `Cat`. Also, .NET 9 reads the discriminator only as
   the first key of the JSON. The serializer option
   `AllowOutOfOrderMetadataProperties` changes that.
-- An inline enum is a `string`. Only a component that is an enum gets a type.
+- An enum of one value is a `string`. An enum of two values or more is a C#
+  enum.
 - An enum has a fixed set of values: `System.Text.Json` refuses a value that the
   document does not list. For an API that adds values, change the component to a
   string with an overlay.
@@ -159,11 +163,12 @@ document: the property `gift` of `Order` gives `OrderGift`.
   in the document or with an overlay. You can also change the name in a clone of
   the generator (`src/base.ts`).
 
-  | Clash                            | Example                                                                  | What happens                                                                                        |
-  | -------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-  | An inline object and a component | The property `amount` of `Transfer`, beside a component `TransferAmount` | The run fails: `has two schemas for the type 'TransferAmount'`, or `Registered definition mismatch` |
-  | Two inline objects               | The properties `ship_to` and `shipTo` of one object                      | The run fails: `has two schemas for the type`                                                       |
-  | A model and a type of .NET       | A component `Guid`, `Uri` or `JsonElement`                               | The model hides the type of .NET in the namespace, and the compiler reports it                      |
+  | Clash                      | Example                                   | What happens                                                                   |
+  | -------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------ |
+  | A model and a type of .NET | A component `Guid`, `Uri` or `JsonElement` | The model hides the type of .NET in the namespace, and the compiler reports it |
+
+  When two models get one C# name, the engine gives the second a number
+  (`Pet2`). The second record is then in the file of the first.
 - A model named as a type of .NET in the signatures of an SDK on `HttpClient`
   gets the suffix `Model`: `Task` is `TaskModel`. Real documents have a
   component `Task`, and it would hide the `Task` that each method returns. The

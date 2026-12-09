@@ -212,18 +212,32 @@ export const role = v.literal("admin")
 <td valign="top">
 
 ```typescript
+// team.generated.ts
+import {teamPropertiesMembersItems} from '@/types/teamPropertiesMembersItems.generated.ts'
+
 export const team = v.object({
   name: v.string(),
-  members: v.array(v.object({
-    id: v.string(),
-    role: v.string()
-  }))
+  members: v.array(teamPropertiesMembersItems)
+})
+
+// teamPropertiesMembersItems.generated.ts
+export const teamPropertiesMembersItems = v.object({
+  id: v.string(),
+  role: v.string()
 })
 ```
 
 </td>
 </tr>
 </table>
+
+The parser makes each nested object a component of the document. Its name
+comes from its place: the `items` of the property `members` of `Team` is
+`Team_properties_members_items`. The generator writes it as a model with
+its own name and file, and the parent imports it. The same occurs for a
+union, an intersection, a map (an object with only `additionalProperties`)
+and an enum of two values or more, in a property, an array, a union, a
+request body, a response or a parameter.
 
 </details>
 
@@ -310,16 +324,18 @@ export const profile = v.object({
 <td valign="top">
 
 ```typescript
-export const pet = v.union([
-  v.object({
-    type: v.literal("cat"),
-    meow: v.boolean()
-  }),
-  v.object({
-    type: v.literal("dog"),
-    bark: v.boolean()
-  })
-])
+// Each object member of the union is a model of its own.
+export const pet = v.union([petOneOf0, petOneOf1])
+
+export const petOneOf0 = v.object({
+  type: v.literal("cat"),
+  meow: v.boolean()
+})
+
+export const petOneOf1 = v.object({
+  type: v.literal("dog"),
+  bark: v.boolean()
+})
 ```
 
 </td>

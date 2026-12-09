@@ -89,30 +89,52 @@ Rust type: `pub type Tags = Vec<String>;`.
 
 ### An inline object, enum or union
 
-Rust has no struct and no enum that a field can declare in place. Thus
-an inline object, an inline string with an `enum` and an inline union
-each get a declaration. It is in the file of the model that uses it. The
-name comes from the place in the document: the property `gift` of
-`Order` gives `OrderGift`, and member 2 of a union gives `…Variant2`.
-The type is public from the module of its file:
-`types::order::OrderGift`. When two places give one name (the
-properties `type` and `_type` both give `MessageType`), the second type
-gets a number: `MessageType2`.
+Rust has no struct and no enum that a field can declare in place. The
+parser makes each inline object, each inline union and each string with
+an `enum` of two values or more a model. The name of the model comes
+from its place in the document. The property `gift` of `Order` gives
+`OrderPropertiesGift`, in the file `types/order_properties_gift.rs`.
+Member 3 of an `anyOf` gives `…AnyOf3`. The field names that model, as
+it names each component. An inline map is a model too, and it is an
+alias: `pub type OrderPropertiesLabels = HashMap<String, String>;`.
+
+The parser leaves a string with an `enum` of one value in place. The
+generator declares an enum for it in the file of the model that uses
+it. The name comes from the place too, in the same form:
+
+```rust
+pub enum CatPropertiesKind {
+    #[serde(rename = "cat")]
+    Cat,
+}
+
+pub struct Cat {
+    pub kind: CatPropertiesKind,
+}
+```
+
+The enum is public from the module of its file:
+`types::cat::CatPropertiesKind`. A second value in the document makes
+the string a model, with the same name, in a file of its own.
 
 ### A union
 
 A `oneOf` or an `anyOf` is an enum with `#[serde(untagged)]`. Its JSON
 is the JSON of a member, with nothing around it. This is the form that
 OpenAPI has. A member that is a `$ref` gives a variant with the name of
-its component. Any other member gives a variant with the name of its
-type (`String`, `Object`). serde reads the JSON into the first variant that
+its component. An inline object is a model, so it is a `$ref` too. Any
+other member gives a variant with the name of its type (`String`,
+`Array`). serde reads the JSON into the first variant that
 takes it, in the order of the document.
 
-A struct takes any JSON object that has its required properties. So
-with a `discriminator` that is a plain string in a member, the first
-member would take the JSON of each other member. The union then reads
-the value of the discriminator first, and the member that the value
-names reads the JSON:
+A struct takes any JSON object that has its required properties. A
+member that has an `enum` of one value for a property refuses each
+other value, so a union of such members reads the correct member with
+no `discriminator`. A member whose property is a plain string takes
+each value, and the first member would take the JSON of each other
+member. With a `discriminator`, the union thus reads the value of the
+discriminator first, and the member that the value names reads the
+JSON:
 
 ```rust
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -135,16 +157,20 @@ impl<'de> Deserialize<'de> for Shape {
 }
 ```
 
-The values of a member are the keys of `discriminator.mapping` that
-point at it. A member with no key has the name of its schema as its
-value, as OpenAPI has it. A member that is not a `$ref` has no name, so
-no value names it, and the `match` has no arm for it. Each member
-declares the discriminator as a property and writes it. So serde writes
-the union as it writes the member.
+The values of a member come from the first of these that gives one:
 
-The members of a union can each allow only their own value for the
-discriminator (an `enum` of one value in each). Such a union keeps the
-derived `Deserialize`: a member then refuses the JSON of the others.
+1. The keys of `discriminator.mapping` that point at the member.
+2. The values that the member allows for the property itself, such as
+   `kind: { enum: ['cat'] }`.
+3. The name of the schema of the member, as OpenAPI has it.
+
+An inline object member has the name that the parser gives it, such as
+`Figure_oneOf_0`. No JSON has that name as a value, so give such a
+member an `enum` for the property, or a key in `mapping`. A member with
+no value has no arm in the `match`.
+
+Each member declares the discriminator as a property and writes it. So
+serde writes the union as it writes the member.
 
 ## Set up a project
 
@@ -171,13 +197,19 @@ derived `Deserialize`: a member then refuses the JSON of the others.
 
 - A union with no `discriminator` takes the first member that reads the
   JSON. Two members with the same required properties are then both
-  read as the first one. Give the union a `discriminator`.
-- A union with a `discriminator` reads only two kinds of value. They
-  are a key of `mapping`, and the name of the schema of a member. The
-  generator
-  matches a target of `mapping` with a member by the name of the
-  member's `$ref`. Such a union never reads a member that is not a
-  `$ref`: make it a component.
+  read as the first one. Give the union a `discriminator`, or give
+  each member an `enum` of one value for the same property.
+- An `enum` of one value that is not a property of a model has a long
+  name. The schema of the first parameter of `GET /pets` gives
+  `PathsPets…GetParameters0Schema`, in the file that uses it. Make
+  such a string a component to give it a name.
+- A union with a `discriminator` reads three kinds of value. They are a
+  key of `mapping`, a value that a member allows for the property, and
+  the name of the schema of a member. The generator matches a target of
+  `mapping` with a member by the name of the member's `$ref`. An inline
+  object member with no `enum` for the property has the name that the
+  parser gives it as its value, which the JSON of an API does not use.
+  Give such a member an `enum` for the property, or a key in `mapping`.
 - Every string format is a `String`: `date-time`, `date`, `uuid`,
   `byte`. The output needs no crate for dates. To use `chrono` or `uuid`
   types, clone the generator and change `RsSerdeString` in

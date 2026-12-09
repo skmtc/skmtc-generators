@@ -12,7 +12,7 @@ const basePackageRequired =
 /**
  * The `generator`-scope config (`skmtc.config.json#settings.enrichments[id]._generator`):
  * `basePackage` (REQUIRED, validated, no default) is the Kotlin package
- * every model — component-derived and synthesized alike — lands in. A
+ * every model lands in. A
  * placeholder default would ship reserved-for-documentation space
  * (`com.example.*`) into consumer code, so there is none: configuring
  * the package is part of adopting the generator (the same policy as

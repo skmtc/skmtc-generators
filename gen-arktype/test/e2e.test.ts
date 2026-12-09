@@ -19,10 +19,14 @@ Deno.test('e2e - every model lands in its own file', () => {
     'src/types/bag.generated.ts',
     'src/types/mixed.generated.ts',
     'src/types/result.generated.ts',
+    'src/types/resultOneOf0.generated.ts',
+    'src/types/resultOneOf1.generated.ts',
     'src/types/roster.generated.ts',
     'src/types/status.generated.ts',
     'src/types/team.generated.ts',
+    'src/types/teamPropertiesMembers.generated.ts',
     'src/types/user.generated.ts',
+    'src/types/userPropertiesAddress.generated.ts',
     'src/types/wrapper.generated.ts'
   ])
 
@@ -37,9 +41,16 @@ Deno.test('e2e - a ref renders beside the import that resolves it', () => {
 
   assertEquals(
     artifacts['src/types/user.generated.ts'],
-    `import {status} from '@/types/status.generated.ts'\nimport {type} from 'arktype'\n\n` +
+    `import {status} from '@/types/status.generated.ts'\n` +
+      `import {userPropertiesAddress} from '@/types/userPropertiesAddress.generated.ts'\nimport {type} from 'arktype'\n\n` +
       `export const user = type({ id: "string", "age?": "number", "active?": "boolean", ` +
-      `status: status, "tags?": "string[]", "address?": { street: "string", "city?": "string" } });\n`
+      `status: status, "tags?": "string[]", "address?": userPropertiesAddress });\n`
+  )
+
+  // The parser makes the object of `User.address` a model of its own.
+  assertEquals(
+    artifacts['src/types/userPropertiesAddress.generated.ts'],
+    `import {type} from 'arktype'\n\nexport const userPropertiesAddress = type({ street: "string", "city?": "string" });\n`
   )
 })
 
@@ -54,8 +65,15 @@ Deno.test('e2e - arrays and unions of objects compose as values', () => {
 
   assertEquals(
     artifacts['src/types/result.generated.ts'],
-    `import {type} from 'arktype'\n\n` +
-      `export const result = type([{ ok: "boolean" }, "|", { error: "string" }]);\n`
+    `import {resultOneOf0} from '@/types/resultOneOf0.generated.ts'\n` +
+      `import {resultOneOf1} from '@/types/resultOneOf1.generated.ts'\nimport {type} from 'arktype'\n\n` +
+      `export const result = type([resultOneOf0, "|", resultOneOf1]);\n`
+  )
+
+  // The parser makes each object member of `Result` a model of its own.
+  assertEquals(
+    artifacts['src/types/resultOneOf0.generated.ts'],
+    `import {type} from 'arktype'\n\nexport const resultOneOf0 = type({ ok: "boolean" });\n`
   )
 })
 

@@ -241,9 +241,9 @@ export const namesFixture = {
 }
 
 /**
- * Inline objects and enums: each is a type in the companion of the class
- * that has it, and a component can have the name that the type had when
- * its name came from its place in the document.
+ * Inline objects and enums: the parser makes each a component, with a
+ * key from its place (`Transfer_properties_amount`). A component of the
+ * document can have a name close to that one.
  */
 export const inlineFixture = {
   openapi: '3.0.3',
@@ -270,8 +270,8 @@ export const inlineFixture = {
           transfer: { type: 'object', properties: { id: { type: 'string' } } },
         },
       },
-      // The trap: a component with the name that the inline object of
-      // Transfer had when its name came from its place in the document.
+      // The trap: a component with a name close to the name of the
+      // inline object of Transfer.
       TransferAmount: { type: 'object', properties: { cents: { type: 'integer' } } },
       // The trap: a case named as its enum hides the enum in its companion.
       Kind: { type: 'string', enum: ['kind', 'encoder', 'string'] },

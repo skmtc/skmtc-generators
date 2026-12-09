@@ -53,7 +53,7 @@ public List<Pet> getApiPets(Long limit, PetStatus status, String xRequestId) thr
 | A request body                                                    | The last parameter. A body that is a model has the name of the model (`NewPet newPet`). Any other body is `body`                            |
 | The success response                                              | The value that the method returns. A response with no body gives a `void` method                                                            |
 | The description of the success response                           | The `@return` line of the doc comment                                                                                                       |
-| An inline body, an inline response, an inline type of a parameter | A record or an enum inside the service, named from the method: `PetsService.CreateApiPetsBody`, `GetApiPetsResponse`, `GetApiPetsSortParam` |
+| An inline body, an inline response, an inline type of a parameter | A model in a file of its own, named from the operation: `CreateApiPetsBody`, `GetApiPetsResponse`, `GetApiPetsSortParam`                    |
 | `deprecated: true`                                                | `@Deprecated` on the method                                                                                                                 |
 | Each service                                                      | A method of `Api` in `Api.java`: `api.pets()`                                                                                               |
 
@@ -70,6 +70,7 @@ JSON. It uses the `ObjectMapper` that writes each body.
 | An enum                              | Its value on the wire: `sold`                           |
 | An `OffsetDateTime`                  | ISO 8601: `2024-05-01T10:00:00Z`                        |
 | A `oneOf` or an `anyOf` (`JsonNode`) | Its JSON. A JSON string has no quotes                   |
+| A record with the one component `value` | The text of `value`                                  |
 | An array in the query                | One parameter for each item: `tags=a&tags=b`            |
 | An array in a path or a header       | The items with commas between them: `a,b`               |
 | An object in the query               | One parameter for each property: `color=red&size=2`     |
@@ -171,10 +172,6 @@ Jackson throws one when it cannot read a body. The `HttpClient` throws an
   message is `Registered definition mismatch`.
 - `/orders` beside `/orders/` is such a pair. `/a/{user_id}` beside
   `/a/{user-id}` is one too.
-- A response component that is an inline object is a record in each service that
-  reads it.
-- An inline schema of an operation is a nested type of the service. It is not a
-  model of `@skmtc/gen-java-jackson`, and it has no file of its own.
 - A component named `Api`, `ApiClient`, `ApiRequest`, `ApiException` or as a
   service (`PetsService`) has the file of that class.
 - See the limits of `@skmtc/gen-java-jackson` for the names of models.

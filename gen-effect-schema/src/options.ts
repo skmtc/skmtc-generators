@@ -8,11 +8,13 @@
  * options are identity, and one spelling per reading is what keeps a
  * cache hit's options equal to the call's.
  *
- * Reachable only through a named model: core's inline branch of
+ * Reachable only through a named model: for a schema with no `$ref`,
  * `insertNormalizedModel` calls `schemaToValueFn` without the caller's
- * options, so an inline object asked for with `{ coerce: true }` is built
- * as the JSON reading, silently. A peer that needs one (a route's query
- * parameters, say) builds an `EffectObject` with `coerce: true`.
+ * options. The parser makes each object of the document a component, so
+ * such an object is the one that `operation.toParametersObject()` builds.
+ * Asked for with `{ coerce: true }`, it is built as the JSON reading,
+ * silently. A peer that needs one (a route's query parameters, say) builds
+ * an `EffectObject` with `coerce: true`.
  */
 export type EffectSchemaOptions = { coerce: true } | undefined
 

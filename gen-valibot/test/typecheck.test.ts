@@ -86,8 +86,10 @@ Deno.test({
       document: cycleDocument
     })
 
-    // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 11)
+    // A failed run renders no files, and nothing then fails the check. The
+    // parser makes three enums, a map and a member of a union models of
+    // their own.
+    assertEquals(Object.keys(artifacts).length, 16)
 
     assertEquals(await checkGenerated({ artifacts, imports: { valibot: VALIBOT } }), [])
   }
@@ -272,8 +274,9 @@ Deno.test({
       document: intersectionCycleDocument
     })
 
-    // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 3)
+    // A failed run renders no files, and nothing then fails the check. The
+    // parser makes the `items` of `Node.children` a model of its own.
+    assertEquals(Object.keys(artifacts).length, 4)
 
     assertEquals(
       await checkGenerated({

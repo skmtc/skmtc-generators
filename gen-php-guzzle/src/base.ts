@@ -84,23 +84,6 @@ export const DATA_NAME = 'data'
  */
 export const RESERVED_NAMES: readonly string[] = [BODY_NAME, DATA_NAME]
 
-/** The name of the class of an inline body, from the name of its method: `CreateApiPetsBody`. */
-export const toBodyClassName = (methodName: string): PhpName =>
-  new PhpName(methodName).with('body')
-
-/** The name of the class of an inline response, from the name of its method: `GetApiPetsResponse`. */
-export const toResponseClassName = (methodName: string): PhpName =>
-  new PhpName(methodName).with('response')
-
-/**
- * The name of the class of an inline object of a parameter, from
- * the name of its method and the name of the parameter: `GetApiPetsFilter`.
- */
-export const toParameterClassName = (
-  methodName: string,
-  parameterName: string,
-): PhpName => new PhpName(methodName).with(parameterName)
-
 /**
  * The service of an operation: what its first tag gives to the class of
  * the service, to its file, and to the method of the client that returns

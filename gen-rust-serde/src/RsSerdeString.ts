@@ -4,14 +4,15 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import { createEnum } from '@skmtc/lang-rust/createIdentifier'
+import { defineAndRegister } from '@skmtc/lang-rust/register'
 import { RsAttribute, RsNameValue } from '@skmtc/lang-rust/RsAttribute'
 import { RsEnum, RsUnitVariant } from '@skmtc/lang-rust/RsEnum'
+import { rust } from '@skmtc/lang-rust/RsLang'
 import { RsNameScope } from '@skmtc/lang-rust/RsNameScope'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
 import { RsOption } from '@skmtc/lang-rust/RsType'
-import { toVariantName } from './base.ts'
+import { toInlineEnumName, toVariantName } from './base.ts'
 import { ENUM_TRAITS, RsSerdeDerive } from './RsSerdeDerive.ts'
-import { RsSerdeInline } from './RsSerdeInline.ts'
 import { StringEnum } from './StringEnum.ts'
 
 type RsSerdeStringArgs = {
@@ -28,7 +29,9 @@ type RsSerdeStringArgs = {
  * for a date or a UUID.
  *
  * A string with an `enum` is a Rust enum, which a type position can only
- * name: `RsSerdeInline` declares it beside the definition that uses it.
+ * name. The parser makes an `enum` of two values or more a component, so
+ * such a position has a `$ref`. An `enum` of one value stays here:
+ * `RsSerdeInlineEnum` declares its enum in the file, and gives the name.
  */
 export class RsSerdeString extends RsSnippet {
   type = 'string' as const
@@ -37,7 +40,7 @@ export class RsSerdeString extends RsSnippet {
   format: Maybe<string>
   enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
-  annotation: RsSerdeInline | RsOption
+  annotation: RsOption
 
   constructor(
     { context, stringSchema, generatorKey, destinationPath, modifiers }: RsSerdeStringArgs,
@@ -55,17 +58,12 @@ export class RsSerdeString extends RsSnippet {
 
     const { values, isEmpty } = new StringEnum(stringSchema)
 
-    this.annotation = isEmpty
-      ? new RsOption({ type: 'String', modifiers })
-      : new RsSerdeInline({
-        context,
-        generatorKey,
-        destinationPath,
-        stackTrail: stringSchema.stackTrail,
-        createIdentifier: createEnum,
-        value: new RsSerdeEnum({ context, generatorKey, destinationPath, stringSchema, values }),
-        modifiers,
-      })
+    this.annotation = new RsOption({
+      type: isEmpty
+        ? 'String'
+        : new RsSerdeInlineEnum({ context, generatorKey, destinationPath, stringSchema, values }),
+      modifiers,
+    })
   }
 
   override toString(): string {
@@ -175,6 +173,74 @@ export class RsSerdeEnum extends RsSnippet {
 
   override toString(): string {
     return `${this.value}`
+  }
+}
+
+/**
+ * A string with an `enum`, where a type is written: an enum that the
+ * file declares, and its name.
+ *
+ * ```rust
+ * pub struct Cat {
+ *     pub kind: CatPropertiesKind,
+ * }
+ *
+ * pub enum CatPropertiesKind {
+ *     #[serde(rename = "cat")]
+ *     Cat,
+ * }
+ * ```
+ *
+ * The name comes from the place of the string in the document, as the
+ * parser names an `enum` of two values or more. So a second value in the
+ * document does not change the name. serde refuses each other value, so
+ * a union with no `discriminator` reads the member that has the value.
+ */
+class RsSerdeInlineEnum extends RsSnippet {
+  name: string
+
+  constructor(
+    { context, generatorKey, destinationPath, stringSchema, values }: RsSerdeEnumArgs,
+  ) {
+    super({ context, generatorKey })
+
+    const pointer = stringSchema.stackTrail.toSchemaPointer()
+    const asked = toInlineEnumName(pointer)
+
+    // A second walk of the string gets the declaration of the first. Two
+    // places can ask for one name (`kind` and `Kind` are both `…Kind`), and
+    // `claimInlineName` gives them one name. The second place then takes
+    // the next name that is free or that is its own.
+    const toName = (counter: number): string => {
+      const name = context.claimInlineName({
+        name: counter === 1 ? asked : `${asked}${counter}`,
+        destinationPath,
+        lang: rust,
+      })
+
+      const found = context.findDefinition({ name, exportPath: destinationPath })
+
+      if (found === undefined) {
+        defineAndRegister(context, {
+          identifier: createEnum(name),
+          value: new RsSerdeEnum({ context, generatorKey, destinationPath, stringSchema, values }),
+          destinationPath,
+        })
+
+        return name
+      }
+
+      return found.value instanceof RsSerdeEnum &&
+          found.value.stackTrail.toSchemaPointer() === pointer
+        ? name
+        : toName(counter + 1)
+    }
+
+    this.name = toName(1)
+  }
+
+  override toString(): string {
+    return this.name
   }
 }
 

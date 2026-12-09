@@ -23,7 +23,7 @@ Deno.test({
     const { artifacts } = generate(petstore)
 
     // Also fails when a file that `sdk_test.go` does not need is missing.
-    assertEquals(Object.keys(artifacts).length, 7)
+    assertEquals(Object.keys(artifacts).length, 8)
 
     assertEquals(
       await checkGo({
@@ -44,7 +44,13 @@ Deno.test({
     const { artifacts } = generate(wire)
 
     assertEquals(Object.keys(artifacts).toSorted(), [
-      'api/response_page.generated.go',
+      'api/delete_api_objects_filters_param_items.generated.go',
+      'api/get_api_convert_json_response.generated.go',
+      'api/get_api_events_at_ids_ref_created_param.generated.go',
+      'api/get_api_events_at_ids_ref_ref_param.generated.go',
+      'api/get_api_objects_x_obj_param.generated.go',
+      'api/get_api_search_filter_param.generated.go',
+      'api/page_response.generated.go',
       'api/services.go',
       'api/services_service.generated.go',
       'api/thing.generated.go',
@@ -71,6 +77,7 @@ Deno.test({
 
     // A failed run renders no files, and nothing then fails the check.
     assertEquals(Object.keys(artifacts).toSorted(), [
+      'api/create_api_files_body.generated.go',
       'api/files_service.generated.go',
       'api/request_service.generated.go',
       'api/services.go',

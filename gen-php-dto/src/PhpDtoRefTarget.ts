@@ -4,8 +4,7 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { toRefPointer } from '@skmtc/core/refFns'
 import type { PhpIdentifierType } from '@skmtc/lang-php/PhpIdentifier'
-import type { PhpName } from '@skmtc/lang-php/PhpName'
-import { toModelPhpName, toPhpDtoRefDeclaration } from './base.ts'
+import { toPhpDtoRefDeclaration } from './base.ts'
 
 type PhpDtoRefTargetArgs = {
   context: GenerateContextType
@@ -35,14 +34,9 @@ export class PhpDtoRefTarget {
   modifiers: Modifiers
   /** Whether the target is one of the components that hold this `$ref` and are written in place. */
   inCycle: boolean
-  /**
-   * What the router gets in place of the `$ref`: the target, and the name
-   * of the component for an inline object of it, so each place that refers
-   * to the component gets one class.
-   */
+  /** What the router gets in place of the `$ref`: the target. */
   args: {
     schema: OasSchema | OasRef<'schema'>
-    inlineName: PhpName
     nullable: boolean
     inPlace: readonly string[]
   }
@@ -69,7 +63,6 @@ export class PhpDtoRefTarget {
         ? context.resolveSchemaRefOnce(ref)
         : written,
       nullable,
-      inlineName: toModelPhpName(ref),
       inPlace: [...inPlace, pointer],
     }
   }

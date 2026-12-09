@@ -1,6 +1,8 @@
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
+import { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
+import { OasString } from '@skmtc/core/OasString'
 import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { PhpArrayAccess } from '@skmtc/lang-php/PhpAccess'
@@ -14,11 +16,7 @@ import {
 import { PhpList } from '@skmtc/lang-php/PhpList'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpString } from '@skmtc/lang-php/PhpString'
-import {
-  toMemberClassName,
-  toUnknownTagMessage,
-  UNEXPECTED_VALUE,
-} from './base.ts'
+import { toUnknownTagMessage, UNEXPECTED_VALUE } from './base.ts'
 import { type PhpDtoValue, toPhpDtoValue } from './PhpDto.ts'
 import { PhpDtoNullable } from './PhpDtoNullable.ts'
 import { PhpDtoDecodedRead, PhpDtoPlainRead } from './PhpDtoRead.ts'
@@ -59,21 +57,19 @@ export class PhpDtoUnion extends PhpSnippet {
       modifiers,
       expression,
       output,
-      inlineName,
       inPlace,
     }: PhpDtoValueArgs<OasUnion>,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     // Each member is read from the value of the union itself.
-    this.members = schema.members.map((member, index) =>
+    this.members = schema.members.map((member) =>
       toPhpDtoValue({
         context,
         destinationPath,
         schema: member,
         required: true,
         expression,
-        inlineName: toMemberClassName(inlineName, index),
         inPlace,
       })
     )
@@ -111,23 +107,43 @@ type PhpDtoUnionArgs = {
 
 type PhpDtoMemberTagsArgs = {
   ref: OasRef<'schema'>
-  mapping: Record<string, string> | undefined
+  discriminator: OasDiscriminator
 }
 
 /**
  * The values of the discriminator that say a value is one member. The
  * `mapping` of the discriminator names a schema by its pointer or by its
- * name. A member that no entry names has its name as its value.
+ * name. A member that no entry names has the values that it allows for
+ * the property itself (`kind: { enum: ['cat'] }`). With neither, it has
+ * its name as its value, as OpenAPI has it.
+ *
+ * The parser makes an inline member a component with a name from its
+ * place (`Pet_oneOf_0`), which no JSON has as a value. So the values of
+ * the member come before that name.
  */
 class PhpDtoMemberTags {
   tags: string[]
 
-  constructor({ ref, mapping = {} }: PhpDtoMemberTagsArgs) {
+  constructor({ ref, discriminator }: PhpDtoMemberTagsArgs) {
+    const { propertyName, mapping = {} } = discriminator
+
     const mapped = Object.entries(mapping)
       .filter(([, target]) => target === ref.$ref || target === ref.refName)
       .map(([tag]) => tag)
 
-    this.tags = mapped.length === 0 ? [ref.refName] : mapped
+    const target = ref.resolve()
+
+    const property = target instanceof OasObject
+      ? target.properties?.[propertyName]?.resolve()
+      : undefined
+
+    const own = property instanceof OasString
+      ? property.enums
+        .map((values: (string | null)[]) => values.filter((value) => value !== null))
+        .valueOr([])
+      : []
+
+    this.tags = [mapped, own, [ref.refName]].find((tags) => tags.length > 0) ?? []
   }
 }
 
@@ -158,7 +174,7 @@ class PhpDtoTaggedUnion {
   constructor(
     { members, discriminator, modifiers, expression }: PhpDtoTaggedUnionArgs,
   ) {
-    const { propertyName, mapping } = discriminator
+    const { propertyName } = discriminator
 
     this.annotation = new PhpDtoNullable({
       type: PhpList.toUnion(members.map((member) => member.name)),
@@ -175,7 +191,7 @@ class PhpDtoTaggedUnion {
         ),
         arms: [
           ...members.flatMap((member) =>
-            new PhpDtoMemberTags({ ref: member.ref, mapping }).tags.map((tag) =>
+            new PhpDtoMemberTags({ ref: member.ref, discriminator }).tags.map((tag) =>
               new PhpMatchArm({
                 pattern: new PhpString(tag),
                 value: member.read,

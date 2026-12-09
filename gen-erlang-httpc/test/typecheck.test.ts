@@ -133,7 +133,8 @@ Deno.test({
     const { artifacts } = generate(petstore)
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 7)
+    // The parser makes five inline schemas components, each a model.
+    assertEquals(Object.keys(artifacts).length, 12)
 
     assertEquals(
       await checkErlang({

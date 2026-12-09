@@ -1,4 +1,4 @@
-import { toModelName } from '@skmtc/core/refFns'
+import { toModelName, toRefParts } from '@skmtc/core/refFns'
 import { RsName } from '@skmtc/lang-rust/RsName'
 import { toRsModelProjectionBase } from '@skmtc/lang-rust/toRsModelProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -22,6 +22,15 @@ export const toFieldName = (key: string): string => new RsName(key).toSnake()
  * (`in-transit` is `InTransit`) or from the name of a member of a union.
  */
 export const toVariantName = (value: string): string => new RsName(value).toVariant()
+
+/**
+ * The name of the enum of an inline string with one value, from the
+ * pointer of its place in the document. It is the name that a model at
+ * that place has: `#/components/schemas/Cat/properties/kind` is
+ * `CatPropertiesKind`.
+ */
+export const toInlineEnumName = (pointer: string): string =>
+  new RsName(toModelName(toRefParts({ $ref: pointer }))).toPascal()
 
 export const RsSerdeBase = toRsModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,

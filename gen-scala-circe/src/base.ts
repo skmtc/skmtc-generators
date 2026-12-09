@@ -125,9 +125,9 @@ export const toTypeName = (name: string): string =>
   reservedNames.has(name) ? `${name}Model` : name
 
 /**
- * The name of the type of an inline property, in the companion of the
- * class that has the property: `ship_to` is `ShipTo`, and code writes
- * `Order.ShipTo`.
+ * The name of the enum of an inline property with one value, in the
+ * companion of the class that has the property: `kind` is `Kind`, and
+ * code writes `Cat.Kind`.
  */
 export const toPropertyTypeName = (key: string): string => toTypeName(new ScalaName(key).toType())
 

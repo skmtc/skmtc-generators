@@ -1,7 +1,9 @@
 /**
  * Engine gate: the fixture runs through the REAL pipeline. It covers an
- * inline success response, a `$ref` body whose component must land as a
- * peer definition (once), path + query params, and a bodyless GET.
+ * object success response, which the parser makes a component, an array
+ * success response, which has no `$ref` and co-locates with its endpoint, a
+ * `$ref` body whose component must land as a peer definition (once), path +
+ * query params, and a bodyless GET.
  */
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toArtifacts } from '@skmtc/core/toArtifacts'
@@ -45,6 +47,20 @@ const fixture = {
                     },
                   },
                 },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/tags': {
+      get: {
+        responses: {
+          '200': {
+            description: 'ok',
+            content: {
+              'application/json': {
+                schema: { type: 'array', items: { type: 'string' } },
               },
             },
           },
@@ -167,27 +183,29 @@ Deno.test('every endpoint renders to its own file, with only the components it r
     `${ROOT}/createApiSearch.generated.ts`,
     `${ROOT}/deleteApiAccountsAccountIdD1DatabaseDatabaseId.generated.ts`,
     `${ROOT}/getApiAccountsAccountIdD1Database.generated.ts`,
+    `${ROOT}/getApiTags.generated.ts`,
     `${ROOT}/index.generated.ts`,
+    `${MODELS}/createApiSearchResponse.generated.ts`,
+    `${MODELS}/createApiSearchResponsePropertiesData.generated.ts`,
     `${MODELS}/database.generated.ts`,
+    `${MODELS}/getApiAccountsAccountIdD1DatabaseResponse.generated.ts`,
     `${MODELS}/index.generated.ts`,
     `${MODELS}/searchRequest.generated.ts`,
     `${MODELS}/webResult.generated.ts`,
   ])
 })
 
-Deno.test('the endpoint pins its render: an Effect over HttpClient, schemas co-located, refs imported', () => {
+Deno.test('the endpoint pins its render: an Effect over HttpClient, params co-located, refs imported', () => {
   const { artifacts } = generate()
 
   assertEquals(
     artifacts[`${ROOT}/createApiSearch.generated.ts`],
     `import {Schema, Effect} from 'effect'
 import {SearchRequest} from '@/schema-effect/searchRequest.generated.ts'
-import {WebResult} from '@/schema-effect/webResult.generated.ts'
+import {CreateApiSearchResponse} from '@/schema-effect/createApiSearchResponse.generated.ts'
 import {HttpClient, HttpClientRequest, HttpClientResponse} from 'effect/http'
 
 export const CreateApiSearchParams = Schema.Struct({});
-
-export const CreateApiSearchResponse = Schema.Struct({success: Schema.Boolean, data: Schema.optional(Schema.Struct({web: Schema.optional(Schema.mutable(Schema.Array(WebResult)))}))});
 
 export const createApiSearch = (body: typeof SearchRequest.Type) =>
   Effect.gen(function* () {
@@ -255,17 +273,25 @@ Deno.test('each barrel carries its own: endpoints with their co-located schemas,
 
   const barrel = artifacts[`${ROOT}/index.generated.ts`]
 
-  // The inline params and response are named by the endpoint and
-  // re-exported from its file; a `$ref` body is a model in gen-effect-schema's folder.
+  // The params and an array response have no `$ref`: they are named by the
+  // endpoint and re-exported from its file. A `$ref` body and an object
+  // response, which the parser makes a component, are models in
+  // gen-effect-schema's folder, though the response has a name from the
+  // endpoint.
   assertStringIncludes(
     barrel,
-    `{ createApiSearch, CreateApiSearchParams, CreateApiSearchResponse } from '@/client-effect/createApiSearch.generated.ts'`,
+    `{ createApiSearch, CreateApiSearchParams } from '@/client-effect/createApiSearch.generated.ts'`,
   )
   assertStringIncludes(
     barrel,
-    `{ getApiAccountsAccountIdD1Database, GetApiAccountsAccountIdD1DatabaseParams, GetApiAccountsAccountIdD1DatabaseResponse } from '@/client-effect/getApiAccountsAccountIdD1Database.generated.ts'`,
+    `{ getApiTags, GetApiTagsParams, GetApiTagsResponse } from '@/client-effect/getApiTags.generated.ts'`,
   )
   assertEquals(barrel.includes('SearchRequest'), false)
+  assertEquals(barrel.includes('CreateApiSearchResponse'), false)
+  assertStringIncludes(
+    artifacts[`${ROOT}/getApiTags.generated.ts`],
+    'export const GetApiTagsResponse = ',
+  )
 
   const models = artifacts[`${MODELS}/index.generated.ts`]
 
@@ -276,5 +302,9 @@ Deno.test('each barrel carries its own: endpoints with their co-located schemas,
   assertStringIncludes(
     models,
     `{ Database } from '@/schema-effect/database.generated.ts'`,
+  )
+  assertStringIncludes(
+    models,
+    `{ CreateApiSearchResponse } from '@/schema-effect/createApiSearchResponse.generated.ts'`,
   )
 })

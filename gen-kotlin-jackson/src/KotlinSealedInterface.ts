@@ -1,14 +1,14 @@
-import { createSealedInterface, defineAndRegister, KtAnnotation, KtSnippet } from '@skmtc/lang-kotlin'
+import { KtAnnotation, KtSnippet } from '@skmtc/lang-kotlin'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
+import { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import { OasString } from '@skmtc/core/OasString'
 import type { OasUnion } from '@skmtc/core/OasUnion'
-import type { StackTrail } from '@skmtc/core/StackTrail'
-import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { toKotlinValue } from './Kotlin.ts'
-import { JACKSON_ANNOTATION_PACKAGE, toModelExportPath } from './lib.ts'
+import { KotlinRef } from './KotlinRef.ts'
+import { JACKSON_ANNOTATION_PACKAGE } from './lib.ts'
 import { toMemberTag } from './sealedMembership.ts'
-import { toSynthesizedName } from './toSynthesizedName.ts'
-import { claimSynthesizedName } from './synthesizedNames.ts'
 
 type KotlinSealedInterfaceArgs = {
   context: GenerateContextType
@@ -17,86 +17,70 @@ type KotlinSealedInterfaceArgs = {
   generatorKey: GeneratorKey
 }
 
-type EnsureSealedParentArgs = {
-  generatorKey: GeneratorKey
-  unionSchema: OasUnion
-}
-
-/**
- * Declare an INLINE qualifying union's sealed interface exactly once and
- * return its name. Two kinds of consumer race to need it — the union's
- * own render site (`KotlinUnion`, type position) and each MEMBER's
- * data-class projection (the ` : Parent` clause) — and construction
- * order between them is arbitrary, so ownership goes to whoever arrives
- * FIRST, arbitrated by the claim registry (a same-position re-claim is
- * `'reuse'`; collisions throw there).
- *
- * PLACEMENT is the models package, never the caller's file: Kotlin
- * requires sealed subtypes in the parent's package, and the members are
- * component models in `BASE_PACKAGE` — so the parent joins them, and
- * callers reference it through a registered import (same-package
- * suppression drops it where redundant). The name derives from the union
- * node's own stackTrail — the SAME derivation the membership scan used
- * when it claimed the members, so the clause and the reference cannot
- * disagree.
- */
-export const ensureSealedParent = (
-  context: GenerateContextType,
-  { generatorKey, unionSchema }: EnsureSealedParentArgs,
-): string => {
-  const name = toSynthesizedName(context, unionSchema.stackTrail)
-
-  const claim = claimSynthesizedName(context, {
-    name,
-    stackTrail: unionSchema.stackTrail,
-  })
-
-  if (claim === 'declare') {
-    const sealedPath = toModelExportPath(context, name)
-
-    defineAndRegister(context, {
-      identifier: createSealedInterface(name),
-      value: new KotlinSealedInterface({
-        context,
-        generatorKey,
-        destinationPath: sealedPath,
-        unionSchema,
-      }),
-      destinationPath: sealedPath,
-    })
-  }
-
-  return name
-}
-
 type KotlinSubTypeArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  stackTrail: StackTrail
-  member: TypeSystemValue
-  tag: string
+  destinationPath: string
+  member: OasRef<'schema'>
+  discriminator: OasDiscriminator
 }
 
 /**
- * One `@JsonSubTypes` entry. Holds the walked member ref SNIPPET — never
- * its rendered string — so the member's name stays in the value chain
- * and its model construction/import stitching ride along. A `KtSnippet`
+ * One `@JsonSubTypes` entry. Holds the member's reference, so the model
+ * of the member is built and its import is registered. A `KtSnippet`
  * (not a plain Stringable) so the entry's span carries the member ref's
  * stackTrail like every other node in the tree.
+ *
+ * The entry names the class of the member (`Cat::class`), and not a type.
+ * So it writes the name of the reference with no `?`: a member can say
+ * `nullable`, and `Cat?::class` does not compile.
+ *
+ * The tag is the value of the discriminator that says a JSON object is
+ * this member. It is the key of `mapping` that points at the member. With
+ * no such key, it is the one value that the member allows for the property
+ * (`kind: { enum: ['cat'] }`). With neither, it is the name of the member's
+ * schema, as OpenAPI has it.
+ *
+ * The parser makes an inline member a component with a name from its
+ * place (`Pet_oneOf_0`), which no JSON has as a value. So the value of
+ * the member comes before that name.
  */
 class KotlinSubType extends KtSnippet {
-  member: TypeSystemValue
+  member: KotlinRef
   tag: string
 
-  constructor({ context, generatorKey, stackTrail, member, tag }: KotlinSubTypeArgs) {
-    super({ context, generatorKey, stackTrail })
+  constructor(
+    { context, generatorKey, destinationPath, member, discriminator }: KotlinSubTypeArgs,
+  ) {
+    super({ context, generatorKey, stackTrail: member.stackTrail.clone() })
 
-    this.member = member
-    this.tag = tag
+    this.member = new KotlinRef({
+      context,
+      destinationPath,
+      ref: member,
+      modifiers: { required: true },
+      schema: member,
+    })
+
+    const { propertyName, mapping = {} } = discriminator
+
+    const target = member.resolve()
+
+    const property = target instanceof OasObject
+      ? target.properties?.[propertyName]?.resolve()
+      : undefined
+
+    const values = property instanceof OasString
+      ? property.enums
+        .map((values: (string | null)[]) => values.filter((value) => value !== null))
+        .valueOr([])
+      : []
+
+    this.tag = toMemberTag(member, mapping, values.length === 1 ? values[0] : member.refName)
   }
 
   override toString(): string {
-    return `JsonSubTypes.Type(value = ${this.member}::class, name = "${this.tag}")`
+    return `JsonSubTypes.Type(value = ${this.member.name}::class, name = "${this.tag}")`
   }
 }
 
@@ -137,8 +121,6 @@ export class KotlinSealedInterface extends KtSnippet {
       )
     }
 
-    const mapping = discriminator.mapping ?? {}
-
     this.subTypes = members.map((member) => {
       if (!member.isRef()) {
         throw new Error(
@@ -146,19 +128,12 @@ export class KotlinSealedInterface extends KtSnippet {
         )
       }
 
-      const value = toKotlinValue({
-        schema: member,
-        required: true,
-        destinationPath,
-        context,
-      })
-
       return new KotlinSubType({
         context,
         generatorKey,
-        stackTrail: member.stackTrail.clone(),
-        member: value,
-        tag: toMemberTag(member, mapping),
+        destinationPath,
+        member,
+        discriminator,
       })
     })
 

@@ -28,9 +28,17 @@ Deno.test('every model renders to its own module', () => {
 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
+  // The parser makes each inline object and enum a component of its own.
+  const extracted = [
+    'Node_properties_meta',
+    'Node_properties_x-kinditfrm8',
+    'Order_properties_gift',
+    'Typed_properties_object',
+  ]
+
   assertEquals(
     Object.keys(artifacts).toSorted(),
-    Object.keys(fixture.components.schemas)
+    [...Object.keys(fixture.components.schemas), ...extracted]
       .map((name) => `typed_dicts/${snakeCase(name)}_typed_dict.py`)
       .toSorted(),
   )
@@ -51,12 +59,8 @@ from typing import NotRequired, TypedDict
 
 from .address_typed_dict import AddressTypedDict
 from .order_item_typed_dict import OrderItemTypedDict
+from .order_properties_gift_typed_dict import OrderPropertiesGiftTypedDict
 from .order_status_typed_dict import OrderStatusTypedDict
-
-
-class OrderGiftTypedDict(TypedDict):
-    wrap: bool
-
 
 
 class OrderTypedDict(TypedDict):
@@ -77,7 +81,7 @@ class OrderTypedDict(TypedDict):
 
     placedAt: NotRequired[str]
 
-    gift: NotRequired[OrderGiftTypedDict]
+    gift: NotRequired[OrderPropertiesGiftTypedDict]
 
 `,
   )
@@ -128,7 +132,7 @@ Deno.test('a key named as a type stays in the class form', () => {
 
     int: int
 
-    object: NotRequired[dict[str, int]]
+    object: NotRequired[TypedPropertiesObjectTypedDict]
 
     names: NotRequired[list[str]]
 
@@ -144,12 +148,12 @@ Deno.test('the functional form can refer to itself, and has the description of t
   // module loads, before `NodeTypedDict` has a value: a NameError. The
   // inline object is in the functional form too, and refers to its parent.
   assertStringIncludes(
-    artifacts['typed_dicts/node_typed_dict.py'],
-    'NodeMetaTypedDict = TypedDict("NodeMetaTypedDict", {"x-y": "int", "owner": NotRequired["NodeTypedDict"]})\n',
+    artifacts['typed_dicts/node_properties_meta_typed_dict.py'],
+    'NodePropertiesMetaTypedDict = TypedDict("NodePropertiesMetaTypedDict", {"x-y": "int", "owner": NotRequired["NodeTypedDict"]})\n',
   )
   assertStringIncludes(
     artifacts['typed_dicts/node_typed_dict.py'],
-    `NodeTypedDict = TypedDict("NodeTypedDict", {"x-kind": "Literal[\\"leaf\\", \\"branch\\"]", "parent": NotRequired["NodeTypedDict"], "children": NotRequired["list[NodeTypedDict]"], "meta": NotRequired["NodeMetaTypedDict"]})
+    `NodeTypedDict = TypedDict("NodeTypedDict", {"x-kind": "NodePropertiesXKinditfrm8TypedDict", "parent": NotRequired["NodeTypedDict"], "children": NotRequired["list[NodeTypedDict]"], "meta": NotRequired["NodePropertiesMetaTypedDict"]})
 """A node of a tree."""
 `,
   )
@@ -299,36 +303,14 @@ const inlineObject = (property: string, type: string) => ({
   properties: { [property]: { type } },
 })
 
-const toOrderDocumentWith = (schemas: Record<string, unknown>) => ({
+const toOrderDocument = (properties: Record<string, unknown>) => ({
   openapi: '3.0.3',
   info: { title: 'Inline', version: '1.0.0' },
   paths: {},
-  components: { schemas },
+  components: { schemas: { Order: { type: 'object', properties } } },
 })
 
-const toOrderDocument = (properties: Record<string, unknown>) =>
-  toOrderDocumentWith({ Order: { type: 'object', properties } })
-
-Deno.test('two inline schemas that give one name fail the run and name both', () => {
-  // The trap: the second schema got the TypedDict of the first without an
-  // error, with the keys of the first.
-  const { artifacts, manifest } = generate(
-    typedDictEntry,
-    toOrderDocument({ ship_to: inlineObject('alpha', 'string'), shipTo: inlineObject('beta', 'integer') }),
-  )
-
-  const text = JSON.stringify(manifest)
-
-  // A failed model fails the run: no file is written.
-  assertEquals(Object.keys(artifacts), [])
-  ;[
-    "has two schemas for the class 'OrderShipToTypedDict'",
-    '#/components/schemas/Order/properties/ship_to',
-    '#/components/schemas/Order/properties/shipTo',
-  ].forEach((part) => assertStringIncludes(text, part))
-})
-
-Deno.test('two keys with no ASCII letter are two inline TypedDicts', () => {
+Deno.test('two keys with no ASCII letter are two TypedDicts', () => {
   // The trap: neither key added anything to the name, so both took the
   // name of their parent.
   const { artifacts } = generate(
@@ -336,13 +318,21 @@ Deno.test('two keys with no ASCII letter are two inline TypedDicts', () => {
     toOrderDocument({ '名前': inlineObject('alpha', 'string'), '住所': inlineObject('beta', 'integer') }),
   )
 
-  const order = artifacts['typed_dicts/order_typed_dict.py']
-
-  assertStringIncludes(order, 'class OrderU540DU524DTypedDict(TypedDict):\n    alpha: str\n')
-  assertStringIncludes(order, 'class OrderU4F4FU6240TypedDict(TypedDict):\n    beta: int\n')
+  assertStringIncludes(
+    artifacts['typed_dicts/order_properties1cadmz3_typed_dict.py'],
+    'class OrderProperties1cadmz3TypedDict(TypedDict):\n    alpha: str\n',
+  )
+  assertStringIncludes(
+    artifacts['typed_dicts/order_properties4w4zmi_typed_dict.py'],
+    'class OrderProperties4w4zmiTypedDict(TypedDict):\n    beta: int\n',
+  )
+  assertStringIncludes(
+    artifacts['typed_dicts/order_typed_dict.py'],
+    '{"名前": NotRequired["OrderProperties1cadmz3TypedDict"], "住所": NotRequired["OrderProperties4w4zmiTypedDict"]}',
+  )
 })
 
-Deno.test('two walks of one inline schema give one definition', () => {
+Deno.test('an object with properties where a type is written fails and names its place', () => {
   const contexts: GenerateContextType[] = []
 
   generate({
@@ -353,54 +343,52 @@ Deno.test('two walks of one inline schema give one definition', () => {
   })
 
   const [context] = contexts
-  const destinationPath = '@/typed_dicts/walks.py'
 
-  // `Order.gift` is an inline object. A generator that writes two
-  // annotations for it walks it twice.
-  const schema = context.resolveSchemaRefOnce(toSchemaComponentRef('Order' as RefName))
-  const gift = schema.type === 'object' ? schema.properties?.gift : undefined
+  // The parser gives no such schema: as if another generator had built it.
+  const schema = context.resolveSchemaRefOnce(toSchemaComponentRef('Address' as RefName))
 
-  if (gift === undefined) {
-    throw new Error('The fixture has no Order.gift')
-  }
-
-  const toType = () => `${toTypedDictType({ context, destinationPath, schema: gift, required: true })}`
-
-  assertEquals([toType(), toType()], ['OrderGiftTypedDict', 'OrderGiftTypedDict'])
-  assertEquals(`${context.getFile(destinationPath)}`.split('class OrderGiftTypedDict(TypedDict)').length, 2)
+  assertThrows(
+    () => toTypedDictType({ context, destinationPath: '@/typed_dicts/address_typed_dict.py', schema, required: true }),
+    Error,
+    '#/components/schemas/Address is an object with properties where a type is written',
+  )
 })
 
-Deno.test('an inline object with the name of a model fails the run: one that its file imports, and the model of its own file', () => {
-  // `Order.shipTo` is inline, and `Order.billTo` is the component `OrderShipTo`.
-  const imported = generate(
-    typedDictEntry,
-    toOrderDocumentWith({
-      Order: {
-        type: 'object',
-        properties: {
-          shipTo: inlineObject('alpha', 'string'),
-          billTo: { $ref: '#/components/schemas/OrderShipTo' },
-        },
+Deno.test('a map and an empty object that another generator gives with no $ref are a dict', () => {
+  const contexts: GenerateContextType[] = []
+
+  generate(
+    {
+      ...typedDictEntry,
+      transform: ({ context }) => {
+        contexts.push(context)
       },
-      OrderShipTo: inlineObject('beta', 'integer'),
-    }),
+    },
+    {
+      openapi: '3.0.3',
+      info: { title: 'Maps', version: '1.0.0' },
+      paths: {},
+      components: {
+        schemas: { Tags: { type: 'object', additionalProperties: { type: 'string' } }, Extra: { type: 'object' } },
+      },
+    },
   )
 
-  assertEquals(Object.keys(imported.artifacts), [])
-  ;[
-    'RUN_FAILED',
-    "'@/typed_dicts/order_typed_dict.py' binds the name 'OrderShipToTypedDict' twice",
-    "the import from '@/typed_dicts/order_ship_to_typed_dict.py'",
-  ].forEach((part) => assertStringIncludes(JSON.stringify(imported.manifest.parseIssues), part))
+  const [context] = contexts
 
-  // The key `*` adds nothing to the name, so the inline object is `OrderTypedDict` too.
-  const own = generate(typedDictEntry, toOrderDocument({ '*': inlineObject('alpha', 'string') }))
+  // The parser gives a `$ref` to such a component: as if another generator
+  // had passed its schema.
+  const toType = (name: string) =>
+    `${
+      toTypedDictType({
+        context,
+        destinationPath: '@/typed_dicts/holder_typed_dict.py',
+        schema: context.resolveSchemaRefOnce(toSchemaComponentRef(name as RefName)),
+        required: true,
+      })
+    }`
 
-  assertEquals(Object.keys(own.artifacts), [])
-  assertStringIncludes(
-    JSON.stringify(own.manifest),
-    "Registered definition mismatch: 'OrderTypedDict' in file '@/typed_dicts/order_typed_dict.py'",
-  )
+  assertEquals([toType('Tags'), toType('Extra')], ['dict[str, str]', 'dict[str, object]'])
 })
 
 // The trap: the text next to a `$ref` is the raw text of the document, so an

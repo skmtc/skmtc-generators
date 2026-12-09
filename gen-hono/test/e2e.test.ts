@@ -32,7 +32,11 @@ Deno.test('e2e - one file for each operation, the app, and each model once', () 
     'src/routes/users/getApiUsersMeRoute.generated.ts',
     'src/routes/users/getApiUsersRoute.generated.ts',
     'src/routes/users/updateApiUsersIdAvatarRoute.generated.ts',
+    'src/types/getApiSearchModeParam.generated.ts',
+    'src/types/getApiSearchQParamFromString.generated.ts',
+    'src/types/getApiSearchResponse.generated.ts',
     'src/types/newUser.generated.ts',
+    'src/types/pageSizeFromString.generated.ts',
     'src/types/problem.generated.ts',
     'src/types/user.generated.ts',
   ])
@@ -110,11 +114,35 @@ Deno.test('e2e - parameters of each location have a validator and reach the hand
   )
 })
 
+// The parser makes the inline response object a component: the route imports its model.
+Deno.test('e2e - the route imports the model of an inline response object', () => {
+  assertStringIncludes(
+    route('search/getApiSearchRoute'),
+    "import {getApiSearchResponse} from '@/types/getApiSearchResponse.generated.ts'",
+  )
+})
+
 // The trap: Hono gives each parameter as text, so `z.number()` refuses every request.
 Deno.test('e2e - the schema of parameters reads numbers, booleans and arrays from text', () => {
   assertStringIncludes(
     route('search/getApiSearchRoute'),
-    'export const getApiSearchQuery = z.object({limit: z.preprocess((value) => typeof value === "string" && value.trim() === "" ? undefined : value, z.coerce.number().int().gte(1)), active: z.stringbool(), tags: z.preprocess((value) => Array.isArray(value) ? value : [value], z.array(z.string()))});',
+    'export const getApiSearchQuery = z.object({limit: z.preprocess((value) => typeof value === "string" && value.trim() === "" ? undefined : value, z.coerce.number().int().gte(1)), active: z.stringbool(), tags: z.preprocess((value) => Array.isArray(value) ? value : [value], z.array(z.string())), q: ',
+  )
+})
+
+// The trap: the parser makes the union of `q` a model, and a model reads
+// JSON. It refuses the text `10` for a number.
+Deno.test('e2e - a parameter that is a model is the twin of the model that reads text', () => {
+  assertStringIncludes(
+    route('search/getApiSearchRoute'),
+    'q: getApiSearchQParamFromString.optional(), page: pageSizeFromString.optional(), mode: getApiSearchModeParam.optional()});',
+  )
+  assertEquals(
+    artifacts['src/types/getApiSearchQParamFromString.generated.ts'],
+    `import {z} from 'zod'
+
+export const getApiSearchQParamFromString = z.union([z.preprocess((value) => typeof value === "string" && value.trim() === "" ? undefined : value, z.coerce.number().int()), z.stringbool()]);
+`,
   )
 })
 

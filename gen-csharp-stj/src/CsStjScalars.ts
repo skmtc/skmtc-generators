@@ -34,8 +34,8 @@ type ScalarArgs<Schema> = {
  * A string: `string`, or the type of its format (`DateTimeOffset`,
  * `DateOnly`, `Guid`, `byte[]`).
  *
- * An inline enum is a `string`: its values have no type of their own to
- * be members of. A component that is an enum has one: see `CsStjEnum`.
+ * An enum of one value is a `string`. The parser makes each enum of two
+ * values or more a component, which is a C# enum: see `CsStjEnum`.
  */
 export class CsStjString extends CsSnippet {
   type = 'string' as const

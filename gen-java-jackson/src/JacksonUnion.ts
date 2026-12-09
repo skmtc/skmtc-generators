@@ -84,7 +84,6 @@ class ModelUnion {
         context,
         destinationPath,
         name: model.name,
-        nestedTypes: model.nestedTypes,
         description: schema.description,
         type: new JsonNodeType({ context, destinationPath }),
       })
@@ -92,7 +91,6 @@ class ModelUnion {
         context,
         destinationPath,
         name: model.name,
-        nestedTypes: model.nestedTypes,
         description: schema.description,
         sealed,
       })

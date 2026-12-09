@@ -18,12 +18,13 @@ Deno.test('one file for each service, one for the services, and the models', () 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
   assertEquals(Object.keys(artifacts).toSorted(), [
+    'api/get_api_store_inventory_response.generated.go',
+    'api/get_api_store_inventory_response_properties_by_status.generated.go',
     'api/new_pet.generated.go',
     'api/pet.generated.go',
     'api/pet_status.generated.go',
     'api/pets_service.generated.go',
     'api/services.go',
-    'api/store_inventory_get_response_200.generated.go',
     'api/store_service.generated.go',
   ])
 })
@@ -196,13 +197,13 @@ Deno.test('an inline response is a struct in a file of its own', () => {
 
   assertStringIncludes(
     store,
-    'func (s *StoreService) GetAPIStoreInventory(ctx context.Context) (*StoreInventoryGetResponse200, *Response, error) {',
+    'func (s *StoreService) GetAPIStoreInventory(ctx context.Context) (*GetAPIStoreInventoryResponse, *Response, error) {',
   )
   assertStringIncludes(
-    artifacts['api/store_inventory_get_response_200.generated.go'],
-    `type StoreInventoryGetResponse200 struct {
+    artifacts['api/get_api_store_inventory_response.generated.go'],
+    `type GetAPIStoreInventoryResponse struct {
 	Total int64 \`json:"total"\`
-	ByStatus map[string]int64 \`json:"byStatus,omitzero"\`
+	ByStatus GetAPIStoreInventoryResponsePropertiesByStatus \`json:"byStatus,omitzero"\`
 }
 `,
   )
@@ -340,7 +341,7 @@ Deno.test('an inline object of a shared response is declared once', () => {
 
   // Two services use one response component.
   assertEquals(
-    Object.values(artifacts).filter((text) => text.includes('type ResponsePage struct')).length,
+    Object.values(artifacts).filter((text) => text.includes('type PageResponse struct')).length,
     1,
   )
 })

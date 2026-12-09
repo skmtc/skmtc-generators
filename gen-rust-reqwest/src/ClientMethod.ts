@@ -33,8 +33,8 @@ import { OperationParameters } from './OperationParameters.ts'
  *
  * `toRsSerdeType` of `@skmtc/gen-rust-serde` renders the type of each
  * parameter, of the body and of the response where it is used. A
- * component is then its name with an import, and an inline object is a
- * struct in this file.
+ * component is then its name with an import. The parser makes an inline
+ * object, enum or union a component too.
  */
 export class ClientMethod extends ClientMethodBase {
   // The comment above the declaration: Rust's definition reads it here.

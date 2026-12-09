@@ -1,5 +1,5 @@
 {
-  "core": "jsr:@skmtc/core@0.65.0",
+  "core": "jsr:@skmtc/core@0.72.1",
   "generators": {
     "gen-arktype": {
       "language": "typescript",
@@ -8,14 +8,14 @@
         "documents": 119,
         "failed": 11,
         "buckets": {
-          "\u2026 is recursive, which gen-\u2026 cannot render": 11
+          "… is recursive, which gen-… cannot render": 11
         }
       },
       "compile": {
         "documents": 20,
-        "failed": 7,
+        "failed": 5,
         "buckets": {
-          "TS2589 Type instantiation is excessively deep and possibly infinite.": 7
+          "TS2589 Type instantiation is excessively deep and possibly infinite.": 5
         }
       },
       "coverage": {
@@ -28,40 +28,40 @@
         ],
         "failed": {
           "SelfCycle": [
-            "\u2026 is recursive, which gen-\u2026 cannot render"
+            "… is recursive, which gen-… cannot render"
           ],
           "CycleFirst": [
-            "\u2026 is recursive, which gen-\u2026 cannot render"
+            "… is recursive, which gen-… cannot render"
           ],
           "CycleSecond": [
-            "\u2026 is recursive, which gen-\u2026 cannot render"
+            "… is recursive, which gen-… cannot render"
           ]
         },
         "fixture": [
-          "\u2026 is recursive, which gen-\u2026 cannot render"
+          "… is recursive, which gen-… cannot render"
         ],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
-          "mintlify-llms/specs/developer-fin-com.json": 4,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 8,
           "mintlify-llms/specs/developer-suki-ai.json": 2,
-          "mintlify-llms/specs/developers-dwolla-com.json": 19,
           "mintlify-llms/specs/developers-particle-network.json": 6,
           "mintlify-llms/specs/docs-abliteration-ai.json": 8,
           "mintlify-llms/specs/docs-aiornot-com.json": 2,
           "mintlify-llms/specs/docs-architect-exchange.json": 0,
-          "mintlify-llms/specs/docs-brew-new.json": 34,
           "mintlify-llms/specs/docs-capy-ai.json": 2,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
-          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-context-dev.json": 7,
+          "mintlify-llms/specs/docs-desivocal-com.json": 0,
           "mintlify-llms/specs/docs-doofinder-com.json": 2,
-          "mintlify-llms/specs/docs-factory-ai.json": 218,
           "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 2,
+          "mintlify-llms/specs/docs-geekai-co.json": 11,
           "mintlify-llms/specs/docs-givebutter-com.json": 11,
           "mintlify-llms/specs/docs-gowinston-ai.json": 5,
-          "mintlify-llms/specs/docs-immutable-com.json": 0
+          "mintlify-llms/specs/docs-immutable-com.json": 0,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 0,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 49,
+          "mintlify-llms/specs/docs-munsit-com.json": 0,
+          "mintlify-llms/specs/docs-nomos-energy.json": 29
         }
       }
     },
@@ -72,12 +72,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 6,
-        "buckets": {
-          "'\u2026' has two schemas for the type '\u2026'": 4,
-          "File '\u2026' differs from '\u2026' only in case. On a file system that ignores case, as macOS'\u2026' do by default, they are one file. `settings.generate": 1,
-          "Registered definition mismatch": 2
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": {
         "documents": 20,
@@ -100,11 +96,8 @@
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 5,
-        "buckets": {
-          "'\u2026' has two schemas for the type '\u2026'": 1,
-          "Registered definition mismatch": 4
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": {
         "documents": 20,
@@ -198,26 +191,26 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
-          "mintlify-llms/specs/developer-fin-com.json": 9,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 10,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 105,
           "mintlify-llms/specs/developer-suki-ai.json": 2,
           "mintlify-llms/specs/developers-particle-network.json": 23,
           "mintlify-llms/specs/docs-abliteration-ai.json": 16,
           "mintlify-llms/specs/docs-aiornot-com.json": 2,
           "mintlify-llms/specs/docs-architect-exchange.json": 2,
-          "mintlify-llms/specs/docs-bigcapital-app.json": 46,
-          "mintlify-llms/specs/docs-brew-new.json": 37,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 48,
           "mintlify-llms/specs/docs-capy-ai.json": 8,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 4,
-          "mintlify-llms/specs/docs-context-dev.json": 15,
-          "mintlify-llms/specs/docs-doofinder-com.json": 4,
+          "mintlify-llms/specs/docs-context-dev.json": 30,
+          "mintlify-llms/specs/docs-desivocal-com.json": 0,
+          "mintlify-llms/specs/docs-doofinder-com.json": 5,
           "mintlify-llms/specs/docs-electronhub-ai.json": 21,
-          "mintlify-llms/specs/docs-factory-ai.json": 221,
-          "mintlify-llms/specs/docs-fish-audio.json": 0,
-          "mintlify-llms/specs/docs-geekai-co.json": 15,
-          "mintlify-llms/specs/docs-givebutter-com.json": 11,
-          "mintlify-llms/specs/docs-gowinston-ai.json": 17
+          "mintlify-llms/specs/docs-fish-audio.json": 16,
+          "mintlify-llms/specs/docs-geekai-co.json": 42,
+          "mintlify-llms/specs/docs-givebutter-com.json": 22,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 17,
+          "mintlify-llms/specs/docs-helicone-ai.json": 87,
+          "mintlify-llms/specs/docs-immutable-com.json": 30
         }
       }
     },
@@ -231,7 +224,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": null,
@@ -255,15 +248,15 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
         "documents": 20,
         "failed": 1,
         "buckets": {
-          "TS2323 Cannot redeclare exported variable '\u2026'.": 1,
-          "TS2484 Export declaration conflicts with exported declaration of '\u2026'.": 1
+          "TS2323 Cannot redeclare exported variable '…'.": 1,
+          "TS2484 Export declaration conflicts with exported declaration of '…'.": 1
         }
       },
       "coverage": {
@@ -278,26 +271,26 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
-          "mintlify-llms/specs/developer-fin-com.json": 4,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 8,
           "mintlify-llms/specs/developer-suki-ai.json": 2,
-          "mintlify-llms/specs/developers-dwolla-com.json": 19,
           "mintlify-llms/specs/developers-particle-network.json": 6,
           "mintlify-llms/specs/docs-abliteration-ai.json": 8,
           "mintlify-llms/specs/docs-aiornot-com.json": 2,
           "mintlify-llms/specs/docs-architect-exchange.json": 0,
-          "mintlify-llms/specs/docs-bigcapital-app.json": 2,
-          "mintlify-llms/specs/docs-brew-new.json": 34,
           "mintlify-llms/specs/docs-capy-ai.json": 2,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
-          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-context-dev.json": 7,
+          "mintlify-llms/specs/docs-desivocal-com.json": 0,
           "mintlify-llms/specs/docs-doofinder-com.json": 2,
           "mintlify-llms/specs/docs-electronhub-ai.json": 1,
-          "mintlify-llms/specs/docs-factory-ai.json": 218,
           "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 2,
-          "mintlify-llms/specs/docs-givebutter-com.json": 11
+          "mintlify-llms/specs/docs-geekai-co.json": 11,
+          "mintlify-llms/specs/docs-givebutter-com.json": 11,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 5,
+          "mintlify-llms/specs/docs-immutable-com.json": 0,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 0,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 49,
+          "mintlify-llms/specs/docs-munsit-com.json": 0
         }
       }
     },
@@ -308,10 +301,10 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 8,
+        "failed": 9,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
-          "The module '\u2026' cannot be in '\u2026'": 7
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "… module '…' cannot be in '…'": 8
         }
       },
       "compile": {
@@ -335,10 +328,10 @@
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 9,
+        "failed": 10,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
-          "The module '\u2026' cannot be in '\u2026'": 9
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "… module '…' cannot be in '…'": 10
         }
       },
       "compile": {
@@ -360,26 +353,26 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
-          "mintlify-llms/specs/developer-fin-com.json": 9,
-          "mintlify-llms/specs/developer-suki-ai.json": 2,
-          "mintlify-llms/specs/developers-dwolla-com.json": 99,
+          "mintlify-llms/specs/developer-suki-ai.json": 5,
           "mintlify-llms/specs/developers-particle-network.json": 23,
-          "mintlify-llms/specs/docs-abliteration-ai.json": 17,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 20,
           "mintlify-llms/specs/docs-aiornot-com.json": 2,
-          "mintlify-llms/specs/docs-architect-exchange.json": 6,
-          "mintlify-llms/specs/docs-bigcapital-app.json": 45,
-          "mintlify-llms/specs/docs-brew-new.json": 41,
+          "mintlify-llms/specs/docs-architect-exchange.json": 5,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 46,
           "mintlify-llms/specs/docs-capy-ai.json": 9,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
-          "mintlify-llms/specs/docs-context-dev.json": 9,
-          "mintlify-llms/specs/docs-doofinder-com.json": 4,
-          "mintlify-llms/specs/docs-electronhub-ai.json": 22,
-          "mintlify-llms/specs/docs-factory-ai.json": 235,
+          "mintlify-llms/specs/docs-context-dev.json": 37,
+          "mintlify-llms/specs/docs-desivocal-com.json": 5,
+          "mintlify-llms/specs/docs-doofinder-com.json": 6,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 25,
           "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 17,
-          "mintlify-llms/specs/docs-givebutter-com.json": 12,
-          "mintlify-llms/specs/docs-gowinston-ai.json": 17
+          "mintlify-llms/specs/docs-geekai-co.json": 39,
+          "mintlify-llms/specs/docs-givebutter-com.json": 30,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 18,
+          "mintlify-llms/specs/docs-immutable-com.json": 17,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 10,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 54,
+          "mintlify-llms/specs/docs-munsit-com.json": 1
         }
       }
     },
@@ -437,11 +430,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 9,
+        "failed": 3,
         "buckets": {
-          "\u2026 has the property \"\u2026\", which encoding/json cannot read from a struct tag": 3,
-          "'\u2026' has two schemas for the type '\u2026'": 4,
-          "Registered definition mismatch": 3
+          "… has the property \"…\", which encoding/json cannot read from a struct tag": 3
         }
       },
       "compile": null,
@@ -461,12 +452,10 @@
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 7,
+        "failed": 5,
         "buckets": {
-          "\u2026 has the property \"\u2026\", which encoding/json cannot read from a struct tag": 1,
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
-          "'\u2026' has two schemas for the type '\u2026'": 1,
-          "Registered definition mismatch": 4
+          "… has the property \"…\", which encoding/json cannot read from a struct tag": 4,
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -490,26 +479,26 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 0,
-          "mintlify-llms/specs/developer-fin-com.json": 8,
-          "mintlify-llms/specs/developer-suki-ai.json": 2,
-          "mintlify-llms/specs/developers-particle-network.json": 23,
-          "mintlify-llms/specs/docs-abliteration-ai.json": 13,
+          "mintlify-llms/specs/developer-suki-ai.json": 5,
+          "mintlify-llms/specs/developers-particle-network.json": 24,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 16,
           "mintlify-llms/specs/docs-aiornot-com.json": 3,
-          "mintlify-llms/specs/docs-architect-exchange.json": 6,
-          "mintlify-llms/specs/docs-bigcapital-app.json": 45,
-          "mintlify-llms/specs/docs-brew-new.json": 41,
+          "mintlify-llms/specs/docs-architect-exchange.json": 5,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 46,
           "mintlify-llms/specs/docs-capy-ai.json": 9,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 5,
-          "mintlify-llms/specs/docs-context-dev.json": 12,
-          "mintlify-llms/specs/docs-doofinder-com.json": 4,
-          "mintlify-llms/specs/docs-electronhub-ai.json": 23,
-          "mintlify-llms/specs/docs-factory-ai.json": 239,
-          "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 17,
-          "mintlify-llms/specs/docs-givebutter-com.json": 12,
-          "mintlify-llms/specs/docs-gowinston-ai.json": 17
+          "mintlify-llms/specs/docs-context-dev.json": 40,
+          "mintlify-llms/specs/docs-desivocal-com.json": 5,
+          "mintlify-llms/specs/docs-doofinder-com.json": 6,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 26,
+          "mintlify-llms/specs/docs-fish-audio.json": 20,
+          "mintlify-llms/specs/docs-geekai-co.json": 46,
+          "mintlify-llms/specs/docs-givebutter-com.json": 30,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 18,
+          "mintlify-llms/specs/docs-immutable-com.json": 18,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 10,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 37,
+          "mintlify-llms/specs/docs-munsit-com.json": 1
         }
       }
     },
@@ -543,11 +532,10 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 6,
+        "failed": 2,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
-          "'\u2026' binds the name '\u2026' twice": 1,
-          "'\u2026' has two schemas for the class '\u2026'": 4
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "'…' binds the name '…' twice": 1
         }
       },
       "compile": null,
@@ -595,7 +583,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -618,26 +606,26 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
-          "mintlify-llms/specs/developer-fin-com.json": 9,
-          "mintlify-llms/specs/developer-suki-ai.json": 2,
-          "mintlify-llms/specs/developers-dwolla-com.json": 99,
-          "mintlify-llms/specs/developers-particle-network.json": 23,
-          "mintlify-llms/specs/docs-abliteration-ai.json": 18,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 13,
+          "mintlify-llms/specs/developer-suki-ai.json": 5,
+          "mintlify-llms/specs/developers-particle-network.json": 24,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 21,
           "mintlify-llms/specs/docs-aiornot-com.json": 3,
-          "mintlify-llms/specs/docs-architect-exchange.json": 6,
-          "mintlify-llms/specs/docs-bigcapital-app.json": 45,
-          "mintlify-llms/specs/docs-brew-new.json": 45,
+          "mintlify-llms/specs/docs-architect-exchange.json": 5,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 46,
           "mintlify-llms/specs/docs-capy-ai.json": 9,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
-          "mintlify-llms/specs/docs-context-dev.json": 9,
-          "mintlify-llms/specs/docs-doofinder-com.json": 4,
-          "mintlify-llms/specs/docs-electronhub-ai.json": 23,
-          "mintlify-llms/specs/docs-factory-ai.json": 240,
-          "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 17,
-          "mintlify-llms/specs/docs-givebutter-com.json": 12
+          "mintlify-llms/specs/docs-context-dev.json": 36,
+          "mintlify-llms/specs/docs-desivocal-com.json": 5,
+          "mintlify-llms/specs/docs-doofinder-com.json": 6,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 26,
+          "mintlify-llms/specs/docs-fish-audio.json": 20,
+          "mintlify-llms/specs/docs-geekai-co.json": 46,
+          "mintlify-llms/specs/docs-givebutter-com.json": 28,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 18,
+          "mintlify-llms/specs/docs-immutable-com.json": 15,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 10,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 55
         }
       }
     },
@@ -646,12 +634,10 @@
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 18,
+        "failed": 6,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
-          "$ref.startsWith is not a function": 5,
-          "Synthesized declaration '\u2026' (from [\u2026]) collides with the component schema of the same class name \u2014 both would land in one Kotlin package. Re": 10,
-          "Synthesized declaration '\u2026' (from [\u2026]) is already claimed by a different schema position [\u2026] \u2014 two inline schemas converge to one Kotlin cla": 2
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "$ref.startsWith is not a function": 5
         }
       },
       "compile": {
@@ -676,14 +662,14 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
-          "mintlify-llms/specs/developer-fin-com.json": 9,
-          "mintlify-llms/specs/developer-suki-ai.json": 2,
-          "mintlify-llms/specs/developers-particle-network.json": 23,
-          "mintlify-llms/specs/docs-abliteration-ai.json": 18,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 13,
+          "mintlify-llms/specs/developer-suki-ai.json": 5,
+          "mintlify-llms/specs/developers-particle-network.json": 24,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 21,
           "mintlify-llms/specs/docs-aiornot-com.json": 3,
-          "mintlify-llms/specs/docs-architect-exchange.json": 6
+          "mintlify-llms/specs/docs-architect-exchange.json": 5,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 46,
+          "mintlify-llms/specs/docs-capy-ai.json": 9
         }
       }
     },
@@ -694,14 +680,10 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 30,
+        "failed": 5,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
-          "$ref.startsWith is not a function": 4,
-          "Cannot synthesize a declaration name": 10,
-          "File '\u2026' differs from '\u2026' only in case. On a file system that ignores case, as macOS'\u2026' do by default, they are one file. `settings.generate": 1,
-          "Synthesized declaration '\u2026' (from [\u2026]) collides with the component schema of the same class name \u2014 both would land in one Kotlin package. Re": 10,
-          "Synthesized declaration '\u2026' (from [\u2026]) is already claimed by a different schema position [\u2026] \u2014 two inline schemas converge to one Kotlin cla": 6
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1,
+          "$ref.startsWith is not a function": 4
         }
       },
       "compile": null,
@@ -780,11 +762,9 @@
       "inserts": [],
       "run": {
         "documents": 119,
-        "failed": 8,
+        "failed": 1,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
-          "'\u2026' has two schemas for the class '\u2026'": 1,
-          "Registered definition mismatch": 6
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -877,26 +857,26 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 0,
-          "mintlify-llms/specs/developer-fin-com.json": 0,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 8,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 37,
           "mintlify-llms/specs/developer-suki-ai.json": 0,
           "mintlify-llms/specs/developers-particle-network.json": 1,
           "mintlify-llms/specs/docs-abliteration-ai.json": 8,
           "mintlify-llms/specs/docs-aiornot-com.json": 0,
           "mintlify-llms/specs/docs-architect-exchange.json": 0,
           "mintlify-llms/specs/docs-bigcapital-app.json": 0,
-          "mintlify-llms/specs/docs-brew-new.json": 17,
           "mintlify-llms/specs/docs-capy-ai.json": 2,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 2,
-          "mintlify-llms/specs/docs-context-dev.json": 5,
+          "mintlify-llms/specs/docs-context-dev.json": 10,
+          "mintlify-llms/specs/docs-desivocal-com.json": 0,
           "mintlify-llms/specs/docs-doofinder-com.json": 0,
           "mintlify-llms/specs/docs-electronhub-ai.json": 11,
-          "mintlify-llms/specs/docs-factory-ai.json": 15,
-          "mintlify-llms/specs/docs-fish-audio.json": 0,
-          "mintlify-llms/specs/docs-geekai-co.json": 3,
+          "mintlify-llms/specs/docs-fish-audio.json": 16,
+          "mintlify-llms/specs/docs-geekai-co.json": 21,
           "mintlify-llms/specs/docs-givebutter-com.json": 6,
-          "mintlify-llms/specs/docs-gowinston-ai.json": 2
+          "mintlify-llms/specs/docs-gowinston-ai.json": 2,
+          "mintlify-llms/specs/docs-helicone-ai.json": 49,
+          "mintlify-llms/specs/docs-immutable-com.json": 2
         }
       }
     },
@@ -907,12 +887,9 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 6,
+        "failed": 1,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1,
-          "'\u2026' has two schemas for the class '\u2026'": 1,
-          "File '\u2026' differs from '\u2026' only in case. On a file system that ignores case, as macOS'\u2026' do by default, they are one file. `settings.generate": 1,
-          "Registered definition mismatch": 3
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -938,7 +915,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -959,27 +936,174 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
-          "mintlify-llms/specs/developer-fin-com.json": 9,
-          "mintlify-llms/specs/developer-suki-ai.json": 2,
-          "mintlify-llms/specs/developers-dwolla-com.json": 97,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 12,
+          "mintlify-llms/specs/developer-suki-ai.json": 5,
           "mintlify-llms/specs/developers-particle-network.json": 18,
           "mintlify-llms/specs/docs-abliteration-ai.json": 9,
           "mintlify-llms/specs/docs-aiornot-com.json": 2,
-          "mintlify-llms/specs/docs-architect-exchange.json": 3,
-          "mintlify-llms/specs/docs-bigcapital-app.json": 45,
-          "mintlify-llms/specs/docs-brew-new.json": 34,
+          "mintlify-llms/specs/docs-architect-exchange.json": 2,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 46,
           "mintlify-llms/specs/docs-capy-ai.json": 2,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
-          "mintlify-llms/specs/docs-context-dev.json": 4,
-          "mintlify-llms/specs/docs-doofinder-com.json": 3,
+          "mintlify-llms/specs/docs-context-dev.json": 7,
+          "mintlify-llms/specs/docs-desivocal-com.json": 5,
+          "mintlify-llms/specs/docs-doofinder-com.json": 5,
           "mintlify-llms/specs/docs-electronhub-ai.json": 10,
-          "mintlify-llms/specs/docs-factory-ai.json": 222,
           "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 9,
-          "mintlify-llms/specs/docs-givebutter-com.json": 18
+          "mintlify-llms/specs/docs-geekai-co.json": 25,
+          "mintlify-llms/specs/docs-givebutter-com.json": 21,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 16,
+          "mintlify-llms/specs/docs-immutable-com.json": 10,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 9,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 50
         }
+      }
+    },
+    "gen-ruby-data": {
+      "language": "ruby",
+      "inserts": [],
+      "run": {
+        "documents": 119,
+        "failed": 0,
+        "buckets": {}
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      },
+      "coverage": {
+        "subjects": 41,
+        "skipped": [],
+        "rendered": 16,
+        "fallback": [],
+        "failed": {
+          "PlainString": [
+            "the run completed with no file for the subject"
+          ],
+          "DateTimeString": [
+            "the run completed with no file for the subject"
+          ],
+          "DateString": [
+            "the run completed with no file for the subject"
+          ],
+          "UuidString": [
+            "the run completed with no file for the subject"
+          ],
+          "ByteString": [
+            "the run completed with no file for the subject"
+          ],
+          "BinaryString": [
+            "the run completed with no file for the subject"
+          ],
+          "EmailString": [
+            "the run completed with no file for the subject"
+          ],
+          "UriString": [
+            "the run completed with no file for the subject"
+          ],
+          "PlainInteger": [
+            "the run completed with no file for the subject"
+          ],
+          "Int32Integer": [
+            "the run completed with no file for the subject"
+          ],
+          "Int64Integer": [
+            "the run completed with no file for the subject"
+          ],
+          "PlainNumber": [
+            "the run completed with no file for the subject"
+          ],
+          "FloatNumber": [
+            "the run completed with no file for the subject"
+          ],
+          "DoubleNumber": [
+            "the run completed with no file for the subject"
+          ],
+          "IntegerEnum": [
+            "the run completed with no file for the subject"
+          ],
+          "PlainBoolean": [
+            "the run completed with no file for the subject"
+          ],
+          "StringArray": [
+            "the run completed with no file for the subject"
+          ],
+          "RefArray": [
+            "the run completed with no file for the subject"
+          ],
+          "MapOnly": [
+            "the run completed with no file for the subject"
+          ],
+          "EmptyObject": [
+            "the run completed with no file for the subject"
+          ],
+          "OpenMap": [
+            "the run completed with no file for the subject"
+          ],
+          "NoType": [
+            "the run completed with no file for the subject"
+          ],
+          "DiscriminatedUnion": [
+            "the run completed with no file for the subject"
+          ],
+          "PlainUnion": [
+            "the run completed with no file for the subject"
+          ],
+          "AnyOfUnion": [
+            "the run completed with no file for the subject"
+          ]
+        },
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": {
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
+          "mintlify-llms/specs/apidoc-deerapi-com.json": 0,
+          "mintlify-llms/specs/developer-suki-ai.json": 0,
+          "mintlify-llms/specs/developers-particle-network.json": 0,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 0,
+          "mintlify-llms/specs/docs-aiornot-com.json": 0,
+          "mintlify-llms/specs/docs-architect-exchange.json": 0,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 0,
+          "mintlify-llms/specs/docs-capy-ai.json": 0,
+          "mintlify-llms/specs/docs-cloud-cdata-com.json": 0,
+          "mintlify-llms/specs/docs-context-dev.json": 0,
+          "mintlify-llms/specs/docs-desivocal-com.json": 0,
+          "mintlify-llms/specs/docs-doofinder-com.json": 0,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 0,
+          "mintlify-llms/specs/docs-fish-audio.json": 0,
+          "mintlify-llms/specs/docs-geekai-co.json": 0,
+          "mintlify-llms/specs/docs-givebutter-com.json": 0,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 0,
+          "mintlify-llms/specs/docs-helicone-ai.json": 0,
+          "mintlify-llms/specs/docs-immutable-com.json": 0
+        }
+      }
+    },
+    "gen-ruby-faraday": {
+      "language": "ruby",
+      "inserts": [
+        "gen-ruby-data"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 0,
+        "buckets": {}
+      },
+      "compile": {
+        "documents": 20,
+        "failed": 0,
+        "buckets": {}
+      },
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": [],
+        "fallbackTypes": null
       }
     },
     "gen-rust-reqwest": {
@@ -991,7 +1115,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -1017,7 +1141,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -1038,26 +1162,26 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
-          "mintlify-llms/specs/developer-fin-com.json": 9,
-          "mintlify-llms/specs/developer-suki-ai.json": 2,
-          "mintlify-llms/specs/developers-dwolla-com.json": 97,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 12,
+          "mintlify-llms/specs/developer-suki-ai.json": 5,
           "mintlify-llms/specs/developers-particle-network.json": 18,
           "mintlify-llms/specs/docs-abliteration-ai.json": 9,
           "mintlify-llms/specs/docs-aiornot-com.json": 2,
-          "mintlify-llms/specs/docs-architect-exchange.json": 3,
-          "mintlify-llms/specs/docs-bigcapital-app.json": 45,
-          "mintlify-llms/specs/docs-brew-new.json": 34,
+          "mintlify-llms/specs/docs-architect-exchange.json": 2,
           "mintlify-llms/specs/docs-capy-ai.json": 2,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
-          "mintlify-llms/specs/docs-context-dev.json": 4,
-          "mintlify-llms/specs/docs-doofinder-com.json": 3,
+          "mintlify-llms/specs/docs-context-dev.json": 7,
+          "mintlify-llms/specs/docs-desivocal-com.json": 5,
+          "mintlify-llms/specs/docs-doofinder-com.json": 5,
           "mintlify-llms/specs/docs-electronhub-ai.json": 10,
-          "mintlify-llms/specs/docs-factory-ai.json": 222,
           "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 9,
-          "mintlify-llms/specs/docs-givebutter-com.json": 18
+          "mintlify-llms/specs/docs-geekai-co.json": 25,
+          "mintlify-llms/specs/docs-givebutter-com.json": 21,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 16,
+          "mintlify-llms/specs/docs-immutable-com.json": 10,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 9,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 50,
+          "mintlify-llms/specs/docs-munsit-com.json": 0
         }
       }
     },
@@ -1091,26 +1215,26 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 8,
-          "mintlify-llms/specs/developer-fin-com.json": 18,
-          "mintlify-llms/specs/developer-suki-ai.json": 4,
-          "mintlify-llms/specs/developers-dwolla-com.json": 196,
-          "mintlify-llms/specs/developers-particle-network.json": 45,
-          "mintlify-llms/specs/docs-abliteration-ai.json": 33,
-          "mintlify-llms/specs/docs-aiornot-com.json": 5,
-          "mintlify-llms/specs/docs-architect-exchange.json": 8,
-          "mintlify-llms/specs/docs-bigcapital-app.json": 82,
-          "mintlify-llms/specs/docs-brew-new.json": 82,
-          "mintlify-llms/specs/docs-capy-ai.json": 17,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 21,
+          "mintlify-llms/specs/developer-suki-ai.json": 5,
+          "mintlify-llms/specs/developers-particle-network.json": 29,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 26,
+          "mintlify-llms/specs/docs-aiornot-com.json": 4,
+          "mintlify-llms/specs/docs-architect-exchange.json": 5,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 48,
+          "mintlify-llms/specs/docs-capy-ai.json": 11,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 10,
-          "mintlify-llms/specs/docs-context-dev.json": 15,
-          "mintlify-llms/specs/docs-doofinder-com.json": 8,
-          "mintlify-llms/specs/docs-electronhub-ai.json": 42,
-          "mintlify-llms/specs/docs-factory-ai.json": 461,
-          "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 29,
-          "mintlify-llms/specs/docs-givebutter-com.json": 23
+          "mintlify-llms/specs/docs-context-dev.json": 40,
+          "mintlify-llms/specs/docs-desivocal-com.json": 5,
+          "mintlify-llms/specs/docs-doofinder-com.json": 6,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 29,
+          "mintlify-llms/specs/docs-fish-audio.json": 20,
+          "mintlify-llms/specs/docs-geekai-co.json": 56,
+          "mintlify-llms/specs/docs-givebutter-com.json": 35,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 23,
+          "mintlify-llms/specs/docs-immutable-com.json": 13,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 10,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 75
         }
       }
     },
@@ -1121,10 +1245,8 @@
       ],
       "run": {
         "documents": 119,
-        "failed": 5,
-        "buckets": {
-          "Registered definition mismatch": 5
-        }
+        "failed": 0,
+        "buckets": {}
       },
       "compile": {
         "documents": 20,
@@ -1260,7 +1382,7 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
@@ -1283,26 +1405,26 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 0,
-          "mintlify-llms/specs/developer-fin-com.json": 16,
-          "mintlify-llms/specs/developer-suki-ai.json": 4,
-          "mintlify-llms/specs/developers-dwolla-com.json": 196,
-          "mintlify-llms/specs/developers-particle-network.json": 45,
-          "mintlify-llms/specs/docs-abliteration-ai.json": 23,
-          "mintlify-llms/specs/docs-aiornot-com.json": 5,
-          "mintlify-llms/specs/docs-architect-exchange.json": 8,
-          "mintlify-llms/specs/docs-bigcapital-app.json": 82,
-          "mintlify-llms/specs/docs-brew-new.json": 74,
-          "mintlify-llms/specs/docs-capy-ai.json": 17,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 21,
+          "mintlify-llms/specs/developer-suki-ai.json": 5,
+          "mintlify-llms/specs/developers-particle-network.json": 29,
+          "mintlify-llms/specs/docs-abliteration-ai.json": 16,
+          "mintlify-llms/specs/docs-aiornot-com.json": 4,
+          "mintlify-llms/specs/docs-architect-exchange.json": 5,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 48,
+          "mintlify-llms/specs/docs-capy-ai.json": 11,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 8,
-          "mintlify-llms/specs/docs-context-dev.json": 16,
-          "mintlify-llms/specs/docs-doofinder-com.json": 8,
-          "mintlify-llms/specs/docs-electronhub-ai.json": 41,
-          "mintlify-llms/specs/docs-factory-ai.json": 459,
-          "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 28,
-          "mintlify-llms/specs/docs-givebutter-com.json": 31
+          "mintlify-llms/specs/docs-context-dev.json": 37,
+          "mintlify-llms/specs/docs-desivocal-com.json": 5,
+          "mintlify-llms/specs/docs-doofinder-com.json": 6,
+          "mintlify-llms/specs/docs-electronhub-ai.json": 27,
+          "mintlify-llms/specs/docs-fish-audio.json": 20,
+          "mintlify-llms/specs/docs-geekai-co.json": 54,
+          "mintlify-llms/specs/docs-givebutter-com.json": 35,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 23,
+          "mintlify-llms/specs/docs-immutable-com.json": 13,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 10,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 39
         }
       }
     },
@@ -1385,13 +1507,15 @@
         "documents": 119,
         "failed": 1,
         "buckets": {
-          "\u2026 is an allOf that keeps a $ref, which gen-\u2026 cannot render": 1
+          "… is an allOf that keeps a $ref, which gen-… cannot render": 1
         }
       },
       "compile": {
         "documents": 20,
-        "failed": 0,
-        "buckets": {}
+        "failed": 1,
+        "buckets": {
+          "PYRIGHT Names within a TypedDict cannot be empty (reportGeneralTypeIssues)": 1
+        }
       },
       "coverage": {
         "subjects": 41,
@@ -1406,26 +1530,26 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 0,
-          "mintlify-llms/specs/developer-fin-com.json": 8,
-          "mintlify-llms/specs/developer-suki-ai.json": 2,
-          "mintlify-llms/specs/developers-dwolla-com.json": 97,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 12,
+          "mintlify-llms/specs/developer-suki-ai.json": 5,
           "mintlify-llms/specs/developers-particle-network.json": 18,
           "mintlify-llms/specs/docs-abliteration-ai.json": 4,
           "mintlify-llms/specs/docs-aiornot-com.json": 2,
-          "mintlify-llms/specs/docs-architect-exchange.json": 3,
-          "mintlify-llms/specs/docs-bigcapital-app.json": 45,
-          "mintlify-llms/specs/docs-brew-new.json": 30,
+          "mintlify-llms/specs/docs-architect-exchange.json": 2,
+          "mintlify-llms/specs/docs-bigcapital-app.json": 46,
           "mintlify-llms/specs/docs-capy-ai.json": 2,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 5,
-          "mintlify-llms/specs/docs-context-dev.json": 4,
-          "mintlify-llms/specs/docs-doofinder-com.json": 3,
+          "mintlify-llms/specs/docs-context-dev.json": 7,
+          "mintlify-llms/specs/docs-desivocal-com.json": 5,
+          "mintlify-llms/specs/docs-doofinder-com.json": 5,
           "mintlify-llms/specs/docs-electronhub-ai.json": 10,
-          "mintlify-llms/specs/docs-factory-ai.json": 221,
           "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 9,
-          "mintlify-llms/specs/docs-givebutter-com.json": 18
+          "mintlify-llms/specs/docs-geekai-co.json": 25,
+          "mintlify-llms/specs/docs-givebutter-com.json": 21,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 16,
+          "mintlify-llms/specs/docs-immutable-com.json": 10,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 9,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 32
         }
       }
     },
@@ -1454,26 +1578,26 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
-          "mintlify-llms/specs/developer-fin-com.json": 4,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 8,
           "mintlify-llms/specs/developer-suki-ai.json": 2,
-          "mintlify-llms/specs/developers-dwolla-com.json": 19,
           "mintlify-llms/specs/developers-particle-network.json": 6,
           "mintlify-llms/specs/docs-abliteration-ai.json": 8,
           "mintlify-llms/specs/docs-aiornot-com.json": 2,
           "mintlify-llms/specs/docs-architect-exchange.json": 0,
           "mintlify-llms/specs/docs-bigcapital-app.json": 2,
-          "mintlify-llms/specs/docs-brew-new.json": 34,
           "mintlify-llms/specs/docs-capy-ai.json": 2,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
-          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-context-dev.json": 7,
+          "mintlify-llms/specs/docs-desivocal-com.json": 0,
           "mintlify-llms/specs/docs-doofinder-com.json": 3,
           "mintlify-llms/specs/docs-electronhub-ai.json": 1,
-          "mintlify-llms/specs/docs-factory-ai.json": 218,
           "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 2,
-          "mintlify-llms/specs/docs-givebutter-com.json": 11
+          "mintlify-llms/specs/docs-geekai-co.json": 16,
+          "mintlify-llms/specs/docs-givebutter-com.json": 11,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 13,
+          "mintlify-llms/specs/docs-immutable-com.json": 0,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 0,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 49
         }
       }
     },
@@ -1504,26 +1628,26 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
-          "mintlify-llms/specs/developer-fin-com.json": 4,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 8,
           "mintlify-llms/specs/developer-suki-ai.json": 2,
-          "mintlify-llms/specs/developers-dwolla-com.json": 19,
           "mintlify-llms/specs/developers-particle-network.json": 6,
           "mintlify-llms/specs/docs-abliteration-ai.json": 8,
           "mintlify-llms/specs/docs-aiornot-com.json": 2,
           "mintlify-llms/specs/docs-architect-exchange.json": 0,
           "mintlify-llms/specs/docs-bigcapital-app.json": 2,
-          "mintlify-llms/specs/docs-brew-new.json": 34,
           "mintlify-llms/specs/docs-capy-ai.json": 2,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
-          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-context-dev.json": 7,
+          "mintlify-llms/specs/docs-desivocal-com.json": 0,
           "mintlify-llms/specs/docs-doofinder-com.json": 2,
           "mintlify-llms/specs/docs-electronhub-ai.json": 1,
-          "mintlify-llms/specs/docs-factory-ai.json": 218,
           "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 2,
-          "mintlify-llms/specs/docs-givebutter-com.json": 11
+          "mintlify-llms/specs/docs-geekai-co.json": 11,
+          "mintlify-llms/specs/docs-givebutter-com.json": 11,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 5,
+          "mintlify-llms/specs/docs-immutable-com.json": 0,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 0,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 49
         }
       }
     },
@@ -1554,176 +1678,27 @@
         "fixture": [],
         "compile": [],
         "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 4,
-          "mintlify-llms/specs/developer-fin-com.json": 4,
+          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 8,
           "mintlify-llms/specs/developer-suki-ai.json": 2,
-          "mintlify-llms/specs/developers-dwolla-com.json": 19,
           "mintlify-llms/specs/developers-particle-network.json": 6,
           "mintlify-llms/specs/docs-abliteration-ai.json": 8,
           "mintlify-llms/specs/docs-aiornot-com.json": 2,
           "mintlify-llms/specs/docs-architect-exchange.json": 0,
           "mintlify-llms/specs/docs-bigcapital-app.json": 2,
-          "mintlify-llms/specs/docs-brew-new.json": 34,
           "mintlify-llms/specs/docs-capy-ai.json": 2,
           "mintlify-llms/specs/docs-cloud-cdata-com.json": 6,
-          "mintlify-llms/specs/docs-context-dev.json": 4,
+          "mintlify-llms/specs/docs-context-dev.json": 7,
+          "mintlify-llms/specs/docs-desivocal-com.json": 0,
           "mintlify-llms/specs/docs-doofinder-com.json": 2,
           "mintlify-llms/specs/docs-electronhub-ai.json": 1,
-          "mintlify-llms/specs/docs-factory-ai.json": 218,
           "mintlify-llms/specs/docs-fish-audio.json": 1,
-          "mintlify-llms/specs/docs-geekai-co.json": 2,
-          "mintlify-llms/specs/docs-givebutter-com.json": 11
+          "mintlify-llms/specs/docs-geekai-co.json": 11,
+          "mintlify-llms/specs/docs-givebutter-com.json": 11,
+          "mintlify-llms/specs/docs-gowinston-ai.json": 5,
+          "mintlify-llms/specs/docs-immutable-com.json": 0,
+          "mintlify-llms/specs/docs-litellm-agent-platform-ai.json": 0,
+          "mintlify-llms/specs/docs-mcpjam-com.json": 49
         }
-      }
-    },
-    "gen-ruby-data": {
-      "language": "ruby",
-      "inserts": [],
-      "run": {
-        "documents": 119,
-        "failed": 0,
-        "buckets": {}
-      },
-      "compile": {
-        "documents": 20,
-        "failed": 0,
-        "buckets": {}
-      },
-      "coverage": {
-        "subjects": 41,
-        "skipped": [],
-        "rendered": 16,
-        "fallback": [],
-        "failed": {
-          "PlainString": [
-            "the run completed with no file for the subject"
-          ],
-          "DateTimeString": [
-            "the run completed with no file for the subject"
-          ],
-          "DateString": [
-            "the run completed with no file for the subject"
-          ],
-          "UuidString": [
-            "the run completed with no file for the subject"
-          ],
-          "ByteString": [
-            "the run completed with no file for the subject"
-          ],
-          "BinaryString": [
-            "the run completed with no file for the subject"
-          ],
-          "EmailString": [
-            "the run completed with no file for the subject"
-          ],
-          "UriString": [
-            "the run completed with no file for the subject"
-          ],
-          "PlainInteger": [
-            "the run completed with no file for the subject"
-          ],
-          "Int32Integer": [
-            "the run completed with no file for the subject"
-          ],
-          "Int64Integer": [
-            "the run completed with no file for the subject"
-          ],
-          "PlainNumber": [
-            "the run completed with no file for the subject"
-          ],
-          "FloatNumber": [
-            "the run completed with no file for the subject"
-          ],
-          "DoubleNumber": [
-            "the run completed with no file for the subject"
-          ],
-          "IntegerEnum": [
-            "the run completed with no file for the subject"
-          ],
-          "PlainBoolean": [
-            "the run completed with no file for the subject"
-          ],
-          "StringArray": [
-            "the run completed with no file for the subject"
-          ],
-          "RefArray": [
-            "the run completed with no file for the subject"
-          ],
-          "MapOnly": [
-            "the run completed with no file for the subject"
-          ],
-          "EmptyObject": [
-            "the run completed with no file for the subject"
-          ],
-          "OpenMap": [
-            "the run completed with no file for the subject"
-          ],
-          "NoType": [
-            "the run completed with no file for the subject"
-          ],
-          "DiscriminatedUnion": [
-            "the run completed with no file for the subject"
-          ],
-          "PlainUnion": [
-            "the run completed with no file for the subject"
-          ],
-          "AnyOfUnion": [
-            "the run completed with no file for the subject"
-          ]
-        },
-        "fixture": [],
-        "compile": [],
-        "fallbackTypes": {
-          "apifox/specs/raw/musicapi-docs-suno-style-ai-music-generation-api.json": 0,
-          "mintlify-llms/specs/apidoc-deerapi-com.json": 0,
-          "mintlify-llms/specs/developer-fin-com.json": 0,
-          "mintlify-llms/specs/developer-suki-ai.json": 0,
-          "mintlify-llms/specs/developers-dwolla-com.json": 0,
-          "mintlify-llms/specs/developers-particle-network.json": 0,
-          "mintlify-llms/specs/docs-abliteration-ai.json": 0,
-          "mintlify-llms/specs/docs-aiornot-com.json": 0,
-          "mintlify-llms/specs/docs-architect-exchange.json": 0,
-          "mintlify-llms/specs/docs-bigcapital-app.json": 0,
-          "mintlify-llms/specs/docs-brew-new.json": 0,
-          "mintlify-llms/specs/docs-capy-ai.json": 0,
-          "mintlify-llms/specs/docs-cloud-cdata-com.json": 0,
-          "mintlify-llms/specs/docs-context-dev.json": 0,
-          "mintlify-llms/specs/docs-doofinder-com.json": 0,
-          "mintlify-llms/specs/docs-electronhub-ai.json": 0,
-          "mintlify-llms/specs/docs-factory-ai.json": 0,
-          "mintlify-llms/specs/docs-fish-audio.json": 0,
-          "mintlify-llms/specs/docs-geekai-co.json": 0,
-          "mintlify-llms/specs/docs-givebutter-com.json": 0
-        }
-      }
-    },
-    "gen-ruby-faraday": {
-      "language": "ruby",
-      "inserts": [
-        "gen-ruby-data"
-      ],
-      "run": {
-        "documents": 119,
-        "failed": 5,
-        "buckets": {
-          "Registered definition mismatch": 5
-        }
-      },
-      "compile": {
-        "documents": 20,
-        "failed": 0,
-        "buckets": {}
-      },
-      "coverage": {
-        "subjects": 5,
-        "skipped": [],
-        "rendered": 5,
-        "fallback": [],
-        "failed": {},
-        "fixture": [],
-        "compile": [],
-        "fallbackTypes": null
       }
     }
   }

@@ -81,7 +81,7 @@ Deno.test('TypeInfo - writes the object default of a union as JSON', () => {
     ...inline(
       new OasUnion({
         ...OasUnion.filler,
-        members: [new OasString(OasString.filler), new OasObject(OasObject.filler)],
+        members: [new OasString(OasString.filler), new OasNumber(OasNumber.filler)],
         default: new Present({ a: [1, 2] })
       })
     ),

@@ -7,7 +7,7 @@ import { createTypealias } from '@skmtc/lang-swift/createIdentifier'
 import { SwiftComment } from '@skmtc/lang-swift/SwiftComment'
 import type { SwiftDocumented } from '@skmtc/lang-swift/SwiftDefinition'
 import { SwiftFileTypes, SwiftOwnType } from '@skmtc/lang-swift/SwiftTypeScope'
-import { SwiftCodableBase, toInlineName, toTypeName } from './base.ts'
+import { SwiftCodableBase, toTypeName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { toSwiftCodableValue } from './SwiftCodable.ts'
 
@@ -69,10 +69,12 @@ export class SwiftCodableProjection extends SwiftCodableBase
     this.declareAs(own.kind)
   }
 
-  // These two statics let another generator insert an inline schema with
-  // `insertNormalizedModel`. Its definition is a type alias, and a type
-  // that the alias needs is named from where the schema is in the
-  // document.
+  // These two statics let another generator insert a schema with no
+  // `$ref` with `insertNormalizedModel`: a scalar or an array. Its
+  // definition is a type alias. The parser makes each object, union and
+  // enum of two values or more a component, so the alias needs a type of
+  // its own only for an enum of one value. That type is named after the
+  // pointer of the schema.
   static schemaToValueFn: SchemaToValueFn = (
     { schema, destinationPath, required, context },
   ) => {
@@ -85,7 +87,7 @@ export class SwiftCodableProjection extends SwiftCodableBase
         context,
         destinationPath,
         toTypeName,
-        parts: [toInlineName(schema.stackTrail)],
+        parts: [schema.stackTrail.toSchemaPointer()],
       }),
     })
   }

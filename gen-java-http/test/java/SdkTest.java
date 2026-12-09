@@ -97,10 +97,10 @@ final class SdkTest {
   static void anInlineResponseIsARecord(FakeServer server, Api api) throws Exception {
     server.answer(200, "{\"total\":3,\"byStatus\":{\"sold\":1}}");
 
-    StoreService.GetApiStoreInventoryResponse inventory = api.store().getApiStoreInventory();
+    GetApiStoreInventoryResponse inventory = api.store().getApiStoreInventory();
 
     assertEquals(3L, inventory.total(), "total");
-    assertEquals(Map.of("sold", 1L), inventory.byStatus(), "byStatus");
+    assertEquals(Map.of("sold", 1L), inventory.byStatus().value(), "byStatus");
   }
 
   static void aStatusOutside2xxIsAnApiException(FakeServer server, Api api) throws Exception {

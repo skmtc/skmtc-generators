@@ -219,26 +219,16 @@ such as `None`, raises `TypeError`.
   key and by its name, so that code can make a model with Python names.
   When the value does not match the type of that field, the response is
   an `APIResponseValidationError`.
-- An inline body or response is a class in the module of its resource.
-  `@skmtc/gen-pydantic` names it from its place in the document only.
-  Two faults follow, and each one fails the run. The run then writes no
-  file.
-  - Two inline objects of one resource give one class name. Two tags
-    that give one module (`APIKey` and `ApiKey`) with the paths
-    `/a/{id}` and `/a/id` both give `AIdGetResponse200`. The message
-    says `has two schemas for the class 'AIdGetResponse200'` and names
-    the file and the place of each schema.
-  - An inline object has the name of a model that the resource imports:
-    the response component `schema` gives `ResponseSchema`, beside a
-    model named `ResponseSchema`. The message says `binds the name
-    'ResponseSchema' twice` and names the file and the module of the
-    import.
-
-  To fix either one, move the inline object to `components.schemas`
-  under a name of its own, in the document or with an overlay. Or clone
-  `@skmtc/gen-pydantic`, which makes the class (`InlineModel` in
-  `src/PydanticObject.ts`), and change `toInlineModelName` in its
-  `src/base.ts`.
+- An inline object, enum or union of a body, a response or a parameter
+  is a model of `@skmtc/gen-pydantic` in `types/`, with a module of its
+  own. The
+  parser makes it a component and names it from its place in the
+  document: the response of `GET /store/inventory` is
+  `GetApiStoreInventoryResponse`, and the parameter `page` of
+  `POST /accounts/{level}` is `CreateApiAccountsLevelPageParam`. When two
+  places give one name, the second gets a number
+  (`GetApiAIdResponse2`).
+- A multipart body gets no method, but its model is in `types/`.
 - A tag named `request` or `close` gives the accessor `request_` or
   `close_`: the base client has those two members.
 - A method name comes from the method and the path

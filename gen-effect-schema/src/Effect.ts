@@ -6,7 +6,7 @@
  */
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { Maybe, Nothing, nothing } from '@skmtc/core/Nothing'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EffectModifiers } from './modifiers.ts'
@@ -60,6 +60,18 @@ const toDefaultValue = (
 ): Maybe<unknown> => {
   if (!rendersDefaults(context)) {
     return nothing
+  }
+
+  // A ref with no `default` next to it has the default of its target. The
+  // parser moves the `default` of an inline schema to the component that
+  // it makes, and `Schema.optional` around a model does not run the
+  // default of the model.
+  if (schema.isRef()) {
+    const beside = Maybe.fromUndefined(schema.default)
+
+    return Nothing.is(beside)
+      ? toDefaultValue(context, context.resolveSchemaRefOnce(schema))
+      : beside
   }
 
   // A schema gives each as a `Maybe`, and a ref gives its sibling `default`

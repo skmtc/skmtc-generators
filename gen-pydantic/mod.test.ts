@@ -9,6 +9,7 @@
  * that keeps a reference (in its own fixture).
  */
 import { OasString } from '@skmtc/core/OasString'
+import { toRefParts } from '@skmtc/core/refFns'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
 import pydanticEntry from './mod.ts'
@@ -51,6 +52,7 @@ Deno.test('every model renders to its own module', () => {
     'types/metadata.py',
     'types/order.py',
     'types/order_item.py',
+    'types/order_properties_gift.py',
     'types/order_status.py',
     'types/pet.py',
     'types/team.py',
@@ -72,12 +74,8 @@ from pydantic import Field
 from .._models import BaseModel
 from .address import Address
 from .order_item import OrderItem
+from .order_properties_gift import OrderPropertiesGift
 from .order_status import OrderStatus
-
-
-class OrderGift(BaseModel):
-    wrap: bool
-
 
 
 class Order(BaseModel):
@@ -96,7 +94,26 @@ class Order(BaseModel):
 
     placed_at: datetime | None = Field(default=None, validation_alias="placedAt", serialization_alias="placedAt")
 
-    gift: OrderGift | None = None
+    gift: OrderPropertiesGift | None = None
+
+`,
+  )
+})
+
+Deno.test('an inline object is a class in a module of its own', () => {
+  const { artifacts } = generate()
+
+  // The parser gives the property `gift` of `Order` as the component
+  // `Order_properties_gift`.
+  assertEquals(
+    artifacts['types/order_properties_gift.py'],
+    `from __future__ import annotations
+
+from .._models import BaseModel
+
+
+class OrderPropertiesGift(BaseModel):
+    wrap: bool
 
 `,
   )
@@ -241,12 +258,12 @@ Deno.test('two keys that give one name are two fields', () => {
 })
 
 Deno.test('an inline object under a property named as a keyword keeps its own name', () => {
-  const message = generate(pydanticEntry, edgeFixture).artifacts['types/message.py']
+  const { artifacts } = generate(pydanticEntry, edgeFixture)
 
   // The trap: `content` is also a keyword of the document. Read by its
   // text, the property adds nothing and the class takes the name `Message`.
-  assertStringIncludes(message, 'class MessageContent(BaseModel):')
-  assertStringIncludes(message, 'content: MessageContent | None = None')
+  assertStringIncludes(artifacts['types/message_properties_content.py'], 'class MessagePropertiesContent(BaseModel):')
+  assertStringIncludes(artifacts['types/message.py'], 'content: MessagePropertiesContent | None = None')
 })
 
 Deno.test('a required property of one direction only is not required in the class', () => {
@@ -275,8 +292,8 @@ Deno.test('a model named as a library import does not take its place', () => {
   )
 })
 
-// Inline classes. A class name comes from the place of the schema, and two
-// places can give one name. Each test reads the fields, not only the names.
+// Inline objects. The parser makes each one a component, and names it from
+// its place. Each test reads the fields, not only the names.
 
 const object = (properties: Record<string, unknown>, required: string[] = []) => ({
   type: 'object',
@@ -294,7 +311,7 @@ const toDocument = (schemas: Record<string, unknown>) => ({
 const alpha = object({ alpha: { type: 'string' } }, ['alpha'])
 const beta = object({ beta: { type: 'integer' } }, ['beta'])
 
-Deno.test('two keys with no ASCII letter are two inline classes', () => {
+Deno.test('two keys with no ASCII letter are two classes', () => {
   // The trap: neither key added anything to the name, so both classes took
   // the name of their parent, `Order`.
   const { artifacts } = generate(
@@ -304,10 +321,10 @@ Deno.test('two keys with no ASCII letter are two inline classes', () => {
 
   const order = artifacts['types/order.py']
 
-  assertStringIncludes(order, 'class OrderU540DU524D(BaseModel):\n    alpha: str\n')
-  assertStringIncludes(order, 'class OrderU4F4FU6240(BaseModel):\n    beta: int\n')
-  assertStringIncludes(order, 'field_: OrderU540DU524D = Field(')
-  assertStringIncludes(order, 'field__2: OrderU4F4FU6240 = Field(')
+  assertStringIncludes(artifacts['types/order_properties1cadmz3.py'], 'class OrderProperties1cadmz3(BaseModel):\n    alpha: str\n')
+  assertStringIncludes(artifacts['types/order_properties4w4zmi.py'], 'class OrderProperties4w4zmi(BaseModel):\n    beta: int\n')
+  assertStringIncludes(order, 'field_: OrderProperties1cadmz3 = Field(')
+  assertStringIncludes(order, 'field__2: OrderProperties4w4zmi = Field(')
 })
 
 Deno.test('an inline parent and its inline child each keep their fields', () => {
@@ -325,79 +342,20 @@ Deno.test('an inline parent and its inline child each keep their fields', () => 
     }),
   )
 
-  const order = artifacts['types/order.py']
+  const ship = artifacts['types/order_properties_ship.py']
 
-  assertStringIncludes(order, 'class OrderShipU540DU524D(BaseModel):\n    child_field: int = Field(')
-  assertStringIncludes(order, 'class OrderShip(BaseModel):\n    parent_field: str = Field(')
-  assertStringIncludes(order, '    field_: OrderShipU540DU524D = Field(')
-  assertStringIncludes(order, 'class Order(BaseModel):\n    ship: OrderShip\n')
-})
-
-Deno.test('two inline schemas that give one class name fail the run and name both', () => {
-  // The trap: the second schema got the class of the first without an
-  // error: `ship_to_2: OrderShipTo`, with the fields of `ship_to`.
-  const clashes: [Record<string, unknown>, string[]][] = [
-    [
-      { ship_to: alpha, shipTo: beta },
-      ["'OrderShipTo'", '#/components/schemas/Order/properties/ship_to', '#/components/schemas/Order/properties/shipTo'],
-    ],
-    [
-      { shipTo: beta, ship_to: alpha },
-      ["'OrderShipTo'", '#/components/schemas/Order/properties/ship_to', '#/components/schemas/Order/properties/shipTo'],
-    ],
-    [
-      { '+1': alpha, '-1': beta },
-      ["'Order1'", '#/components/schemas/Order/properties/+1', '#/components/schemas/Order/properties/-1'],
-    ],
-    [
-      // Each key has a digit, so each adds `2` and no code points.
-      { '名前2': alpha, '住所2': beta },
-      ["'Order2'", '#/components/schemas/Order/properties/名前2', '#/components/schemas/Order/properties/住所2'],
-    ],
-    [
-      { a: { ...object({ value: alpha }, ['value']), additionalProperties: beta } },
-      ["'OrderAValue'", '#/components/schemas/Order/properties/a/properties/value', '#/components/schemas/Order/properties/a/additionalProperties'],
-    ],
-  ]
-
-  clashes.forEach(([properties, parts]) => {
-    const { artifacts, manifest } = generate(pydanticEntry, toDocument({ Order: object(properties) }))
-
-    const text = JSON.stringify(manifest)
-
-    // A failed model fails the run: no file is written.
-    assertEquals(Object.keys(artifacts), [])
-    ;['@/types/order.py', 'has two schemas for the class', ...parts].forEach((part) => assertStringIncludes(text, part))
-  })
-})
-
-Deno.test('an inline class with the name of a component in the same file stops the run', () => {
-  // `Order.shipTo` is inline and `Order.billTo` is the component
-  // `OrderShipTo`. The file would bind the name twice, and Python keeps the last.
-  const { artifacts, manifest } = generate(
-    pydanticEntry,
-    toDocument({
-      Order: object({ shipTo: alpha, billTo: { $ref: '#/components/schemas/OrderShipTo' } }, ['shipTo', 'billTo']),
-      OrderShipTo: beta,
-    }),
+  assertStringIncludes(
+    artifacts['types/order_properties_ship_properties1cadmz3.py'],
+    'class OrderPropertiesShipProperties1cadmz3(BaseModel):\n    child_field: int = Field(',
   )
-
-  const text = JSON.stringify(manifest.parseIssues)
-
-  // The render fails, so the run writes no file. The message names the
-  // file, the name and both sources.
-  assertEquals(Object.keys(artifacts), [])
-  ;[
-    'RUN_FAILED',
-    "'@/types/order.py' binds the name 'OrderShipTo' twice",
-    'a definition of this file',
-    "the import from '@/types/order_ship_to.py'",
-  ].forEach((part) => assertStringIncludes(text, part))
+  assertStringIncludes(ship, 'class OrderPropertiesShip(BaseModel):\n    parent_field: str = Field(')
+  assertStringIncludes(ship, '    field_: OrderPropertiesShipProperties1cadmz3 = Field(')
+  assertStringIncludes(artifacts['types/order.py'], 'class Order(BaseModel):\n    ship: OrderPropertiesShip\n')
 })
 
 Deno.test('a schema that the parser merges, or that is a member of a union, has one class of its own', () => {
-  // The place of a schema is what tells two inline schemas apart, so each
-  // schema that the parser makes must have a place of its own.
+  // Each schema that the parser makes must have a place of its own, and so
+  // a name of its own.
   const { artifacts, manifest } = generate(
     pydanticEntry,
     toDocument({
@@ -416,88 +374,124 @@ Deno.test('a schema that the parser merges, or that is a member of a union, has 
 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
-  assertStringIncludes(artifacts['types/combined.py'], 'class CombinedAllOfA(BaseModel):\n    alpha: str\n')
-  assertStringIncludes(artifacts['types/combined.py'], 'class CombinedAllOfB(BaseModel):\n    beta: int\n')
-  assertStringIncludes(artifacts['types/both.py'], 'class BothAllOfMeta(BaseModel):\n    alpha: str\n\n    beta: int\n')
-  assertStringIncludes(artifacts['types/shape.py'], 'class ShapeOneOf0(BaseModel):\n    alpha: str\n')
-  assertStringIncludes(artifacts['types/shape.py'], 'class ShapeOneOf1(BaseModel):\n    beta: int\n')
+  assertStringIncludes(
+    artifacts['types/combined_all_of_properties_a.py'],
+    'class CombinedAllOfPropertiesA(BaseModel):\n    alpha: str\n',
+  )
+  assertStringIncludes(
+    artifacts['types/combined_all_of_properties_b.py'],
+    'class CombinedAllOfPropertiesB(BaseModel):\n    beta: int\n',
+  )
+  assertStringIncludes(
+    artifacts['types/both_all_of_properties_meta.py'],
+    'class BothAllOfPropertiesMeta(BaseModel):\n    alpha: str\n\n    beta: int\n',
+  )
+  assertStringIncludes(artifacts['types/shape_one_of0.py'], 'class ShapeOneOf0(BaseModel):\n    alpha: str\n')
+  assertStringIncludes(artifacts['types/shape_one_of1.py'], 'class ShapeOneOf1(BaseModel):\n    beta: int\n')
   assertStringIncludes(artifacts['types/shape.py'], 'type Shape = ShapeOneOf0 | ShapeOneOf1\n')
-  assertStringIncludes(artifacts['types/holder.py'], '    shape: HolderShapeAnyOf0 | HolderShapeAnyOf1\n')
-  assertEquals(artifacts['types/address.py'].split('class AddressGeo(BaseModel)').length, 2)
+  assertStringIncludes(
+    artifacts['types/holder_properties_shape.py'],
+    'type HolderPropertiesShape = HolderPropertiesShapeAnyOf0 | HolderPropertiesShapeAnyOf1\n',
+  )
+  assertStringIncludes(artifacts['types/holder.py'], '    shape: HolderPropertiesShape\n')
+  assertStringIncludes(artifacts['types/address_properties_geo.py'], 'class AddressPropertiesGeo(BaseModel):\n    alpha: str\n')
   assertEquals(artifacts['types/order.py'].includes('class Address'), false)
 })
 
-Deno.test('one key that gives a short name is a class with its own fields', () => {
-  const { artifacts } = generate(pydanticEntry, toDocument({ Order: object({ '名前2': alpha }, ['名前2']) }))
-
-  const order = artifacts['types/order.py']
-
-  assertStringIncludes(order, 'class Order2(BaseModel):\n    alpha: str\n')
-  assertStringIncludes(order, 'class Order(BaseModel):\n    field_2: Order2 = Field(')
-})
-
-Deno.test('a key with no letter and no digit fails the run, in a component and in an inline parent', () => {
-  // `🚚` adds nothing to the name, so the inline class has the name of its
-  // parent. The trap: the parent found the class of the child and lost its
-  // own fields, with no error.
-  const truck = { '🚚': beta }
-
-  const inComponent = generate(pydanticEntry, toDocument({ Order: object({ id: { type: 'string' }, ...truck }, ['id', '🚚']) }))
-
-  assertEquals(Object.keys(inComponent.artifacts), [])
-  assertStringIncludes(
-    JSON.stringify(inComponent.manifest),
-    "Registered definition mismatch: 'Order' in file '@/types/order.py'",
-  )
-
-  const inInlineParent = generate(
-    pydanticEntry,
-    toDocument({ Order: object({ ship: object({ parentField: { type: 'string' }, ...truck }, ['parentField', '🚚']) }, ['ship']) }),
-  )
-
-  assertEquals(Object.keys(inInlineParent.artifacts), [])
-  ;[
-    "has two schemas for the class 'OrderShip'",
-    '#/components/schemas/Order/properties/ship/properties/🚚',
-    "the inline schema at '#/components/schemas/Order/properties/ship'",
-  ].forEach((part) => assertStringIncludes(JSON.stringify(inInlineParent.manifest), part))
-})
-
-Deno.test('an inline class named as a library import does not take its place', () => {
-  // `Base.model` gives `BaseModel`, the class that each model extends.
-  const { artifacts } = generate(pydanticEntry, toDocument({ Base: object({ model: alpha }, ['model']) }))
-
-  const base = artifacts['types/base.py']
-
-  assertStringIncludes(base, 'class BaseModel_(BaseModel):\n    alpha: str\n')
-  assertStringIncludes(base, 'class Base(BaseModel):\n    model: BaseModel_\n')
-})
-
-Deno.test('the parts of two places can join into one class name, and the run fails', () => {
-  // `Report` + `GeneratedItem`, and `Report` + `Generated` + `Item`. The
-  // name does not keep where each part ends.
+Deno.test('a key with no letter and no digit is a class with its own fields', () => {
+  // `🚚` adds nothing to a name. The trap: the class of the key had the
+  // name of its parent, and the parent lost its own fields.
   const { artifacts, manifest } = generate(
     pydanticEntry,
-    toDocument({ Report: object({ generatedItem: alpha, generated: object({ item: beta }, ['item']) }) }),
+    toDocument({ Order: object({ id: { type: 'string' }, '🚚': beta }, ['id', '🚚']) }),
   )
 
-  assertEquals(Object.keys(artifacts), [])
-  ;[
-    "has two schemas for the class 'ReportGeneratedItem'",
-    '#/components/schemas/Report/properties/generatedItem',
-    '#/components/schemas/Report/properties/generated/properties/item',
-  ].forEach((part) => assertStringIncludes(JSON.stringify(manifest), part))
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  assertStringIncludes(artifacts['types/order.py'], 'class Order(BaseModel):\n    id: str\n\n    field_: OrderProperties18hbfyl = Field(')
+  assertStringIncludes(artifacts['types/order_properties18hbfyl.py'], 'class OrderProperties18hbfyl(BaseModel):\n    beta: int\n')
 })
 
-Deno.test('a key with no ASCII letter is in the name of the classes below it', () => {
-  // Changed in 0.2.0: this was `OrderItem`, the name that `Order.item` gives too.
+Deno.test('an inline object in an array is a class, and the field is a list of it', () => {
   const { artifacts } = generate(
     pydanticEntry,
     toDocument({ Order: object({ '名前': { type: 'array', items: alpha } }) }),
   )
 
-  assertStringIncludes(artifacts['types/order.py'], 'class OrderU540DU524DItem(BaseModel):\n    alpha: str\n')
-  assertStringIncludes(artifacts['types/order.py'], 'field_: list[OrderU540DU524DItem] | None = Field(')
+  assertStringIncludes(
+    artifacts['types/order_properties1cadmz3_items.py'],
+    'class OrderProperties1cadmz3Items(BaseModel):\n    alpha: str\n',
+  )
+  assertStringIncludes(artifacts['types/order.py'], 'field_: list[OrderProperties1cadmz3Items] | None = Field(')
+})
+
+Deno.test('an inline map, an empty object and an enum are type aliases of their own', () => {
+  const { artifacts } = generate(
+    pydanticEntry,
+    toDocument({
+      Settings: object({
+        tags: { type: 'object', additionalProperties: { type: 'string' } },
+        extra: { type: 'object' },
+        mode: { type: 'string', enum: ['fast', 'slow'] },
+      }),
+    }),
+  )
+
+  assertStringIncludes(artifacts['types/settings.py'], '    tags: SettingsPropertiesTags | None = None\n')
+  assertStringIncludes(artifacts['types/settings_properties_tags.py'], 'type SettingsPropertiesTags = dict[str, str]\n')
+  assertStringIncludes(artifacts['types/settings_properties_extra.py'], 'type SettingsPropertiesExtra = dict[str, object]\n')
+  assertStringIncludes(artifacts['types/settings_properties_mode.py'], 'type SettingsPropertiesMode = Literal["fast", "slow"]\n')
+})
+
+Deno.test('an object with properties where a type is written fails and names its place', () => {
+  const contexts: GenerateContextType[] = []
+
+  generate({
+    ...pydanticEntry,
+    transform: ({ context }) => {
+      contexts.push(context)
+    },
+  })
+
+  const [context] = contexts
+
+  // The parser gives no such schema: as if another generator had built it.
+  const schema = context.resolveSchemaRefOnce(toRefParts({ $ref: '#/components/schemas/Address' }))
+
+  assertThrows(
+    () => toPydanticType({ context, destinationPath: '@/types/address.py', schema, required: true }),
+    Error,
+    '#/components/schemas/Address is an object with properties where a type is written',
+  )
+})
+
+Deno.test('a map and an empty object that another generator gives with no $ref are a dict', () => {
+  const contexts: GenerateContextType[] = []
+
+  generate(
+    {
+      ...pydanticEntry,
+      transform: ({ context }) => {
+        contexts.push(context)
+      },
+    },
+    toDocument({ Tags: { type: 'object', additionalProperties: { type: 'string' } }, Extra: { type: 'object' } }),
+  )
+
+  const [context] = contexts
+
+  // The parser gives a `$ref` to such a component: as if another generator
+  // had passed its schema.
+  const toType = (name: string) =>
+    `${
+      toPydanticType({
+        context,
+        destinationPath: '@/types/holder.py',
+        schema: context.resolveSchemaRefOnce(toRefParts({ $ref: `#/components/schemas/${name}` })),
+        required: true,
+      })
+    }`
+
+  assertEquals([toType('Tags'), toType('Extra')], ['dict[str, str]', 'dict[str, object]'])
 })
 
 // The trap: the text next to a `$ref` is the raw text of the document, so an

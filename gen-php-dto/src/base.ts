@@ -16,7 +16,6 @@ import { finalReadonlyClass } from '@skmtc/lang-php/createIdentifier'
 import type { PhpIdentifierType } from '@skmtc/lang-php/PhpIdentifier'
 import { PhpName } from '@skmtc/lang-php/PhpName'
 import { PhpString } from '@skmtc/lang-php/PhpString'
-import { toGeneratedPath } from '@skmtc/lang-php/toGeneratedPath'
 import { toPhpModelProjectionBase } from '@skmtc/lang-php/toPhpModelProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -72,27 +71,11 @@ export const ADDITIONAL_PROPERTIES = 'additionalProperties'
 
 /**
  * The name of a model, from its ref only. `toModelName` names a component
- * by its `refName`, and any other target by its whole pointer. The class of
- * a model has this name, and an inline object below a component with no
- * declaration takes it first.
+ * by its `refName`, and any other target by its whole pointer. The class or
+ * the enum of a model has this name.
  */
 export const toModelPhpName = (ref: RefParts): PhpName =>
   new PhpName(toModelName(ref))
-
-/** The name of the class of an inline object of a property: `OrderShipTo`. */
-export const toPropertyClassName = (parent: PhpName, key: string): PhpName =>
-  parent.with(key)
-
-/** The name of the class of an inline object in an array: `OrderLinesItem`. */
-export const toItemClassName = (parent: PhpName): PhpName => parent.with('item')
-
-/** The name of the class of an inline object in a map: `OrderLabelsValue`. */
-export const toValueClassName = (parent: PhpName): PhpName =>
-  parent.with('value')
-
-/** The name of the class of an inline object that is a member of a union, by its number from 1: `PetOwnerOption1`. */
-export const toMemberClassName = (parent: PhpName, index: number): PhpName =>
-  parent.with(`option ${index + 1}`)
 
 /** The message of the error for a value of a discriminator that no member of the union has. */
 export const toUnknownTagMessage = (propertyName: string): string =>
@@ -290,31 +273,6 @@ export const toPhpDtoModelDeclaration = (
   }
 
   return declaration
-}
-
-type PhpDtoInlineIdentityArgs = {
-  context: GenerateContextType
-  /** The name of the parent declaration, with the words of the place of the object in it. */
-  inlineName: PhpName
-}
-
-/**
- * The name and the file of the class of an inline object.
- *
- * The class takes the name of its parent first, as a hand-written SDK
- * names a nested type: the property `ship_to` of `Order` is `OrderShipTo`.
- * It has a file of its own, named after the class, as a model has. The
- * engine adds the suffix of generated files to the path of a model, and
- * this path gets the same one.
- */
-export class PhpDtoInlineIdentity {
-  name: string
-  path: string
-
-  constructor({ context, inlineName }: PhpDtoInlineIdentityArgs) {
-    this.name = inlineName.toClassName()
-    this.path = toGeneratedPath(context, `@/${MODEL_FOLDER}/${this.name}.php`)
-  }
 }
 
 export const PhpDtoBase = toPhpModelProjectionBase<EnrichmentSchema>({

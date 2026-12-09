@@ -34,11 +34,11 @@ Deno.test('one file for each service, one for the client, and the models', () =>
 
   assertEquals(Object.keys(artifacts).toSorted(), [
     'Api/ApiClientServices.generated.cs',
+    'Api/GetApiStoreInventoryResponse.generated.cs',
     'Api/NewPet.generated.cs',
     'Api/Pet.generated.cs',
     'Api/PetStatus.generated.cs',
     'Api/PetsService.generated.cs',
-    'Api/StoreInventoryGetResponse200.generated.cs',
     'Api/StoreService.generated.cs',
   ])
 })
@@ -168,17 +168,17 @@ Deno.test('a request with no parameters is the request alone, and an inline resp
 
   assertStringIncludes(
     artifacts['Api/StoreService.generated.cs'],
-    `    public Task<StoreInventoryGetResponse200> GetApiStoreInventoryAsync(CancellationToken cancellationToken = default)
+    `    public Task<GetApiStoreInventoryResponse> GetApiStoreInventoryAsync(CancellationToken cancellationToken = default)
     {
         var request = new ApiRequest(HttpMethod.Get, "/store/inventory");
 
-        return client.SendAsync<StoreInventoryGetResponse200>(request, cancellationToken);
+        return client.SendAsync<GetApiStoreInventoryResponse>(request, cancellationToken);
     }
 `,
   )
   assertStringIncludes(
-    artifacts['Api/StoreInventoryGetResponse200.generated.cs'],
-    'public sealed record StoreInventoryGetResponse200',
+    artifacts['Api/GetApiStoreInventoryResponse.generated.cs'],
+    'public sealed record GetApiStoreInventoryResponse',
   )
 })
 
@@ -388,27 +388,33 @@ Deno.test('an operation with a parameter in a form that the client does not writ
 Deno.test('an operation with a parameter that is an object, or an array of objects, gets no method', () => {
   const filter = { type: 'object', properties: { name: { type: 'string' } } }
 
+  // The parser makes each object a component, so the model of it has a
+  // file. No service has the operation.
   assertEquals(
-    generate(
-      withOperation({
-        parameters: [{ name: 'filter', in: 'query', schema: filter }],
-      }),
-    ).artifacts,
-    {},
+    Object.keys(
+      generate(
+        withOperation({
+          parameters: [{ name: 'filter', in: 'query', schema: filter }],
+        }),
+      ).artifacts,
+    ),
+    ['Api/GetApiPetsFilterParam.generated.cs'],
   )
   assertEquals(
-    generate(
-      withOperation({
-        parameters: [
-          {
-            name: 'filters',
-            in: 'header',
-            schema: { type: 'array', items: filter },
-          },
-        ],
-      }),
-    ).artifacts,
-    {},
+    Object.keys(
+      generate(
+        withOperation({
+          parameters: [
+            {
+              name: 'filters',
+              in: 'header',
+              schema: { type: 'array', items: filter },
+            },
+          ],
+        }),
+      ).artifacts,
+    ),
+    ['Api/GetApiPetsFiltersParamItems.generated.cs'],
   )
 })
 

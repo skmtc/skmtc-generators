@@ -12,16 +12,37 @@ function schemaToValibot(
   required = true
 ): string {
   const stackTrail = new StackTrail(['TEST'])
-  const parsedSchema = toSchemaV3({ schema, context: toParseContext(), stackTrail })
+  const parseContext = toParseContext()
+  const parsedSchema = toSchemaV3({ schema, context: parseContext, stackTrail })
+  // The parser makes each nested object, union and enum a component, with a
+  // $ref in its place. The parsed document holds those components.
+  const oasDocument = parseContext.parse(stackTrail)
 
   const result = toValibotValue({
     schema: parsedSchema,
     destinationPath: '/test',
     required,
-    context: toGenerateContext()
+    context: toGenerateContext({ oasDocument })
   })
 
   return result.toString()
+}
+
+// The parser makes each nested object, union and enum of a schema a
+// component. This renders each component by its key.
+function componentsToValibot(schema: OpenAPIV3.SchemaObject): Record<string, string> {
+  const stackTrail = new StackTrail(['TEST'])
+  const parseContext = toParseContext()
+  toSchemaV3({ schema, context: parseContext, stackTrail })
+  const oasDocument = parseContext.parse(stackTrail)
+  const context = toGenerateContext({ oasDocument })
+
+  return Object.fromEntries(
+    Object.entries(oasDocument.value.components?.schemas ?? {}).map(([name, component]) => [
+      name,
+      `${toValibotValue({ schema: component, destinationPath: '/test', required: true, context })}`
+    ])
+  )
 }
 
 // ============================================================================
@@ -150,7 +171,10 @@ Deno.test('toValibotValue - array of objects', () => {
       required: ['id']
     }
   }
-  assertEquals(schemaToValibot(schema), 'v.array(v.object({id: v.string()}))')
+  assertEquals(schemaToValibot(schema), 'v.array(tESTItems)')
+  assertEquals(componentsToValibot(schema), {
+    TEST_items: "v.object({id: v.string()})",
+  })
 })
 
 // ============================================================================
@@ -234,8 +258,12 @@ Deno.test('toValibotValue - nested object', () => {
   }
   assertEquals(
     schemaToValibot(schema),
-    'v.object({user: v.object({id: v.string(), profile: v.object({name: v.string()})})})'
+    'v.object({user: tESTPropertiesUser})'
   )
+  assertEquals(componentsToValibot(schema), {
+    TEST_properties_user: "v.object({id: v.string(), profile: tESTPropertiesUserPropertiesProfile})",
+    TEST_properties_user_properties_profile: "v.object({name: v.string()})",
+  })
 })
 
 // The trap: wrapping a key in quotes by hand breaks on a key that holds a
@@ -297,8 +325,12 @@ Deno.test('toValibotValue - union with objects', () => {
   }
   assertEquals(
     schemaToValibot(schema),
-    "v.union([v.object({type: v.literal('cat'), meow: v.boolean()}), v.object({type: v.literal('dog'), bark: v.boolean()})])"
+    "v.union([tESTOneOf0, tESTOneOf1])"
   )
+  assertEquals(componentsToValibot(schema), {
+    TEST_oneOf_0: "v.object({type: v.literal('cat'), meow: v.boolean()})",
+    TEST_oneOf_1: "v.object({type: v.literal('dog'), bark: v.boolean()})",
+  })
 })
 
 // ============================================================================
@@ -419,8 +451,13 @@ Deno.test('toValibotValue - deeply nested structure', () => {
   }
   assertEquals(
     schemaToValibot(schema),
-    'v.object({level1: v.object({level2: v.array(v.object({level3: v.object({value: v.string()})}))})})'
+    'v.object({level1: tESTPropertiesLevel1})'
   )
+  assertEquals(componentsToValibot(schema), {
+    TEST_properties_level1: "v.object({level2: v.array(tESTPropertiesLevel1PropertiesLevel2Items)})",
+    TEST_properties_level1_properties_level2_items: "v.object({level3: tESTPropertiesLevel1PropertiesLevel2ItemsPropertiesLevel3})",
+    TEST_properties_level1_properties_level2_items_properties_level3: "v.object({value: v.string()})",
+  })
 })
 
 Deno.test('toValibotValue - additionalProperties with boolean true', () => {

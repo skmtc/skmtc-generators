@@ -17,7 +17,7 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 13)
+    assertEquals(Object.keys(artifacts).length, 16)
 
     assertEquals(await checkRust({ name: 'models', artifacts }), [])
   },
@@ -29,7 +29,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(edgeFixture)
 
-    assertEquals(Object.keys(artifacts).length, 10)
+    assertEquals(Object.keys(artifacts).length, 15)
 
     assertEquals(await checkRust({ name: 'models', artifacts }), [])
   },
@@ -41,7 +41,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(namesFixture, '.generated')
 
-    assertEquals(Object.keys(artifacts).length, 26)
+    assertEquals(Object.keys(artifacts).length, 35)
 
     // `decode.rs` reads JSON into the models: a union with a discriminator,
     // and two properties of one Rust name.

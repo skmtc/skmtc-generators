@@ -19,12 +19,15 @@ import {
  * Where a schema renders, and the name of the type that a declaration
  * declares. Go writes three schemas in two ways:
  *
- * - An object with properties is a struct where it is declared, and the
- *   name of that struct where a type is written.
  * - A string with an enum is a type with a constant for each value where
  *   it is declared, and `string` where a type is written.
  * - A `$ref` is the name of its target where it is declared, and a
  *   pointer to it where a type is written and the value can be absent.
+ *
+ * - An object with properties is a struct where it is declared. Where a
+ *   type is written and the value can be absent, it is a pointer to the
+ *   struct. The parser makes each object of the document a component, so
+ *   a type position of a document has a `$ref` to it and not the object.
  */
 type Position = { declares: string } | undefined
 

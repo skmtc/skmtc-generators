@@ -526,13 +526,14 @@ Deno.test('a response that is not JSON gives no method, and a parameter that is 
     artifacts['src/Api/DefaultService.php'].includes('function getApiReport'),
     false,
   )
-  // The class of an inline object is named after the method and the parameter.
+  // The parser makes the inline object a component, named after the
+  // method, the parameter and its place.
   assertStringIncludes(
     artifacts['src/Api/DefaultService.php'],
     `    /**
      * GET /pets
      *
-     * @param list<GetApiPetsFiltersItem>|null $filters
+     * @param list<GetApiPetsFiltersParamItems>|null $filters
      * @throws ApiException
      * @throws GuzzleException
      * @throws JsonException
@@ -540,7 +541,7 @@ Deno.test('a response that is not JSON gives no method, and a parameter that is 
     public function getApiPets(?array $filters = null): void
 `,
   )
-  assertEquals('src/Model/GetApiPetsFiltersItem.php' in artifacts, true)
+  assertEquals('src/Model/GetApiPetsFiltersParamItems.php' in artifacts, true)
 })
 
 const toNamesDocument = (model: string) => ({
@@ -620,7 +621,7 @@ Deno.test('a path parameter is required, and an inline body is a class named aft
     'src/Api/Client.php',
     'src/Api/DefaultService.php',
     'src/Model/CreateApiPetsPetIdBody.php',
-    'src/Model/CreateApiPetsPetIdBodyOwner.php',
+    'src/Model/CreateApiPetsPetIdBodyPropertiesOwner.php',
     'src/Model/Transport.php',
   ])
 })

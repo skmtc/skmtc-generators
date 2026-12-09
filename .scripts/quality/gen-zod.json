@@ -1,11 +1,11 @@
 {
   "functions": 48,
-  "mean": 2.71,
+  "mean": 2.83,
   "max": 8,
   "over": 0,
   "router": {
     "name": "Zod.ts: toZodValue",
-    "score": 16
+    "score": 17
   },
   "outsideClass": {
     "allowed": 7,

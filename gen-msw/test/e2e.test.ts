@@ -128,7 +128,9 @@ Deno.test('e2e - an application/vnd.api+json response gets its example and Conte
     examples: { first: { value: { name: 'Grace Hopper' } } }
   })
 
-  assertStringIncludes(handlers, 'http.get<never, never, {name: string}>')
+  // The parser makes the response object a component, which the handler imports from gen-typescript.
+  assertStringIncludes(handlers, "import type {GetApiUsersResponse} from '@/types/getApiUsersResponse.generated.ts'")
+  assertStringIncludes(handlers, 'http.get<never, never, GetApiUsersResponse>')
   assertStringIncludes(handlers, '"Grace Hopper"')
   assertStringIncludes(handlers, `, { headers: { 'Content-Type': "application/vnd.api+json" } })`)
 })
@@ -136,7 +138,7 @@ Deno.test('e2e - an application/vnd.api+json response gets its example and Conte
 Deno.test('e2e - an application/json;v=1.0 response gets collated data and its Content-Type', () => {
   const handlers = toHandlers('application/json;v=1.0', { schema: userSchema })
 
-  assertStringIncludes(handlers, 'http.get<never, never, {name: string}>')
+  assertStringIncludes(handlers, 'http.get<never, never, GetApiUsersResponse>')
   assertStringIncludes(handlers, '"Ada Lovelace"')
   assertStringIncludes(handlers, `'Content-Type': "application/json;v=1.0"`)
 })
@@ -144,7 +146,7 @@ Deno.test('e2e - an application/json;v=1.0 response gets collated data and its C
 Deno.test('e2e - a */* response with an object schema is read as JSON, with no Content-Type', () => {
   const handlers = toHandlers('*/*', { schema: userSchema })
 
-  assertStringIncludes(handlers, 'http.get<never, never, {name: string}>')
+  assertStringIncludes(handlers, 'http.get<never, never, GetApiUsersResponse>')
   assertStringIncludes(handlers, '"Ada Lovelace"')
   assertEquals(handlers.includes('Content-Type'), false)
 })
@@ -186,7 +188,7 @@ Deno.test('e2e - examples come from the media type toJsonContent picks, not the 
 
   const handlers = artifacts['src/mocks/handlers.generated.ts']
 
-  assertStringIncludes(handlers, 'http.get<never, never, {name: string}>')
+  assertStringIncludes(handlers, 'http.get<never, never, GetApiUsersResponse>')
   assertStringIncludes(handlers, '"Grace Hopper"')
   assertStringIncludes(handlers, `'Content-Type': "application/vnd.api+json"`)
 })
@@ -196,7 +198,7 @@ Deno.test('e2e - an application/json response sends no Content-Type of its own',
 
   assertStringIncludes(
     handlers,
-    `http.get<never, never, {name: string}>('/users', () => {
+    `http.get<never, never, GetApiUsersResponse>('/users', () => {
   return HttpResponse.json({
   "name": "Ada Lovelace"
 })

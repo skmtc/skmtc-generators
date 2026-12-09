@@ -65,6 +65,10 @@ change the generator.
 The resource is the first segment of the path. Names come from the method and the path, never from
 `operationId`: `GET /users/{id}` is `getApiUsersId`.
 
+The parser makes each object, union and enum (two values or more) of the document a model. A model gets its name from
+its place: the object of the `200` response of `GET /search` is `getApiSearchResponse`, in
+`@/types/`. The route file keeps the schema of the parameters and each array or scalar.
+
 For `GET /users/{id}`, with a `200` and a `404` response:
 
 ```ts
@@ -193,6 +197,9 @@ A `limit` with `default: 20` is then `z.coerce.number().int().default(20)`, and 
   (`z.coerce.number()`), a boolean from `true` or `false` (`z.stringbool()`), and an array from one
   value or from several. The handler gets numbers, booleans and arrays. Blank text is not a number:
   `?page=` is refused, not read as 0.
+- A parameter or a form field whose schema is a model reads text too. Such a schema is a `$ref`, or
+  a union, an object or an enum that the parser makes a model. The route then uses the twin of the
+  model that gen-zod writes for text, such as `pageSizeFromString`.
 - A body under any other media type has no validator. The handler gets the stream of the request,
   unread, as `body`.
 - An operation that a `security` applies to runs `authorize` before its validators.
@@ -240,7 +247,6 @@ you want in `settings.include`. To do more, change the generator: the last colum
 
 | Your document has                                                             | What you get                                                      | What to do                                                                                                                     |
 | ----------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| A parameter or a form field whose schema is a `$ref` to a number or boolean   | The validator refuses each request. The model does not read text  | Write the schema in place, not as a `$ref`. Or coerce in the model with a clone of gen-zod                                     |
 | A parameter that is an enum of numbers                                        | The validator refuses each request. The literals do not read text | Declare the enum as strings, or change `ZodInteger.ts` in a clone of gen-zod                                                   |
 | A response under a range (`4XX`), or a `default` with a body that is not JSON | No case. The handler cannot return it                             | Throw Hono's `HTTPException` in the handler and answer in `app.onError`. Or add a class. `RouteResponses.ts`, `RouteAction.ts` |
 | An operation with only `default` or range responses                           | No route. The manifest lists it as `notSupported`                 | Give the operation a status in the document, or change `isSupported`. `mod.ts`                                                 |

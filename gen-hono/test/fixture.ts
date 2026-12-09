@@ -159,6 +159,8 @@ export const honoDocument: OpenAPIV3.Document = {
       },
     },
     // Parameters arrive as text: a number, a boolean and an array among them.
+    // The parser makes the union of `q` and the enum of `mode` models of
+    // their own, and `page` is a `$ref` in the document.
     '/search': {
       get: {
         parameters: [
@@ -170,6 +172,9 @@ export const honoDocument: OpenAPIV3.Document = {
             required: true,
             schema: { type: 'array', items: { type: 'string' } },
           },
+          { name: 'q', in: 'query', schema: { oneOf: [{ type: 'integer' }, { type: 'boolean' }] } },
+          { name: 'page', in: 'query', schema: { $ref: '#/components/schemas/PageSize' } },
+          { name: 'mode', in: 'query', schema: { type: 'string', enum: ['fast', 'slow'] } },
         ],
         responses: {
           '200': {
@@ -183,6 +188,9 @@ export const honoDocument: OpenAPIV3.Document = {
                     limit: { type: 'integer' },
                     active: { type: 'boolean' },
                     tags: { type: 'array', items: { type: 'string' } },
+                    q: {},
+                    page: { type: 'integer' },
+                    mode: { type: 'string' },
                   },
                 },
               },
@@ -231,6 +239,7 @@ export const honoDocument: OpenAPIV3.Document = {
         required: ['id', 'name'],
         properties: { id: { type: 'string' }, name: { type: 'string' } },
       },
+      PageSize: { type: 'integer', minimum: 1 },
       Login: {
         type: 'object',
         required: ['email', 'password', 'remember'],

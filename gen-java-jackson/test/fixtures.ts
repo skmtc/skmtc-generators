@@ -281,7 +281,10 @@ export const textFixture = {
   },
 }
 
-/** Inline schemas that ask for a name that their file cannot give them. */
+/**
+ * Inline schemas beside a model and a Java type of the same name, enums of
+ * one value, and a property named as the map of `additionalProperties`.
+ */
 export const clashFixture = {
   openapi: '3.0.3',
   info: { title: 'Clash fixture', version: '0.0.1' },

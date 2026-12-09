@@ -13,14 +13,14 @@ Deno.test('toMemberTag - two members that share a refName each take their own ta
   assertEquals([a, b].map($ref => toMemberTag(toRefParts({ $ref }), { a, b })), ['a', 'b'])
 })
 
-Deno.test('a name enrichment names a component, and frees its default name for a synthesized sibling', () => {
+Deno.test('a name enrichment names a component', () => {
   const document = toDocumentObject({
     openapi: '3.1.0',
     info: { title: 'Refs', version: '1' },
     paths: {},
     components: {
       schemas: {
-        // The inline `metadata` is synthesized as `OrderMetadata`, the component's default name.
+        // The parser makes the inline `metadata` the component `Order_properties_metadata`.
         Order: { type: 'object', properties: { metadata: { type: 'object', properties: { a: { type: 'string' } } } } },
         OrderMetadata: { type: 'object', properties: { b: { type: 'string' } } }
       }
@@ -43,12 +43,11 @@ Deno.test('a name enrichment names a component, and frees its default name for a
       toGeneratorConfigMap: () => ({ '@skmtc/gen-kotlin-jackson': kotlinJacksonEntry })
     }).artifacts
 
-  assertEquals(run({}), {})
-
   const classes = Object.values(run({ OrderMetadata: { main: { name: 'StoredMetadata' } } })).join('\n')
 
-  assertStringIncludes(classes, 'class OrderMetadata(')
+  assertStringIncludes(classes, 'class OrderPropertiesMetadata(')
   assertStringIncludes(classes, 'class StoredMetadata(')
+  assertEquals(classes.includes('class OrderMetadata('), false)
 })
 
 const text = { type: 'string' }
@@ -101,7 +100,7 @@ const members = { Dog: toMember('bark'), Cat: toMember('meow') }
 const toSupertypes = (kotlin: string, name: string): string[] =>
   (new RegExp(`class ${name}\\([^)]*\\)\\s*:\\s*([^\\n{]+)`).exec(kotlin)?.[1] ?? '').split(',').map(each => each.trim())
 
-Deno.test('a deep ref to a sealed union in a property - its members declare it, and the inline union too', () => {
+Deno.test('a deep ref to a sealed union in a property - its members declare it once', () => {
   const kotlin = generate({
     schemas: {
       ...members,
@@ -110,9 +109,12 @@ Deno.test('a deep ref to a sealed union in a property - its members declare it, 
     }
   })
 
+  // The parser points `H.pet` at the same target as the deep ref, so one
+  // sealed interface serves both.
   assertStringIncludes(kotlin, 'sealed interface Pet')
-  assertEquals(toSupertypes(kotlin, 'Dog').toSorted(), ['HPet', 'Pet'])
-  assertEquals(toSupertypes(kotlin, 'Cat').toSorted(), ['HPet', 'Pet'])
+  assertStringIncludes(kotlin, 'val pet: Pet? = null')
+  assertEquals(toSupertypes(kotlin, 'Dog'), ['Pet'])
+  assertEquals(toSupertypes(kotlin, 'Cat'), ['Pet'])
 })
 
 Deno.test('a deep ref to a sealed union in $defs - its members declare it', () => {
@@ -146,15 +148,19 @@ Deno.test('a deep ref that only an operation holds - the parent its members decl
   assertEquals(toSupertypes(kotlin, 'Dog'), ['Pet'])
 })
 
-Deno.test('an inline object in a target outside the components is named from its model', () => {
+Deno.test('an inline object in a target outside the components is a model of its own', () => {
   const disk = { type: 'object', properties: { meta: { type: 'object', properties: { size: text } } } }
   const kotlin = generate({
     roots: { 'x-m': { Disk: disk } },
     schemas: { V: { type: 'object', properties: { d: { $ref: '#/x-m/Disk' } } } }
   })
 
+  // The parser names the model from the place of the target (with a
+  // hash of its root) and the key of the property.
+  const meta = /val meta: (\w+DiskPropertiesMeta)\? = null/.exec(kotlin)?.[1]
+
   assertStringIncludes(kotlin, 'class Disk(')
-  assertStringIncludes(kotlin, 'class DiskMeta(')
+  assertStringIncludes(kotlin, `data class ${meta}(\n    val size: String? = null\n)`)
 })
 
 Deno.test('toMemberTag - a mapping value that is no pointer is matched by its last segment', () => {

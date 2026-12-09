@@ -5,18 +5,10 @@ import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { createRecord } from '@skmtc/lang-csharp/createIdentifier'
 import { CsGeneric } from '@skmtc/lang-csharp/CsGeneric'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
-import { findInlineType } from '@skmtc/lang-csharp/findInlineType'
-import {
-  toIdentifierType,
-  toInlineRecordName,
-  toInlineRecordPath,
-} from './base.ts'
 import { toCsStjType } from './CsStj.ts'
 import { CsStjOptional } from './CsStjOptional.ts'
-import { CsStjRecord } from './CsStjRecord.ts'
 import { CsStjUnknown } from './CsStjScalars.ts'
 
 type CsStjObjectArgs = {
@@ -28,16 +20,17 @@ type CsStjObjectArgs = {
 }
 
 /**
- * An object where a type is written: in a property, in a list.
+ * An object with no properties where a type is written: in a property, in
+ * a list. It is a dictionary with string keys.
  *
- * With properties it is a record, which a type position can only name:
- * `CsStjInlineRecord` declares the record in a file of its own. With none
- * it is a dictionary with string keys.
+ * An object with properties is a record, and a type position only names
+ * it. The parser makes each such object a component, so the position has
+ * a `$ref` to it (see the router).
  */
 export class CsStjObject extends CsSnippet {
   type = 'object' as const
-  objectProperties: CsStjInlineRecord | null
-  recordProperties: CsStjDictionary | null
+  objectProperties = null
+  recordProperties: CsStjDictionary
   modifiers: Modifiers
 
   constructor(
@@ -52,18 +45,7 @@ export class CsStjObject extends CsSnippet {
 
     this.modifiers = modifiers
 
-    const hasProperties = toIdentifierType(objectSchema) === 'record'
-
-    this.objectProperties = hasProperties
-      ? new CsStjInlineRecord({
-        context,
-        generatorKey,
-        objectSchema,
-        modifiers,
-      })
-      : null
-
-    this.recordProperties = hasProperties ? null : new CsStjDictionary({
+    this.recordProperties = new CsStjDictionary({
       context,
       generatorKey,
       destinationPath,
@@ -73,67 +55,7 @@ export class CsStjObject extends CsSnippet {
   }
 
   override toString(): string {
-    return `${this.objectProperties ?? this.recordProperties}`
-  }
-}
-
-type CsStjInlineRecordArgs = {
-  context: GenerateContextType
-  objectSchema: OasObject
-  modifiers: Modifiers
-  generatorKey: GeneratorKey
-}
-
-/**
- * An inline object with properties: a record declared in a file of its
- * own, and its name. The name comes from where the schema is in the
- * document, so each walk of one schema gives one record, from any file.
- * The first walk declares the record, and each later one finds it.
- *
- * A second schema with the same name stops the run (`findInlineType`): a
- * component of that name has the same file.
- */
-class CsStjInlineRecord extends CsSnippet {
-  name: string
-  // The type of each property by its key: the contract that peers read.
-  properties: Record<string, TypeSystemValue>
-  annotation: CsStjOptional
-
-  constructor(
-    { context, generatorKey, objectSchema, modifiers }: CsStjInlineRecordArgs,
-  ) {
-    super({ context, generatorKey })
-
-    this.name = toInlineRecordName(objectSchema.stackTrail)
-    this.annotation = new CsStjOptional({ type: this.name, modifiers })
-
-    const destinationPath = toInlineRecordPath(this.name, context)
-
-    const declared = findInlineType(context, {
-      name: this.name,
-      stackTrail: objectSchema.stackTrail,
-      destinationPath,
-    })?.value
-
-    const record = declared instanceof CsStjRecord
-      ? declared
-      : this.defineAndRegister({
-        identifier: createRecord(this.name),
-        value: new CsStjRecord({
-          context,
-          generatorKey,
-          destinationPath,
-          objectSchema,
-          typeName: this.name,
-        }),
-        destinationPath,
-      }).value
-
-    this.properties = record.properties
-  }
-
-  override toString(): string {
-    return `${this.annotation}`
+    return `${this.recordProperties}`
   }
 }
 

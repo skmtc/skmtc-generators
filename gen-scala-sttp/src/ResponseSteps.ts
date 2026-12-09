@@ -14,7 +14,7 @@ type ResponseReadArgs = {
   context: GenerateContextType
   destinationPath: string
   schema: OasSchema | OasRef<'schema'>
-  /** Where the type is written: the file of the service declares an inline type. */
+  /** Where the type is written: the file of the service declares an inline enum of one value. */
   place: ScalaCircePlace
 }
 

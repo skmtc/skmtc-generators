@@ -30,7 +30,7 @@ Deno.test({
     const { artifacts } = generate(petstore)
 
     // Also fails when a file that `sdk.rs` does not need is missing.
-    assertEquals(Object.keys(artifacts).length, 6)
+    assertEquals(Object.keys(artifacts).length, 8)
 
     assertEquals(
       await checkRust({
@@ -57,6 +57,7 @@ Deno.test({
       'api/operations.rs',
       'api/types/mod.rs',
       'api/types/part_type.rs',
+      'api/types/patch_api_things_thing_name_parts_type_sort_param.rs',
       'api/types/thing.rs',
     ])
 
@@ -84,6 +85,8 @@ Deno.test({
     assertEquals(Object.keys(artifacts).toSorted(), [
       'api/mod.rs',
       'api/operations.generated.rs',
+      'api/types/create_api_files_body.generated.rs',
+      'api/types/mod.rs',
     ])
 
     assertEquals(

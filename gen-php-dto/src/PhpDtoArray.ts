@@ -4,7 +4,7 @@ import type { Stringable } from '@skmtc/core/Stringable'
 import { PhpDocList } from '@skmtc/lang-php/PhpDocType'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
-import { ITEM, toItemClassName } from './base.ts'
+import { ITEM } from './base.ts'
 import { type PhpDtoValue, toPhpDtoValue } from './PhpDto.ts'
 import { PhpDtoNullable } from './PhpDtoNullable.ts'
 import { PhpDtoItemsRead } from './PhpDtoRead.ts'
@@ -42,7 +42,6 @@ export class PhpDtoArray extends PhpSnippet {
       modifiers,
       expression,
       output,
-      inlineName,
       inPlace,
     }: PhpDtoValueArgs<OasArray>,
   ) {
@@ -57,7 +56,6 @@ export class PhpDtoArray extends PhpSnippet {
       schema: schema.items,
       required: true,
       expression: new PhpVariable(ITEM),
-      inlineName: toItemClassName(inlineName),
       inPlace,
     })
 

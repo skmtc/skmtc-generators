@@ -1,13 +1,11 @@
 import { camelCase } from '@skmtc/core/strings'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import { toModelName } from '@skmtc/core/refFns'
-import type { StackTrail } from '@skmtc/core/StackTrail'
 import {
   isPyIdentifierName,
   pyKeywords,
   sanitizeIdentifier,
   snakeCase,
-  toInlineClassName,
   toPyModelProjectionBase,
 } from '@skmtc/lang-python'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -58,10 +56,6 @@ export const toModelKind = (keys: string[]): ModelKind =>
 
 /** The name of a model with the suffix. */
 const toTypedDictName = (name: string): string => `${name}${SUFFIX}`
-
-/** The name of an inline object, from where it is in the document: `OrderShipToTypedDict`. */
-export const toInlineModelName = (stackTrail: StackTrail): string =>
-  toTypedDictName(toInlineClassName(stackTrail))
 
 export const TypedDictBase = toPyModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,

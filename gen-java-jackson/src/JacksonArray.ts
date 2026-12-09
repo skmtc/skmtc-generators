@@ -2,7 +2,7 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasArray } from '@skmtc/core/OasArray'
 import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
 import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
-import { GENERATOR_KEY, ITEM, toInlineName } from './base.ts'
+import { GENERATOR_KEY } from './base.ts'
 import { type JacksonType, toJacksonValue } from './Jackson.ts'
 import { LIST } from './lib.ts'
 
@@ -10,7 +10,6 @@ type JacksonArrayArgs = {
   context: GenerateContextType
   destinationPath: string
   schema: OasArray
-  inlineName: string
 }
 
 /** An array: `List<Pet>`. */
@@ -19,7 +18,7 @@ export class JacksonArray extends JavaSnippet {
   items: JacksonType
 
   constructor(
-    { context, destinationPath, schema, inlineName }: JacksonArrayArgs,
+    { context, destinationPath, schema }: JacksonArrayArgs,
   ) {
     super({
       context,
@@ -37,7 +36,6 @@ export class JacksonArray extends JavaSnippet {
       context,
       destinationPath,
       schema: schema.items,
-      inlineName: toInlineName(inlineName, ITEM),
     })
   }
 

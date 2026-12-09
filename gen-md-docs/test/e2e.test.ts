@@ -136,6 +136,9 @@ Deno.test('e2e - the operation document renders the composed Markdown', () => {
       '**id** `string` required — The pet identifier',
       '## Responses',
       '### `200` — A pet',
+      '[`GetApiPetsIdResponse`](#type-GetApiPetsIdResponse)',
+      '## Referenced types',
+      '### <a id="type-GetApiPetsIdResponse"></a>GetApiPetsIdResponse',
       '`object`\n- **id** `integer`\n- **name** `string`'
     ].join('\n\n')
   )

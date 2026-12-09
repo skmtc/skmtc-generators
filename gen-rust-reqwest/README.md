@@ -197,10 +197,17 @@ for each other error, and for a body that is not the JSON of `E`.
   `cargo clippy` gives no warning for a method with more than seven.
 - Two parameters that give one Rust name get a number (`id`, `id2`). So
   does a parameter named `body`.
-- An inline body, response or parameter that is an object or an enum is
-  a type in `operations.rs`. `@skmtc/gen-rust-serde` names it from its
-  place in the document: see its README. An inline parameter gets the
-  number of its place: `PetsGetParameters2`.
+- The parser makes an inline body, response or parameter that is an
+  object, an enum or a union a model. It is in `types`, as each
+  component is. Its name comes from the operation and the place: the
+  response of `GET /store/inventory` is `GetApiStoreInventoryResponse`,
+  and the parameter `sort` of a `PATCH` is `…SortParam`. A body that the
+  client cannot send, such as a multipart body, is a model too.
+- The parser leaves a string with an `enum` of one value in place. A
+  parameter that is such a string has an enum in the file of the
+  client, with a long name from its place:
+  `PathsPets…GetParameters0Schema`. Make the string a component to
+  give it a name.
 - A method name comes from the method and the path
   (`get_api_pets_pet_id`). Two paths that differ only by signs or by
   case give one name. Examples are `/orders` and `/orders.`, and

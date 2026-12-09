@@ -12,16 +12,37 @@ function schemaToArktype(
   required = true
 ): string {
   const stackTrail = new StackTrail(['TEST'])
-  const parsedSchema = toSchemaV3({ schema, context: toParseContext(), stackTrail })
+  const parseContext = toParseContext()
+  const parsedSchema = toSchemaV3({ schema, context: parseContext, stackTrail })
+  // The parser makes each nested object, union and enum a component, with a
+  // $ref in its place. The parsed document holds those components.
+  const oasDocument = parseContext.parse(stackTrail)
 
   const result = toArktypeValue({
     schema: parsedSchema,
     destinationPath: '/test',
     required,
-    context: toGenerateContext()
+    context: toGenerateContext({ oasDocument })
   })
 
   return result.toString()
+}
+
+// The parser makes each nested object, union and enum of a schema a
+// component. This renders each component by its key.
+function componentsToArktype(schema: OpenAPIV3.SchemaObject): Record<string, string> {
+  const stackTrail = new StackTrail(['TEST'])
+  const parseContext = toParseContext()
+  toSchemaV3({ schema, context: parseContext, stackTrail })
+  const oasDocument = parseContext.parse(stackTrail)
+  const context = toGenerateContext({ oasDocument })
+
+  return Object.fromEntries(
+    Object.entries(oasDocument.value.components?.schemas ?? {}).map(([name, component]) => [
+      name,
+      `${toArktypeValue({ schema: component, destinationPath: '/test', required: true, context })}`
+    ])
+  )
 }
 
 // ============================================================================
@@ -110,7 +131,10 @@ Deno.test('toArktypeValue - array of objects', () => {
       required: ['name']
     }
   }
-  assertEquals(schemaToArktype(schema), '[{ name: "string" }, "[]"]')
+  assertEquals(schemaToArktype(schema), '[tESTItems, "[]"]')
+  assertEquals(componentsToArktype(schema), {
+    TEST_items: '{ name: "string" }',
+  })
 })
 
 // ============================================================================
@@ -182,7 +206,10 @@ Deno.test('toArktypeValue - nested object', () => {
     },
     required: ['user']
   }
-  assertEquals(schemaToArktype(schema), '{ user: { name: "string" } }')
+  assertEquals(schemaToArktype(schema), '{ user: tESTPropertiesUser }')
+  assertEquals(componentsToArktype(schema), {
+    TEST_properties_user: '{ name: "string" }',
+  })
 })
 
 Deno.test('toArktypeValue - object with special characters in keys', () => {
@@ -230,7 +257,11 @@ Deno.test('toArktypeValue - union with objects', () => {
       }
     ]
   }
-  assertEquals(schemaToArktype(schema), '[{ name: "string" }, "|", { count: "number" }]')
+  assertEquals(schemaToArktype(schema), '[tESTOneOf0, "|", tESTOneOf1]')
+  assertEquals(componentsToArktype(schema), {
+    TEST_oneOf_0: '{ name: "string" }',
+    TEST_oneOf_1: '{ count: "number" }',
+  })
 })
 
 // ============================================================================
@@ -335,7 +366,11 @@ Deno.test('toArktypeValue - deeply nested structure', () => {
     },
     required: ['data']
   }
-  assertEquals(schemaToArktype(schema), '{ data: [{ user: { profiles: "string[]" } }, "[]"] }')
+  assertEquals(schemaToArktype(schema), '{ data: [tESTPropertiesDataItems, "[]"] }')
+  assertEquals(componentsToArktype(schema), {
+    TEST_properties_data_items: "{ user: tESTPropertiesDataItemsPropertiesUser }",
+    TEST_properties_data_items_properties_user: '{ profiles: "string[]" }',
+  })
 })
 
 Deno.test('toArktypeValue - additionalProperties with boolean true', () => {

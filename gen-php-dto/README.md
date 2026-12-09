@@ -143,7 +143,11 @@ A `oneOf` or an `anyOf` has one of three forms.
   ```
 
   The values come from the `mapping` of the discriminator. A member that the
-  `mapping` does not name has the name of its schema as its value.
+  `mapping` does not name has the values that it allows for the property
+  itself (`kind: { enum: ['cat'] }`). A member with neither has the name of
+  its schema as its value. For an inline member that name is the one that
+  the parser gives it (`Pet_oneOf_0`), which no JSON has: give such a member
+  an `enum` for the property, or a key in `mapping`.
 - **Each member a string, a number, an integer or a boolean.** The type is the
   union of their PHP types (`string|int`). `json_decode` gives each one in its
   PHP form, so `from` reads the value as it is.
@@ -163,18 +167,27 @@ class.
 
 ### An inline object
 
-PHP has no class that a property can declare in place. An inline object with
-properties is a class of its own, in a file of its own (`Model/OrderGift.php`).
-It takes the name of its parent first:
+PHP has no class that a property can declare in place. The parser of Skmtc
+makes each inline object, union and intersection a component. It does the same
+for each inline enum of two values or more. The place of the schema then has a
+`$ref` to that component. The generator writes such a component as it writes
+all components. An object with properties is a class in a file of its own
+(`Model/OrderPropertiesGift.php`). An enum is a backed enum in a file of its
+own. A union and a map get no file.
 
-| Inline object                                         | Class              |
-| ----------------------------------------------------- | ------------------ |
-| The property `gift` of `Order`                        | `OrderGift`        |
-| The items of the property `lines` of `Order`          | `OrderLinesItem`   |
-| The values of the map `labels` of `Order`             | `OrderLabelsValue` |
-| The other keys of `Order`                             | `OrderValue`       |
-| The second member of the union `owner` of `Pet`       | `PetOwnerOption2`  |
-| The items of the component `Lines`, which is an array | `LinesItem`        |
+The name comes from the place of the schema:
+
+| Inline object                                         | Class                                       |
+| ----------------------------------------------------- | ------------------------------------------- |
+| The property `gift` of `Order`                        | `OrderPropertiesGift`                       |
+| The items of the property `lines` of `Order`          | `OrderPropertiesLinesItems`                 |
+| The values of the map `labels` of `Order`             | `OrderPropertiesLabelsAdditionalProperties` |
+| The other keys of `Order`                             | `OrderAdditionalProperties`                 |
+| The second member of the union `owner` of `Pet`       | `PetPropertiesOwnerOneOf1`                  |
+| The items of the component `Lines`, which is an array | `LinesItems`                                |
+| The enum of the property `mode` of `Settings`         | `SettingsPropertiesMode`                    |
+
+An inline enum of one value stays a `string` or an `int`.
 
 ### Names
 
@@ -224,11 +237,6 @@ It takes the name of its parent first:
 - `OrderStatus::from` throws a `ValueError` for a value that the enum has no
   case for. A value that the API adds later fails `from` until you run the
   generator again.
-- An inline enum is a `string` or an `int`. Only a component that is an enum
-  gets an enum. An inline enum would get the name of its parent: `CaptureStatus`
-  for the property `status` of `Capture`. Real documents often have a component
-  with that name. With an enum for each inline enum, 5 more of 119 real
-  documents failed.
 - `from` does not check the JSON against the document. For a key in `required`
   that is not there, PHP gives a warning, and then a `TypeError` for `null`.
 - `json_encode` writes an empty map inside an array or inside another map as
@@ -244,15 +252,13 @@ It takes the name of its parent first:
   `list<mixed>`. Two or more such components that refer to each other get the
   same type.
 - Each class is in one namespace, so each name must be different in the whole
-  folder. These clashes remain. For each, give one of the two another name in
-  the document or with an overlay. Or change the name in a clone of the
-  generator (`src/base.ts`).
-
-  | Clash                                   | Example                                                                  | What happens                                                                                                                                                                                                         |
-  | --------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | An inline object and a component        | The property `amount` of `Transfer`, beside a component `TransferAmount` | The run fails: `has two schemas for the class 'TransferAmount'`, or `Registered definition mismatch`, by which of the two comes first                                                                                |
-  | Two inline objects                      | The properties `ship_to` and `shipTo` of one object                      | The run fails: `has two schemas for the class 'OrderShipTo'`                                                                                                                                                         |
-  | Two components that give one class name | `Order` beside `ORDER` or `order`                                        | The run goes on with a warning. The second class gets a number (`Order2`), and is in the file of the first (`Order.php`), where PSR-4 does not find it. `settings.generate.deduplicate: "none"` fails the run for it |
+  folder. This clash remains: two components that give one class name, such as
+  `Order` beside `ORDER` or `order`. The run goes on with a warning. The second
+  class gets a number (`Order2`), and is in the file of the first
+  (`Order.php`), where PSR-4 does not find it.
+  `settings.generate.deduplicate: "none"` fails the run for it. Give one of the
+  two another name in the document or with an overlay. Or change the name in a
+  clone of the generator (`src/base.ts`).
 
 ## Change what it writes
 
@@ -281,10 +287,12 @@ const value = toPhpDtoValue({
   required: true,
   // The value as `json_decode` gave it.
   expression: new PhpVariable('data'),
-  // The name of the class of an inline object.
-  inlineName: new PhpName('CreateApiPetsResponse'),
 })
 
 String(value) // Pet
 String(value.read) // Pet::from($data)
 ```
+
+The router stops the run for an object with properties that has no `$ref`. PHP
+can write a class only by its name. The parser gives a `$ref` to each object of
+the document.

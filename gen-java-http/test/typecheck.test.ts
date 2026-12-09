@@ -51,6 +51,13 @@ Deno.test({
       'api/Api.java',
       'api/Box.java',
       'api/Circle.java',
+      'api/DeleteApiObjectsFiltersParamItems.java',
+      'api/GetApiConvertRequestResponse.java',
+      'api/GetApiEventsAtIdsRefCreatedParam.java',
+      'api/GetApiEventsAtIdsRefRefParam.java',
+      'api/GetApiObjectsXObjParam.java',
+      'api/GetApiSearchFilterParam.java',
+      'api/PageResponse.java',
       'api/ServicesService.java',
       'api/Shape.java',
       'api/Square.java',
@@ -79,6 +86,7 @@ Deno.test({
     // A failed run renders no files, and nothing then fails the check.
     assertEquals(Object.keys(artifacts).toSorted(), [
       'api/Api.java',
+      'api/CreateApiFilesBody.java',
       'api/FilesService.java',
       'api/RequestService.java',
     ])

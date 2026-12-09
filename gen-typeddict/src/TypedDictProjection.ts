@@ -42,7 +42,8 @@ export class TypedDictProjection extends TypedDictBase {
   }
 
   // These two statics let another generator insert an inline schema with
-  // `insertNormalizedModel`. Its definition is a type alias.
+  // `insertNormalizedModel`. Its definition is a type alias, so an object
+  // with properties, which only a `TypedDict` can declare, stops the run.
   static schemaToValueFn = (...args: Parameters<typeof toTypedDictType>) => {
     return toTypedDictType(...args)
   }

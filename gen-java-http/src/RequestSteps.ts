@@ -21,7 +21,6 @@ import {
   REQUEST_NAME,
   REQUEST_TYPE,
   toBodyParameterName,
-  toBodyTypeName,
 } from './base.ts'
 import type { NamedParameter } from './OperationParameters.ts'
 
@@ -102,8 +101,6 @@ export class ParameterStep {
 type RequestBodyArgs = {
   context: GenerateContextType
   destinationPath: string
-  /** The name of the method, which an inline body takes its name from. */
-  methodName: string
   /** The names of the parameters of the method, which the body takes its name in. */
   names: JavaNameScope
   schema: SchemaType
@@ -117,8 +114,8 @@ type RequestBodyArgs = {
  * that gives it to the request.
  *
  * The type of the parameter is the one that gen-java-jackson writes for
- * the schema: a `$ref` is the name of its model, and an inline object is
- * a nested record of the service, named from the method.
+ * the schema: a `$ref` is the name of its model. The parser makes an
+ * inline object a model, named from the operation: `CreateApiPetsBody`.
  */
 export class RequestBody {
   parameter: JavaParameter
@@ -129,7 +126,6 @@ export class RequestBody {
     {
       context,
       destinationPath,
-      methodName,
       names,
       schema,
       required,
@@ -140,7 +136,6 @@ export class RequestBody {
       context,
       destinationPath,
       schema,
-      inlineName: toBodyTypeName(methodName),
     })
 
     const { name } = new BodyName(type, names)

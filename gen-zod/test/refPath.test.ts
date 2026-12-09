@@ -104,10 +104,18 @@ Deno.test('a name enrichment keeps apart two components whose names differ only 
   const document = toSchemasDocument({ pet: toOwner('a'), Pet: toOwner('b') })
 
   // With no enrichment, both are in one file, and the second has a counter.
-  assertEquals(Object.keys(run(document).artifacts), ['src/types/pet.generated.ts'])
+  // The object of each `disk` is a model of its own, and the second of
+  // those has a counter too.
+  assertEquals(Object.keys(run(document).artifacts).sort(), [
+    'src/types/pet.generated.ts',
+    'src/types/petPropertiesDisk.generated.ts',
+    'src/types/petPropertiesDisk2.generated.ts'
+  ])
   assertStringIncludes(run(document).artifacts['src/types/pet.generated.ts'], 'export const pet2 =')
   assertEquals(Object.keys(run(document, { Pet: { main: { name: 'upperPet' } } }).artifacts).sort(), [
     'src/types/pet.generated.ts',
+    'src/types/petPropertiesDisk.generated.ts',
+    'src/types/petPropertiesDisk2.generated.ts',
     'src/types/upperPet.generated.ts'
   ])
 })

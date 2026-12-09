@@ -9,15 +9,12 @@ import {
   CLIENT_NAME,
   REQUEST_NAME,
   RETURN_DESCRIPTION,
-  toResponseTypeName,
   TYPE_REFERENCE,
 } from './base.ts'
 
 type ResponseDecodeArgs = {
   context: GenerateContextType
   destinationPath: string
-  /** The name of the method, which an inline response takes its name from. */
-  methodName: string
   schema: SchemaType
   /** What the document says about the response. */
   description: Maybe<string>
@@ -43,7 +40,7 @@ export class ResponseDecode extends JavaSnippet {
   description: string
 
   constructor(
-    { context, destinationPath, methodName, schema, description }:
+    { context, destinationPath, schema, description }:
       ResponseDecodeArgs,
   ) {
     super({ context })
@@ -52,7 +49,6 @@ export class ResponseDecode extends JavaSnippet {
       context,
       destinationPath,
       schema,
-      inlineName: toResponseTypeName(methodName),
     })
 
     this.typeReference = new JavaTypeName({

@@ -161,12 +161,14 @@ the status, the body as text, and the headers of the response.
 - `ApiRequest` writes a parameter with reflection
   (`JsonSerializer.SerializeToElement`). Thus the SDK is not safe for the
   trimmer or for native AOT.
-- An inline body or response is a record in a file of its own.
-  `@skmtc/gen-csharp-stj` names it from its place in the document
-  (`PetsPostBody`), and not from the name of the method. See the limits in its
-  README. The engine can give an inline schema a name from the method only as a
-  model with a declaration. A body that is a list or a string has no declaration
-  in C#. So the router of `@skmtc/gen-csharp-stj` writes each type, in one way.
+- The parser of Skmtc makes an inline object of a body, a response or a
+  parameter a component. Thus it is a record in a file of its own. The parser
+  names it from the method and the path: the body of `POST /pets` is
+  `CreateApiPetsBody`, and the response of `GET /store/inventory` is
+  `GetApiStoreInventoryResponse`. A body that is a list or a string has no
+  declaration in C#, so the method writes its type in place.
+- An operation that the client cannot send gets no method. The models of its
+  inline objects still have files.
 - Every name is in one namespace. The generator makes no check for these
   clashes. For each, give one of the two another name in the document or with an
   overlay. You can also change the name in a clone of the generator.

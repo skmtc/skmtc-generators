@@ -1,13 +1,9 @@
-import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
-import type { GenerateContextType } from '@skmtc/core/generate'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { toModelName } from '@skmtc/core/refFns'
-import type { StackTrail } from '@skmtc/core/StackTrail'
 import { CsName } from '@skmtc/lang-csharp/CsName'
 import { toCsModelProjectionBase } from '@skmtc/lang-csharp/toCsModelProjectionBase'
-import { toInlineTypeName } from '@skmtc/lang-csharp/toInlineTypeName'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 
@@ -109,27 +105,6 @@ export const toIdentifierType = (
       return undefined
   }
 }
-
-/**
- * The name of the record of an inline object, from its place in the
- * document: the property `gift` of `Order` gives `OrderGift`.
- */
-export const toInlineRecordName = (stackTrail: StackTrail): string =>
-  toInlineTypeName(stackTrail)
-
-/**
- * The file of the record of an inline object: one file for each record,
- * named after it, as a model has. The engine adds the suffix of generated
- * files to the path of a model, and this path gets the same one.
- */
-export const toInlineRecordPath = (
-  name: string,
-  context: GenerateContextType,
-): string =>
-  applyGeneratedSuffix(
-    `@/${name}.cs`,
-    context.settings?.generatedSuffix ?? '.generated',
-  )
 
 /** The id of the generator: the name of its package. */
 export const GENERATOR_ID = denoJson.name

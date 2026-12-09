@@ -2,6 +2,12 @@
 
 An [ArkType](https://arktype.io) `type` for each component schema.
 
+The parser makes each nested object, union, intersection and map, and each
+enum of two values or more, a component. Its name comes from its place: the
+property `address` of `User` is `User_properties_address`. It gets a `type`
+and a file of its own, `userPropertiesAddress` in
+`@/types/userPropertiesAddress.generated.ts`, and `User` imports it.
+
 ## Strings
 
 - **Formats**: a format that ArkType has an exact keyword for gets that

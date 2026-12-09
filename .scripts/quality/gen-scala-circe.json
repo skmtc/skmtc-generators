@@ -1,5 +1,5 @@
 {
-  "functions": 116,
+  "functions": 108,
   "mean": 1.59,
   "max": 7,
   "over": 0,
@@ -20,6 +20,6 @@
   "templates": 0,
   "imports": {
     "barrel": 0,
-    "ownPath": 76
+    "ownPath": 73
   }
 }

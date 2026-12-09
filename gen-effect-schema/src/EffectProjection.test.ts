@@ -160,6 +160,25 @@ const fixture = {
   },
 }
 
+/** An inline enum and an inline object with a `default`: the parser makes each a component. */
+const inlineDefaultsDocument = {
+  openapi: '3.0.3',
+  info: { title: 'Inline defaults', version: '1.0.0' },
+  paths: {},
+  components: {
+    schemas: {
+      Order: {
+        type: 'object',
+        properties: {
+          status: { type: 'string', enum: ['a', 'b'], default: 'a' },
+          size: { type: 'integer', default: 3 },
+          plain: { type: 'string', enum: ['x', 'y'] },
+        },
+      },
+    },
+  },
+}
+
 type GenerateOptions = {
   /** The document, when a test needs one the fixture is not. */
   document?:
@@ -167,6 +186,7 @@ type GenerateOptions = {
     | typeof additionalPropertiesDocument
     | typeof patternDocument
     | typeof emptyEnumDocument
+    | typeof inlineDefaultsDocument
   /** This generator's `_generator` scope: `defaults`. */
   generator?: EnrichmentSchema['generator']
   /** Run the query-params consumer below alongside, as a route generator would. */
@@ -270,6 +290,10 @@ Deno.test('every model renders to its own file', () => {
     'schema-effect/categoryType.generated.ts',
     'schema-effect/edge.generated.ts',
     'schema-effect/filter.generated.ts',
+    // The parser makes each enum of two values or more a model of its own.
+    'schema-effect/filterPropertiesRadius.generated.ts',
+    'schema-effect/filterPropertiesTier.generated.ts',
+    'schema-effect/filterPropertiesWeight.generated.ts',
     'schema-effect/index.generated.ts',
     'schema-effect/metadata.generated.ts',
     'schema-effect/node.generated.ts',
@@ -628,13 +652,20 @@ Deno.test('a coerced ref to an object coerces its leaves, lone values and enums 
     filter,
     `import {Schema, SchemaTransformation} from 'effect'`,
   )
+  // The parser makes each enum of two values or more a model of its own.
+  // A number enum gets its own FromString twin, which the coerced object
+  // imports.
   assertStringIncludes(
     filter,
-    'radius: Schema.NumberFromString.check(Schema.isInt()).pipe(Schema.decodeTo(Schema.Literals([25, 50, 100]), SchemaTransformation.passthrough({ strict: false })))',
+    'radius: FilterPropertiesRadiusFromString, weight: Schema.optional(FilterPropertiesWeightFromString)',
   )
   assertStringIncludes(
-    filter,
-    'weight: Schema.optional(Schema.FiniteFromString.pipe(Schema.decodeTo(Schema.Literals([0.5, 1]), SchemaTransformation.passthrough({ strict: false }))))',
+    artifacts['schema-effect/filterPropertiesRadiusFromString.generated.ts'],
+    'export const FilterPropertiesRadiusFromString = Schema.NumberFromString.check(Schema.isInt()).pipe(Schema.decodeTo(Schema.Literals([25, 50, 100]), SchemaTransformation.passthrough({ strict: false })));',
+  )
+  assertStringIncludes(
+    artifacts['schema-effect/filterPropertiesWeightFromString.generated.ts'],
+    'export const FilterPropertiesWeightFromString = Schema.FiniteFromString.pipe(Schema.decodeTo(Schema.Literals([0.5, 1]), SchemaTransformation.passthrough({ strict: false })));',
   )
   assertStringIncludes(
     filter,
@@ -644,12 +675,16 @@ Deno.test('a coerced ref to an object coerces its leaves, lone values and enums 
   // lone value as one.
   assertStringIncludes(
     filter,
-    'tier: Schema.optional(Schema.Literals(["gold", "silver"])), tags: Schema.optional(Schema.ArrayEnsure(Schema.String))',
+    'tier: Schema.optional(FilterPropertiesTier), tags: Schema.optional(Schema.ArrayEnsure(Schema.String))',
   )
   // `main` is untouched.
   assertStringIncludes(
     artifacts['schema-effect/filter.generated.ts'],
-    'radius: Schema.Literals([25, 50, 100]), weight: Schema.optional(Schema.Literals([0.5, 1])), exact: Schema.optional(Schema.Literal(true))',
+    'radius: FilterPropertiesRadius, weight: Schema.optional(FilterPropertiesWeight), exact: Schema.optional(Schema.Literal(true))',
+  )
+  assertStringIncludes(
+    artifacts['schema-effect/filterPropertiesRadius.generated.ts'],
+    'export const FilterPropertiesRadius = Schema.Literals([25, 50, 100]);',
   )
 })
 
@@ -736,6 +771,25 @@ Deno.test('a component named with the reserved suffix is refused by name', () =>
     JSON.stringify(manifest.results),
     '"DateFromString":{"variant":{"main":"error"}}',
   )
+})
+
+Deno.test('a property keeps the default of its inline enum', () => {
+  // The trap: the parser moves `default` to the component it makes, and
+  // `Schema.optional(OrderPropertiesStatus)` does not run the default of
+  // the model.
+  const order = generate({ document: inlineDefaultsDocument, generator: { defaults: true } })
+    .artifacts['schema-effect/order.generated.ts']
+
+  assertStringIncludes(
+    order,
+    'status: OrderPropertiesStatus.pipe(Schema.withDecodingDefaultType(Effect.succeed("a")))',
+  )
+  assertStringIncludes(order, 'size: Schema.Int.pipe(Schema.withDecodingDefaultType(Effect.succeed(3)))')
+  assertStringIncludes(order, 'plain: Schema.optional(OrderPropertiesPlain)')
+
+  const without = generate({ document: inlineDefaultsDocument }).artifacts['schema-effect/order.generated.ts']
+
+  assertStringIncludes(without, 'status: Schema.optional(OrderPropertiesStatus)')
 })
 
 Deno.test('a default is decoded in only where the project asks for it', () => {

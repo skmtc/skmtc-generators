@@ -21,6 +21,8 @@ Deno.test('one file for each service, and the models', () => {
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
   assertEquals(Object.keys(artifacts).toSorted(), [
+    'Sources/PetStore/GetApiStoreInventoryResponse.generated.swift',
+    'Sources/PetStore/GetApiStoreInventoryResponsePropertiesByStatus.generated.swift',
     'Sources/PetStore/NewPet.generated.swift',
     'Sources/PetStore/Pet.generated.swift',
     'Sources/PetStore/PetStatus.generated.swift',
@@ -144,7 +146,7 @@ Deno.test('a response with no body gives a method with no result', () => {
   )
 })
 
-Deno.test('an inline response is a struct in the file of the service, named after the method', () => {
+Deno.test('an inline response is a model of its own, named after the method', () => {
   const { artifacts } = generate(petstore)
 
   const store = artifacts['Sources/PetStore/StoreService.generated.swift']
@@ -159,8 +161,11 @@ Deno.test('an inline response is a struct in the file of the service, named afte
 `,
   )
 
+  // The parser makes the inline response the component
+  // `GetApiStoreInventoryResponse`, so the service file declares no type.
+  assertEquals(store.includes('public struct GetApiStoreInventoryResponse'), false)
   assertStringIncludes(
-    store,
+    artifacts['Sources/PetStore/GetApiStoreInventoryResponse.generated.swift'],
     '\npublic struct GetApiStoreInventoryResponse: Codable, Hashable, Sendable {\n',
   )
 })
@@ -172,9 +177,16 @@ Deno.test('the edge document gives a service for each tag, and none for an opera
 
   // `FilesService` has the one operation of `/files` with a JSON body
   // and response, or none: the upload and the download get no method.
+  // gen-swift-codable still renders each component that the parser made
+  // from an inline schema, also the body of the upload.
   assertEquals(Object.keys(artifacts).toSorted(), [
+    'Sources/PetStore/CreateApiFilesBody.generated.swift',
     'Sources/PetStore/DefaultService.generated.swift',
     'Sources/PetStore/FilesService.generated.swift',
+    'Sources/PetStore/GetApiUsersIdNotesShapeParam.generated.swift',
+    'Sources/PetStore/PatchApiUsersIdNotesBody.generated.swift',
+    'Sources/PetStore/PatchApiUsersIdNotesFilterParam.generated.swift',
+    'Sources/PetStore/PatchApiUsersIdNotesResponse.generated.swift',
     'Sources/PetStore/RequestService.generated.swift',
     'Sources/PetStore/SessionService.generated.swift',
   ])
@@ -229,7 +241,7 @@ public struct SessionService: Sendable {
     /// Change the notes of a user.
     ///
     /// PATCH /users/{id}/notes
-    public func patchApiUsersIdNotes(id: String, since: Date, ifMatch: String, \`in\`: [String]? = nil, filter: JSONValue? = nil, body: PatchApiUsersIdNotesBody? = nil) async throws -> [String: String] {
+    public func patchApiUsersIdNotes(id: String, since: Date, ifMatch: String, \`in\`: [String]? = nil, filter: PatchApiUsersIdNotesFilterParam? = nil, body: PatchApiUsersIdNotesBody? = nil) async throws -> PatchApiUsersIdNotesResponse {
         try await client.send(
             APIRequest(method: "PATCH", path: "/users/{id}/notes")
                 .path("id", id)
@@ -244,16 +256,16 @@ public struct SessionService: Sendable {
   )
 })
 
-Deno.test('a parameter that is an object gets a struct named after the method and the parameter', () => {
+Deno.test('a parameter that is an object is a model named after the method and the parameter', () => {
   const { artifacts } = generate(edge)
 
   assertStringIncludes(
     artifacts[SESSION],
-    '    public func getApiUsersIdNotes(id: String, shape: GetApiUsersIdNotesShape? = nil) async throws {',
+    '    public func getApiUsersIdNotes(id: String, shape: GetApiUsersIdNotesShapeParam? = nil) async throws {',
   )
   assertStringIncludes(
-    artifacts[SESSION],
-    '\npublic struct GetApiUsersIdNotesShape: Codable, Hashable, Sendable {\n',
+    artifacts['Sources/PetStore/GetApiUsersIdNotesShapeParam.generated.swift'],
+    '\npublic struct GetApiUsersIdNotesShapeParam: Codable, Hashable, Sendable {\n',
   )
 })
 
@@ -364,12 +376,15 @@ Deno.test('a deprecated operation gets the attribute between its comment and its
 Deno.test('a parameter named response does not take the type name of the response', () => {
   const document = structuredClone(petstore)
 
+  // An enum of one value stays in place, so the service file declares a
+  // type for it, named after the method and the parameter. The parser
+  // gives the inline response the name `GetApiStoreInventoryResponse`.
   Object.assign(document.paths['/store/inventory'].get, {
     parameters: [
       {
         name: 'response',
         in: 'query',
-        schema: { type: 'string', enum: ['full', 'short'] },
+        schema: { type: 'string', enum: ['full'] },
       },
     ],
   })
@@ -383,6 +398,10 @@ Deno.test('a parameter named response does not take the type name of the respons
     'public func getApiStoreInventory(response2: GetApiStoreInventoryResponse2? = nil) async throws -> GetApiStoreInventoryResponse {',
   )
   assertStringIncludes(store, '.query("response", response2)')
+  assertStringIncludes(
+    store,
+    '\npublic enum GetApiStoreInventoryResponse2: String, Codable, Hashable, Sendable, CaseIterable {\n',
+  )
 })
 
 Deno.test('a model named as a service: the service gets a number, and the client reads it', () => {
@@ -418,7 +437,7 @@ Deno.test('the comment of a method names the model of each error response that i
       },
     },
     '500': {
-      description: 'An inline error has no model to name.',
+      description: 'The parser makes an inline error a component.',
       content: {
         'application/json': {
           schema: { type: 'object', properties: { code: { type: 'integer' } } },
@@ -434,10 +453,10 @@ Deno.test('the comment of a method names the model of each error response that i
     store,
     `    /// GET /store/inventory
     ///
-    /// - Throws: \`APIError\` for a status outside 200 to 299. The document gives its body as \`Pet\` for 404.
+    /// - Throws: \`APIError\` for a status outside 200 to 299. The document gives its body as \`Pet\` for 404, \`GetApiStoreInventory500Response\` for 500.
     public func getApiStoreInventory()`,
   )
-  // No type is declared for the inline error response.
+  // No type is declared for an error response.
   assertEquals(store.includes('GetApiStoreInventoryError'), false)
   // A method with no error response has no line.
   assertEquals(artifacts[PETS].includes('- Throws:'), false)

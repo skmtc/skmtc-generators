@@ -3,11 +3,11 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import { scalaCirceEntry } from './mod.ts'
 import { ScalaCirceArray } from './ScalaCirceArray.ts'
-import { ScalaCirceDeclaredObject, ScalaCirceObject } from './ScalaCirceObject.ts'
+import { ScalaCirceDeclaredObject } from './ScalaCirceObject.ts'
 import type { ScalaCircePlace } from './ScalaCircePlace.ts'
 import { ScalaCirceDeclaredRef, ScalaCirceRef } from './ScalaCirceRef.ts'
 import { ScalaCirceDeclaredString, ScalaCirceString } from './ScalaCirceString.ts'
-import { ScalaCirceDeclaredUnion, ScalaCirceUnion } from './ScalaCirceUnion.ts'
+import { ScalaCirceDeclaredUnion } from './ScalaCirceUnion.ts'
 import {
   ScalaCirceBoolean,
   ScalaCirceInteger,
@@ -23,8 +23,9 @@ import {
  *
  * It is exported for generators that write types of their own, such as
  * the parameters of a client method. Such a generator gives the scope
- * that declares the type of an inline object or of an inline enum, and
- * the name of that type.
+ * that declares the type of an inline enum of one value, and the name of
+ * that type. The parser makes each other object, enum and union a
+ * component, so a type position has a `$ref` to it.
  */
 export const toScalaCirceValue = (place: ScalaCircePlace): SchemaToValueFn =>
 (
@@ -61,41 +62,35 @@ export const toScalaCirceValue = (place: ScalaCircePlace): SchemaToValueFn =>
         place,
       })
     case 'object':
-      return place.declares === undefined
-        ? new ScalaCirceObject({
-          context,
-          destinationPath,
-          objectSchema: schema,
-          modifiers,
-          generatorKey,
-          place,
-        })
-        : new ScalaCirceDeclaredObject({
-          context,
-          destinationPath,
-          objectSchema: schema,
-          modifiers,
-          generatorKey,
-          place,
-        })
+      if (place.declares === undefined) {
+        throw new Error(
+          `${schema.stackTrail.toSchemaPointer()} is an object where a type is written, which gen-scala-circe cannot render: a case class of Scala needs a name. The parser makes each object of the document a component, so such a position has a $ref.`,
+        )
+      }
+
+      return new ScalaCirceDeclaredObject({
+        context,
+        destinationPath,
+        objectSchema: schema,
+        modifiers,
+        generatorKey,
+        place,
+      })
     case 'union':
-      return place.declares === undefined
-        ? new ScalaCirceUnion({
-          context,
-          destinationPath,
-          unionSchema: schema,
-          modifiers,
-          generatorKey,
-          place,
-        })
-        : new ScalaCirceDeclaredUnion({
-          context,
-          destinationPath,
-          unionSchema: schema,
-          modifiers,
-          generatorKey,
-          place,
-        })
+      if (place.declares === undefined) {
+        throw new Error(
+          `${schema.stackTrail.toSchemaPointer()} is a union where a type is written, which gen-scala-circe cannot render: an enum of Scala needs a name. The parser makes each union of the document a component, so such a position has a $ref.`,
+        )
+      }
+
+      return new ScalaCirceDeclaredUnion({
+        context,
+        destinationPath,
+        unionSchema: schema,
+        modifiers,
+        generatorKey,
+        place,
+      })
     case 'intersection':
       throw new Error(
         `${schema.stackTrail.toSchemaPointer()} is an allOf that keeps a $ref, which gen-scala-circe cannot render: a case class has no intersection with another type. Set settings.parse.intersections to "merge" in skmtc.config.json, and the parser merges each allOf into one schema.`,

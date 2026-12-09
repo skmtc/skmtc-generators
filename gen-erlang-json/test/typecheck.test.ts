@@ -66,7 +66,8 @@ Deno.test({
     const { artifacts } = generate()
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 18)
+    // The parser makes four inline schemas components, each a module.
+    assertEquals(Object.keys(artifacts).length, 22)
 
     assertEquals(
       await checkErlang({ artifacts, evaluate: ORDER_ROUND_TRIP }),
@@ -82,7 +83,8 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(edgeFixture)
 
-    assertEquals(Object.keys(artifacts).length, 19)
+    // The parser makes nine inline schemas components, each a module.
+    assertEquals(Object.keys(artifacts).length, 28)
 
     assertEquals(
       await checkErlang({ artifacts, evaluate: EDGE_ROUND_TRIP }),

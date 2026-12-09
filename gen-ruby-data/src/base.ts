@@ -4,12 +4,10 @@ import { isEmpty } from '@skmtc/core/isEmpty'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasString } from '@skmtc/core/OasString'
 import { toModelName } from '@skmtc/core/refFns'
-import type { StackTrail } from '@skmtc/core/StackTrail'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { RubyLocal } from '@skmtc/lang-ruby/RubyExpression'
 import { RubyName } from '@skmtc/lang-ruby/RubyName'
-import { toInlineConstantName } from '@skmtc/lang-ruby/toInlineConstantName'
 import { toRubyModelProjectionBase } from '@skmtc/lang-ruby/toRubyModelProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -119,16 +117,6 @@ export const OMIT_PATH = '@/omit.rb'
 const MODELS_FOLDER = 'models'
 
 /**
- * The folder of the classes of inline objects that no class holds, which
- * is the module `Inline` of the root module. A component is always in
- * `Models`, and the name of a service ends in `Service`, so no generated
- * name is `Inline` in the root module. An inline class also reads a
- * component as `Models::Owner` from there, even when a component has the
- * name `Models`.
- */
-const INLINE_FOLDER = 'inline'
-
-/**
  * The file that names the file of each model, so that a program loads
  * one file and reads any model: `models.generated.rb`.
  */
@@ -140,53 +128,6 @@ export class RubyDataIndexFile {
       `@/${MODELS_FOLDER}.rb`,
       context.settings?.generatedSuffix ?? '.generated',
     )
-  }
-}
-
-type RubyDataInlineFileArgs = {
-  context: GenerateContextType
-  /** The place of the inline object in the document. */
-  stackTrail: StackTrail
-}
-
-/**
- * The class of an inline object that no class holds, such as the body of
- * a request: its name, from its place in the document, and its file in
- * the folder of inline classes (`Inline::PetsPostBody`). The
- * engine adds the suffix of generated files to the path of a model. This
- * path gets the same one.
- */
-export class RubyDataInlineFile {
-  name: string
-  path: string
-
-  constructor({ context, stackTrail }: RubyDataInlineFileArgs) {
-    this.name = toInlineConstantName(stackTrail)
-
-    this.path = applyGeneratedSuffix(
-      `@/${INLINE_FOLDER}/${new RubyName(this.name).toFileName()}.rb`,
-      context.settings?.generatedSuffix ?? '.generated',
-    )
-  }
-}
-
-type RubyDataNestedNameArgs = {
-  /** The place of the inline object in the document. */
-  stackTrail: StackTrail
-  /** The place of the class that holds it. */
-  owner: StackTrail
-}
-
-/**
- * The name of the class of an inline object inside the class that holds
- * it: the property `shipTo` of `Order` gives `ShipTo`, for
- * `Order::ShipTo`. A component cannot have that name.
- */
-export class RubyDataNestedName {
-  name: string
-
-  constructor({ stackTrail, owner }: RubyDataNestedNameArgs) {
-    this.name = toInlineConstantName(stackTrail, owner)
   }
 }
 

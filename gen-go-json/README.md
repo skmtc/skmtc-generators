@@ -71,11 +71,12 @@ theirs to write JSON.
 
 ### An inline object
 
-Go has no struct that a field can declare in place and that a caller can
-name. An inline object is a struct of its own, in a file of its own
-(`order_gift.generated.go`), so that each file that uses it finds one
-declaration. Its name comes from its place in the document: the property
-`gift` of `Order` gives `OrderGift`.
+The parser makes each inline object a component. Thus an inline object
+is a model as each other: a type of its own, in a file of its own. Its
+name comes from its place in the document: the property `gift` of
+`Order` gives `OrderPropertiesGift`, in
+`order_properties_gift.generated.go`. The parser does the same for an
+inline union, and for an inline enum with two values or more.
 
 ## Set up a project
 
@@ -94,8 +95,8 @@ declaration. Its name comes from its place in the document: the property
 - A struct of an object with `additionalProperties` keeps its declared
   properties only. `encoding/json` leaves out a key that the struct has
   no field for.
-- An inline enum is a `string`. Only a component that is an enum gets a
-  type and constants.
+- An inline enum with one value is a `string`. Only a component that is
+  an enum gets a type and constants.
 - An `allOf` that keeps a `$ref` fails the run, and the message names
   the setting that makes the parser merge it
   (`settings.parse.intersections`).
@@ -113,8 +114,6 @@ declaration. Its name comes from its place in the document: the property
 
   | Clash | Example | What happens |
   |---|---|---|
-  | An inline object and a component | The property `gift` of `Order`, beside a component `OrderGift` | The run fails: `has two schemas for the type 'OrderGift'`, with the place of each |
-  | Two inline objects | The properties `ship_to` and `shipTo` of one object | The same message |
   | The suffix `Model` and a component | `Response` beside `ResponseModel` | No failure: the second of the two is `ResponseModel2`, with a `DUPLICATE_NAME` warning in the manifest |
   | A constant of an enum and a type | `Order: { enum: ['status'] }` beside a component `OrderStatus` | The Go compiler reports `OrderStatus redeclared` |
 - A property name must be one that `encoding/json` reads from a struct

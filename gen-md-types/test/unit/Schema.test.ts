@@ -12,6 +12,7 @@ import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
 import { docsSystem } from '../helpers/docsSystem.ts'
 import { Present } from '@skmtc/core/Nothing'
+import type { OpenAPIV3 } from 'openapi-types'
 
 /** The document the snippets are written in, suffixed as the engine names a projection's file. */
 const DOC = '@/docs/test.generated.md'
@@ -74,19 +75,53 @@ Deno.test('Schema - renders object properties as a nested bullet list', () => {
   assertEquals(snippet.toString(), '`object`\n- **id** `string` required\n- **name** `string`')
 })
 
-Deno.test('Schema - indents a nested object one level deeper', () => {
-  const snippet = new Schema({
-    context: toGenerateContext(),
-    name: undefined,
-    schema: new OasObject({
-      ...OasObject.filler, properties: {
-        owner: new OasObject({ ...OasObject.filler, properties: { name: new OasString(OasString.filler) } })
+/** Writes the `$ref` body of `POST /pets` in a document and returns the sections of its types. */
+const toPetSections = (pet: OpenAPIV3.SchemaObject) => {
+  const parsed = toParsedDocument({
+    openapi: '3.0.0',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        post: {
+          requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/Pet' } } } },
+          responses: { '200': { description: 'ok' } }
+        }
       }
-    }),
-    required: false
+    },
+    components: { schemas: { Pet: pet } }
   })
 
-  assertEquals(snippet.toString(), '`object`\n- **owner** `object`\n  - **name** `string`')
+  assert(parsed.type === 'oas')
+
+  const bodyRef = parsed.value.operations[0].toRequestBody(({ schema }) => schema)
+  assertExists(bodyRef)
+
+  const context = toGenerateContext({ oasDocument: parsed })
+  const body = new Schema({ context, name: undefined, schema: bodyRef, required: false })
+
+  new DocumentSchema({ context, schema: body, documentPath: DOC })
+  const file = context.getFile(DOC)
+  assert(file instanceof MdFile)
+
+  return file.index.sections
+}
+
+Deno.test('Schema - a nested object is a type of its own, which the property links to', () => {
+  // The parser makes the inline object a component, named by its place.
+  const sections = toPetSections({
+    type: 'object',
+    properties: { owner: { type: 'object', properties: { name: { type: 'string' } } } }
+  })
+
+  assertEquals([...sections.keys()], ['Pet_properties_owner', 'Pet'])
+  assertEquals(
+    `${sections.get('Pet')}`,
+    '### <a id="type-Pet"></a>Pet\n\n`object`\n- **owner** [`PetPropertiesOwner`](#type-Pet_properties_owner)'
+  )
+  assertEquals(
+    `${sections.get('Pet_properties_owner')}`,
+    '### <a id="type-Pet_properties_owner"></a>PetPropertiesOwner\n\n`object`\n- **name** `string`'
+  )
 })
 
 Deno.test('Schema - renders an array of scalars as a leaf', () => {
@@ -100,21 +135,22 @@ Deno.test('Schema - renders an array of scalars as a leaf', () => {
   assertEquals(snippet.toString(), '**tags** `string[]`')
 })
 
-Deno.test('Schema - expands the item properties of an object array', () => {
-  const snippet = new Schema({
-    context: toGenerateContext(),
-    name: undefined,
-    schema: new OasObject({
-      ...OasObject.filler, properties: {
-        addresses: new OasArray({
-          ...OasArray.filler, items: new OasObject({ ...OasObject.filler, properties: { city: new OasString(OasString.filler) } })
-        })
-      }
-    }),
-    required: false
+Deno.test('Schema - an object array links to the type of its items', () => {
+  // The parser makes the inline item object a component, named by its place.
+  const sections = toPetSections({
+    type: 'object',
+    properties: { addresses: { type: 'array', items: { type: 'object', properties: { city: { type: 'string' } } } } }
   })
 
-  assertEquals(snippet.toString(), '`object`\n- **addresses** `object[]`\n  - **city** `string`')
+  assertEquals([...sections.keys()], ['Pet_properties_addresses_items', 'Pet'])
+  assertEquals(
+    `${sections.get('Pet')}`,
+    '### <a id="type-Pet"></a>Pet\n\n`object`\n- **addresses** [`PetPropertiesAddressesItems[]`](#type-Pet_properties_addresses_items)'
+  )
+  assertEquals(
+    `${sections.get('Pet_properties_addresses_items')}`,
+    '### <a id="type-Pet_properties_addresses_items"></a>PetPropertiesAddressesItems\n\n`object`\n- **city** `string`'
+  )
 })
 
 Deno.test('Schema - renders union members as bullets', () => {

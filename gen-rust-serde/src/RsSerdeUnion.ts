@@ -6,7 +6,6 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { createEnum } from '@skmtc/lang-rust/createIdentifier'
 import { RsAttribute } from '@skmtc/lang-rust/RsAttribute'
 import { RsEnum, RsTupleVariant } from '@skmtc/lang-rust/RsEnum'
 import { RsNameScope } from '@skmtc/lang-rust/RsNameScope'
@@ -15,7 +14,6 @@ import type { RsTraitImpl } from '@skmtc/lang-rust/RsTraitImpl'
 import { toVariantName } from './base.ts'
 import { toRsSerdeType } from './RsSerde.ts'
 import { RsSerdeDerive, VALUE_TRAITS } from './RsSerdeDerive.ts'
-import { RsSerdeInline } from './RsSerdeInline.ts'
 import { RsSerdeDerivedDecode, RsSerdeTagDecode } from './RsSerdeUnionDecode.ts'
 
 type RsSerdeUnionArgs = {
@@ -24,47 +22,6 @@ type RsSerdeUnionArgs = {
   unionSchema: OasUnion
   modifiers: Modifiers
   generatorKey: GeneratorKey
-}
-
-/**
- * A `oneOf` or an `anyOf` where a type is written. A union is a Rust
- * enum, which a type position can only name: `RsSerdeInline` declares it
- * beside the definition that uses it.
- */
-export class RsSerdeUnion extends RsSnippet {
-  type = 'union' as const
-  // The two fields of the TypeSystemUnion contract that peers read.
-  members: TypeSystemValue[]
-  discriminator: string | undefined
-  modifiers: Modifiers
-  name: RsSerdeInline
-
-  constructor(
-    { context, generatorKey, destinationPath, unionSchema, modifiers }: RsSerdeUnionArgs,
-  ) {
-    super({ context, generatorKey, stackTrail: unionSchema.stackTrail.clone() })
-
-    this.discriminator = unionSchema.discriminator?.propertyName
-    this.modifiers = modifiers
-
-    const union = new RsSerdeUnionEnum({ context, generatorKey, destinationPath, unionSchema })
-
-    this.members = union.members
-
-    this.name = new RsSerdeInline({
-      context,
-      generatorKey,
-      destinationPath,
-      stackTrail: unionSchema.stackTrail,
-      createIdentifier: createEnum,
-      value: union,
-      modifiers,
-    })
-  }
-
-  override toString(): string {
-    return `${this.name}`
-  }
 }
 
 /**
@@ -127,14 +84,10 @@ type RsSerdeUnionEnumArgs = {
  * value:
  *
  * - With no `discriminator`, serde reads the JSON into the first variant
- *   that takes it (`RsSerdeDerivedDecode`). The same serves a union whose
- *   members each allow only their own values for the discriminator
- *   (`isDiscriminable`): the type of that field refuses the value of
- *   another member, so the first variant that takes the JSON is the right
- *   one.
- * - With a `discriminator` that is a plain string in a member, any member
- *   would take any value. The value of the property then names the
- *   variant (`RsSerdeTagDecode`).
+ *   that takes it (`RsSerdeDerivedDecode`).
+ * - With a `discriminator`, the value of the property names the variant
+ *   (`RsSerdeTagDecode`). The property is a `String` in each member, so
+ *   any member would take the value of another.
  */
 export class RsSerdeUnionEnum extends RsSnippet {
   // The comment and the attributes above the declaration, and the blocks
@@ -155,7 +108,7 @@ export class RsSerdeUnionEnum extends RsSnippet {
 
     this.description = unionSchema.description
 
-    // Two members can give one name: two inline objects are both `Object`.
+    // Two members can give one name: two arrays are both `Array`.
     const names = new RsNameScope()
 
     this.variants = members.map((member) =>
@@ -169,7 +122,7 @@ export class RsSerdeUnionEnum extends RsSnippet {
       })
     )
 
-    const decode = discriminator === undefined || unionSchema.isDiscriminable()
+    const decode = discriminator === undefined
       ? new RsSerdeDerivedDecode()
       : new RsSerdeTagDecode({ discriminator, variants: this.variants })
 

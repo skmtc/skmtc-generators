@@ -53,9 +53,11 @@ const ServiceMethodBase = toSwiftOasOperationProjectionBase<EnrichmentSchema>({
  * that it has. The result is the value of the response when it has a
  * body.
  *
- * An inline object of the operation is a struct in the file of the
- * service, named after the method: `GetApiPetsResponse`.
- * gen-swift-codable declares it: see its `SwiftCodableType`.
+ * The parser makes an inline object, union or enum of the operation a
+ * component, named after the method: `GetApiPetsResponse`.
+ * gen-swift-codable renders it as a model in a file of its own. An enum
+ * of one value stays in place: gen-swift-codable declares it in the
+ * file of the service (see its `SwiftCodableType`).
  *
  * An operation that the document marks `deprecated` gets
  * `@available(*, deprecated, message: "Deprecated in the API document.")`

@@ -2,10 +2,11 @@
  * Engine gate: the pet store runs through the real pipeline with both
  * generators. It covers path, query and header parameters, options that
  * the caller can leave out and options that the document requires, a
- * `$ref` body and a body with no name, a `$ref` and an inline response, a
- * JSON response with no schema, an operation with no response body, one
- * with a second success status that has no body, the body of an error
- * with a `$ref` and with no name, and three services.
+ * `$ref` body and an inline body, a `$ref`, an inline and an array
+ * response, a JSON response with no schema, an operation with no response
+ * body, one with a second success status that has no body, the body of an
+ * error with a `$ref` and inline, and three services. The parser makes
+ * each inline object a component, so it is a model.
  *
  * `test/typecheck.test.ts` calls this same output against a server.
  */
@@ -18,9 +19,16 @@ Deno.test('one module for each service, and the models', () => {
 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
+  // The parser makes each inline object a component, so an inline body,
+  // response or error body is a model too.
   assertEquals(Object.keys(artifacts).toSorted(), [
+    'petstore/src/create_api_pets_pet_id_photo_body_model.erl',
     'petstore/src/default_api.erl',
+    'petstore/src/delete_api_pets_pet_id_404_response_model.erl',
+    'petstore/src/get_api_store_inventory_response_model.erl',
+    'petstore/src/get_api_store_inventory_response_properties_by_status_model.erl',
     'petstore/src/new_pet_model.erl',
+    'petstore/src/patch_api_pets_pet_id_body_model.erl',
     'petstore/src/pet_model.erl',
     'petstore/src/pet_status_model.erl',
     'petstore/src/pets_api.erl',
@@ -51,9 +59,7 @@ Deno.test('the file of a service is its module: documentation, exports, types, t
 -export_type([
     get_api_pets_opts/0,
     get_api_pets_response/0,
-    patch_api_pets_pet_id_body/0,
     patch_api_pets_pet_id_opts/0,
-    delete_api_pets_pet_id_error/0,
     get_api_pets_pet_id_checkups_checkup_id_opts/0
 ]).
 
@@ -223,7 +229,7 @@ create_api_pets(Client, Body) ->
   )
 })
 
-Deno.test('a body with no name is a type of the service, after the path parameters, with its media type', () => {
+Deno.test('an inline body is a model, after the path parameters, with its media type', () => {
   const { artifacts } = generate(petstore)
   const pets = artifacts['petstore/src/pets_api.erl']
 
@@ -235,7 +241,7 @@ Deno.test('a body with no name is a type of the service, after the path paramete
 when
     Client :: api_client:client(),
     PetId :: integer(),
-    Body :: patch_api_pets_pet_id_body(),
+    Body :: patch_api_pets_pet_id_body_model:t(),
     Opts :: patch_api_pets_pet_id_opts().
 patch_api_pets_pet_id(Client, PetId, Body, Opts) ->`,
   )
@@ -243,9 +249,10 @@ patch_api_pets_pet_id(Client, PetId, Body, Opts) ->`,
     pets,
     'body => {<<"application/merge-patch+json">>, Body}',
   )
+  // The parser makes the inline body a component: a model of its own.
   assertStringIncludes(
-    pets,
-    `-type patch_api_pets_pet_id_body() :: #{
+    artifacts['petstore/src/patch_api_pets_pet_id_body_model.erl'],
+    `-type t() :: #{
     name := binary()
 }.`,
   )
@@ -258,7 +265,7 @@ Deno.test('a response with no body gives a function with no value', () => {
     artifacts['petstore/src/pets_api.erl'],
     `-doc "DELETE /pets/{petId}".
 -spec delete_api_pets_pet_id(Client, PetId) ->
-    ok | {error, api_client:error(delete_api_pets_pet_id_error())}
+    ok | {error, api_client:error(delete_api_pets_pet_id_404_response_model:t())}
 when
     Client :: api_client:client(),
     PetId :: integer().
@@ -271,7 +278,7 @@ delete_api_pets_pet_id(Client, PetId) ->
         headers => [],
         body => none
     },
-    api_client:request(Client, Request, none, fun delete_api_pets_pet_id_error_from_json/1).`,
+    api_client:request(Client, Request, none, fun delete_api_pets_pet_id_404_response_model:from_json/1).`,
   )
 })
 
@@ -304,24 +311,26 @@ Deno.test('the body of an error is read with its schema: the default response, o
     'api_client:request(Client, Request, fun pet_model:from_json/1, fun problem_model:from_json/1).',
   )
 
-  // A schema with no name: a type of the service, and a function that reads it.
+  // An inline object: the parser makes it a component, so it is read by
+  // the function of its model.
+  const error = artifacts[
+    'petstore/src/delete_api_pets_pet_id_404_response_model.erl'
+  ]
+
+  assertStringIncludes(error, `-type t() :: #{\n    reason := binary()\n}.`)
   assertStringIncludes(
-    pets,
-    `-type delete_api_pets_pet_id_error() :: #{
-    reason := binary()
-}.`,
-  )
-  assertStringIncludes(
-    pets,
-    `delete_api_pets_pet_id_error_from_json(Json) ->
+    error,
+    `from_json(Json) ->
     #{reason := _} = maps:fold(`,
   )
 })
 
-Deno.test('an inline response is a type of the service, with a function of the service that reads it', () => {
+Deno.test('an inline response is a model, read by the function of its model', () => {
   const { artifacts } = generate(petstore)
   const store = artifacts['petstore/src/store_api.erl']
 
+  // The parser makes the inline response a component, and its inline map
+  // another one. The service has no type of its own.
   assertStringIncludes(
     store,
     `%% Code generated by Skmtc. DO NOT EDIT.
@@ -331,36 +340,10 @@ Deno.test('an inline response is a type of the service, with a function of the s
     get_api_store_inventory/1,
     get_api_store_report/1
 ]).
--export_type([get_api_store_inventory_response/0]).
-
--type get_api_store_inventory_response() :: #{
-    total := integer(),
-    byStatus => #{
-        binary() => integer()
-    }
-}.
-
--spec get_api_store_inventory_response_from_json(Json) ->
-    get_api_store_inventory_response()
-when
-    Json :: json:decode_value().
-get_api_store_inventory_response_from_json(Json) ->
-    #{total := _} = maps:fold(
-        fun
-            (<<"total">>, Value, Map) ->
-                Map#{total => Value};
-            (<<"byStatus">>, Value, Map) ->
-                Map#{byStatus => Value};
-            (_, _, Map) ->
-                Map
-        end,
-        #{},
-        Json
-    ).
 
 -doc "GET /store/inventory".
 -spec get_api_store_inventory(Client) ->
-    {ok, get_api_store_inventory_response()} | ok | {error, api_client:error()}
+    {ok, get_api_store_inventory_response_model:t()} | ok | {error, api_client:error()}
 when
     Client :: api_client:client().
 get_api_store_inventory(Client) ->
@@ -372,8 +355,15 @@ get_api_store_inventory(Client) ->
         headers => [],
         body => none
     },
-    api_client:request(Client, Request, fun get_api_store_inventory_response_from_json/1, none).
+    api_client:request(Client, Request, fun get_api_store_inventory_response_model:from_json/1, none).
 `,
+  )
+  assertStringIncludes(
+    artifacts['petstore/src/get_api_store_inventory_response_model.erl'],
+    `-type t() :: #{
+    total := integer(),
+    byStatus => get_api_store_inventory_response_properties_by_status_model:t()
+}.`,
   )
 })
 

@@ -73,23 +73,6 @@ const clashFixture = {
   },
 }
 
-const inlineClashFixture = {
-  openapi: '3.0.3',
-  info: { title: 'Inline clash fixture', version: '0.0.1' },
-  paths: {},
-  components: {
-    schemas: {
-      Order: {
-        type: 'object',
-        properties: {
-          ship_to: { type: 'object', properties: { city: { type: 'string' } } },
-          shipTo: { type: 'object', properties: { zip: { type: 'string' } } },
-        },
-      },
-    },
-  },
-}
-
 Deno.test('every class and enum renders to its own file, in one folder', () => {
   const { artifacts, manifest } = generate()
 
@@ -102,8 +85,8 @@ Deno.test('every class and enum renders to its own file, in one folder', () => {
     'src/Model/Category.php',
     'src/Model/Employee.php',
     'src/Model/Order.php',
-    'src/Model/OrderGift.php',
     'src/Model/OrderItem.php',
+    'src/Model/OrderPropertiesGift.php',
     'src/Model/OrderStatus.php',
     'src/Model/Team.php',
     'src/Model/Transfer.php',
@@ -115,8 +98,8 @@ Deno.test('order model pins the full render', () => {
 
   // The namespace comes from the package of the folder. A reference to a
   // model in the same folder has no use line. A property that can be
-  // absent is after each one that cannot. An inline object is a class of
-  // its own, in a file of its own.
+  // absent is after each one that cannot. The parser makes an inline
+  // object a component, so it is a class with the name of its place.
   assertEquals(
     artifacts['src/Model/Order.php'],
     `<?php
@@ -162,7 +145,7 @@ final readonly class Order implements \\JsonSerializable
          * @var list<OrderStatus>|null
          */
         public ?array $history = null,
-        public ?OrderGift $gift = null,
+        public ?OrderPropertiesGift $gift = null,
         public Card|Transfer|null $payment = null,
         public ?Address $pickup = null,
         public mixed $extra = null,
@@ -187,7 +170,7 @@ final readonly class Order implements \\JsonSerializable
             tags: $attributes['tags'] ?? null,
             metadata: $attributes['metadata'] ?? null,
             history: isset($attributes['history']) ? array_values(array_map(static fn (mixed $item): OrderStatus => OrderStatus::from($item), $attributes['history'])) : null,
-            gift: isset($attributes['gift']) ? OrderGift::from($attributes['gift']) : null,
+            gift: isset($attributes['gift']) ? OrderPropertiesGift::from($attributes['gift']) : null,
             payment: isset($attributes['payment']) ? match ($attributes['payment']['kind'] ?? null) {
                 'card' => Card::from($attributes['payment']),
                 'transfer' => Transfer::from($attributes['payment']),
@@ -292,7 +275,7 @@ Deno.test('a number, an integer and a boolean have the type of PHP', () => {
     '        public ?float $unitPrice = null,\n',
   )
   assertStringIncludes(
-    artifacts['src/Model/OrderGift.php'],
+    artifacts['src/Model/OrderPropertiesGift.php'],
     '        public bool $wrap,\n',
   )
 })
@@ -416,8 +399,8 @@ Deno.test('a name that PHP cannot write as it is gets one that it can', () => {
     'src/Model/List_.php',
     'src/Model/Maybe.php',
     'src/Model/Shape.php',
-    'src/Model/ShapeNested.php',
-    'src/Model/ShapeNestedDeep.php',
+    'src/Model/ShapePropertiesNested.php',
+    'src/Model/ShapePropertiesNestedPropertiesDeep.php',
     'src/Model/String_.php',
     'src/Model/_2faMethod.php',
   ])
@@ -503,14 +486,14 @@ Deno.test('an inline object in an inline object is a class of its own', () => {
 
   assertStringIncludes(
     artifacts['src/Model/Shape.php'],
-    '        public ?ShapeNested $nested = null,\n',
+    '        public ?ShapePropertiesNested $nested = null,\n',
   )
   assertStringIncludes(
-    artifacts['src/Model/ShapeNested.php'],
-    "            deep: isset($attributes['deep']) ? ShapeNestedDeep::from($attributes['deep']) : null,\n",
+    artifacts['src/Model/ShapePropertiesNested.php'],
+    "            deep: isset($attributes['deep']) ? ShapePropertiesNestedPropertiesDeep::from($attributes['deep']) : null,\n",
   )
   assertStringIncludes(
-    artifacts['src/Model/ShapeNestedDeep.php'],
+    artifacts['src/Model/ShapePropertiesNestedPropertiesDeep.php'],
     '        public ?bool $leaf = null,\n',
   )
 })
@@ -546,7 +529,9 @@ Deno.test('the default settings give a namespace from the folder, and the suffix
     'declare(strict_types=1);\n\nnamespace Model;\n\n/**\n',
   )
   assertEquals(
-    Object.keys(artifacts).includes('Model/ShapeNested.generated.php'),
+    Object.keys(artifacts).includes(
+      'Model/ShapePropertiesNested.generated.php',
+    ),
     true,
   )
 })
@@ -573,21 +558,20 @@ Deno.test('an allOf is one class with the properties of each member', () => {
   )
 })
 
-Deno.test('an inline object with the name of a component fails the run and names the class', () => {
+Deno.test('an inline object and a component with a name like its own are two classes', () => {
   const { artifacts, manifest } = generate(clashFixture)
 
-  // The message depends on which of the two the run reaches first.
-  assertEquals(Object.keys(artifacts), [])
-  assertStringIncludes(JSON.stringify(manifest.parseIssues), "'OrderGift'")
-})
-
-Deno.test('two inline objects with one name fail the run and name both schemas', () => {
-  const { artifacts, manifest } = generate(inlineClashFixture)
-
-  assertEquals(Object.keys(artifacts), [])
+  // The name of an inline object comes from its place, so it is not the
+  // name of the component.
+  assertEquals(manifest.parseIssues, [])
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'src/Model/Order.php',
+    'src/Model/OrderGift.php',
+    'src/Model/OrderPropertiesGift.php',
+  ])
   assertStringIncludes(
-    JSON.stringify(manifest.parseIssues),
-    "has two schemas for the class 'OrderShipTo'",
+    artifacts['src/Model/Order.php'],
+    '        public ?OrderPropertiesGift $gift = null,\n',
   )
 })
 
@@ -648,7 +632,7 @@ Deno.test('two arrays that hold each other end at the reference back to the firs
   )
 })
 
-Deno.test('an inline object of an array that holds itself is one class, and the run goes on', () => {
+Deno.test('an inline object of an array that holds itself is one class, and refers to itself', () => {
   const { artifacts, manifest } = generate({
     openapi: '3.0.3',
     info: { title: 'Nodes fixture', version: '0.0.1' },
@@ -671,13 +655,14 @@ Deno.test('an inline object of an array that holds itself is one class, and the 
   })
 
   assertEquals(manifest.parseIssues, [])
+  // The inline object is a class, so the cycle ends at its name.
   assertEquals(Object.keys(artifacts).toSorted(), [
     'src/Model/Holder.php',
-    'src/Model/NodesItem.php',
+    'src/Model/NodesItems.php',
   ])
   assertStringIncludes(
-    artifacts['src/Model/NodesItem.php'],
-    '        public mixed $children = null,\n',
+    artifacts['src/Model/NodesItems.php'],
+    '         * @var list<NodesItems>|null\n         */\n        public ?array $children = null,\n',
   )
 })
 
@@ -706,12 +691,12 @@ Deno.test('an inline object of a component with no declaration is one class, nam
 
   assertEquals(Object.keys(artifacts).toSorted(), [
     'src/Model/Cart.php',
-    'src/Model/LinesItem.php',
+    'src/Model/LinesItems.php',
     'src/Model/Order.php',
   ])
   assertStringIncludes(
     artifacts['src/Model/Cart.php'],
-    "            lines: isset($attributes['lines']) ? array_values(array_map(static fn (mixed $item): LinesItem => LinesItem::from($item), $attributes['lines'])) : null,\n",
+    "            lines: isset($attributes['lines']) ? array_values(array_map(static fn (mixed $item): LinesItems => LinesItems::from($item), $attributes['lines'])) : null,\n",
   )
 })
 
@@ -757,20 +742,29 @@ Deno.test('an integer with an enum is a backed enum of int, and a case has a nam
   )
 })
 
-Deno.test('an inline enum is a string or an int, and has no file', () => {
+Deno.test('an inline enum is a backed enum with the name of its place', () => {
   const { artifacts } = generate(formsFixture)
 
-  assertEquals(
-    Object.keys(artifacts).includes('src/Model/SettingsMode.php'),
-    false,
+  assertStringIncludes(
+    artifacts['src/Model/SettingsPropertiesMode.php'],
+    `enum SettingsPropertiesMode: string
+{
+    case Light = 'light';
+    case Dark = 'dark';
+}
+`,
+  )
+  assertStringIncludes(
+    artifacts['src/Model/SettingsPropertiesSizesItems.php'],
+    'enum SettingsPropertiesSizesItems: int\n',
   )
   assertStringIncludes(
     artifacts['src/Model/Settings.php'],
-    '        public ?string $mode = null,\n',
+    '        public ?SettingsPropertiesMode $mode = null,\n',
   )
   assertStringIncludes(
     artifacts['src/Model/Settings.php'],
-    '         * @var list<int>|null\n',
+    '         * @var list<SettingsPropertiesSizesItems>|null\n',
   )
 })
 
@@ -850,6 +844,42 @@ Deno.test('a member of a discriminator with no mapping has its name as its value
   assertStringIncludes(
     artifacts['src/Model/Holder.php'],
     '        public Cat|Dog $pet,\n        public string|null $code = null,\n',
+  )
+})
+
+Deno.test('a member that allows one value for the discriminator has that value, and not its name', () => {
+  // The trap: the parser names an inline member `Holder_properties_pet_oneOf_0`,
+  // and no JSON has such a name as a value.
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Union fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        Dog: { type: 'object', required: ['kind'], properties: { kind: { type: 'string', enum: ['dog'] } } },
+        Holder: {
+          type: 'object',
+          required: ['pet'],
+          properties: {
+            pet: {
+              oneOf: [
+                { type: 'object', required: ['kind'], properties: { kind: { type: 'string', enum: ['cat'] } } },
+                { $ref: '#/components/schemas/Dog' },
+              ],
+              discriminator: { propertyName: 'kind' },
+            },
+          },
+        },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['src/Model/Holder.php'],
+    `            pet: match ($attributes['pet']['kind'] ?? null) {
+                'cat' => HolderPropertiesPetOneOf0::from($attributes['pet']),
+                'dog' => Dog::from($attributes['pet']),
+`,
   )
 })
 

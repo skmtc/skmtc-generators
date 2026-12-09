@@ -28,6 +28,8 @@ Deno.test('one file for each service, one for the services, and the models', () 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
   assertEquals(Object.keys(artifacts).toSorted(), [
+    'api/GetApiStoreInventoryResponse.generated.scala',
+    'api/GetApiStoreInventoryResponsePropertiesByStatus.generated.scala',
     'api/NewPet.generated.scala',
     'api/Pet.generated.scala',
     'api/PetStatus.generated.scala',
@@ -142,26 +144,30 @@ Deno.test('a response with no body gives Unit, and an operation with no summary 
   )
 })
 
-Deno.test('an inline response is a case class in the file of the service, named from the method', () => {
+Deno.test('an inline response is a model of its own, with a name from its operation', () => {
   const { artifacts } = generate(petstore)
-  const service = artifacts['api/StoreService.generated.scala']
 
   // A method with no parameter has empty parentheses.
   assertStringIncludes(
-    service,
+    artifacts['api/StoreService.generated.scala'],
     `  def getApiStoreInventory(): Request[Either[ApiError, GetApiStoreInventoryResponse]] =
     client
       .request(Method.GET, "/store/inventory")
       .as[GetApiStoreInventoryResponse]
 `,
   )
+  // The parser makes the response a component, and its map one too.
   assertStringIncludes(
-    service,
+    artifacts['api/GetApiStoreInventoryResponse.generated.scala'],
     `final case class GetApiStoreInventoryResponse(
   total: Long,
-  byStatus: Option[Map[String, Long]] = None
+  byStatus: Option[GetApiStoreInventoryResponsePropertiesByStatus] = None
 )
 `,
+  )
+  assertStringIncludes(
+    artifacts['api/GetApiStoreInventoryResponsePropertiesByStatus.generated.scala'],
+    'type GetApiStoreInventoryResponsePropertiesByStatus = Map[String, Long]\n',
   )
 })
 
@@ -211,7 +217,7 @@ Deno.test('a parameter keeps its name on the wire, and gets a Scala name that th
 
   assertStringIncludes(
     service,
-    `    ref: Json,
+    `    ref: GetApiEventsAtIdsRefRefParam,
     kind: Kind,
     since: Option[OffsetDateTime] = None,
 `,
@@ -229,8 +235,7 @@ Deno.test('a parameter keeps its name on the wire, and gets a Scala name that th
   // The type of a parameter registers its import in the file of the service.
   assertStringIncludes(
     service,
-    `import io.circe.Json
-import java.time.OffsetDateTime
+    `import java.time.OffsetDateTime
 import sttp.client4.Request
 `,
   )
@@ -333,7 +338,7 @@ Deno.test('an operation with a method that the client does not send gets no meth
   ])
 })
 
-Deno.test('a parameter that is an object or an enum has a type in the file of the service', () => {
+Deno.test('a parameter that is an object or an enum is a model, and an enum of one value is a type in the file of the service', () => {
   const { artifacts } = generate(
     toDocument('/a', 'get', {
       parameters: [
@@ -344,6 +349,7 @@ Deno.test('a parameter that is an object or an enum has a type in the file of th
           schema: { type: 'object', properties: { name: { type: 'string' } } },
         },
         { name: 'sort', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'] } },
+        { name: 'mode', in: 'query', schema: { type: 'string', enum: ['fast'] } },
       ],
     }),
   )
@@ -359,15 +365,25 @@ Deno.test('a parameter that is an object or an enum has a type in the file of th
     *   What to leave out.
     */
   def getApiA(
-    filter: Option[GetApiAFilter] = None,
-    sort: Option[GetApiASort] = None
+    filter: Option[GetApiAFilterParam] = None,
+    sort: Option[GetApiASortParam] = None,
+    mode: Option[GetApiAMode] = None
   ): Request[Either[ApiError, Unit]] =
 `,
   )
-  assertStringIncludes(service, 'final case class GetApiAFilter(\n  name: Option[String] = None\n)')
+  // The parser makes an object and an enum of two values a component.
+  assertStringIncludes(
+    artifacts['api/GetApiAFilterParam.generated.scala'],
+    'final case class GetApiAFilterParam(\n  name: Option[String] = None\n)',
+  )
+  assertStringIncludes(
+    artifacts['api/GetApiASortParam.generated.scala'],
+    'enum GetApiASortParam(val value: String):\n  case Asc extends GetApiASortParam("asc")\n  case Desc extends GetApiASortParam("desc")',
+  )
+  // An enum of one value stays in place, so the file of the service declares it.
   assertStringIncludes(
     service,
-    'enum GetApiASort(val value: String):\n  case Asc extends GetApiASort("asc")\n  case Desc extends GetApiASort("desc")',
+    'enum GetApiAMode(val value: String):\n  case Fast extends GetApiAMode("fast")',
   )
 })
 

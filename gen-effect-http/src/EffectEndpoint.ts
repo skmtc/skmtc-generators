@@ -1,6 +1,5 @@
 import { capitalize } from '@skmtc/core/strings'
 import { OasVoid } from '@skmtc/core/OasVoid'
-import type { IdentifierBase } from '@skmtc/core/IdentifierBase'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { EffectProjection } from '@skmtc/gen-effect-schema'
 import { List, type ListParams, toTsIdentifier } from '@skmtc/lang-typescript'
@@ -41,8 +40,10 @@ export class EffectEndpoint extends EffectHttpBase {
 
     const hasParams = operation.toParams(['path', 'query', 'header']).length > 0
 
+    const parametersObject = operation.toParametersObject()
+
     const params = this.insertNormalizedModel(EffectProjection, {
-      schema: operation.toParametersObject(),
+      schema: parametersObject,
       fallbackName: `${name}Params`,
     }).identifier
 
@@ -64,15 +65,21 @@ export class EffectEndpoint extends EffectHttpBase {
       }).identifier
 
     // The barrel line for this endpoint and for the schemas that co-locate
-    // with it. `insertNormalizedModel` names an inline schema by the
+    // with it. `insertNormalizedModel` names a schema with no `$ref` by the
     // fallback and writes it into this file without running the peer's
-    // constructor, so the peer's own barrel registration never sees it; a
-    // `$ref` keeps its own name and path and is in the barrel already.
-    const coLocated = [params, body, response]
-      .filter(
-        (identifier): identifier is IdentifierBase =>
-          identifier !== null && identifier.name.startsWith(name),
-      )
+    // constructor, so the peer's own barrel registration never sees it.
+    // That is the parameters object, and a body or response that is a scalar
+    // or an array. A `$ref` keeps its own name and path and is in the
+    // peer's barrel already. The parser makes an object body or response a
+    // component with a name from the operation, such as `${name}Response`,
+    // so the name alone does not tell the two apart.
+    const coLocated = [
+      { identifier: params, schema: parametersObject },
+      { identifier: body, schema: bodySchema },
+      { identifier: response, schema: responseSchema },
+    ].flatMap(({ identifier, schema }) =>
+      identifier !== null && schema?.isRef() === false ? [identifier] : []
+    )
 
     this.registerInto(
       BARREL_PATH,

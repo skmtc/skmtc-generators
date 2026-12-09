@@ -5,10 +5,9 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import { type PhpDtoValue, toPhpDtoValue } from '@skmtc/gen-php-dto'
 import { PhpDocParam, PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
 import { PhpParameter } from '@skmtc/lang-php/PhpMethod'
-import type { PhpName } from '@skmtc/lang-php/PhpName'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
-import { BODY_NAME, toBodyClassName, toParameterClassName } from './base.ts'
+import { BODY_NAME } from './base.ts'
 import type {
   NamedParameter,
   OperationParameters,
@@ -19,8 +18,6 @@ type MethodSignatureArgs = {
   destinationPath: string
   operation: OasOperation
   parameters: OperationParameters
-  /** The name of the method. An inline object of a parameter takes it first. */
-  methodName: string
 }
 
 /**
@@ -37,8 +34,7 @@ export class MethodSignature {
   tags: (PhpDocTag | undefined)[]
 
   constructor(
-    { context, destinationPath, operation, parameters, methodName }:
-      MethodSignatureArgs,
+    { context, destinationPath, operation, parameters }: MethodSignatureArgs,
   ) {
     const toParameter = ({ parameter, name, required }: NamedParameter) =>
       new MethodParameter({
@@ -47,7 +43,6 @@ export class MethodSignature {
         name,
         schema: parameter.toSchema(),
         required,
-        inlineName: toParameterClassName(methodName, parameter.name),
       })
 
     const body = operation.toRequestBody(({ schema, requestBody }) =>
@@ -57,7 +52,6 @@ export class MethodSignature {
         name: BODY_NAME,
         schema,
         required: requestBody.required === true,
-        inlineName: toBodyClassName(methodName),
       })
     )
 
@@ -84,8 +78,6 @@ type MethodParameterArgs = {
   name: string
   schema: OasSchema | OasRef<'schema'>
   required: boolean
-  /** The name that an inline object of the schema gives its class. */
-  inlineName: PhpName
 }
 
 /**
@@ -104,8 +96,7 @@ export class MethodParameter extends PhpSnippet {
   tag: PhpDocTag | undefined
 
   constructor(
-    { context, destinationPath, name, schema, required, inlineName }:
-      MethodParameterArgs,
+    { context, destinationPath, name, schema, required }: MethodParameterArgs,
   ) {
     super({ context })
 
@@ -116,7 +107,6 @@ export class MethodParameter extends PhpSnippet {
       destinationPath,
       schema,
       required,
-      inlineName,
       expression: new PhpVariable(name),
     })
 

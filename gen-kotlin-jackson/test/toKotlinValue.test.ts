@@ -2,6 +2,7 @@ import { assertInstanceOf, assertStrictEquals, assertThrows } from '@std/assert'
 import { CustomValue } from '@skmtc/core/CustomValue'
 import { GenerateContext } from '@skmtc/core/GenerateContext'
 import { OasDocument } from '@skmtc/core/OasDocument'
+import { OasObject } from '@skmtc/core/OasObject'
 import { OasString } from '@skmtc/core/OasString'
 import { OasVoid } from '@skmtc/core/OasVoid'
 import * as log from '@std/log/logger'
@@ -46,4 +47,26 @@ Deno.test('toKotlinValue - void has its own snippet', () => {
   })
 
   assertInstanceOf(value, KotlinVoid)
+})
+
+// The parser makes each object of the document a component, so only an
+// object that is not in the document (the one of `toParametersObject()`)
+// can reach a type position. Kotlin has no anonymous class for it.
+Deno.test('toKotlinValue - an object with properties in a type position fails and names its place', () => {
+  const schema = new OasObject({ ...OasObject.filler, properties: { id: new OasString(OasString.filler) } })
+
+  assertThrows(
+    () => toKotlinValue({ context: toContext(), destinationPath: '@/A.generated.kt', schema, required: true }),
+    Error,
+    'is an object where a type is written, which gen-kotlin-jackson cannot render',
+  )
+})
+
+Deno.test('toKotlinValue - a map in a type position renders its type', () => {
+  const schema = new OasObject({ ...OasObject.filler, additionalProperties: new OasString(OasString.filler) })
+
+  assertStrictEquals(
+    `${toKotlinValue({ context: toContext(), destinationPath: '@/A.generated.kt', schema, required: true })}`,
+    'Map<String, String>',
+  )
 })

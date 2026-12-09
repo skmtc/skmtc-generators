@@ -2,19 +2,13 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { Stringable } from '@skmtc/core/Stringable'
-import { createClass, FINAL_READONLY } from '@skmtc/lang-php/createIdentifier'
-import { findInlineType } from '@skmtc/lang-php/findInlineType'
-import { PhpStaticCall } from '@skmtc/lang-php/PhpCall'
 import { PhpDocMap } from '@skmtc/lang-php/PhpDocType'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
-import { FROM, ITEM, PhpDtoInlineIdentity, toValueClassName } from './base.ts'
+import { ITEM } from './base.ts'
 import { type PhpDtoValue, toPhpDtoValue } from './PhpDto.ts'
-import { PhpDtoClass } from './PhpDtoClass.ts'
 import { PhpDtoNullable } from './PhpDtoNullable.ts'
 import {
-  PhpDtoDecodedRead,
   PhpDtoItemsRead,
   PhpDtoMapWrite,
   PhpDtoPlainRead,
@@ -72,7 +66,6 @@ export class PhpDtoMap extends PhpSnippet {
       modifiers,
       expression,
       output,
-      inlineName,
       inPlace,
     }: PhpDtoValueArgs<OasObject>,
   ) {
@@ -93,7 +86,6 @@ export class PhpDtoMap extends PhpSnippet {
       schema,
       required: true,
       expression: new PhpVariable(ITEM),
-      inlineName: toValueClassName(inlineName),
       inPlace,
     })
 
@@ -115,94 +107,6 @@ export class PhpDtoMap extends PhpSnippet {
       })
 
     this.write = new PhpDtoMapWrite({ output, modifiers })
-  }
-
-  override toString(): string {
-    return `${this.annotation}`
-  }
-}
-
-/**
- * An inline object with properties: a class declared in a file of its
- * own, and where a type is written, the name of that class
- * (`?OrderShipTo` where it can be absent).
- *
- * ```php
- * OrderShipTo::from($attributes['shipTo'])
- * ```
- *
- * The class is named after its parent (`PhpDtoInlineIdentity`), so each
- * walk of one schema gives one class, from any file. A second schema with
- * the same name stops the run (`findInlineType`): a component of that
- * name has the same file.
- */
-export class PhpDtoObject extends PhpSnippet {
-  type = 'object' as const
-  /** Not a scalar: a union with this member is `mixed`. */
-  scalar = undefined
-  objectProperties: { properties: Record<string, PhpDtoValue> }
-  recordProperties = null
-  modifiers: Modifiers
-  annotation: PhpDtoNullable
-  /** The PHP type says all there is. */
-  doc = undefined
-  read: PhpDtoDecodedRead
-  write: Stringable
-
-  constructor(
-    {
-      context,
-      generatorKey,
-      destinationPath,
-      schema,
-      modifiers,
-      expression,
-      output,
-      inlineName,
-      inPlace,
-    }: PhpDtoValueArgs<OasObject>,
-  ) {
-    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
-
-    const { name, path } = new PhpDtoInlineIdentity({ context, inlineName })
-
-    const value = new PhpDtoClass({
-      context,
-      generatorKey,
-      destinationPath: path,
-      objectSchema: schema,
-      name: inlineName,
-      inPlace,
-    })
-
-    findInlineType(context, {
-      name,
-      stackTrail: schema.stackTrail,
-      destinationPath: path,
-    }) ??
-      this.defineAndRegister({
-        identifier: createClass(name, { modifiers: FINAL_READONLY }),
-        value,
-        destinationPath: path,
-      })
-
-    this.modifiers = modifiers
-    this.objectProperties = { properties: value.properties }
-    this.annotation = new PhpDtoNullable({ type: name, modifiers })
-
-    this.read = new PhpDtoDecodedRead({
-      expression,
-      modifiers,
-      decoded: new PhpStaticCall({
-        className: name,
-        method: FROM,
-        arguments: [expression],
-      }),
-    })
-
-    this.write = output
-
-    this.register({ imports: [{ name, path }], destinationPath })
   }
 
   override toString(): string {

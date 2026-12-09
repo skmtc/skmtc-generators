@@ -1,6 +1,8 @@
 import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
+import { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
+import { OasString } from '@skmtc/core/OasString'
 import { RsBlock } from '@skmtc/lang-rust/RsBlock'
 import { RsList } from '@skmtc/lang-rust/RsList'
 import { RsStringLiteral } from '@skmtc/lang-rust/RsStringLiteral'
@@ -174,11 +176,16 @@ type DiscriminatorValuesArgs = {
 /**
  * What the discriminator says about one member: the values of the property
  * that name it. They are the keys of `mapping` that point at the member.
- * With no such key, the name of the member's schema is the one value, as
- * OpenAPI has it.
+ * With no such key, they are the values that the member allows for the
+ * property itself (`kind: { enum: ['cat'] }`). With neither, the name of
+ * the member's schema is the one value, as OpenAPI has it.
+ *
+ * The parser makes an inline member a component with a name from its
+ * place (`Pet_oneOf_0`), which no JSON has as a value. So the values of
+ * the member come before that name.
  *
  * A member that is not a `$ref` has no name, and `mapping` cannot point at
- * it. No value names it.
+ * it. Only its own values name it.
  */
 class DiscriminatorValues {
   values: string[]
@@ -197,6 +204,18 @@ class DiscriminatorValues {
       )
       .map(([value]) => value)
 
-    this.values = mapped.length === 0 ? names : mapped
+    const target = member.resolve()
+
+    const property = target instanceof OasObject
+      ? target.properties?.[discriminator.propertyName]?.resolve()
+      : undefined
+
+    const own = property instanceof OasString
+      ? property.enums
+        .map((values: (string | null)[]) => values.filter((value) => value !== null))
+        .valueOr([])
+      : []
+
+    this.values = [mapped, own, names].find((values) => values.length > 0) ?? []
   }
 }

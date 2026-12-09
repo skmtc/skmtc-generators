@@ -10,7 +10,7 @@ import { AS_JSON, FROM_HASH } from './base.ts'
 import type { RubyDataPresence } from './RubyDataConversion.ts'
 
 type RubyDataInstanceArgs = {
-  /** The `Data` class, as the code of the file reads it: `Pet`, `Order::Gift`. */
+  /** The `Data` class, as the code of the file reads it: `Pet`, `Models::Pet`. */
   name: Stringable
   subject: RubyDataSubject
   presence: RubyDataPresence

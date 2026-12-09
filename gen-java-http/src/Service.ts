@@ -6,7 +6,6 @@ import { JavaDoc } from '@skmtc/lang-java/JavaDoc'
 import { JavaField } from '@skmtc/lang-java/JavaField'
 import { JavaParameter } from '@skmtc/lang-java/JavaMethod'
 import { JavaAssignment } from '@skmtc/lang-java/JavaStatement'
-import { toNestedTypes } from '@skmtc/lang-java/register'
 import { CLIENT_NAME, CLIENT_TYPE, ServiceBase, ServiceTag } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 
@@ -30,8 +29,6 @@ import type { EnrichmentSchema } from './enrichments.ts'
  * ```
  *
  * The class holds the hand-written `ApiClient`, which sends each request.
- * After its methods it declares the nested types of its file: the inline
- * bodies, responses and enums of its operations.
  */
 export class Service extends ServiceBase {
   declaration: JavaClass
@@ -39,7 +36,6 @@ export class Service extends ServiceBase {
   constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
     super(args)
 
-    const { context, operation } = args
     const { name } = this.settings.identifier
 
     this.declaration = new JavaClass({
@@ -56,10 +52,9 @@ export class Service extends ServiceBase {
             new JavaAssignment({ field: CLIENT_NAME, value: CLIENT_NAME }),
           ],
         }),
-        // The class reads these two lists when it renders: the methods
-        // and the nested types arrive after this constructor.
+        // The class reads this list when it renders: the methods arrive
+        // after this constructor.
         this.definitions,
-        toNestedTypes(context, new ServiceTag(operation).servicePath),
       ],
     })
   }

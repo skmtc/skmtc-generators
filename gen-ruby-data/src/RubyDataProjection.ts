@@ -3,13 +3,8 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { RefParts } from '@skmtc/core/refFns'
 import type { Stringable } from '@skmtc/core/Stringable'
-import type { SchemaType, TypeSystemArgs } from '@skmtc/core/TypeSystem'
-import { createConstant } from '@skmtc/lang-ruby/createIdentifier'
-import {
-  RubyDataBase,
-  RubyDataDeclaration,
-  RubyDataInlineFile,
-} from './base.ts'
+import type { SchemaType } from '@skmtc/core/TypeSystem'
+import { RubyDataBase, RubyDataDeclaration } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { RubyDataClass } from './RubyDataClass.ts'
 import { RubyDataEnum } from './RubyDataString.ts'
@@ -51,23 +46,6 @@ export class RubyDataProjection extends RubyDataBase {
 
     this.description = this.value.description
   }
-
-  // These two statics let the engine declare an inline object that no
-  // class holds (`insertNormalizedModel`). The place of the schema gives
-  // the name of its class, as `RubyDataInlineFile` has it.
-  static schemaToValueFn = (
-    { context, schema, destinationPath }: TypeSystemArgs<SchemaType>,
-  ) => {
-    return new RubyDataDeclared({
-      context,
-      destinationPath,
-      schema,
-      name: new RubyDataInlineFile({ context, stackTrail: schema.stackTrail })
-        .name,
-    }).value
-  }
-
-  static createIdentifier = createConstant
 
   override toString(): string {
     return `${this.value}`

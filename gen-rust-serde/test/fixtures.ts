@@ -150,7 +150,8 @@ export const edgeFixture = {
         required: ['owner'],
         properties: { owner: { $ref: '#/components/schemas/Owner' } },
       },
-      // An inline union, with members that are not components.
+      // An inline union, with members that are not components. The parser
+      // makes the union and each object member a model of its own.
       Reading: {
         type: 'object',
         required: ['value'],
@@ -178,7 +179,8 @@ export const edgeFixture = {
         required: ['of'],
         properties: { of: { $ref: '#/components/schemas/Expression' } },
       },
-      // A struct that holds itself through an inline object and a map.
+      // A struct that holds itself through an inline object and a map. The
+      // parser makes each of them a model of its own.
       Folder: {
         type: 'object',
         properties: {
@@ -231,8 +233,9 @@ export const namesFixture = {
           },
         },
       },
-      // A member that is not a `$ref` has no name, so no value of the
-      // discriminator names it. The description has a code block with no
+      // An inline member. The parser makes it a model of its own, so the
+      // name of that model is its value of the discriminator, and its type
+      // (`object`) is not. The description has a code block with no
       // language, which `cargo test` would compile as Rust.
       Figure: {
         description: 'A figure. Example:\n```\n{"shape": "Square"}\n```',
@@ -246,12 +249,50 @@ export const namesFixture = {
         ],
         discriminator: { propertyName: 'shape' },
       },
+      // Two inline members with the same properties. Each allows one value
+      // for the discriminator, and that value names it: the name that the
+      // parser gives a member is not in any JSON.
+      Reptile: {
+        oneOf: [
+          {
+            type: 'object',
+            required: ['kind'],
+            properties: { kind: { type: 'string', enum: ['snake'] }, length: { type: 'number' } },
+          },
+          {
+            type: 'object',
+            required: ['kind'],
+            properties: { kind: { type: 'string', enum: ['lizard'] }, length: { type: 'number' } },
+          },
+        ],
+        discriminator: { propertyName: 'kind' },
+      },
+      // No `discriminator`. The two members have the same properties, and
+      // each allows one value for `kind`.
+      Car: {
+        type: 'object',
+        required: ['kind', 'wheels'],
+        properties: { kind: { type: 'string', enum: ['car'] }, wheels: { type: 'integer' } },
+      },
+      Bike: {
+        type: 'object',
+        required: ['kind', 'wheels'],
+        properties: { kind: { type: 'string', enum: ['bike'] }, wheels: { type: 'integer' } },
+      },
+      Vehicle: {
+        oneOf: [{ $ref: '#/components/schemas/Car' }, { $ref: '#/components/schemas/Bike' }],
+      },
       // Two properties whose places give one name to their inline types.
+      // The parser gives the two models two names.
       Message: {
         type: 'object',
         properties: {
           type: { type: 'object', properties: { code: { type: 'string' } } },
           _type: { type: 'object', properties: { label: { type: 'string' } } },
+          // Two inline enums of one value whose places differ only in case,
+          // so they ask for one name. Each keeps its own value.
+          kind: { type: 'string', enum: ['note'] },
+          Kind: { type: 'string', enum: ['memo'] },
         },
       },
       // Generated code reads a type of each of these names.

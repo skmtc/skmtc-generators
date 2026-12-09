@@ -1,24 +1,20 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import type { Modifiers } from '@skmtc/core/Modifiers'
 import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { StackTrail } from '@skmtc/core/StackTrail'
 import type { Stringable } from '@skmtc/core/Stringable'
 import {
   RubyArguments,
   RubyCall,
   RubyKeywordArgument,
 } from '@skmtc/lang-ruby/RubyArguments'
-import { RubyComment } from '@skmtc/lang-ruby/RubyComment'
 import { RubyConstantRef, RubyTopConstant } from '@skmtc/lang-ruby/RubyConstant'
 import { RubyString, RubyTernary } from '@skmtc/lang-ruby/RubyControl'
 import { RubyDoBlock } from '@skmtc/lang-ruby/RubyDoBlock'
 import {
-  RubyAssignment,
   RubyHashRead,
   RubyInlineArguments,
   RubyLocal,
@@ -26,7 +22,7 @@ import {
   RubySend,
 } from '@skmtc/lang-ruby/RubyExpression'
 import { RubyHash, RubyPair } from '@skmtc/lang-ruby/RubyHash'
-import { RubyLateList, RubyList } from '@skmtc/lang-ruby/RubyList'
+import { RubyList } from '@skmtc/lang-ruby/RubyList'
 import {
   RubyKeywordParameter,
   RubyMethod,
@@ -59,10 +55,7 @@ import {
   RubyDataPresence,
   type RubyDataValue,
 } from './RubyDataConversion.ts'
-import {
-  RubyDataMapValues,
-  type RubyDataNestedClass,
-} from './RubyDataObject.ts'
+import { RubyDataMapValues } from './RubyDataObject.ts'
 
 type RubyDataClassArgs = {
   context: GenerateContextType
@@ -96,24 +89,14 @@ type RubyDataClassArgs = {
  *
  * `Data` requires each member, so `initialize` is written only for a
  * class with a member that the caller can leave out.
- *
- * The classes of the inline objects of its members follow the class
- * ({@link RubyDataNest}).
+
  */
 export class RubyDataClass extends RubySnippet {
-  // The four fields below are the contract of an object in core's type
-  // system, which the engine asks of a value that it declares for an
-  // inline schema. A peer reads no property from this class.
-  type = 'object' as const
-  modifiers: Modifiers = { required: true }
-  objectProperties = null
-  recordProperties = null
   // The comment above the declaration: Ruby's definition reads it here.
   description: RubyDataClassDocumentation
   data: RubyTopConstant
   symbols: RubyList<RubySymbol>
   block: RubyDoBlock
-  nest: RubyDataNest
 
   constructor(
     { context, generatorKey, destinationPath, objectSchema, name }:
@@ -128,7 +111,6 @@ export class RubyDataClass extends RubySnippet {
     const { properties, required, additionalProperties } = objectSchema
 
     this.data = new RubyTopConstant('Data')
-    this.nest = new RubyDataNest({ name, stackTrail: objectSchema.stackTrail })
 
     // Two keys can give one Ruby name (`user-id` and `user_id`), and a
     // class cannot have two members of one name.
@@ -146,7 +128,6 @@ export class RubyDataClass extends RubySnippet {
         // only, so neither can be required in the class.
         required: required.includes(key) && !property.isReadOnly() &&
           !property.isWriteOnly(),
-        nest: this.nest,
       })
     )
 
@@ -161,7 +142,6 @@ export class RubyDataClass extends RubySnippet {
           name: names.claim(ADDITIONAL_PROPERTIES),
           schema: additionalProperties,
           keys: members.map(({ key }) => key),
-          nest: this.nest,
         })
 
     const fields = additional === undefined ? members : [...members, additional]
@@ -188,71 +168,7 @@ export class RubyDataClass extends RubySnippet {
   }
 
   override toString(): string {
-    return `${this.data}.define(${this.symbols}) ${this.block}${this.nest}`
-  }
-}
-
-type RubyDataNestArgs = {
-  name: Stringable
-  stackTrail: StackTrail
-}
-
-/**
- * The classes of the inline objects that a class holds, which follow the
- * class in its file. Each one is added when a member reaches it
- * (`RubyDataNestedClass`), so the list is complete when the file
- * renders.
- */
-export class RubyDataNest {
-  /** The class that holds them, as the code of the file reads it. */
-  name: Stringable
-  /** The place of that class in the document. */
-  stackTrail: StackTrail
-  /** The names of the classes that it has. */
-  names: Set<string> = new Set()
-  declarations: RubyDataNestedDeclaration[] = []
-  list: RubyLateList<RubyDataNestedDeclaration>
-
-  constructor({ name, stackTrail }: RubyDataNestArgs) {
-    this.name = name
-    this.stackTrail = stackTrail
-    this.list = new RubyLateList(this.declarations, { separator: '' })
-  }
-
-  /**
-   * Adds a class, unless the holder has one of its name: two members can
-   * reach one schema through a model with no class.
-   */
-  add(name: string, nested: RubyDataNestedClass): void {
-    if (!this.names.has(name)) {
-      this.names.add(name)
-      this.declarations.push(new RubyDataNestedDeclaration(nested))
-    }
-  }
-
-  toString(): string {
-    return `${this.list}`
-  }
-}
-
-/** The declaration of one class that another class holds, below that class. */
-class RubyDataNestedDeclaration {
-  comment: RubyComment
-  assignment: RubyAssignment
-
-  constructor(nested: RubyDataNestedClass) {
-    this.comment = new RubyComment(nested.value.description)
-
-    this.assignment = new RubyAssignment({
-      target: nested.name,
-      value: nested.value,
-    })
-  }
-
-  toString(): string {
-    return `
-
-${this.comment}${this.assignment}`
+    return `${this.data}.define(${this.symbols}) ${this.block}`
   }
 }
 
@@ -281,7 +197,6 @@ type RubyDataMemberArgs = {
   name: string
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean
-  nest: RubyDataNest
 }
 
 /**
@@ -300,7 +215,7 @@ class RubyDataMember {
   parameter: RubyKeywordParameter
 
   constructor(
-    { context, destinationPath, key, name, property, required, nest }:
+    { context, destinationPath, key, name, property, required }:
       RubyDataMemberArgs,
   ) {
     this.key = key
@@ -323,14 +238,19 @@ class RubyDataMember {
         json: new RubyHashRead({ receiver: new RubyLocal('hash'), key }),
         ruby: new RubyLocal(name),
       },
-      nest,
     })
+
+    // A component can say `nullable` itself, and a `$ref` to it has no
+    // keyword of its own. The parser makes an inline object or enum a
+    // component, with its `nullable`.
+    const target = property.isRef() ? context.resolveSchemaRefOnce(property) : property
 
     this.absence = new RubyDataAbsence({
       context,
       destinationPath,
       required,
-      nullable: 'nullable' in property && property.nullable === true,
+      nullable: ('nullable' in property && property.nullable === true) ||
+        ('nullable' in target && target.nullable === true),
     })
 
     this.read = new RubyDataRead({
@@ -458,7 +378,6 @@ type RubyDataAdditionalMemberArgs = {
   schema: true | OasSchema | OasRef<'schema'>
   /** The keys of the properties, which are not a part of this member. */
   keys: string[]
-  nest: RubyDataNest
 }
 
 /**
@@ -509,7 +428,7 @@ class RubyDataAdditional extends RubySnippet {
   converts: boolean
 
   constructor(
-    { context, generatorKey, destinationPath, name, schema, keys, nest }:
+    { context, generatorKey, destinationPath, name, schema, keys }:
       RubyDataAdditionalMemberArgs,
   ) {
     super({ context, generatorKey })
@@ -519,7 +438,6 @@ class RubyDataAdditional extends RubySnippet {
       generatorKey,
       destinationPath,
       schema,
-      nest,
     }).value
 
     this.yard = new RubyYardHash(this.values)

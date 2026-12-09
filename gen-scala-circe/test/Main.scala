@@ -13,7 +13,7 @@ import io.circe.syntax.*
   val order = decode[Order](text)
 
   assert(order.map(_.status) == Right(OrderStatus.Shipped), order)
-  assert(order.map(_.gift) == Right(Some(Order.Gift(true))), order)
+  assert(order.map(_.gift) == Right(Some(OrderPropertiesGift(true))), order)
   assert(order.map(_.notes) == Right(None), order)
 
   // A field that is not required and has no value is left out.
@@ -55,7 +55,7 @@ import io.circe.syntax.*
   // A value of the discriminator that no member has fails, and the message names it.
   assert(decode[Pet]("""{"kind":"fox"}""").left.map(_.getMessage).left.exists(_.contains("fox")))
 
-  // An inline union is an enum in the companion of its owner.
+  // The parser makes an inline union a component: an enum in a file of its own.
   val visit = decode[Visit]("""{"pet":{"kind":"cat"}}""")
 
-  assert(visit == Right(Visit(Visit.Pet.Cat(Cat()))), visit)
+  assert(visit == Right(Visit(VisitPropertiesPet.Cat(Cat()))), visit)

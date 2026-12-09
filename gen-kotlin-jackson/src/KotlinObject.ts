@@ -1,15 +1,6 @@
 import { camelCase } from '@skmtc/core/strings'
 import { isEmpty } from '@skmtc/core/isEmpty'
-import {
-  createDataClass,
-  defineAndRegister,
-  KtAnnotation,
-  KtParameterList,
-  KtSnippet,
-  sanitize,
-} from '@skmtc/lang-kotlin'
-import { toSynthesizedName } from './toSynthesizedName.ts'
-import { claimSynthesizedName } from './synthesizedNames.ts'
+import { KtAnnotation, KtParameterList, KtSnippet, sanitize } from '@skmtc/lang-kotlin'
 import type { KtParameterArgs } from '@skmtc/lang-kotlin'
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
@@ -22,7 +13,7 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toKotlinValue } from './Kotlin.ts'
 import { applyModifiers, isNullish } from './modifiers.ts'
 import { KotlinUnknown } from './KotlinScalars.ts'
-import { JACKSON_ANNOTATION_PACKAGE, JSON_PROPERTY, toModelExportPath } from './lib.ts'
+import { JACKSON_ANNOTATION_PACKAGE, JSON_PROPERTY } from './lib.ts'
 
 type KotlinObjectArgs = {
   context: GenerateContextType
@@ -33,27 +24,24 @@ type KotlinObjectArgs = {
 }
 
 /**
- * An object reached as a VALUE — an inline nested object, not a top-level
- * model. Kotlin has no anonymous class literal, so an inline object WITH
- * properties is synthesized as a named `data class` in its own
- * models-package file and referenced by name through a registered import
- * (the retired gen-kotlin-kotlinx pattern; the name derives from the
- * schema's own `stackTrail`, so every construction path — including
- * peers arriving through `insertNormalizedModel`'s contract — lands on
- * the same name). A
- * record-only object renders `Map<String, T>`; an empty object renders
- * `Map<String, Any?>` (an unconstrained schema means "any object" — the
- * map IS its type, not a fallback). A top-level object model never
- * reaches this class — `KotlinProjection` builds its declaration
- * directly (see shape.ts).
+ * An object reached as a VALUE. From core 0.72 the parser makes each object
+ * of the document a component, so a property, an item or a body has a
+ * `$ref` and never reaches this class. What does reach it is the value of
+ * a component that has no properties: a map renders `Map<String, T>`, and
+ * an empty object renders `Map<String, Any?>` (an unconstrained schema
+ * means "any object", so the map IS its type, not a fallback). An object
+ * model with properties never reaches this class: `KotlinProjection`
+ * builds its declaration directly (see shape.ts).
+ *
+ * Kotlin has no anonymous class, so an object with properties has no form
+ * in a type position, and the router throws for it.
  */
 export class KotlinObject extends KtSnippet {
   type = 'object' as const
-  objectProperties: KotlinObjectProperties | null
+  /** Part of the TypeSystemObject contract. A type position has no properties to declare. */
+  objectProperties: KotlinObjectProperties | null = null
   recordProperties: KotlinRecord | null
   modifiers: Modifiers
-  /** The synthesized sibling's name, when properties forced a declaration. */
-  private reference: string | null = null
 
   constructor(
     {
@@ -72,115 +60,28 @@ export class KotlinObject extends KtSnippet {
 
     this.modifiers = modifiers
 
-    const { properties, required, additionalProperties } = objectSchema
+    const { properties, additionalProperties } = objectSchema
 
-    const hasProperties = properties && !isEmpty(properties)
+    if (properties && !isEmpty(properties)) {
+      throw new Error(
+        `${objectSchema.stackTrail.toSchemaPointer()} is an object where a type is written, which gen-kotlin-jackson cannot render: Kotlin can only name a data class there. The parser makes each object of the document a component, so such a position has a $ref.`,
+      )
+    }
 
-    if (hasProperties) {
-      // The claim replaces a per-file `findDefinition` probe: collisions
-      // live at PACKAGE scope (and across convergent keys), which only
-      // the document-wide claim registry can see. A collision throws —
-      // the engine isolates it to this subject.
-      //
-      // Siblings this subject declared BEFORE a later property collided
-      // stay in the file map — per-subject isolation never unwinds side
-      // effects, here or anywhere in the engine. Accepted deliberately:
-      // the orphans are valid Kotlin (dead code at worst), the subject's
-      // manifest error is the real signal, and an orphan remains the
-      // declaration a later same-position claim legitimately `'reuse'`s.
-      // The alternative — claiming every name a subject needs before
-      // declaring any — would split the walk into two phases and break
-      // registration-at-construction for no observable gain.
-      //
-      // The THROWING derivation, deliberately — unlike the union
-      // machinery's shared soft degrade (`toSynthesizedNameOrNull`):
-      // an underivable union falls back to `JsonNode`, an honest wire
-      // type, but a structured object has no honest fallback — widening
-      // it to `Map<String, Any?>` would discard the shape the schema
-      // gave us. Capitulation, not a degrade; fail the subject loudly.
-      const name = toSynthesizedName(context, objectSchema.stackTrail)
-
-      const claim = claimSynthesizedName(context, {
-        name,
-        stackTrail: objectSchema.stackTrail,
-      })
-
-      // ONE placement policy for every synthesized declaration: its own
-      // models-package file (`toModelExportPath` — same as sealed
-      // parents). Declaring into the caller's file instead would break
-      // the claim registry's `'reuse'`-across-files guarantee the
-      // moment a peer generator's destination sits in another package.
-      const exportPath = toModelExportPath(context, name)
-
-      this.recordProperties = additionalProperties
-        ? new KotlinRecord({
-          context,
-          generatorKey,
-          destinationPath: exportPath,
-          schema: additionalProperties,
-          // The MIXED form's record renders as the synthesized class's
-          // catch-all parameter, where Jackson's any-setter writes
-          // entries — so the map must be mutable.
-          mutable: true,
-        })
-        : null
-
-      this.objectProperties = new KotlinObjectProperties({
+    this.recordProperties = additionalProperties
+      ? new KotlinRecord({
         context,
         generatorKey,
-        destinationPath: exportPath,
-        properties,
-        // 'required' lists which PROPERTIES are required — it is not
-        // about the object itself. Each property's optionality renders at
-        // that property's own leaf via its modifiers.
-        required,
-        additionalPropertiesRecord: this.recordProperties ?? undefined,
-      })
-
-      if (claim === 'declare') {
-        defineAndRegister(context, {
-          identifier: createDataClass(name),
-          value: this.objectProperties,
-          destinationPath: exportPath,
-        })
-      }
-
-      // The `@/`-export-path import key — the project-file form KtImport
-      // resolves through the path policy; same-package suppression drops
-      // it where the referencing file already lives in the package.
-      this.register({
-        imports: { [exportPath]: [name] },
         destinationPath,
+        schema: additionalProperties,
       })
-
-      this.reference = name
-    } else {
-      this.recordProperties = additionalProperties
-        ? new KotlinRecord({
-          context,
-          generatorKey,
-          destinationPath,
-          schema: additionalProperties,
-        })
-        : null
-
-      this.objectProperties = null
-    }
+      : null
   }
 
   override toString(): string {
-    const { reference, recordProperties } = this
-
-    // SLOT(object-intersection): when properties and additionalProperties
-    // coexist, the synthesized class carries BOTH channels — the declared
-    // parameters plus a `@JsonAnySetter`/`@JsonAnyGetter` catch-all map —
-    // so the reference covers the whole schema.
     // SLOT(object-empty): an unconstrained object schema means "any
-    // object" — `Map<String, Any?>` is its honest type.
-    return applyModifiers(
-      reference ?? recordProperties ?? 'Map<String, Any?>',
-      this.modifiers,
-    )
+    // object", so `Map<String, Any?>` is its type.
+    return applyModifiers(this.recordProperties ?? 'Map<String, Any?>', this.modifiers)
   }
 }
 
@@ -214,8 +115,8 @@ type KotlinObjectPropertiesArgs = {
    * Wire keys to drop from the parameter list — each claiming parent's
    * `discriminator.propertyName`. The `@JsonTypeInfo` class discriminator
    * carries the tag; a declared property would collide with it. Filtered
-   * BEFORE the property walk so the discriminator's schema (typically a
-   * single-value string enum) never synthesizes a spurious sibling.
+   * BEFORE the property walk, so the walk does not insert the model of
+   * the discriminator's enum.
    */
   omittedProperties?: Set<string>
 }
@@ -254,8 +155,8 @@ export class KotlinObjectProperties extends KtSnippet {
     this.required = required
     this.supertypes = supertypes
 
-    // Discriminator omission happens BEFORE the walk — a walked
-    // discriminator schema would synthesize a spurious enum sibling.
+    // Discriminator omission happens BEFORE the walk: a walked
+    // discriminator schema would insert the model of its enum.
     const propertyEntries = Object.entries(properties).filter(
       ([key]) => !omittedProperties?.has(key),
     )
@@ -294,7 +195,12 @@ export class KotlinObjectProperties extends KtSnippet {
     // a per-property one.
     const parameters: KtParameterArgs[] = propertyEntries.map(
       ([key, property]) => {
-        const modifiers: Modifiers = {
+        // The default follows the modifiers of the value, which give the
+        // type its `?`. A reference holds the `nullable` of its target too.
+        // A custom value has no modifiers.
+        const value = this.properties[key]
+
+        const modifiers: Modifiers = 'modifiers' in value ? value.modifiers : {
           required: required.includes(key),
           nullable: 'nullable' in property ? property.nullable : undefined,
         }
@@ -380,7 +286,7 @@ type KotlinRecordArgs = {
   generatorKey: GeneratorKey
   /**
    * Render `MutableMap` instead of `Map` — set when this record is a
-   * synthesized class's catch-all parameter, which Jackson's any-setter
+   * data class's catch-all parameter, which Jackson's any-setter
    * writes into during deserialization.
    */
   mutable?: boolean

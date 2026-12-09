@@ -32,7 +32,7 @@ Deno.test({
     const { artifacts } = generate(petstore)
 
     // Also fails when a module that `sdk_check.py` does not need is missing.
-    assertEquals(Object.keys(artifacts).length, 6)
+    assertEquals(Object.keys(artifacts).length, 8)
 
     assertEquals(
       await checkPython({
@@ -119,6 +119,9 @@ Deno.test({
       'client.py',
       'resources/files.py',
       'resources/request_.py',
+      // The parser makes the multipart body a component. The SDK writes no
+      // method for it, and the model generator writes its model.
+      'types/create_api_files_body.py',
     ])
 
     assertEquals(await checkPython({ name: 'edge', artifacts, baseFiles }), [])
@@ -126,8 +129,9 @@ Deno.test({
 })
 
 // The SDK writes the types of gen-pydantic, so a boolean or integer enum
-// is in a parameter, a body and a response. pyright reads the inline
-// response `cast_to=ExactInt[Literal[0, 1, None]] | None` too.
+// is in a parameter, a body and a response. pyright reads the response
+// `cast_to=GetApiFlagsResponse | None` too, an alias of
+// `ExactInt[Literal[0, 1, None]] | None`.
 Deno.test({
   name: 'typecheck - the SDK sends boolean and integer enums as they are, and refuses a response outside an enum',
   ignore: Deno.env.get('TYPECHECK') !== '1',
@@ -138,6 +142,15 @@ Deno.test({
       'client.py',
       'resources/accounts.py',
       'types/account.py',
+      'types/account_properties_count.py',
+      'types/account_properties_count_one_of0.py',
+      'types/account_properties_flag.py',
+      'types/account_properties_level.py',
+      'types/account_properties_total.py',
+      'types/account_properties_total_one_of0.py',
+      'types/create_api_accounts_level_level_param.py',
+      'types/create_api_accounts_level_page_param.py',
+      'types/get_api_flags_response.py',
     ])
 
     assertEquals(

@@ -3,7 +3,6 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { Maybe } from '@skmtc/core/Nothing'
 import type { RefParts } from '@skmtc/core/refFns'
-import { PhpName } from '@skmtc/lang-php/PhpName'
 import {
   GENERATOR_ID,
   PhpDtoBase,
@@ -54,7 +53,6 @@ export class PhpDtoProjection extends PhpDtoBase {
         generatorKey,
         destinationPath,
         objectSchema: declaration.schema,
-        name: new PhpName(settings.identifier.name),
         inPlace: [],
       })
 

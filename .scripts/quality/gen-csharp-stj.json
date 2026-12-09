@@ -1,14 +1,14 @@
 {
-  "functions": 52,
+  "functions": 48,
   "mean": 1.88,
-  "max": 6,
+  "max": 7,
   "over": 0,
   "router": {
     "name": "CsStj.ts: toCsStjValue",
-    "score": 18
+    "score": 19
   },
   "outsideClass": {
-    "allowed": 11,
+    "allowed": 9,
     "other": []
   },
   "concatenation": {
@@ -20,6 +20,6 @@
   "templates": 0,
   "imports": {
     "barrel": 0,
-    "ownPath": 64
+    "ownPath": 61
   }
 }

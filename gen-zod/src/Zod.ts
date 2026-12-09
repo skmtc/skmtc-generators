@@ -5,7 +5,7 @@ import { ZodObject } from "./ZodObject.ts";
 import { ZodUnion } from "./ZodUnion.ts";
 import { ZodIntersection } from "./ZodIntersection.ts";
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { Maybe, Nothing, nothing } from '@skmtc/core/Nothing'
 import type { SchemaType, TypeSystemArgs, TypeSystemOutput } from '@skmtc/core/TypeSystem'
 import type { ZodModifiers } from "./applyModifiers.ts";
 import { generatorSchema } from "./enrichments.ts";
@@ -39,13 +39,21 @@ const toDefaultValue = (context: GenerateContextType, schema: SchemaType): Maybe
   // A schema gives each as a `Maybe`, and a ref gives its sibling `default`
   // as a plain value or `undefined`: `Maybe.fromUndefined` takes either. A
   // custom value has no such field.
-  const value = Maybe.fromUndefined(
+  const beside = Maybe.fromUndefined(
     "default" in schema
       ? schema.default
       : "defaultValue" in schema
       ? schema.defaultValue
       : undefined,
   );
+
+  // A ref with no `default` next to it has the default of its target. The
+  // parser moves the `default` of an inline schema to the component that
+  // it makes, and `.optional()` around a model with a default gives a type
+  // that can be `undefined`.
+  const value = schema.isRef() && Nothing.is(beside)
+    ? toDefaultValue(context, context.resolveSchemaRefOnce(schema))
+    : beside;
 
   return value.map((value) => (appliesDefaults(context) ? value : nothing));
 };
@@ -57,8 +65,8 @@ const toDefaultValue = (context: GenerateContextType, schema: SchemaType): Maybe
  * cookie parameter, or a field of a URL-encoded form. With it a number is
  * read from its text (`z.coerce.number()`), a boolean from `true` or `false`
  * (`z.stringbool()`), and an array from one value as well as from several.
- * It passes down the tree. A `$ref` stays a reference to its model, which
- * does not coerce.
+ * It passes down the tree. A `$ref` is then a reference to the twin of its
+ * model that reads text (ZodRef).
  */
 export type ToZodValue = <Schema extends SchemaType>(
   args: TypeSystemArgs<Schema> & { coerce?: boolean },
@@ -104,6 +112,9 @@ export const toZodValue: ToZodValue = ({
         ref: schema,
         modifiers,
         schema,
+        // A string reads the same from text as from JSON, so a model that
+        // is a string has no twin.
+        coerce: coerce && context.resolveSchemaRefOnce(schema).type !== "string",
       });
     case "array":
       return new ZodArray({

@@ -28,9 +28,9 @@ type PhpDtoEnumArgs = {
  * PHP gives the enum `from`, which reads a value, and `json_encode`
  * writes a case as its value.
  *
- * Only a component is an enum. An inline `enum` stays a `string` or an
- * `int`: its enum would be named after its parent, and in real documents
- * that name is often the name of a component.
+ * Only a component is an enum. The parser makes each inline `enum` of two
+ * values or more a component. An inline `enum` of one value stays a
+ * `string` or an `int`.
  */
 export class PhpDtoEnum extends PhpSnippet {
   // The doc comment above the declaration: PHP's definition reads it here.

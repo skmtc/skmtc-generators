@@ -42,7 +42,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(kindsFixture)
 
-    assertEquals(Object.keys(artifacts).length, 4)
+    assertEquals(Object.keys(artifacts).length, 5)
 
     assertEquals(await checkCsharp({ artifacts }), [])
   },

@@ -5,7 +5,7 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createVariable } from '@skmtc/lang-typescript'
 import { TsProjection } from '@skmtc/gen-typescript'
 import { toZodValue } from "./Zod.ts";
-import { ZodBase } from "./base.ts";
+import { ZodBase, type ZodOptions } from "./base.ts";
 import { isDeferred } from "./deferred.ts";
 import type { EnrichmentSchema } from "./enrichments.ts";
 
@@ -14,6 +14,8 @@ type ConstructorArgs = {
   destinationPath: string;
   ref: RefParts;
   settings: ContentSettings<EnrichmentSchema>;
+  /** The options of the caller: the twin that reads text, or none for JSON. */
+  options?: ZodOptions;
 };
 
 export class ZodProjection extends ZodBase {
@@ -21,17 +23,21 @@ export class ZodProjection extends ZodBase {
   /** Renders `z.lazy(() => …)`: the value holds a reference inside a cycle that no getter defers. */
   lazy: boolean;
   constructor(
-    { context, ref, settings, destinationPath }: ConstructorArgs,
+    { context, ref, settings, destinationPath, options }: ConstructorArgs,
   ) {
-    super({ context, ref, settings });
+    super({ context, ref, settings, options });
 
     const schema = context.resolveSchemaRefOnce(ref);
 
+    // The caller asks for the twin that reads text (see `ZodOptions`). The
+    // router passes `coerce` down, and a `$ref` on the way asks for the twin
+    // of its own model.
     this.value = toZodValue({
       schema,
       required: true,
       destinationPath,
       context,
+      coerce: this.options?.coerce ?? false,
     });
 
     // A reference inside a cycle is deferred by the nearest object property,

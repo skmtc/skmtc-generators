@@ -2,10 +2,9 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { Stringable } from '@skmtc/core/Stringable'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
-import type { PhpName } from '@skmtc/lang-php/PhpName'
 import { GENERATOR_ID, toPhpDtoDeclarationValue } from './base.ts'
 import { PhpDtoArray } from './PhpDtoArray.ts'
-import { PhpDtoMap, PhpDtoObject } from './PhpDtoObject.ts'
+import { PhpDtoMap } from './PhpDtoObject.ts'
 import { PhpDtoRef } from './PhpDtoRef.ts'
 import { PhpDtoRefTarget } from './PhpDtoRefTarget.ts'
 import {
@@ -29,8 +28,6 @@ export type PhpDtoArgs = {
    * can say it itself too.
    */
   nullable?: boolean
-  /** The name that an inline object of the schema gives its class. */
-  inlineName: PhpName
   /** The file that writes the type. */
   destinationPath: string
   /** The value as `json_decode($json, true)` gave it: `$attributes['id']`, `$data`. */
@@ -51,7 +48,6 @@ export type PhpDtoValue =
   | PhpDtoRef
   | PhpDtoArray
   | PhpDtoMap
-  | PhpDtoObject
   | PhpDtoUnion
   | PhpDtoString
   | PhpDtoNumber
@@ -75,8 +71,8 @@ export type PhpDtoValue =
  *
  * `base.ts` says which schemas have a declaration of their own
  * (`toPhpDtoDeclarationValue`). A `$ref` to one is the name of its class or
- * of its enum. An inline object with properties is a class in a file of
- * its own, and the producer here is its name.
+ * of its enum. The parser makes each inline object, union and enum of two
+ * values or more a component, so a type position has a `$ref` to it.
  *
  * It is exported for generators that write types of their own, such as
  * the parameters and the result of a client method.
@@ -87,7 +83,6 @@ export const toPhpDtoValue = (args: PhpDtoArgs): PhpDtoValue => {
     destinationPath,
     expression,
     required,
-    inlineName,
     output = expression,
     inPlace = [],
   } = args
@@ -109,7 +104,6 @@ export const toPhpDtoValue = (args: PhpDtoArgs): PhpDtoValue => {
     modifiers,
     expression,
     output,
-    inlineName,
     inPlace,
     generatorKey: toGeneratorOnlyKey({ generatorId: GENERATOR_ID }),
   }
@@ -138,10 +132,16 @@ export const toPhpDtoValue = (args: PhpDtoArgs): PhpDtoValue => {
     }
     case 'array':
       return new PhpDtoArray({ ...common, schema })
+    // An object with properties is a class, and a class is a model with a
+    // name of its own: a type position names it with a `$ref`.
     case 'object':
-      return declaration.identifierType === undefined
-        ? new PhpDtoMap({ ...common, schema })
-        : new PhpDtoObject({ ...common, schema })
+      if (declaration.identifierType !== undefined) {
+        throw new Error(
+          `${schema.stackTrail.toSchemaPointer()} is an object with properties where a type is written, which gen-php-dto cannot render: PHP can only name a class there. The parser makes each object of the document a component, so such a position has a $ref.`,
+        )
+      }
+
+      return new PhpDtoMap({ ...common, schema })
     case 'union':
       return new PhpDtoUnion({ ...common, schema })
     case 'intersection':

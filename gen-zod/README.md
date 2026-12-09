@@ -310,18 +310,32 @@ export const matrix = z.array(z.array(z.number()));
 <td valign="top">
 
 ```typescript
+// company.generated.ts
+import {companyPropertiesAddress} from '@/types/companyPropertiesAddress.generated.ts'
+
 export const company = z.object({
   name: z.string(),
-  address: z.object({
-    street: z.string(),
-    city: z.string(),
-  }),
+  address: companyPropertiesAddress,
+});
+
+// companyPropertiesAddress.generated.ts
+export const companyPropertiesAddress = z.object({
+  street: z.string(),
+  city: z.string(),
 });
 ```
 
 </td>
 </tr>
 </table>
+
+The parser makes each nested object a component of the document. Its name
+comes from its place: the property `address` of `Company` is
+`Company_properties_address`. The generator writes it as a model with its
+own name and file, and the parent imports it. The same occurs for a union,
+an intersection, a map (an object with only `additionalProperties`) and an
+enum of two values or more, in a property, an array, a union, a request
+body, a response or a parameter.
 
 </details>
 
@@ -416,16 +430,19 @@ export const article = z.object({
 ```typescript
 export const stringOrNumber = z.union([z.string(), z.number()]);
 
-export const pet = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("cat"),
-    meow: z.boolean(),
-  }),
-  z.object({
-    type: z.literal("dog"),
-    bark: z.boolean(),
-  }),
-]);
+// Each object member of the union is a model of its own. With a
+// `discriminator`, the union is z.discriminatedUnion('type', [...]).
+export const pet = z.union([petOneOf0, petOneOf1]);
+
+export const petOneOf0 = z.object({
+  type: z.literal("cat"),
+  meow: z.boolean(),
+});
+
+export const petOneOf1 = z.object({
+  type: z.literal("dog"),
+  bark: z.boolean(),
+});
 ```
 
 </td>
@@ -594,8 +611,10 @@ models can have names that come out the same, such as `pet` and `Pet`, or
 refs to `…/A/properties/disk` and `…/B/properties/disk`. The second one
 then gets a counter in its name, such as `Pet2`, and the manifest has a
 `DUPLICATE_NAME` warning for it. For components, the order of
-`components.schemas` decides which one is the second. To choose the name,
-set `name` on one of them in `skmtc.config.json`:
+`components.schemas` decides which one is the second. A model that the
+parser makes from a nested schema can get a counter too: the `disk` objects
+of `pet` and `Pet` are `petPropertiesDisk` and `petPropertiesDisk2`. To
+choose the name, set `name` on one of them in `skmtc.config.json`:
 
 ```jsonc
 {
@@ -647,6 +666,12 @@ Without it, or with `false`, the output is the same as before the setting.
 - An object or array default is `.prefault(value)`. Zod parses the value
   through the schema, so `default: {}` fills in the defaults of the keys
   inside it.
+- The parser makes a nested object, and an enum of two values or more, a
+  model of its own. Its default goes with it to that model:
+  `configPropertiesOpts = z.object({…}).prefault({})`. The key that refers
+  to the model is `.optional()`: `opts: configPropertiesOpts.optional()`.
+  Zod 4 applies the default inside `.optional()`, so `config.parse({})`
+  fills in `opts`.
 - A key that refers back into its own cycle renders as a getter. Its default
   is left out, and it stays `.optional()`. The same is true for a value that
   holds such a key anywhere inside it, such as an object with a `parent` key
@@ -687,8 +712,23 @@ const value = toZodValue({ schema, required: true, destinationPath, context, coe
   text is refused, and so is text that is not a number.
 - `coerce` passes down to the properties of an object, the items of an array
   and the members of a union.
-- A `$ref` stays a reference to its model, and the model does not coerce.
+- A `$ref` is a reference to the twin of its model that reads text. The
+  twin has the name of the model with `FromString` at its end, in a file of
+  its own: `pageSizeFromString` in `pageSizeFromString.generated.ts`. It
+  coerces what the model holds, and a `$ref` in it is a reference to a twin
+  too. The parser makes each inline union, object and enum of two values or
+  more a model. Thus a parameter with such a schema is a `$ref`.
+- A model that is a string has no twin. A string reads the same from text
+  as from JSON.
+- A component whose own name ends with `FromString` can have the name and
+  the file of the twin of another component. The run then fails for that
+  definition. Rename the component, or give it a `name` enrichment.
 - An enum of numbers or booleans stays a set of literals, and does not coerce.
 - A model that `zodEntry` writes is never coerced. `coerce` is for the
   generator that calls the router. [`@skmtc/gen-hono`](https://jsr.io/@skmtc/gen-hono)
-  is an example.
+  is an example. To get the twin of one model, insert the model with the
+  option `coerce`:
+
+  ```ts
+  context.insertModel(ZodProjection, ref, { destinationPath, options: { coerce: true } })
+  ```

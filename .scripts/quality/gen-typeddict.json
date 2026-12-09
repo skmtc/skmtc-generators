@@ -1,6 +1,6 @@
 {
-  "functions": 57,
-  "mean": 1.95,
+  "functions": 54,
+  "mean": 1.94,
   "max": 5,
   "over": 0,
   "router": {
@@ -8,7 +8,7 @@
     "score": 15
   },
   "outsideClass": {
-    "allowed": 12,
+    "allowed": 11,
     "other": [
       "TypedDict.ts: toTypedDictDeclaration",
       "modifiers.ts: applyModifiers"
@@ -23,6 +23,6 @@
   "templates": 1,
   "imports": {
     "barrel": 0,
-    "ownPath": 66
+    "ownPath": 65
   }
 }

@@ -21,7 +21,7 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 | Schema | Python |
 |---|---|
 | An object with properties | A class that extends `BaseModel` |
-| An inline object with properties | A class beside the definition that uses it, named from its place in the document (`OrderShipTo`) |
+| An inline object, enum or union | A model in a module of its own. The parser makes it a component and names it from its place in the document: `Order.shipTo` gives `OrderPropertiesShipTo` in `order_properties_ship_to.py` |
 | `additionalProperties` only | `dict[str, T]` |
 | `additionalProperties` beside properties | The class, with `__pydantic_extra__: dict[str, T]` |
 | A string with `enum` | `Literal["a", "b"]` |
@@ -140,25 +140,14 @@ These enums stay a plain type:
 
 - An `allOf` that keeps a `$ref` stops the run with a message. Set
   `settings.parse.intersections` to `"merge"`.
-- The class name of an inline object comes from its place in the
-  document only. Three faults follow, and each one fails the run. The run
-  then writes no file.
-  - Two inline objects of one file give one class name: the keys
-    `ship_to` and `shipTo` of one object both give `OrderShipTo`. The
-    message says `has two schemas for the class 'OrderShipTo'` and names
-    the file and the place of each schema.
-  - An inline object has the name of a model that its file imports:
-    `Order.shipTo` beside a component named `OrderShipTo`. The message
-    says `binds the name 'OrderShipTo' twice` and names the file and the
-    module of the import.
-  - An inline object has the name of the model of its own file: a key
-    with no letter or number (`*`), or an alias `SpecialOrder` of
-    `Special` with an inline `order`. The message says `Registered
-    definition mismatch` and names the class and the file.
-
-  To fix any of them, move the inline object to `components.schemas`
-  under a name of its own, in the document or with an overlay. Or clone
-  the generator and change `toInlineModelName` in `src/base.ts`.
+- Python cannot write a class where a type is written. An object with
+  properties in that position stops the run with a message. The parser
+  makes each object of the document a component, so only an object that
+  another generator builds can get there.
+- Some keys give a name with a hash in it: the key `名前` of `Order`
+  gives `OrderProperties1cadmz3`. To get a better name, move the
+  schema to `components.schemas` under a name of its own, in the document
+  or with an overlay.
 - A union does not use pydantic's `Field(discriminator=…)`. That form
   fails at import unless each member is a model with a `Literal`
   discriminator.

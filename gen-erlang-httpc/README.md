@@ -73,11 +73,14 @@ with it:
 
 - A schema with a name (a `$ref`) is the type of its model: `pet_model:t()`. The
   model reads the response: `fun pet_model:from_json/1`.
-- A schema with no name is a type of the service module: `get_api_pets_opts()`,
-  `create_api_pets_body()`, `get_api_pets_response()`, `get_api_pets_error()`.
-  The module exports each of them. A response with no name also has a function
-  that reads it, `get_api_pets_response_from_json/1`, which the module does not
-  export.
+- The parser makes each inline object, union and enum a component, with a name
+  from its place. Thus an inline body, response or error body is a model too:
+  `patch_api_pets_pet_id_body_model:t()`.
+- A schema with no name is a type of the service module. Such a schema is the
+  map of the options, or an array or a scalar: `get_api_pets_opts()`,
+  `get_api_pets_response()`. The module exports each of them. A response with no
+  name also has a function that reads it, `get_api_pets_response_from_json/1`,
+  which the module does not export.
 - The spec of the function has the type of a path parameter, with no name of its
   own: `PetId :: integer()`.
 

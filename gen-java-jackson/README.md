@@ -18,14 +18,8 @@ public record Order(
   @JsonProperty("items") List<OrderItem> items,
   @JsonProperty("shippingAddress") Address shippingAddress,
   @JsonProperty("placedAt") OffsetDateTime placedAt,
-  @JsonProperty("gift") Gift gift
-) {
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record Gift(
-    @JsonProperty("wrap") Boolean wrap
-  ) {}
-}
+  @JsonProperty("gift") OrderPropertiesGift gift
+) {}
 ```
 
 Its style is that of
@@ -44,12 +38,12 @@ the wire is in an annotation. A value that is absent is `null`.
 | A string, a number, an integer, a boolean                     | `String`, `Double`, `Long`, `Boolean`. The formats `float` and `int32` give `Float` and `Integer`             |
 | A string with the format `date-time`, `date`, `uuid` or `uri` | `OffsetDateTime`, `LocalDate`, `UUID`, `URI`                                                                  |
 | An array                                                      | `List<Pet>`                                                                                                   |
-| An object with `additionalProperties` only                    | `Map<String, T>`                                                                                              |
-| An object with no properties, a schema with no type           | `Map<String, Object>`, `Object`                                                                               |
-| A model that is a `oneOf` with a discriminator                | `public sealed interface Pet permits Cat, Dog, Pet.Unknown { … }`                                             |
-| Any other `oneOf`, and an `anyOf`                             | `JsonNode`                                                                                                    |
+| An object with `additionalProperties` only                    | A record with the one component `Map<String, T> value`                                                        |
+| An object with no properties, a schema with no type           | A record with the one component `Map<String, Object> value`, `Object`                                         |
+| A `oneOf` with a discriminator                                | `public sealed interface Pet permits Cat, Dog, Pet.Unknown { … }`                                             |
+| Any other `oneOf`, and an `anyOf`                             | A record with the one component `JsonNode value`                                                              |
 | A `$ref`                                                      | The name of the model                                                                                         |
-| An inline object, an inline enum                              | A record or an enum inside the type of the file                                                               |
+| An inline object, enum, map or union                          | A model in a file of its own, with a name from its place: `OrderPropertiesGift`                               |
 | A description                                                 | A doc comment above the declaration. A record describes each property with `@param`                           |
 
 Each model is in a file of its name (`Order.java`), and every file is in one
@@ -104,8 +98,8 @@ value is an error.
 
 ### A union with a discriminator
 
-A model that is a `oneOf` with a discriminator is a sealed interface. The record
-of each member implements it.
+A `oneOf` with a discriminator is a sealed interface. The record of each member
+implements it.
 
 ```java
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "kind", defaultImpl = Pet.Unknown.class)
@@ -133,15 +127,13 @@ public record Cat(
 
 A union is a sealed interface when all of these are true:
 
-- The union is a component of the document.
 - The discriminator alone picks the member of a value. Each member requires the
   discriminator and allows only string values for it, and no two members share a
   value.
-- Each member is a `$ref` to a component.
 - Each member allows one value for the discriminator.
 - No member is a member of a sealed union earlier in the document.
 
-Any other union is `JsonNode`.
+Any other union is a record with the one component `JsonNode value`.
 
 ### A model that is not an object, an enum or a sealed union
 
@@ -170,28 +162,23 @@ the other.
 When the target is a `$ref` too, the model is a record with the one component
 `value`. The type of `value` is the model at the end of the references.
 
-### An inline object and an inline enum
+### An inline object, enum, map or union
 
-A record cannot declare a type in place of the type of a component. An inline
-object is a record, and an inline enum is an enum, inside the type of the file
-that reads it. Its name is its place in the model:
+The parser makes each inline object, union and map a model, and each inline
+enum of two values or more. The model has a name from its place in the document,
+and a file of that name:
 
-| Place                                        | Name                                            |
-| -------------------------------------------- | ----------------------------------------------- |
-| The property `gift` of `Order`               | `Gift`, in `Order.java`                         |
-| The items of the property `lines` of `Order` | `LinesItem`                                     |
-| The values of the map `labels` of `Order`    | `LabelsValue`                                   |
-| A property of an inline object               | The name of that object and the key: `GiftCard` |
+| Place                                        | Name                                          |
+| -------------------------------------------- | --------------------------------------------- |
+| The property `gift` of `Order`               | `OrderPropertiesGift`, in its own file        |
+| The items of the property `lines` of `Order` | `OrderPropertiesLinesItems`                   |
+| The values of the map `labels` of `Order`    | `OrderPropertiesLabelsAdditionalProperties`   |
+| A property of an inline object               | The name of that object and the key           |
 
-Code in another file writes `Order.Gift`.
+The map `labels` is a model too: `OrderPropertiesLabels`, a record with the one
+component `Map<String, OrderPropertiesLabelsAdditionalProperties> value`.
 
-A nested type gets a number (`Gift2`) when it asks for one of these names:
-
-- the name of another nested type of the file;
-- the name of a model of the document, because a `$ref` in the file would then
-  read the nested type;
-- the name of a type that the generated code reads, such as `List`;
-- the name of the type of the file.
+An enum of one value stays in its place, and is its scalar: `String`.
 
 ### Names
 
@@ -222,8 +209,6 @@ is always the key of the document.
 
 - A `oneOf` with no discriminator and an `anyOf` are `JsonNode`: the JSON as the
   API sent it.
-- An inline union is `JsonNode` too, with or without a discriminator. Make it a
-  component to get a sealed interface.
 - Read a `JsonNode` into the member you expect with `ObjectMapper.treeToValue`.
 - A record does not write the `null` of an optional property. A caller cannot
   send that `null`, such as in a JSON merge patch.

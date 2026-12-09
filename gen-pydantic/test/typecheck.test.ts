@@ -50,14 +50,12 @@ for (const { name, document } of documents) {
     name: `typecheck - each module of ${name} imports first, and pyright accepts the package`,
     ignore: Deno.env.get('TYPECHECK') !== '1',
     fn: async () => {
-      const { artifacts } = generate(pydanticEntry, document)
+      const { artifacts, manifest } = generate(pydanticEntry, document)
 
       // A model that fails renders no module, and nothing then fails the
-      // check. Each schema has a module of its own.
-      assertEquals(
-        Object.keys(artifacts).length,
-        Object.keys(document.components?.schemas ?? {}).length,
-      )
+      // check. The parser adds a component for each inline schema, so the
+      // run is read for errors and the modules are not counted.
+      assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
       assertEquals(
         await checkPython({
@@ -113,6 +111,10 @@ Deno.test({
     // `party` imports `customer` and `gone`. A module with a plain type still loads.
     assertEquals(failed, [
       'account',
+      'account_properties_count',
+      'account_properties_count_one_of0',
+      'account_properties_flag',
+      'account_properties_levels_items',
       'customer',
       'deleted',
       'gone',

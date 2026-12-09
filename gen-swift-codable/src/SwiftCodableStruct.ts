@@ -48,27 +48,32 @@ type SwiftCodableStructArgs = {
  * : Codable, Hashable, Sendable {
  *     /// The id of the order.
  *     public var id: String
- *     public var shipTo: ShipTo?
+ *     public var shipTo: Address?
+ *     public var kind: Kind
  *
  *     public init(
  *         id: String,
- *         shipTo: ShipTo? = nil
+ *         shipTo: Address? = nil,
+ *         kind: Kind
  *     ) {
  *         self.id = id
  *         self.shipTo = shipTo
+ *         self.kind = kind
  *     }
  *
- *     public struct ShipTo: Codable, Hashable, Sendable { … }
+ *     public enum Kind: String, Codable, Hashable, Sendable, CaseIterable { … }
  *
  *     enum CodingKeys: String, CodingKey {
  *         case id
  *         case shipTo = "ship_to"
+ *         case kind
  *     }
  * }
  * ```
  *
- * An inline object or an inline enum of a property is a type that the
- * struct declares inside itself.
+ * The parser makes each inline object, union and enum of two values or
+ * more a component, so such a property has a `$ref`. An enum of one value
+ * stays in place, and the struct declares it inside itself.
  *
  * `Codable` leaves out a key that the struct has no property for, so a
  * struct reads an object with `additionalProperties` and keeps its

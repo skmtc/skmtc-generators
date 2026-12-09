@@ -19,14 +19,24 @@ servers:
 
 ### `200` — Healthy
 
-`object`
-- **status** `string` (`ok`, `degraded`)
+[`GetApiHealthResponse`](#type-GetApiHealthResponse)
 
 ```json
 {
   "status": "ok"
 }
 ```
+
+## Referenced types
+
+### <a id="type-GetApiHealthResponse"></a>GetApiHealthResponse
+
+`object`
+- **status** [`GetApiHealthResponsePropertiesStatus`](#type-GetApiHealthResponse_properties_status) (`ok`, `degraded`)
+
+### <a id="type-GetApiHealthResponse_properties_status"></a>GetApiHealthResponsePropertiesStatus
+
+`string` (`ok`, `degraded`)
 
 ==== api/docs/index.json ====
 
@@ -170,6 +180,12 @@ tags:
 
 ### `200` — Service metadata
 
+[`GetApiResponse`](#type-GetApiResponse)
+
+## Referenced types
+
+### <a id="type-GetApiResponse"></a>GetApiResponse
+
 `object`
 - **version** `string`
 
@@ -215,8 +231,7 @@ Returns all pets, optionally filtered.
 
 _deprecated, not exploded_
 
-**filter** `object`
-- **color** `string`
+**filter** [`GetApiPetsFilterParam`](#type-GetApiPetsFilterParam)
 
 ## Headers
 
@@ -251,17 +266,26 @@ _deprecated, not exploded_
 - **code** `integer` required
 - **message** `string` required
 
+### <a id="type-GetApiPetsFilterParam"></a>GetApiPetsFilterParam
+
+`object`
+- **color** `string`
+
 ### <a id="type-Pet"></a>Pet
 
 `object`
 - **id** `integer` int64 required read-only
 - **name** `string` required (min length: 1, max length: 50)
-- **status** `string` (`active`, `inactive`) (default: `active`)
+- **status** [`PetPropertiesStatus`](#type-Pet_properties_status) (`active`, `inactive`) (default: `active`)
 - **tags** `string[]`
 - **category** [`Category`](#type-Category) _Pet category_
 - **friends** [`Pet[]`](#type-Pet)
 
 **See also:** [Pet model reference](https://docs.example.com/pets/model)
+
+### <a id="type-Pet_properties_status"></a>PetPropertiesStatus
+
+`string` (`active`, `inactive`) (default: `active`)
 
 ==== api/docs/pets/pets-POST.md ====
 
@@ -330,31 +354,47 @@ The pet to create.
 
 `object`
 - **name** `string` required (min length: 1)
-- **status** `string` (`active`, `inactive`)
+- **status** [`NewPetPropertiesStatus`](#type-NewPet_properties_status) (`active`, `inactive`)
 - **category** [`Category`](#type-Category) _Pet category_
 - **photoUrls** `string[]` (min items: 1)
-- **metadata** `union`
-  - `string`
-  - `integer`
+- **metadata** [`NewPetPropertiesMetadata`](#type-NewPet_properties_metadata)
+
+### <a id="type-NewPet_properties_metadata"></a>NewPetPropertiesMetadata
+
+`union`
+- `string`
+- `integer`
+
+### <a id="type-NewPet_properties_status"></a>NewPetPropertiesStatus
+
+`string` (`active`, `inactive`)
 
 ### <a id="type-Pet"></a>Pet
 
 `object`
 - **id** `integer` int64 required read-only
 - **name** `string` required (min length: 1, max length: 50)
-- **status** `string` (`active`, `inactive`) (default: `active`)
+- **status** [`PetPropertiesStatus`](#type-Pet_properties_status) (`active`, `inactive`) (default: `active`)
 - **tags** `string[]`
 - **category** [`Category`](#type-Category) _Pet category_
 - **friends** [`Pet[]`](#type-Pet)
 
 **See also:** [Pet model reference](https://docs.example.com/pets/model)
 
+### <a id="type-Pet_properties_status"></a>PetPropertiesStatus
+
+`string` (`active`, `inactive`) (default: `active`)
+
 ### <a id="type-ValidationError"></a>ValidationError
 
 `object`
-- **errors** `object[]`
-  - **field** `string`
-  - **message** `string`
+- **errors** [`ValidationErrorPropertiesErrorsItems[]`](#type-ValidationError_properties_errors_items)
+
+### <a id="type-ValidationError_properties_errors_items"></a>ValidationErrorPropertiesErrorsItems
+
+`object`
+- **field** `string`
+- **message** `string`
 
 ==== api/docs/pets/pets-petId-GET.md ====
 
@@ -414,12 +454,16 @@ tags:
 `object`
 - **id** `integer` int64 required read-only
 - **name** `string` required (min length: 1, max length: 50)
-- **status** `string` (`active`, `inactive`) (default: `active`)
+- **status** [`PetPropertiesStatus`](#type-Pet_properties_status) (`active`, `inactive`) (default: `active`)
 - **tags** `string[]`
 - **category** [`Category`](#type-Category) _Pet category_
 - **friends** [`Pet[]`](#type-Pet)
 
 **See also:** [Pet model reference](https://docs.example.com/pets/model)
+
+### <a id="type-Pet_properties_status"></a>PetPropertiesStatus
+
+`string` (`active`, `inactive`) (default: `active`)
 
 ==== api/docs/pets/pets-petId-photo-PUT.md ====
 
@@ -487,6 +531,12 @@ deprecated: true
 ## Responses
 
 ### `200` — Inventory counts
+
+[`GetApiStoreInventoryResponse`](#type-GetApiStoreInventoryResponse) (min properties: 1) _Inventory_
+
+## Referenced types
+
+### <a id="type-GetApiStoreInventoryResponse"></a>GetApiStoreInventoryResponse
 
 `object` (min properties: 1) _Inventory_
 - **«additional properties»** `integer`

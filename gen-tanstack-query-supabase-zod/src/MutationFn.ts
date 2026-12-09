@@ -18,12 +18,14 @@ export class MutationFn extends TanstackQueryBase {
 
     const parametersObject = operation.toParametersObject()
 
-    const parametersWithBody = operation.toRequestBody(({ schema }) => {
-      return parametersObject.addProperty({ name: 'body', schema, required: true })
-    })
+    const bodySchema = operation.requestBody?.resolve().toSchema()
+
+    const parametersWithBody = bodySchema === undefined
+      ? parametersObject
+      : parametersObject.addProperty({ name: 'body', schema: bodySchema, required: true })
 
     const typeDefinition = this.insertNormalizedModel(TsProjection, {
-      schema: parametersWithBody ?? parametersObject,
+      schema: parametersWithBody,
       fallbackName: `${capitalize(settings.identifier.name)}Args`
     })
 

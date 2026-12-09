@@ -8,7 +8,6 @@ import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
 import { RubyYardArray, RubyYardNilable } from '@skmtc/lang-ruby/RubyYard'
 import { ITEM, type RubyDataSubject } from './base.ts'
 import { toRubyDataValue } from './RubyData.ts'
-import type { RubyDataNest } from './RubyDataClass.ts'
 import {
   RubyDataElements,
   RubyDataPresence,
@@ -22,7 +21,6 @@ type RubyDataArrayArgs = {
   modifiers: Modifiers
   generatorKey: GeneratorKey
   subject: RubyDataSubject
-  nest: RubyDataNest | undefined
 }
 
 /**
@@ -46,7 +44,6 @@ export class RubyDataArray extends RubySnippet {
       schema,
       modifiers,
       subject,
-      nest,
     }: RubyDataArrayArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
@@ -61,7 +58,6 @@ export class RubyDataArray extends RubySnippet {
       schema: schema.items,
       required: true,
       subject: ITEM,
-      nest,
     })
 
     this.yard = new RubyYardNilable({

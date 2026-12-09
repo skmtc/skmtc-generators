@@ -85,21 +85,30 @@ export const toCsStjValue = (position: Position): SchemaToValueFn =>
         generatorKey,
       })
     case 'object':
-      return position === undefined
-        ? new CsStjObject({
-          context,
-          destinationPath,
-          objectSchema: schema,
-          modifiers,
-          generatorKey,
-        })
-        : new CsStjRecord({
+      if (position !== undefined) {
+        return new CsStjRecord({
           context,
           destinationPath,
           objectSchema: schema,
           typeName: position.declares,
           generatorKey,
         })
+      }
+
+      // A map is no model, so a `$ref` to one renders it here.
+      if (toIdentifierType(schema) === 'record') {
+        throw new Error(
+          `${schema.stackTrail.toSchemaPointer()} is an object with properties where a type is written, which gen-csharp-stj cannot render: C# can only name a record there. The parser makes each object of the document a component, so such a position has a $ref.`,
+        )
+      }
+
+      return new CsStjObject({
+        context,
+        destinationPath,
+        objectSchema: schema,
+        modifiers,
+        generatorKey,
+      })
     case 'union':
       return new CsStjUnion({
         context,

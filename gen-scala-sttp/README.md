@@ -51,7 +51,8 @@ final class PetsService(client: Client):
 | A query parameter, a header | A parameter of the method |
 | A parameter or a body that is not required | An `Option` with the default `None`, after the required parameters. `None` is not sent |
 | The success response | The value of the request: `Request[Either[ApiError, Pet]]`. A response with no body gives `Unit`. A JSON media type with no schema is no body too. Another media type with no schema gets no method |
-| An inline body, response or parameter (an object, an enum) | A case class or an enum in the file of the service, named from the method: `CreateApiPetsBody`, `GetApiPetsResponse`, `GetApiPetsSort` |
+| An inline body, response or parameter (an object, a union, an enum of two values or more) | A model in a file of its own. The parser makes it a component, with a name from its operation: `CreateApiPetsBody`, `GetApiPetsResponse`, `GetApiPetsSortParam` |
+| An inline parameter, body or response that is an enum of one value | An enum in the file of the service, named from the method: `GetApiPetsMode` |
 | Each service | A member of `Services` in `Services.generated.scala`, which the client extends: `client.pets` |
 
 Each type comes from `@skmtc/gen-scala-circe`, which this generator
@@ -188,7 +189,7 @@ the backend, in the effect of the backend.
   | Clash | Example | What happens |
   |---|---|---|
   | A service and a model | The tag `web` beside a model `WebService` | The service is `WebService2`, and `client.web` gives it. The run gives a `DUPLICATE_NAME` warning |
-  | A type of a method and a model | The inline body of `POST /pets` beside a model `CreateApiPetsBody` | The compiler says `CreateApiPetsBody is already defined` |
+  | An enum of a method and a model | The inline parameter `mode` of `GET /pets` (an `enum` of one value) beside a model `GetApiPetsMode` | The compiler says `GetApiPetsMode is already defined` |
   | A tag and a member of the client | A tag named `request`, `baseUri` or `headers` | The compiler reports the two members of one name. Rename the member in your `Client.scala` |
   | Two operations and one method of a service | `GET /pets/{id}` and `GET /pets/id`, or `/orders` and `/orders.` | The second method gets a number (`getApiPetsId2`), and the run gives a `DUPLICATE_NAME` warning. The name comes from core's `toEndpointName` |
 - A method name comes from the method and the path (`getApiPetsPetId`).

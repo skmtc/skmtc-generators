@@ -53,7 +53,7 @@ export const DEFAULT_TAG = 'default'
 /** What the name of a service adds to its tag: `PetsService`. It keeps a service apart from a model. */
 export const SERVICE = 'Service'
 
-/** The parameter of a method that holds an inline request body. */
+/** The parameter of a method that holds a request body that is not a model. */
 export const BODY_NAME = 'body'
 
 /** The local variable of a method that holds its request. */
@@ -80,25 +80,6 @@ export const toMethodName = (
   variant: string,
 ): string =>
   new JavaName(withVariant(toEndpointName(operation), variant)).toMemberName()
-
-// An inline schema of a method is a nested type of the service. Each of
-// the three names ends with the role of the schema, so a parameter named
-// `body` or `response` asks for another name than the body or the
-// response of its method.
-
-/** The name that an inline request body asks for: `CreateApiPetsBody`. */
-export const toBodyTypeName = (methodName: string): string =>
-  new JavaName(methodName, 'Body').toTypeName()
-
-/** The name that an inline response asks for: `GetApiPetsResponse`. */
-export const toResponseTypeName = (methodName: string): string =>
-  new JavaName(methodName, 'Response').toTypeName()
-
-/** The name that an inline parameter asks for: `GetApiPetsStatusParam`. */
-export const toParameterTypeName = (
-  methodName: string,
-  parameterName: string,
-): string => new JavaName(methodName, parameterName, 'Param').toTypeName()
 
 /**
  * The parameter of a method that holds a request body that is a model,
