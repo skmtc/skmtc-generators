@@ -619,24 +619,38 @@ Deno.test('a map of maps of models is a module for each level', () => {
   )
 })
 
-Deno.test('two models that ask for one module fail the run, and the message names both', () => {
+Deno.test('two models that ask for one module get a module each, and the warning names both', () => {
   const { artifacts, manifest } = generate({
     openapi: '3.0.3',
     info: { title: 'Names', version: '1.0.0' },
     paths: {},
     components: {
-      schemas: { Pet: { type: 'string' }, pet: { type: 'integer' } },
+      schemas: {
+        Pet: { type: 'string' },
+        pet: { type: 'integer' },
+        Owner: {
+          type: 'object',
+          properties: { pet: { $ref: '#/components/schemas/pet' } },
+        },
+      },
     },
   })
 
-  assertEquals(artifacts, {})
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'orders/src/owner_model.erl',
+    'orders/src/pet_model.erl',
+    'orders/src/pet_model2.erl',
+  ])
+  assertStringIncludes(
+    artifacts['orders/src/pet_model2.erl'],
+    '-module(pet_model2).',
+  )
+  // A reference to the second model reads the module with the counter.
+  assertStringIncludes(artifacts['orders/src/owner_model.erl'], 'pet_model2:')
   assertStringIncludes(
     JSON.stringify(manifest),
     "both have the name 'pet_model'",
-  )
-  assertStringIncludes(
-    JSON.stringify(manifest),
-    "The module 'pet_model2' cannot be in",
   )
 })
 

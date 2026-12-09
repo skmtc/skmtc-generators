@@ -433,6 +433,44 @@ public record OrderItem(
   )
 })
 
+Deno.test('two components that give one type name get a file each, with the name of its type', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        PetStatus: { type: 'object', properties: { a: { type: 'string' } } },
+        pet_status: { type: 'object', properties: { b: { type: 'string' } } },
+        Pet: {
+          type: 'object',
+          properties: { status: { $ref: '#/components/schemas/pet_status' } },
+        },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'orders/Pet.java',
+    'orders/PetStatus.java',
+    'orders/PetStatus2.java',
+  ])
+  assertStringIncludes(
+    artifacts['orders/PetStatus2.java'],
+    'public record PetStatus2(',
+  )
+  // A reference to the second model reads the type with the counter.
+  assertStringIncludes(
+    artifacts['orders/Pet.java'],
+    '@JsonProperty("status") PetStatus2 status',
+  )
+  assertStringIncludes(
+    JSON.stringify(manifest),
+    "both have the name 'PetStatus'",
+  )
+})
+
 Deno.test('two keys that give one Java name get two components', () => {
   const { artifacts } = generate(edgeFixture)
 
