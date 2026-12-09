@@ -86,3 +86,16 @@ fn two_keys_of_one_name_are_two_fields() {
     assert_eq!(message.type_.unwrap().code.as_deref(), Some("a"));
     assert_eq!(message.type_2.unwrap().label.as_deref(), Some("b"));
 }
+
+#[test]
+fn two_inline_enums_of_one_name_keep_their_own_values() {
+    // The trap: the second enum has the name of the first, and refuses
+    // its own value.
+    let message: Message =
+        serde_json::from_str(r#"{"kind":"note","Kind":"memo"}"#).unwrap();
+
+    assert_eq!(
+        serde_json::to_string(&message).unwrap(),
+        r#"{"kind":"note","Kind":"memo"}"#
+    );
+}

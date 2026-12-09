@@ -289,6 +289,10 @@ export const namesFixture = {
         properties: {
           type: { type: 'object', properties: { code: { type: 'string' } } },
           _type: { type: 'object', properties: { label: { type: 'string' } } },
+          // Two inline enums of one value whose places differ only in case,
+          // so they ask for one name. Each keeps its own value.
+          kind: { type: 'string', enum: ['note'] },
+          Kind: { type: 'string', enum: ['memo'] },
         },
       },
       // Generated code reads a type of each of these names.

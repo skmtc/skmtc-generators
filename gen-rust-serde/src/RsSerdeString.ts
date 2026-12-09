@@ -204,20 +204,39 @@ class RsSerdeInlineEnum extends RsSnippet {
   ) {
     super({ context, generatorKey })
 
-    this.name = context.claimInlineName({
-      name: toInlineEnumName(stringSchema.stackTrail.toSchemaPointer()),
-      destinationPath,
-      lang: rust,
-    })
+    const pointer = stringSchema.stackTrail.toSchemaPointer()
+    const asked = toInlineEnumName(pointer)
 
-    // A second walk of the string gets the declaration of the first.
-    if (context.findDefinition({ name: this.name, exportPath: destinationPath }) === undefined) {
-      defineAndRegister(context, {
-        identifier: createEnum(this.name),
-        value: new RsSerdeEnum({ context, generatorKey, destinationPath, stringSchema, values }),
+    // A second walk of the string gets the declaration of the first. Two
+    // places can ask for one name (`kind` and `Kind` are both `…Kind`), and
+    // `claimInlineName` gives them one name. The second place then takes
+    // the next name that is free or that is its own.
+    const toName = (counter: number): string => {
+      const name = context.claimInlineName({
+        name: counter === 1 ? asked : `${asked}${counter}`,
         destinationPath,
+        lang: rust,
       })
+
+      const found = context.findDefinition({ name, exportPath: destinationPath })
+
+      if (found === undefined) {
+        defineAndRegister(context, {
+          identifier: createEnum(name),
+          value: new RsSerdeEnum({ context, generatorKey, destinationPath, stringSchema, values }),
+          destinationPath,
+        })
+
+        return name
+      }
+
+      return found.value instanceof RsSerdeEnum &&
+          found.value.stackTrail.toSchemaPointer() === pointer
+        ? name
+        : toName(counter + 1)
     }
+
+    this.name = toName(1)
   }
 
   override toString(): string {

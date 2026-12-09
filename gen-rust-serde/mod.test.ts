@@ -624,6 +624,12 @@ Deno.test('two inline schemas whose places give one name get two models', () => 
 
   assertStringIncludes(message, 'pub type_: Option<MessagePropertiesType>,')
   assertStringIncludes(message, 'pub type_2: Option<MessagePropertiesTypehtbjf2>,')
+
+  // Two inline enums whose places differ only in case ask for one name.
+  // The second takes the next name, and keeps its own value.
+  assertStringIncludes(message, 'pub kind: Option<MessagePropertiesKind>,')
+  assertStringIncludes(message, 'pub kind2: Option<MessagePropertiesKind2>,')
+  assertStringIncludes(message, 'pub enum MessagePropertiesKind2 {\n    #[serde(rename = "memo")]')
   assertStringIncludes(
     artifacts['models/types/message_properties_type.rs'],
     'pub struct MessagePropertiesType {\n    #[serde(skip_serializing_if = "Option::is_none")]\n    pub code:',
