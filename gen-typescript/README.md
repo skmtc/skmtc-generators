@@ -1,601 +1,174 @@
-# @skmtc/gen-typescript
+<div align="center">
+  <a href="https://skmtc.dev">
+    <img alt="Skmtc logo" src="https://raw.githubusercontent.com/skmtc/skmtc/main/assets/skmtc-mark.svg" height="96">
+  </a>
+  <h1>@skmtc/gen-typescript</h1>
 
-![Coverage](https://coveralls.io/repos/github/skmtc/skmtc-generators/badge.svg?branch=main&flag=gen-typescript)
+<a href="https://jsr.io/@skmtc/gen-typescript"><img alt="Version on JSR" src="https://img.shields.io/jsr/v/@skmtc/gen-typescript?style=for-the-badge&labelColor=000000"></a>
+<a href="https://github.com/skmtc/skmtc-generators/blob/main/gen-typescript/LICENSE"><img alt="License" src="https://img.shields.io/github/license/skmtc/skmtc-generators?style=for-the-badge&labelColor=000000"></a>
+<a href="https://coveralls.io/github/skmtc/skmtc-generators?branch=main"><img alt="Test coverage of the skmtc-generators repository" src="https://img.shields.io/coverallsCoverage/github/skmtc/skmtc-generators?branch=main&style=for-the-badge&labelColor=000000"></a>
+<a href="https://discord.com/invite/Mg88C8Xu5Y"><img alt="Join the community on Discord" src="https://img.shields.io/badge/Discord-Join%20chat-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=000000"></a>
 
-OpenAPI to TypeScript type definitions generator for [Skmtc](https://skm.tc).
+</div>
 
-## Supported Features
+`@skmtc/gen-typescript` is a [Skmtc](https://skmtc.dev) generator. It writes a
+TypeScript type for each schema of an OpenAPI document.
 
-- **Primitive types**: string, number, integer, boolean, null, unknown
-- **Complex types**: object, array, union (oneOf/anyOf), references ($ref)
-- **Modifiers**: nullable, optional properties, required properties
-- **Enums**: Single values (literals) and multiple values (unions)
-- **Objects**: Nested objects, empty objects, properties with special characters
-- **Additional properties**: Record types, mixed with regular properties
-- **Arrays**: Typed arrays, nested arrays, arrays of objects
-- **References**: Schema references including recursive types
-- **Name transformations**: kebab-case and snake_case to PascalCase
+- **Types only.** The generated files import no library.
+- **One file for each model.** A type imports the types it refers to, with
+  `import type`.
+- **Other generators build on it.** `@skmtc/gen-zod`, for example, installs
+  this generator and writes each type beside its Zod schema.
+- **You can edit it.** `skmtc clone` copies the source into your project, and
+  you change the code it writes.
 
 ## Getting started
 
-### Install Skmtc
+Install the Skmtc CLI on macOS or Linux. For Windows, see the
+[Skmtc README](https://github.com/skmtc/skmtc#set-up-yourself).
 
 ```bash
-deno install -g -A --unstable-worker-options jsr:@skmtc/cli -n skmtc -f
+curl -fsSL https://skmtc.dev/install | sh
 ```
 
-**Skmtc** runs on [Deno](https://deno.com). You can install it using 
-- `curl -fsSL https://deno.land/install.sh | sh` on MacOS/Linux
-- `irm https://deno.land/install.ps1 | iex` on Windows
-
-### Create project and generate artifacts using TUI
+Then create a project, add the generator and generate:
 
 ```bash
-skmtc
+# Create a project: its name, and the folder that the "@/" import alias points to
+skmtc init my-api src
+
+# Add this generator
+skmtc install @skmtc/gen-typescript my-api
+
+# Generate from an OpenAPI document: a URL or a local path.
+# --save stores it, so the next run is `skmtc generate my-api`.
+skmtc generate my-api ./openapi.json --save
 ```
 
-![](assets/demo.gif)
+The types are in `src/types/`, one file for each model:
+`src/types/user.generated.ts` for the schema `User`.
 
-### Create project and generate artifacts using CLI
+## Example
 
-```bash
-# Create project
-skmtc init <project name>
-
-# Install TypeScript generator
-skmtc install @skmtc/gen-typescript <project name>
-
-# Bundle generator code
-skmtc bundle <project name>
-
-# Generate artifacts from OpenAPI schema
-skmtc generate <project name> <path or url to openapi schema>
-```
-
-## Change what it writes
-
-To change the code that this generator writes, clone it into your project.
-Skmtc then runs your copy:
-
-```bash
-skmtc clone <project> -g @skmtc/gen-typescript
-```
-
-Edit the source in `.skmtc/<project>/gen-typescript/src/`, then run
-`skmtc generate <project>`.
-[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)
-has each step.
-
-## Usage Examples
-
-<details>
-<summary><h3>Basic Primitive Types</h3></summary>
-
-<table>
-<tr>
-<th>Input (OpenAPI Schema)</th>
-<th>TypeScript</th>
-</tr>
-<tr>
-<td>
+This schema:
 
 ```json
 {
-  "components": {
-    "schemas": {
-      "User": {
-        "type": "object",
-        "properties": {
-          "id": { "type": "string" },
-          "age": { "type": "number" },
-          "score": { "type": "integer" },
-          "isActive": { "type": "boolean" }
-        },
-        "required": ["id", "age", "score", "isActive"]
-      }
-    }
-  }
-}
-```
-
-</td>
-<td>
-
-```typescript
-export type User = {
-  id: string,
-  age: number,
-  score: number,
-  isActive: boolean
-}
-```
-
-</td>
-</tr>
-</table>
-
-</details>
-
-<details>
-<summary><h3>Optional Properties</h3></summary>
-
-Properties not in the `required` array become optional:
-
-<table>
-<tr>
-<th>Input (OpenAPI Schema)</th>
-<th>TypeScript</th>
-</tr>
-<tr>
-<td>
-
-```json
-{
-  "Profile": {
+  "User": {
     "type": "object",
     "properties": {
-      "username": { "type": "string" },
-      "bio": { "type": "string" },
-      "website": { "type": "string" }
-    },
-    "required": ["username"]
-  }
-}
-```
-
-</td>
-<td>
-
-```typescript
-export type Profile = {
-  username: string,
-  bio?: string | undefined,
-  website?: string | undefined
-}
-```
-
-</td>
-</tr>
-</table>
-
-</details>
-
-<details>
-<summary><h3>String Enums and Literal Unions</h3></summary>
-
-Single enum values become literals, multiple values become unions:
-
-<table>
-<tr>
-<th>Input (OpenAPI Schema)</th>
-<th>TypeScript</th>
-</tr>
-<tr>
-<td>
-
-```json
-{
-  "Status": {
-    "type": "string",
-    "enum": ["active", "inactive", "pending"]
-  },
-  "Role": {
-    "type": "string",
-    "enum": ["admin"]
-  }
-}
-```
-
-</td>
-<td>
-
-```typescript
-export type Status = 'active' | 'inactive' | 'pending'
-export type Role = 'admin'
-```
-
-</td>
-</tr>
-</table>
-
-</details>
-
-<details>
-<summary><h3>Arrays</h3></summary>
-
-<table>
-<tr>
-<th>Input (OpenAPI Schema)</th>
-<th>TypeScript</th>
-</tr>
-<tr>
-<td>
-
-```json
-{
-  "Tags": {
-    "type": "array",
-    "items": { "type": "string" }
-  },
-  "Matrix": {
-    "type": "array",
-    "items": {
-      "type": "array",
-      "items": { "type": "number" }
-    }
-  }
-}
-```
-
-</td>
-<td>
-
-```typescript
-export type Tags = Array<string>
-export type Matrix = Array<Array<number>>
-```
-
-</td>
-</tr>
-</table>
-
-</details>
-
-<details>
-<summary><h3>Nested Objects</h3></summary>
-
-<table>
-<tr>
-<th>Input (OpenAPI Schema)</th>
-<th>TypeScript</th>
-</tr>
-<tr>
-<td>
-
-```json
-{
-  "Company": {
-    "type": "object",
-    "properties": {
+      "id": { "type": "string", "format": "uuid" },
       "name": { "type": "string" },
-      "address": {
-        "type": "object",
-        "properties": {
-          "street": { "type": "string" },
-          "city": { "type": "string" }
-        },
-        "required": ["street", "city"]
-      }
+      "age": { "type": "integer" },
+      "email": { "type": "string", "nullable": true },
+      "role": { "type": "string", "enum": ["admin", "member"] },
+      "tags": { "type": "array", "items": { "type": "string" } },
+      "manager": { "$ref": "#/components/schemas/User" }
     },
-    "required": ["name", "address"]
+    "required": ["id", "name", "email", "role"]
   }
 }
 ```
 
-</td>
-<td>
+gives two files, shown here after Prettier.
 
-```typescript
-// company.generated.ts
-import type {CompanyPropertiesAddress} from '@/types/companyPropertiesAddress.generated.ts'
+`src/types/user.generated.ts`:
 
-export type Company = {
-  name: string,
-  address: CompanyPropertiesAddress
-}
+```ts
+import type { UserPropertiesRole } from '@/types/userPropertiesRole.generated.ts'
 
-// companyPropertiesAddress.generated.ts
-export type CompanyPropertiesAddress = {
-  street: string,
-  city: string
+export type User = {
+  id: string
+  name: string
+  age?: number | undefined
+  email: string | null
+  role: UserPropertiesRole
+  tags?: Array<string> | undefined
+  manager?: User | undefined
 }
 ```
 
-</td>
-</tr>
-</table>
+`src/types/userPropertiesRole.generated.ts`:
+
+```ts
+export type UserPropertiesRole = 'admin' | 'member'
+```
+
+The enum of `role` is a model of its own, with a name from its place in the
+document. [Nested schemas](#nested-schemas) says which schemas get one.
+
+## What it writes
+
+| Schema | TypeScript |
+| --- | --- |
+| `string` | `string` |
+| `number`, `integer` | `number` |
+| `boolean` | `boolean` |
+| `enum` with one value | `'admin'` |
+| `enum` with two values or more | `'active' \| 'inactive' \| 'pending'` |
+| `array` | `Array<string>` |
+| `object` with properties | `{id: string, name: string}` |
+| A property that is not in `required` | `bio?: string \| undefined` |
+| `nullable: true` | `string \| null` |
+| `object` with only `additionalProperties` | `{[key: string]: string}` |
+| `object` with properties and `additionalProperties` | `{id: string, [key: string]: number \| string}` |
+| `object` with no properties | `Record<string, never>` |
+| `oneOf`, `anyOf` | `string \| number` |
+| `allOf` | One object with the properties of each member, or `(A) & (B)` when the parser keeps the members apart |
+| `$ref` | The name of the model, such as `Category`, with its import. A model can refer to itself. |
+| A schema with no type | `unknown` |
+
+### Names and files
+
+The name of a type comes from the name of its schema, in PascalCase:
+`user-profile` and `api_response` give `UserProfile` and `ApiResponse`. The
+file is `@/types/<name>.generated.ts`, with a lower-case first letter:
+`@/types/userProfile.generated.ts`.
+
+### Nested schemas
 
 The parser makes each nested object a component of the document. Its name
 comes from its place: the property `address` of `Company` is
 `Company_properties_address`. The generator writes it as a model with its
-own name and file, and the parent imports it. The same occurs for a union,
-an intersection, a map (an object with only `additionalProperties`) and an
-enum of two values or more, in a property, an array, a union, a request
-body, a response or a parameter.
+own name and file, `CompanyPropertiesAddress`, and the parent imports it. The
+same occurs for a union, an intersection, a map (an object with only
+`additionalProperties`) and an enum of two values or more, in a property, an
+array, a union, a request body, a response or a parameter.
 
-</details>
+Each object member of a `oneOf` is thus a model too:
 
-<details>
-<summary><h3>Nullable Types</h3></summary>
+```ts
+// animal.generated.ts
+import type {AnimalOneOf0} from '@/types/animalOneOf0.generated.ts'
+import type {AnimalOneOf1} from '@/types/animalOneOf1.generated.ts'
 
-<table>
-<tr>
-<th>Input (OpenAPI Schema)</th>
-<th>TypeScript</th>
-</tr>
-<tr>
-<td>
+export type Animal = AnimalOneOf0 | AnimalOneOf1;
 
-```json
-{
-  "Article": {
-    "type": "object",
-    "properties": {
-      "title": { "type": "string" },
-      "publishedAt": {
-        "type": "string",
-        "nullable": true
-      }
-    },
-    "required": ["title", "publishedAt"]
-  }
-}
+// animalOneOf0.generated.ts
+export type AnimalOneOf0 = {type: 'cat', meow: boolean};
+
+// animalOneOf1.generated.ts
+export type AnimalOneOf1 = {type: 'dog', bark: boolean};
 ```
 
-</td>
-<td>
+### String formats
 
-```typescript
-export type Article = {
-  title: string,
-  publishedAt: string | null
-}
+A string with one of these formats is `string`: `date-time`, `date`, `time`,
+`email`, `uri`, `url`, `uuid`, `hostname`, `ipv4`, `ipv6`, `binary`, `byte`,
+`password` and `id`. A string with any other format, such as `duration`, is
+`unknown`, so that you see it and choose its type.
+
+To choose the type of a format,
+[clone the generator](#change-what-it-writes) and give `scalars` to the entry
+in `src/mod.ts`:
+
+```ts
+export const typescriptEntry = toTypescriptEntry({
+  scalars: { duration: 'string', 'date-time': 'Date' }
+})
 ```
 
-</td>
-</tr>
-</table>
-
-</details>
-
-<details>
-<summary><h3>Union Types</h3></summary>
-
-<table>
-<tr>
-<th>Input (OpenAPI Schema)</th>
-<th>TypeScript</th>
-</tr>
-<tr>
-<td>
-
-```json
-{
-  "StringOrNumber": {
-    "anyOf": [
-      { "type": "string" },
-      { "type": "number" }
-    ]
-  },
-  "Pet": {
-    "oneOf": [
-      {
-        "type": "object",
-        "properties": {
-          "type": { "type": "string", "enum": ["cat"] },
-          "meow": { "type": "boolean" }
-        },
-        "required": ["type", "meow"]
-      },
-      {
-        "type": "object",
-        "properties": {
-          "type": { "type": "string", "enum": ["dog"] },
-          "bark": { "type": "boolean" }
-        },
-        "required": ["type", "bark"]
-      }
-    ]
-  }
-}
-```
-
-</td>
-<td>
-
-```typescript
-export type StringOrNumber = string | number
-
-// Each object member of the union is a model of its own.
-export type Pet = PetOneOf0 | PetOneOf1
-
-export type PetOneOf0 = {
-  type: 'cat',
-  meow: boolean
-}
-
-export type PetOneOf1 = {
-  type: 'dog',
-  bark: boolean
-}
-```
-
-</td>
-</tr>
-</table>
-
-</details>
-
-<details>
-<summary><h3>Record Types (Additional Properties)</h3></summary>
-
-<table>
-<tr>
-<th>Input (OpenAPI Schema)</th>
-<th>TypeScript</th>
-</tr>
-<tr>
-<td>
-
-```json
-{
-  "Metadata": {
-    "type": "object",
-    "additionalProperties": { "type": "string" }
-  },
-  "Config": {
-    "type": "object",
-    "properties": {
-      "id": { "type": "string" }
-    },
-    "required": ["id"],
-    "additionalProperties": { "type": "number" }
-  }
-}
-```
-
-</td>
-<td>
-
-```typescript
-export type Metadata = {[key: string]: string}
-
-export type Config = {id: string, [key: string]: number | string}
-```
-
-</td>
-</tr>
-</table>
-
-</details>
-
-<details>
-<summary><h3>References and Recursive Types</h3></summary>
-
-<table>
-<tr>
-<th>Input (OpenAPI Schema)</th>
-<th>TypeScript</th>
-</tr>
-<tr>
-<td>
-
-```json
-{
-  "Category": {
-    "type": "object",
-    "properties": {
-      "name": { "type": "string" },
-      "parent": { "$ref": "#/components/schemas/Category" }
-    },
-    "required": ["name"]
-  }
-}
-```
-
-</td>
-<td>
-
-```typescript
-export type Category = {
-  name: string,
-  parent?: Category | undefined
-}
-```
-
-</td>
-</tr>
-</table>
-
-</details>
-
-<details>
-<summary><h3>Type Name Transformations</h3></summary>
-
-Schema names are automatically converted to PascalCase:
-
-<table>
-<tr>
-<th>Input (OpenAPI Schema)</th>
-<th>TypeScript</th>
-</tr>
-<tr>
-<td>
-
-```json
-{
-  "user-profile": { "type": "string" },
-  "api_response": { "type": "number" },
-  "MyType": { "type": "boolean" }
-}
-```
-
-</td>
-<td>
-
-```typescript
-export type UserProfile = string
-export type ApiResponse = number
-export type MyType = boolean
-```
-
-</td>
-</tr>
-</table>
-
-</details>
-
-<details>
-<summary><h3>Empty Objects</h3></summary>
-
-<table>
-<tr>
-<th>Input (OpenAPI Schema)</th>
-<th>TypeScript</th>
-</tr>
-<tr>
-<td>
-
-```json
-{
-  "EmptyObject": {
-    "type": "object"
-  }
-}
-```
-
-</td>
-<td>
-
-```typescript
-export type EmptyObject = Record<string, unknown>
-```
-
-</td>
-</tr>
-</table>
-
-</details>
-
-## Testing
-
-Run tests for this generator:
-
-```bash
-cd gen-typescript && deno task test
-```
-
-Or with coverage:
-
-```bash
-deno task test:coverage
-```
-
-Generate HTML coverage report:
-
-```bash
-deno task coverage:html
-```
-
-## Support
-
-- [Discord Community](https://discord.gg/skmtc)
-- [GitHub Issues](https://github.com/skimah/skmtc-generators/issues)
-- [Documentation](https://docs.skm.tc)
-
-## License
-
-[MIT](LICENSE).
+An `enum` on the string comes before its format.
 
 ## Naming a model
 
@@ -607,8 +180,7 @@ then gets a counter in its name, such as `Pet2`, and the manifest has a
 `components.schemas` decides which one is the second. A model that the
 parser makes from a nested schema can get a counter too: the `disk` objects
 of `pet` and `Pet` are `PetPropertiesDisk` and `PetPropertiesDisk2`. To
-choose the name,
-set `name` on one of them in `skmtc.config.json`:
+choose the name, set `name` on one of them in `skmtc.config.json`:
 
 ```jsonc
 {
@@ -633,3 +205,44 @@ Write a pointer with no percent escapes: `#/paths/~1x~1{id}/…`, also when the
 To make the run fail at the second model, set
 `settings.generate.deduplicate` to `none` in `skmtc.config.json`. The run
 then fails with `Registered definition mismatch`.
+
+## Change what it writes
+
+To change the code that this generator writes, clone it into your project.
+Skmtc then runs your copy:
+
+```bash
+skmtc clone <project> -g @skmtc/gen-typescript
+```
+
+Edit the source in `.skmtc/<project>/gen-typescript/src/`, then run
+`skmtc generate <project>`.
+[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)
+has each step.
+
+## Documentation
+
+- [Skmtc documentation](https://github.com/skmtc/skmtc/blob/main/deno/docs/README.md): install, configure and run generators.
+- [Languages and generators](https://github.com/skmtc/skmtc/blob/main/deno/docs/reference/languages.md): each released generator and its library.
+- [Source of this generator](https://github.com/skmtc/skmtc-generators/tree/main/gen-typescript)
+
+## Community
+
+- [Discord](https://discord.com/invite/Mg88C8Xu5Y): get help and share what you build.
+- [GitHub Issues](https://github.com/skmtc/skmtc-generators/issues): report a bug or ask for a feature.
+
+## Contributing
+
+The source is in
+[skmtc/skmtc-generators](https://github.com/skmtc/skmtc-generators). To run
+the tests of this generator:
+
+```bash
+cd gen-typescript
+deno task test             # the tests
+deno task test:typecheck   # compiles the generated output
+```
+
+## License
+
+[MIT](https://github.com/skmtc/skmtc-generators/blob/main/gen-typescript/LICENSE)
