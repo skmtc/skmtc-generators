@@ -110,24 +110,6 @@ Deno.test('a model named ExactInt or ExactBool does not take the place of the im
   assertStringIncludes(referred.artifacts['types/user.py'], 'from .exact_bool import ExactBool_\n')
   assertStringIncludes(referred.artifacts['types/user.py'], '    exact: ExactBool_ | None = None\n')
   assertStringIncludes(referred.artifacts['types/user.py'], '    deleted: ExactBool[Literal[True]] | None = None\n')
-
-  // An inline object whose place gives the name: `Exact.int`.
-  const inline = generate(
-    pydanticEntry,
-    toDocument({
-      Exact: {
-        type: 'object',
-        properties: {
-          int: { type: 'object', properties: { id: { type: 'string' } } },
-          level: { type: 'integer', enum: [1, 2] },
-        },
-      },
-    }),
-  )
-
-  assertEquals(JSON.stringify(inline.manifest.results).includes('error'), false)
-  assertStringIncludes(inline.artifacts['types/exact.py'], 'class ExactInt_(BaseModel):')
-  assertStringIncludes(inline.artifacts['types/exact.py'], '    level: ExactInt[Literal[1, 2]] | None = None\n')
 })
 
 Deno.test('the parser decides what an enum is: a list that it removes, and a boolean with no type', () => {
@@ -145,11 +127,16 @@ Deno.test('the parser decides what an enum is: a list that it removes, and a boo
 Deno.test('an inline property, an array and a union write the enum, with one import of each name', () => {
   const { artifacts } = generate(pydanticEntry, scalarEnumDocument)
 
+  // An enum of one value stays in its place. The parser makes an enum of
+  // two values or more, and a union, a component of its own.
   assertEquals(
     artifacts['types/account.py'],
     `${HEADER}from typing import Literal
 
-from .._models import BaseModel, ExactBool, ExactInt
+from .._models import BaseModel, ExactBool
+from .account_properties_count import AccountPropertiesCount
+from .account_properties_flag import AccountPropertiesFlag
+from .account_properties_levels_items import AccountPropertiesLevelsItems
 from .level import Level
 
 
@@ -158,13 +145,30 @@ class Account(BaseModel):
 
     level: Level
 
-    levels: list[ExactInt[Literal[1, 2]]] | None = None
+    levels: list[AccountPropertiesLevelsItems] | None = None
 
-    flag: ExactBool[Literal[False]] | int | None = None
+    flag: AccountPropertiesFlag | None = None
 
-    count: ExactInt[Literal[0, 1]] | float | None = None
+    count: AccountPropertiesCount | None = None
 
 `,
+  )
+
+  assertEquals(
+    artifacts['types/account_properties_levels_items.py'],
+    `${INT}type AccountPropertiesLevelsItems = ExactInt[Literal[1, 2]]\n`,
+  )
+  assertEquals(
+    artifacts['types/account_properties_flag.py'],
+    `${BOOL}type AccountPropertiesFlag = ExactBool[Literal[False]] | int\n`,
+  )
+  assertEquals(
+    artifacts['types/account_properties_count_one_of0.py'],
+    `${INT}type AccountPropertiesCountOneOf0 = ExactInt[Literal[0, 1]]\n`,
+  )
+  assertStringIncludes(
+    artifacts['types/account_properties_count.py'],
+    'type AccountPropertiesCount = AccountPropertiesCountOneOf0 | float\n',
   )
 
   assertStringIncludes(artifacts['types/gone.py'], '    deleted: ExactBool[Literal[True]]\n\n')

@@ -23,8 +23,11 @@ from models.typed_dicts.level_typed_dict import LevelTypedDict  # noqa: E402
 from models.typed_dicts.anything_typed_dict import AnythingTypedDict  # noqa: E402
 from models.typed_dicts.metadata_typed_dict import MetadataTypedDict  # noqa: E402
 from models.typed_dicts.mongo_typed_dict import MongoTypedDict  # noqa: E402
-from models.typed_dicts.node_typed_dict import NodeMetaTypedDict, NodeTypedDict  # noqa: E402
-from models.typed_dicts.order_typed_dict import OrderTypedDict, OrderGiftTypedDict  # noqa: E402
+from models.typed_dicts.node_properties_meta_typed_dict import NodePropertiesMetaTypedDict  # noqa: E402
+from models.typed_dicts.node_properties_x_kinditfrm8_typed_dict import NodePropertiesXKinditfrm8TypedDict  # noqa: E402
+from models.typed_dicts.node_typed_dict import NodeTypedDict  # noqa: E402
+from models.typed_dicts.order_properties_gift_typed_dict import OrderPropertiesGiftTypedDict  # noqa: E402
+from models.typed_dicts.order_typed_dict import OrderTypedDict  # noqa: E402
 from models.typed_dicts.order_item_typed_dict import OrderItemTypedDict  # noqa: E402
 from models.typed_dicts.order_status_typed_dict import OrderStatusTypedDict  # noqa: E402
 from models.typed_dicts.owner_typed_dict import OwnerTypedDict  # noqa: E402
@@ -41,7 +44,7 @@ def main() -> None:
     address: AddressTypedDict = {"line1": "1 Main St", "city": "Leeds"}
     item: OrderItemTypedDict = {"sku": "a-1", "quantity": 2}
     status: OrderStatusTypedDict = "shipped"
-    gift: OrderGiftTypedDict = {"wrap": True}
+    gift: OrderPropertiesGiftTypedDict = {"wrap": True}
 
     # The keys are the keys of the wire, and a key that is not required can be absent.
     order: OrderTypedDict = {
@@ -71,18 +74,19 @@ def main() -> None:
     # The functional form knows its required keys when it is made, with each type as a string.
     assert ReactionsTypedDict.__required_keys__ == {"+1"}
     assert ReactionsTypedDict.__optional_keys__ == {"first-name", "total"}
-    assert NodeTypedDict.__required_keys__ == {"x-kind"} and NodeMetaTypedDict.__required_keys__ == {"x-y"}
+    assert NodeTypedDict.__required_keys__ == {"x-kind"} and NodePropertiesMetaTypedDict.__required_keys__ == {"x-y"}
 
-    # Each string is a type that `typing` can read: a model that refers to itself, a Literal and a union.
+    # Each string is a type that `typing` can read: a model that refers to itself, an alias of a Literal and a union.
     node_hints = get_type_hints(NodeTypedDict, include_extras=True)
-    assert node_hints["x-kind"] == Literal["leaf", "branch"]
+    assert node_hints["x-kind"] is NodePropertiesXKinditfrm8TypedDict
+    assert NodePropertiesXKinditfrm8TypedDict.__value__ == Literal["leaf", "branch"]
     assert node_hints["parent"] == NotRequired[NodeTypedDict] and node_hints["children"] == NotRequired[list[NodeTypedDict]]
     assert get_type_hints(LeftTypedDict)["right-side"] is RightTypedDict
     assert get_type_hints(RightTypedDict, include_extras=True)["note"] == NotRequired[str | None]
 
     # The functional form that refers to itself, and a cycle of two.
     root: NodeTypedDict = {"x-kind": "branch", "children": [{"x-kind": "leaf"}]}
-    meta: NodeMetaTypedDict = {"x-y": 2, "owner": root}
+    meta: NodePropertiesMetaTypedDict = {"x-y": 2, "owner": root}
     root["meta"] = meta
     kind: Literal["leaf", "branch"] = root["x-kind"]
     right: RightTypedDict = {"note": None}

@@ -2,7 +2,8 @@
  * Engine gate: the pet store runs through the real pipeline with both
  * generators. It covers path, query and header parameters, a `$ref` body,
  * a `$ref` and an inline response, an operation with no response body,
- * and two resources.
+ * and two resources. The parser makes each inline schema a component, so
+ * the model generator writes it in a module of its own.
  *
  * `test/sdk_check.py` calls this same output against a fake server.
  */
@@ -23,6 +24,8 @@ Deno.test('one module for each resource, one for the clients, and the models', (
     'client.py',
     'resources/pets.py',
     'resources/store.py',
+    'types/get_api_store_inventory_response.py',
+    'types/get_api_store_inventory_response_properties_by_status.py',
     'types/new_pet.py',
     'types/pet.py',
     'types/pet_status.py',
@@ -108,25 +111,27 @@ Deno.test('the async class has the same methods as async def with await', () => 
   )
 })
 
-Deno.test('an inline response is a class in the module of its resource', () => {
+Deno.test('an inline response is a model in a module of its own', () => {
   const { artifacts } = generate(petstore)
 
   const store = artifacts['resources/store.py']
 
   assertStringIncludes(
-    store,
-    `class StoreInventoryGetResponse200(BaseModel):
+    artifacts['types/get_api_store_inventory_response.py'],
+    `class GetApiStoreInventoryResponse(BaseModel):
     total: int
 
-    by_status: dict[str, int] | None = Field(default=None, validation_alias="byStatus", serialization_alias="byStatus")
+    by_status: GetApiStoreInventoryResponsePropertiesByStatus | None = Field(default=None, validation_alias="byStatus", serialization_alias="byStatus")
 `,
   )
   assertStringIncludes(
-    store,
-    'def get_api_store_inventory(self) -> StoreInventoryGetResponse200:',
+    artifacts['types/get_api_store_inventory_response_properties_by_status.py'],
+    'type GetApiStoreInventoryResponsePropertiesByStatus = dict[str, int]\n',
   )
-  // Both flavors name it, and it is declared once.
-  assertEquals(store.match(/class StoreInventoryGetResponse200/g)?.length, 1)
+  assertStringIncludes(store, 'from ..types.get_api_store_inventory_response import GetApiStoreInventoryResponse\n')
+  assertStringIncludes(store, 'def get_api_store_inventory(self) -> GetApiStoreInventoryResponse:')
+  // The module of the resource declares no class of a model.
+  assertEquals(store.includes('(BaseModel)'), false)
 })
 
 Deno.test('each client has one accessor for each resource', () => {
@@ -226,7 +231,7 @@ const toResponsesDocument = (responses: Record<string, unknown>, paths: Record<s
   components: { responses },
 })
 
-Deno.test('two responses that are named as keywords are two inline classes', () => {
+Deno.test('two responses that are named as keywords are two models', () => {
   // The trap: `content` and `schema` are keywords of the document too. Read
   // as keywords, both responses gave `Response`, and `/b` returned the
   // class of `/a`, with its fields.
@@ -239,15 +244,13 @@ Deno.test('two responses that are named as keywords are two inline classes', () 
 
   const things = artifacts['resources/things.py']
 
-  assertStringIncludes(things, 'def get_api_a(self) -> ResponseContent:')
-  assertStringIncludes(things, 'def get_api_b(self) -> ResponseSchema:')
-  assertStringIncludes(things, 'class ResponseContent(BaseModel):\n    alpha: str\n')
-  assertStringIncludes(things, 'class ResponseSchema(BaseModel):\n    beta: int\n')
+  assertStringIncludes(things, 'def get_api_a(self) -> ContentResponse:')
+  assertStringIncludes(things, 'def get_api_b(self) -> SchemaResponse:')
+  assertStringIncludes(artifacts['types/content_response.py'], 'class ContentResponse(BaseModel):\n    alpha: str\n')
+  assertStringIncludes(artifacts['types/schema_response.py'], 'class SchemaResponse(BaseModel):\n    beta: int\n')
 })
 
-Deno.test('one response that two operations of a resource refer to is one inline class', () => {
-  // One schema reached on two walks: the second walk gets the class of the
-  // first, and the run does not stop.
+Deno.test('one response that two operations of a resource refer to is one model', () => {
   const { artifacts, manifest } = generate(
     toResponsesDocument({ Found: toResponse('alpha', 'string') }, { '/a': 'Found', '/b': 'Found' }),
   )
@@ -255,9 +258,10 @@ Deno.test('one response that two operations of a resource refer to is one inline
   const things = artifacts['resources/things.py']
 
   assertEquals(JSON.stringify(manifest.results).includes('error'), false)
-  assertStringIncludes(things, 'def get_api_a(self) -> ResponseFound:')
-  assertStringIncludes(things, 'def get_api_b(self) -> ResponseFound:')
-  assertEquals(things.split('class ResponseFound(BaseModel)').length, 2)
+  assertStringIncludes(things, 'def get_api_a(self) -> FoundResponse:')
+  assertStringIncludes(things, 'def get_api_b(self) -> FoundResponse:')
+  assertEquals(things.split('import FoundResponse').length, 2)
+  assertStringIncludes(artifacts['types/found_response.py'], 'class FoundResponse(BaseModel):\n    alpha: str\n')
 })
 
 Deno.test('an inline schema has one name in the model generator and in the SDK generator', () => {
@@ -305,77 +309,29 @@ Deno.test('an inline schema has one name in the model generator and in the SDK g
 
   const orders = artifacts['resources/orders.py']
 
-  // The class of the model's child is in the module of the model, once.
-  assertStringIncludes(artifacts['types/order.py'], 'class OrderShipTo(BaseModel):\n    city: str\n')
-  assertEquals(orders.includes('OrderShipTo'), false)
-  assertStringIncludes(orders, 'from ..types.order import Order\n')
+  // The class of the model's child is in a module of its own.
+  assertStringIncludes(artifacts['types/order_properties_ship_to.py'], 'class OrderPropertiesShipTo(BaseModel):\n    city: str\n')
+  assertStringIncludes(artifacts['types/order.py'], '    ship_to: OrderPropertiesShipTo = Field(')
+  assertEquals(orders.includes('OrderPropertiesShipTo'), false)
 
-  // The classes of the response are in the module of the resource.
-  assertStringIncludes(orders, 'def get_api_orders(self) -> OrdersGetResponse200:')
-  assertStringIncludes(orders, 'class OrdersGetResponse200Page(BaseModel):\n    next: str\n')
-  assertStringIncludes(orders, 'class OrdersGetResponse200(BaseModel):\n    page: OrdersGetResponse200Page\n\n    first: Order\n')
-})
-
-Deno.test('a response named as a keyword has its name in its class, also when it is the only one', () => {
-  // Changed in 0.2.0. The response `items` gave `ResponseItem`, the name of
-  // an item of a response, and `schema` gave `Response`. A name does not
-  // depend on which other schemas the document has.
-  const { artifacts } = generate(
-    toResponsesDocument(
-      { items: toResponse('alpha', 'string'), schema: toResponse('beta', 'integer') },
-      { '/a': 'items', '/b': 'schema' },
-    ),
+  // The response and its child are models too, and the resource imports the response only.
+  assertStringIncludes(orders, 'from ..types.get_api_orders_response import GetApiOrdersResponse\n')
+  assertStringIncludes(orders, 'def get_api_orders(self) -> GetApiOrdersResponse:')
+  assertStringIncludes(
+    artifacts['types/get_api_orders_response_properties_page.py'],
+    'class GetApiOrdersResponsePropertiesPage(BaseModel):\n    next: str\n',
   )
-
-  const things = artifacts['resources/things.py']
-
-  assertStringIncludes(things, 'def get_api_a(self) -> ResponseItems:')
-  assertStringIncludes(things, 'class ResponseItems(BaseModel):\n    alpha: str\n')
-  assertStringIncludes(things, 'def get_api_b(self) -> ResponseSchema:')
-  assertStringIncludes(things, 'class ResponseSchema(BaseModel):\n    beta: int\n')
+  assertStringIncludes(
+    artifacts['types/get_api_orders_response.py'],
+    'class GetApiOrdersResponse(BaseModel):\n    page: GetApiOrdersResponsePropertiesPage\n\n    first: Order\n',
+  )
 })
 
-Deno.test('a response class with the name of a model that its resource imports stops the run', () => {
-  // New in 0.2.0: the response `schema` is now `ResponseSchema`, which is
-  // also the name of a component here. With 0.1.1 the response was
-  // `Response`, and this document gave a correct SDK.
-  const document = toResponsesDocument({ schema: toResponse('alpha', 'string') }, { '/a': 'schema' })
-
-  const { artifacts, manifest } = generate({
-    ...document,
-    paths: {
-      ...document.paths,
-      '/b': {
-        get: {
-          tags: ['things'],
-          responses: {
-            '200': {
-              description: 'ok',
-              content: { 'application/json': { schema: { $ref: '#/components/schemas/ResponseSchema' } } },
-            },
-          },
-        },
-      },
-    },
-    components: {
-      ...document.components,
-      schemas: { ResponseSchema: { type: 'object', required: ['beta'], properties: { beta: { type: 'integer' } } } },
-    },
-  })
-
-  assertEquals(Object.keys(artifacts), [])
-  ;[
-    'RUN_FAILED',
-    "'@/resources/things.py' binds the name 'ResponseSchema' twice",
-    'a definition of this file',
-    "the import from '@/types/response_schema.py'",
-  ].forEach((part) => assertStringIncludes(JSON.stringify(manifest.parseIssues), part))
-})
-
-Deno.test('two tags that give one module, with two paths that give one class name, fail the run', () => {
+Deno.test('two tags that give one module, with two paths that give one name, are two models', () => {
   // The trap: `APIKey` and `ApiKey` both give `resources/api_key.py`, and
-  // `/a/{id}` and `/a/id` both give `AIdGetResponse200`. The method of the
-  // second tag returned the class of the first, with its fields.
+  // `/a/{id}` and `/a/id` both give one name. The method of the second tag
+  // returned the class of the first, with its fields. The engine gives the
+  // second name a number.
   const toGet = (tag: string, property: string, type: string, parameters: unknown[]) => ({
     get: { tags: [tag], parameters, responses: { '200': toResponse(property, type) } },
   })
@@ -391,12 +347,14 @@ Deno.test('two tags that give one module, with two paths that give one class nam
     },
   })
 
-  assertEquals(Object.keys(artifacts), [])
-  ;[
-    "'@/resources/api_key.py' has two schemas for the class 'AIdGetResponse200'",
-    '#/paths/~1a~1{id}/get/responses/200/content/application~1json/schema',
-    '#/paths/~1a~1id/get/responses/200/content/application~1json/schema',
-  ].forEach((part) => assertStringIncludes(JSON.stringify(manifest), part))
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const apiKey = artifacts['resources/api_key.py']
+
+  assertStringIncludes(apiKey, 'def get_api_a_id(self, id: str) -> GetApiAIdResponse:')
+  assertStringIncludes(apiKey, 'def get_api_a_id(self) -> GetApiAIdResponse2:')
+  assertStringIncludes(artifacts['types/get_api_a_id_response.py'], 'class GetApiAIdResponse(BaseModel):\n    alpha: str\n')
+  assertStringIncludes(artifacts['types/get_api_a_id_response2.py'], 'class GetApiAIdResponse2(BaseModel):\n    beta: int\n')
 })
 
 // `test/response_check.py` calls these methods with each status.
@@ -515,19 +473,29 @@ Deno.test('a parameter and an inline response write a boolean or integer enum, w
 
 from typing import Literal
 
-from .._models import ExactBool, ExactInt
+from .._models import ExactBool
 from .._resource import AsyncAPIResource, SyncAPIResource
 from ..types.account import Account
+from ..types.create_api_accounts_level_level_param import CreateApiAccountsLevelLevelParam
+from ..types.create_api_accounts_level_page_param import CreateApiAccountsLevelPageParam
+from ..types.get_api_flags_response import GetApiFlagsResponse
 
 
 class AccountsResource(SyncAPIResource):
-    def create_api_accounts_level(self, level: ExactInt[Literal[1, 2]], *, deleted: ExactBool[Literal[False]] | None = None, page: ExactInt[Literal[0, 1]] | None = None, x_dry_run: ExactBool[Literal[True]] | None = None, body: Account) -> Account:
+    def create_api_accounts_level(self, level: CreateApiAccountsLevelLevelParam, *, deleted: ExactBool[Literal[False]] | None = None, page: CreateApiAccountsLevelPageParam | None = None, x_dry_run: ExactBool[Literal[True]] | None = None, body: Account) -> Account:
         return self._client.request("post", "/accounts/{level}", path_params={"level": level}, query={"deleted": deleted, "page": page}, headers={"X-Dry-Run": x_dry_run}, body=body, cast_to=Account)
 
-    def get_api_flags(self) -> ExactInt[Literal[0, 1, None]] | None:
-        return self._client.request("get", "/flags", cast_to=ExactInt[Literal[0, 1, None]] | None)
+    def get_api_flags(self) -> GetApiFlagsResponse | None:
+        return self._client.request("get", "/flags", cast_to=GetApiFlagsResponse | None)
 `,
   )
+
+  // An enum of two values or more is a model of its own.
+  assertStringIncludes(
+    artifacts['types/create_api_accounts_level_level_param.py'],
+    'type CreateApiAccountsLevelLevelParam = ExactInt[Literal[1, 2]]\n',
+  )
+  assertStringIncludes(artifacts['types/get_api_flags_response.py'], 'type GetApiFlagsResponse = ExactInt[Literal[0, 1, None]] | None\n')
 })
 
 // `test/names_sdk_check.py` calls this method.

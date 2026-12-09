@@ -22,9 +22,9 @@ import {
  * The router for one position. It is the one place where the type of a
  * schema chooses its producer.
  *
- * Python writes an object with properties in two ways: a `TypedDict` where
- * it is declared, and the name of that `TypedDict` where a type is
- * written. Every other schema renders the same in both. `declaredAs` is
+ * Python writes an object with properties as a `TypedDict` where it is
+ * declared, and cannot write it where a type is written. Every other
+ * schema renders the same in both. `declaredAs` is
  * the name of the definition that the schema is the value of, and it is
  * `undefined` where a type is written.
  */

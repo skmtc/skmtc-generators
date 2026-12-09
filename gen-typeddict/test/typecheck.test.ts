@@ -52,11 +52,12 @@ Deno.test({
   name: 'typecheck - each module of the plain fixture imports first, and pyright accepts the package and its user',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
-    const { artifacts } = generate(typedDictEntry, fixture)
+    const { artifacts, manifest } = generate(typedDictEntry, fixture)
 
     // A model that fails renders no module, and nothing then fails the
-    // check. Each schema has a module of its own.
-    assertEquals(Object.keys(artifacts).length, Object.keys(fixture.components.schemas).length)
+    // check. The parser adds a component for each inline schema, so the
+    // run is read for errors and the modules are not counted.
+    assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
     assertEquals(
       await checkPython({
@@ -75,12 +76,9 @@ for (const { name, document } of documents) {
     name: `typecheck - each module of ${name} imports first, and pyright accepts the package`,
     ignore: Deno.env.get('TYPECHECK') !== '1',
     fn: async () => {
-      const { artifacts } = generate(typedDictEntry, document)
+      const { artifacts, manifest } = generate(typedDictEntry, document)
 
-      assertEquals(
-        Object.keys(artifacts).length,
-        Object.keys(document.components?.schemas ?? {}).length,
-      )
+      assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
       assertEquals(await checkPython({ name: 'models', artifacts, baseFiles }), [])
     },

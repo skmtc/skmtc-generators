@@ -37,7 +37,7 @@ program runs.
 | An object with properties | `class NameTypedDict(TypedDict)` |
 | A property that is not required | `NotRequired[T]` |
 | A value that can be `null` | `T \| None` |
-| An inline object with properties | A `TypedDict` beside the definition that uses it, named from its place in the document (`OrderShipToTypedDict`) |
+| An inline object, enum or union | A model in a module of its own. The parser makes it a component and names it from its place in the document: `Order.shipTo` gives `OrderPropertiesShipToTypedDict` in `order_properties_ship_to_typed_dict.py` |
 | `additionalProperties` only | `dict[str, T]` |
 | An object with no properties | `dict[str, object]` |
 | A string with `enum` | `Literal["a", "b"]`. A `null` in the list is `None` |
@@ -152,26 +152,14 @@ are in `src/base.ts`.
   `Literal`, not a dict.
 - In the functional form, the description of a property has no place,
   and is left out. The description of the model is below the assignment.
-- The class name of an inline object comes from its place in the
-  document only. Three faults follow, and each one fails the run. The
-  run then writes no file.
-  - Two inline objects of one file give one class name: the keys
-    `ship_to` and `shipTo` of one object both give
-    `OrderShipToTypedDict`. The message says `has two schemas for the
-    class 'OrderShipToTypedDict'` and names the file and the place of
-    each schema.
-  - An inline object has the name of a model that its file imports:
-    `Order.shipTo` beside a component named `OrderShipTo`. The message
-    says `binds the name 'OrderShipToTypedDict' twice` and names the
-    file and the module of the import.
-  - An inline object has the name of the model of its own file: a key
-    with no letter or number (`*`), or an alias `SpecialOrder` of
-    `Special` with an inline `order`. The message says `Registered
-    definition mismatch` and names the class and the file.
-
-  To fix any of them, move the inline object to `components.schemas`
-  under a name of its own, in the document or with an overlay. Or clone
-  the generator and change `toInlineModelName` in `src/base.ts`.
+- Python cannot write a `TypedDict` where a type is written. An object
+  with properties in that position stops the run with a message. The
+  parser makes each object of the document a component, so only an
+  object that another generator builds can get there.
+- Some keys give a name with a hash in it: the key `名前` of `Order`
+  gives `OrderProperties1cadmz3TypedDict`, and `x-kind` of `Node` gives
+  `NodePropertiesXKinditfrm8TypedDict`. To get a better name, move the schema to `components.schemas` under a name of its own,
+  in the document or with an overlay.
 - A project that also has pydantic models can have one name twice: the
   schemas `Item` and `ItemTypedDict` give the `TypedDict` of the first
   and the model of the second the same name. A module that names both

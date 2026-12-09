@@ -89,10 +89,15 @@ Deno.test('the parser decides what an enum is: a list that it removes, and a boo
 Deno.test('an inline property, an array and a union write the enum, with one import of each name', () => {
   const { artifacts } = generate(typedDictEntry, scalarEnumDocument)
 
+  // An enum of one value stays in its place. The parser makes an enum of
+  // two values or more, and a union, a component of its own.
   assertEquals(
     artifacts['typed_dicts/account_typed_dict.py'],
     `${HEADER}from typing import Literal, NotRequired, TypedDict
 
+from .account_properties_count_typed_dict import AccountPropertiesCountTypedDict
+from .account_properties_flag_typed_dict import AccountPropertiesFlagTypedDict
+from .account_properties_levels_items_typed_dict import AccountPropertiesLevelsItemsTypedDict
 from .level_typed_dict import LevelTypedDict
 
 
@@ -101,13 +106,30 @@ class AccountTypedDict(TypedDict):
 
     level: LevelTypedDict
 
-    levels: NotRequired[list[Literal[1, 2]]]
+    levels: NotRequired[list[AccountPropertiesLevelsItemsTypedDict]]
 
-    flag: NotRequired[Literal[False] | int]
+    flag: NotRequired[AccountPropertiesFlagTypedDict]
 
-    count: NotRequired[Literal[0, 1] | float]
+    count: NotRequired[AccountPropertiesCountTypedDict]
 
 `,
+  )
+
+  assertEquals(
+    artifacts['typed_dicts/account_properties_levels_items_typed_dict.py'],
+    `${LITERAL}type AccountPropertiesLevelsItemsTypedDict = Literal[1, 2]\n`,
+  )
+  assertEquals(
+    artifacts['typed_dicts/account_properties_flag_typed_dict.py'],
+    `${LITERAL}type AccountPropertiesFlagTypedDict = Literal[False] | int\n`,
+  )
+  assertEquals(
+    artifacts['typed_dicts/account_properties_count_one_of0_typed_dict.py'],
+    `${LITERAL}type AccountPropertiesCountOneOf0TypedDict = Literal[0, 1]\n`,
+  )
+  assertStringIncludes(
+    artifacts['typed_dicts/account_properties_count_typed_dict.py'],
+    'type AccountPropertiesCountTypedDict = AccountPropertiesCountOneOf0TypedDict | float\n',
   )
 
   assertStringIncludes(artifacts['typed_dicts/gone_typed_dict.py'], '    deleted: Literal[True]\n\n')

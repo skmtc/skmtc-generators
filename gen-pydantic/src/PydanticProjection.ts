@@ -42,7 +42,8 @@ export class PydanticProjection extends PydanticBase {
   }
 
   // These two statics let another generator insert an inline schema with
-  // `insertNormalizedModel`. Its definition is a type alias.
+  // `insertNormalizedModel`. Its definition is a type alias, so an object
+  // with properties, which only a class can declare, stops the run.
   static schemaToValueFn = (...args: Parameters<typeof toPydanticType>) => {
     return toPydanticType(...args)
   }

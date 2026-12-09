@@ -1,6 +1,6 @@
 {
-  "functions": 59,
-  "mean": 1.97,
+  "functions": 56,
+  "mean": 1.96,
   "max": 5,
   "over": 0,
   "router": {
@@ -8,7 +8,7 @@
     "score": 15
   },
   "outsideClass": {
-    "allowed": 11,
+    "allowed": 10,
     "other": [
       "modifiers.ts: applyModifiers"
     ]
@@ -22,6 +22,6 @@
   "templates": 1,
   "imports": {
     "barrel": 0,
-    "ownPath": 72
+    "ownPath": 71
   }
 }

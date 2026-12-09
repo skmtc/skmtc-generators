@@ -16,9 +16,9 @@ import {
 } from './PydanticScalars.ts'
 
 /**
- * Where a schema renders. Python writes an object with properties in two
- * ways: a class where it is declared, and the name of that class where a
- * type is written. Every other schema renders the same in both.
+ * Where a schema renders. Python writes an object with properties as a
+ * class where it is declared, and cannot write it where a type is
+ * written. Every other schema renders the same in both.
  */
 type Position = 'type' | 'declaration'
 

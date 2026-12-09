@@ -1,12 +1,10 @@
 import { camelCase } from '@skmtc/core/strings'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import { toModelName } from '@skmtc/core/refFns'
-import type { StackTrail } from '@skmtc/core/StackTrail'
 import {
   PyNameScope,
   sanitizeIdentifier,
   snakeCase,
-  toInlineClassName,
   toPyModelProjectionBase,
 } from '@skmtc/lang-python'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -118,13 +116,6 @@ const toPascalCase = (name: string): string =>
 /** A class named as a library import would take its place in the module. */
 const toClassName = (name: string): string =>
   libraryNames.has(name) ? `${name}_` : name
-
-/**
- * The class name of an inline object, from where it is in the document:
- * `OrderShipTo`. `Base.model` gives `BaseModel_`.
- */
-export const toInlineModelName = (stackTrail: StackTrail): string =>
-  toClassName(toInlineClassName(stackTrail))
 
 export const PydanticBase = toPyModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,

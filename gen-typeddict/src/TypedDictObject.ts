@@ -1,10 +1,5 @@
 import { isEmpty } from '@skmtc/core/isEmpty'
-import {
-  findInlineClass,
-  PyIdentifier,
-  PySnippet,
-  PySubscript,
-} from '@skmtc/lang-python'
+import { PySnippet, PySubscript } from '@skmtc/lang-python'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
@@ -12,7 +7,6 @@ import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { toInlineModelName } from './base.ts'
 import { toTypedDictType } from './TypedDict.ts'
 import { applyModifiers } from './modifiers.ts'
 import { TypedDictModel } from './TypedDictModel.ts'
@@ -32,17 +26,15 @@ type TypedDictObjectArgs = {
 /**
  * An object where a type is written: in a field, in a list, in a union.
  *
- * With properties it is a `TypedDict`, which a type position can only
- * name: `InlineModel` declares it beside the definition that uses it.
  * With `additionalProperties` only it is `dict[str, T]`. With neither it
- * is `dict[str, object]`.
- *
- * A `TypedDict` of Python 3.12 has no form for typed extra keys, so an
- * object with properties and `additionalProperties` is its properties.
+ * is `dict[str, object]`. An object with properties is a `TypedDict`,
+ * which Python cannot write in a type position. The parser makes each
+ * object of the document a component, so such a position has a `$ref`.
  */
 export class TypedDictObject extends PySnippet {
   type = 'object' as const
-  objectProperties: InlineModel | null
+  // Part of the TypeSystemObject contract: a type position has no properties.
+  objectProperties = null
   recordProperties: TypedDictRecord | null
   modifiers: Modifiers
 
@@ -56,16 +48,17 @@ export class TypedDictObject extends PySnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
+    if (!isEmpty(objectSchema.properties)) {
+      throw new Error(
+        `${objectSchema.stackTrail.toSchemaPointer()} is an object with properties where a type is written, which gen-typeddict cannot render: Python can only name a TypedDict there. The parser makes each object of the document a component, so such a position has a $ref.`,
+      )
+    }
+
     this.modifiers = modifiers
 
     const { additionalProperties } = objectSchema
-    const hasProperties = !isEmpty(objectSchema.properties)
 
-    this.objectProperties = hasProperties
-      ? new InlineModel({ context, generatorKey, destinationPath, objectSchema })
-      : null
-
-    this.recordProperties = !hasProperties && additionalProperties
+    this.recordProperties = additionalProperties
       ? new TypedDictRecord({
         context,
         generatorKey,
@@ -76,10 +69,7 @@ export class TypedDictObject extends PySnippet {
   }
 
   override toString(): string {
-    return applyModifiers(
-      this.objectProperties ?? this.recordProperties ?? EMPTY_OBJECT,
-      this.modifiers,
-    )
+    return applyModifiers(this.recordProperties ?? EMPTY_OBJECT, this.modifiers)
   }
 }
 
@@ -94,6 +84,9 @@ type TypedDictDeclaredObjectArgs = TypedDictObjectArgs & {
  * With properties it is a `TypedDict`. With none it is the `dict` that
  * the type position writes. `toIdentifierType` in `base.ts` gives the
  * definition its kind by the same rule.
+ *
+ * A `TypedDict` of Python 3.12 has no form for typed extra keys, so an
+ * object with properties and `additionalProperties` is its properties.
  */
 export class TypedDictDeclaredObject extends PySnippet {
   type = 'object' as const
@@ -142,57 +135,6 @@ export class TypedDictDeclaredObject extends PySnippet {
       this.objectProperties ??
         applyModifiers(this.recordProperties ?? EMPTY_OBJECT, this.modifiers)
     }`
-  }
-}
-
-type InlineModelArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  objectSchema: OasObject
-  generatorKey: GeneratorKey
-}
-
-/**
- * An inline object with properties: a `TypedDict` declared in the file
- * that uses it, and its name. The name comes from where the schema is in
- * the document, so each walk of one schema gives one definition. A second
- * schema with the same name in the file stops the run (`findInlineClass`).
- */
-class InlineModel extends PySnippet {
-  name: string
-  properties: Record<string, TypeSystemValue>
-
-  constructor(
-    { context, generatorKey, destinationPath, objectSchema }: InlineModelArgs,
-  ) {
-    super({ context, generatorKey })
-
-    this.name = toInlineModelName(objectSchema.stackTrail)
-
-    const model = new TypedDictModel({
-      context,
-      generatorKey,
-      destinationPath,
-      name: this.name,
-      objectSchema,
-    })
-
-    this.properties = model.properties
-
-    findInlineClass(context, {
-      name: this.name,
-      stackTrail: objectSchema.stackTrail,
-      destinationPath,
-    }) ??
-      this.defineAndRegister({
-        identifier: new PyIdentifier({ name: this.name, type: model.kind }),
-        value: model,
-        destinationPath,
-      })
-  }
-
-  override toString(): string {
-    return this.name
   }
 }
 
