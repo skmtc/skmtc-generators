@@ -6,7 +6,7 @@ import { PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
 import { PhpReturn } from '@skmtc/lang-php/PhpReturn'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
-import { DATA_NAME, toResponseClassName } from './base.ts'
+import { DATA_NAME } from './base.ts'
 import type { TransportRequest } from './TransportRequest.ts'
 
 type ResponseReadArgs = {
@@ -14,8 +14,6 @@ type ResponseReadArgs = {
   destinationPath: string
   schema: OasSchema | OasRef<'schema'>
   request: TransportRequest
-  /** The name of the method. An inline object of the response takes it first. */
-  methodName: string
 }
 
 /**
@@ -42,7 +40,7 @@ export class ResponseRead extends PhpSnippet {
   value: PhpReturn
 
   constructor(
-    { context, destinationPath, schema, request, methodName }: ResponseReadArgs,
+    { context, destinationPath, schema, request }: ResponseReadArgs,
   ) {
     super({ context })
 
@@ -54,7 +52,6 @@ export class ResponseRead extends PhpSnippet {
       destinationPath,
       schema,
       required: true,
-      inlineName: toResponseClassName(methodName),
       expression: this.data,
     })
 

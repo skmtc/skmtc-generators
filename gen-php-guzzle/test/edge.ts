@@ -183,7 +183,7 @@ export const edge = {
               additionalProperties: { type: 'string' },
             },
           },
-          // An inline enum is a string.
+          // An inline enum is a backed enum, sent as its value.
           {
             name: 'order',
             in: 'query',

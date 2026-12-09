@@ -66,9 +66,6 @@ export class ServiceMethod extends ServiceMethodBase {
     const { context, operation } = args
     const destinationPath = this.settings.exportPath
 
-    // An inline body and an inline response are classes named after the method.
-    const methodName = this.settings.identifier.name
-
     const parameters = new OperationParameters(operation)
 
     const signature = new MethodSignature({
@@ -76,7 +73,6 @@ export class ServiceMethod extends ServiceMethodBase {
       destinationPath,
       operation,
       parameters,
-      methodName,
     })
 
     const request = new TransportRequest({ operation, parameters })
@@ -92,7 +88,6 @@ export class ServiceMethod extends ServiceMethodBase {
       destinationPath,
       schema,
       request,
-      methodName,
     })
 
     this.description = new MethodDescription(operation)

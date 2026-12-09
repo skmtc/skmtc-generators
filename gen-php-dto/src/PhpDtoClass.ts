@@ -21,7 +21,6 @@ import {
   PhpMethod,
   PhpParameter,
 } from '@skmtc/lang-php/PhpMethod'
-import type { PhpName } from '@skmtc/lang-php/PhpName'
 import { PhpVariableNames } from '@skmtc/lang-php/PhpNameScope'
 import { PhpReturn } from '@skmtc/lang-php/PhpReturn'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
@@ -33,7 +32,6 @@ import {
   JSON_SERIALIZABLE,
   JSON_SERIALIZE,
   STD_CLASS,
-  toPropertyClassName,
   VALUE,
 } from './base.ts'
 import { type PhpDtoValue, toPhpDtoValue } from './PhpDto.ts'
@@ -44,8 +42,6 @@ type PhpDtoClassArgs = {
   destinationPath: string
   objectSchema: OasObject
   generatorKey: GeneratorKey
-  /** The name of the class. An inline object of a property takes it first. */
-  name: PhpName
   /** The pointer of each component that is written in place on the way to the class. */
   inPlace: readonly string[]
 }
@@ -84,7 +80,7 @@ export class PhpDtoClass extends PhpSnippet {
   value: PhpClassValue
 
   constructor(
-    { context, generatorKey, destinationPath, objectSchema, name, inPlace }:
+    { context, generatorKey, destinationPath, objectSchema, inPlace }:
       PhpDtoClassArgs,
   ) {
     super({
@@ -107,7 +103,6 @@ export class PhpDtoClass extends PhpSnippet {
         destinationPath,
         key,
         name: names.claim(key),
-        inlineName: toPropertyClassName(name, key),
         property,
         inPlace,
         // One class serves the request and the response. A `readOnly`
@@ -125,7 +120,6 @@ export class PhpDtoClass extends PhpSnippet {
         destinationPath,
         objectSchema,
         name: names.claim(ADDITIONAL_PROPERTIES),
-        inlineName: name,
         keys: fields.map((field) => field.key),
         inPlace,
       })
@@ -174,8 +168,6 @@ type PhpDtoPropertyArgs = {
   key: string
   /** The PHP name, with no `$`, unique in its class. */
   name: string
-  /** The name that an inline object of the property gives its class. */
-  inlineName: PhpName
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean
   inPlace: readonly string[]
@@ -207,7 +199,6 @@ class PhpDtoProperty {
       destinationPath,
       key,
       name,
-      inlineName,
       property,
       required,
       inPlace,
@@ -221,7 +212,6 @@ class PhpDtoProperty {
       destinationPath,
       schema: property,
       required,
-      inlineName,
       inPlace,
       expression: new PhpArrayAccess({
         array: new PhpVariable(ATTRIBUTES),
@@ -255,8 +245,6 @@ type PhpDtoRestArgs = {
   objectSchema: OasObject
   /** The PHP name of the property, with no `$`, unique in its class. */
   name: string
-  /** The name of the class. An inline object of a value takes it first. */
-  inlineName: PhpName
   /** The key of each declared property. */
   keys: string[]
   inPlace: readonly string[]
@@ -295,7 +283,6 @@ class PhpDtoRest {
       destinationPath,
       objectSchema,
       name,
-      inlineName,
       keys,
       inPlace,
     }: PhpDtoRestArgs,
@@ -308,7 +295,6 @@ class PhpDtoRest {
       destinationPath,
       schema: objectSchema,
       modifiers: { required: true, nullable: false },
-      inlineName,
       inPlace,
       output: this.output,
       expression: new PhpCall({

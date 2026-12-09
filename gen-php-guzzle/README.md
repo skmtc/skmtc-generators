@@ -58,10 +58,11 @@ Each type comes from `@skmtc/gen-php-dto`, which this generator installs with
 it. A model is a class in the folder `Model`, and a service has a `use` line for
 each model it names.
 
-An inline body or response with properties is a class with the name of its
-method first: `CreateApiPetsBody`, `GetApiStoreInventoryResponse`. An inline
-object of a parameter has the name of the method and of the parameter:
-`GetApiPetsFilter`.
+The parser of Skmtc makes each inline body, response and parameter with
+properties a component. `@skmtc/gen-php-dto` writes it as a class. The name
+comes from the operation and the place: `CreateApiPetsBody`,
+`GetApiStoreInventoryResponse`, `GetApiPetsFilterParam`. An inline enum of two
+values or more is a backed enum, such as `GetApiFilesOrderParam`.
 
 ### The text of a value in a request
 
@@ -173,16 +174,14 @@ method has a `@throws` line for each of the three.
   `Registered definition mismatch`: `/orders` beside `/orders/`, or
   `/application.changeStage` beside `/application.change_stage`. Give one of the
   two another path with an overlay, or change the name in a clone.
-- Two such paths with an inline body can give two files whose names differ in
-  case only. The run then fails for the second file.
 - PHP reads the name of a class and of a method in any case. Two tags that
   differ in case only (`petStore` and `petstore`) give two methods of the
   client. PHP reads them as one, and reports `Cannot redeclare`. Give one of the
   two tags another name in the document or with an overlay.
 - The parameters of a method are on one line. Set `settings.formatter` to your
   formatter to wrap them.
-- An inline body or response is a class in a file of its own. A `oneOf` or an
-  `anyOf` can be `mixed`. See the limits in the README of `@skmtc/gen-php-dto`.
+- An inline body or response with properties is a class in a file of its own.
+  A `oneOf` or an `anyOf` can be `mixed`. See the limits in the README of `@skmtc/gen-php-dto`.
 - The two hand-written files and the services are in one folder, `Api`. A file
   at the top of `basePath` can have no namespace prefix, so the client is in
   that folder too.
@@ -198,7 +197,6 @@ project.
 - `src/base.ts` has each name:
   - the method of an operation;
   - the class and the file of a service;
-  - the class of an inline body, response or parameter;
   - the hand-written transport: its class, its methods and the arguments of
     `request`.
 - Each part of a method is one class:

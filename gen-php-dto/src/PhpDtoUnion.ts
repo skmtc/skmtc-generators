@@ -14,11 +14,7 @@ import {
 import { PhpList } from '@skmtc/lang-php/PhpList'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpString } from '@skmtc/lang-php/PhpString'
-import {
-  toMemberClassName,
-  toUnknownTagMessage,
-  UNEXPECTED_VALUE,
-} from './base.ts'
+import { toUnknownTagMessage, UNEXPECTED_VALUE } from './base.ts'
 import { type PhpDtoValue, toPhpDtoValue } from './PhpDto.ts'
 import { PhpDtoNullable } from './PhpDtoNullable.ts'
 import { PhpDtoDecodedRead, PhpDtoPlainRead } from './PhpDtoRead.ts'
@@ -59,21 +55,19 @@ export class PhpDtoUnion extends PhpSnippet {
       modifiers,
       expression,
       output,
-      inlineName,
       inPlace,
     }: PhpDtoValueArgs<OasUnion>,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     // Each member is read from the value of the union itself.
-    this.members = schema.members.map((member, index) =>
+    this.members = schema.members.map((member) =>
       toPhpDtoValue({
         context,
         destinationPath,
         schema: member,
         required: true,
         expression,
-        inlineName: toMemberClassName(inlineName, index),
         inPlace,
       })
     )

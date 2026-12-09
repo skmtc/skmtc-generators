@@ -5,7 +5,8 @@ declare(strict_types=1);
 // Calls the edge SDK against a fake server: the text of each value on the
 // wire, and the names that PHP cannot write as they are.
 
-use Acme\Shop\Model\GetApiFilesFilter;
+use Acme\Shop\Model\GetApiFilesFilterParam;
+use Acme\Shop\Model\GetApiFilesOrderParam;
 use Acme\Shop\Model\Kind;
 use Acme\Shop\Model\Thing;
 use GuzzleHttp\Psr7\Response;
@@ -41,13 +42,13 @@ same('application/merge-patch+json', $server->request()->getHeaderLine('Content-
 
 // A query parameter that is an object is one pair for each of its properties.
 $server = new FakeServer(new Response(204));
-$server->client->files()->getApiFiles(new GetApiFilesFilter(name: 'a b'));
+$server->client->files()->getApiFiles(new GetApiFilesFilterParam(name: 'a b'));
 
 same('https://api.example.test/v1/files?name=a%20b', (string) $server->request()->getUri(), 'a query parameter that is an object');
 
 // A map keeps its keys: one pair for each. A list in the same query is one pair for each item.
 $server = new FakeServer(new Response(204));
-$server->client->files()->getApiFiles(meta: ['k1' => 'v1', 'k2' => 'v 2'], xLabels: ['a' => 'b'], order: 'desc');
+$server->client->files()->getApiFiles(meta: ['k1' => 'v1', 'k2' => 'v 2'], xLabels: ['a' => 'b'], order: GetApiFilesOrderParam::Desc);
 
 same('https://api.example.test/v1/files?k1=v1&k2=v%202&order=desc', (string) $server->request()->getUri(), 'a query parameter that is a map');
 same('{"a":"b"}', $server->request()->getHeaderLine('X-Labels'), 'a header that is a map');
