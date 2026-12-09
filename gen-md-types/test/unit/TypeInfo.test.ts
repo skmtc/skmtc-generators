@@ -65,6 +65,32 @@ Deno.test('TypeInfo - writes each enum value through String(), and no group for 
   assertEquals(new TypeInfo({ context, ...inline(empty), required: true }).toString(), '`string` required')
 })
 
+Deno.test('TypeInfo - writes an object enum value and an object default as JSON', () => {
+  const snippet = new TypeInfo({
+    context: toGenerateContext(),
+    ...inline(new OasObject({ ...OasObject.filler, default: new Present({ a: 1 }), enums: new Present([{ a: 1 }, { b: 2 }]) })),
+    required: false
+  })
+
+  assertEquals(snippet.toString(), '`object` (`{"a":1}`, `{"b":2}`) (default: `{"a":1}`)')
+})
+
+Deno.test('TypeInfo - writes the object default of a union as JSON', () => {
+  const snippet = new TypeInfo({
+    context: toGenerateContext(),
+    ...inline(
+      new OasUnion({
+        ...OasUnion.filler,
+        members: [new OasString(OasString.filler), new OasObject(OasObject.filler)],
+        default: new Present({ a: [1, 2] })
+      })
+    ),
+    required: false
+  })
+
+  assertEquals(snippet.toString(), '`union` (default: `{"a":[1,2]}`)')
+})
+
 Deno.test('TypeInfo - renders an array as the item type with []', () => {
   const snippet = new TypeInfo({
     context: toGenerateContext(),

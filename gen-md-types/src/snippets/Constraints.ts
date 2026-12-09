@@ -7,7 +7,7 @@ import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasString } from '@skmtc/core/OasString'
 import { List } from '@skmtc/core/List'
 import { type Maybe, nothing } from '@skmtc/core/Nothing'
-import { InlineCode } from './InlineCode.ts'
+import { InlineCode, ValueCode } from './InlineCode.ts'
 
 type ConstraintArgs = {
   context: GenerateContextType
@@ -98,7 +98,7 @@ export class Constraints extends List<ConstraintItem> {
       defaultValue.map(value =>
         value === null
           ? nothing
-          : new Constraint({ context, label: 'default', value: new InlineCode({ context, value: String(value) }) })
+          : new Constraint({ context, label: 'default', value: new ValueCode({ context, value }) })
       )
     ])
   }

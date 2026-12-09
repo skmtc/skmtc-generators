@@ -169,6 +169,33 @@ Deno.test('a response with no body gives nil, and an operation with no summary h
   )
 })
 
+Deno.test('a description is the comment of a method with no summary', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Pet Store', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        delete: {
+          tags: ['pets'],
+          description: 'Remove all the pets.',
+          responses: { '204': { description: 'done' } },
+        },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['pet_store/pets_service.generated.rb'],
+    `    # Remove all the pets.
+    #
+    # DELETE /pets
+    #
+    # @return [void]
+    def delete_api_pets
+`,
+  )
+})
+
 Deno.test('the services module has an accessor for each tag, and loads its class', () => {
   const { artifacts } = generate(petstore)
 

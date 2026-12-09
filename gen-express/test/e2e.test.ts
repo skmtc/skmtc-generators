@@ -13,8 +13,27 @@ import {
   runE2eFixture,
   toGeneratedUrl
 } from '@skmtc/test-support'
+import type { OpenAPIV3 } from 'openapi-types'
 import { peers } from './helpers/peers.ts'
 import { expressEntry } from '../src/mod.ts'
+
+/** Bearer `security` at the root, and an operation with no `security` key. */
+const securityDocument: OpenAPIV3.Document = {
+  openapi: '3.0.3',
+  info: { title: 'Root security', version: '1.0.0' },
+  security: [{ bearerAuth: [] }],
+  paths: {
+    '/reports': {
+      get: { responses: { '200': { description: 'Reports', content: { 'application/json': { schema: { type: 'string' } } } } } }
+    }
+  },
+  components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } } }
+}
+
+const openReports: OpenAPIV3.OperationObject = {
+  security: [],
+  responses: { '200': { description: 'Reports', content: { 'application/json': { schema: { type: 'string' } } } } }
+}
 
 const { artifacts } = runE2eFixture({
   peers,
@@ -112,4 +131,33 @@ Deno.test('e2e - parameter names that cannot be variables parse, and the service
   assertStringIncludes(routes, 'const {team_id} = req.params\n')
   assertStringIncludes(routes, 'const {pageSize} = req.query\n')
   assertStringIncludes(routes, 'params: {team_id, pageSize}}')
+})
+
+// The trap: core gives `operation.security` as `nothing` when the operation
+// inherits the document's, so a route that reads only its own is open.
+Deno.test('e2e - an operation with no security of its own has the auth of the document', () => {
+  const { artifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-express',
+    entry: expressEntry,
+    document: securityDocument
+  })
+
+  assertNoResultErrors(manifest)
+
+  const routes = artifacts['src/reports/routes.generated.ts']
+
+  assertStringIncludes(routes, `app.get('/reports', authMiddleware, `)
+  assertStringIncludes(routes, `import {authMiddleware} from '@/_shared/middleware.ts'`)
+})
+
+Deno.test('e2e - `security: []` on an operation removes the auth of the document', () => {
+  const { artifacts } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-express',
+    entry: expressEntry,
+    document: { ...securityDocument, paths: { '/reports': { get: openReports } } }
+  })
+
+  assertEquals(artifacts['src/reports/routes.generated.ts'].includes('authMiddleware'), false)
 })

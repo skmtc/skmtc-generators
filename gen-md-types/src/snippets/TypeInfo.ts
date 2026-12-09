@@ -14,7 +14,7 @@ import {
   ObjectConstraints,
   StringConstraints
 } from './Constraints.ts'
-import { InlineCode } from './InlineCode.ts'
+import { type InlineCode, ValueCode } from './InlineCode.ts'
 import { UnresolvedMarker } from './Unresolved.ts'
 import { ComponentName } from './ComponentName.ts'
 import { toSiteSchema } from '../safeResolve.ts'
@@ -117,7 +117,7 @@ export class TypeFacets extends List<Modifiers | Group<InlineCode> | Group<Const
     super(
       [
         modifiers,
-        Group.from(List.from(enums, value => new InlineCode({ context, value: String(value) })), '(', ')'),
+        Group.from(List.from(enums, value => new ValueCode({ context, value })), '(', ')'),
         Group.from(constraints, '(', ')')
       ],
       ' '

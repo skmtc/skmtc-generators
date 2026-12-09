@@ -5,6 +5,7 @@ import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { Stringable } from '@skmtc/core/Stringable'
+import { toProse } from '@skmtc/core/toProse'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { ScalaCaseClass } from '@skmtc/lang-scala/ScalaCaseClass'
 import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
@@ -205,9 +206,10 @@ class ScalaCirceField extends ScalaSnippet {
     this.key = key
     this.name = name
     this.required = required
-    // A reference gives its sibling `description` as a string or `undefined`, and a schema as a `Maybe`.
+    // A reference gives its sibling `description` as raw text or `undefined`, so `toProse`
+    // trims it and drops an empty one. A schema gives it as a `Maybe`.
     this.description = property.isRef()
-      ? property.description
+      ? toProse(property.description).valueOr(undefined)
       : 'description' in property
       ? property.description.valueOr(undefined)
       : undefined

@@ -6,9 +6,9 @@ import { Description, Heading } from '@skmtc/gen-md-types'
 
 type SummaryArgs = {
   context: GenerateContextType
-  /** The summary, trimmed; `undefined` when there is none. */
+  /** The summary, trimmed; `nothing` when there is none. */
   summary: Maybe<string>
-  /** The description, trimmed; `undefined` when there is none. */
+  /** The description, trimmed; `nothing` when there is none. */
   description: Maybe<string>
 }
 

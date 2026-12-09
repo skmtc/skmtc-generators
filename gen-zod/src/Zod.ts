@@ -30,13 +30,15 @@ const appliesDefaults = (context: GenerateContextType): boolean =>
 
 /**
  * The schema's `default`, wherever the engine keeps it: `default` on the
- * scalar and object nodes, `defaultValue` on arrays. A ref carries none:
- * OpenAPI 3.0 drops a `$ref`'s siblings. The same lift as
- * gen-effect-schema's `toDefaultValue`. The setting is read only for a node
- * that has a default.
+ * scalar and object nodes and on a ref, `defaultValue` on arrays. A ref
+ * gives the `default` next to it as a plain value or `undefined`, and a
+ * custom value has none. The same lift as gen-effect-schema's
+ * `toDefaultValue`. The setting is read only for a node that has a default.
  */
 const toDefaultValue = (context: GenerateContextType, schema: SchemaType): Maybe<unknown> => {
-  // Core gives each as a `Maybe`. A ref and a custom value have no such field.
+  // A schema gives each as a `Maybe`, and a ref gives its sibling `default`
+  // as a plain value or `undefined`: `Maybe.fromUndefined` takes either. A
+  // custom value has no such field.
   const value = Maybe.fromUndefined(
     "default" in schema
       ? schema.default

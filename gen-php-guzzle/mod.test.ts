@@ -211,6 +211,37 @@ Deno.test('a response with no body gives a method that returns nothing', () => {
   )
 })
 
+Deno.test('a description is the comment of a method with no summary', () => {
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Pet Store', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        delete: {
+          tags: ['pets'],
+          description: 'Remove all the pets.',
+          responses: { '204': { description: 'done' } },
+        },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['src/Api/PetsService.php'],
+    `    /**
+     * Remove all the pets.
+     *
+     * DELETE /pets
+     *
+     * @throws ApiException
+     * @throws GuzzleException
+     * @throws JsonException
+     */
+    public function deleteApiPets(): void
+`,
+  )
+})
+
 Deno.test('an inline response is a class in a file of its own', () => {
   const { artifacts } = generate(petstore)
 

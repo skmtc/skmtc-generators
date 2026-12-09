@@ -52,13 +52,12 @@ export class SupabaseRoute extends TsSnippet {
 
     const args = [`supabase: c.get('supabase')`]
 
-    this.withBearerAuth = operation.security
-      .map(requirements =>
-        requirements
-          .flatMap(sec => sec.toSecurityScheme())
-          .some(sc => sc.type === 'http' && sc.scheme.toLowerCase() === 'bearer')
-      )
-      .valueOr(false)
+    // An operation with no `security` of its own has the document's.
+    // `security: []` on the operation removes it.
+    this.withBearerAuth = operation
+      .toEffectiveSecurity()
+      .flatMap(sec => sec.toSecurityScheme())
+      .some(sc => sc.type === 'http' && sc.scheme.toLowerCase() === 'bearer')
 
     if (this.withBearerAuth) {
       args.push(`claims: c.get('claims')`)

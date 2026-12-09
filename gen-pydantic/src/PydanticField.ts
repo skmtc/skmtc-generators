@@ -7,9 +7,10 @@ import {
 } from '@skmtc/lang-python'
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
+import { toProse } from '@skmtc/core/toProse'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toPydanticType } from './Pydantic.ts'
 
@@ -60,10 +61,11 @@ export class PydanticField extends PySnippet {
       ? new FieldDefault({ required })
       : new FieldAlias({ context, destinationPath, required, key })
 
-    // A reference holds the text that the document gives next to it, and a
-    // schema holds a `Maybe`. A custom value has no description.
+    // A reference holds the raw text that the document gives next to it, so
+    // `toProse` trims it and drops an empty one. A schema holds a `Maybe`. A
+    // custom value has no description.
     const description = property.isRef()
-      ? Maybe.fromUndefined(property.description)
+      ? toProse(property.description)
       : 'description' in property
       ? property.description
       : nothing

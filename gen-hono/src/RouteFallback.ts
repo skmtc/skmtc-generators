@@ -34,8 +34,7 @@ export class RouteFallback {
 
   constructor({ context, operation, destinationPath }: RouteFallbackArgs) {
     const named = Object.keys(operation.responses).filter(isExactStatus)
-    // deno-lint-ignore skmtc/no-undefined-maybe -- the `default` key of the responses record, not a core Maybe field
-    const fallback = operation.responses.default?.resolve()
+    const fallback = operation.responses['default']?.resolve()
     const schema = fallback?.toSchema()
 
     this.json = schema === undefined ? [] : [{

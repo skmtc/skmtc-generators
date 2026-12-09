@@ -84,8 +84,9 @@ export class GoJsonRef extends GoSnippet {
       : 'format' in target
       ? target.format
       : nothing
+    // A format with no entry in `FORMAT_TYPES` is nilable, as no format is.
     const nilable = targetFormat
-      .map((format) => FORMAT_TYPES.get(format)?.nilable ?? nothing)
+      .map((format) => Maybe.fromUndefined(FORMAT_TYPES.get(format)?.nilable))
       .valueOr(true)
 
     const isNilable = isGoIdentifier(identifier) && identifier.type === 'alias' &&

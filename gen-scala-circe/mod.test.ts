@@ -830,3 +830,36 @@ Deno.test('a case of an enum never has the name of the enum or of a name its com
 `,
   )
 })
+
+// The trap: the text next to a `$ref` is the raw text of the document, so an
+// empty one gave a bare `@param blank`, and a YAML block scalar a stray ` *`
+// line.
+Deno.test('the description next to a reference is prose: an empty one gives no @param, and the text is trimmed', () => {
+  const { artifacts } = generate({
+    openapi: '3.1.0',
+    info: { title: 'Ref descriptions', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Owner: { type: 'object', required: ['name'], properties: { name: { type: 'string' } } },
+        Pet: {
+          type: 'object',
+          required: ['blank', 'owner'],
+          properties: {
+            blank: { $ref: '#/components/schemas/Owner', description: '' },
+            owner: { $ref: '#/components/schemas/Owner', description: 'Override\n' },
+          },
+        },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['orders/Pet.generated.scala'],
+    `/** @param owner
+  *   Override
+  */
+final case class Pet(
+`,
+  )
+})

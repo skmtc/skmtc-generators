@@ -499,3 +499,28 @@ Deno.test('a key with no ASCII letter is in the name of the classes below it', (
   assertStringIncludes(artifacts['types/order.py'], 'class OrderU540DU524DItem(BaseModel):\n    alpha: str\n')
   assertStringIncludes(artifacts['types/order.py'], 'field_: list[OrderU540DU524DItem] | None = Field(')
 })
+
+// The trap: the text next to a `$ref` is the raw text of the document, so an
+// empty one gave an empty docstring, and a YAML block scalar its trailing line
+// break.
+Deno.test('the description next to a reference is prose: an empty one gives no docstring, and the text is trimmed', () => {
+  const { artifacts } = generate(pydanticEntry, {
+    openapi: '3.1.0',
+    info: { title: 'Ref descriptions', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Owner: object({ name: { type: 'string' } }, ['name']),
+        Pet: object({
+          blank: { $ref: '#/components/schemas/Owner', description: '' },
+          owner: { $ref: '#/components/schemas/Owner', description: 'Override\n' },
+        }, ['blank', 'owner']),
+      },
+    },
+  })
+
+  const pet = artifacts['types/pet.py']
+
+  assertEquals(pet.includes('""""""'), false)
+  assertStringIncludes(pet, '    blank: Owner\n\n    owner: Owner\n    """Override"""\n')
+})
