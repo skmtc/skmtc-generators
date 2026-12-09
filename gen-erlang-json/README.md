@@ -78,6 +78,12 @@ is in one folder. Each module has three functions:
 - `from_json/1` reads a value that `json:decode/1` gave into a value of `t()`. A
   model calls it for a property that refers to another model.
 
+The parser makes each inline object, each inline union, and each inline enum
+with two values or more a component. Its name comes from its place in the
+document. Thus each of them is a model with a module of its own. The property
+`gift` of `Order` is `order_properties_gift_model`, and the body of
+`PATCH /pets/{petId}` is `patch_api_pets_pet_id_body_model`.
+
 ### Keys are the names of the document
 
 The key of a property is the atom of its name in the document:

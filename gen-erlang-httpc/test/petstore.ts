@@ -138,8 +138,8 @@ export const petstore = {
         ],
         responses: {
           '204': { description: 'gone' },
-          // The body of an error has a schema with no name, and the
-          // operation has no `default`.
+          // The body of an error is an inline object, and the operation
+          // has no `default`. The parser makes the object a component.
           '404': {
             description: 'No such pet.',
             content: {

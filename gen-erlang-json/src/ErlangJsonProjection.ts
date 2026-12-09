@@ -136,9 +136,12 @@ export class ErlangJsonProjection extends ErlangJsonBase {
     })
   }
 
-  // These two statics let another generator insert an inline schema with
-  // `insertNormalizedModel`. Its definition is a type in the module of
-  // the generator that inserts it.
+  // These two statics let another generator insert a schema with no
+  // `$ref` with `insertNormalizedModel`: the object of
+  // `operation.toParametersObject()`, or a body that is an array or a
+  // scalar. The parser makes each other inline object, enum and union a
+  // component. The definition is a type in the module of the generator
+  // that inserts it.
   static schemaToValueFn: SchemaToValueFn = (
     { context, destinationPath, schema, required },
   ) =>

@@ -24,7 +24,10 @@ export type ErlangJsonTypeArgs = {
  *
  * - A `$ref` is the type `t()` of the model's module: `pet_model:t()`.
  * - A schema with no name becomes a type in the file of the generator
- *   that reads it, under `fallbackName`: `create_pets_body()`.
+ *   that reads it, under `fallbackName`: `get_pets_opts()`. Such a schema
+ *   is the object of `operation.toParametersObject()`, or an array or a
+ *   scalar. The parser makes each other inline object, enum and union a
+ *   component, with a `$ref`.
  *
  * It is exported so that a generator does not write the name `t` itself.
  */
