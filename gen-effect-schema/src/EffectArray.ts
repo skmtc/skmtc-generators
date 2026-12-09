@@ -9,7 +9,10 @@ import {
   type EffectModifiers,
   libImports,
 } from './modifiers.ts'
-import { EffectCheck, EffectChecks } from './EffectChecks.ts'
+import { EffectCheck } from './EffectCheck.ts'
+import { Group } from '@skmtc/core/Group'
+import { List } from '@skmtc/core/List'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { LIB, LIB_MODULE } from './lib.ts'
 
 type EffectArrayArgs = {
@@ -25,7 +28,8 @@ export class EffectArray extends TsSnippet {
   type = 'array' as const
   items: TypeSystemValue
   /** `minItems` / `maxItems` — Effect's length filters serve arrays too. */
-  checks: EffectChecks
+  /** The filters as one `.check(a, b)` call: `nothing` when there are none. */
+  checks: Maybe<Group<EffectCheck>>
   modifiers: EffectModifiers
   /** Query-string mode — see `toString`. */
   coerce: boolean
@@ -46,7 +50,7 @@ export class EffectArray extends TsSnippet {
     this.coerce = coerce
     const { items, minItems, maxItems } = arraySchema
 
-    this.checks = new EffectChecks([
+    const checks = new List([
       minItems.map((value) =>
         new EffectCheck({ context, name: 'isMinLength', value })
       ),
@@ -54,6 +58,8 @@ export class EffectArray extends TsSnippet {
         new EffectCheck({ context, name: 'isMaxLength', value })
       ),
     ])
+
+    this.checks = Group.from(checks, '.check(', ')')
 
     // The items value is built by recursing through the router — a
     // snippet, never a string. This is what keeps nested refs cached.

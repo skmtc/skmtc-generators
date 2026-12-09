@@ -12,7 +12,9 @@ import {
   type EffectModifiers,
   libImports,
 } from './modifiers.ts'
-import { EffectCheck, EffectChecks } from './EffectChecks.ts'
+import { EffectCheck } from './EffectCheck.ts'
+import { Group } from '@skmtc/core/Group'
+import { List } from '@skmtc/core/List'
 import { LIB, LIB_MODULE } from './lib.ts'
 import { toLiterals, withNullMember } from './literals.ts'
 
@@ -35,7 +37,7 @@ type NumericSchema = OasNumber | OasInteger
 const numericChecks = (
   context: GenerateContextType,
   schema: NumericSchema,
-): EffectChecks => {
+): Maybe<Group<EffectCheck>> => {
   const minimum = schema.minimum.map((value) =>
     new EffectCheck({
       context,
@@ -56,7 +58,7 @@ const numericChecks = (
     new EffectCheck({ context, name: 'isMultipleOf', value })
   )
 
-  return new EffectChecks([minimum, maximum, multipleOf])
+  return Group.from(new List([minimum, maximum, multipleOf]), '.check(', ')')
 }
 
 /**
@@ -78,7 +80,7 @@ export class EffectNumber extends TsSnippet {
   modifiers: EffectModifiers
   coerce: boolean
   enums: Maybe<number[] | (number | null)[]>
-  checks: EffectChecks
+  checks: Maybe<Group<EffectCheck>>
 
   constructor(
     {
@@ -125,7 +127,7 @@ export class EffectInteger extends TsSnippet {
   coerce: boolean
   format: Maybe<'int32' | 'int64'>
   enums: Maybe<number[] | (number | null)[]>
-  checks: EffectChecks
+  checks: Maybe<Group<EffectCheck>>
 
   constructor(
     {

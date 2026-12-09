@@ -13,7 +13,9 @@ import {
   type EffectModifiers,
   libImports,
 } from './modifiers.ts'
-import { EffectCheck, EffectChecks } from './EffectChecks.ts'
+import { EffectCheck } from './EffectCheck.ts'
+import { Group } from '@skmtc/core/Group'
+import { List } from '@skmtc/core/List'
 import { formatChecks } from './formats.ts'
 import { LIB, LIB_MODULE } from './lib.ts'
 import { toLiterals, withNullMember } from './literals.ts'
@@ -31,7 +33,8 @@ export class EffectString extends TsSnippet {
   // format + enums are part of the TypeSystemString contract peers rely on.
   format: Maybe<string>
   enums: Maybe<string[] | (string | null)[]>
-  checks: EffectChecks
+  /** The filters as one `.check(a, b)` call: `nothing` when there are none. */
+  checks: Maybe<Group<EffectCheck>>
   /** A `pattern` JavaScript rejects, left unchecked and named in a comment. */
   skippedPattern: Maybe<string>
   modifiers: EffectModifiers
@@ -78,7 +81,7 @@ export class EffectString extends TsSnippet {
       new EffectCheck({ context, name: 'isPattern', value })
     )
 
-    this.checks = new EffectChecks([format, minLength, maxLength, regex])
+    this.checks = Group.from(new List([format, minLength, maxLength, regex]), '.check(', ')')
 
     this.register({
       imports: { [LIB_MODULE]: libImports(modifiers) },
