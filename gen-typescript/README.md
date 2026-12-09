@@ -276,18 +276,32 @@ export type Matrix = Array<Array<number>>
 <td>
 
 ```typescript
+// company.generated.ts
+import type {CompanyPropertiesAddress} from '@/types/companyPropertiesAddress.generated.ts'
+
 export type Company = {
   name: string,
-  address: {
-    street: string,
-    city: string
-  }
+  address: CompanyPropertiesAddress
+}
+
+// companyPropertiesAddress.generated.ts
+export type CompanyPropertiesAddress = {
+  street: string,
+  city: string
 }
 ```
 
 </td>
 </tr>
 </table>
+
+The parser makes each nested object a component of the document. Its name
+comes from its place: the property `address` of `Company` is
+`Company_properties_address`. The generator writes it as a model with its
+own name and file, and the parent imports it. The same occurs for a union,
+an intersection, a map (an object with only `additionalProperties`) and an
+enum of two values or more, in a property, an array, a union, a request
+body, a response or a parameter.
 
 </details>
 
@@ -382,10 +396,15 @@ export type Article = {
 ```typescript
 export type StringOrNumber = string | number
 
-export type Pet = {
+// Each object member of the union is a model of its own.
+export type Pet = PetOneOf0 | PetOneOf1
+
+export type PetOneOf0 = {
   type: 'cat',
   meow: boolean
-} | {
+}
+
+export type PetOneOf1 = {
   type: 'dog',
   bark: boolean
 }
@@ -585,7 +604,10 @@ models can have names that come out the same, such as `pet` and `Pet`, or
 refs to `…/A/properties/disk` and `…/B/properties/disk`. The second one
 then gets a counter in its name, such as `Pet2`, and the manifest has a
 `DUPLICATE_NAME` warning for it. For components, the order of
-`components.schemas` decides which one is the second. To choose the name,
+`components.schemas` decides which one is the second. A model that the
+parser makes from a nested schema can get a counter too: the `disk` objects
+of `pet` and `Pet` are `PetPropertiesDisk` and `PetPropertiesDisk2`. To
+choose the name,
 set `name` on one of them in `skmtc.config.json`:
 
 ```jsonc

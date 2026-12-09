@@ -8,6 +8,13 @@ barrel at `@/schema-effect/index.generated.ts`. Each schema carries the
 PascalCase name of the type it decodes to
 (`export const User = Schema.Struct(…)`).
 
+The parser makes each nested object, union, intersection and map, and each
+enum of two values or more, a component. Its name comes from its place: the
+property `address` of `Company` is `Company_properties_address`. It gets a
+schema and a file of its own, `CompanyPropertiesAddress` in
+`@/schema-effect/companyPropertiesAddress.generated.ts`, and `Company`
+imports it.
+
 ## What it renders
 
 - **Primitives**: string, number (`Schema.Finite`), integer (`Schema.Int`),

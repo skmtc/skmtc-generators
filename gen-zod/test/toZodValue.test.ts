@@ -21,20 +21,45 @@ function schemaToZod(
   required = true,
 ): string {
   const stackTrail = new StackTrail(["TEST"]);
+  const parseContext = toParseContext();
   const parsedSchema = toSchemaV3({
     schema,
-    context: toParseContext(),
+    context: parseContext,
     stackTrail,
   });
+  // The parser makes each nested object, union and enum a component, with a
+  // $ref in its place. The parsed document holds those components.
+  const oasDocument = parseContext.parse(stackTrail);
 
   const result = toZodValue({
     schema: parsedSchema,
     destinationPath: "/test",
     required,
-    context: toGenerateContext(),
+    context: toGenerateContext({ oasDocument }),
   });
 
   return result.toString();
+}
+
+// The parser makes each nested object, union and enum of a schema a
+// component. This renders each component by its key.
+function componentsToZod(
+  schema: OpenAPIV3.SchemaObject,
+): Record<string, string> {
+  const stackTrail = new StackTrail(["TEST"]);
+  const parseContext = toParseContext();
+  toSchemaV3({ schema, context: parseContext, stackTrail });
+  const oasDocument = parseContext.parse(stackTrail);
+  const context = toGenerateContext({ oasDocument });
+
+  return Object.fromEntries(
+    Object.entries(oasDocument.value.components?.schemas ?? {}).map((
+      [name, component],
+    ) => [
+      name,
+      `${toZodValue({ schema: component, destinationPath: "/test", required: true, context })}`,
+    ]),
+  );
 }
 
 // ============================================================================
@@ -160,7 +185,10 @@ Deno.test("toZodValue - array of objects", () => {
       required: ["id"],
     },
   };
-  assertEquals(schemaToZod(schema), "z.array(z.object({id: z.string()}))");
+  assertEquals(schemaToZod(schema), "z.array(tESTItems)");
+  assertEquals(componentsToZod(schema), {
+    TEST_items: "z.object({id: z.string()})",
+  });
 });
 
 // ============================================================================
@@ -250,8 +278,12 @@ Deno.test("toZodValue - nested object", () => {
   };
   assertEquals(
     schemaToZod(schema),
-    "z.object({user: z.object({id: z.string(), profile: z.object({name: z.string()})})})",
+    "z.object({user: tESTPropertiesUser})",
   );
+  assertEquals(componentsToZod(schema), {
+    TEST_properties_user: "z.object({id: z.string(), profile: tESTPropertiesUserPropertiesProfile})",
+    TEST_properties_user_properties_profile: "z.object({name: z.string()})",
+  });
 });
 
 // The trap: wrapping a key in quotes by hand breaks on a key that holds a
@@ -316,8 +348,12 @@ Deno.test("toZodValue - union with objects", () => {
   };
   assertEquals(
     schemaToZod(schema),
-    "z.union([z.object({type: z.literal('cat'), meow: z.boolean()}), z.object({type: z.literal('dog'), bark: z.boolean()})])",
+    "z.union([tESTOneOf0, tESTOneOf1])",
   );
+  assertEquals(componentsToZod(schema), {
+    TEST_oneOf_0: "z.object({type: z.literal('cat'), meow: z.boolean()})",
+    TEST_oneOf_1: "z.object({type: z.literal('dog'), bark: z.boolean()})",
+  });
 });
 
 // ============================================================================
@@ -438,8 +474,13 @@ Deno.test("toZodValue - deeply nested structure", () => {
   };
   assertEquals(
     schemaToZod(schema),
-    "z.object({level1: z.object({level2: z.array(z.object({level3: z.object({value: z.string()})}))})})",
+    "z.object({level1: tESTPropertiesLevel1})",
   );
+  assertEquals(componentsToZod(schema), {
+    TEST_properties_level1: "z.object({level2: z.array(tESTPropertiesLevel1PropertiesLevel2Items)})",
+    TEST_properties_level1_properties_level2_items: "z.object({level3: tESTPropertiesLevel1PropertiesLevel2ItemsPropertiesLevel3})",
+    TEST_properties_level1_properties_level2_items_properties_level3: "z.object({value: z.string()})",
+  });
 });
 
 Deno.test("toZodValue - additionalProperties with boolean true", () => {

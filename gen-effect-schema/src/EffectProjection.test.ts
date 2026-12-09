@@ -270,6 +270,10 @@ Deno.test('every model renders to its own file', () => {
     'schema-effect/categoryType.generated.ts',
     'schema-effect/edge.generated.ts',
     'schema-effect/filter.generated.ts',
+    // The parser makes each enum of two values or more a model of its own.
+    'schema-effect/filterPropertiesRadius.generated.ts',
+    'schema-effect/filterPropertiesTier.generated.ts',
+    'schema-effect/filterPropertiesWeight.generated.ts',
     'schema-effect/index.generated.ts',
     'schema-effect/metadata.generated.ts',
     'schema-effect/node.generated.ts',
@@ -628,13 +632,20 @@ Deno.test('a coerced ref to an object coerces its leaves, lone values and enums 
     filter,
     `import {Schema, SchemaTransformation} from 'effect'`,
   )
+  // The parser makes each enum of two values or more a model of its own.
+  // A number enum gets its own FromString twin, which the coerced object
+  // imports.
   assertStringIncludes(
     filter,
-    'radius: Schema.NumberFromString.check(Schema.isInt()).pipe(Schema.decodeTo(Schema.Literals([25, 50, 100]), SchemaTransformation.passthrough({ strict: false })))',
+    'radius: FilterPropertiesRadiusFromString, weight: Schema.optional(FilterPropertiesWeightFromString)',
   )
   assertStringIncludes(
-    filter,
-    'weight: Schema.optional(Schema.FiniteFromString.pipe(Schema.decodeTo(Schema.Literals([0.5, 1]), SchemaTransformation.passthrough({ strict: false }))))',
+    artifacts['schema-effect/filterPropertiesRadiusFromString.generated.ts'],
+    'export const FilterPropertiesRadiusFromString = Schema.NumberFromString.check(Schema.isInt()).pipe(Schema.decodeTo(Schema.Literals([25, 50, 100]), SchemaTransformation.passthrough({ strict: false })));',
+  )
+  assertStringIncludes(
+    artifacts['schema-effect/filterPropertiesWeightFromString.generated.ts'],
+    'export const FilterPropertiesWeightFromString = Schema.FiniteFromString.pipe(Schema.decodeTo(Schema.Literals([0.5, 1]), SchemaTransformation.passthrough({ strict: false })));',
   )
   assertStringIncludes(
     filter,
@@ -644,12 +655,16 @@ Deno.test('a coerced ref to an object coerces its leaves, lone values and enums 
   // lone value as one.
   assertStringIncludes(
     filter,
-    'tier: Schema.optional(Schema.Literals(["gold", "silver"])), tags: Schema.optional(Schema.ArrayEnsure(Schema.String))',
+    'tier: Schema.optional(FilterPropertiesTier), tags: Schema.optional(Schema.ArrayEnsure(Schema.String))',
   )
   // `main` is untouched.
   assertStringIncludes(
     artifacts['schema-effect/filter.generated.ts'],
-    'radius: Schema.Literals([25, 50, 100]), weight: Schema.optional(Schema.Literals([0.5, 1])), exact: Schema.optional(Schema.Literal(true))',
+    'radius: FilterPropertiesRadius, weight: Schema.optional(FilterPropertiesWeight), exact: Schema.optional(Schema.Literal(true))',
+  )
+  assertStringIncludes(
+    artifacts['schema-effect/filterPropertiesRadius.generated.ts'],
+    'export const FilterPropertiesRadius = Schema.Literals([25, 50, 100]);',
   )
 })
 

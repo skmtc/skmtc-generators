@@ -44,14 +44,24 @@ export const job = z.object({state: z.string().default("queued"), tags: z.array(
   );
 });
 
+// The parser makes the object of `Config.opts` a model of its own, and its
+// default goes with it. zod 4 runs the prefault inside `.optional()`.
 Deno.test("defaults - an object default is .prefault(), so the defaults inside it fill in", () => {
   const artifacts = generate({ applyDefaults: true });
 
   assertEquals(
-    artifacts["src/types/config.generated.ts"],
+    artifacts["src/types/configPropertiesOpts.generated.ts"],
     `import {z} from 'zod'
 
-export const config = z.object({opts: z.object({enabled: z.boolean().default(true)}).prefault({})});
+export const configPropertiesOpts = z.object({enabled: z.boolean().default(true)}).prefault({});
+`,
+  );
+  assertEquals(
+    artifacts["src/types/config.generated.ts"],
+    `import {configPropertiesOpts} from '@/types/configPropertiesOpts.generated.ts'
+import {z} from 'zod'
+
+export const config = z.object({opts: configPropertiesOpts.optional()});
 `,
   );
 });
@@ -77,19 +87,34 @@ Deno.test("defaults - a value that holds a getter leaves its default out", () =>
   const artifacts = generate({ applyDefaults: true });
 
   assertEquals(
-    artifacts["src/types/tree.generated.ts"],
+    artifacts["src/types/treePropertiesMeta.generated.ts"],
     `import {z} from 'zod'
+import {tree} from '@/types/tree.generated.ts'
 
-export const tree = z.object({meta: z.object({flag: z.boolean().default(true), get parent() { return tree.optional() }}).optional()});
+export const treePropertiesMeta = z.object({flag: z.boolean().default(true), get parent() { return tree.optional() }});
+`,
+  );
+  assertEquals(
+    artifacts["src/types/tree.generated.ts"],
+    `import {treePropertiesMeta} from '@/types/treePropertiesMeta.generated.ts'
+import {z} from 'zod'
+
+export const tree = z.object({get meta() { return treePropertiesMeta.optional() }});
 `,
   );
 });
 
-Deno.test("defaults - a default inside a model deferred as a whole renders too", () => {
+// The parser makes the object member of `Setting` a model of its own, which
+// `Setting`, deferred as a whole, refers to.
+Deno.test("defaults - a default inside a member of a model deferred as a whole renders too", () => {
   const artifacts = generate({ applyDefaults: true });
 
   assertEquals(
-    artifacts["src/types/setting.generated.ts"].includes("z.object({enabled: z.boolean().default(true)})"),
+    artifacts["src/types/settingOneOf0.generated.ts"].includes("z.object({enabled: z.boolean().default(true)})"),
+    true,
+  );
+  assertEquals(
+    artifacts["src/types/setting.generated.ts"].includes("z.lazy(() => z.union([settingOneOf0, z.array(setting)]))"),
     true,
   );
 });

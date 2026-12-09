@@ -36,7 +36,9 @@ Deno.test('an open empty object beside a oneOf member that closes a cycle is lef
     document: objectOneOfCycleDocument
   })
 
-  assertStringIncludes(artifacts['src/types/field.generated.ts'], `export type Field = {type: 'string'} | ArrayField;`)
+  // The parser makes each member of the `oneOf` a component.
+  assertStringIncludes(artifacts['src/types/field.generated.ts'], `export type Field = FieldOneOf0 | FieldOneOf1;`)
+  assertStringIncludes(artifacts['src/types/fieldOneOf1.generated.ts'], `export type FieldOneOf1 = ArrayField;`)
 })
 
 Deno.test('a closed empty object beside a oneOf member that closes a cycle stays', () => {
@@ -47,8 +49,8 @@ Deno.test('a closed empty object beside a oneOf member that closes a cycle stays
   })
 
   assertStringIncludes(
-    artifacts['src/types/closedField.generated.ts'],
-    `export type ClosedField = {type: 'string'} | (Record<string, never>) & (ClosedArrayField);`
+    artifacts['src/types/closedFieldOneOf1.generated.ts'],
+    `export type ClosedFieldOneOf1 = (Record<string, never>) & (ClosedArrayField);`
   )
 })
 
@@ -92,9 +94,14 @@ Deno.test('a ref that closes a cycle renders by name inside the intersection', (
     document: intersectionCycleDocument
   })
 
+  // The parser makes the `items` of `children` a component.
   assertStringIncludes(
     artifacts['src/types/node.generated.ts'],
-    'export type Node = {name: string, children: Array<(Node) & ({extra?: string | undefined})>};'
+    'export type Node = {name: string, children: Array<NodePropertiesChildrenItems>};'
+  )
+  assertStringIncludes(
+    artifacts['src/types/nodePropertiesChildrenItems.generated.ts'],
+    'export type NodePropertiesChildrenItems = (Node) & ({extra?: string | undefined});'
   )
   assertStringIncludes(
     artifacts['src/types/closed.generated.ts'],

@@ -70,8 +70,10 @@ Deno.test({
 
     // A failed run renders no files, and nothing then fails the check. Each
     // model has a schema, the barrel one more file, and the models of a
-    // cycle a gen-typescript type each.
-    assertEquals(Object.keys(artifacts).length, 22)
+    // cycle a gen-typescript type each. The parser makes three enums, a map
+    // and a member of a union models of their own: five more models, each
+    // with a type.
+    assertEquals(Object.keys(artifacts).length, 32)
 
     assertEquals(
       await checkGenerated({ artifacts, imports: { effect: EFFECT } }),

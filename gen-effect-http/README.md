@@ -19,9 +19,14 @@ Each operation becomes
   JSON body encoded with the body schema;
 - the response is decoded with the response schema, or only executed when the
   operation has no response body;
-- the params, body and response schemas are written to the same file, and a
-  `$ref` is imported from
+- the params schema is written to the same file. So is a body or response
+  schema that is a scalar or an array. Each other body or response schema
+  is a `$ref`, imported from
   [`@skmtc/gen-effect-schema`](https://jsr.io/@skmtc/gen-effect-schema).
+  The parser makes an object, a union or an enum of two values or more a
+  component with a name from the operation: the response of `POST /search`
+  is `CreateApiSearchResponse`, in
+  `@/schema-effect/createApiSearchResponse.generated.ts`.
 
 The function knows nothing about transport. The caller provides the `HttpClient`
 layer, which is where the base URL, authentication and status handling

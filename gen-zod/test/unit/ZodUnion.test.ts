@@ -1,30 +1,29 @@
 import { assertEquals } from "@std/assert";
 import { ZodUnion } from "../../src/ZodUnion.ts";
 import { OasBoolean } from "@skmtc/core/OasBoolean";
-import { OasDiscriminator } from "@skmtc/core/OasDiscriminator";
 import { OasNumber } from "@skmtc/core/OasNumber";
-import { OasObject } from "@skmtc/core/OasObject";
 import { OasString } from "@skmtc/core/OasString";
 import { OasUnion } from "@skmtc/core/OasUnion";
 import type { Modifiers } from "@skmtc/core/Modifiers";
+import type { OasFlatSchema } from "@skmtc/core/OasSchema";
 import type { OasRef } from "@skmtc/core/OasRef";
-import type { OasSchema } from "@skmtc/core/OasSchema";
+import { StackTrail } from "@skmtc/core/StackTrail";
+import type { OpenAPIV3 } from "openapi-types";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
+import { toParseContext } from "../helpers/toParseContext.ts";
 import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
-import { nothing, Present } from "@skmtc/core/Nothing";
+import { nothing } from "@skmtc/core/Nothing";
 
 const toZodUnion = ({
   members,
-  discriminator,
   modifiers = { required: true },
 }: {
-  members: (OasSchema | OasRef<"schema">)[];
-  discriminator?: OasDiscriminator;
+  members: (OasFlatSchema | OasRef<"schema">)[];
   modifiers?: Modifiers;
 }) =>
   new ZodUnion({
     context: toGenerateContext(),
-    schema: new OasUnion({ ...OasUnion.filler, members, discriminator }),
+    schema: new OasUnion({ ...OasUnion.filler, members }),
     modifiers,
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
@@ -86,37 +85,6 @@ Deno.test("ZodUnion - optional union", () => {
   );
 });
 
-Deno.test("ZodUnion - union with discriminator", () => {
-  const zodUnion = toZodUnion({
-    members: [
-      new OasObject({
-        ...OasObject.filler,
-        properties: {
-          type: new OasString({ ...OasString.filler, enums: new Present(["cat"]), format: nothing }),
-          meow: new OasBoolean(OasBoolean.filler),
-        },
-        required: ["type", "meow"],
-        additionalProperties: undefined,
-      }),
-      new OasObject({
-        ...OasObject.filler,
-        properties: {
-          type: new OasString({ ...OasString.filler, enums: new Present(["dog"]), format: nothing }),
-          bark: new OasBoolean(OasBoolean.filler),
-        },
-        required: ["type", "bark"],
-        additionalProperties: undefined,
-      }),
-    ],
-    discriminator: new OasDiscriminator({ propertyName: "type" }),
-  });
-
-  assertEquals(
-    zodUnion.toString(),
-    "z.discriminatedUnion('type', [z.object({type: z.literal('cat'), meow: z.boolean()}), z.object({type: z.literal('dog'), bark: z.boolean()})])",
-  );
-});
-
 const toPet = (
   { kind, nullable, kindEnums, required }: {
     kind: string;
@@ -124,31 +92,61 @@ const toPet = (
     kindEnums?: string[];
     required?: string[];
   },
-) =>
-  new OasObject({
-    ...OasObject.filler,
-    nullable,
-    properties: {
-      type: new OasString({ ...OasString.filler, enums: new Present(kindEnums ?? [kind]), format: nothing }),
-      [kind]: new OasBoolean(OasBoolean.filler),
-    },
-    required: required ?? ["type", kind],
-    additionalProperties: undefined,
-  });
+): OpenAPIV3.SchemaObject => ({
+  type: "object",
+  nullable,
+  properties: {
+    type: { type: "string", enum: kindEnums ?? [kind] },
+    [kind]: { type: "boolean" },
+  },
+  required: required ?? ["type", kind],
+});
 
-const toPetUnion = (members: OasObject[]) =>
-  toZodUnion({
-    members,
-    discriminator: new OasDiscriminator({ propertyName: "type" }),
+// The parser makes each object member of a union a component, so a union
+// that discriminates reaches the generator with a `$ref` for each member.
+// `pets` are the components; `Pet` is the union of them.
+const toPetUnion = (pets: Record<string, OpenAPIV3.SchemaObject>) => {
+  const stackTrail = new StackTrail(["TEST"]);
+  const oasDocument = toParseContext({
+    schemas: {
+      ...pets,
+      Pet: {
+        oneOf: Object.keys(pets).map((name) => ({ $ref: `#/components/schemas/${name}` })),
+        discriminator: { propertyName: "type" },
+      },
+    },
+  }).parse(stackTrail);
+
+  const [, pet] = Object.entries(oasDocument.value.components?.schemas ?? {})
+    .find(([name]) => name === "Pet") ?? [];
+
+  if (pet?.type !== "union") {
+    throw new Error("Pet is not a union");
+  }
+
+  return new ZodUnion({
+    context: toGenerateContext({ oasDocument }),
+    schema: pet,
+    modifiers: { required: true },
+    generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
+    destinationPath: "/test",
   });
+};
+
+Deno.test("ZodUnion - union with discriminator", () => {
+  assertEquals(
+    toPetUnion({ Cat: toPet({ kind: "cat" }), Dog: toPet({ kind: "dog" }) }).toString(),
+    "z.discriminatedUnion('type', [cat, dog])",
+  );
+});
 
 // zod 4 types z.discriminatedUnion's options as objects: `.nullable()` on
 // one fails to type-check (TS2322, Cloudflare's `pages_env_vars`).
 Deno.test("ZodUnion - a discriminator with a nullable member renders z.union", () => {
   assertEquals(
-    toPetUnion([toPet({ kind: "cat", nullable: true }), toPet({ kind: "dog" })])
+    toPetUnion({ Cat: toPet({ kind: "cat", nullable: true }), Dog: toPet({ kind: "dog" }) })
       .toString(),
-    "z.union([z.object({type: z.literal('cat'), cat: z.boolean()}).nullable(), z.object({type: z.literal('dog'), dog: z.boolean()})])",
+    "z.union([cat, dog])",
   );
 });
 
@@ -156,55 +154,54 @@ Deno.test("ZodUnion - a discriminator with a nullable member renders z.union", (
 // parses, and throws "Invalid discriminated union option" when one has none
 // (seven of Cloudflare's discriminated unions).
 Deno.test("ZodUnion - a discriminator whose property holds no literal renders z.union", () => {
-  const plain = new OasObject({
-    ...OasObject.filler,
-    properties: { type: new OasString({ ...OasString.filler, enums: nothing, format: nothing }) },
+  const plain: OpenAPIV3.SchemaObject = {
+    type: "object",
+    properties: { type: { type: "string" } },
     required: ["type"],
-    additionalProperties: undefined,
-  });
+  };
 
   assertEquals(
-    toPetUnion([plain, toPet({ kind: "dog" })]).toString(),
-    "z.union([z.object({type: z.string()}), z.object({type: z.literal('dog'), dog: z.boolean()})])",
+    toPetUnion({ Plain: plain, Dog: toPet({ kind: "dog" }) }).toString(),
+    "z.union([plain, dog])",
   );
 });
 
 // zod 4 throws "Duplicate discriminator value" at the first parse.
 Deno.test("ZodUnion - a discriminator value two members allow renders z.union", () => {
   assertEquals(
-    toPetUnion([toPet({ kind: "cat" }), toPet({ kind: "kitten", kindEnums: ["cat"] })])
+    toPetUnion({ Cat: toPet({ kind: "cat" }), Kitten: toPet({ kind: "kitten", kindEnums: ["cat"] }) })
       .toString(),
-    "z.union([z.object({type: z.literal('cat'), cat: z.boolean()}), z.object({type: z.literal('cat'), kitten: z.boolean()})])",
+    "z.union([cat, kitten])",
   );
 });
 
 Deno.test("ZodUnion - a member that does not require the discriminator renders z.union", () => {
   assertEquals(
-    toPetUnion([toPet({ kind: "cat", required: ["cat"] }), toPet({ kind: "dog" })])
+    toPetUnion({ Cat: toPet({ kind: "cat", required: ["cat"] }), Dog: toPet({ kind: "dog" }) })
       .toString(),
-    "z.union([z.object({type: z.literal('cat').optional(), cat: z.boolean()}), z.object({type: z.literal('dog'), dog: z.boolean()})])",
+    "z.union([cat, dog])",
   );
 });
 
 // zod 4 takes the `.catchall` form as an option.
 Deno.test("ZodUnion - a discriminator with a member holding a record stays discriminated", () => {
-  const withRecord = new OasObject({
-    ...OasObject.filler,
-    properties: { type: new OasString({ ...OasString.filler, enums: new Present(["bag"]), format: nothing }) },
+  const withRecord: OpenAPIV3.SchemaObject = {
+    type: "object",
+    properties: { type: { type: "string", enum: ["bag"] } },
     required: ["type"],
-    additionalProperties: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
-  });
+    additionalProperties: { type: "string" },
+  };
 
   assertEquals(
-    toPetUnion([withRecord, toPet({ kind: "dog" })]).toString(),
-    "z.discriminatedUnion('type', [z.object({type: z.literal('bag')}).catchall(z.string()), z.object({type: z.literal('dog'), dog: z.boolean()})])",
+    toPetUnion({ Bag: withRecord, Dog: toPet({ kind: "dog" }) }).toString(),
+    "z.discriminatedUnion('type', [bag, dog])",
   );
 });
 
 Deno.test("ZodUnion - a discriminator over enums of several values stays discriminated", () => {
   assertEquals(
-    toPetUnion([toPet({ kind: "cat", kindEnums: ["cat", "kitten"] }), toPet({ kind: "dog" })])
+    toPetUnion({ Cat: toPet({ kind: "cat", kindEnums: ["cat", "kitten"] }), Dog: toPet({ kind: "dog" }) })
       .toString(),
-    "z.discriminatedUnion('type', [z.object({type: z.enum(['cat', 'kitten']), cat: z.boolean()}), z.object({type: z.literal('dog'), dog: z.boolean()})])",
+    "z.discriminatedUnion('type', [cat, dog])",
   );
 });

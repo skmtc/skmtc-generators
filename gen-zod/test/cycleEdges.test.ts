@@ -23,19 +23,29 @@ Deno.test("cycle edges - a model that holds itself beside a record is deferred w
   );
 });
 
-Deno.test("cycle edges - an inline object with a record inside a cycle is deferred by the getter that holds it", () => {
+// The parser makes the object of `Holder.meta` a model of its own.
+Deno.test("cycle edges - a nested object with a record inside a cycle is deferred whole, and a getter holds it", () => {
+  assertStringIncludes(
+    artifacts["src/types/holderPropertiesMeta.generated.ts"],
+    "export const holderPropertiesMeta: z.ZodType<HolderPropertiesMeta> = z.lazy(() => z.object({get back() { return holder.optional() }}).catchall(z.string()));",
+  );
   assertStringIncludes(
     artifacts["src/types/holder.generated.ts"],
-    "export const holder = z.object({get meta() { return z.object({get back() { return holder.optional() }}).catchall(z.string()).optional() }});",
+    "export const holder = z.object({get meta() { return holderPropertiesMeta.optional() }});",
   );
 });
 
 // On zod 4.1 to 4.5 a getter that returns `z.discriminatedUnion` with the
-// model itself as an option does not type-check (TS7023, TS2615).
+// model itself as an option does not type-check (TS7023, TS2615). The
+// parser makes the union of `Chain.next` a model of its own.
 Deno.test("cycle edges - a union with its own model as a member renders z.union", () => {
   assertStringIncludes(
+    artifacts["src/types/chainPropertiesNext.generated.ts"],
+    "z.lazy(() => z.union([chain, leaf]))",
+  );
+  assertStringIncludes(
     artifacts["src/types/chain.generated.ts"],
-    'get next() { return z.union([chain, leaf]).optional() }',
+    "get next() { return chainPropertiesNext.optional() }",
   );
 });
 

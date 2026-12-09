@@ -170,7 +170,8 @@ Deno.test({
       document: intersectionCycleDocument
     })
 
-    assertEquals(Object.keys(artifacts).length, 3)
+    // The parser makes the `items` of `Node.children` a component of its own.
+    assertEquals(Object.keys(artifacts).length, 4)
 
     assertEquals(
       await checkGenerated({ artifacts: { ...artifacts, 'src/consumer.ts': intersectionCycleConsumer }, imports: {} }),

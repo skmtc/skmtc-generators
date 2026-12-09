@@ -44,9 +44,14 @@ Deno.test('a ref that closes a cycle is lazy inside the intersection', () => {
     document: intersectionCycleDocument
   })
 
+  // The parser makes the `items` of `Node.children` a model of its own.
   assertStringIncludes(
     artifacts['src/types/node.generated.ts'],
-    'export const node: v.GenericSchema<Node> = v.object({name: v.string(), children: v.array(v.intersect([v.lazy(() => node), v.object({extra: v.optional(v.string())})]))});'
+    'export const node: v.GenericSchema<Node> = v.object({name: v.string(), children: v.array(v.lazy(() => nodePropertiesChildrenItems))});'
+  )
+  assertStringIncludes(
+    artifacts['src/types/nodePropertiesChildrenItems.generated.ts'],
+    'export const nodePropertiesChildrenItems = v.intersect([v.lazy(() => node), v.object({extra: v.optional(v.string())})]);'
   )
   assertStringIncludes(
     artifacts['src/types/closed.generated.ts'],
