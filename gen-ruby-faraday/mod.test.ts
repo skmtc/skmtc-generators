@@ -19,8 +19,8 @@ Deno.test('one file for each service, one for the services, and the models in th
   assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
 
   assertEquals(Object.keys(artifacts).toSorted(), [
-    'pet_store/inline/store_inventory_get_response200.generated.rb',
     'pet_store/models.generated.rb',
+    'pet_store/models/get_api_store_inventory_response.generated.rb',
     'pet_store/models/new_pet.generated.rb',
     'pet_store/models/pet.generated.rb',
     'pet_store/models/pet_status.generated.rb',
@@ -58,8 +58,8 @@ module PetStore
   assertStringIncludes(
     artifacts['pet_store/store_service.generated.rb'],
     `module PetStore
-  module Inline
-    autoload :StoreInventoryGetResponse200, ::File.expand_path("inline/store_inventory_get_response200.generated.rb", __dir__)
+  module Models
+    autoload :GetApiStoreInventoryResponse, ::File.expand_path("models/get_api_store_inventory_response.generated.rb", __dir__)
   end
 
   autoload :Service, ::File.expand_path("client.rb", __dir__)
@@ -359,22 +359,24 @@ module PetStore`,
 Deno.test('an inline object of a shared response is declared once', () => {
   const { artifacts } = generate(wire)
 
+  // The parser makes the inline object of the response `Page` the
+  // component `PageResponse`, which both services read.
   assertStringIncludes(
     artifacts['pet_store/things_service.generated.rb'],
-    'Inline::ResponsePage.from_hash(response)',
+    'Models::PageResponse.from_hash(response)',
   )
   assertStringIncludes(
     artifacts['pet_store/request_service.generated.rb'],
-    'Inline::ResponsePage.from_hash(response)',
+    'Models::PageResponse.from_hash(response)',
   )
   assertStringIncludes(
-    artifacts['pet_store/inline/response_page.generated.rb'],
-    'ResponsePage = ::Data.define(:total)',
+    artifacts['pet_store/models/page_response.generated.rb'],
+    'PageResponse = ::Data.define(:total)',
   )
   // A program reads it with no other require, as it reads a component.
   assertStringIncludes(
     artifacts['pet_store/models.generated.rb'],
-    'autoload :ResponsePage, ::File.expand_path("inline/response_page.generated.rb", __dir__)',
+    'autoload :PageResponse, ::File.expand_path("models/page_response.generated.rb", __dir__)',
   )
 })
 
@@ -500,7 +502,7 @@ const inlineBody = (properties: Record<string, unknown>) => ({
   },
 })
 
-Deno.test('two inline bodies that give one name do not stop the run, and share the class of the first', () => {
+Deno.test('two inline bodies that give one name do not stop the run, and get a class each', () => {
   const { artifacts, manifest } = generate({
     openapi: '3.0.3',
     info: { title: 'Inline names', version: '1.0.0' },
@@ -524,20 +526,23 @@ Deno.test('two inline bodies that give one name do not stop the run, and share t
 
   assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
 
-  // The README has this as a limit. The engine finds the class of an inline
-  // schema by its name and its file only, so the second body gets the class
-  // of the first. This test fails when the engine starts to tell them apart.
+  // The parser makes each body a component. The second key that gives the
+  // name `CreateApiPetsBody` gets a number.
   assertStringIncludes(
-    artifacts['pet_store/inline/pets_post_body.generated.rb'],
-    'PetsPostBody = ::Data.define(:name) do',
+    artifacts['pet_store/models/create_api_pets_body.generated.rb'],
+    'CreateApiPetsBody = ::Data.define(:name) do',
+  )
+  assertStringIncludes(
+    artifacts['pet_store/models/create_api_pets_body2.generated.rb'],
+    'CreateApiPetsBody2 = ::Data.define(:age) do',
   )
   assertStringIncludes(
     artifacts['pet_store/a_service.generated.rb'],
-    '# @param body [Inline::PetsPostBody]',
+    '# @param body [Models::CreateApiPetsBody]',
   )
   assertStringIncludes(
     artifacts['pet_store/b_service.generated.rb'],
-    '# @param body [Inline::PetsPostBody]',
+    '# @param body [Models::CreateApiPetsBody2]',
   )
 })
 
@@ -561,7 +566,7 @@ Deno.test('an inline body with the name of a component gets a class of its own',
               description: 'The other.',
               content: {
                 'application/json': {
-                  schema: { $ref: '#/components/schemas/PetsPostBody' },
+                  schema: { $ref: '#/components/schemas/CreateApiPetsBody' },
                 },
               },
             },
@@ -571,7 +576,7 @@ Deno.test('an inline body with the name of a component gets a class of its own',
     },
     components: {
       schemas: {
-        PetsPostBody: {
+        CreateApiPetsBody: {
           type: 'object',
           required: ['other'],
           properties: { other: { type: 'integer' } },
@@ -585,62 +590,50 @@ Deno.test('an inline body with the name of a component gets a class of its own',
   assertEquals(Object.keys(artifacts).toSorted(), [
     'pet_store/a_service.generated.rb',
     'pet_store/b_service.generated.rb',
-    'pet_store/inline/pets_post_body.generated.rb',
     'pet_store/models.generated.rb',
-    'pet_store/models/pets_post_body.generated.rb',
+    'pet_store/models/create_api_pets_body.generated.rb',
+    'pet_store/models/create_api_pets_body2.generated.rb',
     'pet_store/services.generated.rb',
   ])
 
-  // Each method reads the class of its own schema.
+  // Each method reads the class of its own schema. The component keeps
+  // its name, and the inline body gets a number.
   assertStringIncludes(
-    artifacts['pet_store/inline/pets_post_body.generated.rb'],
-    'PetsPostBody = ::Data.define(:name) do',
+    artifacts['pet_store/models/create_api_pets_body2.generated.rb'],
+    'CreateApiPetsBody2 = ::Data.define(:name) do',
   )
   assertStringIncludes(
     artifacts['pet_store/a_service.generated.rb'],
-    '# @param body [Inline::PetsPostBody]',
+    '# @param body [Models::CreateApiPetsBody2]',
   )
   assertStringIncludes(
-    artifacts['pet_store/models/pets_post_body.generated.rb'],
-    'PetsPostBody = ::Data.define(:other) do',
+    artifacts['pet_store/models/create_api_pets_body.generated.rb'],
+    'CreateApiPetsBody = ::Data.define(:other) do',
   )
   assertStringIncludes(
     artifacts['pet_store/b_service.generated.rb'],
-    '# @return [Models::PetsPostBody]',
+    '# @return [Models::CreateApiPetsBody]',
   )
 })
 
-Deno.test('an inline class is in the module Inline of the root module, apart from a component named Inline or Models', () => {
+Deno.test('a component named Inline or Models does not hide the module of the models', () => {
   const { artifacts } = generate(clash)
 
-  // A component `Inline` is a class in `Models`, so the module of the
-  // inline classes is not the same constant.
+  // A component `Models` is the class `PetStore::Models::Models`. A
+  // service reads `Models` from `PetStore`, which is the module of the
+  // models, and a model reads another model by its name alone.
   assertStringIncludes(
     artifacts['pet_store/models/inline.generated.rb'],
     `  module Models
     # @!attribute [r] x`,
   )
   assertStringIncludes(
-    artifacts['pet_store/models.generated.rb'],
-    `module PetStore
-  module Inline
-    autoload :PetsPostBody, ::File.expand_path("inline/pets_post_body.generated.rb", __dir__)`,
-  )
-
-  // From `PetStore::Inline`, `Models` is `PetStore::Models`, and not the
-  // component `PetStore::Models::Models`.
-  assertStringIncludes(
-    artifacts['pet_store/inline/pets_post_body.generated.rb'],
-    `  module Inline
-    # @!attribute [r] name`,
-  )
-  assertStringIncludes(
-    artifacts['pet_store/inline/pets_post_body.generated.rb'],
-    'owner: hash["owner"] && Models::Owner.from_hash(hash["owner"])',
+    artifacts['pet_store/models/create_api_pets_body.generated.rb'],
+    'owner: hash["owner"] && Owner.from_hash(hash["owner"])',
   )
   assertStringIncludes(
     artifacts['pet_store/pets_service.generated.rb'],
-    '      Inline::PetsPostResponse200.from_hash(response)',
+    '      Models::CreateApiPetsResponse.from_hash(response)',
   )
 })
 

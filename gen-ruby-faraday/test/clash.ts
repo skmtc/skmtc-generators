@@ -60,7 +60,7 @@ export const clash = {
         },
       },
     },
-    // An inline class that reads a component, beside the components
+    // An inline body that reads a component, beside the components
     // `Models` and `Inline`.
     '/pets': {
       post: {
@@ -114,7 +114,7 @@ export const clash = {
       Client: { type: 'object', properties: { name: { type: 'string' } } },
       Time: { type: 'object', properties: { zone: { type: 'string' } } },
       Models: { type: 'object', properties: { count: { type: 'integer' } } },
-      // The module of the inline classes has this name too.
+      // A name that a module of the SDK could have.
       Inline: { type: 'object', properties: { x: { type: 'integer' } } },
       Owner: { type: 'object', properties: { id: { type: 'integer' } } },
     },

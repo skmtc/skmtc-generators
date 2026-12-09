@@ -8,7 +8,6 @@ import { RubyConstantRef } from '@skmtc/lang-ruby/RubyConstant'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
 import { RubyDataDeclaration, type RubyDataSubject } from './base.ts'
 import { toRubyDataValue } from './RubyData.ts'
-import type { RubyDataNest } from './RubyDataClass.ts'
 import { RubyDataPresence, type RubyDataValue } from './RubyDataConversion.ts'
 import { RubyDataInstance } from './RubyDataInstance.ts'
 import { RubyDataProjection } from './RubyDataProjection.ts'
@@ -21,7 +20,6 @@ type RubyDataRefArgs = {
   modifiers: Modifiers
   ref: OasRef<'schema'>
   subject: RubyDataSubject
-  nest: RubyDataNest | undefined
 }
 
 /**
@@ -43,7 +41,7 @@ export class RubyDataRef extends RubySnippet {
   converts: boolean
 
   constructor(
-    { context, ref, destinationPath, modifiers, subject, nest }:
+    { context, ref, destinationPath, modifiers, subject }:
       RubyDataRefArgs,
   ) {
     super({
@@ -82,7 +80,6 @@ export class RubyDataRef extends RubySnippet {
         // `nullable` beside the `$ref` adds to what the model says itself.
         nullable: modifiers.nullable === true ? true : undefined,
         subject,
-        nest,
       })
 
     this.decode = this.target.decode

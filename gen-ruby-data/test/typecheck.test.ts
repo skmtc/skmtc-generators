@@ -177,8 +177,8 @@ check(Orders::Models::Address.new(line1: "a", line2: nil, city: "b").as_json, { 
 check(Orders::Models::Address.new(line1: "a", line2: nil, city: "b", class_: "c").as_json["class"], "c")
 
 # Data#to_h stays as Ruby has it, and JSON.generate writes the JSON object.
-check(order.gift.class, Orders::Models::Order::Gift)
-check(Orders::Models::Order::Gift.new(**order.gift.to_h), order.gift)
+check(order.gift.class, Orders::Models::OrderPropertiesGift)
+check(Orders::Models::OrderPropertiesGift.new(**order.gift.to_h), order.gift)
 check(JSON.parse(JSON.generate(order)), written)
 check(JSON.parse(JSON.generate({ "orders" => [order.gift] })), { "orders" => [{ "wrap" => false }] })
 check(Orders::Models::OrderStatus::ALL, ["pending", "shipped", "delivered"])
@@ -237,9 +237,9 @@ json = {
 
 transfer = Orders::Models::Transfer.from_hash(json)
 
-check(transfer.amount, Orders::Models::Transfer::Amount.new(value: 1.5, unit: Orders::Models::Transfer::Amount::Unit.new(code: "EUR")))
+check(transfer.amount, Orders::Models::TransferPropertiesAmount.new(value: 1.5, unit: Orders::Models::TransferPropertiesAmountPropertiesUnit.new(code: "EUR")))
 check(transfer.total, Orders::Models::TransferAmount.new(cents: 150))
-check(transfer.legs, [Orders::Models::Transfer::LegsItem.new(hop: "a")])
+check(transfer.legs, [Orders::Models::LegsItems.new(hop: "a")])
 check(transfer.at, ::Time.utc(2024, 1, 2, 3, 4, 5))
 check(transfer.on, ::Date.new(2024, 1, 2))
 check(transfer.data, Orders::Models::Data.new(id: "d"))
@@ -257,7 +257,7 @@ Deno.test({
     const { artifacts } = await generate(fixture)
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 10)
+    assertEquals(Object.keys(artifacts).length, 11)
 
     assertEquals(
       await checkRuby({
@@ -275,7 +275,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = await generate(edgeFixture)
 
-    assertEquals(Object.keys(artifacts).length, 8)
+    assertEquals(Object.keys(artifacts).length, 9)
 
     assertEquals(
       await checkRuby({
@@ -312,7 +312,7 @@ Deno.test({
   fn: async () => {
     const { artifacts } = await generate(clashFixture)
 
-    assertEquals(Object.keys(artifacts).length, 10)
+    assertEquals(Object.keys(artifacts).length, 13)
 
     assertEquals(
       await checkRuby({

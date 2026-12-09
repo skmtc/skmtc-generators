@@ -25,7 +25,6 @@ import {
 } from '@skmtc/lang-ruby/RubyYard'
 import { AS_JSON, type RubyDataSubject } from './base.ts'
 import { toRubyDataValue } from './RubyData.ts'
-import type { RubyDataNest } from './RubyDataClass.ts'
 import { RubyDataPresence, type RubyDataValue } from './RubyDataConversion.ts'
 import { RubyDataPlain } from './RubyDataScalars.ts'
 
@@ -36,7 +35,6 @@ type RubyDataUnionArgs = {
   schema: OasUnion
   modifiers: Modifiers
   subject: RubyDataSubject
-  nest: RubyDataNest | undefined
 }
 
 /**
@@ -68,7 +66,6 @@ export class RubyDataUnion extends RubySnippet {
       schema,
       modifiers,
       subject,
-      nest,
     }: RubyDataUnionArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
@@ -86,7 +83,6 @@ export class RubyDataUnion extends RubySnippet {
         entries,
         modifiers,
         subject,
-        nest,
       })
 
     this.decode = this.value.decode
@@ -145,7 +141,6 @@ type RubyDataTaggedUnionArgs = {
   entries: RubyDataDiscriminatorEntry[]
   modifiers: Modifiers
   subject: RubyDataSubject
-  nest: RubyDataNest | undefined
 }
 
 /**
@@ -167,7 +162,7 @@ class RubyDataTaggedUnion extends RubySnippet {
   converts = true
 
   constructor(
-    { context, destinationPath, key, entries, modifiers, subject, nest }:
+    { context, destinationPath, key, entries, modifiers, subject }:
       RubyDataTaggedUnionArgs,
   ) {
     super({ context })
@@ -179,7 +174,6 @@ class RubyDataTaggedUnion extends RubySnippet {
         tag,
         member,
         subject,
-        nest,
       })
     )
 
@@ -226,7 +220,6 @@ type RubyDataVariantArgs = {
   tag: string
   member: OasRef<'schema'>
   subject: RubyDataSubject
-  nest: RubyDataNest | undefined
 }
 
 /**
@@ -238,7 +231,7 @@ class RubyDataVariant {
   branch: RubyWhen
 
   constructor(
-    { context, destinationPath, tag, member, subject, nest }:
+    { context, destinationPath, tag, member, subject }:
       RubyDataVariantArgs,
   ) {
     this.value = toRubyDataValue({
@@ -249,7 +242,6 @@ class RubyDataVariant {
       // The union says whether the value can be `nil`, once for all members.
       nullable: false,
       subject,
-      nest,
     })
 
     this.branch = new RubyWhen({

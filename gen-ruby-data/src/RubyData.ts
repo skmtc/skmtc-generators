@@ -1,11 +1,11 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { isEmpty } from '@skmtc/core/isEmpty'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
 import type { RubyDataSubject } from './base.ts'
 import { rubyDataEntry } from './mod.ts'
 import { RubyDataArray } from './RubyDataArray.ts'
-import type { RubyDataNest } from './RubyDataClass.ts'
 import type { RubyDataValue } from './RubyDataConversion.ts'
 import { RubyDataObject } from './RubyDataObject.ts'
 import { RubyDataRef } from './RubyDataRef.ts'
@@ -30,11 +30,6 @@ export type RubyDataValueArgs = {
   nullable?: boolean
   /** The two expressions that hold the value: its JSON form and its Ruby form. */
   subject: RubyDataSubject
-  /**
-   * The class that holds the value, when one does. An inline object is
-   * then a class that this class holds.
-   */
-  nest?: RubyDataNest
 }
 
 /**
@@ -50,7 +45,7 @@ export type RubyDataValueArgs = {
  * own, such as the body and the result of a client method.
  */
 export const toRubyDataValue = (
-  { schema, destinationPath, required, nullable, context, subject, nest }:
+  { schema, destinationPath, required, nullable, context, subject }:
     RubyDataValueArgs,
 ): RubyDataValue => {
   const modifiers: Modifiers = {
@@ -76,7 +71,6 @@ export const toRubyDataValue = (
         ref: schema,
         modifiers,
         subject,
-        nest,
       })
     case 'array':
       return new RubyDataArray({
@@ -86,9 +80,14 @@ export const toRubyDataValue = (
         generatorKey,
         schema,
         subject,
-        nest,
       })
     case 'object':
+      if (!isEmpty(schema.properties)) {
+        throw new Error(
+          `${schema.stackTrail.toSchemaPointer()} is an object with properties where a value is written, which gen-ruby-data cannot render: Ruby can only name a Data class there. The parser makes each object of the document a component, so such a position has a $ref.`,
+        )
+      }
+
       return new RubyDataObject({
         context,
         destinationPath,
@@ -96,7 +95,6 @@ export const toRubyDataValue = (
         modifiers,
         generatorKey,
         subject,
-        nest,
       })
     case 'union':
       return new RubyDataUnion({
@@ -106,7 +104,6 @@ export const toRubyDataValue = (
         schema,
         modifiers,
         subject,
-        nest,
       })
     case 'intersection':
       throw new Error(

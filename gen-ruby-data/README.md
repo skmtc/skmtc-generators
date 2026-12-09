@@ -108,7 +108,7 @@ these models copy from it, and where they differ.
 | Any other `oneOf` or `anyOf`                        | `Object`: the value as `JSON.parse` read it                                                                                     |
 | A `$ref` to an object                               | The name of its class                                                                                                           |
 | A `$ref` to an enum                                 | A `String`. Its type names the module of the values (`OrderStatus`)                                                             |
-| An inline object in a property                      | A class that the class of the property holds: `Order::Gift`                                                                     |
+| An inline object in a property                      | A component of its own: a class in a file of its own, `OrderPropertiesGift`                                                     |
 | A description                                       | The comment above the class, or the text of the `@return` tag of the member                                                     |
 
 The types are in YARD tags, above the class. Ruby does not check them.
@@ -213,19 +213,18 @@ the component: a member that refers to
 
 ### An inline object
 
-An inline object in a property is a class that the class of the property holds.
-The property `gift` of `Order` gives `Order::Gift`, declared below `Order` in
-the file of `Order`. A component cannot have that name, so the property `amount`
-of `Transfer` and a component `TransferAmount` are two classes.
+The parser makes each inline object a component. The position of the object
+gets a `$ref` to that component. The name of the component comes from its place
+in the document. So an inline object is a class in a file of its own, as each
+other model is:
 
-An inline object that no class holds, such as the body of a request in
-`@skmtc/gen-ruby-faraday`, is a class in a file of its own. Its name comes from
-its place in the document. The class is in the module `Inline` of the root
-module, in the folder `inline`: `Inline::PetsPostBody`. A component is always in
-`Models`, so an inline class and a component with the same name are two classes.
-A component can have the name `Inline` or `Models`, because the module `Inline`
-is not in `Models`. An inline class refers to a component as `Models::Owner`,
-which is the module `Models` of the root module.
+- The property `gift` of `Order` gives `OrderPropertiesGift`, in
+  `models/order_properties_gift.generated.rb`.
+- The items of the array `Legs` give `LegsItems`.
+- The body of `POST /pets` in `@skmtc/gen-ruby-faraday` gives `CreateApiPetsBody`.
+
+The parser does the same for an inline enum of two values or more, a union and a
+map.
 
 ### Names
 
@@ -253,8 +252,8 @@ A property with the name `as_json` or `to_json` gets a number too.
   Its type is `Object`. Read it into the member you expect:
   `Orders::Models::Cat.from_hash(pet)`.
 - An enum is a `String` in a member. So a value that the API adds later gives no
-  error. Only a component that is a string enum gets a module of constants. An
-  enum of numbers gets none.
+  error. A string enum of two values or more gets a module of constants. An enum
+  of numbers gets none.
 - An array or a map that can be absent is `nil`, and not an empty value.
 - `as_json` writes a `Time` with six digits of a second. A value with no
   fraction gets six zeros (`10:00:00.000000Z`), which is the same instant.
@@ -269,12 +268,8 @@ A property with the name `as_json` or `to_json` gets a number too.
   (`Tree: { type: array, items: { $ref: Tree } }`) has no class to stop at. The
   run fails with `Maximum call stack size exceeded`, and names the model that
   refers to it.
-- A component that is an array of inline objects has no class. So each class
-  that refers to it holds a class for the item (`Order::TagsItem`).
-- Two inline objects that no class holds can give one name (`POST /pets` and
-  `POST /pets-`). The engine then makes one class, and each place that has the
-  name reads that class. Move one of the two to `components.schemas` under a
-  name of its own: in the document, or with an overlay.
+- A description beside an inline object moves to its component. The comment of
+  the class has it, and the `@return` tag of the member does not.
 
 ## Change what it writes
 

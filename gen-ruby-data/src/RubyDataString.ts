@@ -41,9 +41,9 @@ type RubyDataStringArgs = {
  * A string where a value is written: `String`, or the class of its
  * format (`Time`, `Date`).
  *
- * An inline enum is a `String` here: its values are the constants of a
- * module, which only a component that is an enum declares
- * ({@link RubyDataEnum}).
+ * The parser makes an enum of two values or more a component, which is
+ * a module of constants ({@link RubyDataEnum}). An enum of one value
+ * stays here, and is a `String`.
  */
 export class RubyDataString extends RubySnippet {
   type = 'string' as const

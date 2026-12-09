@@ -18,8 +18,8 @@ import type { EnrichmentSchema } from './enrichments.ts'
 // (`base-files/client.rb` in this package is a copy to start from) are
 // in that folder, and so in the root module. The models of gen-ruby-data
 // are in the module `Models` below it, so a model cannot have the name
-// of a service or of a hand-written class. Its inline classes are in the
-// module `Inline` of the root module, which no service has as a name.
+// of a service or of a hand-written class. An inline body or response is
+// a component of the parser, so it is a model in `Models` too.
 
 /** The hand-written file with the client, the errors and the class of a service. */
 export const CLIENT_PATH = '@/client.rb'
