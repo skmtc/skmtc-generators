@@ -3,12 +3,15 @@ import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
+import { createEnum } from '@skmtc/lang-rust/createIdentifier'
+import { defineAndRegister } from '@skmtc/lang-rust/register'
 import { RsAttribute, RsNameValue } from '@skmtc/lang-rust/RsAttribute'
 import { RsEnum, RsUnitVariant } from '@skmtc/lang-rust/RsEnum'
+import { rust } from '@skmtc/lang-rust/RsLang'
 import { RsNameScope } from '@skmtc/lang-rust/RsNameScope'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
 import { RsOption } from '@skmtc/lang-rust/RsType'
-import { toVariantName } from './base.ts'
+import { toInlineEnumName, toVariantName } from './base.ts'
 import { ENUM_TRAITS, RsSerdeDerive } from './RsSerdeDerive.ts'
 import { StringEnum } from './StringEnum.ts'
 
@@ -25,9 +28,10 @@ type RsSerdeStringArgs = {
  * can be absent. Every format is a `String`: serde has no type of its own
  * for a date or a UUID.
  *
- * A string with an `enum` of two values or more is a component, so a
- * type position has a `$ref` to it. An `enum` of one value stays here,
- * and is a `String`.
+ * A string with an `enum` is a Rust enum, which a type position can only
+ * name. The parser makes an `enum` of two values or more a component, so
+ * such a position has a `$ref`. An `enum` of one value stays here:
+ * `RsSerdeInlineEnum` declares its enum in the file, and gives the name.
  */
 export class RsSerdeString extends RsSnippet {
   type = 'string' as const
@@ -39,7 +43,7 @@ export class RsSerdeString extends RsSnippet {
   annotation: RsOption
 
   constructor(
-    { context, stringSchema, generatorKey, modifiers }: RsSerdeStringArgs,
+    { context, stringSchema, generatorKey, destinationPath, modifiers }: RsSerdeStringArgs,
   ) {
     super({
       context,
@@ -52,7 +56,14 @@ export class RsSerdeString extends RsSnippet {
     this.enums = stringSchema.enums
     this.modifiers = modifiers
 
-    this.annotation = new RsOption({ type: 'String', modifiers })
+    const { values, isEmpty } = new StringEnum(stringSchema)
+
+    this.annotation = new RsOption({
+      type: isEmpty
+        ? 'String'
+        : new RsSerdeInlineEnum({ context, generatorKey, destinationPath, stringSchema, values }),
+      modifiers,
+    })
   }
 
   override toString(): string {
@@ -162,6 +173,55 @@ export class RsSerdeEnum extends RsSnippet {
 
   override toString(): string {
     return `${this.value}`
+  }
+}
+
+/**
+ * A string with an `enum`, where a type is written: an enum that the
+ * file declares, and its name.
+ *
+ * ```rust
+ * pub struct Cat {
+ *     pub kind: CatPropertiesKind,
+ * }
+ *
+ * pub enum CatPropertiesKind {
+ *     #[serde(rename = "cat")]
+ *     Cat,
+ * }
+ * ```
+ *
+ * The name comes from the place of the string in the document, as the
+ * parser names an `enum` of two values or more. So a second value in the
+ * document does not change the name. serde refuses each other value, so
+ * a union with no `discriminator` reads the member that has the value.
+ */
+class RsSerdeInlineEnum extends RsSnippet {
+  name: string
+
+  constructor(
+    { context, generatorKey, destinationPath, stringSchema, values }: RsSerdeEnumArgs,
+  ) {
+    super({ context, generatorKey })
+
+    this.name = context.claimInlineName({
+      name: toInlineEnumName(stringSchema.stackTrail.toSchemaPointer()),
+      destinationPath,
+      lang: rust,
+    })
+
+    // A second walk of the string gets the declaration of the first.
+    if (context.findDefinition({ name: this.name, exportPath: destinationPath }) === undefined) {
+      defineAndRegister(context, {
+        identifier: createEnum(this.name),
+        value: new RsSerdeEnum({ context, generatorKey, destinationPath, stringSchema, values }),
+        destinationPath,
+      })
+    }
+  }
+
+  override toString(): string {
+    return this.name
   }
 }
 

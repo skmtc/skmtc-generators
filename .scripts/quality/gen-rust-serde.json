@@ -1,5 +1,5 @@
 {
-  "functions": 70,
+  "functions": 73,
   "mean": 1.81,
   "max": 7,
   "over": 0,
@@ -8,7 +8,7 @@
     "score": 19
   },
   "outsideClass": {
-    "allowed": 9,
+    "allowed": 10,
     "other": []
   },
   "concatenation": {

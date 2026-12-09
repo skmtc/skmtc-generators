@@ -267,6 +267,21 @@ export const namesFixture = {
         ],
         discriminator: { propertyName: 'kind' },
       },
+      // No `discriminator`. The two members have the same properties, and
+      // each allows one value for `kind`.
+      Car: {
+        type: 'object',
+        required: ['kind', 'wheels'],
+        properties: { kind: { type: 'string', enum: ['car'] }, wheels: { type: 'integer' } },
+      },
+      Bike: {
+        type: 'object',
+        required: ['kind', 'wheels'],
+        properties: { kind: { type: 'string', enum: ['bike'] }, wheels: { type: 'integer' } },
+      },
+      Vehicle: {
+        oneOf: [{ $ref: '#/components/schemas/Car' }, { $ref: '#/components/schemas/Bike' }],
+      },
       // Two properties whose places give one name to their inline types.
       // The parser gives the two models two names.
       Message: {

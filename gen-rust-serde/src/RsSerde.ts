@@ -24,8 +24,9 @@ import {
  *   them a component, so such a position has a `$ref`.
  * - An object with no properties is a `HashMap` in both positions.
  * - A string with an `enum` is the body of an enum where it is declared.
- *   Where a type is written, it is `String`: an enum of two values or
- *   more is a component, and the position has a `$ref`.
+ *   An enum of two values or more is a component, so a position where a
+ *   type is written has a `$ref`. An enum of one value stays there: the
+ *   file declares its enum, and the position has the name.
  * - A `$ref` is the name of its target where it is declared. Where a type
  *   is written, it is a `Box` inside a cycle, unless it is an `element`:
  *   an item of a `Vec` or a value of a `HashMap`, which is on the heap.

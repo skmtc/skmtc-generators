@@ -1,7 +1,8 @@
 //! Reads and writes the models of the names fixture as JSON, as a project
 //! that uses them does.
 
-use sdk::models::types::{Figure, Message, Reptile, Shape};
+use sdk::models::types::bike::BikePropertiesKind;
+use sdk::models::types::{Figure, Message, Reptile, Shape, Vehicle};
 
 #[test]
 fn the_type_of_a_member_is_not_a_value_of_the_discriminator() {
@@ -40,6 +41,23 @@ fn a_member_is_named_by_the_one_value_that_it_allows() {
 
     // The name that the parser gives a member is not a value of the property.
     assert!(serde_json::from_str::<Reptile>(r#"{"kind":"Reptile_oneOf_0"}"#).is_err());
+}
+
+#[test]
+fn a_union_with_no_discriminator_reads_the_member_that_allows_the_value() {
+    // The trap: the two members have the same properties. A `kind` that
+    // is a `String` takes each value, so the first member would take the
+    // JSON of the second.
+    let bike: Vehicle = serde_json::from_str(r#"{"kind":"bike","wheels":2}"#).unwrap();
+
+    assert!(matches!(&bike, Vehicle::Bike(bike) if bike.kind == BikePropertiesKind::Bike));
+    assert_eq!(
+        serde_json::to_string(&bike).unwrap(),
+        r#"{"kind":"bike","wheels":2}"#
+    );
+
+    // No member allows the value.
+    assert!(serde_json::from_str::<Vehicle>(r#"{"kind":"boat","wheels":0}"#).is_err());
 }
 
 #[test]

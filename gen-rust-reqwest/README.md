@@ -203,6 +203,11 @@ for each other error, and for a body that is not the JSON of `E`.
   response of `GET /store/inventory` is `GetApiStoreInventoryResponse`,
   and the parameter `sort` of a `PATCH` is `…SortParam`. A body that the
   client cannot send, such as a multipart body, is a model too.
+- The parser leaves a string with an `enum` of one value in place. A
+  parameter that is such a string has an enum in the file of the
+  client, with a long name from its place:
+  `PathsPets…GetParameters0Schema`. Make the string a component to
+  give it a name.
 - A method name comes from the method and the path
   (`get_api_pets_pet_id`). Two paths that differ only by signs or by
   case give one name. Examples are `/orders` and `/orders.`, and

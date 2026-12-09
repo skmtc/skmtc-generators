@@ -98,7 +98,24 @@ Member 3 of an `anyOf` gives `…AnyOf3`. The field names that model, as
 it names each component. An inline map is a model too, and it is an
 alias: `pub type OrderPropertiesLabels = HashMap<String, String>;`.
 
-A string with an `enum` of one value stays in place, and is a `String`.
+The parser leaves a string with an `enum` of one value in place. The
+generator declares an enum for it in the file of the model that uses
+it. The name comes from the place too, in the same form:
+
+```rust
+pub enum CatPropertiesKind {
+    #[serde(rename = "cat")]
+    Cat,
+}
+
+pub struct Cat {
+    pub kind: CatPropertiesKind,
+}
+```
+
+The enum is public from the module of its file:
+`types::cat::CatPropertiesKind`. A second value in the document makes
+the string a model, with the same name, in a file of its own.
 
 ### A union
 
@@ -110,11 +127,14 @@ other member gives a variant with the name of its type (`String`,
 `Array`). serde reads the JSON into the first variant that
 takes it, in the order of the document.
 
-A struct takes any JSON object that has its required properties, and
-the discriminator is a `String` in each member. So with a
-`discriminator`, the first member would take the JSON of each other
-member. The union then reads the value of the discriminator first, and
-the member that the value names reads the JSON:
+A struct takes any JSON object that has its required properties. A
+member that has an `enum` of one value for a property refuses each
+other value, so a union of such members reads the correct member with
+no `discriminator`. A member whose property is a plain string takes
+each value, and the first member would take the JSON of each other
+member. With a `discriminator`, the union thus reads the value of the
+discriminator first, and the member that the value names reads the
+JSON:
 
 ```rust
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -177,7 +197,12 @@ serde writes the union as it writes the member.
 
 - A union with no `discriminator` takes the first member that reads the
   JSON. Two members with the same required properties are then both
-  read as the first one. Give the union a `discriminator`.
+  read as the first one. Give the union a `discriminator`, or give
+  each member an `enum` of one value for the same property.
+- An `enum` of one value that is not a property of a model has a long
+  name. The schema of the first parameter of `GET /pets` gives
+  `PathsPets…GetParameters0Schema`, in the file that uses it. Make
+  such a string a component to give it a name.
 - A union with a `discriminator` reads three kinds of value. They are a
   key of `mapping`, a value that a member allows for the property, and
   the name of the schema of a member. The generator matches a target of
