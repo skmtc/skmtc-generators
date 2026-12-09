@@ -3,7 +3,7 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import { goJsonEntry } from './mod.ts'
 import { GoJsonArray } from './GoJsonArray.ts'
-import { GoJsonDeclaredObject } from './GoJsonObject.ts'
+import { GoJsonObject } from './GoJsonObject.ts'
 import { GoJsonDeclaredRef, GoJsonRef } from './GoJsonRef.ts'
 import { GoJsonDeclaredString, GoJsonString } from './GoJsonString.ts'
 import { GoJsonUnion } from './GoJsonUnion.ts'
@@ -17,14 +17,15 @@ import {
 
 /**
  * Where a schema renders, and the name of the type that a declaration
- * declares. Go writes three schemas in two ways:
+ * declares. Go writes two schemas in two ways:
  *
- * - An object with properties is a struct where it is declared, and the
- *   name of that struct where a type is written.
  * - A string with an enum is a type with a constant for each value where
  *   it is declared, and `string` where a type is written.
  * - A `$ref` is the name of its target where it is declared, and a
  *   pointer to it where a type is written and the value can be absent.
+ *
+ * An object has one form. The parser makes each object of the document a
+ * component, so a type position has a `$ref` to it and not the object.
  */
 type Position = { declares: string } | undefined
 
@@ -64,13 +65,7 @@ const toGoJsonValue = (position: Position): SchemaToValueFn =>
         schema,
       })
     case 'object':
-      if (position === undefined) {
-        throw new Error(
-          `${schema.stackTrail.toSchemaPointer()} is an object where a type is written, which gen-go-json cannot render: Go can only name a struct there. The parser makes each object of the document a component, so such a position has a $ref. Insert an object of your own as a model, with insertNormalizedModel.`,
-        )
-      }
-
-      return new GoJsonDeclaredObject({
+      return new GoJsonObject({
         context,
         destinationPath,
         objectSchema: schema,

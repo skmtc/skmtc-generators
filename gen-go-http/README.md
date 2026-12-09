@@ -134,9 +134,9 @@ the response can be read.
   `json`, `time`).
 - A tag named as a member of the client (`Services`, `Do`, `NewRequest`,
   `BaseURL`) gets a field with the suffix `API`: `client.ServicesAPI`.
-- An inline body or response is a struct in a file of its own.
-  `@skmtc/gen-go-json` names it from its place in the document: see the
-  limits in its README.
+- An inline body or response is a struct in a file of its own. The
+  parser names it from the method and the path: the response of
+  `GET /store/inventory` is `GetAPIStoreInventoryResponse`.
 - Every name is in one Go package. Two clashes remain. For each, give
   one of the two another name in the document or with an overlay, or
   change the name in a clone of the generator (`src/base.ts`).

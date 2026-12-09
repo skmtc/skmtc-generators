@@ -23,13 +23,14 @@ type GoJsonObjectArgs = {
 }
 
 /**
- * An object where it is declared: the value of a model's own definition.
+ * An object: the value of a model's own definition.
  *
- * With properties it is a struct. With none it is the map that the type
- * position writes. `toIdentifierType` in `base.ts` gives the definition
- * its kind by the same rule: a type, or an alias.
+ * With properties it is a struct. With `additionalProperties` only it is
+ * `map[string]T`. With neither it is `map[string]any`. `toIdentifierType`
+ * in `base.ts` gives the definition its kind by the same rule: a type, or
+ * an alias.
  */
-export class GoJsonDeclaredObject extends GoSnippet {
+export class GoJsonObject extends GoSnippet {
   type = 'object' as const
   objectProperties: GoJsonStruct | null
   recordProperties: GoJsonMap | null
