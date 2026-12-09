@@ -78,8 +78,11 @@ Deno.test({
     const { artifacts } = generate(edge)
 
     // A failed run renders no files, and nothing then fails the check.
+    // The parser makes the object of the multipart body a component, so
+    // it is a model, though no method sends it.
     assertEquals(Object.keys(artifacts).toSorted(), [
       'Api/ApiClientServices.generated.cs',
+      'Api/CreateApiFilesBody.generated.cs',
       'Api/FilesService.generated.cs',
       'Api/HttpClientService.generated.cs',
       'Api/JsonService.generated.cs',
