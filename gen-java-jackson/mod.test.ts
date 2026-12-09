@@ -635,6 +635,38 @@ public enum Sign {
   )
 })
 
+Deno.test('a required property writes the null of its inline object or enum', () => {
+  // The trap: the parser moves `nullable` to the component it makes, and
+  // the property has a `$ref` with no keyword of its own.
+  const { artifacts } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Nullable', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Order: {
+          type: 'object',
+          required: ['gift', 'status'],
+          properties: {
+            gift: { type: 'object', nullable: true, properties: { wrap: { type: 'boolean' } } },
+            status: { type: 'string', nullable: true, enum: ['a', 'b'] },
+            note: { type: 'object', nullable: true, properties: { text: { type: 'string' } } },
+          },
+        },
+      },
+    },
+  })
+
+  assertStringIncludes(
+    artifacts['orders/Order.java'],
+    [
+      '  @JsonInclude(JsonInclude.Include.ALWAYS) @JsonProperty("gift") OrderPropertiesGift gift,',
+      '  @JsonInclude(JsonInclude.Include.ALWAYS) @JsonProperty("status") OrderPropertiesStatus status,',
+      '  @JsonProperty("note") OrderPropertiesNote note',
+    ].join('\n'),
+  )
+})
+
 Deno.test('an allOf that keeps a $ref fails the run, and names the setting', () => {
   const { artifacts, manifest } = generate(intersectionFixture)
 

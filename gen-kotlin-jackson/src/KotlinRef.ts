@@ -8,6 +8,7 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { RefParts } from '@skmtc/core/refFns'
 import { applyModifiers } from './modifiers.ts'
 import { KotlinProjection } from './KotlinProjection.ts'
+import { toModelShape } from './shape.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 type KotlinRefArgs = {
@@ -59,7 +60,21 @@ export class KotlinRef extends KtSnippet {
     })
 
     this.name = modelRef.settings.identifier.name
-    this.modifiers = modifiers
+
+    // A component can say `nullable` itself. A class has no place for
+    // that, so each reference to the component says it. The parser makes
+    // an inline object or enum a component, with its `nullable`. A type
+    // alias says it itself (`typealias Name = String?`), and a second `?`
+    // is a warning of the compiler.
+    const target = context.resolveSchemaRefOnce(ref)
+
+    const targetNullable = toModelShape(context, ref) !== 'typealias' &&
+      'nullable' in target && target.nullable === true
+
+    this.modifiers = {
+      ...modifiers,
+      nullable: modifiers.nullable === true || targetNullable,
+    }
     this.terminal = modelRef.suspended
   }
 

@@ -240,11 +240,17 @@ class RubyDataMember {
       },
     })
 
+    // A component can say `nullable` itself, and a `$ref` to it has no
+    // keyword of its own. The parser makes an inline object or enum a
+    // component, with its `nullable`.
+    const target = property.isRef() ? context.resolveSchemaRefOnce(property) : property
+
     this.absence = new RubyDataAbsence({
       context,
       destinationPath,
       required,
-      nullable: 'nullable' in property && property.nullable === true,
+      nullable: ('nullable' in property && property.nullable === true) ||
+        ('nullable' in target && target.nullable === true),
     })
 
     this.read = new RubyDataRead({

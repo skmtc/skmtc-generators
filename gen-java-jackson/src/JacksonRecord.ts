@@ -227,7 +227,13 @@ class WrittenNull {
   constructor(
     { context, destinationPath, property, required }: WrittenNullArgs,
   ) {
-    const nullable = 'nullable' in property && property.nullable === true
+    // A component can say `nullable` itself, and a `$ref` to it has no
+    // keyword of its own. The parser makes an inline object or enum a
+    // component, with its `nullable`.
+    const target = property.isRef() ? context.resolveSchemaRefOnce(property) : property
+
+    const nullable = ('nullable' in property && property.nullable === true) ||
+      ('nullable' in target && target.nullable === true)
 
     this.annotation = required && nullable
       ? new JacksonAlwaysInclude({ context, destinationPath })

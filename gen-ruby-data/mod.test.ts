@@ -1060,6 +1060,34 @@ Deno.test('a component that is an array of itself fails the run, and the message
   assertStringIncludes(issues, 'Holder')
 })
 
+Deno.test('an optional member can send the null of its inline object', async () => {
+  // The trap: the parser moves `nullable` to the component it makes, and
+  // the member has a `$ref` with no keyword of its own.
+  const { artifacts } = await generate({
+    openapi: '3.0.3',
+    info: { title: 'Nullable', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Order: {
+          type: 'object',
+          required: ['gift', 'status'],
+          properties: {
+            gift: { type: 'object', nullable: true, properties: { wrap: { type: 'boolean' } } },
+            status: { type: 'string', nullable: true, enum: ['a', 'b'] },
+            note: { type: 'object', nullable: true, properties: { text: { type: 'string' } } },
+          },
+        },
+      },
+    },
+  })
+
+  const order = artifacts['orders/models/order.generated.rb']
+
+  assertStringIncludes(order, 'def initialize(gift:, status:, note: OMIT)')
+  assertStringIncludes(order, '(note.equal?(OMIT) ? {} : {\n            "note" => note&.as_json\n          })')
+})
+
 Deno.test('a union does not render a member that Ruby has no form for', async () => {
   const { artifacts, manifest } = await generate({
     openapi: '3.0.3',
