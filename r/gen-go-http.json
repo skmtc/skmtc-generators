@@ -4,16 +4,16 @@
   "type": "registry:item",
   "title": "@skmtc/gen-go-http",
   "registryDependencies": [
-    "@skmtc/gen-go-json@0.3.0"
+    "@skmtc/gen-go-json@0.3.1"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-go-http",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.76.0",
-        "@skmtc/lang-go": "jsr:@skmtc/lang-go@0.3.7"
+        "@skmtc/core": "jsr:@skmtc/core@0.77.0",
+        "@skmtc/lang-go": "jsr:@skmtc/lang-go@0.3.8"
       }
     }
   },
@@ -22,7 +22,7 @@
       "path": "gen-go-http/deno.json",
       "type": "registry:file",
       "target": "~/gen-go-http/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-go-http\",\n  \"version\": \"0.3.0\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-go-http\",\n  \"version\": \"0.3.1\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-go-http/README.md",

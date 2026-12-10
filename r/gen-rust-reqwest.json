@@ -4,16 +4,16 @@
   "type": "registry:item",
   "title": "@skmtc/gen-rust-reqwest",
   "registryDependencies": [
-    "@skmtc/gen-rust-serde@0.3.0"
+    "@skmtc/gen-rust-serde@0.3.1"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-rust-reqwest",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.76.0",
-        "@skmtc/lang-rust": "jsr:@skmtc/lang-rust@0.3.7"
+        "@skmtc/core": "jsr:@skmtc/core@0.77.0",
+        "@skmtc/lang-rust": "jsr:@skmtc/lang-rust@0.3.8"
       }
     }
   },
@@ -22,7 +22,7 @@
       "path": "gen-rust-reqwest/deno.json",
       "type": "registry:file",
       "target": "~/gen-rust-reqwest/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-rust-reqwest\",\n  \"version\": \"0.3.0\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-rust-reqwest\",\n  \"version\": \"0.3.1\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-rust-reqwest/README.md",

@@ -4,16 +4,16 @@
   "type": "registry:item",
   "title": "@skmtc/gen-swift-urlsession",
   "registryDependencies": [
-    "@skmtc/gen-swift-codable@0.3.0"
+    "@skmtc/gen-swift-codable@0.3.1"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-swift-urlsession",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.76.0",
-        "@skmtc/lang-swift": "jsr:@skmtc/lang-swift@0.2.7"
+        "@skmtc/core": "jsr:@skmtc/core@0.77.0",
+        "@skmtc/lang-swift": "jsr:@skmtc/lang-swift@0.2.8"
       }
     }
   },
@@ -22,7 +22,7 @@
       "path": "gen-swift-urlsession/deno.json",
       "type": "registry:file",
       "target": "~/gen-swift-urlsession/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-swift-urlsession\",\n  \"version\": \"0.3.0\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-swift-urlsession\",\n  \"version\": \"0.3.1\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-swift-urlsession/README.md",

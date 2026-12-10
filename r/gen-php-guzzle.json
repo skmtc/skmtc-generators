@@ -4,16 +4,16 @@
   "type": "registry:item",
   "title": "@skmtc/gen-php-guzzle",
   "registryDependencies": [
-    "@skmtc/gen-php-dto@0.3.0"
+    "@skmtc/gen-php-dto@0.3.1"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-php-guzzle",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.76.0",
-        "@skmtc/lang-php": "jsr:@skmtc/lang-php@0.3.7"
+        "@skmtc/core": "jsr:@skmtc/core@0.77.0",
+        "@skmtc/lang-php": "jsr:@skmtc/lang-php@0.3.8"
       }
     }
   },
@@ -22,7 +22,7 @@
       "path": "gen-php-guzzle/deno.json",
       "type": "registry:file",
       "target": "~/gen-php-guzzle/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-php-guzzle\",\n  \"version\": \"0.3.0\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-php-guzzle\",\n  \"version\": \"0.3.1\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-php-guzzle/README.md",

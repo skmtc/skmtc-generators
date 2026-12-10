@@ -8,10 +8,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-swift-codable",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.76.0",
-        "@skmtc/lang-swift": "jsr:@skmtc/lang-swift@0.2.7"
+        "@skmtc/core": "jsr:@skmtc/core@0.77.0",
+        "@skmtc/lang-swift": "jsr:@skmtc/lang-swift@0.2.8"
       }
     }
   },
@@ -20,7 +20,7 @@
       "path": "gen-swift-codable/deno.json",
       "type": "registry:file",
       "target": "~/gen-swift-codable/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-swift-codable\",\n  \"version\": \"0.3.0\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-swift-codable\",\n  \"version\": \"0.3.1\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-swift-codable/README.md",

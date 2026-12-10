@@ -8,10 +8,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-scala-circe",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.76.0",
-        "@skmtc/lang-scala": "jsr:@skmtc/lang-scala@0.2.18"
+        "@skmtc/core": "jsr:@skmtc/core@0.77.0",
+        "@skmtc/lang-scala": "jsr:@skmtc/lang-scala@0.2.19"
       }
     }
   },
@@ -20,7 +20,7 @@
       "path": "gen-scala-circe/deno.json",
       "type": "registry:file",
       "target": "~/gen-scala-circe/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-scala-circe\",\n  \"version\": \"0.3.0\",\n  \"license\": \"MIT\",\n  \"exports\": {\n    \".\": \"./mod.ts\",\n    \"./entry\": \"./src/mod.ts\",\n    \"./ScalaCirce\": \"./src/ScalaCirce.ts\",\n    \"./ScalaCircePlace\": \"./src/ScalaCircePlace.ts\",\n    \"./ScalaCirceProjection\": \"./src/ScalaCirceProjection.ts\",\n    \"./ScalaCirceScope\": \"./src/ScalaCirceScope.ts\"\n  },\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-scala-circe\",\n  \"version\": \"0.3.1\",\n  \"license\": \"MIT\",\n  \"exports\": {\n    \".\": \"./mod.ts\",\n    \"./entry\": \"./src/mod.ts\",\n    \"./ScalaCirce\": \"./src/ScalaCirce.ts\",\n    \"./ScalaCircePlace\": \"./src/ScalaCircePlace.ts\",\n    \"./ScalaCirceProjection\": \"./src/ScalaCirceProjection.ts\",\n    \"./ScalaCirceScope\": \"./src/ScalaCirceScope.ts\"\n  },\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-scala-circe/README.md",

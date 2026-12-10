@@ -8,10 +8,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-csharp-stj",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.76.0",
-        "@skmtc/lang-csharp": "jsr:@skmtc/lang-csharp@0.9.7"
+        "@skmtc/core": "jsr:@skmtc/core@0.77.0",
+        "@skmtc/lang-csharp": "jsr:@skmtc/lang-csharp@0.9.8"
       }
     }
   },
@@ -20,7 +20,7 @@
       "path": "gen-csharp-stj/deno.json",
       "type": "registry:file",
       "target": "~/gen-csharp-stj/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-csharp-stj\",\n  \"version\": \"0.3.0\",\n  \"license\": \"MIT\",\n  \"exports\": {\n    \".\": \"./mod.ts\",\n    \"./CsStj\": \"./src/CsStj.ts\",\n    \"./CsStjProjection\": \"./src/CsStjProjection.ts\"\n  },\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-csharp-stj\",\n  \"version\": \"0.3.1\",\n  \"license\": \"MIT\",\n  \"exports\": {\n    \".\": \"./mod.ts\",\n    \"./CsStj\": \"./src/CsStj.ts\",\n    \"./CsStjProjection\": \"./src/CsStjProjection.ts\"\n  },\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-csharp-stj/README.md",
