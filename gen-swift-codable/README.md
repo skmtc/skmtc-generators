@@ -174,7 +174,10 @@ each member in the order of the document. Only one member reads a value, because
 each member refuses the discriminator strings of the others. A value that no
 member reads throws a `DecodingError`. A case has the name of the model of its
 member. The parser makes an inline object of a union a component, such as
-`Shape_oneOf_1`. Its case is `case shapeOneOf1(ShapeOneOf1)`.
+`Shape_oneOf_1`. Its case is `case shapeOneOf1(ShapeOneOf1)`. The number is the
+place in the document, from 0, and a `null` member counts. When a keyword next
+to the `oneOf` changes the member, such as `required`, the component is
+`Shape_oneOf_merged_1`.
 
 Every other union is `JSONValue`: see "Limits".
 

@@ -187,6 +187,11 @@ The name comes from the place of the schema:
 | The items of the component `Lines`, which is an array | `LinesItems`                                |
 | The enum of the property `mode` of `Settings`         | `SettingsPropertiesMode`                    |
 
+The number of a union member is its place in the document, from 0, and a `null`
+member counts. When a keyword next to the `oneOf` changes the member, such as
+`required`, the name has `Merged` before the number
+(`PetPropertiesOwnerOneOfMerged1`).
+
 An inline enum of one value stays a `string` or an `int`.
 
 ### Names

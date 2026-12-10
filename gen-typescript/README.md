@@ -215,7 +215,10 @@ export type AnimalOneOf1 = { type: 'dog'; bark: boolean }
 ```
 
 A name from a place changes when the place changes: put `dog` first, and it
-becomes `AnimalOneOf0`. For a name that stays, make the schema a component
+becomes `AnimalOneOf0`. The number is the place in the document, and a `null`
+member counts. When a keyword next to the `oneOf` changes a member, such as
+`required`, the name has `Merged` before the number: `AnimalOneOfMerged0`.
+For a name that stays, make the schema a component
 and refer to it with `$ref`. `Animal` is then `Cat | Dog`. You can also give
 one schema a name: see [Naming a model](#naming-a-model).
 
