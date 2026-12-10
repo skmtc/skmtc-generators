@@ -193,6 +193,21 @@ Deno.test('e2e - examples come from the media type toJsonContent picks, not the 
   assertStringIncludes(handlers, `'Content-Type': "application/vnd.api+json"`)
 })
 
+Deno.test('e2e - the singular example is the data when no entry of examples has a value', () => {
+  const handlers = toHandlers('application/json', {
+    schema: userSchema,
+    example: { name: 'Grace Hopper' },
+    examples: { first: { summary: 'The first user' } }
+  })
+
+  assertStringIncludes(
+    handlers,
+    `HttpResponse.json({
+  "name": "Grace Hopper"
+})`
+  )
+})
+
 Deno.test('e2e - the collated data keeps an example that is 0, false or an empty string', () => {
   const handlers = toHandlers('application/json', {
     schema: {

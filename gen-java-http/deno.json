@@ -1,6 +1,6 @@
 {
   "name": "@skmtc/gen-java-http",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "MIT",
   "exports": "./mod.ts",
   "tasks": {
@@ -11,9 +11,9 @@
     "publish": "deno publish --allow-slow-types --allow-dirty"
   },
   "imports": {
-    "@skmtc/core": "jsr:@skmtc/core@0.76.0",
-    "@skmtc/lang-java": "jsr:@skmtc/lang-java@0.2.7",
-    "@skmtc/gen-java-jackson": "jsr:@skmtc/gen-java-jackson@0.3.0",
+    "@skmtc/core": "jsr:@skmtc/core@0.77.0",
+    "@skmtc/lang-java": "jsr:@skmtc/lang-java@0.2.8",
+    "@skmtc/gen-java-jackson": "jsr:@skmtc/gen-java-jackson@0.3.1",
     "@std/assert": "jsr:@std/assert@^1.0.10"
   },
   "fmt": {
