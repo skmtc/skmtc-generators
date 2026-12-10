@@ -208,6 +208,31 @@ Deno.test('e2e - the singular example is the data when no entry of examples has 
   )
 })
 
+Deno.test('e2e - in 3.2 the singular example wins over an entry that has only a serializedValue', () => {
+  const first = { summary: 'The first user', serializedValue: '{"name":"Alan Turing"}' }
+  const document = toMediaTypeDocument('application/json', {
+    schema: userSchema,
+    example: { name: 'Grace Hopper' },
+    examples: { first }
+  })
+
+  const { artifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-msw',
+    entry: MswEntry,
+    document: { ...document, openapi: '3.2.0' }
+  })
+
+  assertNoResultErrors(manifest)
+
+  assertStringIncludes(
+    artifacts['src/mocks/handlers.generated.ts'],
+    `HttpResponse.json({
+  "name": "Grace Hopper"
+})`
+  )
+})
+
 Deno.test('e2e - the collated data keeps an example that is 0, false or an empty string', () => {
   const handlers = toHandlers('application/json', {
     schema: {
