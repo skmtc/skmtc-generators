@@ -27,8 +27,8 @@ Deno.test('Example - there is no block when the example is absent', () => {
   assertEquals(snippet, nothing)
 })
 
-Deno.test('Example - there is no block for a null example', () => {
+Deno.test('Example - renders a null example inline', () => {
   const snippet = toExampleBlock({ context: toGenerateContext(), example: null })
 
-  assertEquals(snippet, nothing)
+  assertEquals(snippet.toString(), 'Example: `null`')
 })

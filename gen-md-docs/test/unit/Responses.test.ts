@@ -1,4 +1,4 @@
-import { assert, assertEquals } from '@std/assert'
+import { assert, assertEquals, assertStringIncludes } from '@std/assert'
 import { Responses } from '../../src/snippets/Responses.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
@@ -201,6 +201,47 @@ Deno.test('Responses - the sample keeps an example that is 0, false or an empty 
       '```json\n{\n  "name": "Fido",\n  "visits": 0,\n  "adopted": false,\n  "nickname": ""\n}\n```'
     ].join('\n\n')
   )
+})
+
+// core 0.76 returns an explicit `null`, where it went on to the example of
+// the property before. The response must not lose its sample.
+Deno.test('Responses - a response whose example is null has the sample null', () => {
+  const parsed = toParsedDocument({
+    openapi: '3.0.0',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        get: {
+          responses: {
+            '200': {
+              description: 'A pet',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    nullable: true,
+                    example: null,
+                    properties: { name: { type: 'string', example: 'Fido' } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  })
+
+  assert(parsed.type === 'oas')
+
+  const context = toGenerateContext({ oasDocument: parsed })
+  const responses = new Responses({
+    context,
+    responses: parsed.value.operations[0].responses,
+    destinationPath: DOC
+  })
+
+  assertStringIncludes(responses.toString(), '\n\nExample: `null`')
 })
 
 Deno.test('Responses - a header with no schema renders its name and description, and a link with no target or description its name', () => {
