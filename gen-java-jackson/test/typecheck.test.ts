@@ -3,8 +3,8 @@
  * pinned string is just as happy to pin Java that the compiler refuses.
  *
  * Opt-in (`deno task test:typecheck`) because it needs write and run, which
- * the default test task does not grant, `javac` on the PATH, and the
- * Jackson jars in `JAVA_CLASSPATH`.
+ * the default test task does not grant, `javac` and `java` on the PATH, and
+ * the Jackson jars in `JAVA_CLASSPATH`.
  */
 import { assertEquals } from '@std/assert'
 import { checkJava } from '@skmtc/test-support'
@@ -79,13 +79,20 @@ Deno.test({
 })
 
 Deno.test({
-  name: 'typecheck - sealed interfaces and their members compile',
+  name: 'typecheck - sealed interfaces and their members compile, and Jackson reads and writes a member of two',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = generate(unionFixture)
 
-    assertEquals(Object.keys(artifacts).length, 12)
+    assertEquals(Object.keys(artifacts).length, 16)
 
-    assertEquals(await checkJava({ artifacts }), [])
+    assertEquals(
+      await checkJava({
+        artifacts,
+        name: 'orders',
+        test: new URL('./java/UnionTest.java', import.meta.url),
+      }),
+      [],
+    )
   },
 })

@@ -13,10 +13,10 @@ export type SealedVariant = {
   value: string
 }
 
-/** What a model that is a member of a sealed union needs from its union. */
+/** What a model that is a member of sealed unions needs from them. */
 export type SealedMembership = {
-  /** The name of the schema of the union. */
-  unionName: string
+  /** The name of the schema of each union, in the order of the document. */
+  unionNames: string[]
   /** The property that is the discriminator: `kind`. */
   key: string
   /** The value of the discriminator for the model: `cat`. */
@@ -99,16 +99,18 @@ export class SealedUnion {
  *
  * Java declares the interface of a record in the record. A model can be
  * built before the union that names it, so this reads each union of the
- * document once, and a model then asks for its union by its own name.
+ * document once, and a model then asks for its unions by its own name.
  *
- * A model implements one sealed interface: Jackson writes one
- * discriminator for a record. A later union that has a member of an
- * earlier one is not sealed.
+ * A model implements the interface of each sealed union that names it.
+ * Jackson writes one discriminator for a record, so all of them have the
+ * same key: a later union with another key for a member of an earlier
+ * one is not sealed. The value is the same too, because it comes from the
+ * property of the member.
  */
 export class SealedUnions {
   /** Each sealed union, by the name of its schema. */
   unions: Map<string, SealedUnion> = new Map()
-  /** The union of each member, by the name of the schema of the member. */
+  /** The unions of each member, by the name of the schema of the member. */
   memberships: Map<string, SealedMembership> = new Map()
 
   constructor(document: OasDocument) {
@@ -124,14 +126,22 @@ export class SealedUnions {
       .forEach(({ unionName, union }) => {
         const { key, variants } = union
 
-        if (variants.some(({ ref }) => this.memberships.has(ref.refName))) {
+        const memberships = variants.map(({ ref, value }) => ({
+          refName: ref.refName,
+          earlier: this.memberships.get(ref.refName) ?? { unionNames: [], key, value },
+        }))
+
+        if (memberships.some(({ earlier }) => earlier.key !== key)) {
           return
         }
 
         this.unions.set(unionName, union)
 
-        variants.forEach(({ ref, value }) =>
-          this.memberships.set(ref.refName, { unionName, key, value })
+        memberships.forEach(({ refName, earlier }) =>
+          this.memberships.set(refName, {
+            ...earlier,
+            unionNames: [...earlier.unionNames, unionName],
+          })
         )
       })
   }

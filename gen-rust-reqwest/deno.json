@@ -1,6 +1,6 @@
 {
   "name": "@skmtc/gen-rust-reqwest",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "exports": "./mod.ts",
   "tasks": {
@@ -11,9 +11,9 @@
     "publish": "deno publish --allow-slow-types --allow-dirty"
   },
   "imports": {
-    "@skmtc/core": "jsr:@skmtc/core@0.72.1",
-    "@skmtc/lang-rust": "jsr:@skmtc/lang-rust@0.3.1",
-    "@skmtc/gen-rust-serde": "jsr:@skmtc/gen-rust-serde@0.2.0",
+    "@skmtc/core": "jsr:@skmtc/core@0.76.0",
+    "@skmtc/lang-rust": "jsr:@skmtc/lang-rust@0.3.7",
+    "@skmtc/gen-rust-serde": "jsr:@skmtc/gen-rust-serde@0.3.0",
     "@std/assert": "jsr:@std/assert@^1.0.10"
   },
   "fmt": {

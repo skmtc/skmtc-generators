@@ -1,13 +1,13 @@
 {
   "name": "@skmtc/gen-shadcn-table",
-  "version": "0.3.50",
+  "version": "0.3.51",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.52",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.46",
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.19",
-    "@skmtc/core": "jsr:@skmtc/core@0.72.1",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.2"
+    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.53",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.47",
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.20",
+    "@skmtc/core": "jsr:@skmtc/core@0.76.0",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.8"
   },
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read",

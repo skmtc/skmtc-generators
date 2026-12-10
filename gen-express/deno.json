@@ -1,12 +1,12 @@
 {
   "name": "@skmtc/gen-express",
-  "version": "0.2.48",
+  "version": "0.2.49",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-valibot": "jsr:@skmtc/gen-valibot@0.3.19",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.46",
-    "@skmtc/core": "jsr:@skmtc/core@0.72.1",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.2"
+    "@skmtc/gen-valibot": "jsr:@skmtc/gen-valibot@0.3.20",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.47",
+    "@skmtc/core": "jsr:@skmtc/core@0.76.0",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.8"
   },
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read",

@@ -25,7 +25,7 @@ export class JsonExample extends SnippetBase {
 
 type InlineExampleArgs = {
   context: GenerateContextType
-  /** A scalar: a string, number or boolean. */
+  /** A scalar: a string, number or boolean, or `null`. */
   example: unknown
 }
 
@@ -53,14 +53,15 @@ type ToExampleBlockArgs = {
 /**
  * The example's block, chosen once — the Markdown counterpart of the docs
  * viewer's `Example`: a {@link JsonExample} for an object or array, an
- * {@link InlineExample} for a scalar, and `nothing` when there is no example.
+ * {@link InlineExample} for a scalar or `null`, and `nothing` when there is no
+ * example.
  */
 export const toExampleBlock = ({ context, example }: ToExampleBlockArgs): JsonExample | InlineExample | Nothing => {
-  if (example === null || example === undefined) {
+  if (example === undefined) {
     return nothing
   }
 
-  return typeof example === 'object'
+  return typeof example === 'object' && example !== null
     ? new JsonExample({ context, example })
     : new InlineExample({ context, example })
 }

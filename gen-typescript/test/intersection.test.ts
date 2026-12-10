@@ -36,9 +36,16 @@ Deno.test('an open empty object beside a oneOf member that closes a cycle is lef
     document: objectOneOfCycleDocument
   })
 
-  // The parser makes each member of the `oneOf` a component.
-  assertStringIncludes(artifacts['src/types/field.generated.ts'], `export type Field = FieldOneOf0 | FieldOneOf1;`)
-  assertStringIncludes(artifacts['src/types/fieldOneOf1.generated.ts'], `export type FieldOneOf1 = ArrayField;`)
+  // The parser keeps a member that `type: object` does not change as its
+  // `$ref`, and makes the member that closes the cycle a component.
+  assertStringIncludes(
+    artifacts['src/types/field.generated.ts'],
+    `export type Field = StringField | FieldOneOfMerged1;`
+  )
+  assertStringIncludes(
+    artifacts['src/types/fieldOneOfMerged1.generated.ts'],
+    `export type FieldOneOfMerged1 = ArrayField;`
+  )
 })
 
 Deno.test('a closed empty object beside a oneOf member that closes a cycle stays', () => {
@@ -49,8 +56,8 @@ Deno.test('a closed empty object beside a oneOf member that closes a cycle stays
   })
 
   assertStringIncludes(
-    artifacts['src/types/closedFieldOneOf1.generated.ts'],
-    `export type ClosedFieldOneOf1 = (Record<string, never>) & (ClosedArrayField);`
+    artifacts['src/types/closedFieldOneOfMerged1.generated.ts'],
+    `export type ClosedFieldOneOfMerged1 = (Record<string, never>) & (ClosedArrayField);`
   )
 })
 

@@ -131,7 +131,10 @@ A union is a sealed interface when all of these are true:
   discriminator and allows only string values for it, and no two members share a
   value.
 - Each member allows one value for the discriminator.
-- No member is a member of a sealed union earlier in the document.
+- No member is in a sealed union earlier in the document that has another
+  property as its discriminator. Jackson writes one discriminator for a record.
+
+A record in two sealed unions implements both: `implements Pet, Guest`.
 
 Any other union is a record with the one component `JsonNode value`.
 

@@ -199,8 +199,9 @@ jobs:
     # run pyright, and gen-httpx-pydantic calls its SDK against a fake server.
     # gen-go-json and gen-go-http run go vet, and gen-go-http runs go test: its
     # SDK against a fake server. gen-java-jackson and gen-java-http run javac
-    # with each lint warning as an error, and gen-java-http runs its SDK
-    # against a fake server.
+    # with each lint warning as an error. gen-java-jackson then reads and
+    # writes JSON with a record of two sealed unions, and gen-java-http runs
+    # its SDK against a fake server.
     # gen-rust-serde and gen-rust-reqwest run cargo check, with the cargo of the
     # runner, and gen-rust-reqwest runs cargo test: its SDK against a fake server.
     # gen-csharp-stj and gen-csharp-http run dotnet build with warnings as

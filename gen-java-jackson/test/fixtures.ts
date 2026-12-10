@@ -319,6 +319,16 @@ const toMember = (...values: string[]) => ({
   properties: { type: { type: 'string', enum: values } },
 })
 
+/** A member with one value for `type` and one for `tone`: each can be the discriminator. */
+const toToned = (type: string, tone: string) => ({
+  type: 'object',
+  required: ['type', 'tone'],
+  properties: {
+    type: { type: 'string', enum: [type] },
+    tone: { type: 'string', enum: [tone] },
+  },
+})
+
 /** Unions with a discriminator that are sealed, and that are not. */
 export const unionFixture = {
   openapi: '3.0.3',
@@ -354,6 +364,23 @@ export const unionFixture = {
           { $ref: '#/components/schemas/Blob' },
         ],
         discriminator: { propertyName: 'type' },
+      },
+      // `Warm` is in two unions, and each has a discriminator of its own.
+      Warm: toToned('warm', 'high'),
+      Cold: toToned('cold', 'low'),
+      ByType: {
+        oneOf: [
+          { $ref: '#/components/schemas/Warm' },
+          { $ref: '#/components/schemas/Square' },
+        ],
+        discriminator: { propertyName: 'type' },
+      },
+      ByTone: {
+        oneOf: [
+          { $ref: '#/components/schemas/Warm' },
+          { $ref: '#/components/schemas/Cold' },
+        ],
+        discriminator: { propertyName: 'tone' },
       },
       Canvas: {
         type: 'object',

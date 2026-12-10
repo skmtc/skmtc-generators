@@ -106,12 +106,13 @@ The two Go packages need `go` (1.24 or later) on the `PATH`. They run
 `go mod tidy`, which needs the network the first time, then `go vet`, and
 `gen-go-http` runs `go test` on its SDK against a fake server.
 
-The two Java packages need `javac` (JDK 17 or later) on the `PATH`, and
-`JAVA_CLASSPATH` set to the `jackson-annotations`, `jackson-databind` and
-`jackson-core` jars (2.18 or later), with `:` between them. They run
-`javac --release 17` with each lint warning as an error. `gen-java-http`
-also needs `java` on the `PATH` and the `jackson-datatype-jsr310` jar in
-`JAVA_CLASSPATH`: it runs its SDK against a fake server.
+The two Java packages need `javac` and `java` (JDK 17 or later) on the
+`PATH`, and `JAVA_CLASSPATH` set to the `jackson-annotations`,
+`jackson-databind` and `jackson-core` jars (2.18 or later), with `:`
+between them. They run `javac --release 17` with each lint warning as an
+error. `gen-java-jackson` also reads and writes JSON with a record of two
+sealed unions. `gen-java-http` also needs the `jackson-datatype-jsr310`
+jar in `JAVA_CLASSPATH`: it runs its SDK against a fake server.
 
 The two Rust packages need `cargo` on the `PATH`. They run `cargo check`,
 which needs the network the first time, to get the crates `serde` and

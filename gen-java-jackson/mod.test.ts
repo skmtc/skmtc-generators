@@ -359,24 +359,39 @@ public record Cat(
   )
 })
 
-Deno.test('a union is not sealed when a member has two values, or is in a union before it', () => {
-  const { artifacts, manifest } = generate(unionFixture)
+Deno.test('a record implements each sealed union that names it, when they have one discriminator', () => {
+  const { artifacts } = generate(unionFixture)
 
-  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
-
-  // `Shape` has the member `Circle` first, so `Round` is not sealed.
   assertStringIncludes(
     artifacts['orders/Shape.java'],
     'public sealed interface Shape permits Circle, Square, Shape.Unknown {',
   )
   assertStringIncludes(
     artifacts['orders/Round.java'],
-    '  @JsonValue JsonNode value\n',
+    'public sealed interface Round permits Circle, Oval, Round.Unknown {',
   )
   assertStringIncludes(
     artifacts['orders/Circle.java'],
-    ') implements Shape {}',
+    ') implements Shape, Round {}',
   )
+})
+
+Deno.test('a union is not sealed when a member has two values, or is in a union before it with another discriminator', () => {
+  const { artifacts, manifest } = generate(unionFixture)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  // `ByType` has the member `Warm` first, so `ByTone` is not sealed, and
+  // the records keep `tone`.
+  assertStringIncludes(
+    artifacts['orders/ByTone.java'],
+    '  @JsonValue JsonNode value\n',
+  )
+  assertStringIncludes(
+    artifacts['orders/Warm.java'],
+    '  @JsonProperty("tone") String tone\n) implements ByType {}',
+  )
+  assertStringIncludes(artifacts['orders/Cold.java'], '  @JsonProperty("tone") String tone\n) {}')
   // An inline member is a model of its own, so its union is sealed.
   assertStringIncludes(
     artifacts['orders/Inline.java'],
