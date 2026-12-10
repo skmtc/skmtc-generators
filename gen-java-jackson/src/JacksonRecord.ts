@@ -30,7 +30,7 @@ type JacksonRecordArgs = {
   objectSchema: OasObject
   /** The name of the record. */
   name: string
-  /** The sealed union that names the model of the record as a member. */
+  /** The sealed unions that name the model of the record as a member. */
   membership: SealedMembership | undefined
 }
 
@@ -60,8 +60,8 @@ type JacksonRecordArgs = {
  * `additionalProperties`, the last component is a map that holds each
  * of those keys.
  *
- * A record that is a member of a sealed union implements the interface
- * of the union, and has no component for the discriminator: Jackson
+ * A record that is a member of sealed unions implements the interface
+ * of each, and has no component for the discriminator: Jackson
  * writes it from `@JsonTypeName`.
  */
 export class JacksonRecord extends JavaRecord {
@@ -119,7 +119,7 @@ export class JacksonRecord extends JavaRecord {
             name: names.claim(ADDITIONAL_PROPERTIES_NAME),
           }),
       ],
-      interfaces: [union.interfaceName],
+      interfaces: union.interfaceNames,
     })
   }
 }
@@ -131,29 +131,31 @@ type UnionMembershipArgs = {
 }
 
 /**
- * What a record takes from the sealed union that names its model as a
+ * What a record takes from the sealed unions that name its model as a
  * member. A record with no union takes nothing.
  */
 class UnionMembership {
   /** The property that the record has no component for: the discriminator. */
   key: string | undefined
-  /** The interface of the union, which the record implements. */
-  interfaceName: string | undefined
+  /** The interface of each union, which the record implements. */
+  interfaceNames: string[]
   /** `@JsonTypeName("cat")`: the value of the discriminator for the record. */
   typeName: JacksonTypeName | undefined
 
   constructor({ context, destinationPath, membership }: UnionMembershipArgs) {
     this.key = membership?.key
 
-    // The name that the run gave the union, with its counter when another
+    // The name that the run gave each union, with its counter when another
     // model has the name (`Pet2`).
-    this.interfaceName = membership === undefined ? undefined : toModelRef({
-      context,
-      ref: fromModelKey(membership.unionName),
-      destinationPath,
-      projection: JacksonProjection,
-      variant: 'main',
-    }).settings.identifier.name
+    this.interfaceNames = (membership?.unionNames ?? []).map((unionName) =>
+      toModelRef({
+        context,
+        ref: fromModelKey(unionName),
+        destinationPath,
+        projection: JacksonProjection,
+        variant: 'main',
+      }).settings.identifier.name
+    )
 
     this.typeName = membership === undefined ? undefined : new JacksonTypeName({
       context,
