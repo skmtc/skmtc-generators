@@ -188,9 +188,10 @@ The name comes from the place of the schema:
 | The enum of the property `mode` of `Settings`         | `SettingsPropertiesMode`                    |
 
 The number of a union member is its place in the document, from 0, and a `null`
-member counts. When a keyword next to the `oneOf` changes the member, such as
-`required`, the name has `Merged` before the number
-(`PetPropertiesOwnerOneOfMerged1`).
+member counts. The name has `Merged` before the number
+(`PetPropertiesOwnerOneOfMerged1`) when a keyword next to the `oneOf` changes
+the member, such as `required`, or when the member is an inline `allOf` that the
+parser merges.
 
 An inline enum of one value stays a `string` or an `int`.
 

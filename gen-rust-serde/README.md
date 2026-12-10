@@ -96,7 +96,8 @@ from its place in the document. The property `gift` of `Order` gives
 `OrderPropertiesGift`, in the file `types/order_properties_gift.rs`.
 Member 3 of an `anyOf` gives `…AnyOf3`. The count starts at 0, and a
 `null` member counts. When a keyword next to the `anyOf` changes the
-member, the name is `…AnyOfMerged3`. The field names that model, as
+member, or the member is an inline `allOf` that the parser merges, the
+name is `…AnyOfMerged3`. The field names that model, as
 it names each component. An inline map is a model too, and it is an
 alias: `pub type OrderPropertiesLabels = HashMap<String, String>;`.
 

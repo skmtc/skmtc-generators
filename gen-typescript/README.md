@@ -216,11 +216,17 @@ export type AnimalOneOf1 = { type: 'dog'; bark: boolean }
 
 A name from a place changes when the place changes: put `dog` first, and it
 becomes `AnimalOneOf0`. The number is the place in the document, and a `null`
-member counts. When a keyword next to the `oneOf` changes a member, such as
-`required`, the name has `Merged` before the number: `AnimalOneOfMerged0`.
-For a name that stays, make the schema a component
-and refer to it with `$ref`. `Animal` is then `Cat | Dog`. You can also give
-one schema a name: see [Naming a model](#naming-a-model).
+member counts. The name has `Merged` before the number (`AnimalOneOfMerged0`)
+in two cases:
+
+- A keyword next to the `oneOf` changes the member, such as `required`. This
+  also replaces a member that is a `$ref`.
+- The member is an inline `allOf` that the parser merges.
+
+For a name that stays, make the schema a component and refer to it with `$ref`,
+with no keyword next to the `oneOf` that changes it. `Animal` is then
+`Cat | Dog`. You can also give one schema a name: see
+[Naming a model](#naming-a-model).
 
 ### String formats
 
