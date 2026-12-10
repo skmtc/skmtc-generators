@@ -1,11 +1,11 @@
 {
   "name": "@skmtc/gen-shadcn-select",
-  "version": "0.3.50",
+  "version": "0.3.51",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.52",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.46",
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.19",
+    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.2.53",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.47",
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.20",
     "@skmtc/core": "jsr:@skmtc/core@0.76.0",
     "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.8"
   },

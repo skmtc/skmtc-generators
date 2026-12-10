@@ -1,6 +1,6 @@
 {
   "name": "@skmtc/gen-md-docs",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "exports": "./mod.ts",
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read",
@@ -20,7 +20,7 @@
     "@std/log": "jsr:@std/log@^0.224.6",
     "@std/path": "jsr:@std/path@^1.1.2",
     "@std/yaml": "jsr:@std/yaml@^1.0.0",
-    "@skmtc/gen-md-types": "jsr:@skmtc/gen-md-types@0.1.8"
+    "@skmtc/gen-md-types": "jsr:@skmtc/gen-md-types@0.1.9"
   },
   "lint": {
     "plugins": [

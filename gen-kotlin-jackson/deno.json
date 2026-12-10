@@ -1,6 +1,6 @@
 {
   "name": "@skmtc/gen-kotlin-jackson",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "exports": "./mod.ts",
   "fmt": {
     "semiColons": false,
