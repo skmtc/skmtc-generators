@@ -40,14 +40,15 @@ Deno.test("an open empty object beside a oneOf member that closes a cycle is lef
     document: objectOneOfCycleDocument,
   });
 
-  // The parser makes each member of the `oneOf` a model of its own.
+  // The parser keeps a member that `type: object` does not change as its
+  // `$ref`, and makes the member that closes the cycle a model of its own.
   assertStringIncludes(
     artifacts["src/types/field.generated.ts"],
-    "export const field: z.ZodType<Field> = z.lazy(() => z.union([fieldOneOf0, fieldOneOf1]));",
+    "export const field: z.ZodType<Field> = z.lazy(() => z.union([stringField, fieldOneOfMerged1]));",
   );
   assertStringIncludes(
-    artifacts["src/types/fieldOneOf1.generated.ts"],
-    "export const fieldOneOf1: z.ZodType<FieldOneOf1> = z.lazy(() => arrayField);",
+    artifacts["src/types/fieldOneOfMerged1.generated.ts"],
+    "export const fieldOneOfMerged1: z.ZodType<FieldOneOfMerged1> = z.lazy(() => arrayField);",
   );
 });
 
@@ -60,7 +61,7 @@ Deno.test("a closed empty object beside a oneOf member that closes a cycle stays
   });
 
   assertStringIncludes(
-    artifacts["src/types/closedFieldOneOf1.generated.ts"],
+    artifacts["src/types/closedFieldOneOfMerged1.generated.ts"],
     "z.object({}).and(closedArrayField)",
   );
 });
