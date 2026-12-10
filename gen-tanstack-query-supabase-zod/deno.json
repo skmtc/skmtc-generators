@@ -5,8 +5,8 @@
   "imports": {
     "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.19",
     "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.46",
-    "@skmtc/core": "jsr:@skmtc/core@0.72.1",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.2"
+    "@skmtc/core": "jsr:@skmtc/core@0.76.0",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.8"
   },
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read",

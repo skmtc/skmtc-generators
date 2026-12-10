@@ -18,8 +18,8 @@
     "publish": "deno publish --allow-slow-types --allow-dirty"
   },
   "imports": {
-    "@skmtc/core": "jsr:@skmtc/core@0.72.1",
-    "@skmtc/lang-scala": "jsr:@skmtc/lang-scala@0.2.12",
+    "@skmtc/core": "jsr:@skmtc/core@0.76.0",
+    "@skmtc/lang-scala": "jsr:@skmtc/lang-scala@0.2.18",
     "@std/assert": "jsr:@std/assert@^1.0.10"
   },
   "fmt": {
