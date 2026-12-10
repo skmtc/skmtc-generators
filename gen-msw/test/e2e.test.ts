@@ -193,6 +193,30 @@ Deno.test('e2e - examples come from the media type toJsonContent picks, not the 
   assertStringIncludes(handlers, `'Content-Type': "application/vnd.api+json"`)
 })
 
+Deno.test('e2e - the collated data keeps an example that is 0, false or an empty string', () => {
+  const handlers = toHandlers('application/json', {
+    schema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', example: 'Ada Lovelace' },
+        visits: { type: 'integer', example: 0 },
+        active: { type: 'boolean', example: false },
+        nickname: { type: 'string', example: '' }
+      }
+    }
+  })
+
+  assertStringIncludes(
+    handlers,
+    `HttpResponse.json({
+  "name": "Ada Lovelace",
+  "visits": 0,
+  "active": false,
+  "nickname": ""
+})`
+  )
+})
+
 Deno.test('e2e - an application/json response sends no Content-Type of its own', () => {
   const handlers = toHandlers('application/json', { schema: userSchema })
 

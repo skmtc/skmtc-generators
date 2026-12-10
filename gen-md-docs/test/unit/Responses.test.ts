@@ -153,6 +153,56 @@ Deno.test('Responses - a text/plain-only response still renders its schema', () 
   )
 })
 
+Deno.test('Responses - the sample keeps an example that is 0, false or an empty string', () => {
+  const parsed = toParsedDocument({
+    openapi: '3.0.0',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        get: {
+          responses: {
+            '200': {
+              description: 'A pet',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    properties: {
+                      name: { type: 'string', example: 'Fido' },
+                      visits: { type: 'integer', example: 0 },
+                      adopted: { type: 'boolean', example: false },
+                      nickname: { type: 'string', example: '' }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  })
+
+  assert(parsed.type === 'oas')
+
+  const context = toGenerateContext({ oasDocument: parsed })
+  const responses = new Responses({
+    context,
+    responses: parsed.value.operations[0].responses,
+    destinationPath: DOC
+  })
+
+  assertEquals(
+    responses.toString(),
+    [
+      '## Responses',
+      '### `200` — A pet',
+      '[`GetApiPetsResponse`](#type-GetApiPetsResponse)',
+      '```json\n{\n  "name": "Fido",\n  "visits": 0,\n  "adopted": false,\n  "nickname": ""\n}\n```'
+    ].join('\n\n')
+  )
+})
+
 Deno.test('Responses - a header with no schema renders its name and description, and a link with no target or description its name', () => {
   const parsed = toParsedDocument({
     openapi: '3.0.3',
