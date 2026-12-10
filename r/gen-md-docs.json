@@ -4,15 +4,15 @@
   "type": "registry:item",
   "title": "@skmtc/gen-md-docs",
   "registryDependencies": [
-    "@skmtc/gen-md-types@0.1.8"
+    "@skmtc/gen-md-types@0.1.9"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-md-docs",
-      "version": "0.4.8",
+      "version": "0.4.9",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.72.1"
+        "@skmtc/core": "jsr:@skmtc/core@0.76.0"
       }
     }
   },
@@ -21,7 +21,7 @@
       "path": "gen-md-docs/deno.json",
       "type": "registry:file",
       "target": "~/gen-md-docs/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-md-docs\",\n  \"version\": \"0.4.8\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-md-docs\",\n  \"version\": \"0.4.9\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-md-docs/mod.ts",
@@ -93,7 +93,7 @@
       "path": "gen-md-docs/src/snippets/Example.ts",
       "type": "registry:file",
       "target": "~/gen-md-docs/src/snippets/Example.ts",
-      "content": "import { SnippetBase } from '@skmtc/core/SnippetBase'\nimport type { GenerateContextType } from '@skmtc/core/generate'\nimport { type Nothing, nothing } from '@skmtc/core/Nothing'\n\ntype JsonExampleArgs = {\n  context: GenerateContextType\n  /** An object or array. */\n  example: unknown\n}\n\n/** An object or array example, as a fenced JSON block. */\nexport class JsonExample extends SnippetBase {\n  example: unknown\n\n  constructor({ context, example }: JsonExampleArgs) {\n    super({ context })\n\n    this.example = example\n  }\n\n  override toString(): string {\n    return `\\`\\`\\`json\\n${JSON.stringify(this.example, null, 2)}\\n\\`\\`\\``\n  }\n}\n\ntype InlineExampleArgs = {\n  context: GenerateContextType\n  /** A scalar: a string, number or boolean. */\n  example: unknown\n}\n\n/** A scalar example, inline: ``Example: `42` ``. */\nexport class InlineExample extends SnippetBase {\n  example: unknown\n\n  constructor({ context, example }: InlineExampleArgs) {\n    super({ context })\n\n    this.example = example\n  }\n\n  override toString(): string {\n    return `Example: \\`${String(this.example)}\\``\n  }\n}\n\ntype ToExampleBlockArgs = {\n  context: GenerateContextType\n  /** A collated example, from `toExample`. */\n  example: unknown\n}\n\n/**\n * The example's block, chosen once — the Markdown counterpart of the docs\n * viewer's `Example`: a {@link JsonExample} for an object or array, an\n * {@link InlineExample} for a scalar, and `nothing` when there is no example.\n */\nexport const toExampleBlock = ({ context, example }: ToExampleBlockArgs): JsonExample | InlineExample | Nothing => {\n  if (example === null || example === undefined) {\n    return nothing\n  }\n\n  return typeof example === 'object'\n    ? new JsonExample({ context, example })\n    : new InlineExample({ context, example })\n}\n"
+      "content": "import { SnippetBase } from '@skmtc/core/SnippetBase'\nimport type { GenerateContextType } from '@skmtc/core/generate'\nimport { type Nothing, nothing } from '@skmtc/core/Nothing'\n\ntype JsonExampleArgs = {\n  context: GenerateContextType\n  /** An object or array. */\n  example: unknown\n}\n\n/** An object or array example, as a fenced JSON block. */\nexport class JsonExample extends SnippetBase {\n  example: unknown\n\n  constructor({ context, example }: JsonExampleArgs) {\n    super({ context })\n\n    this.example = example\n  }\n\n  override toString(): string {\n    return `\\`\\`\\`json\\n${JSON.stringify(this.example, null, 2)}\\n\\`\\`\\``\n  }\n}\n\ntype InlineExampleArgs = {\n  context: GenerateContextType\n  /** A scalar: a string, number or boolean, or `null`. */\n  example: unknown\n}\n\n/** A scalar example, inline: ``Example: `42` ``. */\nexport class InlineExample extends SnippetBase {\n  example: unknown\n\n  constructor({ context, example }: InlineExampleArgs) {\n    super({ context })\n\n    this.example = example\n  }\n\n  override toString(): string {\n    return `Example: \\`${String(this.example)}\\``\n  }\n}\n\ntype ToExampleBlockArgs = {\n  context: GenerateContextType\n  /** A collated example, from `toExample`. */\n  example: unknown\n}\n\n/**\n * The example's block, chosen once — the Markdown counterpart of the docs\n * viewer's `Example`: a {@link JsonExample} for an object or array, an\n * {@link InlineExample} for a scalar or `null`, and `nothing` when there is no\n * example.\n */\nexport const toExampleBlock = ({ context, example }: ToExampleBlockArgs): JsonExample | InlineExample | Nothing => {\n  if (example === undefined) {\n    return nothing\n  }\n\n  return typeof example === 'object' && example !== null\n    ? new JsonExample({ context, example })\n    : new InlineExample({ context, example })\n}\n"
     },
     {
       "path": "gen-md-docs/src/snippets/Frontmatter.ts",

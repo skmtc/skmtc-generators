@@ -8,10 +8,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-typeddict",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.72.1",
-        "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.2.1"
+        "@skmtc/core": "jsr:@skmtc/core@0.76.0",
+        "@skmtc/lang-python": "jsr:@skmtc/lang-python@0.2.7"
       }
     }
   },
@@ -20,7 +20,7 @@
       "path": "gen-typeddict/deno.json",
       "type": "registry:file",
       "target": "~/gen-typeddict/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-typeddict\",\n  \"version\": \"0.3.0\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-typeddict\",\n  \"version\": \"0.4.0\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-typeddict/README.md",

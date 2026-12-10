@@ -8,9 +8,9 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-md-types",
-      "version": "0.1.8",
+      "version": "0.1.9",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.72.1"
+        "@skmtc/core": "jsr:@skmtc/core@0.76.0"
       }
     }
   },
@@ -19,7 +19,7 @@
       "path": "gen-md-types/deno.json",
       "type": "registry:file",
       "target": "~/gen-md-types/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-md-types\",\n  \"version\": \"0.1.8\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-md-types\",\n  \"version\": \"0.1.9\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-md-types/mod.ts",

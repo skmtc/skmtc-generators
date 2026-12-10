@@ -4,16 +4,16 @@
   "type": "registry:item",
   "title": "@skmtc/gen-java-http",
   "registryDependencies": [
-    "@skmtc/gen-java-jackson@0.2.1"
+    "@skmtc/gen-java-jackson@0.3.0"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-java-http",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.72.1",
-        "@skmtc/lang-java": "jsr:@skmtc/lang-java@0.2.1"
+        "@skmtc/core": "jsr:@skmtc/core@0.76.0",
+        "@skmtc/lang-java": "jsr:@skmtc/lang-java@0.2.7"
       }
     }
   },
@@ -22,7 +22,7 @@
       "path": "gen-java-http/deno.json",
       "type": "registry:file",
       "target": "~/gen-java-http/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-java-http\",\n  \"version\": \"0.2.1\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-java-http\",\n  \"version\": \"0.3.0\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-java-http/README.md",
