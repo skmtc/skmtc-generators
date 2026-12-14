@@ -98,6 +98,105 @@ read `NotRequired` when it makes a class. This is also true in Python
 correction, such as cattrs, then makes each key required. Read the
 required keys from `get_type_hints`.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator shows its output
+for the same two models, `Cake` and `Order`, so you can compare generators.
+
+The files below are the output as the generator writes it, with no
+formatter. Skmtc does not format code: your project's formatter does.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+`typed_dicts/cake_typed_dict.py`:
+
+```python
+from __future__ import annotations
+
+from typing import NotRequired, TypedDict
+
+from .cake_properties_nutrition_typed_dict import CakePropertiesNutritionTypedDict
+from .decoration_typed_dict import DecorationTypedDict
+from .flavor_typed_dict import FlavorTypedDict
+from .money_typed_dict import MoneyTypedDict
+
+
+class CakeTypedDict(TypedDict):
+    """A cake that the shop sells."""
+    id: NotRequired[str]
+
+    name: str
+
+    sku: NotRequired[str]
+    """The stock number of the cake."""
+    flavor: FlavorTypedDict
+
+    price: MoneyTypedDict
+
+    layers: int
+
+    vegan: NotRequired[bool]
+
+    rating: NotRequired[float]
+
+    tags: NotRequired[list[str]]
+
+    decoration: NotRequired[DecorationTypedDict]
+
+    nutrition: NotRequired[CakePropertiesNutritionTypedDict]
+
+    recipeNotes: NotRequired[str]
+    """Notes for the bakers. The shop does not send them back."""
+    shape: NotRequired[str]
+    """Use `tags`."""
+    retiredAt: NotRequired[str | None]
+
+    createdAt: NotRequired[str]
+```
+
+`typed_dicts/order_typed_dict.py`:
+
+```python
+from __future__ import annotations
+
+from typing import NotRequired, TypedDict
+
+from .customer_typed_dict import CustomerTypedDict
+from .money_typed_dict import MoneyTypedDict
+from .order_item_typed_dict import OrderItemTypedDict
+from .order_properties_delivery_typed_dict import OrderPropertiesDeliveryTypedDict
+from .order_status_typed_dict import OrderStatusTypedDict
+from .priority_typed_dict import PriorityTypedDict
+
+
+class OrderTypedDict(TypedDict):
+    """An order that the shop took."""
+    id: NotRequired[str]
+
+    customer: CustomerTypedDict
+
+    items: list[OrderItemTypedDict]
+
+    status: OrderStatusTypedDict
+
+    priority: NotRequired[PriorityTypedDict]
+
+    total: MoneyTypedDict
+
+    delivery: OrderPropertiesDeliveryTypedDict
+
+    giftWrap: NotRequired[bool]
+
+    notes: NotRequired[str | None]
+
+    placedAt: str
+```
+
+<!-- cake-shop:end -->
+
 ## Set up a project
 
 1. Point `basePath` at the folder of your Python package. Models go to

@@ -12,6 +12,7 @@ import { assertEquals } from '@std/assert'
 import {
   additionalPropertiesDocument,
   awkwardNamesDocument,
+  cakeShopMainDocument,
   checkPython,
   cycleDocument,
   cycleEdgeDocument,
@@ -100,5 +101,20 @@ Deno.test({
       }),
       [],
     )
+  },
+})
+
+// The output in `cake-shop/` is this run's output (`cakeShop.test.ts`), so the
+// code that the README shows passes the same check.
+Deno.test({
+  name: 'typecheck - each module of the output for Cake Shop Main imports, and pyright accepts the package',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(typedDictEntry, cakeShopMainDocument)
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 30)
+
+    assertEquals(await checkPython({ name: 'models', artifacts, baseFiles }), [])
   },
 })
