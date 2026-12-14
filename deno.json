@@ -109,6 +109,9 @@
   ],
   "minimumDependencyAge": "0",
   "lint": {
+    "exclude": [
+      "gen-*/cake-shop/"
+    ],
     "plugins": [
       "jsr:@skmtc/lint-plugin@0.1.4"
     ]

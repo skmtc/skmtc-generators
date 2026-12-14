@@ -3,6 +3,7 @@
   "version": "0.2.48",
   "exports": "./mod.ts",
   "tasks": {
+    "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",
     "test": "deno test --allow-env --allow-sys --allow-read",
     "test:coverage": "deno test --allow-env --allow-sys --allow-read --coverage=coverage",
     "coverage:report": "deno coverage coverage --lcov --output=coverage.lcov --include='/gen-msw/'",
@@ -29,6 +30,7 @@
     "exclude": [
       "**/*.test.ts",
       "test/",
+      "cake-shop/",
       "deno.lock",
       "**/CLAUDE.md",
       "coverage/",

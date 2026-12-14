@@ -1,0 +1,1 @@
+export type ShippingPropertiesAddress = {line1: string, line2?: string | undefined, city: string, postcode: string, country: string};

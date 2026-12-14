@@ -19,6 +19,49 @@ only the types that gen-msw inserts, name gen-typescript in `settings.skip` of
 { "settings": { "skip": ["@skmtc/gen-typescript"] } }
 ```
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the same two operations, `listCakes` (`GET /cakes`)
+and `createOrder` (`POST /orders`), so you can compare generators.
+
+The code below is the output as the generator writes it, with no formatter.
+Skmtc does not format code: your project's formatter does.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+From `src/mocks/handlers.generated.ts`:
+
+```ts
+export const getCakesHandler = http.get<never, never, CakePage>('/cakes', () => {
+  return HttpResponse.json({
+  "items": [
+    {
+      "name": "Black Forest"
+    }
+  ]
+})
+});
+```
+
+From `src/mocks/handlers.generated.ts`:
+
+```ts
+export const postOrdersHandler = http.post<never, NewOrder, Order>('/orders', () => {
+  return HttpResponse.json(undefined)
+});
+```
+
+<!-- cake-shop:end -->
+
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-msw/cake-shop)
+folder has the whole output, with what this generator inserts from the
+other generators of its stack.
+[The document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
 ## Change what it writes
 
 To change the code that this generator writes, clone it into your project.
