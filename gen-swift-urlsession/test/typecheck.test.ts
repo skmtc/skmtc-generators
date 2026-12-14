@@ -9,9 +9,9 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkSwift } from '@skmtc/test-support'
-import { edge } from './edge.ts'
+import { edge } from '@skmtc/test-support/documents/edge.swift-urlsession'
 import { generate } from './generate.ts'
-import { petstore } from './petstore.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore'
 
 /** The hand-written files that the output reads: the client, `JSONValue` and `Indirect`. */
 const baseFiles = [

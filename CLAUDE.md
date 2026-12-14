@@ -67,6 +67,12 @@ The root tasks find the members themselves: `test` runs
 The filter matches each member by its name, and not the root, which has
 none, so the root `test` does not call itself.
 
+### Test documents
+The OpenAPI documents that the tests run over are in
+`test-support/documents/`. Its `README.md` lists each document and the
+generators that use it. Put a new document there, and not in the `test/`
+folder of a generator. A small document for one test stays in its test file.
+
 ### Checking the generated output
 These packages have `test/typecheck.test.ts`, which checks the generated
 output with real tools:

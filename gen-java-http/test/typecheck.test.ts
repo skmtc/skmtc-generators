@@ -11,10 +11,10 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkJava } from '@skmtc/test-support'
-import { edge } from './edge.ts'
+import { edge } from '@skmtc/test-support/documents/edge'
 import { generate } from './generate.ts'
-import { petstore } from './petstore.ts'
-import { wire } from './wire.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore.java-http'
+import { wire } from '@skmtc/test-support/documents/wire.java-http'
 
 const baseFiles = [
   new URL('../base-files/', import.meta.url),

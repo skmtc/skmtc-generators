@@ -8,7 +8,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkScala } from '@skmtc/test-support'
-import { edgeFixture, inlineFixture, namesFixture } from './fixtures.ts'
+import { edgeFixture, inlineFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.scala-circe'
 import { generate } from './generate.ts'
 
 Deno.test({

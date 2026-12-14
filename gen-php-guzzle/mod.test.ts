@@ -9,9 +9,9 @@
  * server.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { edge } from './test/edge.ts'
+import { edge } from '@skmtc/test-support/documents/edge.php-guzzle'
 import { generate } from './test/generate.ts'
-import { petstore } from './test/petstore.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore'
 
 Deno.test('one file for each service, one for the client, and the models', () => {
   const { artifacts, manifest } = generate(petstore)

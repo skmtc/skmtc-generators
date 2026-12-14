@@ -14,7 +14,7 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
 import pydanticEntry from './mod.ts'
 import { toPydanticType } from './src/Pydantic.ts'
-import { edgeFixture } from './test/fixtures.ts'
+import { edgeFixture } from '@skmtc/test-support/documents/fixtures.pydantic'
 import { generate } from './test/generate.ts'
 
 const intersectionFixture = {

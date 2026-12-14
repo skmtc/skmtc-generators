@@ -17,7 +17,7 @@ import {
   namesFixture,
   textFixture,
   unionFixture,
-} from './test/fixtures.ts'
+} from '@skmtc/test-support/documents/fixtures.java-jackson'
 import { generate, settings } from './test/generate.ts'
 
 const intersectionFixture = {

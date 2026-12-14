@@ -8,7 +8,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkPhp } from '@skmtc/test-support'
-import { formsFixture, namesFixture } from './fixtures.ts'
+import { formsFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.php-dto'
 import { generate } from './generate.ts'
 
 Deno.test({

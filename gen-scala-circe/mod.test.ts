@@ -20,7 +20,7 @@ import { OasObject } from '@skmtc/core/OasObject'
 import * as log from '@std/log/logger'
 import scalaCirceEntry from './mod.ts'
 import { ScalaCirceClass } from './src/ScalaCirceClass.ts'
-import { edgeFixture, inlineFixture, namesFixture } from './test/fixtures.ts'
+import { edgeFixture, inlineFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.scala-circe'
 import { generate } from './test/generate.ts'
 
 const intersectionFixture = {

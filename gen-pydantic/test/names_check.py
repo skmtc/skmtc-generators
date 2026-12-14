@@ -1,4 +1,4 @@
-"""Loads the models of `test/names.ts`, where the Python name of one field is the key of another.
+"""Loads the models of `test-support/documents/names.pydantic.ts`, where the Python name of one field is the key of another.
 
 For each model it reads a JSON object with the keys of the wire, checks which
 field got each value, and checks the JSON that the model writes. Each pair of

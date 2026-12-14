@@ -16,7 +16,7 @@ import { OasDocument } from '@skmtc/core/OasDocument'
 import { OasObject } from '@skmtc/core/OasObject'
 import * as log from '@std/log/logger'
 import goJsonEntry, { toGoJsonType } from './mod.ts'
-import { edgeFixture, namesFixture } from './test/fixtures.ts'
+import { edgeFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.go-json'
 import { generate } from './test/generate.ts'
 
 const intersectionFixture = {

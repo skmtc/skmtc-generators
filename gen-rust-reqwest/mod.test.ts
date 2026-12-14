@@ -7,10 +7,10 @@
  * `test/sdk.rs` calls this same output against a fake server.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { edge, names } from './test/edge.ts'
+import { edge, names } from '@skmtc/test-support/documents/edge.rust-reqwest'
 import { generate } from './test/generate.ts'
-import { petstore } from './test/petstore.ts'
-import { wire } from './test/wire.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore.rust-reqwest'
+import { wire } from '@skmtc/test-support/documents/wire.rust-reqwest'
 
 Deno.test('one file for the methods, one for the modules of the folder, and the models in types', () => {
   const { artifacts, manifest } = generate(petstore)

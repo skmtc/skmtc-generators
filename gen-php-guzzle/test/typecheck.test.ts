@@ -10,9 +10,9 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkPhp } from '@skmtc/test-support'
-import { edge } from './edge.ts'
+import { edge } from '@skmtc/test-support/documents/edge.php-guzzle'
 import { generate } from './generate.ts'
-import { petstore } from './petstore.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore'
 
 const baseFiles = [new URL('../base-files/', import.meta.url)]
 

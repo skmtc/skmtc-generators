@@ -9,11 +9,11 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { generate } from './test/generate.ts'
-import { edge } from './test/edge.ts'
-import { enums } from './test/enums.ts'
-import { names } from './test/names.ts'
-import { petstore } from './test/petstore.ts'
-import { responses } from './test/responses.ts'
+import { edge } from '@skmtc/test-support/documents/edge.httpx-pydantic'
+import { enums } from '@skmtc/test-support/documents/enums.httpx-pydantic'
+import { names } from '@skmtc/test-support/documents/names.httpx-pydantic'
+import { petstore } from '@skmtc/test-support/documents/petstore'
+import { responses } from '@skmtc/test-support/documents/responses.httpx-pydantic'
 
 Deno.test('one module for each resource, one for the clients, and the models', () => {
   const { artifacts, manifest } = generate(petstore)

@@ -8,9 +8,9 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { generate } from './test/generate.ts'
-import { edge } from './test/edge.ts'
-import { petstore } from './test/petstore.ts'
-import { wire } from './test/wire.ts'
+import { edge } from '@skmtc/test-support/documents/edge.go-http'
+import { petstore } from '@skmtc/test-support/documents/petstore'
+import { wire } from '@skmtc/test-support/documents/wire.go-http'
 
 Deno.test('one file for each service, one for the services, and the models', () => {
   const { artifacts, manifest } = generate(petstore)

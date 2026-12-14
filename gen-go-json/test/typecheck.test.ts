@@ -7,7 +7,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkGo } from '@skmtc/test-support'
-import { edgeFixture, namesFixture } from './fixtures.ts'
+import { edgeFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.go-json'
 import { generate } from './generate.ts'
 
 Deno.test({

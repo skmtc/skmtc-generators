@@ -23,9 +23,9 @@ import {
   unionDocument,
 } from '@skmtc/test-support'
 import pydanticEntry from '../mod.ts'
-import { edgeFixture, fixture } from './fixtures.ts'
+import { edgeFixture, fixture } from '@skmtc/test-support/documents/fixtures.pydantic'
 import { generate } from './generate.ts'
-import { names } from './names.ts'
+import { names } from '@skmtc/test-support/documents/names.pydantic'
 
 // `intersectionDocument` is here with the default settings, where the parser
 // merges each `allOf`. With `keepAllRefs` it stops the run by design: an

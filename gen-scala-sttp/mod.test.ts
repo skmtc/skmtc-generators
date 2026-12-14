@@ -8,9 +8,9 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { generate } from './test/generate.ts'
-import { edge } from './test/edge.ts'
-import { petstore } from './test/petstore.ts'
-import { wire } from './test/wire.ts'
+import { edge } from '@skmtc/test-support/documents/edge.scala-sttp'
+import { petstore } from '@skmtc/test-support/documents/petstore'
+import { wire } from '@skmtc/test-support/documents/wire.scala-sttp'
 
 /** A document with one operation, and what the test adds to it. */
 const toDocument = (path: string, method: string, operation: Record<string, unknown>) => ({

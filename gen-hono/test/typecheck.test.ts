@@ -10,7 +10,7 @@
 import { assertEquals } from '@std/assert'
 import { checkGenerated, runE2eFixture } from '@skmtc/test-support'
 import honoEntry from '../mod.ts'
-import { honoDocument } from './fixture.ts'
+import { honoDocument } from '@skmtc/test-support/documents/fixture.hono'
 import { consumer, deps, searchHandlers, sessionsHandlers, usersHandlers } from './handwritten.ts'
 import { peers } from './peers.ts'
 

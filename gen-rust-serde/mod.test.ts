@@ -20,7 +20,7 @@ import { OasObject } from '@skmtc/core/OasObject'
 import * as log from '@std/log/logger'
 import rsSerdeEntry, { toRsSerdeType } from './mod.ts'
 import { RsSerdeStruct } from './src/RsSerdeStruct.ts'
-import { edgeFixture, namesFixture } from './test/fixtures.ts'
+import { edgeFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.rust-serde'
 import { generate } from './test/generate.ts'
 
 const intersectionFixture = {

@@ -11,7 +11,7 @@
 import { assertEquals } from '@std/assert'
 import { checkErlang } from '@skmtc/test-support'
 import { generate } from './generate.ts'
-import { petstore } from './petstore.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore.erlang-httpc'
 
 /** A hand-written file of this package, as text. */
 const read = (path: string): Promise<string> =>

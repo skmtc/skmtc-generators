@@ -2,7 +2,46 @@
   "name": "@skmtc/test-support",
   "version": "0.0.1",
   "private": true,
-  "exports": "./mod.ts",
+  "exports": {
+    ".": "./mod.ts",
+    "./documents/clash.ruby-faraday": "./documents/clash.ruby-faraday.ts",
+    "./documents/edge.csharp-http": "./documents/edge.csharp-http.ts",
+    "./documents/edge.go-http": "./documents/edge.go-http.ts",
+    "./documents/edge.httpx-pydantic": "./documents/edge.httpx-pydantic.ts",
+    "./documents/edge": "./documents/edge.ts",
+    "./documents/edge.php-guzzle": "./documents/edge.php-guzzle.ts",
+    "./documents/edge.rust-reqwest": "./documents/edge.rust-reqwest.ts",
+    "./documents/edge.scala-sttp": "./documents/edge.scala-sttp.ts",
+    "./documents/edge.swift-urlsession": "./documents/edge.swift-urlsession.ts",
+    "./documents/enums.httpx-pydantic": "./documents/enums.httpx-pydantic.ts",
+    "./documents/fixture.arktype": "./documents/fixture.arktype.ts",
+    "./documents/fixture.hono": "./documents/fixture.hono.ts",
+    "./documents/fixtures.csharp-stj": "./documents/fixtures.csharp-stj.ts",
+    "./documents/fixtures.erlang-json": "./documents/fixtures.erlang-json.ts",
+    "./documents/fixtures.go-json": "./documents/fixtures.go-json.ts",
+    "./documents/fixtures.java-jackson": "./documents/fixtures.java-jackson.ts",
+    "./documents/fixtures.php-dto": "./documents/fixtures.php-dto.ts",
+    "./documents/fixtures.pydantic": "./documents/fixtures.pydantic.ts",
+    "./documents/fixtures.ruby-data": "./documents/fixtures.ruby-data.ts",
+    "./documents/fixtures.rust-serde": "./documents/fixtures.rust-serde.ts",
+    "./documents/fixtures.scala-circe": "./documents/fixtures.scala-circe.ts",
+    "./documents/fixtures.swift-codable": "./documents/fixtures.swift-codable.ts",
+    "./documents/fixtures.typeddict": "./documents/fixtures.typeddict.ts",
+    "./documents/kitchenSink.md-docs": "./documents/kitchenSink.md-docs.ts",
+    "./documents/names.httpx-pydantic": "./documents/names.httpx-pydantic.ts",
+    "./documents/names.pydantic": "./documents/names.pydantic.ts",
+    "./documents/petstore": "./documents/petstore.ts",
+    "./documents/petstore.erlang-httpc": "./documents/petstore.erlang-httpc.ts",
+    "./documents/petstore.java-http": "./documents/petstore.java-http.ts",
+    "./documents/petstore.rust-reqwest": "./documents/petstore.rust-reqwest.ts",
+    "./documents/responses.httpx-pydantic": "./documents/responses.httpx-pydantic.ts",
+    "./documents/wire.csharp-http": "./documents/wire.csharp-http.ts",
+    "./documents/wire.go-http": "./documents/wire.go-http.ts",
+    "./documents/wire.java-http": "./documents/wire.java-http.ts",
+    "./documents/wire.ruby-faraday": "./documents/wire.ruby-faraday.ts",
+    "./documents/wire.rust-reqwest": "./documents/wire.rust-reqwest.ts",
+    "./documents/wire.scala-sttp": "./documents/wire.scala-sttp.ts"
+  },
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read",
     "test:coverage": "deno test --allow-env --allow-sys --allow-read",
@@ -11,6 +50,11 @@
   "lint": {
     "plugins": [
       "jsr:@skmtc/lint-plugin@0.1.4"
-    ]
+    ],
+    "rules": {
+      "exclude": [
+        "no-slow-types"
+      ]
+    }
   }
 }

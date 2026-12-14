@@ -6,7 +6,7 @@
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { assertNoResultErrors, queryDocument, runE2eFixture } from '@skmtc/test-support'
 import honoEntry from '../mod.ts'
-import { edgeDocument, honoDocument } from './fixture.ts'
+import { edgeDocument, honoDocument } from '@skmtc/test-support/documents/fixture.hono'
 import { peers } from './peers.ts'
 
 const { artifacts, manifest } = runE2eFixture({

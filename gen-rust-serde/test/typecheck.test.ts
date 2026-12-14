@@ -7,7 +7,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkRust } from '@skmtc/test-support'
-import { edgeFixture, namesFixture } from './fixtures.ts'
+import { edgeFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.rust-serde'
 import { generate } from './generate.ts'
 
 Deno.test({

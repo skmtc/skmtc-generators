@@ -11,7 +11,7 @@
  * `test/typecheck.test.ts` compiles this same output with `dotnet build`.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { edgeFixture, kindsFixture } from './test/fixtures.ts'
+import { edgeFixture, kindsFixture } from '@skmtc/test-support/documents/fixtures.csharp-stj'
 import { generate } from './test/generate.ts'
 
 const intersectionFixture = {

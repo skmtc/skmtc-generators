@@ -9,10 +9,10 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkScala, STTP_CLIENT } from '@skmtc/test-support'
-import { edge } from './edge.ts'
+import { edge } from '@skmtc/test-support/documents/edge.scala-sttp'
 import { generate } from './generate.ts'
-import { petstore } from './petstore.ts'
-import { wire } from './wire.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore'
+import { wire } from '@skmtc/test-support/documents/wire.scala-sttp'
 
 const project = {
   name: 'api',

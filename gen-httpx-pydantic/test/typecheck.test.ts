@@ -10,12 +10,12 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { checkPython } from '@skmtc/test-support'
-import { edge } from './edge.ts'
-import { enums } from './enums.ts'
-import { names } from './names.ts'
+import { edge } from '@skmtc/test-support/documents/edge.httpx-pydantic'
+import { enums } from '@skmtc/test-support/documents/enums.httpx-pydantic'
+import { names } from '@skmtc/test-support/documents/names.httpx-pydantic'
 import { generate } from './generate.ts'
-import { petstore } from './petstore.ts'
-import { responses } from './responses.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore'
+import { responses } from '@skmtc/test-support/documents/responses.httpx-pydantic'
 
 const baseFiles = [
   new URL('../base-files/', import.meta.url),

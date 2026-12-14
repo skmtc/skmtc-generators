@@ -64,7 +64,7 @@ const assertHasResultError = (manifest: { results: ResultsItem }): void => {
   assertEquals(toResultTypes(manifest.results).includes('error'), true)
 }
 
-const fixture = JSON.parse(Deno.readTextFileSync(new URL('./test-fixture.json', import.meta.url)))
+const fixture = JSON.parse(Deno.readTextFileSync(new URL('../test-support/documents/orders.kotlin-jackson.json', import.meta.url)))
 
 const generate = (document: unknown = fixture) => {
   return toArtifacts({
