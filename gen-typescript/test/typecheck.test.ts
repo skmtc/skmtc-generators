@@ -11,6 +11,7 @@ import { assertEquals } from '@std/assert'
 import {
   additionalPropertiesDocument,
   awkwardNamesDocument,
+  cakeShopMainDocument,
   checkGenerated,
   closedValue,
   emptyEnumDocument,
@@ -177,5 +178,24 @@ Deno.test({
       await checkGenerated({ artifacts: { ...artifacts, 'src/consumer.ts': intersectionCycleConsumer }, imports: {} }),
       []
     )
+  }
+})
+
+// The output in `cake-shop/` is this run's output (`cakeShop.test.ts`), so the
+// files that the README shows compile.
+Deno.test({
+  name: 'typecheck - the output for Cake Shop Main compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = runE2eFixture({
+      id: '@skmtc/gen-typescript',
+      entry: typescriptEntry,
+      document: cakeShopMainDocument
+    })
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 30)
+
+    assertEquals(await checkGenerated({ artifacts, imports: {} }), [])
   }
 })

@@ -139,6 +139,49 @@ export type UserPropertiesRole = 'admin' | 'member'
 The enum of `role` is a model of its own, with a name from its place in the
 document. [Nested schemas](#nested-schemas) lists the schemas that get one.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator shows its output
+for the same two models, `Cake` and `Order`, so you can compare generators.
+
+The files below are the output as the generator writes it, with no
+formatter. Skmtc does not format code: your project's formatter does.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+`src/types/cake.generated.ts`:
+
+```ts
+import type {Flavor} from '@/types/flavor.generated.ts'
+import type {Money} from '@/types/money.generated.ts'
+import type {Decoration} from '@/types/decoration.generated.ts'
+import type {CakePropertiesNutrition} from '@/types/cakePropertiesNutrition.generated.ts'
+
+export type Cake = {id: string, name: string, sku?: string | undefined, flavor: Flavor, price: Money, layers: number, vegan?: boolean | undefined, rating?: number | undefined, tags?: Array<string> | undefined, decoration?: Decoration | undefined, nutrition?: CakePropertiesNutrition | undefined, recipeNotes?: string | undefined, shape?: string | undefined, retiredAt?: (string | null) | undefined, createdAt: string};
+```
+
+`src/types/order.generated.ts`:
+
+```ts
+import type {Customer} from '@/types/customer.generated.ts'
+import type {OrderItem} from '@/types/orderItem.generated.ts'
+import type {OrderStatus} from '@/types/orderStatus.generated.ts'
+import type {Priority} from '@/types/priority.generated.ts'
+import type {Money} from '@/types/money.generated.ts'
+import type {OrderPropertiesDelivery} from '@/types/orderPropertiesDelivery.generated.ts'
+
+export type Order = {id: string, customer: Customer, items: Array<OrderItem>, status: OrderStatus, priority?: Priority | undefined, total: Money, delivery: OrderPropertiesDelivery, giftWrap?: boolean | undefined, notes?: (string | null) | undefined, placedAt: string};
+```
+
+<!-- cake-shop:end -->
+
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-typescript/cake-shop)
+folder has the whole output, and
+[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
 ## What it writes
 
 | Schema | TypeScript |
