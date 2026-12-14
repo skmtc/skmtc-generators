@@ -97,6 +97,47 @@ The request sends a body as JSON with the media type of the document,
 such as `application/merge-patch+json`. It sends no body for `None`.
 Each request asks for `application/json`.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the same two operations, `listCakes` and `createOrder`,
+so you can compare generators. This generator names a method from its method
+and path: `get_api_cakes` and `create_api_orders`.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+From `api/operations.rs`:
+
+```rust
+    pub async fn get_api_cakes(&self, flavor: Option<Flavor>, vegan: Option<bool>, tags: Option<Vec<String>>, limit: Option<i64>, cursor: Option<String>, x_request_id: Option<String>) -> client::Result<CakePage> {
+        self.request(reqwest::Method::GET, "/cakes")
+            .query("flavor", flavor)
+            .query("vegan", vegan)
+            .query("tags", tags)
+            .query("limit", limit)
+            .query("cursor", cursor)
+            .header("X-Request-Id", x_request_id)
+            .fetch()
+            .await
+    }
+```
+
+From `api/operations.rs`:
+
+```rust
+    pub async fn create_api_orders(&self, body: NewOrder) -> client::Result<Order> {
+        self.request(reqwest::Method::POST, "/orders")
+            .body("application/json", body)
+            .fetch()
+            .await
+    }
+```
+
+<!-- cake-shop:end -->
+
 ## Set up a project
 
 1. Add the crates to your `Cargo.toml`. Your code awaits each method, so

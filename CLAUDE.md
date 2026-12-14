@@ -90,6 +90,8 @@ supports (`@skmtc/cake-shop` on JSR, `cakeShopMainDocument` in
 - A generator that writes nothing for one of the two operations shows the
   other one only: `gen-shadcn-form` shows `createOrder`, and
   `gen-shadcn-select` and `gen-shadcn-table` show `listCakes`.
+  `gen-csharp-http` shows `createOrder`: `listCakes` has an array in the
+  query with `explode: false`, which is one of its limits.
 - `test/typecheck.test.ts` compiles the same output.
 - `gen-typescript` and `gen-go-http` are the twins: copy their
   `test/cakeShop.test.ts`, their `golden` task and their README section.
