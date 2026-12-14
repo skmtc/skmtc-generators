@@ -126,6 +126,111 @@ These enums stay a plain type:
   values (`{"const": true, "type": "boolean"}`), and the field refers to
   it.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator shows its output
+for the same two models, `Cake` and `Order`, so you can compare generators.
+
+The files below are the output as the generator writes it, with no
+formatter. Skmtc does not format code: your project's formatter does.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+`types/cake.py`:
+
+```python
+from __future__ import annotations
+
+from datetime import datetime
+from pydantic import Field
+from uuid import UUID
+
+from .._models import BaseModel
+from .cake_properties_nutrition import CakePropertiesNutrition
+from .decoration import Decoration
+from .flavor import Flavor
+from .money import Money
+
+
+class Cake(BaseModel):
+    """A cake that the shop sells."""
+    id: UUID | None = None
+
+    name: str
+
+    sku: str | None = None
+    """The stock number of the cake."""
+    flavor: Flavor
+
+    price: Money
+
+    layers: int
+
+    vegan: bool | None = None
+
+    rating: float | None = None
+
+    tags: list[str] | None = None
+
+    decoration: Decoration | None = None
+
+    nutrition: CakePropertiesNutrition | None = None
+
+    recipe_notes: str | None = Field(default=None, validation_alias="recipeNotes", serialization_alias="recipeNotes")
+    """Notes for the bakers. The shop does not send them back."""
+    shape: str | None = None
+    """Use `tags`."""
+    retired_at: datetime | None = Field(default=None, validation_alias="retiredAt", serialization_alias="retiredAt")
+
+    created_at: datetime | None = Field(default=None, validation_alias="createdAt", serialization_alias="createdAt")
+```
+
+`types/order.py`:
+
+```python
+from __future__ import annotations
+
+from datetime import datetime
+from pydantic import Field
+from uuid import UUID
+
+from .._models import BaseModel
+from .customer import Customer
+from .money import Money
+from .order_item import OrderItem
+from .order_properties_delivery import OrderPropertiesDelivery
+from .order_status import OrderStatus
+from .priority import Priority
+
+
+class Order(BaseModel):
+    """An order that the shop took."""
+    id: UUID | None = None
+
+    customer: Customer
+
+    items: list[OrderItem]
+
+    status: OrderStatus
+
+    priority: Priority | None = None
+
+    total: Money
+
+    delivery: OrderPropertiesDelivery
+
+    gift_wrap: bool | None = Field(default=None, validation_alias="giftWrap", serialization_alias="giftWrap")
+
+    notes: str | None = None
+
+    placed_at: datetime = Field(validation_alias="placedAt", serialization_alias="placedAt")
+```
+
+<!-- cake-shop:end -->
+
 ## Set up a project
 
 1. Point `basePath` at the folder of your Python package. Models go to

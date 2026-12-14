@@ -40,6 +40,36 @@ class PetsResource(SyncAPIResource):
 Each type comes from `@skmtc/gen-pydantic`, which this generator
 installs with it.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the same two operations, `listCakes` and `createOrder`,
+so you can compare generators. This generator names a method from its method
+and path: `get_api_cakes` and `create_api_orders`.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+From `resources/cakes.py`:
+
+```python
+    def get_api_cakes(self, *, flavor: Flavor | None = None, vegan: bool | None = None, tags: list[str] | None = None, limit: int | None = None, cursor: str | None = None, x_request_id: UUID | None = None) -> CakePage:
+        """List the cakes."""
+        return self._client.request("get", "/cakes", query={"flavor": flavor, "vegan": vegan, "tags": tags, "limit": limit, "cursor": cursor}, headers={"X-Request-Id": x_request_id}, cast_to=CakePage)
+```
+
+From `resources/orders.py`:
+
+```python
+    def create_api_orders(self, *, body: NewOrder) -> Order:
+        """Place an order."""
+        return self._client.request("post", "/orders", body=body, cast_to=Order)
+```
+
+<!-- cake-shop:end -->
+
 ## Set up a project
 
 1. Point `basePath` at the folder of your Python package.

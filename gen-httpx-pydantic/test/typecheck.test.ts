@@ -9,7 +9,7 @@
  * `test-support/python-requirements.txt`).
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { checkPython } from '@skmtc/test-support'
+import { cakeShopMainDocument, checkPython } from '@skmtc/test-support'
 import { edge } from '@skmtc/test-support/documents/edge.httpx-pydantic'
 import { enums } from '@skmtc/test-support/documents/enums.httpx-pydantic'
 import { names } from '@skmtc/test-support/documents/names.httpx-pydantic'
@@ -189,5 +189,20 @@ Deno.test({
       }),
       [],
     )
+  },
+})
+
+// The output in `cake-shop/` is this run's output (`cakeShop.test.ts`), so the
+// code that the README shows passes the same check.
+Deno.test({
+  name: 'typecheck - each module of the output for Cake Shop Main imports, and pyright accepts the package',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(cakeShopMainDocument)
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 34)
+
+    assertEquals(await checkPython({ name: 'cake_shop', artifacts, baseFiles }), [])
   },
 })
