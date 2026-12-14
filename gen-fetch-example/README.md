@@ -9,3 +9,39 @@ It exists to be read and cloned, not to be used in production:
 ```sh
 skmtc clone -g @skmtc/gen-fetch-example <project>
 ```
+
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the same two operations, `listCakes` (`GET /cakes`)
+and `createOrder` (`POST /orders`), so you can compare generators.
+
+The code below is the output as the generator writes it, with no formatter.
+Skmtc does not format code: your project's formatter does.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+`src/fetch/getApiCakes.generated.ts`:
+
+```ts
+export const getApiCakes = async () => {
+  const res = await fetch('/cakes', { method: 'GET' })
+
+  return res.json()
+};
+```
+
+`src/fetch/createApiOrders.generated.ts`:
+
+```ts
+export const createApiOrders = async (body: unknown) => {
+  const res = await fetch('/orders', { method: 'POST', body: JSON.stringify(body) })
+
+  return res.json()
+};
+```
+
+<!-- cake-shop:end -->

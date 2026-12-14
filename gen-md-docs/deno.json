@@ -3,6 +3,7 @@
   "version": "0.4.10",
   "exports": "./mod.ts",
   "tasks": {
+    "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",
     "test": "deno test --allow-env --allow-sys --allow-read",
     "test:update": "UPDATE_GOLDEN=1 deno test --allow-env --allow-sys --allow-read --allow-write",
     "test:live": "LIVE=1 deno test --allow-env --allow-sys --allow-read --allow-net",
@@ -37,6 +38,7 @@
     "exclude": [
       "**/*.test.ts",
       "test/",
+      "cake-shop/",
       "scripts/",
       "deno.lock",
       "**/CLAUDE.md",

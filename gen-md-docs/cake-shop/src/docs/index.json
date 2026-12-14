@@ -1,0 +1,138 @@
+{
+  "title": "Cake Shop",
+  "servers": [
+    "https://{region}.cakeshop.example/v1"
+  ],
+  "operations": [
+    {
+      "operationId": "listCakes",
+      "method": "GET",
+      "path": "/cakes",
+      "tags": [
+        "cakes"
+      ],
+      "summary": "List the cakes.",
+      "file": "cakes/cakes-GET.generated.md"
+    },
+    {
+      "operationId": "createCake",
+      "method": "POST",
+      "path": "/cakes",
+      "tags": [
+        "cakes"
+      ],
+      "summary": "Add a cake.",
+      "file": "cakes/cakes-POST.generated.md"
+    },
+    {
+      "operationId": "getCake",
+      "method": "GET",
+      "path": "/cakes/{cakeId}",
+      "tags": [
+        "cakes"
+      ],
+      "summary": "Get a cake.",
+      "file": "cakes/cakes-cakeId-GET.generated.md"
+    },
+    {
+      "operationId": "replaceCake",
+      "method": "PUT",
+      "path": "/cakes/{cakeId}",
+      "tags": [
+        "cakes"
+      ],
+      "summary": "Replace a cake.",
+      "file": "cakes/cakes-cakeId-PUT.generated.md"
+    },
+    {
+      "operationId": "updateCake",
+      "method": "PATCH",
+      "path": "/cakes/{cakeId}",
+      "tags": [
+        "cakes"
+      ],
+      "summary": "Change a cake.",
+      "file": "cakes/cakes-cakeId-PATCH.generated.md"
+    },
+    {
+      "operationId": "deleteCake",
+      "method": "DELETE",
+      "path": "/cakes/{cakeId}",
+      "tags": [
+        "cakes"
+      ],
+      "summary": "Remove a cake.",
+      "file": "cakes/cakes-cakeId-DELETE.generated.md"
+    },
+    {
+      "operationId": "getCakePhoto",
+      "method": "GET",
+      "path": "/cakes/{cakeId}/photo",
+      "tags": [
+        "cakes"
+      ],
+      "summary": "Get the photo of a cake.",
+      "file": "cakes/cakes-cakeId-photo-GET.generated.md"
+    },
+    {
+      "operationId": "uploadCakePhoto",
+      "method": "PUT",
+      "path": "/cakes/{cakeId}/photo",
+      "tags": [
+        "cakes"
+      ],
+      "summary": "Upload the photo of a cake.",
+      "file": "cakes/cakes-cakeId-photo-PUT.generated.md"
+    },
+    {
+      "operationId": "listCategories",
+      "method": "GET",
+      "path": "/categories",
+      "tags": [
+        "cakes"
+      ],
+      "summary": "List the categories.",
+      "file": "cakes/categories-GET.generated.md"
+    },
+    {
+      "operationId": "createOrder",
+      "method": "POST",
+      "path": "/orders",
+      "tags": [
+        "orders"
+      ],
+      "summary": "Place an order.",
+      "file": "orders/orders-POST.generated.md"
+    },
+    {
+      "operationId": "getOrder",
+      "method": "GET",
+      "path": "/orders/{orderId}",
+      "tags": [
+        "orders"
+      ],
+      "summary": "Get an order.",
+      "file": "orders/orders-orderId-GET.generated.md"
+    },
+    {
+      "operationId": "cancelOrder",
+      "method": "POST",
+      "path": "/orders/{orderId}/cancel",
+      "tags": [
+        "orders"
+      ],
+      "summary": "Cancel an order.",
+      "file": "orders/orders-orderId-cancel-POST.generated.md"
+    },
+    {
+      "operationId": "getCustomer",
+      "method": "GET",
+      "path": "/customers/{customerId}",
+      "tags": [
+        "customers"
+      ],
+      "summary": "Get a customer.",
+      "file": "customers/customers-customerId-GET.generated.md"
+    }
+  ]
+}

@@ -99,6 +99,9 @@ supports (`@skmtc/cake-shop` on JSR, `cakeShopMainDocument` in
   itself, and `gen-arktype` fails the run for a recursive model.
 - `gen-kotlin-jackson` and `gen-kotlin-spring` have no Cake Shop output.
   They are private packages.
+- `gen-md-docs` has the folder and the test, and no README block: the
+  package has no README. `gen-md-types` has no Cake Shop output. Alone it
+  writes no file, and its types are in the output of `gen-md-docs`.
 
 ### Checking the generated output
 These packages have `test/typecheck.test.ts`, which checks the generated
