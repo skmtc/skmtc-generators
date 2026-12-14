@@ -72,6 +72,51 @@ gen-valibot inserts, name it in `settings.skip` of `skmtc.config.json`:
 { "settings": { "skip": ["@skmtc/gen-typescript"] } }
 ```
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator shows its output
+for the same two models, `Cake` and `Order`, so you can compare generators.
+
+The files below are the output as the generator writes it, with no
+formatter. Skmtc does not format code: your project's formatter does.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+`src/types/cake.generated.ts`:
+
+```ts
+import * as v from 'valibot'
+import {flavor} from '@/types/flavor.generated.ts'
+import {money} from '@/types/money.generated.ts'
+import {decoration} from '@/types/decoration.generated.ts'
+import {cakePropertiesNutrition} from '@/types/cakePropertiesNutrition.generated.ts'
+
+export const cake = v.object({id: v.pipe(v.string(), v.uuid()), name: v.pipe(v.string(), v.minLength(1), v.maxLength(80)), sku: v.optional(v.pipe(v.string(), v.regex(/^CK-[0-9]{4}$/u))), flavor: flavor, price: money, layers: v.pipe(v.number(), v.integer()), vegan: v.optional(v.boolean()), rating: v.optional(v.number()), tags: v.optional(v.array(v.string())), decoration: v.optional(decoration), nutrition: v.optional(cakePropertiesNutrition), recipeNotes: v.optional(v.string()), shape: v.optional(v.string()), retiredAt: v.optional(v.nullable(v.pipe(v.string(), v.isoTimestamp()))), createdAt: v.pipe(v.string(), v.isoTimestamp())});
+```
+
+`src/types/order.generated.ts`:
+
+```ts
+import * as v from 'valibot'
+import {customer} from '@/types/customer.generated.ts'
+import {orderItem} from '@/types/orderItem.generated.ts'
+import {orderStatus} from '@/types/orderStatus.generated.ts'
+import {priority} from '@/types/priority.generated.ts'
+import {money} from '@/types/money.generated.ts'
+import {orderPropertiesDelivery} from '@/types/orderPropertiesDelivery.generated.ts'
+
+export const order = v.object({id: v.pipe(v.string(), v.uuid()), customer: customer, items: v.array(orderItem), status: orderStatus, priority: v.optional(priority), total: money, delivery: orderPropertiesDelivery, giftWrap: v.optional(v.boolean()), notes: v.optional(v.nullable(v.pipe(v.string(), v.maxLength(500)))), placedAt: v.pipe(v.string(), v.isoTimestamp())});
+```
+
+<!-- cake-shop:end -->
+
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-valibot/cake-shop)
+folder has the whole output, and
+[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
 ## Change what it writes
 
 To change the code that this generator writes, clone it into your project.

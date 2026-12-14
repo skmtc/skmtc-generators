@@ -56,6 +56,51 @@ At `skmtc.config.json#settings.enrichments["@skmtc/gen-effect-schema"]._generato
 - `defaults` (boolean, default `false`): render a schema's `default` as a
   decoding default (`Schema.withDecodingDefaultType`).
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator shows its output
+for the same two models, `Cake` and `Order`, so you can compare generators.
+
+The files below are the output as the generator writes it, with no
+formatter. Skmtc does not format code: your project's formatter does.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+`src/schema-effect/cake.generated.ts`:
+
+```ts
+import {Schema} from 'effect'
+import {Flavor} from '@/schema-effect/flavor.generated.ts'
+import {Money} from '@/schema-effect/money.generated.ts'
+import {Decoration} from '@/schema-effect/decoration.generated.ts'
+import {CakePropertiesNutrition} from '@/schema-effect/cakePropertiesNutrition.generated.ts'
+
+export const Cake = Schema.Struct({id: Schema.String.check(Schema.isGUID()), name: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80)), sku: Schema.optional(Schema.String.check(Schema.isPattern(/^CK-[0-9]{4}$/u))), flavor: Flavor, price: Money, layers: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(12)), vegan: Schema.optional(Schema.Boolean), rating: Schema.optional(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(5))), tags: Schema.optional(Schema.mutable(Schema.Array(Schema.String)).check(Schema.isMaxLength(10))), decoration: Schema.optional(Decoration), nutrition: Schema.optional(CakePropertiesNutrition), recipeNotes: Schema.optional(Schema.String), shape: Schema.optional(Schema.String), retiredAt: Schema.optional(Schema.NullOr(Schema.String)), createdAt: Schema.String});
+```
+
+`src/schema-effect/order.generated.ts`:
+
+```ts
+import {Schema} from 'effect'
+import {Customer} from '@/schema-effect/customer.generated.ts'
+import {OrderItem} from '@/schema-effect/orderItem.generated.ts'
+import {OrderStatus} from '@/schema-effect/orderStatus.generated.ts'
+import {Priority} from '@/schema-effect/priority.generated.ts'
+import {Money} from '@/schema-effect/money.generated.ts'
+import {OrderPropertiesDelivery} from '@/schema-effect/orderPropertiesDelivery.generated.ts'
+
+export const Order = Schema.Struct({id: Schema.String.check(Schema.isGUID()), customer: Customer, items: Schema.mutable(Schema.Array(OrderItem)).check(Schema.isMinLength(1)), status: OrderStatus, priority: Schema.optional(Priority), total: Money, delivery: OrderPropertiesDelivery, giftWrap: Schema.optional(Schema.Boolean), notes: Schema.optional(Schema.NullOr(Schema.String.check(Schema.isMaxLength(500)))), placedAt: Schema.String});
+```
+
+<!-- cake-shop:end -->
+
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-effect-schema/cake-shop)
+folder has the whole output, and
+[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
 ## Change what it writes
 
 To change the code that this generator writes, clone it into your project.

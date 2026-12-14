@@ -4,6 +4,7 @@
   "exports": "./mod.ts",
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read",
+    "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",
     "test:typecheck": "TYPECHECK=1 deno test --allow-env --allow-sys --allow-read --allow-write --allow-run=deno --allow-net test/typecheck.test.ts",
     "test:coverage": "deno test --allow-env --allow-sys --allow-read --coverage=coverage",
     "coverage:report": "deno coverage coverage --lcov --output=coverage.lcov --include='/gen-valibot/'",
@@ -33,6 +34,7 @@
     "exclude": [
       "**/*.test.ts",
       "test/",
+      "cake-shop/",
       "deno.lock",
       "**/CLAUDE.md",
       "coverage/",
