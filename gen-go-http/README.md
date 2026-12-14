@@ -55,6 +55,83 @@ func (s *PetsService) GetAPIPetsPetID(ctx context.Context, petID int64) (*Pet, *
 Each type comes from `@skmtc/gen-go-json`, which this generator installs
 with it.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the same two operations, `listCakes` and `createOrder`,
+so you can compare generators. This generator names a method from its method
+and path: `GetAPICakes` and `CreateAPIOrders`.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+From `api/cakes_service.generated.go`:
+
+```go
+// List the cakes.
+//
+// GET /cakes
+func (s *CakesService) GetAPICakes(ctx context.Context, opts *GetAPICakesOptions) (*CakePage, *Response, error) {
+	u := "cakes"
+
+	u, err := addOptions(u, opts)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	req, err := s.client.NewRequest(ctx, "GET", u, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if opts != nil {
+		setHeader(req, "X-Request-Id", opts.XRequestID)
+	}
+
+	var result *CakePage
+
+	resp, err := s.client.Do(req, &result)
+	if err != nil {
+		return nil, resp, err
+	}
+
+	return result, resp, nil
+}
+```
+
+From `api/orders_service.generated.go`:
+
+```go
+// Place an order.
+//
+// POST /orders
+func (s *OrdersService) CreateAPIOrders(ctx context.Context, body NewOrder) (*Order, *Response, error) {
+	u := "orders"
+
+	req, err := s.client.NewRequest(ctx, "POST", u, requiredBody(body))
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var result *Order
+
+	resp, err := s.client.Do(req, &result)
+	if err != nil {
+		return nil, resp, err
+	}
+
+	return result, resp, nil
+}
+```
+
+<!-- cake-shop:end -->
+
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-go-http/cake-shop)
+folder has the whole output, with the types of `@skmtc/gen-go-json`, and
+[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
 ### The text of a value in a request
 
 | Value | In a path, a query or a header |

@@ -11,6 +11,7 @@ import { toArtifacts } from '@skmtc/core/toArtifacts'
 import type { ResultsItem, ResultType } from '@skmtc/core/Results'
 import type { SystemSettings } from '@skmtc/core/Settings'
 import type { OpenAPIV3 } from 'openapi-types'
+import cakeShopMain31 from '@skmtc/cake-shop/main/3.1' with { type: 'json' }
 
 type ToArtifactsArgs = Parameters<typeof toArtifacts>[0]
 
@@ -159,6 +160,14 @@ export const toDocumentObject = (value: unknown, name: string): OpenAPIV3.Docume
   assert(isDocumentObject(value), `${name} is not an OpenAPI document`)
   return value
 }
+
+/**
+ * Cake Shop Main in OpenAPI 3.1 (`@skmtc/cake-shop`): the document that has
+ * each part of OpenAPI that Skmtc supports, and nothing else. Core parses it
+ * with no issue. Each generator has its output for this document in its
+ * `cake-shop/` folder, and its README shows a part of it.
+ */
+export const cakeShopMainDocument: OpenAPIV3.Document = toDocumentObject(cakeShopMain31, 'Cake Shop Main 3.1')
 
 /** A `head` and a `trace` operation, which some route frameworks have no method for. */
 export const headTraceDocument: OpenAPIV3.Document = {
@@ -1201,6 +1210,7 @@ export const objectOneOfCycleDocument: OpenAPIV3.Document = {
 }
 
 export { checkGenerated } from './checkGenerated.ts'
+export { checkGolden, toGoldenDifferences, toReadmeDifferences, writeGolden } from './golden.ts'
 export { checkPython } from './checkPython.ts'
 export { checkGo } from './checkGo.ts'
 export { checkJava } from './checkJava.ts'

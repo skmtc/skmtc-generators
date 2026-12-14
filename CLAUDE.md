@@ -73,6 +73,24 @@ The OpenAPI documents that the tests run over are in
 generators that use it. Put a new document there, and not in the `test/`
 folder of a generator. A small document for one test stays in its test file.
 
+### The Cake Shop output
+Cake Shop Main is the document that has each part of OpenAPI that Skmtc
+supports (`@skmtc/cake-shop` on JSR, `cakeShopMainDocument` in
+`test-support`). A generator has its output for that document in its
+`cake-shop/` folder, and its README shows a part of it between the markers
+`<!-- cake-shop:start -->` and `<!-- cake-shop:end -->`.
+
+- `test/cakeShop.test.ts` runs the generator again. It fails when the folder
+  or the README block is not what the generator writes now.
+- After a change to what a generator writes, run `deno task golden` in its
+  folder. It writes the folder and the README block. Commit both.
+- Do not edit the folder or the block by hand.
+- A model generator shows the models `Cake` and `Order`. An operation
+  generator shows the operations `listCakes` and `createOrder`.
+- `test/typecheck.test.ts` compiles the same output.
+- `gen-typescript` and `gen-go-http` are the twins: copy their
+  `test/cakeShop.test.ts`, their `golden` task and their README section.
+
 ### Checking the generated output
 These packages have `test/typecheck.test.ts`, which checks the generated
 output with real tools:
