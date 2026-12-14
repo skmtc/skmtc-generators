@@ -7,7 +7,7 @@
  * the Jackson jars in `JAVA_CLASSPATH`.
  */
 import { assertEquals } from '@std/assert'
-import { checkJava } from '@skmtc/test-support'
+import { cakeShopMainDocument, checkJava } from '@skmtc/test-support'
 import {
   clashFixture,
   edgeFixture,
@@ -94,5 +94,20 @@ Deno.test({
       }),
       [],
     )
+  },
+})
+
+// The output in `cake-shop/` is this run's output (`cakeShop.test.ts`), so the
+// code that the README shows compiles.
+Deno.test({
+  name: 'typecheck - the output for Cake Shop Main compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(cakeShopMainDocument)
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 30)
+
+    assertEquals(await checkJava({ artifacts }), [])
   },
 })

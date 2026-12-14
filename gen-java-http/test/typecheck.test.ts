@@ -10,7 +10,7 @@
  * `jackson-databind`, `jackson-core` and `jackson-datatype-jsr310`.
  */
 import { assertEquals } from '@std/assert'
-import { checkJava } from '@skmtc/test-support'
+import { cakeShopMainDocument, checkJava } from '@skmtc/test-support'
 import { edge } from '@skmtc/test-support/documents/edge'
 import { generate } from './generate.ts'
 import { petstore } from '@skmtc/test-support/documents/petstore.java-http'
@@ -90,6 +90,21 @@ Deno.test({
       'api/FilesService.java',
       'api/RequestService.java',
     ])
+
+    assertEquals(await checkJava({ name: 'api', artifacts, baseFiles }), [])
+  },
+})
+
+// The output in `cake-shop/` is this run's output (`cakeShop.test.ts`), so the
+// code that the README shows compiles.
+Deno.test({
+  name: 'typecheck - the output for Cake Shop Main compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(cakeShopMainDocument)
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 34)
 
     assertEquals(await checkJava({ name: 'api', artifacts, baseFiles }), [])
   },

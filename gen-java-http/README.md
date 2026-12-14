@@ -89,6 +89,47 @@ The client always sends a required body, and it sends `null` as `null`. It sends
 no body and no `Content-Type` when an optional body is `null`. It sends a body
 of another JSON media type with the `Content-Type` of that type.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the same two operations, `listCakes` and `createOrder`,
+so you can compare generators. This generator names a method from its method
+and path: `getApiCakes` and `createApiOrders`.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+From `api/CakesService.java`:
+
+```java
+  public CakePage getApiCakes(Flavor flavor, Boolean vegan, List<String> tags, Long limit, String cursor, UUID xRequestId) throws IOException, InterruptedException {
+    ApiRequest request = new ApiRequest("GET", "/cakes")
+        .query("flavor", flavor)
+        .query("vegan", vegan)
+        .query("tags", tags)
+        .query("limit", limit)
+        .query("cursor", cursor)
+        .header("X-Request-Id", xRequestId);
+
+    return client.send(request, new TypeReference<CakePage>() {});
+  }
+```
+
+From `api/OrdersService.java`:
+
+```java
+  public Order createApiOrders(NewOrder newOrder) throws IOException, InterruptedException {
+    ApiRequest request = new ApiRequest("POST", "/orders")
+        .body(newOrder);
+
+    return client.send(request, new TypeReference<Order>() {});
+  }
+```
+
+<!-- cake-shop:end -->
+
 ## Set up a project
 
 1. Point `basePath` at the folder of your Java package.
