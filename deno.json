@@ -58,6 +58,7 @@
     "test": "deno task --filter '@skmtc/*' test",
     "check": "deno check 'gen-*/mod.ts'",
     "scorecard": "deno run --allow-read --allow-write --allow-env --allow-sys --allow-run .scripts/scorecard.ts",
+    "edge-cases": "deno run --allow-read --allow-write=.scripts/edge-cases.json,EDGE_CASES.md --allow-env --allow-sys .scripts/edge-cases.ts",
     "quality": "deno run --allow-read --allow-write=.scripts/quality --allow-env .scripts/quality.ts",
     "registry": "deno run --allow-read --allow-write --allow-run=deno .scripts/build-registry.ts",
     "release": "deno run --allow-read --allow-write --allow-env --allow-net --allow-run .scripts/release.ts"

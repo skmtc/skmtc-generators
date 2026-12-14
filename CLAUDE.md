@@ -302,6 +302,32 @@ The coverage stage:
   you change core's pin or what a generator renders. Run `--update` with
   the change when a number moves.
 
+### The table of generator by edge case
+`EDGE_CASES.md` shows what each stock generator writes for each OpenAPI
+edge case. `deno task edge-cases` writes it.
+
+```bash
+deno task edge-cases            # prints the page
+deno task edge-cases --check    # fails when the record or the page is stale
+deno task edge-cases --update   # writes .scripts/edge-cases.json and EDGE_CASES.md
+```
+
+- The cases are the sites of Cake Shop Enhanced (`@skmtc/cake-shop`): one
+  site for each edge case, with the id of the case in `x-skmtc-edge-case`.
+- A site that is a component schema is a subject for a model generator. A
+  site that is an operation is a subject for an operation generator. Each
+  subject gets a document of its own, as in the coverage stage of the
+  scorecard.
+- The states are those of the coverage stage, with one more. `no file` is
+  a run that completed with no file for the schema: core removed the
+  schema, or the generator has no declaration for it.
+- A private generator, and one with `standalone: false` in
+  `.scripts/scorecard-setups.ts`, is not in the table.
+- CI runs `--check` on each pull request. After a change to what a
+  generator renders, or to the pin of core or of `@skmtc/cake-shop`, run
+  `--update`, read the difference, and commit both files.
+- Do not edit `EDGE_CASES.md` by hand.
+
 ### The quality record
 `deno task quality` reads the source of each generator (`src/`, test files
 left out) and prints one row for each generator. The scorecard says whether
