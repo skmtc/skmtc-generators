@@ -98,6 +98,57 @@ The client does not send a body that is `nil`, and the request then has no
 `Content-Type`. A body of a JSON media type other than `application/json` has
 its own `Content-Type`.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the same two operations, `listCakes` and `createOrder`,
+so you can compare generators. This generator names a method from its method
+and path: `get_api_cakes` and `create_api_orders`.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+From `pet_store/cakes_service.generated.rb`:
+
+```ruby
+    def get_api_cakes(flavor: nil, vegan: nil, tags: nil, limit: nil, cursor: nil, x_request_id: nil)
+      response = @client.request(
+        method: :get,
+        path: "cakes",
+        query: {
+          "flavor" => flavor,
+          "vegan" => vegan,
+          "tags" => tags,
+          "limit" => limit,
+          "cursor" => cursor
+        },
+        headers: {
+          "X-Request-Id" => x_request_id
+        }
+      )
+
+      Models::CakePage.from_hash(response)
+    end
+```
+
+From `pet_store/orders_service.generated.rb`:
+
+```ruby
+    def create_api_orders(body:)
+      response = @client.request(
+        method: :post,
+        path: "orders",
+        body: body.as_json
+      )
+
+      Models::Order.from_hash(response)
+    end
+```
+
+<!-- cake-shop:end -->
+
 ## Set up a project
 
 1. Point `basePath` at the folder of your Ruby module. The module gets the name

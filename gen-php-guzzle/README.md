@@ -89,6 +89,60 @@ The transport sends a body as JSON. It sends no body and no `Content-Type` for a
 body that is `null`. For a JSON media type other than `application/json`, it
 sends the `Content-Type` of the document.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the same two operations, `listCakes` and `createOrder`,
+so you can compare generators. This generator names a method from its method
+and path: `getApiCakes` and `createApiOrders`.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+From `src/Api/CakesService.php`:
+
+```php
+    public function getApiCakes(?Flavor $flavor = null, ?bool $vegan = null, ?array $tags = null, ?int $limit = null, ?string $cursor = null, ?string $xRequestId = null): CakePage
+    {
+        $data = $this->transport->request(
+            method: 'GET',
+            path: 'cakes',
+            query: [
+                'flavor' => $flavor,
+                'vegan' => $vegan,
+                'tags' => $tags,
+                'limit' => $limit,
+                'cursor' => $cursor,
+            ],
+            headers: [
+                'X-Request-Id' => $xRequestId,
+            ],
+        );
+
+        return CakePage::from($data);
+    }
+```
+
+From `src/Api/OrdersService.php`:
+
+```php
+    public function createApiOrders(NewOrder $body): Order
+    {
+        $data = $this->transport->request(
+            method: 'POST',
+            path: 'orders',
+            body: $body,
+            contentType: 'application/json',
+        );
+
+        return Order::from($data);
+    }
+```
+
+<!-- cake-shop:end -->
+
 ## Set up a project
 
 1. Add Guzzle to your project: `composer require guzzlehttp/guzzle:^7.0`.

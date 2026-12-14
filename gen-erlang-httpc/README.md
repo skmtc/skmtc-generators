@@ -132,6 +132,50 @@ status a body. Thus the type of each function that reads a body has `ok`:
 The client sends the body as JSON, with the media type that the document gives
 it.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the same two operations, `listCakes` and `createOrder`,
+so you can compare generators. This generator names a function from its
+method and path: `get_api_cakes` and `create_api_orders`.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+From `petstore/src/cakes_api.erl`:
+
+```erlang
+get_api_cakes(Client, Opts) ->
+    Request = #{
+        method => get,
+        path => <<"/cakes">>,
+        path_params => [],
+        query => [{<<"flavor">>, maps:get(flavor, Opts, undefined)}, {<<"vegan">>, maps:get(vegan, Opts, undefined)}, {<<"tags">>, maps:get(tags, Opts, undefined)}, {<<"limit">>, maps:get(limit, Opts, undefined)}, {<<"cursor">>, maps:get(cursor, Opts, undefined)}],
+        headers => [{<<"X-Request-Id">>, maps:get('X-Request-Id', Opts, undefined)}],
+        body => none
+    },
+    api_client:request(Client, Request, fun cake_page_model:from_json/1, fun problem_model:from_json/1).
+```
+
+From `petstore/src/orders_api.erl`:
+
+```erlang
+create_api_orders(Client, Body) ->
+    Request = #{
+        method => post,
+        path => <<"/orders">>,
+        path_params => [],
+        query => [],
+        headers => [],
+        body => {<<"application/json">>, Body}
+    },
+    api_client:request(Client, Request, fun order_model:from_json/1, fun problem_model:from_json/1).
+```
+
+<!-- cake-shop:end -->
+
 ## The client
 
 | Call                                                   | What it does                                                                                                                                                              |
