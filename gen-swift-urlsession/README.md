@@ -83,6 +83,47 @@ service, with the name of the method first: `GetApiPetsStatus`.
 A body goes with the request when it is not `nil`. A body of a JSON media type
 other than `application/json` has its own `Content-Type`.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the same two operations, `listCakes` and `createOrder`,
+so you can compare generators. This generator names a method from its method
+and path: `getApiCakes` and `createApiOrders`.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+From `Sources/PetStore/CakesService.generated.swift`:
+
+```swift
+    public func getApiCakes(flavor: Flavor? = nil, vegan: Bool? = nil, tags: [String]? = nil, limit: Int? = nil, cursor: String? = nil, xRequestId: String? = nil) async throws -> CakePage {
+        try await client.send(
+            APIRequest(method: "GET", path: "/cakes")
+                .query("flavor", flavor)
+                .query("vegan", vegan)
+                .query("tags", tags)
+                .query("limit", limit)
+                .query("cursor", cursor)
+                .header("X-Request-Id", xRequestId)
+        )
+    }
+```
+
+From `Sources/PetStore/OrdersService.generated.swift`:
+
+```swift
+    public func createApiOrders(body: NewOrder) async throws -> Order {
+        try await client.send(
+            APIRequest(method: "POST", path: "/orders")
+                .body(body)
+        )
+    }
+```
+
+<!-- cake-shop:end -->
+
 ## Set up a project
 
 1. Point `basePath` at a folder of your Swift module, such as

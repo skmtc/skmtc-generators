@@ -4,6 +4,7 @@
   "license": "MIT",
   "exports": "./mod.ts",
   "tasks": {
+    "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",
     "test": "deno test --allow-env --allow-sys --allow-read",
     "test:typecheck": "TYPECHECK=1 deno test --allow-env --allow-sys --allow-read --allow-write --allow-run test/typecheck.test.ts test/wire.test.ts",
     "test:coverage": "deno test --allow-env --allow-sys --allow-read --coverage=coverage",
@@ -30,6 +31,7 @@
     "exclude": [
       "**/*.test.ts",
       "test/",
+      "cake-shop/",
       "deno.lock",
       "**/CLAUDE.md",
       "coverage/",
