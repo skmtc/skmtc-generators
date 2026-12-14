@@ -1,7 +1,7 @@
 {
   "version": "5",
   "specifiers": {
-    "jsr:@skmtc/cake-shop@0.2.0": "0.2.0",
+    "jsr:@skmtc/cake-shop@0.3.0": "0.3.0",
     "jsr:@skmtc/core@0.77": "0.77.0",
     "jsr:@skmtc/core@0.77.0": "0.77.0",
     "jsr:@skmtc/gen-typescript@0.2.48": "0.2.48",
@@ -43,8 +43,8 @@
     "npm:valibot@1.5.0": "1.5.0_typescript@5.6.3"
   },
   "jsr": {
-    "@skmtc/cake-shop@0.2.0": {
-      "integrity": "62067ba201b549e46ea5e2fbe9083c29a7af9353cb8bde4b3d96457e18067963",
+    "@skmtc/cake-shop@0.3.0": {
+      "integrity": "3c9f940ea480432f7faefb36f09d433f2f8f2875149d9b58fdc9e4a65adc50fe",
       "dependencies": [
         "npm:valibot"
       ]
@@ -255,7 +255,7 @@
   },
   "workspace": {
     "dependencies": [
-      "jsr:@skmtc/cake-shop@0.2.0",
+      "jsr:@skmtc/cake-shop@0.3.0",
       "jsr:@skmtc/core@0.77.0",
       "jsr:@std/assert@1",
       "jsr:@std/encoding@^1.0.10",

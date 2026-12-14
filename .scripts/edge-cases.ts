@@ -207,7 +207,7 @@ const isPrivate = async (folder: string): Promise<boolean> => {
 }
 
 /** The states of one generator, or `null` for a generator that takes no site. */
-const scoreGenerator = async (
+export const scoreGenerator = async (
   { folder, peers: peerFolders, setup }: Awaited<ReturnType<typeof listGenerators>>[number],
   subjects: CaseSubject[]
 ): Promise<GeneratorCases | null> => {
@@ -230,7 +230,8 @@ const scoreGenerator = async (
   })
 }
 
-const readPin = async (name: string): Promise<string> => {
+/** The pin of a package in the root `deno.json`. */
+export const readPin = async (name: string): Promise<string> => {
   const config: unknown = JSON.parse(await Deno.readTextFile(new URL('deno.json', ROOT)))
   const imports = isRecord(config) && isRecord(config.imports) ? config.imports : {}
   const pin = imports[name]
@@ -389,9 +390,10 @@ export const toPage = (record: EdgeCaseRecord, texts: CaseText[]): string => {
   ].join('\n')
 }
 
-const toRecordText = (record: EdgeCaseRecord): string => `${JSON.stringify(record, null, 2)}\n`
+export const toRecordText = (record: unknown): string => `${JSON.stringify(record, null, 2)}\n`
 
-const readText = async (file: URL): Promise<string> => {
+/** The text of a file, or an empty text for a file that is not there. */
+export const readText = async (file: URL): Promise<string> => {
   try {
     return await Deno.readTextFile(file)
   } catch (error) {

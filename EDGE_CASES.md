@@ -12,7 +12,7 @@ with one site for each edge case. Each generator runs over a document
 with only that site. The column "Version" is the OpenAPI version of the
 document.
 
-Record: `jsr:@skmtc/core@0.77.0` and `jsr:@skmtc/cake-shop@0.2.0`.
+Record: `jsr:@skmtc/core@0.77.0` and `jsr:@skmtc/cake-shop@0.3.0`.
 
 ## States
 

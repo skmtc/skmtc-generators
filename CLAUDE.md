@@ -330,6 +330,28 @@ deno task edge-cases --update   # writes .scripts/edge-cases.json and EDGE_CASES
 - The README of each generator in the table links to its section of the
   page. `--check` fails for a README with no link.
 
+### The table of generator by form
+`NAMES.md` shows what each stock generator writes for each form of Cake
+Shop Names. `deno task names` writes it, with the same three options as
+`deno task edge-cases`.
+
+- Cake Shop Names (`@skmtc/cake-shop`) is a valid document with the forms
+  that are hard to render, such as a property with the key `class`. Core
+  parses each form with no issue. Its place in the document has the id of
+  the form in `x-skmtc-form`.
+- A model form is a subject for a model generator, and an operation form
+  for an operation generator. The document of a run has only the schemas
+  of that form.
+- The states are those of the table of edge cases.
+- A state says that the generator wrote code. It does not say that the
+  code compiles. Thus `rendered` for a property with the key `class` does
+  not show that the generator gives the field a name that the language
+  takes.
+- CI runs `--check` on each pull request. After a change to what a
+  generator renders, or to the pin of core or of `@skmtc/cake-shop`, run
+  `--update`, read the difference, and commit both files.
+- Do not edit `NAMES.md` by hand.
+
 ### The quality record
 `deno task quality` reads the source of each generator (`src/`, test files
 left out) and prints one row for each generator. The scorecard says whether
