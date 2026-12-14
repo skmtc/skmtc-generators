@@ -24,6 +24,7 @@ import {
   nodeValue,
   patternDocument,
   paymentValue,
+  cakeShopMainDocument,
   runE2eFixture,
   stringFormatCases,
   stringFormatDocument,
@@ -578,3 +579,23 @@ for (const zod of [ZOD_4_1, ZOD]) {
     },
   });
 }
+
+// The output in `cake-shop/` is this run's output (`cakeShop.test.ts`), so the
+// files that the README shows compile.
+Deno.test({
+  name: "typecheck - the output for Cake Shop Main compiles",
+  ignore: Deno.env.get("TYPECHECK") !== "1",
+  fn: async () => {
+    const { artifacts } = runE2eFixture({
+      peers,
+      id: "@skmtc/gen-zod",
+      entry: zodEntry,
+      document: cakeShopMainDocument,
+    });
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 30);
+
+    assertEquals(await checkGenerated({ artifacts, imports: { zod: ZOD } }), []);
+  },
+});

@@ -90,6 +90,8 @@ supports (`@skmtc/cake-shop` on JSR, `cakeShopMainDocument` in
 - `test/typecheck.test.ts` compiles the same output.
 - `gen-typescript` and `gen-go-http` are the twins: copy their
   `test/cakeShop.test.ts`, their `golden` task and their README section.
+- `gen-arktype` has no Cake Shop output. `Category` in Main refers to
+  itself, and `gen-arktype` fails the run for a recursive model.
 
 ### Checking the generated output
 These packages have `test/typecheck.test.ts`, which checks the generated
