@@ -52,13 +52,14 @@ are not the same. They are on their way out: a test of a plain part of
 OpenAPI runs on Cake Shop Main (`cakeShopMainDocument` of
 `@skmtc/test-support`), and a test of a part that Main does not have runs
 on one pattern of Cake Shop Names (`toModelPatternDocument`).
-`fixtures.go-json.ts` has no `fixture` now. The other exports of a file
+`fixtures.go-json.ts` and `fixtures.pydantic.ts` have no `fixture` now. The
+other exports of a file
 stay: they have what only that generator must handle.
 
 | File | Exports | Used by |
 | --- | --- | --- |
 | `fixtures.go-json.ts` | `edgeFixture`, `namesFixture` | gen-go-json |
-| `fixtures.pydantic.ts` | `fixture`, `edgeFixture` | gen-pydantic |
+| `fixtures.pydantic.ts` | `edgeFixture` | gen-pydantic |
 | `fixtures.ruby-data.ts` | `fixture`, `edgeFixture`, `namesFixture`, `clashFixture` | gen-ruby-data |
 | `fixtures.scala-circe.ts` | `fixture`, `edgeFixture`, `namesFixture`, `inlineFixture` | gen-scala-circe |
 | `fixtures.erlang-json.ts` | `fixture`, `edgeFixture` | gen-erlang-json |

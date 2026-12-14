@@ -1,10 +1,10 @@
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toArtifacts } from '@skmtc/core/toArtifacts'
 import pydanticEntry from '../mod.ts'
-import { fixture } from '@skmtc/test-support/documents/fixtures.pydantic'
+import { cakeShopMainDocument } from '@skmtc/test-support'
 
-/** Runs the generator over a document through the real pipeline. */
-export const generate = (entry = pydanticEntry, document: unknown = fixture) => {
+/** Runs the generator over a document through the real pipeline. The default is Cake Shop Main. */
+export const generate = (entry = pydanticEntry, document: unknown = cakeShopMainDocument) => {
   return toArtifacts({
     traceId: 'pydantic-test',
     spanId: 'pydantic-test',

@@ -1,12 +1,10 @@
 /**
- * Engine gate: the fixture runs through the real pipeline.
+ * Engine gate: each document runs through the real pipeline.
  *
- * Fixture coverage: an enum, an array of a ref, a shared ref (Address
- * twice, one definition), optional and nullable, a key that needs an
- * alias, an inline object, additionalProperties alone and beside
- * properties, a discriminated union, a string format, self-recursion
- * (Category), a cycle of two models (Employee and Team), and an allOf
- * that keeps a reference (in its own fixture).
+ * The plain parts of OpenAPI come from Cake Shop Main, and a part that Main
+ * does not have comes from one pattern of Cake Shop Names (both in
+ * `@skmtc/cake-shop`). What only this generator must handle is in
+ * `fixtures.pydantic` of the test documents.
  */
 import { OasString } from '@skmtc/core/OasString'
 import { toRefParts } from '@skmtc/core/refFns'
@@ -15,6 +13,7 @@ import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
 import pydanticEntry from './mod.ts'
 import { toPydanticType } from './src/Pydantic.ts'
 import { edgeFixture } from '@skmtc/test-support/documents/fixtures.pydantic'
+import { assertNoResultErrors, toModelPatternDocument } from '@skmtc/test-support'
 import { generate } from './test/generate.ts'
 
 const intersectionFixture = {
@@ -38,125 +37,64 @@ const intersectionFixture = {
   },
 }
 
-Deno.test('every model renders to its own module', () => {
-  const { artifacts, manifest } = generate()
-
-  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
-
-  assertEquals(Object.keys(artifacts).toSorted(), [
-    'types/address.py',
-    'types/cat.py',
-    'types/category.py',
-    'types/dog.py',
-    'types/employee.py',
-    'types/metadata.py',
-    'types/order.py',
-    'types/order_item.py',
-    'types/order_properties_gift.py',
-    'types/order_status.py',
-    'types/pet.py',
-    'types/team.py',
-  ])
-})
-
-Deno.test('order model pins the full render', () => {
-  const { artifacts } = generate()
-
-  // The header is the first thing to check: a missing import means a
-  // string swallowed a snippet. Address is used twice and imported once.
-  assertEquals(
-    artifacts['types/order.py'],
-    `from __future__ import annotations
-
-from datetime import datetime
-from pydantic import Field
-
-from .._models import BaseModel
-from .address import Address
-from .order_item import OrderItem
-from .order_properties_gift import OrderPropertiesGift
-from .order_status import OrderStatus
-
-
-class Order(BaseModel):
-    """An order."""
-    id: str
-    """The id of the order."""
-    status: OrderStatus
-
-    items: list[OrderItem]
-
-    shipping_address: Address | None = Field(default=None, validation_alias="shippingAddress", serialization_alias="shippingAddress")
-
-    billing_address: Address | None = Field(default=None, validation_alias="billingAddress", serialization_alias="billingAddress")
-
-    notes: str | None = None
-
-    placed_at: datetime | None = Field(default=None, validation_alias="placedAt", serialization_alias="placedAt")
-
-    gift: OrderPropertiesGift | None = None
-
-`,
-  )
-})
+// `test/cakeShop.test.ts` pins each module of the output for Cake Shop Main.
+// The tests here name what one part of that output must show.
 
 Deno.test('an inline object is a class in a module of its own', () => {
-  const { artifacts } = generate()
+  const { artifacts, manifest } = generate()
 
-  // The parser gives the property `gift` of `Order` as the component
-  // `Order_properties_gift`.
-  assertEquals(
-    artifacts['types/order_properties_gift.py'],
-    `from __future__ import annotations
+  assertNoResultErrors(manifest)
 
-from .._models import BaseModel
+  // The parser gives the property `address` of `Shipping` as the component
+  // `Shipping_properties_address`.
+  assertStringIncludes(
+    artifacts['types/shipping_properties_address.py'],
+    `class ShippingPropertiesAddress(BaseModel):
+    line1: str
 
-
-class OrderPropertiesGift(BaseModel):
-    wrap: bool
-
+    line2: str | None = None
 `,
   )
 })
 
 Deno.test('a keyword key gets a valid name and its alias', () => {
-  const { artifacts } = generate()
+  const { artifacts } = generate(pydanticEntry, toModelPatternDocument('property-named-as-keyword'))
 
   assertStringIncludes(
-    artifacts['types/address.py'],
-    'class_: str | None = Field(default=None, validation_alias="class", serialization_alias="class")',
+    artifacts['types/keywords.py'],
+    'class_: str = Field(validation_alias="class", serialization_alias="class")',
   )
 })
 
 Deno.test('a required property that can be null has no default', () => {
-  const { artifacts } = generate()
+  const { artifacts } = generate(pydanticEntry, toModelPatternDocument('required-nullable-property'))
 
   // The trap: `| None` comes from two facts, absent and null. Only the
   // absent one gives the field a default.
-  assertStringIncludes(artifacts['types/address.py'], '    line2: str | None\n')
+  assertStringIncludes(artifacts['types/batch.py'], '    note: str | None\n')
 })
 
 Deno.test('an enum is a type alias of a Literal', () => {
   const { artifacts } = generate()
 
-  assertEquals(
+  assertStringIncludes(
     artifacts['types/order_status.py'],
-    `from __future__ import annotations
-
-from typing import Literal
-
-
-type OrderStatus = Literal["pending", "shipped", "delivered"]
-`,
+    'type OrderStatus = Literal["placed", "baking", "ready", "delivered", "cancelled"]\n',
   )
 })
 
 Deno.test('additionalProperties alone is a dict, and beside properties the type of the extra fields', () => {
   const { artifacts } = generate()
 
-  assertStringIncludes(artifacts['types/metadata.py'], 'type Metadata = dict[str, str]')
   assertStringIncludes(
-    artifacts['types/order_item.py'],
+    artifacts['types/cake_properties_nutrition.py'],
+    'type CakePropertiesNutrition = dict[str, float]',
+  )
+
+  const beside = generate(pydanticEntry, toModelPatternDocument('properties-and-additional-properties')).artifacts
+
+  assertStringIncludes(
+    beside['types/toppings.py'],
     '__pydantic_extra__: dict[str, int] = Field(init=False)  # pyright: ignore[reportIncompatibleVariableOverride]',
   )
 })
@@ -164,11 +102,8 @@ Deno.test('additionalProperties alone is a dict, and beside properties the type 
 Deno.test('a union is its members, with one import for each', () => {
   const { artifacts } = generate()
 
-  assertStringIncludes(
-    artifacts['types/pet.py'],
-    'type Pet = Cat | Dog\n',
-  )
-  assertStringIncludes(artifacts['types/pet.py'], 'from .cat import Cat')
+  assertStringIncludes(artifacts['types/decoration.py'], 'type Decoration = Topper | Inscription\n')
+  assertStringIncludes(artifacts['types/decoration.py'], 'from .topper import Topper')
 })
 
 Deno.test('self-recursion needs no import', () => {
@@ -181,17 +116,17 @@ Deno.test('self-recursion needs no import', () => {
 })
 
 Deno.test('a cycle of two models imports below the definitions in both modules', () => {
-  const { artifacts } = generate()
+  const { artifacts } = generate(pydanticEntry, toModelPatternDocument('two-objects-that-hold-each-other'))
 
   // The trap: with both imports in the headers, Python cannot load either
   // module. Any model of the cycle can be the first one loaded.
   assertStringIncludes(
-    artifacts['types/employee.py'],
-    'team: Team | None = None\n\n\n\nfrom .team import Team  # noqa: E402\n',
+    artifacts['types/bakery.py'],
+    'owner: BakeryOwner | None = None\n\n\n\nfrom .bakery_owner import BakeryOwner  # noqa: E402\n',
   )
   assertStringIncludes(
-    artifacts['types/team.py'],
-    'members: list[Employee]\n\n\n\nfrom .employee import Employee  # noqa: E402\n',
+    artifacts['types/bakery_owner.py'],
+    'bakery: Bakery | None = None\n\n\n\nfrom .bakery import Bakery  # noqa: E402\n',
   )
 })
 
@@ -455,12 +390,12 @@ Deno.test('an object with properties where a type is written fails and names its
   const [context] = contexts
 
   // The parser gives no such schema: as if another generator had built it.
-  const schema = context.resolveSchemaRefOnce(toRefParts({ $ref: '#/components/schemas/Address' }))
+  const schema = context.resolveSchemaRefOnce(toRefParts({ $ref: '#/components/schemas/Money' }))
 
   assertThrows(
-    () => toPydanticType({ context, destinationPath: '@/types/address.py', schema, required: true }),
+    () => toPydanticType({ context, destinationPath: '@/types/money.py', schema, required: true }),
     Error,
-    '#/components/schemas/Address is an object with properties where a type is written',
+    '#/components/schemas/Money is an object with properties where a type is written',
   )
 })
 

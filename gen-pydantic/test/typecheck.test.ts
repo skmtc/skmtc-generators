@@ -24,7 +24,7 @@ import {
   unionDocument,
 } from '@skmtc/test-support'
 import pydanticEntry from '../mod.ts'
-import { edgeFixture, fixture } from '@skmtc/test-support/documents/fixtures.pydantic'
+import { edgeFixture } from '@skmtc/test-support/documents/fixtures.pydantic'
 import { generate } from './generate.ts'
 import { names } from '@skmtc/test-support/documents/names.pydantic'
 
@@ -32,7 +32,6 @@ import { names } from '@skmtc/test-support/documents/names.pydantic'
 // merges each `allOf`. With `keepAllRefs` it stops the run by design: an
 // `allOf` that keeps a reference has no Python form (see `mod.test.ts`).
 const documents = [
-  { name: 'the plain fixture', document: fixture },
   { name: 'the edge fixture', document: edgeFixture },
   { name: 'cycleDocument', document: cycleDocument },
   { name: 'cycleEdgeDocument', document: cycleEdgeDocument },
