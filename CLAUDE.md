@@ -95,6 +95,8 @@ supports (`@skmtc/cake-shop` on JSR, `cakeShopMainDocument` in
   `test/cakeShop.test.ts`, their `golden` task and their README section.
 - `gen-arktype` has no Cake Shop output. `Category` in Main refers to
   itself, and `gen-arktype` fails the run for a recursive model.
+- `gen-kotlin-jackson` and `gen-kotlin-spring` have no Cake Shop output.
+  They are private packages.
 
 ### Checking the generated output
 These packages have `test/typecheck.test.ts`, which checks the generated
