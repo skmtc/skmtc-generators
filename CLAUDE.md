@@ -312,7 +312,7 @@ deno task edge-cases --check    # fails when the record or the page is stale
 deno task edge-cases --update   # writes .scripts/edge-cases.json and EDGE_CASES.md
 ```
 
-- The cases are the sites of Cake Shop Enhanced (`@skmtc/cake-shop`): one
+- The cases are the sites of Cake Shop Full (`@skmtc/cake-shop`): one
   site for each edge case, with the id of the case in `x-skmtc-edge-case`.
 - A site that is a component schema is a subject for a model generator. A
   site that is an operation is a subject for an operation generator. Each

@@ -48,7 +48,7 @@ jobs:
       - name: Test the edge case script
         run: deno test --allow-read --allow-env --allow-sys .scripts/edge-cases.test.ts
 
-      # The table runs each generator over the sites of Cake Shop Enhanced,
+      # The table runs each generator over the sites of Cake Shop Full,
       # which is a pinned package, so it needs no documents and no toolchain.
       # A failed run of a generator is a state of the table: the run logs
       # its error, and the step still passes.

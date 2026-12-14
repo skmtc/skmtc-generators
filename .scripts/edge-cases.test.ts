@@ -49,7 +49,7 @@ Deno.test('a site that is a component schema is the subject of a model generator
   })
 })
 
-// The trap: a webhook of Enhanced refers to a component that the document
+// The trap: a webhook of Full refers to a component that the document
 // of one component does not have, and the run then fails for each generator.
 Deno.test('the document of a component has no webhooks', () => {
   const subject = toSiteSubject({

@@ -2,7 +2,7 @@
  * The table of generator by edge case: what each stock generator writes for
  * each OpenAPI edge case.
  *
- * Cake Shop Enhanced (`@skmtc/cake-shop`) has one site for each edge case,
+ * Cake Shop Full (`@skmtc/cake-shop`) has one site for each edge case,
  * with the id of the case in `x-skmtc-edge-case`. A site that is a component
  * schema is a subject for a model generator. A site that is an operation is
  * a subject for an operation generator. Each subject gets a document of its
@@ -14,10 +14,10 @@
  * and no document from outside the repository, so CI runs `--check`.
  */
 import { edgeCases } from '@skmtc/cake-shop/edge-cases'
-import enhanced30 from '@skmtc/cake-shop/enhanced/3.0' with { type: 'json' }
-import enhanced31 from '@skmtc/cake-shop/enhanced/3.1' with { type: 'json' }
-import enhanced32 from '@skmtc/cake-shop/enhanced/3.2' with { type: 'json' }
-import { toTaggedSites, type TaggedSite } from '@skmtc/cake-shop/enhanced/tagged-sites'
+import full30 from '@skmtc/cake-shop/full/3.0' with { type: 'json' }
+import full31 from '@skmtc/cake-shop/full/3.1' with { type: 'json' }
+import full32 from '@skmtc/cake-shop/full/3.2' with { type: 'json' }
+import { toTaggedSites, type TaggedSite } from '@skmtc/cake-shop/full/tagged-sites'
 import {
   MODEL,
   NO_FILE,
@@ -45,11 +45,11 @@ export type VersionDocument = {
   document: unknown
 }
 
-/** The documents of Enhanced, the newest version first: a case in two versions is read in the newer one. */
+/** The documents of Full, the newest version first: a case in two versions is read in the newer one. */
 const DOCUMENTS: VersionDocument[] = [
-  { version: '3.2', document: enhanced32 },
-  { version: '3.1', document: enhanced31 },
-  { version: '3.0', document: enhanced30 }
+  { version: '3.2', document: full32 },
+  { version: '3.1', document: full31 },
+  { version: '3.0', document: full30 }
 ]
 
 /** One edge case as a subject of a run. */
@@ -62,7 +62,7 @@ export type CaseSubject = {
   kind: Kind | null
   /** The name of the component, or the method and the path of the operation. `null` with no kind. */
   name: string | null
-  /** Enhanced with only this subject. `null` with no kind. */
+  /** Full with only this subject. `null` with no kind. */
   document: unknown
 }
 
@@ -77,7 +77,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 /**
  * A document with no webhooks. The document of one component has only the
- * components that it refers to, and a webhook of Enhanced refers to others.
+ * components that it refers to, and a webhook of Full refers to others.
  */
 const withoutWebhooks = (document: unknown): unknown =>
   isRecord(document) ? Object.fromEntries(Object.entries(document).filter(([key]) => key !== 'webhooks')) : document
@@ -153,7 +153,7 @@ export type RecordedCase = {
   id: string
   version: string
   kind: Kind | null
-  /** The name of the subject in Enhanced. */
+  /** The name of the subject in Full. */
   subject: string | null
 }
 
@@ -238,7 +238,7 @@ const readPin = async (name: string): Promise<string> => {
   return typeof pin === 'string' ? pin : ''
 }
 
-/** The record of each stock generator over each case of Enhanced. */
+/** The record of each stock generator over each case of Full. */
 const toRecord = async (): Promise<EdgeCaseRecord> => {
   const subjects = toCaseSubjects(DOCUMENTS)
   const generators = await listGenerators(undefined)
@@ -336,7 +336,7 @@ export const toPage = (record: EdgeCaseRecord, texts: CaseText[]): string => {
     'for each edge case. The link of a case goes to its entry on the reference',
     'page, which says what Skmtc does with the case and why.',
     '',
-    'Each case is one site of Cake Shop Enhanced, the example API of Skmtc',
+    'Each case is one site of Cake Shop Full, the example API of Skmtc',
     'with one site for each edge case. Each generator runs over a document',
     'with only that site. The column "Version" is the OpenAPI version of the',
     'document.',

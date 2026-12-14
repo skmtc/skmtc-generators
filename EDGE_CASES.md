@@ -7,12 +7,12 @@ can surprise its author. This page shows what each stock generator writes
 for each edge case. The link of a case goes to its entry on the reference
 page, which says what Skmtc does with the case and why.
 
-Each case is one site of Cake Shop Enhanced, the example API of Skmtc
+Each case is one site of Cake Shop Full, the example API of Skmtc
 with one site for each edge case. Each generator runs over a document
 with only that site. The column "Version" is the OpenAPI version of the
 document.
 
-Record: `jsr:@skmtc/core@0.77.0` and `jsr:@skmtc/cake-shop@0.1.1`.
+Record: `jsr:@skmtc/core@0.77.0` and `jsr:@skmtc/cake-shop@0.2.0`.
 
 ## States
 
