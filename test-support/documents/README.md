@@ -46,15 +46,18 @@ A new file needs an entry in `exports` of `test-support/deno.json`.
 
 ## Model documents
 
-Each `fixtures.*.ts` file starts with `fixture`, a document with each kind
+Most `fixtures.*.ts` files start with `fixture`, a document with each kind
 of schema that a plain API has. These documents are close to each other and
-are not the same: `fixtures.pydantic.ts` and `fixtures.ruby-data.ts` differ
-from `fixtures.go-json.ts` in 2 lines of that first document, and
-`fixtures.typeddict.ts` in 88.
+are not the same. They are on their way out: a test of a plain part of
+OpenAPI runs on Cake Shop Main (`cakeShopMainDocument` of
+`@skmtc/test-support`), and a test of a part that Main does not have runs
+on one pattern of Cake Shop Names (`toModelPatternDocument`).
+`fixtures.go-json.ts` has no `fixture` now. The other exports of a file
+stay: they have what only that generator must handle.
 
 | File | Exports | Used by |
 | --- | --- | --- |
-| `fixtures.go-json.ts` | `fixture`, `edgeFixture`, `namesFixture` | gen-go-json |
+| `fixtures.go-json.ts` | `edgeFixture`, `namesFixture` | gen-go-json |
 | `fixtures.pydantic.ts` | `fixture`, `edgeFixture` | gen-pydantic |
 | `fixtures.ruby-data.ts` | `fixture`, `edgeFixture`, `namesFixture`, `clashFixture` | gen-ruby-data |
 | `fixtures.scala-circe.ts` | `fixture`, `edgeFixture`, `namesFixture`, `inlineFixture` | gen-scala-circe |

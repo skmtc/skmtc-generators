@@ -12,6 +12,7 @@ import type { ResultsItem, ResultType } from '@skmtc/core/Results'
 import type { SystemSettings } from '@skmtc/core/Settings'
 import type { OpenAPIV3 } from 'openapi-types'
 import cakeShopMain31 from '@skmtc/cake-shop/main/3.1' with { type: 'json' }
+import { patterns } from '@skmtc/cake-shop/names/patterns'
 
 type ToArtifactsArgs = Parameters<typeof toArtifacts>[0]
 
@@ -168,6 +169,30 @@ export const toDocumentObject = (value: unknown, name: string): OpenAPIV3.Docume
  * `cake-shop/` folder, and its README shows a part of it.
  */
 export const cakeShopMainDocument: OpenAPIV3.Document = toDocumentObject(cakeShopMain31, 'Cake Shop Main 3.1')
+
+/**
+ * The document of one model pattern of Cake Shop Names (`@skmtc/cake-shop`):
+ * a valid part of OpenAPI that is hard to write as code. The document has
+ * only the schemas of that pattern, in OpenAPI 3.1, so a test of one pattern
+ * does not get the names of another. `names/patterns.ts` of the package has
+ * the list, and `NAMES.md` shows what each generator writes for each one.
+ */
+export const toModelPatternDocument = (id: string): OpenAPIV3.Document => {
+  const pattern = patterns.find(pattern => pattern.id === id)
+
+  assert(pattern !== undefined, `Cake Shop Names has no pattern '${id}'`)
+  assert(pattern.kind === 'model', `The pattern '${id}' of Cake Shop Names is not a model pattern`)
+
+  return toDocumentObject(
+    {
+      openapi: '3.1.0',
+      info: { title: `Cake Shop Names: ${id}`, version: '1.0.0' },
+      paths: {},
+      components: { schemas: pattern.schemas },
+    },
+    `The pattern '${id}'`,
+  )
+}
 
 /** A `head` and a `trace` operation, which some route frameworks have no method for. */
 export const headTraceDocument: OpenAPIV3.Document = {
