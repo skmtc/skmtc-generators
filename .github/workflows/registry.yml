@@ -55,5 +55,13 @@ jobs:
       - name: Check the table of generator by edge case
         run: deno task edge-cases --check
 
+      - name: Test the names script
+        run: deno test --allow-read --allow-env --allow-sys .scripts/names.test.ts
+
+      # The table runs each generator over the forms of Cake Shop Names,
+      # which is a pinned package, as the table of edge cases does.
+      - name: Check the table of generator by form
+        run: deno task names --check
+
       - name: Build the registry
         run: deno task registry
