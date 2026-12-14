@@ -8,7 +8,7 @@
  * the default test task does not grant, and `dotnet` on the PATH.
  */
 import { assertEquals } from '@std/assert'
-import { checkCsharp } from '@skmtc/test-support'
+import { cakeShopMainDocument, checkCsharp } from '@skmtc/test-support'
 import { edge } from '@skmtc/test-support/documents/edge.csharp-http'
 import { generate } from './generate.ts'
 import { petstore } from '@skmtc/test-support/documents/petstore'
@@ -88,6 +88,21 @@ Deno.test({
       'Api/JsonService.generated.cs',
       'Api/RequestService.generated.cs',
     ])
+
+    assertEquals(await checkCsharp({ artifacts, baseFiles }), [])
+  },
+})
+
+// The output in `cake-shop/` is this run's output (`cakeShop.test.ts`), so the
+// code that the README shows passes the same check.
+Deno.test({
+  name: 'typecheck - the output for Cake Shop Main compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(cakeShopMainDocument)
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 29)
 
     assertEquals(await checkCsharp({ artifacts, baseFiles }), [])
   },

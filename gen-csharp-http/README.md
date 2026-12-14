@@ -84,6 +84,35 @@ sends a body of a JSON media type other than `application/json` with its own
 request. Thus the request has a `Content-Length`, and `HttpClient` does not send
 it in chunks.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the operations `listCakes` and `createOrder`, so you
+can compare generators. This generator names a method from its method and
+path: `CreateApiOrdersAsync`.
+
+`listCakes` gets no method from this generator. Its query parameter `tags`
+is an array with `explode: false`, which is one of the [limits](#limits).
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+From `Api/OrdersService.generated.cs`:
+
+```csharp
+    public Task<Order> CreateApiOrdersAsync(NewOrder body, CancellationToken cancellationToken = default)
+    {
+        var request = new ApiRequest(HttpMethod.Post, "/orders")
+            .WithBody(body);
+
+        return client.SendAsync<Order>(request, cancellationToken);
+    }
+```
+
+<!-- cake-shop:end -->
+
 ## Set up a project
 
 1. Point `basePath` at the folder of your C# project. The namespace gets the
