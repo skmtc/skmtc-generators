@@ -20,7 +20,7 @@ import type { RefName } from '@skmtc/core/RefName'
 import typedDictEntry from './mod.ts'
 import { toTypedDictType } from './src/TypedDict.ts'
 import { snakeCase } from '@skmtc/lang-python'
-import { fixture, intersectionFixture } from './test/fixtures.ts'
+import { fixture, intersectionFixture } from '@skmtc/test-support/documents/fixtures.typeddict'
 import { generate } from './test/generate.ts'
 
 Deno.test('every model renders to its own module', () => {

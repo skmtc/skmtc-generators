@@ -9,7 +9,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkRuby } from '@skmtc/test-support'
-import { clashFixture, edgeFixture, fixture, namesFixture } from './fixtures.ts'
+import { clashFixture, edgeFixture, fixture, namesFixture } from '@skmtc/test-support/documents/fixtures.ruby-data'
 import { generate } from './generate.ts'
 
 /**

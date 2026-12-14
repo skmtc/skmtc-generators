@@ -18,7 +18,7 @@ import { OasDocument } from '@skmtc/core/OasDocument'
 import { OasObject } from '@skmtc/core/OasObject'
 import * as log from '@std/log/logger'
 import erlangJsonEntry, { toErlangJsonValue } from './mod.ts'
-import { edgeFixture } from './test/fixtures.ts'
+import { edgeFixture } from '@skmtc/test-support/documents/fixtures.erlang-json'
 import { generate, settings } from './test/generate.ts'
 
 const intersectionFixture = {

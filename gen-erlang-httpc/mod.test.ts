@@ -12,7 +12,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { generate } from './test/generate.ts'
-import { petstore } from './test/petstore.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore.erlang-httpc'
 
 Deno.test('one module for each service, and the models', () => {
   const { artifacts, manifest } = generate(petstore)

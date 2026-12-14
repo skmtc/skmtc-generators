@@ -11,7 +11,7 @@
 import { assertEquals } from '@std/assert'
 import { runSwift } from '@skmtc/test-support'
 import { generate } from './generate.ts'
-import { petstore } from './petstore.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore'
 
 Deno.test({
   name: 'wire - the client writes each value of a request as the README says',

@@ -12,7 +12,7 @@
  * `test/typecheck.test.ts` compiles and runs this same output with `ruby`.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { clashFixture, edgeFixture, namesFixture } from './test/fixtures.ts'
+import { clashFixture, edgeFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.ruby-data'
 import { generate } from './test/generate.ts'
 
 const intersectionFixture = {

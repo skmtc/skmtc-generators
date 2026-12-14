@@ -8,9 +8,9 @@
  * `test/typecheck.test.ts` compiles this same output.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { edge } from './test/edge.ts'
+import { edge } from '@skmtc/test-support/documents/edge.swift-urlsession'
 import { generate } from './test/generate.ts'
-import { petstore } from './test/petstore.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore'
 
 const PETS = 'Sources/PetStore/PetsService.generated.swift'
 const SESSION = 'Sources/PetStore/SessionService.generated.swift'

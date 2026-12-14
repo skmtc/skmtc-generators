@@ -9,10 +9,10 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkRust } from '@skmtc/test-support'
-import { edge, names } from './edge.ts'
+import { edge, names } from '@skmtc/test-support/documents/edge.rust-reqwest'
 import { generate } from './generate.ts'
-import { petstore } from './petstore.ts'
-import { wire } from './wire.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore.rust-reqwest'
+import { wire } from '@skmtc/test-support/documents/wire.rust-reqwest'
 
 const baseFiles = [new URL('../base-files/', import.meta.url)]
 

@@ -23,7 +23,7 @@ import {
   unionDocument,
 } from '@skmtc/test-support'
 import typedDictEntry from '../mod.ts'
-import { fixture } from './fixtures.ts'
+import { fixture } from '@skmtc/test-support/documents/fixtures.typeddict'
 import { generate } from './generate.ts'
 
 // `intersectionDocument` is here with the default settings, where the parser

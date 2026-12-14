@@ -8,7 +8,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkSwift } from '@skmtc/test-support'
-import { edgeFixture, namesFixture } from './fixtures.ts'
+import { edgeFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.swift-codable'
 import { generate } from './generate.ts'
 
 /** The hand-written files that the output reads: `JSONValue` and `Indirect`. */

@@ -14,7 +14,7 @@ import {
   namesFixture,
   textFixture,
   unionFixture,
-} from './fixtures.ts'
+} from '@skmtc/test-support/documents/fixtures.java-jackson'
 import { generate } from './generate.ts'
 
 Deno.test({

@@ -9,7 +9,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkErlang } from '@skmtc/test-support'
-import { edgeFixture } from './fixtures.ts'
+import { edgeFixture } from '@skmtc/test-support/documents/fixtures.erlang-json'
 import { generate } from './generate.ts'
 
 /**

@@ -11,7 +11,7 @@
  * `test/typecheck.test.ts` compiles this same output with `swiftc`.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { edgeFixture, namesFixture } from './test/fixtures.ts'
+import { edgeFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.swift-codable'
 import { generate } from './test/generate.ts'
 
 const intersectionFixture = {

@@ -5,7 +5,8 @@
  */
 import { assert, assertEquals, assertExists } from '@std/assert'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { kitchenSinkBasePath, kitchenSinkDocument, runKitchenSink } from './helpers/kitchenSink.ts'
+import { kitchenSinkDocument } from '@skmtc/test-support/documents/kitchenSink.md-docs'
+import { kitchenSinkBasePath, runKitchenSink } from './helpers/kitchenSink.ts'
 import { toParsedDocument } from './helpers/toParsedDocument.ts'
 import { toDocsExportPath } from '../src/paths.ts'
 

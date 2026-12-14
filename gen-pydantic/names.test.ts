@@ -6,7 +6,7 @@
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import pydanticEntry from './mod.ts'
 import { generate } from './test/generate.ts'
-import { names } from './test/names.ts'
+import { names } from '@skmtc/test-support/documents/names.pydantic'
 
 const alias = (name: string, type: string, key: string) =>
   `    ${name}: ${type} | None = Field(default=None, validation_alias="${key}", serialization_alias="${key}")\n`

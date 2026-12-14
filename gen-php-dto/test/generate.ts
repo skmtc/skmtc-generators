@@ -2,7 +2,7 @@ import type { ClientSettings } from '@skmtc/core/Settings'
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toArtifacts } from '@skmtc/core/toArtifacts'
 import phpDtoEntry from '../mod.ts'
-import { fixture } from './fixtures.ts'
+import { fixture } from '@skmtc/test-support/documents/fixtures.php-dto'
 
 /** The settings of a project that loads its classes by PSR-4. */
 export const settings: ClientSettings = {

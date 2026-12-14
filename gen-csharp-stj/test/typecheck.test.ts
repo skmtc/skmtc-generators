@@ -8,7 +8,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkCsharp } from '@skmtc/test-support'
-import { edgeFixture, kindsFixture } from './fixtures.ts'
+import { edgeFixture, kindsFixture } from '@skmtc/test-support/documents/fixtures.csharp-stj'
 import { generate } from './generate.ts'
 
 Deno.test({

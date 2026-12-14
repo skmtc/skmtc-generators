@@ -1,7 +1,7 @@
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toArtifacts } from '@skmtc/core/toArtifacts'
 import pydanticEntry from '../mod.ts'
-import { fixture } from './fixtures.ts'
+import { fixture } from '@skmtc/test-support/documents/fixtures.pydantic'
 
 /** Runs the generator over a document through the real pipeline. */
 export const generate = (entry = pydanticEntry, document: unknown = fixture) => {

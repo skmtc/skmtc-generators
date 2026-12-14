@@ -9,10 +9,10 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkCsharp } from '@skmtc/test-support'
-import { edge } from './edge.ts'
+import { edge } from '@skmtc/test-support/documents/edge.csharp-http'
 import { generate } from './generate.ts'
-import { petstore } from './petstore.ts'
-import { wire } from './wire.ts'
+import { petstore } from '@skmtc/test-support/documents/petstore'
+import { wire } from '@skmtc/test-support/documents/wire.csharp-http'
 
 const baseFiles = [new URL('../base-files/', import.meta.url)]
 

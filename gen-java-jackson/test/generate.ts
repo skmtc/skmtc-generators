@@ -1,7 +1,7 @@
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toArtifacts } from '@skmtc/core/toArtifacts'
 import jacksonEntry from '../mod.ts'
-import { fixture } from './fixtures.ts'
+import { fixture } from '@skmtc/test-support/documents/fixtures.java-jackson'
 
 type RunSettings = Parameters<typeof toArtifacts>[0]['settings']
 

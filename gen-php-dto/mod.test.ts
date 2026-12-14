@@ -11,7 +11,7 @@
  * `test/typecheck.test.ts` loads this same output with `php`.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { formsFixture, namesFixture } from './test/fixtures.ts'
+import { formsFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.php-dto'
 import { generate } from './test/generate.ts'
 
 const intersectionFixture = {
