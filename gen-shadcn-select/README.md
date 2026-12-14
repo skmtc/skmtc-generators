@@ -25,6 +25,92 @@ generators in `settings.skip` of `skmtc.config.json`:
 }
 ```
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the operations `listCakes` (`GET /cakes`) and
+`createOrder` (`POST /orders`), so you can compare generators.
+gen-shadcn-select writes a select only for an operation that answers with
+a list of objects, so it shows `listCakes`.
+
+The code below is the output as the generator writes it, with no formatter.
+Skmtc does not format code: your project's formatter does.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+`src/inputs/CakesSelect.generated.tsx`:
+
+```tsx
+import {useGetApiCakes} from '@/services/useGetApiCakes.generated.ts'
+import {SelectItem, Select, SelectContent, SelectTrigger, SelectValue} from '@/components/ui/select.tsx'
+import {FormField, FormItem, FormLabel, FormControl, FormMessage} from '@/components/ui/form'
+import {Lens} from '@hookform/lenses'
+
+export type CakesSelectProps = {onChange: (value: string) => void, value: string, placeholder: string};
+
+export const CakesSelect = (props: CakesSelectProps) => {
+
+
+  const { data } = useGetApiCakes({})
+
+  return (
+    <Select onValueChange={props.onChange} defaultValue={props.value}>
+      <SelectTrigger className="w-full">
+        <SelectValue placeholder={props.placeholder} />
+      </SelectTrigger>
+      <SelectContent>{data?.items?.map(item => (
+        <SelectItem key={item.id} value={item.id}>
+          {item.id}
+        </SelectItem>
+      ))}</SelectContent>
+    </Select>
+  )
+};
+
+export type CakesSelectFieldProps = {
+  lens: Lens<string>
+  label?: string
+  placeholder?: string
+};
+
+export const CakesSelectField = ({
+  label,
+  lens,
+  placeholder
+}: CakesSelectFieldProps) => {
+  if(!lens) {
+    return null
+  }
+
+  const { control, name } = lens.interop()
+
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field: { onChange, value } }) => (
+        <FormItem className="flex flex-col gap-2 px-px">
+          {label && <FormLabel>{label}</FormLabel>}
+          <FormControl>
+            <CakesSelect
+              onChange={onChange}
+              value={value}
+              placeholder={placeholder}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  )
+};
+```
+
+<!-- cake-shop:end -->
+
 ## Change what it writes
 
 To change the code that this generator writes, clone it into your project.

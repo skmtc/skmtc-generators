@@ -25,6 +25,54 @@ generators in `settings.skip` of `skmtc.config.json`:
 }
 ```
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the operations `listCakes` (`GET /cakes`) and
+`createOrder` (`POST /orders`), so you can compare generators.
+gen-shadcn-table writes a table only for an operation that answers with a
+list of objects, so it shows `listCakes`.
+
+The code below is the output as the generator writes it, with no formatter.
+Skmtc does not format code: your project's formatter does.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+`src/tables/CakesTable.generated.tsx`:
+
+```tsx
+import type {Cake} from '@/types/cake.generated.ts'
+import {DataTableColumnHeader} from '@/components/data-table/data-table-column-header'
+import {useGetApiCakes} from '@/services/useGetApiCakes.generated.ts'
+import {DataTable} from '@/components/data-table/data-table.tsx'
+
+const columns = [];
+
+export const CakesTable = () => {
+  const { data } = useGetApiCakes({})
+
+  console.log("useGetApiCakes", data)
+
+  return (
+  <div className="flex flex-col gap-4 p-4 w-full">
+    
+      
+      
+    
+    <DataTable
+      columns={columns}
+      data={data?.items ?? []}
+    />
+  </div>
+  )
+};
+```
+
+<!-- cake-shop:end -->
+
 ## Change what it writes
 
 To change the code that this generator writes, clone it into your project.
