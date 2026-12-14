@@ -132,6 +132,9 @@ The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-go-ht
 folder has the whole output, with the types of `@skmtc/gen-go-json`, and
 [the document](https://jsr.io/@skmtc/cake-shop) is on JSR.
 
+[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-go-http)
+shows what this generator writes for each OpenAPI edge case.
+
 ### The text of a value in a request
 
 | Value | In a path, a query or a header |

@@ -45,3 +45,10 @@ export const createApiOrders = async (body: unknown) => {
 ```
 
 <!-- cake-shop:end -->
+
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-fetch-example/cake-shop)
+folder has the whole output, and
+[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
+[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-fetch-example)
+shows what this generator writes for each OpenAPI edge case.

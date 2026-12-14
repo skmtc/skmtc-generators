@@ -403,6 +403,24 @@ const readText = async (file: URL): Promise<string> => {
   }
 }
 
+/** The address of the section of a generator on the page. */
+export const toSectionLink = (folder: string): string =>
+  `https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#${folder}`
+
+/** The generators of the record whose README does not link to their section. One with no README has no link. */
+const toMissingLinks = async ({ generators }: EdgeCaseRecord): Promise<string[]> => {
+  const checked = await Promise.all(
+    Object.keys(generators).map(async folder => ({
+      folder,
+      readme: await readText(new URL(`${folder}/README.md`, ROOT))
+    }))
+  )
+
+  return checked
+    .filter(({ folder, readme }) => readme !== '' && !readme.includes(toSectionLink(folder)))
+    .map(({ folder }) => folder)
+}
+
 const main = async (args: string[]): Promise<number> => {
   const record = await toRecord()
   const page = toPage(record, edgeCases)
@@ -420,13 +438,16 @@ const main = async (args: string[]): Promise<number> => {
       ...((await readText(PAGE_FILE)) === page ? [] : ['EDGE_CASES.md'])
     ]
 
+    const unlinked = await toMissingLinks(record)
+
     stale.forEach(file => console.error(`${file} is not what the generators write now.`))
+    unlinked.forEach(folder => console.error(`${folder}/README.md has no link to ${toSectionLink(folder)}`))
 
     if (stale.length > 0) {
       console.error('\nRun `deno task edge-cases --update`, read the difference, and commit both files.')
     }
 
-    return stale.length > 0 ? 1 : 0
+    return stale.length + unlinked.length > 0 ? 1 : 0
   }
 
   console.log(page)

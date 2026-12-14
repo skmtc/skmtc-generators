@@ -392,6 +392,13 @@ object Order:
 
 <!-- cake-shop:end -->
 
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-scala-circe/cake-shop)
+folder has the whole output, and
+[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
+[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-scala-circe)
+shows what this generator writes for each OpenAPI edge case.
+
 ## Set up a project
 
 1. Add circe to your build: `"io.circe" %% "circe-core" % "0.14.17"` in

@@ -25,6 +25,11 @@ and a file of its own, `userPropertiesAddress` in
 Since 0.3.0 the output checks formats, lengths and patterns, so it is
 stricter: a value outside them passed before and fails now.
 
+## OpenAPI edge cases
+
+[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-arktype)
+shows what this generator writes for each OpenAPI edge case.
+
 ## Change what it writes
 
 To change the code that this generator writes, clone it into your project.

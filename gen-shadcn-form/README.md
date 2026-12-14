@@ -148,6 +148,13 @@ export const CreateOrdersForm = (props: CreateOrdersFormProps) => {
 
 <!-- cake-shop:end -->
 
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-shadcn-form/cake-shop)
+folder has the whole output, and
+[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
+[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-shadcn-form)
+shows what this generator writes for each OpenAPI edge case.
+
 ## Change what it writes
 
 To change the code that this generator writes, clone it into your project.

@@ -272,6 +272,13 @@ pub struct Order {
 
 <!-- cake-shop:end -->
 
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-rust-serde/cake-shop)
+folder has the whole output, and
+[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
+[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-rust-serde)
+shows what this generator writes for each OpenAPI edge case.
+
 ## Set up a project
 
 1. Add the two crates to your `Cargo.toml`:

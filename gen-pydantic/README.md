@@ -231,6 +231,13 @@ class Order(BaseModel):
 
 <!-- cake-shop:end -->
 
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-pydantic/cake-shop)
+folder has the whole output, and
+[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
+[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-pydantic)
+shows what this generator writes for each OpenAPI edge case.
+
 ## Set up a project
 
 1. Point `basePath` at the folder of your Python package. Models go to

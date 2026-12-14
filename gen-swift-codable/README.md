@@ -376,6 +376,13 @@ public struct Order: Codable, Hashable, Sendable {
 
 <!-- cake-shop:end -->
 
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-swift-codable/cake-shop)
+folder has the whole output, and
+[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
+[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-swift-codable)
+shows what this generator writes for each OpenAPI edge case.
+
 ## Set up a project
 
 1. Point `basePath` at a folder of your Swift module, such as
