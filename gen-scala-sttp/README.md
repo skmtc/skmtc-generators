@@ -97,6 +97,54 @@ The client sends a body with the `Content-Type` of the document. A JSON
 media type other than `application/json` keeps its own. The client sends
 no body for `None`.
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the same two operations, `listCakes` and `createOrder`,
+so you can compare generators. This generator names a method from its method
+and path: `getApiCakes` and `createApiOrders`.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+From `api/CakesService.generated.scala`:
+
+```scala
+  def getApiCakes(
+    flavor: Option[Flavor] = None,
+    vegan: Option[Boolean] = None,
+    tags: Option[List[String]] = None,
+    limit: Option[Long] = None,
+    cursor: Option[String] = None,
+    xRequestId: Option[UUID] = None
+  ): Request[Either[ApiError, CakePage]] =
+    client
+      .request(Method.GET, "/cakes")
+      .query("flavor", flavor)
+      .query("vegan", vegan)
+      .query("tags", tags)
+      .query("limit", limit)
+      .query("cursor", cursor)
+      .header("X-Request-Id", xRequestId)
+      .as[CakePage]
+```
+
+From `api/OrdersService.generated.scala`:
+
+```scala
+  def createApiOrders(
+    body: NewOrder
+  ): Request[Either[ApiError, Order]] =
+    client
+      .request(Method.POST, "/orders")
+      .body(body, "application/json")
+      .as[Order]
+```
+
+<!-- cake-shop:end -->
+
 ## Set up a project
 
 1. Point `basePath` at the folder of your Scala package, for example
