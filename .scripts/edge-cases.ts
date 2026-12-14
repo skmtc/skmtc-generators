@@ -206,11 +206,21 @@ const isPrivate = async (folder: string): Promise<boolean> => {
   return isRecord(config) && config.private === true
 }
 
-/** The states of one generator, or `null` for a generator that takes no site. */
-export const scoreGenerator = async (
-  { folder, peers: peerFolders, setup }: Awaited<ReturnType<typeof listGenerators>>[number],
-  subjects: CaseSubject[]
-): Promise<GeneratorCases | null> => {
+type ListedGenerator = Awaited<ReturnType<typeof listGenerators>>[number]
+
+/** One stock generator, ready to run over the document of a subject. */
+export type Runner = {
+  kind: Kind
+  /** The setup of the generator, with the settings of the generators it inserts. */
+  setup: ListedGenerator['setup']
+  /** The files of a run over a document, or the buckets of a run that failed. */
+  run: (document: unknown) => ReturnType<typeof runGenerator>
+  /** What a subject of the generator came to. */
+  toSubjectOutcome: (subject: CaseSubject) => Outcome
+}
+
+/** The runner of one generator, or `null` for a generator that takes no site. */
+export const toRunner = async ({ folder, peers: peerFolders, setup }: ListedGenerator): Promise<Runner | null> => {
   const entry = await loadEntry(folder)
   const kind = toKind(entry.type)
 
@@ -221,13 +231,24 @@ export const scoreGenerator = async (
   const peers = await Promise.all(peerFolders.map(loadEntry))
   const settings = Object.assign({}, ...peerFolders.map(peer => setups[peer]?.settings), setup.settings)
   const { fallbacks } = toModelSetup({ folder, entry, setup })
+  const run = (document: unknown) => runGenerator({ entry, peers, setup: { settings }, document })
 
-  return toGeneratorCases({
+  return {
     kind,
-    subjects,
-    run: ({ name, document }) =>
-      toOutcome({ name: name ?? '', ...runGenerator({ entry, peers, setup: { settings }, document }), fallbacks })
-  })
+    setup,
+    run,
+    toSubjectOutcome: ({ name, document }) => toOutcome({ name: name ?? '', ...run(document), fallbacks })
+  }
+}
+
+/** The states of one generator, or `null` for a generator that takes no site. */
+export const scoreGenerator = async (
+  generator: ListedGenerator,
+  subjects: CaseSubject[]
+): Promise<GeneratorCases | null> => {
+  const runner = await toRunner(generator)
+
+  return runner === null ? null : toGeneratorCases({ kind: runner.kind, subjects, run: runner.toSubjectOutcome })
 }
 
 /** The pin of a package in the root `deno.json`. */

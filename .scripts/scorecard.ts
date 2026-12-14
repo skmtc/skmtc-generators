@@ -368,7 +368,7 @@ type CompileBucketsArgs = {
 }
 
 /** The buckets of the compile of one run's output. */
-const toCompileBuckets = async ({ checker, artifacts, setup }: CompileBucketsArgs): Promise<string[]> => {
+export const toCompileBuckets = async ({ checker, artifacts, setup }: CompileBucketsArgs): Promise<string[]> => {
   const errors = await compile({
     checker,
     artifacts,
