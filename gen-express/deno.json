@@ -9,6 +9,7 @@
     "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.9"
   },
   "tasks": {
+    "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",
     "test": "deno test --allow-env --allow-sys --allow-read",
     "test:coverage": "deno test --allow-env --allow-sys --allow-read --coverage=coverage",
     "coverage:report": "deno coverage coverage --lcov --output=coverage.lcov --include='/gen-express/'",
@@ -30,6 +31,7 @@
     "exclude": [
       "**/*.test.ts",
       "test/",
+      "cake-shop/",
       "deno.lock",
       "**/CLAUDE.md",
       "coverage/",

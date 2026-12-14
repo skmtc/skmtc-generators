@@ -53,6 +53,70 @@ only what gen-effect-http inserts, name the other two in `settings.skip` of
 { "settings": { "skip": ["@skmtc/gen-effect-schema", "@skmtc/gen-typescript"] } }
 ```
 
+## Output for Cake Shop
+
+Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
+part of OpenAPI that Skmtc supports. Each stock generator of operations
+shows its output for the same two operations, `listCakes` (`GET /cakes`)
+and `createOrder` (`POST /orders`), so you can compare generators.
+
+The code below is the output as the generator writes it, with no formatter.
+Skmtc does not format code: your project's formatter does.
+
+<!-- cake-shop:start -->
+
+<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->
+
+`src/client-effect/getApiCakes.generated.ts`:
+
+```ts
+import {Flavor} from '@/schema-effect/flavor.generated.ts'
+import {Schema, Effect} from 'effect'
+import {CakePage} from '@/schema-effect/cakePage.generated.ts'
+import {HttpClient, HttpClientRequest, HttpClientResponse} from 'effect/http'
+
+export const GetApiCakesParams = Schema.Struct({flavor: Schema.optional(Flavor), vegan: Schema.optional(Schema.Boolean), tags: Schema.optional(Schema.mutable(Schema.Array(Schema.String))), limit: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(100))), cursor: Schema.optional(Schema.String), 'X-Request-Id': Schema.optional(Schema.String.check(Schema.isGUID()))});
+
+export const getApiCakes = (params: typeof GetApiCakesParams.Type) =>
+  Effect.gen(function* () {
+    const client = yield* HttpClient.HttpClient;
+    const request = HttpClientRequest.get(`/cakes`).pipe(
+      HttpClientRequest.setUrlParams({flavor: params.flavor, vegan: params.vegan, tags: params.tags, limit: params.limit, cursor: params.cursor}),
+      HttpClientRequest.setHeaders({'X-Request-Id': params['X-Request-Id'] === undefined ? undefined : String(params['X-Request-Id'])}),
+    );
+    const response = yield* client.execute(request);
+    return yield* HttpClientResponse.schemaBodyJson(CakePage)(response);
+  });
+```
+
+`src/client-effect/createApiOrders.generated.ts`:
+
+```ts
+import {Schema, Effect} from 'effect'
+import {NewOrder} from '@/schema-effect/newOrder.generated.ts'
+import {Order} from '@/schema-effect/order.generated.ts'
+import {HttpClient, HttpClientRequest, HttpClientResponse} from 'effect/http'
+
+export const CreateApiOrdersParams = Schema.Struct({session: Schema.optional(Schema.String)});
+
+export const createApiOrders = (body: typeof NewOrder.Type) =>
+  Effect.gen(function* () {
+    const client = yield* HttpClient.HttpClient;
+    const request = yield* HttpClientRequest.post("/orders").pipe(
+      HttpClientRequest.schemaBodyJson(NewOrder)(body),
+    );
+    const response = yield* client.execute(request);
+    return yield* HttpClientResponse.schemaBodyJson(Order)(response);
+  });
+```
+
+<!-- cake-shop:end -->
+
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-effect-http/cake-shop)
+folder has the whole output, with what this generator inserts from the
+other generators of its stack.
+[The document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
 ## Change what it writes
 
 To change the code that this generator writes, clone it into your project.
