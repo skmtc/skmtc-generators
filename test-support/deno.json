@@ -8,7 +8,7 @@
     "./documents/edge.csharp-http": "./documents/edge.csharp-http.ts",
     "./documents/edge.go-http": "./documents/edge.go-http.ts",
     "./documents/edge.httpx-pydantic": "./documents/edge.httpx-pydantic.ts",
-    "./documents/edge.java-http": "./documents/edge.java-http.ts",
+    "./documents/edge": "./documents/edge.ts",
     "./documents/edge.php-guzzle": "./documents/edge.php-guzzle.ts",
     "./documents/edge.rust-reqwest": "./documents/edge.rust-reqwest.ts",
     "./documents/edge.scala-sttp": "./documents/edge.scala-sttp.ts",

@@ -24,9 +24,9 @@ A new file needs an entry in `exports` of `test-support/deno.json`.
 | `petstore.java-http.ts` | `petstore` | gen-java-http | `petstore.ts` with a description on two parameters |
 | `petstore.rust-reqwest.ts` | `petstore` | gen-rust-reqwest | `petstore.ts` with a description on one parameter |
 | `petstore.erlang-httpc.ts` | `petstore` | gen-erlang-httpc | A larger pet store |
+| `edge.ts` | `edge` | gen-java-http, gen-ruby-faraday | Differs from `edge.go-http.ts` in 11 lines |
 | `edge.go-http.ts` | `edge` | gen-go-http | Names and media types that a plain document does not have |
 | `edge.scala-sttp.ts` | `edge` | gen-scala-sttp | `edge.go-http.ts` with another tag name |
-| `edge.java-http.ts` | `edge` | gen-java-http, gen-ruby-faraday | Differs from `edge.go-http.ts` in 11 lines |
 | `edge.httpx-pydantic.ts` | `edge` | gen-httpx-pydantic | Differs from `edge.go-http.ts` in 11 lines |
 | `edge.csharp-http.ts` | `edge` | gen-csharp-http | Differs from `edge.go-http.ts` in 25 lines |
 | `edge.rust-reqwest.ts` | `edge`, `names` | gen-rust-reqwest | Differs from `edge.go-http.ts` in 59 lines. `names` has models with the names of the hand-written client |

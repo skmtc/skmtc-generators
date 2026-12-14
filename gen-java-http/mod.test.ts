@@ -8,7 +8,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { generate } from './test/generate.ts'
-import { edge } from '@skmtc/test-support/documents/edge.java-http'
+import { edge } from '@skmtc/test-support/documents/edge'
 import { petstore } from '@skmtc/test-support/documents/petstore.java-http'
 import { wire } from '@skmtc/test-support/documents/wire.java-http'
 

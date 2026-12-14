@@ -11,7 +11,7 @@
 import { assertEquals } from '@std/assert'
 import { checkRuby } from '@skmtc/test-support'
 import { clash } from '@skmtc/test-support/documents/clash.ruby-faraday'
-import { edge } from '@skmtc/test-support/documents/edge.java-http'
+import { edge } from '@skmtc/test-support/documents/edge'
 import { generate } from './generate.ts'
 import { petstore } from '@skmtc/test-support/documents/petstore'
 import { wire } from '@skmtc/test-support/documents/wire.ruby-faraday'

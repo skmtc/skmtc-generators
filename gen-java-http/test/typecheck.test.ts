@@ -11,7 +11,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkJava } from '@skmtc/test-support'
-import { edge } from '@skmtc/test-support/documents/edge.java-http'
+import { edge } from '@skmtc/test-support/documents/edge'
 import { generate } from './generate.ts'
 import { petstore } from '@skmtc/test-support/documents/petstore.java-http'
 import { wire } from '@skmtc/test-support/documents/wire.java-http'
