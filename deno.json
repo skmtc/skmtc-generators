@@ -1,7 +1,7 @@
 {
   "imports": {
     "@skmtc/core": "jsr:@skmtc/core@0.77.0",
-    "@skmtc/cake-shop": "jsr:@skmtc/cake-shop@0.3.0",
+    "@skmtc/cake-shop": "jsr:@skmtc/cake-shop@0.4.0",
     "@std/assert": "jsr:@std/assert@^1.0.0",
     "@std/yaml": "jsr:@std/yaml@^1.0.0",
     "@std/log": "jsr:@std/log@^0.224.6",
@@ -60,6 +60,7 @@
     "scorecard": "deno run --allow-read --allow-write --allow-env --allow-sys --allow-run .scripts/scorecard.ts",
     "edge-cases": "deno run --allow-read --allow-write=.scripts/edge-cases.json,EDGE_CASES.md --allow-env --allow-sys .scripts/edge-cases.ts",
     "names": "deno run --allow-read --allow-write=.scripts/names.json,NAMES.md --allow-env --allow-sys .scripts/names.ts",
+    "names:compile": "deno run --allow-all .scripts/names.ts --compile",
     "quality": "deno run --allow-read --allow-write=.scripts/quality --allow-env .scripts/quality.ts",
     "registry": "deno run --allow-read --allow-write --allow-run=deno .scripts/build-registry.ts",
     "release": "deno run --allow-read --allow-write --allow-env --allow-net --allow-run .scripts/release.ts"

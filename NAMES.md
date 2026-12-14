@@ -1,18 +1,18 @@
-# Forms that are hard to render, by generator
+# Patterns that are hard to render, by generator
 
 <!-- `deno task names --update` writes this page. Do not edit it. -->
 
-A form is a part of a valid OpenAPI document that is hard to write as
+A pattern is a part of a valid OpenAPI document that is hard to write as
 code: a property with the key `class`, two keys that give one name, a
-component that is a string, a date-time in a path. Skmtc parses each form
+component that is a string, a date-time in a path. Skmtc parses each pattern
 with no issue. This page shows what each stock generator writes for it.
 
-Each form is one entry of [Cake Shop Names](https://github.com/skmtc/skmtc/blob/main/deno/cake-shop/names/README.md), a document of
-Skmtc with each form once. [The list of forms](https://github.com/skmtc/skmtc/blob/main/deno/cake-shop/names/forms.ts) says what each
-form has and why it needs care. Each generator runs over a document with
-only that form, in OpenAPI 3.1.
+Each pattern is one entry of [Cake Shop Names](https://github.com/skmtc/skmtc/blob/main/deno/cake-shop/names/README.md), a document of
+Skmtc with each pattern once. [The list of patterns](https://github.com/skmtc/skmtc/blob/main/deno/cake-shop/names/patterns.ts) says what each
+pattern has and why it needs care. Each generator runs over a document with
+only that pattern, in OpenAPI 3.1.
 
-Record: `jsr:@skmtc/core@0.77.0` and `jsr:@skmtc/cake-shop@0.3.0`.
+Record: `jsr:@skmtc/core@0.77.0` and `jsr:@skmtc/cake-shop@0.4.0`.
 
 ## States
 
@@ -26,11 +26,11 @@ Record: `jsr:@skmtc/core@0.77.0` and `jsr:@skmtc/cake-shop@0.3.0`.
 
 A state says that the generator wrote code. It does not say that the
 code compiles, or that it is correct. A fallback type is the correct
-code for a form with no type, such as the empty schema.
+code for a pattern with no type, such as the empty schema.
 
 ## Model generators
 
-The subject of a form is one component schema of it.
+The subject of a pattern is one component schema of it.
 
 | Generator | rendered | fallback | no file | failed | skipped |
 | --- | --- | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ The subject of a form is one component schema of it.
 | gen-valibot | 74 | 3 | 0 | 0 | 0 |
 | gen-zod | 74 | 3 | 0 | 0 | 0 |
 
-| Form | arktype | csharp-stj | effect-schema | erlang-json | go-json | java-jackson | php-dto | pydantic | ruby-data | rust-serde | scala-circe | swift-codable | typeddict | typescript | valibot | zod |
+| Pattern | arktype | csharp-stj | effect-schema | erlang-json | go-json | java-jackson | php-dto | pydantic | ruby-data | rust-serde | scala-circe | swift-codable | typeddict | typescript | valibot | zod |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `property-keys-clash-after-change-of-case` | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered |
 | `property-keys-clash-in-other-order` | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered |
@@ -133,7 +133,7 @@ The subject of a form is one component schema of it.
 
 ## Operation generators
 
-The subject of a form is its operation.
+The subject of a pattern is its operation.
 
 | Generator | rendered | fallback | no file | failed | skipped |
 | --- | --- | --- | --- | --- | --- |
@@ -160,7 +160,7 @@ The subject of a form is its operation.
 | gen-tanstack-query-fetch-zod | 63 | 0 | 0 | 0 | 7 |
 | gen-tanstack-query-supabase-zod | 63 | 0 | 0 | 0 | 7 |
 
-| Form | csharp-http | effect-http | erlang-httpc | express | fetch-example | go-http | hono | httpx-pydantic | java-http | md-docs | msw | php-guzzle | ruby-faraday | rust-reqwest | scala-sttp | shadcn-form | shadcn-select | shadcn-table | supabase-hono | swift-urlsession | tanstack-query-fetch-zod | tanstack-query-supabase-zod |
+| Pattern | csharp-http | effect-http | erlang-httpc | express | fetch-example | go-http | hono | httpx-pydantic | java-http | md-docs | msw | php-guzzle | ruby-faraday | rust-reqwest | scala-sttp | shadcn-form | shadcn-select | shadcn-table | supabase-hono | swift-urlsession | tanstack-query-fetch-zod | tanstack-query-supabase-zod |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `parameter-same-name-in-path-and-query` | rendered | rendered | rendered | rendered | skipped | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
 | `parameter-same-name-in-query-and-header` | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
@@ -233,7 +233,87 @@ The subject of a form is its operation.
 | `parameter-refers-to-parameter-component` | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
 | `parameter-with-content` | skipped | rendered | rendered | rendered | rendered | skipped | rendered | rendered | rendered | rendered | rendered | rendered | skipped | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
 
-## Each form
+## Does the output compile
+
+For each pattern whose run wrote a file, the checker of the language
+compiles the output of that pattern. CI does not run this part: it needs
+the tool of each language. `deno task names --compile` writes it.
+
+Compiled with `jsr:@skmtc/core@0.77.0` and `jsr:@skmtc/cake-shop@0.3.0`.
+
+| Generator | Checker | Patterns that compile | Patterns that do not |
+| --- | --- | --- | --- |
+| gen-arktype | deno | 69 | 1 |
+| gen-csharp-http | csharp | 63 | 0 |
+| gen-csharp-stj | csharp | 73 | 0 |
+| gen-effect-schema | deno | 76 | 1 |
+| gen-erlang-httpc | erlang | 68 | 0 |
+| gen-erlang-json | erlang | 77 | 0 |
+| gen-go-json | go | 72 | 3 |
+| gen-java-http | java | 68 | 0 |
+| gen-java-jackson | java | 77 | 0 |
+| gen-php-dto | php | 73 | 0 |
+| gen-php-guzzle | php | 68 | 0 |
+| gen-pydantic | python | 77 | 0 |
+| gen-ruby-data | ruby | 72 | 1 |
+| gen-ruby-faraday | ruby | 64 | 0 |
+| gen-rust-reqwest | rust | 69 | 0 |
+| gen-rust-serde | rust | 73 | 4 |
+| gen-scala-circe | scala | 74 | 3 |
+| gen-scala-sttp | scala | 68 | 0 |
+| gen-swift-codable | swift | 74 | 3 |
+| gen-swift-urlsession | swift | 68 | 0 |
+| gen-typeddict | python | 76 | 1 |
+| gen-typescript | deno | 76 | 1 |
+| gen-valibot | deno | 77 | 0 |
+| gen-zod | deno | 77 | 0 |
+
+### gen-arktype: compile
+
+- `model-named-as-standard-type`: TS2300 Duplicate identifier '…'.; TS2395 Individual declarations in merged declaration '…' must be all exported or all local.; TS2440 Import declaration conflicts with local declaration of '…'.; TS2448 Block-scoped variable '…' used before its declaration.; TS7022 '…' implicitly has type '…' because it does not have a type annotation and is referenced directly or indirectly in its own initialize
+
+### gen-effect-schema: compile
+
+- `model-named-as-library-or-generated-name`: TS2300 Duplicate identifier '…'.; TS2395 Individual declarations in merged declaration '…' must be all exported or all local.; TS2440 Import declaration conflicts with local declaration of '…'.; TS2448 Block-scoped variable '…' used before its declaration.; TS7022 '…' implicitly has type '…' because it does not have a type annotation and is referenced directly or indirectly in its own initialize
+
+### gen-go-json: compile
+
+- `array-component-of-itself`: invalid recursive type
+- `two-array-components-that-hold-each-other`: invalid recursive type Chain
+- `map-component-of-itself`: invalid recursive type
+
+### gen-ruby-data: compile
+
+- `enum-value-named-as-keyword`: LOAD SyntaxError; SYNTAX SyntaxError; WARNING possibly useless use of a literal in void context
+
+### gen-rust-serde: compile
+
+- `enum-value-named-as-keyword`: variant '…' should have an upper camel case name
+- `array-component-of-itself`: cycle detected when expanding type alias '…'
+- `two-array-components-that-hold-each-other`: cycle detected when expanding type alias '…'
+- `map-component-of-itself`: cycle detected when expanding type alias '…'
+
+### gen-scala-circe: compile
+
+- `array-component-of-itself`: Cyclic Error
+- `two-array-components-that-hold-each-other`: Cyclic Error
+- `map-component-of-itself`: Cyclic Error
+
+### gen-swift-codable: compile
+
+- `array-component-of-itself`: type alias '…' references itself
+- `two-array-components-that-hold-each-other`: type alias '…' references itself
+- `map-component-of-itself`: type alias '…' references itself
+
+### gen-typeddict: compile
+
+- `empty-property-key`: PYRIGHT Names within a TypedDict cannot be empty (reportGeneralTypeIssues)
+
+### gen-typescript: compile
+
+- `model-named-as-standard-type`: TS2315 Type '…' is not generic.
+
+## Each pattern
 
 - `property-keys-clash-after-change-of-case`: An object has property keys that give one name in the code
 - `property-keys-clash-in-other-order`: The same keys as another object, in another order
@@ -385,7 +465,7 @@ The subject of a form is its operation.
 
 ## Each generator
 
-The forms that a generator does not render.
+The patterns that a generator does not render.
 
 ### gen-arktype
 

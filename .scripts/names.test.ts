@@ -1,6 +1,6 @@
 import { assertEquals } from '@std/assert'
-import type { Form } from '@skmtc/cake-shop/names/forms'
-import { type NamesRecord, toCountTable, toFormDocument, toFormSubjects, toFormTable } from './names.ts'
+import type { Pattern } from '@skmtc/cake-shop/names/patterns'
+import { type NamesRecord, toCountTable, toPatternDocument, toPatternSubjects, toPatternTable } from './names.ts'
 
 const text = { type: 'string' }
 
@@ -18,7 +18,7 @@ const document = {
   }
 }
 
-const modelForm: Form = {
+const modelPattern: Pattern = {
   kind: 'model',
   id: 'model-named-error',
   title: 'A model with the name Error',
@@ -27,9 +27,9 @@ const modelForm: Form = {
   schemas: { Error: text, Holder: text }
 }
 
-const operationForm: Form = {
+const operationPattern: Pattern = {
   kind: 'operation',
-  id: 'body-form',
+  id: 'body-pattern',
   title: 'A body',
   why: 'It is a body.',
   path: '/a',
@@ -38,8 +38,8 @@ const operationForm: Form = {
   schemas: { Body: text }
 }
 
-Deno.test('toFormDocument - a model form keeps each schema of the form, and no path', () => {
-  assertEquals(toFormDocument({ document, form: modelForm }), {
+Deno.test('toPatternDocument - a model pattern keeps each schema of the pattern, and no path', () => {
+  assertEquals(toPatternDocument({ document, pattern: modelPattern }), {
     openapi: '3.1.0',
     info: { title: 'Names', version: '1' },
     tags: [],
@@ -49,9 +49,9 @@ Deno.test('toFormDocument - a model form keeps each schema of the form, and no p
 })
 
 // The trap: with each schema of Names in the document, a model with the name
-// `Error` can fail the run of a form that does not have it.
-Deno.test('toFormDocument - an operation form keeps its operation, its schemas and the other components', () => {
-  assertEquals(toFormDocument({ document, form: operationForm }), {
+// `Error` can fail the run of a pattern that does not have it.
+Deno.test('toPatternDocument - an operation pattern keeps its operation, its schemas and the other components', () => {
+  assertEquals(toPatternDocument({ document, pattern: operationPattern }), {
     openapi: '3.1.0',
     info: { title: 'Names', version: '1' },
     tags: [{ name: 'a' }],
@@ -63,14 +63,14 @@ Deno.test('toFormDocument - an operation form keeps its operation, its schemas a
   })
 })
 
-Deno.test('toFormSubjects - the name of a subject is its component, or its method and path', () => {
-  const subjects = toFormSubjects(document, [modelForm, operationForm])
+Deno.test('toPatternSubjects - the name of a subject is its component, or its method and path', () => {
+  const subjects = toPatternSubjects(document, [modelPattern, operationPattern])
 
   assertEquals(
     subjects.map(({ id, kind, name, version }) => ({ id, kind, name, version })),
     [
       { id: 'model-named-error', kind: 'model', name: 'Error', version: '3.1' },
-      { id: 'body-form', kind: 'operation', name: 'POST /a', version: '3.1' }
+      { id: 'body-pattern', kind: 'operation', name: 'POST /a', version: '3.1' }
     ]
   )
 })
@@ -78,7 +78,7 @@ Deno.test('toFormSubjects - the name of a subject is its component, or its metho
 const record: NamesRecord = {
   core: 'jsr:@skmtc/core@1.0.0',
   cakeShop: 'jsr:@skmtc/cake-shop@1.0.0',
-  forms: [
+  patterns: [
     { id: 'one', kind: 'model', subject: 'One' },
     { id: 'two', kind: 'model', subject: 'Two' },
     { id: 'three', kind: 'operation', subject: 'GET /three' }
@@ -90,16 +90,16 @@ const record: NamesRecord = {
   }
 }
 
-Deno.test('toFormTable - one row for each form of the kind, and the generators in order', () => {
-  assertEquals(toFormTable('model', record), [
-    '| Form | a | b |',
+Deno.test('toPatternTable - one row for each pattern of the kind, and the generators in order', () => {
+  assertEquals(toPatternTable('model', record), [
+    '| Pattern | a | b |',
     '| --- | --- | --- |',
     '| `one` | fallback | rendered |',
     '| `two` | rendered | failed |'
   ])
 })
 
-Deno.test('toCountTable - the number of forms in each state, for each generator of the kind', () => {
+Deno.test('toCountTable - the number of patterns in each state, for each generator of the kind', () => {
   assertEquals(toCountTable('model', record), [
     '| Generator | rendered | fallback | no file | failed | skipped |',
     '| --- | --- | --- | --- | --- | --- |',

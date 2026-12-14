@@ -1,6 +1,6 @@
 {
   "core": "jsr:@skmtc/core@0.77.0",
-  "cakeShop": "jsr:@skmtc/cake-shop@0.3.0",
+  "cakeShop": "jsr:@skmtc/cake-shop@0.4.0",
   "cases": [
     {
       "id": "nullable-beside-single-allof",
