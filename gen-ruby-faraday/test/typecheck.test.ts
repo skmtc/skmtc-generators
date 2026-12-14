@@ -9,7 +9,7 @@
  * gem of Faraday 2.
  */
 import { assertEquals } from '@std/assert'
-import { checkRuby } from '@skmtc/test-support'
+import { cakeShopMainDocument, checkRuby } from '@skmtc/test-support'
 import { clash } from '@skmtc/test-support/documents/clash.ruby-faraday'
 import { edge } from '@skmtc/test-support/documents/edge'
 import { generate } from './generate.ts'
@@ -339,5 +339,20 @@ Deno.test({
       }),
       [],
     )
+  },
+})
+
+// The output in `cake-shop/` is this run's output (`cakeShop.test.ts`), so the
+// code that the README shows passes the same check.
+Deno.test({
+  name: 'typecheck - the output for Cake Shop Main compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(cakeShopMainDocument)
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 30)
+
+    assertEquals(await checkRuby({ artifacts: await withClient(artifacts), gems: ['faraday'] }), [])
   },
 })

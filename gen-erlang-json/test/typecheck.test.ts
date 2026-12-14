@@ -8,7 +8,7 @@
  * later) on the PATH.
  */
 import { assertEquals } from '@std/assert'
-import { checkErlang } from '@skmtc/test-support'
+import { cakeShopMainDocument, checkErlang } from '@skmtc/test-support'
 import { edgeFixture } from '@skmtc/test-support/documents/fixtures.erlang-json'
 import { generate } from './generate.ts'
 
@@ -90,5 +90,20 @@ Deno.test({
       await checkErlang({ artifacts, evaluate: EDGE_ROUND_TRIP }),
       [],
     )
+  },
+})
+
+// The output in `cake-shop/` is this run's output (`cakeShop.test.ts`), so the
+// code that the README shows passes the same check.
+Deno.test({
+  name: 'typecheck - the output for Cake Shop Main compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(cakeShopMainDocument)
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 30)
+
+    assertEquals(await checkErlang({ artifacts }), [])
   },
 })
