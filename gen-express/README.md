@@ -94,6 +94,9 @@ folder has the whole output, with what this generator inserts from the
 other generators of its stack.
 [The document](https://jsr.io/@skmtc/cake-shop) is on JSR.
 
+[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-express)
+shows what this generator writes for each OpenAPI edge case.
+
 ## Change what it writes
 
 To change the code that this generator writes, clone it into your project.

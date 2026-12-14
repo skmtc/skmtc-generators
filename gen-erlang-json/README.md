@@ -369,6 +369,13 @@ from_json(Json) ->
 
 <!-- cake-shop:end -->
 
+The [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-erlang-json/cake-shop)
+folder has the whole output, and
+[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.
+
+[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-erlang-json)
+shows what this generator writes for each OpenAPI edge case.
+
 ## Limits
 
 - `from_json/1` does not check the type of a string, a number or a boolean. It

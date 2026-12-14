@@ -327,6 +327,8 @@ deno task edge-cases --update   # writes .scripts/edge-cases.json and EDGE_CASES
   generator renders, or to the pin of core or of `@skmtc/cake-shop`, run
   `--update`, read the difference, and commit both files.
 - Do not edit `EDGE_CASES.md` by hand.
+- The README of each generator in the table links to its section of the
+  page. `--check` fails for a README with no link.
 
 ### The quality record
 `deno task quality` reads the source of each generator (`src/`, test files
