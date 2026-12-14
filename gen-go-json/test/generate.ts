@@ -1,10 +1,10 @@
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toArtifacts } from '@skmtc/core/toArtifacts'
 import goJsonEntry from '../mod.ts'
-import { fixture } from '@skmtc/test-support/documents/fixtures.go-json'
+import { cakeShopMainDocument } from '@skmtc/test-support'
 
-/** Runs the generator over a document through the real pipeline. */
-export const generate = (document: unknown = fixture) => {
+/** Runs the generator over a document through the real pipeline. The default is Cake Shop Main. */
+export const generate = (document: unknown = cakeShopMainDocument) => {
   return toArtifacts({
     traceId: 'go-json-test',
     spanId: 'go-json-test',

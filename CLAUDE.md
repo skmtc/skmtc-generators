@@ -73,6 +73,17 @@ The OpenAPI documents that the tests run over are in
 generators that use it. Put a new document there, and not in the `test/`
 folder of a generator. A small document for one test stays in its test file.
 
+Before you add a document, use the Cake Shop documents:
+
+- A test of a plain part of OpenAPI runs on Cake Shop Main
+  (`cakeShopMainDocument` of `@skmtc/test-support`).
+- A test of a part that Main does not have runs on one pattern of Cake
+  Shop Names: `toModelPatternDocument('<id>')` gives a document with only
+  the schemas of that pattern. `NAMES.md` lists the ids.
+- A document of `test-support/documents/` is for what only one generator
+  must handle, such as the names of its hand-written client.
+- `gen-go-json` is the twin for this.
+
 ### The Cake Shop output
 Cake Shop Main is the document that has each part of OpenAPI that Skmtc
 supports (`@skmtc/cake-shop` on JSR, `cakeShopMainDocument` in

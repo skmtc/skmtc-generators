@@ -11,24 +11,12 @@ import { edgeFixture, namesFixture } from '@skmtc/test-support/documents/fixture
 import { generate } from './generate.ts'
 
 Deno.test({
-  name: 'typecheck - the models of the fixture compile',
-  ignore: Deno.env.get('TYPECHECK') !== '1',
-  fn: async () => {
-    const { artifacts } = generate()
-
-    // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 12)
-
-    assertEquals(await checkGo({ name: 'orders', artifacts }), [])
-  },
-})
-
-Deno.test({
   name: 'typecheck - the models of the edge fixture compile',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const { artifacts } = generate(edgeFixture)
 
+    // A failed run renders no files, and nothing then fails the check.
     assertEquals(Object.keys(artifacts).length, 8)
 
     assertEquals(await checkGo({ name: 'orders', artifacts }), [])
@@ -55,7 +43,6 @@ Deno.test({
   fn: async () => {
     const { artifacts } = generate(cakeShopMainDocument)
 
-    // A failed run renders no files, and nothing then fails the check.
     assertEquals(Object.keys(artifacts).length, 30)
 
     assertEquals(await checkGo({ name: 'orders', artifacts }), [])
