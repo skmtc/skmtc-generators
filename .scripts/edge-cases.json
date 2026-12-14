@@ -1,0 +1,1113 @@
+{
+  "core": "jsr:@skmtc/core@0.77.0",
+  "cakeShop": "jsr:@skmtc/cake-shop@0.1.1",
+  "cases": [
+    {
+      "id": "nullable-beside-single-allof",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseNullableBesideSingleAllof"
+    },
+    {
+      "id": "allof-one-member-allows-null",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseAllofOneMemberAllowsNull"
+    },
+    {
+      "id": "type-beside-kept-ref-to-nullable",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseTypeBesideKeptRefToNullable"
+    },
+    {
+      "id": "nullable-enum-without-null",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseNullableEnumWithoutNull"
+    },
+    {
+      "id": "enum-null-without-nullable",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseEnumNullWithoutNullable"
+    },
+    {
+      "id": "integer-enum-of-strings",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseIntegerEnumOfStrings"
+    },
+    {
+      "id": "nullable-beside-ref-3-0",
+      "version": "3.0",
+      "kind": "model",
+      "subject": "EdgeCaseNullableBesideRef30"
+    },
+    {
+      "id": "nullable-beside-ref-3-1",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseNullableBesideRef31"
+    },
+    {
+      "id": "nullable-beside-type-3-1",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseNullableBesideType31"
+    },
+    {
+      "id": "null-type-member-3-0",
+      "version": "3.0",
+      "kind": "model",
+      "subject": "EdgeCaseNullTypeMember30"
+    },
+    {
+      "id": "type-list-3-0",
+      "version": "3.0",
+      "kind": "model",
+      "subject": "EdgeCaseTypeList30"
+    },
+    {
+      "id": "properties-without-type-3-0",
+      "version": "3.0",
+      "kind": "model",
+      "subject": "EdgeCasePropertiesWithoutType30"
+    },
+    {
+      "id": "properties-without-type-3-1",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCasePropertiesWithoutType31"
+    },
+    {
+      "id": "items-without-type",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseItemsWithoutType"
+    },
+    {
+      "id": "string-keyword-without-type",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseStringKeywordWithoutType"
+    },
+    {
+      "id": "required-without-type",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseRequiredWithoutType"
+    },
+    {
+      "id": "required-boolean",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseRequiredBoolean"
+    },
+    {
+      "id": "default-string-on-number",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseDefaultStringOnNumber"
+    },
+    {
+      "id": "const-3-0",
+      "version": "3.0",
+      "kind": "model",
+      "subject": "EdgeCaseConst30"
+    },
+    {
+      "id": "numeric-exclusive-minimum-3-0",
+      "version": "3.0",
+      "kind": "model",
+      "subject": "EdgeCaseNumericExclusiveMinimum30"
+    },
+    {
+      "id": "additional-properties-false-beside-merging-allof",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseAdditionalPropertiesFalseBesideMergingAllof"
+    },
+    {
+      "id": "additional-properties-false-beside-kept-ref-allof",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseAdditionalPropertiesFalseBesideKeptRefAllof"
+    },
+    {
+      "id": "type-beside-single-allof-same-type",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseTypeBesideSingleAllofSameType"
+    },
+    {
+      "id": "type-beside-single-anyof-same-type",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseTypeBesideSingleAnyofSameType"
+    },
+    {
+      "id": "type-beside-single-allof-to-nullable",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseTypeBesideSingleAllofToNullable"
+    },
+    {
+      "id": "narrowing-type-beside-single-allof",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseNarrowingTypeBesideSingleAllof"
+    },
+    {
+      "id": "not",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseNot"
+    },
+    {
+      "id": "keyword-with-no-form",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseKeywordWithNoForm"
+    },
+    {
+      "id": "discriminator-without-union",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseDiscriminatorWithoutUnion"
+    },
+    {
+      "id": "unevaluated-properties-beside-allof",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseUnevaluatedPropertiesBesideAllof"
+    },
+    {
+      "id": "default-null-not-nullable",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseDefaultNullNotNullable"
+    },
+    {
+      "id": "callbacks",
+      "version": "3.2",
+      "kind": "operation",
+      "subject": "POST /edge-cases/callbacks"
+    },
+    {
+      "id": "additional-operations",
+      "version": "3.2",
+      "kind": null,
+      "subject": null
+    },
+    {
+      "id": "mutual-tls",
+      "version": "3.2",
+      "kind": null,
+      "subject": null
+    },
+    {
+      "id": "ref-to-another-file",
+      "version": "3.2",
+      "kind": "model",
+      "subject": "EdgeCaseRefToAnotherFile"
+    }
+  ],
+  "generators": {
+    "gen-arktype": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "failed",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "rendered",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is recursive, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is recursive, which gen-… cannot render"
+        ],
+        "type-beside-single-allof-same-type": [
+          "… is recursive, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is recursive, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-csharp-http": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-csharp-stj": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "no file",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "no file",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "no file",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "no file",
+        "string-keyword-without-type": "no file",
+        "required-without-type": "no file",
+        "required-boolean": "rendered",
+        "default-string-on-number": "no file",
+        "const-3-0": "no file",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "no file",
+        "not": "no file",
+        "keyword-with-no-form": "no file",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "no file",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-effect-http": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-effect-schema": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "rendered",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-erlang-httpc": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-erlang-json": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "fallback",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-express": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-fetch-example": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-go-http": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-go-json": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "fallback",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-hono": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-httpx-pydantic": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-java-http": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-java-jackson": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "fallback",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-md-docs": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-msw": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-php-dto": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "no file",
+        "nullable-beside-ref-3-0": "no file",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "no file",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "no file",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "no file",
+        "string-keyword-without-type": "no file",
+        "required-without-type": "no file",
+        "required-boolean": "rendered",
+        "default-string-on-number": "no file",
+        "const-3-0": "no file",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "no file",
+        "not": "no file",
+        "keyword-with-no-form": "no file",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "no file",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-php-guzzle": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-pydantic": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "fallback",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-ruby-data": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "no file",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "no file",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "no file",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "no file",
+        "string-keyword-without-type": "no file",
+        "required-without-type": "no file",
+        "required-boolean": "rendered",
+        "default-string-on-number": "no file",
+        "const-3-0": "no file",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "no file",
+        "not": "no file",
+        "keyword-with-no-form": "no file",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "no file",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-ruby-faraday": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-rust-reqwest": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-rust-serde": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "fallback",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-scala-circe": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "fallback",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-scala-sttp": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-shadcn-form": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "skipped"
+      },
+      "faults": {}
+    },
+    "gen-shadcn-select": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "skipped"
+      },
+      "faults": {}
+    },
+    "gen-shadcn-table": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "skipped"
+      },
+      "faults": {}
+    },
+    "gen-supabase-hono": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-swift-codable": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "fallback",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-swift-urlsession": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "rendered"
+      },
+      "faults": {}
+    },
+    "gen-tanstack-query-fetch-zod": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "skipped"
+      },
+      "faults": {}
+    },
+    "gen-tanstack-query-supabase-zod": {
+      "kind": "operation",
+      "states": {
+        "callbacks": "skipped"
+      },
+      "faults": {}
+    },
+    "gen-typeddict": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "failed",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "failed",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "failed",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "fallback",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {
+        "type-beside-kept-ref-to-nullable": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "additional-properties-false-beside-kept-ref-allof": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ],
+        "type-beside-single-anyof-same-type": [
+          "… is an allOf that keeps a $ref, which gen-… cannot render"
+        ]
+      }
+    },
+    "gen-typescript": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "rendered",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "rendered",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "rendered",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "rendered",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {}
+    },
+    "gen-valibot": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "rendered",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "rendered",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "rendered",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "rendered",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {}
+    },
+    "gen-zod": {
+      "kind": "model",
+      "states": {
+        "nullable-beside-single-allof": "rendered",
+        "allof-one-member-allows-null": "rendered",
+        "type-beside-kept-ref-to-nullable": "rendered",
+        "nullable-enum-without-null": "rendered",
+        "enum-null-without-nullable": "rendered",
+        "integer-enum-of-strings": "rendered",
+        "nullable-beside-ref-3-0": "rendered",
+        "nullable-beside-ref-3-1": "rendered",
+        "nullable-beside-type-3-1": "rendered",
+        "null-type-member-3-0": "rendered",
+        "type-list-3-0": "fallback",
+        "properties-without-type-3-0": "rendered",
+        "properties-without-type-3-1": "rendered",
+        "items-without-type": "rendered",
+        "string-keyword-without-type": "fallback",
+        "required-without-type": "fallback",
+        "required-boolean": "rendered",
+        "default-string-on-number": "rendered",
+        "const-3-0": "rendered",
+        "numeric-exclusive-minimum-3-0": "no file",
+        "additional-properties-false-beside-merging-allof": "rendered",
+        "additional-properties-false-beside-kept-ref-allof": "rendered",
+        "type-beside-single-allof-same-type": "rendered",
+        "type-beside-single-anyof-same-type": "rendered",
+        "type-beside-single-allof-to-nullable": "rendered",
+        "narrowing-type-beside-single-allof": "rendered",
+        "not": "no file",
+        "keyword-with-no-form": "rendered",
+        "discriminator-without-union": "rendered",
+        "unevaluated-properties-beside-allof": "rendered",
+        "default-null-not-nullable": "rendered",
+        "ref-to-another-file": "no file"
+      },
+      "faults": {}
+    }
+  }
+}

@@ -44,7 +44,10 @@
   },
   "jsr": {
     "@skmtc/cake-shop@0.1.1": {
-      "integrity": "e794be58e9d30d7a68542a11aff7c591309064efb2b0542d0f7e14121e58733c"
+      "integrity": "e794be58e9d30d7a68542a11aff7c591309064efb2b0542d0f7e14121e58733c",
+      "dependencies": [
+        "npm:valibot"
+      ]
     },
     "@skmtc/core@0.77.0": {
       "integrity": "696e7fc99662eb79e34f5ecf332f059568718b60cf52c30d186547056ac95ed0",

@@ -45,5 +45,15 @@ jobs:
       - name: Check the quality record
         run: deno task quality --check
 
+      - name: Test the edge case script
+        run: deno test --allow-read --allow-env --allow-sys .scripts/edge-cases.test.ts
+
+      # The table runs each generator over the sites of Cake Shop Enhanced,
+      # which is a pinned package, so it needs no documents and no toolchain.
+      # A failed run of a generator is a state of the table: the run logs
+      # its error, and the step still passes.
+      - name: Check the table of generator by edge case
+        run: deno task edge-cases --check
+
       - name: Build the registry
         run: deno task registry

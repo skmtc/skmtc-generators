@@ -245,7 +245,7 @@ const toLanguage = async (folder: string): Promise<string> => {
   return folder.startsWith('gen-md-') ? 'markdown' : (language?.slice('@skmtc/lang-'.length) ?? 'none')
 }
 
-const listGenerators = async (only: string[] | undefined): Promise<Generator[]> => {
+export const listGenerators = async (only: string[] | undefined): Promise<Generator[]> => {
   const folders: string[] = []
 
   for await (const entry of Deno.readDir(ROOT)) {
@@ -274,7 +274,7 @@ const isEntry = (value: unknown): value is Entry =>
   isRecord(value) && typeof value.id === 'string' && typeof value.type === 'string'
 
 /** The entry of a generator: the default export of its `mod.ts`. */
-const loadEntry = async (folder: string): Promise<Entry> => {
+export const loadEntry = async (folder: string): Promise<Entry> => {
   const module: unknown = await import(new URL(`${folder}/mod.ts`, ROOT).href)
 
   if (!isRecord(module) || !isEntry(module.default)) {
@@ -299,7 +299,7 @@ type RunArgs = {
 }
 
 /** One generator over one document, with the generators it inserts in the stack and skipped. */
-const runGenerator = ({ entry, peers, setup, document }: RunArgs): RunResult => {
+export const runGenerator = ({ entry, peers, setup, document }: RunArgs): RunResult => {
   const stack = Object.fromEntries([entry, ...peers].map(item => [item.id, item]))
 
   try {
