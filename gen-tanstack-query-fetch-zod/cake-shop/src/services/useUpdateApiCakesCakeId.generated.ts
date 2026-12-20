@@ -10,21 +10,21 @@ export const useUpdateApiCakesCakeId = (args: UseMutationOptions<Cake,Error,UseU
 
       return useMutation({
         mutationFn: async ({cakeId, body}: UseUpdateApiCakesCakeIdArgs) => {
-      const res = await fetch(`/cakes/${cakeId}`, {
+      return fetch(`/cakes/${cakeId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+      }).then(async (res) => {
+        if (!res.ok) {
+          throw new Error(await res.text())
+        }
+
+        return cake.parse(await res.json())
       })
-
-      if (!res.ok) {
-        throw new Error(await res.text())
-      }
-
-      return cake.parse(await res.json())
     },
         onSuccess: (...successArgs) => {
           // Invalidate and refetch
-          void queryClient.invalidateQueries({ queryKey: ['cakes']})
+          void queryClient.invalidateQueries({ queryKey: ['cakes'] })
 
            onSuccess?.(...successArgs)
         },

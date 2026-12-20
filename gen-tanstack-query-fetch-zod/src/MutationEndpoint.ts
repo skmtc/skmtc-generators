@@ -1,4 +1,5 @@
-import { List, type ListArray, toStringLiteral } from '@skmtc/lang-typescript'
+import { toStringLiteral } from '@skmtc/lang-typescript'
+import { List } from '@skmtc/core/List'
 import { OasVoid } from '@skmtc/core/OasVoid'
 import { toEndpointName } from '@skmtc/core/naming'
 import { capitalize } from '@skmtc/core/strings'
@@ -9,13 +10,13 @@ import type { EnrichmentSchema } from './enrichments.ts'
 import { TsProjection } from '@skmtc/gen-typescript'
 
 export class MutationEndpoint extends TanstackQueryBase {
-  tags: ListArray<string>
+  tags: List<string>
   mutationFn: MutationFn
   requestBodyTsName: string
   constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
     super({ context, operation, settings })
 
-    this.tags = List.toArray(operation.tags?.map(tag => toStringLiteral(tag)) ?? [])
+    this.tags = new List(operation.tags?.map(tag => toStringLiteral(tag)) ?? [], ', ')
 
     this.mutationFn = new MutationFn({ context, operation, settings })
 
@@ -45,7 +46,7 @@ export class MutationEndpoint extends TanstackQueryBase {
         mutationFn: ${this.mutationFn},
         onSuccess: (...successArgs) => {
           // Invalidate and refetch
-          void queryClient.invalidateQueries({ queryKey: ${this.tags}})
+          void queryClient.invalidateQueries({ queryKey: [${this.tags}] })
 
            onSuccess?.(...successArgs)
         },

@@ -10,15 +10,17 @@ export const useGetApiCategories = () => {
       const result = useQuery({
         queryKey: ['cakes'],
         queryFn: async () => {
-      const res = await fetch(`/categories`, {
+      return fetch(`/categories`, {
         method: 'GET',
+        
+        
+      }).then(async (res) => {
+        if (!res.ok) {
+          throw new Error(await res.text())
+        }
+
+        return useGetApiCategoriesResponse.parse(await res.json())
       })
-
-      if (!res.ok) {
-        throw new Error(await res.text())
-      }
-
-      return useGetApiCategoriesResponse.parse(await res.json())
     },
         placeholderData: keepPreviousData
       })

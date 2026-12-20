@@ -1,41 +1,30 @@
 import { SnippetBase } from '@skmtc/core/SnippetBase'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { List } from '@skmtc/lang-typescript'
-import { QueryEntry } from './QueryEntry.ts'
+import type { Group } from '@skmtc/core/Group'
+import type { QueryEntry } from './QueryEntry.ts'
 
 type FetchQueryArgs = {
   context: GenerateContextType
-  names: string[]
+  /** The query parameters, as key and value pairs. At least one is present. */
+  params: Group<QueryEntry>
 }
 
 /**
- * The statements that build the query string of a request in `query`,
- * before the call. An operation with no query parameter has none, and its
- * URL has no query (`suffix`).
+ * The query of a request's URL, after its path. It declares no variable: the
+ * hook's parameters are variables in the same function, and a parameter
+ * named like one (`query`, `search`) would be read before it is declared.
+ * When every parameter is left out, the URL ends with `?`.
  */
 export class FetchQuery extends SnippetBase {
-  entries: List<QueryEntry[], '\n      ', 'none'>
-  /** What follows the path in the URL. */
-  suffix: string
+  params: Group<QueryEntry>
 
-  constructor({ context, names }: FetchQueryArgs) {
+  constructor({ context, params }: FetchQueryArgs) {
     super({ context })
 
-    this.entries = new List(
-      names.map(name => new QueryEntry({ context, name })),
-      { separator: '\n      ', bookends: 'none' }
-    )
-
-    this.suffix = names.length === 0 ? '' : "${query === '' ? '' : `?${query}`}"
+    this.params = params
   }
 
   override toString(): string {
-    return this.entries.values.length === 0
-      ? ''
-      : `const search = new URLSearchParams()
-      ${this.entries}
-      const query = search.toString()
-
-      `
+    return `?\${new URLSearchParams(${this.params})}`
   }
 }

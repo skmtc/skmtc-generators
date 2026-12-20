@@ -7,15 +7,17 @@ export const useGetApiCustomersCustomerId = ({customerId}: UseGetApiCustomersCus
       const result = useQuery({
         queryKey: ['customers', customerId],
         queryFn: async () => {
-      const res = await fetch(`/customers/${customerId}`, {
+      return fetch(`/customers/${customerId}`, {
         method: 'GET',
+        
+        
+      }).then(async (res) => {
+        if (!res.ok) {
+          throw new Error(await res.text())
+        }
+
+        return customer.parse(await res.json())
       })
-
-      if (!res.ok) {
-        throw new Error(await res.text())
-      }
-
-      return customer.parse(await res.json())
     }
       })
 

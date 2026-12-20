@@ -1,6 +1,6 @@
 {
   "name": "@skmtc/gen-tanstack-query-fetch-zod",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "exports": "./mod.ts",
   "imports": {
     "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.21",
@@ -15,7 +15,8 @@
     "coverage:report": "deno coverage coverage --lcov --output=coverage.lcov --include='/gen-tanstack-query-fetch-zod/'",
     "coverage:html": "deno coverage coverage --html",
     "coverage:check": "deno coverage coverage --detailed",
-    "publish": "deno publish --allow-slow-types --allow-dirty"
+    "publish": "deno publish --allow-slow-types --allow-dirty",
+    "test:typecheck": "TYPECHECK=1 deno test --allow-env --allow-sys --allow-read --allow-write --allow-run=deno --allow-net test/typecheck.test.ts"
   },
   "lint": {
     "plugins": [
