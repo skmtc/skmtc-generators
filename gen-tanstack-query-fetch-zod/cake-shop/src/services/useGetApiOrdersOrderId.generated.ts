@@ -12,13 +12,10 @@ export const useGetApiOrdersOrderId = ({orderId}: UseGetApiOrdersOrderIdArgs) =>
       })
 
       if (!res.ok) {
-        const error = await res.text()
-        throw new Error(error)
+        throw new Error(await res.text())
       }
 
-      const data = await res.json()
-
-      return order.parse(data)
+      return order.parse(await res.json())
     },
         placeholderData: keepPreviousData
       })

@@ -15,13 +15,10 @@ export const useGetApiCategories = () => {
       })
 
       if (!res.ok) {
-        const error = await res.text()
-        throw new Error(error)
+        throw new Error(await res.text())
       }
 
-      const data = await res.json()
-
-      return useGetApiCategoriesResponse.parse(data)
+      return useGetApiCategoriesResponse.parse(await res.json())
     },
         placeholderData: keepPreviousData
       })

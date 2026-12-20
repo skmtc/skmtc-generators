@@ -10,17 +10,14 @@ export const useGetApiCakesCakeIdPhoto = ({cakeId}: UseGetApiCakesCakeIdPhotoArg
         queryKey: ['cakes', cakeId],
         queryFn: async () => {
       const res = await fetch(`/cakes/${cakeId}/photo`, {
-        method: 'GET'
+        method: 'GET',
       })
 
       if (!res.ok) {
-        const error = await res.text()
-        throw new Error(error)
+        throw new Error(await res.text())
       }
-    
-      const data = await res.json()
 
-      return useGetApiCakesCakeIdPhotoResponse.parse(data)
+      return
     }
       })
 

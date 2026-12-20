@@ -13,17 +13,15 @@ export const usePatchApiCakesCakeId = (args: UseMutationOptions<Cake,Error,UsePa
         mutationFn: async ({cakeId, body}: UsePatchApiCakesCakeIdArgs) => {
       const res = await fetch(`/cakes/${cakeId}`, {
         method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
 
-      const data = await res.json()
-
       if (!res.ok) {
-        const error = await res.text()
-        throw new Error(error)
+        throw new Error(await res.text())
       }
-    
-      return cake.parse(data)
+
+      return cake.parse(await res.json())
     },
         onSuccess: (...successArgs) => {
           // Invalidate and refetch
