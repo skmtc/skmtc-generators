@@ -3689,7 +3689,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-tanstack-query-fetch-zod",
-          "version": "0.2.54",
+          "version": "0.3.0",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.77.0",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.9",
@@ -3719,6 +3719,31 @@
           "target": "~/gen-tanstack-query-fetch-zod/mod.ts"
         },
         {
+          "path": "gen-tanstack-query-fetch-zod/src/FetchBody.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/FetchBody.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/FetchHeaders.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/FetchHeaders.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/FetchQuery.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/FetchQuery.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/FetchRequest.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/FetchRequest.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/HeaderEntry.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/HeaderEntry.ts"
+        },
+        {
           "path": "gen-tanstack-query-fetch-zod/src/MutationEndpoint.ts",
           "type": "registry:file",
           "target": "~/gen-tanstack-query-fetch-zod/src/MutationEndpoint.ts"
@@ -3744,9 +3769,24 @@
           "target": "~/gen-tanstack-query-fetch-zod/src/QueryEndpoint.ts"
         },
         {
+          "path": "gen-tanstack-query-fetch-zod/src/QueryEntry.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/QueryEntry.ts"
+        },
+        {
           "path": "gen-tanstack-query-fetch-zod/src/QueryFn.ts",
           "type": "registry:file",
           "target": "~/gen-tanstack-query-fetch-zod/src/QueryFn.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/ResponseParse.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/ResponseParse.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/ResponseVoid.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/ResponseVoid.ts"
         },
         {
           "path": "gen-tanstack-query-fetch-zod/src/TanstackQuery.ts",
