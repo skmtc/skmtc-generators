@@ -3689,7 +3689,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-tanstack-query-fetch-zod",
-          "version": "0.3.0",
+          "version": "0.3.1",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.77.0",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.9",
@@ -3742,6 +3742,11 @@
           "path": "gen-tanstack-query-fetch-zod/src/HeaderEntry.ts",
           "type": "registry:file",
           "target": "~/gen-tanstack-query-fetch-zod/src/HeaderEntry.ts"
+        },
+        {
+          "path": "gen-tanstack-query-fetch-zod/src/JsonContentType.ts",
+          "type": "registry:file",
+          "target": "~/gen-tanstack-query-fetch-zod/src/JsonContentType.ts"
         },
         {
           "path": "gen-tanstack-query-fetch-zod/src/MutationEndpoint.ts",
