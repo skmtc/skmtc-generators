@@ -9,6 +9,8 @@ export const useGetApiOrdersOrderId = ({orderId}: UseGetApiOrdersOrderIdArgs) =>
         queryFn: async () => {
       return fetch(`/orders/${orderId}`, {
         method: 'GET',
+        
+        
       }).then(async (res) => {
         if (!res.ok) {
           throw new Error(await res.text())

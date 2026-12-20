@@ -9,6 +9,8 @@ export const useGetApiCakesCakeId = ({cakeId}: UseGetApiCakesCakeIdArgs) => {
         queryFn: async () => {
       return fetch(`/cakes/${cakeId}`, {
         method: 'GET',
+        
+        
       }).then(async (res) => {
         if (!res.ok) {
           throw new Error(await res.text())

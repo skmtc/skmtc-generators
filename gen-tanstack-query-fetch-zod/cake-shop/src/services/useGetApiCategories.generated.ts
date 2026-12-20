@@ -12,6 +12,8 @@ export const useGetApiCategories = () => {
         queryFn: async () => {
       return fetch(`/categories`, {
         method: 'GET',
+        
+        
       }).then(async (res) => {
         if (!res.ok) {
           throw new Error(await res.text())

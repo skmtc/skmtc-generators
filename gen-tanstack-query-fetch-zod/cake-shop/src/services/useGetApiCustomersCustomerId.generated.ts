@@ -9,6 +9,8 @@ export const useGetApiCustomersCustomerId = ({customerId}: UseGetApiCustomersCus
         queryFn: async () => {
       return fetch(`/customers/${customerId}`, {
         method: 'GET',
+        
+        
       }).then(async (res) => {
         if (!res.ok) {
           throw new Error(await res.text())

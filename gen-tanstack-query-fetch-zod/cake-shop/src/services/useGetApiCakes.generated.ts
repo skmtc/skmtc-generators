@@ -17,6 +17,7 @@ export const useGetApiCakes = ({flavor, vegan, tags, limit, cursor, 'X-Request-I
       ])}`, {
         method: 'GET',
         headers: { ...(XRequestId === undefined ? {} : { 'X-Request-Id': String(XRequestId) }) },
+        
       }).then(async (res) => {
         if (!res.ok) {
           throw new Error(await res.text())
