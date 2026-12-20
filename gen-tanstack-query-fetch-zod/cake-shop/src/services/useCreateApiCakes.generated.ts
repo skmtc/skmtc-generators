@@ -24,7 +24,7 @@ export const useCreateApiCakes = (args: UseMutationOptions<Cake,Error,UseCreateA
     },
         onSuccess: (...successArgs) => {
           // Invalidate and refetch
-          void queryClient.invalidateQueries({ queryKey: ['cakes']})
+          void queryClient.invalidateQueries({ queryKey: ['cakes'] })
 
            onSuccess?.(...successArgs)
         },

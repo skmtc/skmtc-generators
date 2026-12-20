@@ -102,7 +102,7 @@ export const useCreateApiOrders = (args: UseMutationOptions<Order,Error,UseCreat
     },
         onSuccess: (...successArgs) => {
           // Invalidate and refetch
-          void queryClient.invalidateQueries({ queryKey: ['orders']})
+          void queryClient.invalidateQueries({ queryKey: ['orders'] })
 
            onSuccess?.(...successArgs)
         },
