@@ -9,33 +9,29 @@ type FetchQueryArgs = {
 }
 
 /**
- * The statements that build the query string of a request in `query`,
- * before the call. An operation with no query parameter has none, and its
- * URL has no query (`suffix`).
+ * The query of a request's URL, after its path. It declares no variable: the
+ * hook's parameters are variables in the same function, and a parameter
+ * named like one (`query`, `search`) would be read before it is declared. An
+ * operation with no query parameter has no query. One whose parameters are
+ * all left out ends its URL with `?`.
  */
 export class FetchQuery extends SnippetBase {
-  entries: List<QueryEntry[], '\n      ', 'none'>
-  /** What follows the path in the URL. */
-  suffix: string
+  entries: List<QueryEntry[], ',\n        ', 'none'>
 
   constructor({ context, names }: FetchQueryArgs) {
     super({ context })
 
     this.entries = new List(
       names.map(name => new QueryEntry({ context, name })),
-      { separator: '\n      ', bookends: 'none' }
+      { separator: ',\n        ', bookends: 'none' }
     )
-
-    this.suffix = names.length === 0 ? '' : "${query === '' ? '' : `?${query}`}"
   }
 
   override toString(): string {
     return this.entries.values.length === 0
       ? ''
-      : `const search = new URLSearchParams()
-      ${this.entries}
-      const query = search.toString()
-
-      `
+      : `?\${new URLSearchParams([
+        ${this.entries}
+      ])}`
   }
 }

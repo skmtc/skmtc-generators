@@ -20,7 +20,9 @@ type FetchRequestArgs = {
  * The body of a query or mutation function: the `fetch` call with the
  * operation's path, query and header parameters and its JSON body, the
  * status check, and the read of the response. It reads the parameters from
- * the variables that the hook destructures.
+ * the variables that the hook destructures, and declares none of its own
+ * beside them: the response is the argument of `then`, so a parameter may
+ * have any name.
  */
 export class FetchRequest extends SnippetBase {
   path: string
@@ -56,14 +58,14 @@ export class FetchRequest extends SnippetBase {
   }
 
   override toString(): string {
-    return `${this.query}const res = await fetch(\`${this.path}${this.query.suffix}\`, {
+    return `return fetch(\`${this.path}${this.query}\`, {
         method: '${this.method}',${this.headers}${this.body}
-      })
+      }).then(async (res) => {
+        if (!res.ok) {
+          throw new Error(await res.text())
+        }
 
-      if (!res.ok) {
-        throw new Error(await res.text())
-      }
-
-      ${this.response}`
+        ${this.response}
+      })`
   }
 }

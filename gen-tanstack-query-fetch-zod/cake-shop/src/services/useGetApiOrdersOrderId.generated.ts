@@ -7,15 +7,15 @@ export const useGetApiOrdersOrderId = ({orderId}: UseGetApiOrdersOrderIdArgs) =>
       const result = useQuery({
         queryKey: ['orders', orderId],
         queryFn: async () => {
-      const res = await fetch(`/orders/${orderId}`, {
+      return fetch(`/orders/${orderId}`, {
         method: 'GET',
+      }).then(async (res) => {
+        if (!res.ok) {
+          throw new Error(await res.text())
+        }
+
+        return order.parse(await res.json())
       })
-
-      if (!res.ok) {
-        throw new Error(await res.text())
-      }
-
-      return order.parse(await res.json())
     },
         placeholderData: keepPreviousData
       })

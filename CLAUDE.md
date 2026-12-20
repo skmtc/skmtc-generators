@@ -119,7 +119,10 @@ These packages have `test/typecheck.test.ts`, which checks the generated
 output with real tools:
 
 - TypeScript output: `gen-arktype`, `gen-zod`, `gen-valibot`,
-  `gen-effect-schema`, `gen-typescript` and `gen-hono`.
+  `gen-effect-schema`, `gen-typescript`, `gen-hono` and
+  `gen-tanstack-query-fetch-zod`. The last one compiles its hooks and does
+  not load them: TanStack Query reads `NODE_ENV`, and the loader grants no
+  env.
 - Python output: `gen-pydantic`, `gen-httpx-pydantic` and `gen-typeddict`.
 - Go output: `gen-go-json` and `gen-go-http`.
 - Java output: `gen-java-jackson` and `gen-java-http`.

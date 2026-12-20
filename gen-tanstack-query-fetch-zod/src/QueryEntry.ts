@@ -8,9 +8,11 @@ type QueryEntryArgs = {
 }
 
 /**
- * One query parameter, appended to `search`. An array gives the key once for
- * each item (the `form` style with `explode`, the OpenAPI default), and a
- * value that is left out is not sent.
+ * One query parameter, as key and value pairs for `URLSearchParams`. An array
+ * gives the key once for each item (the `form` style with `explode`, the
+ * OpenAPI default), and a value that is left out is not sent. The parameter
+ * is read outside the callback, so a parameter named `item` reads its own
+ * value.
  */
 export class QueryEntry extends SnippetBase {
   name: string
@@ -22,8 +24,8 @@ export class QueryEntry extends SnippetBase {
   }
 
   override toString(): string {
-    return `for (const item of [${toParameterVariable(this.name)}].flat()) {
-        if (item !== undefined) search.append(${toStringLiteral(this.name)}, String(item))
-      }`
+    return `...[${toParameterVariable(this.name)}].flat().flatMap((item) => item === undefined ? [] : [[${
+      toStringLiteral(this.name)
+    }, String(item)]])`
   }
 }

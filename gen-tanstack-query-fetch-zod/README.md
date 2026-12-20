@@ -47,34 +47,22 @@ export const useGetApiCakes = ({flavor, vegan, tags, limit, cursor, 'X-Request-I
       const result = useQuery({
         queryKey: ['cakes', flavor, vegan, tags, limit, cursor, XRequestId],
         queryFn: async () => {
-      const search = new URLSearchParams()
-      for (const item of [flavor].flat()) {
-        if (item !== undefined) search.append('flavor', String(item))
-      }
-      for (const item of [vegan].flat()) {
-        if (item !== undefined) search.append('vegan', String(item))
-      }
-      for (const item of [tags].flat()) {
-        if (item !== undefined) search.append('tags', String(item))
-      }
-      for (const item of [limit].flat()) {
-        if (item !== undefined) search.append('limit', String(item))
-      }
-      for (const item of [cursor].flat()) {
-        if (item !== undefined) search.append('cursor', String(item))
-      }
-      const query = search.toString()
-
-      const res = await fetch(`/cakes${query === '' ? '' : `?${query}`}`, {
+      return fetch(`/cakes?${new URLSearchParams([
+        ...[flavor].flat().flatMap((item) => item === undefined ? [] : [['flavor', String(item)]]),
+        ...[vegan].flat().flatMap((item) => item === undefined ? [] : [['vegan', String(item)]]),
+        ...[tags].flat().flatMap((item) => item === undefined ? [] : [['tags', String(item)]]),
+        ...[limit].flat().flatMap((item) => item === undefined ? [] : [['limit', String(item)]]),
+        ...[cursor].flat().flatMap((item) => item === undefined ? [] : [['cursor', String(item)]])
+      ])}`, {
         method: 'GET',
         headers: { ...(XRequestId === undefined ? {} : { 'X-Request-Id': String(XRequestId) }) },
+      }).then(async (res) => {
+        if (!res.ok) {
+          throw new Error(await res.text())
+        }
+
+        return cakePage.parse(await res.json())
       })
-
-      if (!res.ok) {
-        throw new Error(await res.text())
-      }
-
-      return cakePage.parse(await res.json())
     },
         placeholderData: keepPreviousData
       })
@@ -99,17 +87,17 @@ export const useCreateApiOrders = (args: UseMutationOptions<Order,Error,UseCreat
 
       return useMutation({
         mutationFn: async ({session, body}: UseCreateApiOrdersArgs) => {
-      const res = await fetch(`/orders`, {
+      return fetch(`/orders`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+      }).then(async (res) => {
+        if (!res.ok) {
+          throw new Error(await res.text())
+        }
+
+        return order.parse(await res.json())
       })
-
-      if (!res.ok) {
-        throw new Error(await res.text())
-      }
-
-      return order.parse(await res.json())
     },
         onSuccess: (...successArgs) => {
           // Invalidate and refetch
