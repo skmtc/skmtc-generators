@@ -8,17 +8,14 @@ export const useGetApiCakesCakeId = ({cakeId}: UseGetApiCakesCakeIdArgs) => {
         queryKey: ['cakes', cakeId],
         queryFn: async () => {
       const res = await fetch(`/cakes/${cakeId}`, {
-        method: 'GET'
+        method: 'GET',
       })
 
       if (!res.ok) {
-        const error = await res.text()
-        throw new Error(error)
+        throw new Error(await res.text())
       }
-    
-      const data = await res.json()
 
-      return cake.parse(data)
+      return cake.parse(await res.json())
     }
       })
 

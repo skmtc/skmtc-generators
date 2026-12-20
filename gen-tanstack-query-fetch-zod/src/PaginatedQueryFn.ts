@@ -1,4 +1,5 @@
-import { FunctionParameter, toPathTemplate } from '@skmtc/lang-typescript'
+import { FunctionParameter } from '@skmtc/lang-typescript'
+import { FetchRequest } from './FetchRequest.ts'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { capitalize, decapitalize } from '@skmtc/core/strings'
 import { OasVoid } from '@skmtc/core/OasVoid'
@@ -10,6 +11,7 @@ import { ZodProjection } from '@skmtc/gen-zod'
 export class PaginatedQueryFn extends TanstackQueryBase {
   parameter: FunctionParameter
   zodResponseName: string
+  request: FetchRequest
 
   constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
     super({ context, operation, settings })
@@ -32,24 +34,13 @@ export class PaginatedQueryFn extends TanstackQueryBase {
       required: true,
       skipEmpty: true
     })
+
+    this.request = new FetchRequest({ context, operation, responseName: this.zodResponseName })
   }
 
   override toString(): string {
-    const { path, method } = this.operation
-
     return `async () => {
-      const res = await fetch(\`${toPathTemplate(path)}\`, {
-        method: '${method.toUpperCase()}',
-      })
-
-      if (!res.ok) {
-        const error = await res.text()
-        throw new Error(error)
-      }
-
-      const data = await res.json()
-
-      return ${this.zodResponseName}.parse(data)
+      ${this.request}
     }`
   }
 }

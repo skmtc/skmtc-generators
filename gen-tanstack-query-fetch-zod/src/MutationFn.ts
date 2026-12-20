@@ -1,4 +1,5 @@
-import { FunctionParameter, toPathTemplate } from '@skmtc/lang-typescript'
+import { FunctionParameter } from '@skmtc/lang-typescript'
+import { FetchRequest } from './FetchRequest.ts'
 import { capitalize, decapitalize } from '@skmtc/core/strings'
 import { OasVoid } from '@skmtc/core/OasVoid'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
@@ -12,6 +13,7 @@ export class MutationFn extends TanstackQueryBase {
   zodResponseName: string
   tsResponseName: string
   tsArgsName: string
+  request: FetchRequest
 
   constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
     super({ context, operation, settings })
@@ -49,23 +51,13 @@ export class MutationFn extends TanstackQueryBase {
     })
 
     this.tsResponseName = tsResponse.identifier.name
+
+    this.request = new FetchRequest({ context, operation, responseName: this.zodResponseName })
   }
 
   override toString(): string {
     return `async (${this.parameter}) => {
-      const res = await fetch(\`${toPathTemplate(this.operation.path)}\`, {
-        method: '${this.operation.method.toUpperCase()}',
-        ${this.parameter.hasProperty('body') ? 'body: JSON.stringify(body),' : ''}
-      })
-
-      const data = await res.json()
-
-      if (!res.ok) {
-        const error = await res.text()
-        throw new Error(error)
-      }
-    
-      return ${this.zodResponseName}.parse(data)
+      ${this.request}
     }`
   }
 }

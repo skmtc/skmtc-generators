@@ -18,17 +18,13 @@ export const useDeleteApiCakesCakeId = (args: UseMutationOptions<UseDeleteApiCak
         mutationFn: async ({cakeId}: UseDeleteApiCakesCakeIdArgs) => {
       const res = await fetch(`/cakes/${cakeId}`, {
         method: 'DELETE',
-        
       })
 
-      const data = await res.json()
-
       if (!res.ok) {
-        const error = await res.text()
-        throw new Error(error)
+        throw new Error(await res.text())
       }
-    
-      return useDeleteApiCakesCakeIdResponse.parse(data)
+
+      return
     },
         onSuccess: (...successArgs) => {
           // Invalidate and refetch

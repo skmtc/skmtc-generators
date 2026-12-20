@@ -13,17 +13,15 @@ export const useCreateApiOrders = (args: UseMutationOptions<Order,Error,UseCreat
         mutationFn: async ({session, body}: UseCreateApiOrdersArgs) => {
       const res = await fetch(`/orders`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
 
-      const data = await res.json()
-
       if (!res.ok) {
-        const error = await res.text()
-        throw new Error(error)
+        throw new Error(await res.text())
       }
-    
-      return order.parse(data)
+
+      return order.parse(await res.json())
     },
         onSuccess: (...successArgs) => {
           // Invalidate and refetch
