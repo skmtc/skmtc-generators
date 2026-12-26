@@ -6,6 +6,7 @@ import { toSchemeDetail, toSchemeKind } from '../../src/snippets/SecuritySchemes
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
 import { nothing } from '@skmtc/core/Nothing'
+import { fillers } from '@skmtc/core/testing'
 
 /** A document with one scheme of each type, and one operation that names each, or none. */
 const parse = () => {
@@ -98,7 +99,7 @@ Deno.test("TopHeader - the Authentication list gives each OAuth2 flow's URLs and
 
 // As if core had added a type after these were written.
 const unknownScheme = () =>
-  Object.assign(new OasApiKeySecurityScheme({ ...OasApiKeySecurityScheme.filler, name: 'key', in: 'header' }), { type: 'mutualTLS' })
+  Object.assign(new OasApiKeySecurityScheme({ ...fillers.OasApiKeySecurityScheme, name: 'key', in: 'header' }), { type: 'mutualTLS' })
 
 Deno.test('toSchemeKind - a security scheme type it has no case for fails and names the type', () => {
   assertThrows(

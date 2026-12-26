@@ -22,6 +22,7 @@ import rsSerdeEntry, { toRsSerdeType } from './mod.ts'
 import { RsSerdeStruct } from './src/RsSerdeStruct.ts'
 import { edgeFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.rust-serde'
 import { generate } from './test/generate.ts'
+import { fillers } from '@skmtc/core/testing'
 
 const intersectionFixture = {
   openapi: '3.0.3',
@@ -430,7 +431,7 @@ Deno.test('a property that another generator gave as a custom value has no doc c
     destinationPath: '@/models/types/holder.rs',
     generatorKey: toGeneratorOnlyKey({ generatorId: rsSerdeEntry.id }),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: { extra: new CustomValue({ context, value: 'Custom' }) },
       required: ['extra'],
     }),
@@ -453,9 +454,9 @@ Deno.test('an object that another generator gives with no $ref is a map, and one
 
   // The parser gives no such schema where a type is written: each object of
   // a document is a component.
-  const map = new OasObject({ ...OasObject.filler })
+  const map = new OasObject({ ...fillers.OasObject })
   const struct = new OasObject({
-    ...OasObject.filler,
+    ...fillers.OasObject,
     properties: { extra: new CustomValue({ context, value: 'Custom' }) },
   })
 

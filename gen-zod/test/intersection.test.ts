@@ -18,11 +18,12 @@ import { peers } from "./helpers/peers.ts";
 import { zodEntry } from "../src/mod.ts";
 import { toZodValue } from "../src/Zod.ts";
 import { toGenerateContext } from "./helpers/toGenerateContext.ts";
+import { fillers } from '@skmtc/core/testing'
 
 const renderIntersection = (members: OasIntersection["members"]): string =>
   `${
     toZodValue({
-      schema: new OasIntersection({ ...OasIntersection.filler, members }),
+      schema: new OasIntersection({ ...fillers.OasIntersection, members }),
       destinationPath: "/test",
       required: true,
       context: toGenerateContext(),
@@ -74,7 +75,7 @@ Deno.test("ZodIntersection without members renders each member of the schema", (
     destinationPath: "/test",
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    schema: new OasIntersection({ ...OasIntersection.filler, members: [new OasObject({ ...OasObject.filler, properties: {} })] }),
+    schema: new OasIntersection({ ...fillers.OasIntersection, members: [new OasObject({ ...fillers.OasObject, properties: {} })] }),
   });
 
   assertEquals(`${intersection}`, "z.object({})");
@@ -82,7 +83,7 @@ Deno.test("ZodIntersection without members renders each member of the schema", (
 
 Deno.test("an intersection with no member left renders z.unknown()", () => {
   assertEquals(renderIntersection([]), "z.unknown()");
-  assertEquals(renderIntersection([new OasObject({ ...OasObject.filler, properties: {} })]), "z.unknown()");
+  assertEquals(renderIntersection([new OasObject({ ...fillers.OasObject, properties: {} })]), "z.unknown()");
 });
 
 Deno.test("a ref and an object render as an intersection of the two", () => {

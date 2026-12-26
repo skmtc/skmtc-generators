@@ -4,11 +4,12 @@ import { OasInteger } from '@skmtc/core/OasInteger'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import { Present, nothing } from '@skmtc/core/Nothing'
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test('ValibotInteger - basic integer type', () => {
   const valibotInteger = new ValibotInteger({
     context: toGenerateContext(),
-    integerSchema: new OasInteger({ ...OasInteger.filler, format: nothing }),
+    integerSchema: new OasInteger({ ...fillers.OasInteger, format: nothing }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -20,7 +21,7 @@ Deno.test('ValibotInteger - basic integer type', () => {
 Deno.test('ValibotInteger - with format', () => {
   const valibotInteger = new ValibotInteger({
     context: toGenerateContext(),
-    integerSchema: new OasInteger({ ...OasInteger.filler, format: new Present('int32') }),
+    integerSchema: new OasInteger({ ...fillers.OasInteger, format: new Present('int32') }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -32,7 +33,7 @@ Deno.test('ValibotInteger - with format', () => {
 Deno.test('ValibotInteger - nullable integer', () => {
   const valibotInteger = new ValibotInteger({
     context: toGenerateContext(),
-    integerSchema: new OasInteger({ ...OasInteger.filler, format: nothing }),
+    integerSchema: new OasInteger({ ...fillers.OasInteger, format: nothing }),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -44,7 +45,7 @@ Deno.test('ValibotInteger - nullable integer', () => {
 Deno.test('ValibotInteger - optional integer', () => {
   const valibotInteger = new ValibotInteger({
     context: toGenerateContext(),
-    integerSchema: new OasInteger({ ...OasInteger.filler, format: nothing }),
+    integerSchema: new OasInteger({ ...fillers.OasInteger, format: nothing }),
     modifiers: { required: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -56,7 +57,7 @@ Deno.test('ValibotInteger - optional integer', () => {
 Deno.test('ValibotInteger - an enum is its literals', () => {
   const valibotInteger = new ValibotInteger({
     context: toGenerateContext(),
-    integerSchema: new OasInteger({ ...OasInteger.filler, format: nothing, enums: new Present([1, 2, 3]) }),
+    integerSchema: new OasInteger({ ...fillers.OasInteger, format: nothing, enums: new Present([1, 2, 3]) }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'
@@ -68,7 +69,7 @@ Deno.test('ValibotInteger - an enum is its literals', () => {
 Deno.test('ValibotInteger - a nullable enum leaves null to the nullable modifier', () => {
   const valibotInteger = new ValibotInteger({
     context: toGenerateContext(),
-    integerSchema: new OasInteger({ ...OasInteger.filler, format: nothing, nullable: true, enums: new Present([5, null]) }),
+    integerSchema: new OasInteger({ ...fillers.OasInteger, format: nothing, nullable: true, enums: new Present([5, null]) }),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test'

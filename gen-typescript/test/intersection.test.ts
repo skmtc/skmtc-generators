@@ -17,10 +17,11 @@ import {
 import { typescriptEntry } from '../src/mod.ts'
 import { toTsValue } from '../src/Ts.ts'
 import { toGenerateContext } from './helpers/toGenerateContext.ts'
+import { fillers } from '@skmtc/core/testing'
 
 const renderIntersection = (members: OasIntersection['members']): string =>
   `${toTsValue({
-    schema: new OasIntersection({ ...OasIntersection.filler, members }),
+    schema: new OasIntersection({ ...fillers.OasIntersection, members }),
     destinationPath: '/test',
     required: true,
     context: toGenerateContext()
@@ -69,7 +70,7 @@ Deno.test('TsIntersection without members renders each member of the schema', ()
     destinationPath: '/test',
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' }),
-    schema: new OasIntersection({ ...OasIntersection.filler, members: [new OasObject({ ...OasObject.filler, properties: {} })] })
+    schema: new OasIntersection({ ...fillers.OasIntersection, members: [new OasObject({ ...fillers.OasObject, properties: {} })] })
   })
 
   assertEquals(`${intersection}`, 'Record<string, never>')
@@ -77,7 +78,7 @@ Deno.test('TsIntersection without members renders each member of the schema', ()
 
 Deno.test('an intersection with no member left renders unknown', () => {
   assertEquals(renderIntersection([]), 'unknown')
-  assertEquals(renderIntersection([new OasObject({ ...OasObject.filler, properties: {} })]), 'unknown')
+  assertEquals(renderIntersection([new OasObject({ ...fillers.OasObject, properties: {} })]), 'unknown')
 })
 
 Deno.test('a ref and an object render as an intersection of the two', () => {

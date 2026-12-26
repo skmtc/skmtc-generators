@@ -9,6 +9,7 @@ import * as log from '@std/log/logger'
 import { toKotlinValue } from '../src/Kotlin.ts'
 import { kotlinJacksonEntry } from '../src/mod.ts'
 import { KotlinVoid } from '../src/KotlinScalars.ts'
+import { fillers } from '@skmtc/core/testing'
 
 const toContext = () =>
   new GenerateContext({
@@ -22,7 +23,7 @@ const toContext = () =>
 
 Deno.test('toKotlinValue - a schema type it has no case for fails and names the type', () => {
   // As if core had added a type after this router was written.
-  const schema = Object.assign(new OasString(OasString.filler), { type: 'tuple' })
+  const schema = Object.assign(new OasString(fillers.OasString), { type: 'tuple' })
 
   assertThrows(
     () => toKotlinValue({ context: toContext(), destinationPath: '@/A.generated.kt', schema, required: true }),
@@ -53,7 +54,7 @@ Deno.test('toKotlinValue - void has its own snippet', () => {
 // object that is not in the document (the one of `toParametersObject()`)
 // can reach a type position. Kotlin has no anonymous class for it.
 Deno.test('toKotlinValue - an object with properties in a type position fails and names its place', () => {
-  const schema = new OasObject({ ...OasObject.filler, properties: { id: new OasString(OasString.filler) } })
+  const schema = new OasObject({ ...fillers.OasObject, properties: { id: new OasString(fillers.OasString) } })
 
   assertThrows(
     () => toKotlinValue({ context: toContext(), destinationPath: '@/A.generated.kt', schema, required: true }),
@@ -63,7 +64,7 @@ Deno.test('toKotlinValue - an object with properties in a type position fails an
 })
 
 Deno.test('toKotlinValue - a map in a type position renders its type', () => {
-  const schema = new OasObject({ ...OasObject.filler, additionalProperties: new OasString(OasString.filler) })
+  const schema = new OasObject({ ...fillers.OasObject, additionalProperties: new OasString(fillers.OasString) })
 
   assertStrictEquals(
     `${toKotlinValue({ context: toContext(), destinationPath: '@/A.generated.kt', schema, required: true })}`,

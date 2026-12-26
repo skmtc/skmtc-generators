@@ -5,6 +5,7 @@ import { OasNumber } from "@skmtc/core/OasNumber";
 import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 import { ZodNumber } from "../../src/ZodNumber.ts";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test("ZodConstraint - with valid value", () => {
   const constraint = new ZodConstraint({
@@ -23,7 +24,7 @@ Deno.test("ZodConstraint - an absent minimum makes no constraint", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: nothing, exclusiveMinimum: true }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: nothing, exclusiveMinimum: true }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });

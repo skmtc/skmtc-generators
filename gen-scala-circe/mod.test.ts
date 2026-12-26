@@ -22,6 +22,7 @@ import scalaCirceEntry from './mod.ts'
 import { ScalaCirceClass } from './src/ScalaCirceClass.ts'
 import { edgeFixture, inlineFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.scala-circe'
 import { generate } from './test/generate.ts'
+import { fillers } from '@skmtc/core/testing'
 
 const intersectionFixture = {
   openapi: '3.0.3',
@@ -659,7 +660,7 @@ Deno.test('a property that another generator gave as a custom value has no descr
     destinationPath: '@/orders/Holder.generated.scala',
     generatorKey: toGeneratorOnlyKey({ generatorId: scalaCirceEntry.id }),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: { extra: new CustomValue({ context, value: 'Custom' }) },
       required: ['extra'],
     }),

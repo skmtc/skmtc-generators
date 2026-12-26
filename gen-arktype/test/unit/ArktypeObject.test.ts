@@ -7,15 +7,16 @@ import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import { nothing } from '@skmtc/core/Nothing'
 import arktypeEntry from '@skmtc/gen-arktype'
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test('ArktypeObject - simple object with required properties', () => {
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {
-        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
-        age: new OasNumber(OasNumber.filler)
+        name: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
+        age: new OasNumber(fillers.OasNumber)
       },
       required: ['name', 'age'],
       additionalProperties: undefined
@@ -32,10 +33,10 @@ Deno.test('ArktypeObject - object with optional properties', () => {
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {
-        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
-        age: new OasNumber(OasNumber.filler)
+        name: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
+        age: new OasNumber(fillers.OasNumber)
       },
       required: ['name'],
       additionalProperties: undefined
@@ -52,7 +53,7 @@ Deno.test('ArktypeObject - empty object', () => {
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {},
       required: [],
       additionalProperties: undefined
@@ -69,10 +70,10 @@ Deno.test('ArktypeObject - object with additionalProperties', () => {
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {},
       required: [],
-      additionalProperties: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
+      additionalProperties: new OasString({ ...fillers.OasString, enums: nothing, format: nothing })
     }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
@@ -86,12 +87,12 @@ Deno.test('ArktypeObject - object with properties and additionalProperties', () 
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {
-        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
+        name: new OasString({ ...fillers.OasString, enums: nothing, format: nothing })
       },
       required: ['name'],
-      additionalProperties: new OasNumber(OasNumber.filler)
+      additionalProperties: new OasNumber(fillers.OasNumber)
     }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
@@ -105,9 +106,9 @@ Deno.test('ArktypeObject - nullable object', () => {
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {
-        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
+        name: new OasString({ ...fillers.OasString, enums: nothing, format: nothing })
       },
       required: ['name'],
       additionalProperties: undefined
@@ -124,9 +125,9 @@ Deno.test('ArktypeObject - optional object', () => {
   const arktypeObject = new ArktypeObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {
-        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing })
+        name: new OasString({ ...fillers.OasString, enums: nothing, format: nothing })
       },
       required: ['name'],
       additionalProperties: undefined

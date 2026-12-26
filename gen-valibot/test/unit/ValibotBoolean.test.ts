@@ -4,6 +4,7 @@ import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { OasBoolean } from '@skmtc/core/OasBoolean'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import { Present } from '@skmtc/core/Nothing'
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test('ValibotBoolean - basic boolean type', () => {
   const valibotBoolean = new ValibotBoolean({
@@ -58,7 +59,7 @@ Deno.test('ValibotBoolean - a single-value enum is its literal', () => {
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test',
-    schema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([true]) })
+    schema: new OasBoolean({ ...fillers.OasBoolean, enums: new Present([true]) })
   })
 
   assertEquals(valibotBoolean.toString(), 'v.literal(true)')
@@ -70,7 +71,7 @@ Deno.test('ValibotBoolean - both values say no more than a boolean', () => {
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test',
-    schema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([true, false]) })
+    schema: new OasBoolean({ ...fillers.OasBoolean, enums: new Present([true, false]) })
   })
 
   assertEquals(valibotBoolean.toString(), 'v.boolean()')
@@ -82,7 +83,7 @@ Deno.test('ValibotBoolean - a null among the values leaves it to the nullable mo
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test',
-    schema: new OasBoolean({ ...OasBoolean.filler, nullable: true, enums: new Present([true, null]) })
+    schema: new OasBoolean({ ...fillers.OasBoolean, nullable: true, enums: new Present([true, null]) })
   })
 
   assertEquals(valibotBoolean.toString(), 'v.nullable(v.literal(true))')
@@ -94,7 +95,7 @@ Deno.test('ValibotBoolean - an enum of null alone is null', () => {
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
     destinationPath: '/test',
-    schema: new OasBoolean({ ...OasBoolean.filler, nullable: true, enums: new Present([null]) })
+    schema: new OasBoolean({ ...fillers.OasBoolean, nullable: true, enums: new Present([null]) })
   })
 
   assertEquals(valibotBoolean.toString(), 'v.nullable(v.null())')

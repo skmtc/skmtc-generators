@@ -3,9 +3,10 @@ import './mod.ts'
 import { assertEquals } from '@std/assert'
 import { OasOperation } from '@skmtc/core/OasOperation'
 import { ClientRequest } from './ClientRequest.ts'
+import { fillers } from '@skmtc/core/testing'
 
 const operation = new OasOperation({
-  ...OasOperation.filler,
+  ...fillers.OasOperation,
   path: '/pets',
   method: 'get',
   pathItem: undefined,

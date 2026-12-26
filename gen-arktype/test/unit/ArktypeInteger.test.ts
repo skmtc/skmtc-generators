@@ -5,11 +5,12 @@ import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import { Present, nothing } from '@skmtc/core/Nothing'
 import arktypeEntry from '@skmtc/gen-arktype'
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test('ArktypeInteger - basic integer type', () => {
   const arktypeInteger = new ArktypeInteger({
     context: toGenerateContext(),
-    integerSchema: new OasInteger({ ...OasInteger.filler, format: nothing }),
+    integerSchema: new OasInteger({ ...fillers.OasInteger, format: nothing }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
     destinationPath: '/test'
@@ -21,7 +22,7 @@ Deno.test('ArktypeInteger - basic integer type', () => {
 Deno.test('ArktypeInteger - with format', () => {
   const arktypeInteger = new ArktypeInteger({
     context: toGenerateContext(),
-    integerSchema: new OasInteger({ ...OasInteger.filler, format: new Present('int64') }),
+    integerSchema: new OasInteger({ ...fillers.OasInteger, format: new Present('int64') }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
     destinationPath: '/test'
@@ -33,7 +34,7 @@ Deno.test('ArktypeInteger - with format', () => {
 Deno.test('ArktypeInteger - nullable integer', () => {
   const arktypeInteger = new ArktypeInteger({
     context: toGenerateContext(),
-    integerSchema: new OasInteger({ ...OasInteger.filler, format: nothing }),
+    integerSchema: new OasInteger({ ...fillers.OasInteger, format: nothing }),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
     destinationPath: '/test'
@@ -45,7 +46,7 @@ Deno.test('ArktypeInteger - nullable integer', () => {
 Deno.test('ArktypeInteger - optional integer', () => {
   const arktypeInteger = new ArktypeInteger({
     context: toGenerateContext(),
-    integerSchema: new OasInteger({ ...OasInteger.filler, format: nothing }),
+    integerSchema: new OasInteger({ ...fillers.OasInteger, format: nothing }),
     modifiers: { required: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
     destinationPath: '/test'

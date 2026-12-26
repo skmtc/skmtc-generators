@@ -4,12 +4,13 @@ import { toGenerateContext } from "../helpers/toGenerateContext.ts";
 import { OasNumber } from "@skmtc/core/OasNumber";
 import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 import { Present } from "@skmtc/core/Nothing";
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test("ZodNumber - basic number type", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber(OasNumber.filler),
+    schema: new OasNumber(fillers.OasNumber),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -21,7 +22,7 @@ Deno.test("ZodNumber - nullable number", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true, nullable: true },
-    schema: new OasNumber(OasNumber.filler),
+    schema: new OasNumber(fillers.OasNumber),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -33,7 +34,7 @@ Deno.test("ZodNumber - optional number", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: false },
-    schema: new OasNumber(OasNumber.filler),
+    schema: new OasNumber(fillers.OasNumber),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -45,7 +46,7 @@ Deno.test("ZodNumber - optional and nullable number", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: false, nullable: true },
-    schema: new OasNumber(OasNumber.filler),
+    schema: new OasNumber(fillers.OasNumber),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -57,7 +58,7 @@ Deno.test("ZodNumber - with minimum (non-exclusive)", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(5) }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(5) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -69,7 +70,7 @@ Deno.test("ZodNumber - with maximum (non-exclusive)", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, maximum: new Present(100) }),
+    schema: new OasNumber({ ...fillers.OasNumber, maximum: new Present(100) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -81,7 +82,7 @@ Deno.test("ZodNumber - with minimum and maximum", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(5), maximum: new Present(100) }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(5), maximum: new Present(100) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -93,7 +94,7 @@ Deno.test("ZodNumber - with minimum (exclusive)", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(5), exclusiveMinimum: true }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(5), exclusiveMinimum: true }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -105,7 +106,7 @@ Deno.test("ZodNumber - with maximum (exclusive)", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, maximum: new Present(100), exclusiveMaximum: true }),
+    schema: new OasNumber({ ...fillers.OasNumber, maximum: new Present(100), exclusiveMaximum: true }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -117,7 +118,7 @@ Deno.test("ZodNumber - with multipleOf", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, multipleOf: new Present(0.5) }),
+    schema: new OasNumber({ ...fillers.OasNumber, multipleOf: new Present(0.5) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -129,7 +130,7 @@ Deno.test("ZodNumber - with minimum, maximum, and optional", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: false },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(5), maximum: new Present(100) }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(5), maximum: new Present(100) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -141,7 +142,7 @@ Deno.test("ZodNumber - with all constraints combined", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(0), maximum: new Present(100), multipleOf: new Present(0.1) }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(0), maximum: new Present(100), multipleOf: new Present(0.1) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -157,7 +158,7 @@ Deno.test("ZodNumber - single enum value", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, enums: new Present([3.14]) }),
+    schema: new OasNumber({ ...fillers.OasNumber, enums: new Present([3.14]) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -169,7 +170,7 @@ Deno.test("ZodNumber - multiple enum values", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, enums: new Present([0.5, 1.0, 1.5]) }),
+    schema: new OasNumber({ ...fillers.OasNumber, enums: new Present([0.5, 1.0, 1.5]) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -184,7 +185,7 @@ Deno.test("ZodNumber - enum with null", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, enums: new Present([1.5, 2.5, null]) }),
+    schema: new OasNumber({ ...fillers.OasNumber, enums: new Present([1.5, 2.5, null]) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -199,7 +200,7 @@ Deno.test("ZodNumber - single enum with nullable", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true, nullable: true },
-    schema: new OasNumber({ ...OasNumber.filler, enums: new Present([3.14]) }),
+    schema: new OasNumber({ ...fillers.OasNumber, enums: new Present([3.14]) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -211,7 +212,7 @@ Deno.test("ZodNumber - single enum with optional", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: false },
-    schema: new OasNumber({ ...OasNumber.filler, enums: new Present([3.14]) }),
+    schema: new OasNumber({ ...fillers.OasNumber, enums: new Present([3.14]) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -223,7 +224,7 @@ Deno.test("ZodNumber - multiple enum with nullable and optional", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: false, nullable: true },
-    schema: new OasNumber({ ...OasNumber.filler, enums: new Present([0.5, 1.5]) }),
+    schema: new OasNumber({ ...fillers.OasNumber, enums: new Present([0.5, 1.5]) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -238,7 +239,7 @@ Deno.test("ZodNumber - enum with constraints (should ignore constraints)", () =>
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, enums: new Present([1.5, 2.5]), minimum: new Present(5), maximum: new Present(100) }),
+    schema: new OasNumber({ ...fillers.OasNumber, enums: new Present([1.5, 2.5]), minimum: new Present(5), maximum: new Present(100) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -254,7 +255,7 @@ Deno.test("ZodNumber - nullable with minimum", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true, nullable: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(5) }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(5) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -266,7 +267,7 @@ Deno.test("ZodNumber - nullable with maximum", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true, nullable: true },
-    schema: new OasNumber({ ...OasNumber.filler, maximum: new Present(100) }),
+    schema: new OasNumber({ ...fillers.OasNumber, maximum: new Present(100) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -278,7 +279,7 @@ Deno.test("ZodNumber - nullable with multipleOf", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true, nullable: true },
-    schema: new OasNumber({ ...OasNumber.filler, multipleOf: new Present(0.5) }),
+    schema: new OasNumber({ ...fillers.OasNumber, multipleOf: new Present(0.5) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -290,7 +291,7 @@ Deno.test("ZodNumber - nullable with all constraints", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true, nullable: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(0), maximum: new Present(100), multipleOf: new Present(0.1) }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(0), maximum: new Present(100), multipleOf: new Present(0.1) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -305,7 +306,7 @@ Deno.test("ZodNumber - nullable and optional with constraints", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: false, nullable: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(5), maximum: new Present(100) }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(5), maximum: new Present(100) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -322,7 +323,7 @@ Deno.test("ZodNumber - both exclusive boundaries", () => {
     context: toGenerateContext(),
     modifiers: { required: true },
     schema: new OasNumber({
-      ...OasNumber.filler,
+      ...fillers.OasNumber,
       minimum: new Present(5),
       exclusiveMinimum: true,
       maximum: new Present(100),
@@ -339,7 +340,7 @@ Deno.test("ZodNumber - exclusive minimum with non-exclusive maximum", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(5), exclusiveMinimum: true, maximum: new Present(100) }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(5), exclusiveMinimum: true, maximum: new Present(100) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -351,7 +352,7 @@ Deno.test("ZodNumber - non-exclusive minimum with exclusive maximum", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(5), maximum: new Present(100), exclusiveMaximum: true }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(5), maximum: new Present(100), exclusiveMaximum: true }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -364,7 +365,7 @@ Deno.test("ZodNumber - negative range", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(-100), maximum: new Present(-5) }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(-100), maximum: new Present(-5) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -376,7 +377,7 @@ Deno.test("ZodNumber - decimal boundaries", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(0.5), maximum: new Present(99.5) }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(0.5), maximum: new Present(99.5) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
@@ -388,7 +389,7 @@ Deno.test("ZodNumber - zero boundaries", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasNumber({ ...OasNumber.filler, minimum: new Present(0), maximum: new Present(0) }),
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(0), maximum: new Present(0) }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
   });
