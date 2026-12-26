@@ -13,8 +13,8 @@
   },
   "imports": {
     "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.49",
-    "@skmtc/core": "jsr:@skmtc/core@0.78.2",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.13"
+    "@skmtc/core": "jsr:@skmtc/core@0.81.0",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.17"
   },
   "lint": {
     "plugins": [

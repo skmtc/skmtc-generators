@@ -4,8 +4,8 @@
   "license": "MIT",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/core": "jsr:@skmtc/core@0.78.2",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.13",
+    "@skmtc/core": "jsr:@skmtc/core@0.81.0",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.17",
     "valibot": "npm:valibot@1.5.0"
   },
   "tasks": {
