@@ -4,8 +4,8 @@
   "type": "registry:item",
   "title": "@skmtc/gen-shadcn-table",
   "registryDependencies": [
-    "@skmtc/gen-tanstack-query-supabase-zod@0.2.54",
-    "@skmtc/gen-typescript@0.2.48"
+    "@skmtc/gen-tanstack-query-supabase-zod@0.2.55",
+    "@skmtc/gen-typescript@0.2.49"
   ],
   "dependencies": [
     "tiny-invariant@^1.3.3",
@@ -14,10 +14,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-shadcn-table",
-      "version": "0.3.52",
+      "version": "0.3.53",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.77.0",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.9",
+        "@skmtc/core": "jsr:@skmtc/core@0.81.0",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.17",
         "tiny-invariant": "npm:tiny-invariant@^1.3.3",
         "valibot": "npm:valibot@1.5.0"
       }
@@ -28,7 +28,7 @@
       "path": "gen-shadcn-table/deno.json",
       "type": "registry:file",
       "target": "~/gen-shadcn-table/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-table\",\n  \"version\": \"0.3.52\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-table\",\n  \"version\": \"0.3.53\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-shadcn-table/LICENSE",
@@ -40,7 +40,7 @@
       "path": "gen-shadcn-table/README.md",
       "type": "registry:file",
       "target": "~/gen-shadcn-table/README.md",
-      "content": "# @skmtc/gen-shadcn-table\n\nShadcn Table generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-shadcn-table inserts definitions of\n`@skmtc/gen-tanstack-query-supabase-zod`, `@skmtc/gen-zod` and\n`@skmtc/gen-typescript`. Core needs each of them in the stack, so install\nthem too:\n\n```bash\nskmtc install @skmtc/gen-shadcn-table @skmtc/gen-tanstack-query-supabase-zod @skmtc/gen-zod @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every operation or model that it\nsupports. To write only what gen-shadcn-table inserts, name the other\ngenerators in `settings.skip` of `skmtc.config.json`:\n\n```json\n{\n  \"settings\": {\n    \"skip\": [\"@skmtc/gen-tanstack-query-supabase-zod\", \"@skmtc/gen-zod\", \"@skmtc/gen-typescript\"]\n  }\n}\n```\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-shadcn-table\n```\n\nEdit the source in `.skmtc/<project>/gen-shadcn-table/src/`, then run\n`skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\n## License\n\n[MIT](LICENSE)."
+      "content": "# @skmtc/gen-shadcn-table\n\nShadcn Table generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-shadcn-table inserts definitions of\n`@skmtc/gen-tanstack-query-supabase-zod`, `@skmtc/gen-zod` and\n`@skmtc/gen-typescript`. Core needs each of them in the stack, so install\nthem too:\n\n```bash\nskmtc install @skmtc/gen-shadcn-table @skmtc/gen-tanstack-query-supabase-zod @skmtc/gen-zod @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every operation or model that it\nsupports. To write only what gen-shadcn-table inserts, name the other\ngenerators in `settings.skip` of `skmtc.config.json`:\n\n```json\n{\n  \"settings\": {\n    \"skip\": [\"@skmtc/gen-tanstack-query-supabase-zod\", \"@skmtc/gen-zod\", \"@skmtc/gen-typescript\"]\n  }\n}\n```\n\n## Output for Cake Shop\n\nCake Shop is the example API of Skmtc: one OpenAPI document that uses each\npart of OpenAPI that Skmtc supports. Each stock generator of operations\nshows its output for the operations `listCakes` (`GET /cakes`) and\n`createOrder` (`POST /orders`), so you can compare generators.\ngen-shadcn-table writes a table only for an operation that answers with a\nlist of objects, so it shows `listCakes`.\n\nThe code below is the output as the generator writes it, with no formatter.\nSkmtc does not format code: your project's formatter does.\n\n<!-- cake-shop:start -->\n\n<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->\n\n`src/tables/CakesTable.generated.tsx`:\n\n```tsx\nimport type {Cake} from '@/types/cake.generated.ts'\nimport {DataTableColumnHeader} from '@/components/data-table/data-table-column-header'\nimport {useGetApiCakes} from '@/services/useGetApiCakes.generated.ts'\nimport {DataTable} from '@/components/data-table/data-table.tsx'\n\nconst columns = [];\n\nexport const CakesTable = () => {\n  const { data } = useGetApiCakes({})\n\n  console.log(\"useGetApiCakes\", data)\n\n  return (\n  <div className=\"flex flex-col gap-4 p-4 w-full\">\n    \n      \n      \n    \n    <DataTable\n      columns={columns}\n      data={data?.items ?? []}\n    />\n  </div>\n  )\n};\n```\n\n<!-- cake-shop:end -->\n\nThe [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-shadcn-table/cake-shop)\nfolder has the whole output, and\n[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.\n\n[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-shadcn-table)\nshows what this generator writes for each OpenAPI edge case.\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-shadcn-table\n```\n\nEdit the source in `.skmtc/<project>/gen-shadcn-table/src/`, then run\n`skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\n## License\n\n[MIT](LICENSE)."
     },
     {
       "path": "gen-shadcn-table/mod.ts",

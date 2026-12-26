@@ -4,16 +4,16 @@
   "type": "registry:item",
   "title": "@skmtc/gen-msw",
   "registryDependencies": [
-    "@skmtc/gen-typescript@0.2.48"
+    "@skmtc/gen-typescript@0.2.49"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-msw",
-      "version": "0.2.48",
+      "version": "0.2.49",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.77.0",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.9"
+        "@skmtc/core": "jsr:@skmtc/core@0.81.0",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.17"
       }
     }
   },
@@ -22,7 +22,7 @@
       "path": "gen-msw/deno.json",
       "type": "registry:file",
       "target": "~/gen-msw/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-msw\",\n  \"version\": \"0.2.48\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-msw\",\n  \"version\": \"0.2.49\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-msw/LICENSE",
@@ -34,7 +34,7 @@
       "path": "gen-msw/README.md",
       "type": "registry:file",
       "target": "~/gen-msw/README.md",
-      "content": "# @skmtc/gen-msw\n\nMSW handler generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-msw inserts types of `@skmtc/gen-typescript`. Core needs that generator\nin the stack, so install it too:\n\n```bash\nskmtc install @skmtc/gen-msw @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every model that it supports. To write\nonly the types that gen-msw inserts, name gen-typescript in `settings.skip` of\n`skmtc.config.json`:\n\n```json\n{ \"settings\": { \"skip\": [\"@skmtc/gen-typescript\"] } }\n```\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-msw\n```\n\nEdit the source in `.skmtc/<project>/gen-msw/src/`, then run\n`skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\n## License\n\n[MIT](LICENSE)."
+      "content": "# @skmtc/gen-msw\n\nMSW handler generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-msw inserts types of `@skmtc/gen-typescript`. Core needs that generator\nin the stack, so install it too:\n\n```bash\nskmtc install @skmtc/gen-msw @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every model that it supports. To write\nonly the types that gen-msw inserts, name gen-typescript in `settings.skip` of\n`skmtc.config.json`:\n\n```json\n{ \"settings\": { \"skip\": [\"@skmtc/gen-typescript\"] } }\n```\n\n## Output for Cake Shop\n\nCake Shop is the example API of Skmtc: one OpenAPI document that uses each\npart of OpenAPI that Skmtc supports. Each stock generator of operations\nshows its output for the same two operations, `listCakes` (`GET /cakes`)\nand `createOrder` (`POST /orders`), so you can compare generators.\n\nThe code below is the output as the generator writes it, with no formatter.\nSkmtc does not format code: your project's formatter does.\n\n<!-- cake-shop:start -->\n\n<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->\n\nFrom `src/mocks/handlers.generated.ts`:\n\n```ts\nexport const getCakesHandler = http.get<never, never, CakePage>('/cakes', () => {\n  return HttpResponse.json({\n  \"items\": [\n    {\n      \"name\": \"Black Forest\"\n    }\n  ]\n})\n});\n```\n\nFrom `src/mocks/handlers.generated.ts`:\n\n```ts\nexport const postOrdersHandler = http.post<never, NewOrder, Order>('/orders', () => {\n  return HttpResponse.json(undefined)\n});\n```\n\n<!-- cake-shop:end -->\n\nThe [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-msw/cake-shop)\nfolder has the whole output, with what this generator inserts from the\nother generators of its stack.\n[The document](https://jsr.io/@skmtc/cake-shop) is on JSR.\n\n[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-msw)\nshows what this generator writes for each OpenAPI edge case.\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-msw\n```\n\nEdit the source in `.skmtc/<project>/gen-msw/src/`, then run\n`skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\n## License\n\n[MIT](LICENSE)."
     },
     {
       "path": "gen-msw/mod.ts",

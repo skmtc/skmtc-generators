@@ -4,9 +4,9 @@
   "type": "registry:item",
   "title": "@skmtc/gen-shadcn-form",
   "registryDependencies": [
-    "@skmtc/gen-tanstack-query-supabase-zod@0.2.54",
-    "@skmtc/gen-typescript@0.2.48",
-    "@skmtc/gen-zod@0.6.21"
+    "@skmtc/gen-tanstack-query-supabase-zod@0.2.55",
+    "@skmtc/gen-typescript@0.2.49",
+    "@skmtc/gen-zod@0.6.22"
   ],
   "dependencies": [
     "tiny-invariant@^1.3.3",
@@ -15,10 +15,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-shadcn-form",
-      "version": "0.3.52",
+      "version": "0.3.53",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.77.0",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.9",
+        "@skmtc/core": "jsr:@skmtc/core@0.81.0",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.17",
         "tiny-invariant": "npm:tiny-invariant@^1.3.3",
         "valibot": "npm:valibot@1.5.0"
       }
@@ -29,7 +29,7 @@
       "path": "gen-shadcn-form/deno.json",
       "type": "registry:file",
       "target": "~/gen-shadcn-form/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-form\",\n  \"version\": \"0.3.52\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-form\",\n  \"version\": \"0.3.53\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-shadcn-form/LICENSE",
@@ -41,7 +41,7 @@
       "path": "gen-shadcn-form/README.md",
       "type": "registry:file",
       "target": "~/gen-shadcn-form/README.md",
-      "content": "# @skmtc/gen-shadcn-form\n\nShadcn Form generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-shadcn-form inserts definitions of `@skmtc/gen-shadcn-select`,\n`@skmtc/gen-tanstack-query-supabase-zod`, `@skmtc/gen-zod` and\n`@skmtc/gen-typescript`. Core needs each of them in the stack, so install\nthem too:\n\n```bash\nskmtc install @skmtc/gen-shadcn-form @skmtc/gen-shadcn-select @skmtc/gen-tanstack-query-supabase-zod @skmtc/gen-zod @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every operation or model that it\nsupports. To write only what gen-shadcn-form inserts, name the other\ngenerators in `settings.skip` of `skmtc.config.json`:\n\n```json\n{\n  \"settings\": {\n    \"skip\": [\n      \"@skmtc/gen-shadcn-select\",\n      \"@skmtc/gen-tanstack-query-supabase-zod\",\n      \"@skmtc/gen-zod\",\n      \"@skmtc/gen-typescript\"\n    ]\n  }\n}\n```\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-shadcn-form\n```\n\nEdit the source in `.skmtc/<project>/gen-shadcn-form/src/`, then run\n`skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\n## License\n\n[MIT](LICENSE)."
+      "content": "# @skmtc/gen-shadcn-form\n\nShadcn Form generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-shadcn-form inserts definitions of `@skmtc/gen-shadcn-select`,\n`@skmtc/gen-tanstack-query-supabase-zod`, `@skmtc/gen-zod` and\n`@skmtc/gen-typescript`. Core needs each of them in the stack, so install\nthem too:\n\n```bash\nskmtc install @skmtc/gen-shadcn-form @skmtc/gen-shadcn-select @skmtc/gen-tanstack-query-supabase-zod @skmtc/gen-zod @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every operation or model that it\nsupports. To write only what gen-shadcn-form inserts, name the other\ngenerators in `settings.skip` of `skmtc.config.json`:\n\n```json\n{\n  \"settings\": {\n    \"skip\": [\n      \"@skmtc/gen-shadcn-select\",\n      \"@skmtc/gen-tanstack-query-supabase-zod\",\n      \"@skmtc/gen-zod\",\n      \"@skmtc/gen-typescript\"\n    ]\n  }\n}\n```\n\n## Output for Cake Shop\n\nCake Shop is the example API of Skmtc: one OpenAPI document that uses each\npart of OpenAPI that Skmtc supports. Each stock generator of operations\nshows its output for the operations `listCakes` (`GET /cakes`) and\n`createOrder` (`POST /orders`), so you can compare generators.\ngen-shadcn-form writes a form only for an operation that has a request\nbody, so it shows `createOrder`.\n\nThe code below is the output as the generator writes it, with no formatter.\nSkmtc does not format code: your project's formatter does.\n\n<!-- cake-shop:start -->\n\n<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->\n\n`src/forms/CreateOrdersForm.generated.tsx`:\n\n```tsx\nimport {type NewOrder, newOrder} from '@/types/newOrder.generated.ts'\nimport {StringField} from '@/components/fields/string-field'\nimport {IntegerField} from '@/components/fields/integer-field'\nimport {X} from 'lucide-react'\nimport {Button} from '@/components/ui/button'\nimport {TableCell, TableRow} from '@/components/ui/table'\nimport {RenderRowProps, ListInput} from '@/components/fields/list-input'\nimport {CheckboxField} from '@/components/fields/checkbox-field'\nimport {useCreateApiOrders} from '@/services/useCreateApiOrders.generated.ts'\nimport {zodResolver} from '@hookform/resolvers/zod'\nimport {useForm} from 'react-hook-form'\nimport {Form} from '@/components/ui/form'\nimport {useLens} from '@hookform/lenses'\nimport {useEffect} from 'react'\n\nexport type CreateOrdersFormProps = {session?: string | undefined, defaultValues: Required<NewOrder>, onSuccess: () => void};\n\nexport type CreateOrdersFormPathParams = Record<string, never>;\n\nexport const CreateOrdersForm = (props: CreateOrdersFormProps) => {\n  const form = useForm<Required<NewOrder>>({\n    resolver: zodResolver(newOrder.required()),\n    defaultValues: props.defaultValues\n  })\n\n  const lens = useLens(form)\n\n  const mutator = useCreateApiOrders()\n\n  useEffect(() => {\n    if (mutator.isSuccess && props.onSuccess) {\n      props.onSuccess()\n    }\n  }, [mutator.isSuccess])\n\n  return (\n    <Form {...form}>\n      <form onSubmit={form.handleSubmit((body, event) => {\n        event?.preventDefault()\n\n        mutator.mutate({ ...props, body })\n      })} className=\"flex flex-col flex-1 gap-4 p-4\">\n        \n          \n          \n        \n\n        <StringField\n      lens={lens.focus(`customerId`).defined()}\n      label=\"customerId\"\n    />\n<ListInput\n      label=\"undefined\"\n      lens={lens.focus(`items`).defined()}\n      headers={['cakeId', 'quantity', 'message']}\n      itemName=\"items\"\n      renderRow={({ row, index, remove }:RenderRowProps) => <TableRow key={row.id}><TableCell className=\"px-2\"><StringField\n      lens={lens.focus(`items.${index}.cakeId`).defined()}\n      \n    /></TableCell>\n<TableCell className=\"px-2\"><IntegerField\n      lens={lens.focus(`items.${index}.quantity`).defined()}\n      \n    /></TableCell>\n<TableCell className=\"px-2\"><StringField\n      lens={lens.focus(`items.${index}.message`).defined()}\n      \n    /></TableCell>\n<TableCell className=\"px-1\"><Button type=\"button\" size=\"sm\" variant=\"ghost\" onClick={() => remove(index)}>\n        <X className=\"h-3.5 w-3.5\" />\n      </Button></TableCell></TableRow>}\n    />\n<StringField\n      lens={lens.focus(`delivery`).defined()}\n      label=\"delivery\"\n    />\n<IntegerField\n      lens={lens.focus(`priority`).defined()}\n      label=\"priority\"\n    />\n<CheckboxField\n      lens={lens.focus(`giftWrap`).defined()}\n      label=\"giftWrap\"\n    />\n<StringField\n      lens={lens.focus(`notes`).defined()}\n      label=\"notes\"\n    />\n\n        <Button type=\"submit\">Submit</Button>\n      </form>\n    </Form>\n  )\n}\n;\n```\n\n<!-- cake-shop:end -->\n\nThe [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-shadcn-form/cake-shop)\nfolder has the whole output, and\n[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.\n\n[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-shadcn-form)\nshows what this generator writes for each OpenAPI edge case.\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-shadcn-form\n```\n\nEdit the source in `.skmtc/<project>/gen-shadcn-form/src/`, then run\n`skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\n## License\n\n[MIT](LICENSE)."
     },
     {
       "path": "gen-shadcn-form/mod.ts",

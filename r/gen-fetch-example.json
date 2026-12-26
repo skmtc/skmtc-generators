@@ -10,10 +10,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-fetch-example",
-      "version": "0.1.38",
+      "version": "0.1.39",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.77.0",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.9",
+        "@skmtc/core": "jsr:@skmtc/core@0.81.0",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.17",
         "valibot": "npm:valibot@1.5.0"
       }
     }
@@ -23,7 +23,7 @@
       "path": "gen-fetch-example/deno.json",
       "type": "registry:file",
       "target": "~/gen-fetch-example/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-fetch-example\",\n  \"version\": \"0.1.38\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ]\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-fetch-example\",\n  \"version\": \"0.1.39\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ]\n  }\n}\n"
     },
     {
       "path": "gen-fetch-example/LICENSE.md",
@@ -35,7 +35,7 @@
       "path": "gen-fetch-example/README.md",
       "type": "registry:file",
       "target": "~/gen-fetch-example/README.md",
-      "content": "# @skmtc/gen-fetch-example\n\nThe example generator from the Skmtc docs. It writes one `fetch` function\nper GET or POST operation without path parameters, and takes one setting,\n`baseUrl`, for the whole generator or for a single operation.\n\nIt exists to be read and cloned, not to be used in production:\n\n```sh\nskmtc clone -g @skmtc/gen-fetch-example <project>\n```\n"
+      "content": "# @skmtc/gen-fetch-example\n\nThe example generator from the Skmtc docs. It writes one `fetch` function\nper GET or POST operation without path parameters, and takes one setting,\n`baseUrl`, for the whole generator or for a single operation.\n\nIt exists to be read and cloned, not to be used in production:\n\n```sh\nskmtc clone -g @skmtc/gen-fetch-example <project>\n```\n\n## Output for Cake Shop\n\nCake Shop is the example API of Skmtc: one OpenAPI document that uses each\npart of OpenAPI that Skmtc supports. Each stock generator of operations\nshows its output for the same two operations, `listCakes` (`GET /cakes`)\nand `createOrder` (`POST /orders`), so you can compare generators.\n\nThe code below is the output as the generator writes it, with no formatter.\nSkmtc does not format code: your project's formatter does.\n\n<!-- cake-shop:start -->\n\n<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->\n\n`src/fetch/getApiCakes.generated.ts`:\n\n```ts\nexport const getApiCakes = async () => {\n  const res = await fetch('/cakes', { method: 'GET' })\n\n  return res.json()\n};\n```\n\n`src/fetch/createApiOrders.generated.ts`:\n\n```ts\nexport const createApiOrders = async (body: unknown) => {\n  const res = await fetch('/orders', { method: 'POST', body: JSON.stringify(body) })\n\n  return res.json()\n};\n```\n\n<!-- cake-shop:end -->\n\nThe [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-fetch-example/cake-shop)\nfolder has the whole output, and\n[the document](https://jsr.io/@skmtc/cake-shop) is on JSR.\n\n[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-fetch-example)\nshows what this generator writes for each OpenAPI edge case.\n"
     },
     {
       "path": "gen-fetch-example/mod.ts",
