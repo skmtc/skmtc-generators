@@ -1,5 +1,5 @@
 {
-  "core": "jsr:@skmtc/core@0.78.2",
+  "core": "jsr:@skmtc/core@0.81.0",
   "generators": {
     "gen-arktype": {
       "language": "typescript",
