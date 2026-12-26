@@ -1,4 +1,5 @@
 import { assert, assertEquals, assertStringIncludes } from '@std/assert'
+import type { OpenAPIV3 } from 'openapi-types'
 import { Responses } from '../../src/snippets/Responses.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
@@ -242,6 +243,58 @@ Deno.test('Responses - a response whose example is null has the sample null', ()
   })
 
   assertStringIncludes(responses.toString(), '\n\nExample: `null`')
+})
+
+/** The section of one JSON response with `schema`. */
+const toSection = (schema: OpenAPIV3.SchemaObject): string => {
+  const parsed = toParsedDocument({
+    openapi: '3.0.3',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        get: { responses: { '200': { description: 'A pet', content: { 'application/json': { schema } } } } }
+      }
+    }
+  })
+
+  assert(parsed.type === 'oas')
+
+  return new Responses({
+    context: toGenerateContext({ oasDocument: parsed }),
+    responses: parsed.value.operations[0].responses,
+    destinationPath: DOC
+  }).toString()
+}
+
+const petSchema: OpenAPIV3.SchemaObject = {
+  type: 'object',
+  properties: { name: { type: 'string', example: 'Fido' } }
+}
+
+Deno.test('Responses - an allOf that adds a required property has the examples of its properties, not that of one member', () => {
+  const section = toSection({
+    allOf: [
+      { ...petSchema, example: { name: 'Rex' } },
+      { type: 'object', properties: { breed: { type: 'string', example: 'Beagle' } }, required: ['breed'] }
+    ]
+  })
+
+  assertStringIncludes(section, '```json\n{\n  "name": "Fido",\n  "breed": "Beagle"\n}\n```')
+})
+
+Deno.test('Responses - the example beside an allOf of one member wins over the example of the member', () => {
+  const section = toSection({ allOf: [{ ...petSchema, example: { name: 'Rex' } }], example: { name: 'Bella' } })
+
+  assertStringIncludes(section, '```json\n{\n  "name": "Bella"\n}\n```')
+})
+
+Deno.test('Responses - the example beside an anyOf wins over the examples of its members', () => {
+  const section = toSection({
+    anyOf: [petSchema, { type: 'object', properties: { id: { type: 'integer' } } }],
+    example: { id: 7 }
+  })
+
+  assertStringIncludes(section, '```json\n{\n  "id": 7\n}\n```')
 })
 
 Deno.test('Responses - a header with no schema renders its name and description, and a link with no target or description its name', () => {
