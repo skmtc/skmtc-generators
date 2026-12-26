@@ -7,6 +7,7 @@ import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
 import { toContent } from '../../src/toContent.ts'
 import { Present, nothing } from '@skmtc/core/Nothing'
+import { fillers } from '@skmtc/core/testing'
 
 /** The document the snippets are written in, suffixed as the engine names a projection's file. */
 const DOC = '@/docs/test.generated.md'
@@ -16,7 +17,7 @@ Deno.test('Section - renders heading, schema and a collated example', () => {
     context: toGenerateContext(),
     destinationPath: DOC,
     title: 'Request body',
-    schema: new OasObject({ ...OasObject.filler, properties: { id: new OasNumber({ ...OasNumber.filler, example: new Present(1) }) }, required: ['id'] }),
+    schema: new OasObject({ ...fillers.OasObject, properties: { id: new OasNumber({ ...fillers.OasNumber, example: new Present(1) }) }, required: ['id'] }),
     description: nothing,
     mediaTypes: []
   })
@@ -32,7 +33,7 @@ Deno.test('Section - omits the example block when there are no examples', () => 
     context: toGenerateContext(),
     destinationPath: DOC,
     title: 'Request body',
-    schema: new OasObject({ ...OasObject.filler, properties: { id: new OasNumber(OasNumber.filler) } }),
+    schema: new OasObject({ ...fillers.OasObject, properties: { id: new OasNumber(fillers.OasNumber) } }),
     description: nothing,
     mediaTypes: []
   })
@@ -58,7 +59,7 @@ Deno.test('Section - lists the media types it is given', () => {
     context: toGenerateContext(),
     destinationPath: DOC,
     title: 'Request body',
-    schema: new OasString({ ...OasString.filler, format: new Present('binary') }),
+    schema: new OasString({ ...fillers.OasString, format: new Present('binary') }),
     description: nothing,
     mediaTypes: ['application/octet-stream']
   })

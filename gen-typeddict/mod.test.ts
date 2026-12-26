@@ -22,6 +22,7 @@ import { toTypedDictType } from './src/TypedDict.ts'
 import { snakeCase } from '@skmtc/lang-python'
 import { fixture, intersectionFixture } from '@skmtc/test-support/documents/fixtures.typeddict'
 import { generate } from './test/generate.ts'
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test('every model renders to its own module', () => {
   const { artifacts, manifest } = generate()
@@ -282,7 +283,7 @@ Deno.test('a schema type with no case fails and names the type', () => {
   const [context] = contexts
 
   // As if core had added a type after this router was written.
-  const schema = Object.assign(new OasString(OasString.filler), { type: 'tuple' })
+  const schema = Object.assign(new OasString(fillers.OasString), { type: 'tuple' })
 
   assertThrows(
     () =>

@@ -20,6 +20,7 @@ import * as log from '@std/log/logger'
 import erlangJsonEntry, { toErlangJsonValue } from './mod.ts'
 import { edgeFixture } from '@skmtc/test-support/documents/fixtures.erlang-json'
 import { generate, settings } from './test/generate.ts'
+import { fillers } from '@skmtc/core/testing'
 
 const intersectionFixture = {
   openapi: '3.0.3',
@@ -480,7 +481,7 @@ Deno.test('a property that another generator gave as a custom value has no comme
     context,
     destinationPath: '@/holder_model.erl',
     schema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: { extra: new CustomValue({ context, value: 'custom()' }) },
       required: ['extra'],
     }),

@@ -7,6 +7,7 @@ import { Parameters } from '../../src/snippets/Parameters.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
 import { Present } from '@skmtc/core/Nothing'
+import { fillers } from '@skmtc/core/testing'
 
 /** The document the snippets are written in, suffixed as the engine names a projection's file. */
 const DOC = '@/docs/test.generated.md'
@@ -18,11 +19,11 @@ Deno.test('Parameters - renders a heading and a parameter with its description',
     title: 'Path parameters',
     parameters: [
       new OasParameter({
-        ...OasParameter.filler, name: 'id',
+        ...fillers.OasParameter, name: 'id',
         location: 'path',
         required: true,
         description: new Present('The pet identifier'),
-        schema: new OasString(OasString.filler)
+        schema: new OasString(fillers.OasString)
       })
     ]
   })
@@ -39,8 +40,8 @@ Deno.test('Parameters - separates multiple parameters with a blank line', () => 
     destinationPath: DOC,
     title: 'Query parameters',
     parameters: [
-      new OasParameter({ ...OasParameter.filler, name: 'page', location: 'query', schema: new OasInteger(OasInteger.filler) }),
-      new OasParameter({ ...OasParameter.filler, name: 'limit', location: 'query', schema: new OasInteger(OasInteger.filler) })
+      new OasParameter({ ...fillers.OasParameter, name: 'page', location: 'query', schema: new OasInteger(fillers.OasInteger) }),
+      new OasParameter({ ...fillers.OasParameter, name: 'limit', location: 'query', schema: new OasInteger(fillers.OasInteger) })
     ]
   })
 
@@ -94,7 +95,7 @@ Deno.test('Parameters - a parameter with neither schema nor content renders its 
     title: 'Header parameters',
     parameters: [
       new OasParameter({
-        ...OasParameter.filler, name: 'X-Trace',
+        ...fillers.OasParameter, name: 'X-Trace',
         location: 'header',
         description: new Present('The trace identifier')
       })
@@ -111,13 +112,13 @@ Deno.test('Parameters - notes deprecated, a non-default style and explode, and a
     title: 'Query parameters',
     parameters: [
       new OasParameter({
-        ...OasParameter.filler, name: 'tags',
+        ...fillers.OasParameter, name: 'tags',
         location: 'query',
         deprecated: true,
         style: 'pipeDelimited',
         explode: true,
         allowReserved: true,
-        schema: new OasArray({ ...OasArray.filler, items: new OasString(OasString.filler) })
+        schema: new OasArray({ ...fillers.OasArray, items: new OasString(fillers.OasString) })
       })
     ]
   })

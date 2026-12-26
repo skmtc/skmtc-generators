@@ -14,6 +14,7 @@ import { ZodVoid } from "../src/ZodVoid.ts";
 import type { OpenAPIV3 } from "openapi-types";
 import { toParseContext } from "./helpers/toParseContext.ts";
 import { toGenerateContext } from "./helpers/toGenerateContext.ts";
+import { fillers } from '@skmtc/core/testing'
 
 // Helper to convert schema and get Zod string
 function schemaToZod(
@@ -557,7 +558,7 @@ Deno.test("toZodValue - union with nullable member", () => {
 
 Deno.test("toZodValue - a schema type it has no case for fails and names the type", () => {
   // As if core had added a type after this router was written.
-  const schema = Object.assign(new OasString(OasString.filler), { type: "tuple" });
+  const schema = Object.assign(new OasString(fillers.OasString), { type: "tuple" });
 
   assertThrows(
     () =>

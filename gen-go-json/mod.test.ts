@@ -18,6 +18,7 @@ import goJsonEntry, { toGoJsonType } from './mod.ts'
 import { edgeFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.go-json'
 import { assertNoResultErrors, toModelPatternDocument } from '@skmtc/test-support'
 import { generate } from './test/generate.ts'
+import { fillers } from '@skmtc/core/testing'
 
 const intersectionFixture = {
   openapi: '3.0.3',
@@ -260,7 +261,7 @@ Deno.test('an object that another generator gives with no $ref is a struct in pl
   // a document is a component.
   const toObject = (nullable: boolean) =>
     new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       nullable,
       properties: { wrap: new CustomValue({ context, value: 'bool' }) },
       required: ['wrap'],
@@ -278,7 +279,7 @@ Deno.test('an object that another generator gives with no $ref is a struct in pl
     [struct, `*${struct}`, `*${struct}`],
   )
   assertEquals(
-    `${toGoJsonType({ context, destinationPath, schema: new OasObject({ ...OasObject.filler }), required: false })}`,
+    `${toGoJsonType({ context, destinationPath, schema: new OasObject({ ...fillers.OasObject }), required: false })}`,
     'map[string]any',
   )
 })

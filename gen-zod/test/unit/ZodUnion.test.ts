@@ -13,6 +13,7 @@ import { toGenerateContext } from "../helpers/toGenerateContext.ts";
 import { toParseContext } from "../helpers/toParseContext.ts";
 import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 import { nothing } from "@skmtc/core/Nothing";
+import { fillers } from '@skmtc/core/testing'
 
 const toZodUnion = ({
   members,
@@ -23,7 +24,7 @@ const toZodUnion = ({
 }) =>
   new ZodUnion({
     context: toGenerateContext(),
-    schema: new OasUnion({ ...OasUnion.filler, members }),
+    schema: new OasUnion({ ...fillers.OasUnion, members }),
     modifiers,
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     destinationPath: "/test",
@@ -32,8 +33,8 @@ const toZodUnion = ({
 Deno.test("ZodUnion - simple union with two types", () => {
   const zodUnion = toZodUnion({
     members: [
-      new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
-      new OasNumber(OasNumber.filler),
+      new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
+      new OasNumber(fillers.OasNumber),
     ],
   });
 
@@ -43,9 +44,9 @@ Deno.test("ZodUnion - simple union with two types", () => {
 Deno.test("ZodUnion - union with three types", () => {
   const zodUnion = toZodUnion({
     members: [
-      new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
-      new OasNumber(OasNumber.filler),
-      new OasBoolean(OasBoolean.filler),
+      new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
+      new OasNumber(fillers.OasNumber),
+      new OasBoolean(fillers.OasBoolean),
     ],
   });
 
@@ -58,8 +59,8 @@ Deno.test("ZodUnion - union with three types", () => {
 Deno.test("ZodUnion - nullable union", () => {
   const zodUnion = toZodUnion({
     members: [
-      new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
-      new OasNumber(OasNumber.filler),
+      new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
+      new OasNumber(fillers.OasNumber),
     ],
     modifiers: { required: true, nullable: true },
   });
@@ -73,8 +74,8 @@ Deno.test("ZodUnion - nullable union", () => {
 Deno.test("ZodUnion - optional union", () => {
   const zodUnion = toZodUnion({
     members: [
-      new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
-      new OasNumber(OasNumber.filler),
+      new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
+      new OasNumber(fillers.OasNumber),
     ],
     modifiers: { required: false },
   });

@@ -8,6 +8,7 @@ import { OasUnion } from '@skmtc/core/OasUnion'
 import { StackTrail } from '@skmtc/core/StackTrail'
 import type { RefName } from '@skmtc/core/RefName'
 import { openModel, repeatsModel } from '../src/openModels.ts'
+import { fillers } from '@skmtc/core/testing'
 
 // The parser turns a one-member `oneOf`, `anyOf` or `allOf` into its member, so
 // a full run never reaches this branch. `schemaToField` unwraps the union, and
@@ -20,17 +21,17 @@ Deno.test('repeatsModel - a one-member union repeats the model its member repeat
         type: 'oas',
         value: new OasDocument({
           openapi: '3.0.0',
-          info: new OasInfo({ ...OasInfo.filler, title: 'Fixture API', version: '1.0.0' }),
+          info: new OasInfo({ ...fillers.OasInfo, title: 'Fixture API', version: '1.0.0' }),
           operations: [],
           components: new OasComponents({
-            schemas: { ['Node' as RefName]: new OasObject(OasObject.filler) }
+            schemas: { ['Node' as RefName]: new OasObject(fillers.OasObject) }
           })
         })
       },
       currentStackTrail: new StackTrail([])
     }
   )
-  const schema = new OasUnion({ ...OasUnion.filler, members: [ref] })
+  const schema = new OasUnion({ ...fillers.OasUnion, members: [ref] })
 
   assert(repeatsModel({ schema, openModels: openModel({ schema: ref, openModels: new Set() }) }))
   assertFalse(repeatsModel({ schema, openModels: new Set() }))

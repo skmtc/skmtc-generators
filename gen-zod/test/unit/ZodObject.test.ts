@@ -6,15 +6,16 @@ import { OasString } from "@skmtc/core/OasString";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
 import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 import { nothing } from "@skmtc/core/Nothing";
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test("ZodObject - simple object with required properties", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {
-        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
-        name: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+        id: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
+        name: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
       },
       required: ["id", "name"],
       additionalProperties: undefined,
@@ -34,10 +35,10 @@ Deno.test("ZodObject - object with optional properties", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {
-        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
-        description: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+        id: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
+        description: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
       },
       required: ["id"],
       additionalProperties: undefined,
@@ -57,7 +58,7 @@ Deno.test("ZodObject - empty object", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {},
       required: [],
       additionalProperties: undefined,
@@ -74,11 +75,11 @@ Deno.test("ZodObject - object with additionalProperties", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {},
       required: [],
       additionalProperties: new OasString({
-        ...OasString.filler,
+        ...fillers.OasString,
         enums: nothing,
         format: nothing,
       }),
@@ -95,12 +96,12 @@ Deno.test("ZodObject - object with properties and additionalProperties", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {
-        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+        id: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
       },
       required: ["id"],
-      additionalProperties: new OasNumber(OasNumber.filler),
+      additionalProperties: new OasNumber(fillers.OasNumber),
     }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
@@ -117,9 +118,9 @@ Deno.test("ZodObject - nullable object", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {
-        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+        id: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
       },
       required: ["id"],
       additionalProperties: undefined,
@@ -136,9 +137,9 @@ Deno.test("ZodObject - optional object", () => {
   const zodObject = new ZodObject({
     context: toGenerateContext(),
     objectSchema: new OasObject({
-      ...OasObject.filler,
+      ...fillers.OasObject,
       properties: {
-        id: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+        id: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
       },
       required: ["id"],
       additionalProperties: undefined,

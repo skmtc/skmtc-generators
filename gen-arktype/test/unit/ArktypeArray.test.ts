@@ -5,11 +5,12 @@ import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import { nothing } from '@skmtc/core/Nothing'
 import arktypeEntry from '@skmtc/gen-arktype'
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test('ArktypeArray - array of strings', () => {
   const arktypeArray = new ArktypeArray({
     context: toGenerateContext(),
-    items: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+    items: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
     destinationPath: '/test'
@@ -21,7 +22,7 @@ Deno.test('ArktypeArray - array of strings', () => {
 Deno.test('ArktypeArray - nullable array', () => {
   const arktypeArray = new ArktypeArray({
     context: toGenerateContext(),
-    items: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+    items: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
     destinationPath: '/test'
@@ -33,7 +34,7 @@ Deno.test('ArktypeArray - nullable array', () => {
 Deno.test('ArktypeArray - optional array', () => {
   const arktypeArray = new ArktypeArray({
     context: toGenerateContext(),
-    items: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+    items: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
     modifiers: { required: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
     destinationPath: '/test'

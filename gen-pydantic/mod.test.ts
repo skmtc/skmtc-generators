@@ -15,6 +15,7 @@ import { toPydanticType } from './src/Pydantic.ts'
 import { edgeFixture } from '@skmtc/test-support/documents/fixtures.pydantic'
 import { assertNoResultErrors, toModelPatternDocument } from '@skmtc/test-support'
 import { generate } from './test/generate.ts'
+import { fillers } from '@skmtc/core/testing'
 
 const intersectionFixture = {
   openapi: '3.0.3',
@@ -152,7 +153,7 @@ Deno.test('a schema type with no case fails and names the type', () => {
   const [context] = contexts
 
   // As if core had added a type after this router was written.
-  const schema = Object.assign(new OasString(OasString.filler), { type: 'tuple' })
+  const schema = Object.assign(new OasString(fillers.OasString), { type: 'tuple' })
 
   assertThrows(
     () =>

@@ -5,10 +5,11 @@ import { OasVoid } from '@skmtc/core/OasVoid'
 import { toValibotValue } from '../../src/Valibot.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { ValibotVoid } from '../../src/ValibotVoid.ts'
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test('toValibotValue - a schema type it has no case for fails and names the type', () => {
   // As if core had added a type after this router was written.
-  const schema = Object.assign(new OasString(OasString.filler), { type: 'tuple' })
+  const schema = Object.assign(new OasString(fillers.OasString), { type: 'tuple' })
 
   assertThrows(
     () => toValibotValue({ context: toGenerateContext(), destinationPath: '@/a.generated.ts', schema, required: true }),

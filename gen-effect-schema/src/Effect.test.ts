@@ -9,6 +9,7 @@ import { toEffectValue } from './Effect.ts'
 import { needsCoercion } from './coercion.ts'
 import { effectSchemaEntry } from './mod.ts'
 import { EffectVoid } from './EffectScalars.ts'
+import { fillers } from '@skmtc/core/testing'
 
 const toContext = () =>
   new GenerateContext({
@@ -21,7 +22,7 @@ const toContext = () =>
   })
 
 // As if core had added a type after these were written.
-const tuple = () => Object.assign(new OasString(OasString.filler), { type: 'tuple' })
+const tuple = () => Object.assign(new OasString(fillers.OasString), { type: 'tuple' })
 
 Deno.test('toEffectValue - a schema type it has no case for fails and names the type', () => {
   assertThrows(

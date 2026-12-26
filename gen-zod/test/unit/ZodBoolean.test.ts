@@ -4,6 +4,7 @@ import { toGenerateContext } from "../helpers/toGenerateContext.ts";
 import { OasBoolean } from "@skmtc/core/OasBoolean";
 import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 import { Present } from "@skmtc/core/Nothing";
+import { fillers } from '@skmtc/core/testing'
 
 const generatorKey = toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" });
 
@@ -11,7 +12,7 @@ Deno.test("ZodBoolean - basic boolean type", () => {
   const zodBoolean = new ZodBoolean({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasBoolean(OasBoolean.filler),
+    schema: new OasBoolean(fillers.OasBoolean),
     generatorKey,
     destinationPath: "/test",
   });
@@ -23,7 +24,7 @@ Deno.test("ZodBoolean - nullable boolean", () => {
   const zodBoolean = new ZodBoolean({
     context: toGenerateContext(),
     modifiers: { required: true, nullable: true },
-    schema: new OasBoolean(OasBoolean.filler),
+    schema: new OasBoolean(fillers.OasBoolean),
     generatorKey,
     destinationPath: "/test",
   });
@@ -35,7 +36,7 @@ Deno.test("ZodBoolean - optional boolean", () => {
   const zodBoolean = new ZodBoolean({
     context: toGenerateContext(),
     modifiers: { required: false },
-    schema: new OasBoolean(OasBoolean.filler),
+    schema: new OasBoolean(fillers.OasBoolean),
     generatorKey,
     destinationPath: "/test",
   });
@@ -47,7 +48,7 @@ Deno.test("ZodBoolean - optional and nullable boolean", () => {
   const zodBoolean = new ZodBoolean({
     context: toGenerateContext(),
     modifiers: { required: false, nullable: true },
-    schema: new OasBoolean(OasBoolean.filler),
+    schema: new OasBoolean(fillers.OasBoolean),
     generatorKey,
     destinationPath: "/test",
   });
@@ -65,7 +66,7 @@ Deno.test("ZodBoolean - single-value enum [true] emits z.literal(true)", () => {
   const zodBoolean = new ZodBoolean({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([true]) }),
+    schema: new OasBoolean({ ...fillers.OasBoolean, enums: new Present([true]) }),
     generatorKey,
     destinationPath: "/test",
   });
@@ -77,7 +78,7 @@ Deno.test("ZodBoolean - single-value enum [false] emits z.literal(false)", () =>
   const zodBoolean = new ZodBoolean({
     context: toGenerateContext(),
     modifiers: { required: true },
-    schema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([false]) }),
+    schema: new OasBoolean({ ...fillers.OasBoolean, enums: new Present([false]) }),
     generatorKey,
     destinationPath: "/test",
   });
@@ -94,7 +95,7 @@ Deno.test(
     const zodBoolean = new ZodBoolean({
       context: toGenerateContext(),
       modifiers: { required: true },
-      schema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([true, false]) }),
+      schema: new OasBoolean({ ...fillers.OasBoolean, enums: new Present([true, false]) }),
       generatorKey,
       destinationPath: "/test",
     });
@@ -112,7 +113,7 @@ Deno.test(
     const zodBoolean = new ZodBoolean({
       context: toGenerateContext(),
       modifiers: { required: false, nullable: true },
-      schema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([true]) }),
+      schema: new OasBoolean({ ...fillers.OasBoolean, enums: new Present([true]) }),
       generatorKey,
       destinationPath: "/test",
     });

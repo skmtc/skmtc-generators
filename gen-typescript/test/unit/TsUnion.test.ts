@@ -6,12 +6,13 @@ import { OasNumber } from '@skmtc/core/OasNumber'
 import { OasBoolean } from '@skmtc/core/OasBoolean'
 import { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test('TsUnion - simple union with two types', () => {
   const tsUnion = new TsUnion({
     context: toGenerateContext(),
     destinationPath: '/test',
-    members: [new OasString(OasString.filler), new OasNumber(OasNumber.filler)],
+    members: [new OasString(fillers.OasString), new OasNumber(fillers.OasNumber)],
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
@@ -23,7 +24,7 @@ Deno.test('TsUnion - union with three types', () => {
   const tsUnion = new TsUnion({
     context: toGenerateContext(),
     destinationPath: '/test',
-    members: [new OasString(OasString.filler), new OasNumber(OasNumber.filler), new OasBoolean(OasBoolean.filler)],
+    members: [new OasString(fillers.OasString), new OasNumber(fillers.OasNumber), new OasBoolean(fillers.OasBoolean)],
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
@@ -35,7 +36,7 @@ Deno.test('TsUnion - nullable union', () => {
   const tsUnion = new TsUnion({
     context: toGenerateContext(),
     destinationPath: '/test',
-    members: [new OasString(OasString.filler), new OasNumber(OasNumber.filler)],
+    members: [new OasString(fillers.OasString), new OasNumber(fillers.OasNumber)],
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
@@ -47,7 +48,7 @@ Deno.test('TsUnion - optional union', () => {
   const tsUnion = new TsUnion({
     context: toGenerateContext(),
     destinationPath: '/test',
-    members: [new OasString(OasString.filler), new OasNumber(OasNumber.filler)],
+    members: [new OasString(fillers.OasString), new OasNumber(fillers.OasNumber)],
     modifiers: { required: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
@@ -59,7 +60,7 @@ Deno.test('TsUnion - union with discriminator', () => {
   const tsUnion = new TsUnion({
     context: toGenerateContext(),
     destinationPath: '/test',
-    members: [new OasString(OasString.filler), new OasNumber(OasNumber.filler)],
+    members: [new OasString(fillers.OasString), new OasNumber(fillers.OasNumber)],
     discriminator: new OasDiscriminator({ propertyName: 'type' }),
     modifiers: { required: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
