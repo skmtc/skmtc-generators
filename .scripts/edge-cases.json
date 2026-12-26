@@ -1,5 +1,5 @@
 {
-  "core": "jsr:@skmtc/core@0.77.0",
+  "core": "jsr:@skmtc/core@0.78.2",
   "cakeShop": "jsr:@skmtc/cake-shop@0.4.0",
   "cases": [
     {

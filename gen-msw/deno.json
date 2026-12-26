@@ -1,6 +1,6 @@
 {
   "name": "@skmtc/gen-msw",
-  "version": "0.2.48",
+  "version": "0.2.49",
   "exports": "./mod.ts",
   "tasks": {
     "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",
@@ -12,9 +12,9 @@
     "publish": "deno publish --allow-slow-types --allow-dirty"
   },
   "imports": {
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.48",
-    "@skmtc/core": "jsr:@skmtc/core@0.77.0",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.9"
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.2.49",
+    "@skmtc/core": "jsr:@skmtc/core@0.78.2",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.13"
   },
   "lint": {
     "plugins": [
