@@ -257,6 +257,57 @@ Deno.test('e2e - the collated data keeps an example that is 0, false or an empty
   )
 })
 
+Deno.test('e2e - an allOf that adds a required property has the examples of its properties, not that of one member', () => {
+  const handlers = toHandlers('application/json', {
+    schema: {
+      allOf: [
+        { ...userSchema, example: { name: 'Grace Hopper' } },
+        { type: 'object', properties: { role: { type: 'string', example: 'admin' } }, required: ['role'] }
+      ]
+    }
+  })
+
+  assertStringIncludes(
+    handlers,
+    `HttpResponse.json({
+  "name": "Ada Lovelace",
+  "role": "admin"
+})`
+  )
+})
+
+Deno.test('e2e - the example beside an allOf of one member wins over the example of the member', () => {
+  const handlers = toHandlers('application/json', {
+    schema: {
+      allOf: [{ ...userSchema, example: { name: 'Grace Hopper' } }],
+      example: { name: 'Alan Turing' }
+    }
+  })
+
+  assertStringIncludes(
+    handlers,
+    `HttpResponse.json({
+  "name": "Alan Turing"
+})`
+  )
+})
+
+Deno.test('e2e - the example beside an anyOf wins over the examples of its members', () => {
+  const handlers = toHandlers('application/json', {
+    schema: {
+      anyOf: [userSchema, { type: 'object', properties: { id: { type: 'integer' } } }],
+      example: { id: 7 }
+    }
+  })
+
+  assertStringIncludes(
+    handlers,
+    `HttpResponse.json({
+  "id": 7
+})`
+  )
+})
+
 Deno.test('e2e - an application/json response sends no Content-Type of its own', () => {
   const handlers = toHandlers('application/json', { schema: userSchema })
 

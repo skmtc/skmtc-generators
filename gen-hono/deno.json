@@ -1,12 +1,12 @@
 {
   "name": "@skmtc/gen-hono",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "license": "MIT",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.21",
-    "@skmtc/core": "jsr:@skmtc/core@0.77.0",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.9"
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.6.22",
+    "@skmtc/core": "jsr:@skmtc/core@0.78.2",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.20.13"
   },
   "tasks": {
     "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",
