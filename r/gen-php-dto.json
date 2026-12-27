@@ -8,10 +8,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-php-dto",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.81.0",
-        "@skmtc/lang-php": "jsr:@skmtc/lang-php@0.3.15"
+        "@skmtc/core": "jsr:@skmtc/core@0.82.0",
+        "@skmtc/lang-php": "jsr:@skmtc/lang-php@0.3.17"
       }
     }
   },
@@ -20,7 +20,7 @@
       "path": "gen-php-dto/deno.json",
       "type": "registry:file",
       "target": "~/gen-php-dto/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-php-dto\",\n  \"version\": \"0.3.2\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-php-dto\",\n  \"version\": \"0.3.3\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-php-dto/README.md",
