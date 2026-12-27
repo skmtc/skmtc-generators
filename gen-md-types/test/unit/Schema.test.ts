@@ -147,6 +147,30 @@ Deno.test('Schema - an array of inline objects has the rows of its items below i
   )
 })
 
+Deno.test('Schema - the later paragraphs of a description stay in the bullet of their row, so the nested rows keep their parent', () => {
+  const sections = toPetSections({
+    type: 'object',
+    description: 'A pet.\n\nOf the shop.',
+    properties: {
+      owner: {
+        type: 'object',
+        description: 'Who owns it.\n\nOne person.',
+        properties: { city: { type: 'string', description: 'Where.\n\nIn capitals.' } }
+      }
+    }
+  })
+
+  assertEquals(
+    `${sections.get('Pet')}`,
+    [
+      '### <a id="type-Pet"></a>Pet\n',
+      '`object` — A pet.\n\nOf the shop.',
+      '- **owner** `object` — Who owns it.\n\n  One person.',
+      '  - **city** `string` — Where.\n\n    In capitals.'
+    ].join('\n')
+  )
+})
+
 Deno.test('Schema - an array of inline enums, at any depth, has a row for the allowed values of its items', () => {
   const sections = toPetSections({
     type: 'object',

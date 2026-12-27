@@ -23,6 +23,7 @@ type SchemaArgs = {
   description?: Maybe<string>
   /** What the row's owner adds at the end of the row, such as the note that a header is deprecated. */
   note?: Maybe<Stringable>
+  /** The number of bullets that the row is inside: 0 for a row that is no bullet. */
   depth?: number
   /** The keys (`toModelKey`) of the extracted schemas that the row is written inside. */
   open?: ReadonlySet<string>
@@ -77,7 +78,7 @@ export class Schema extends SnippetBase {
             name ? new Name({ context, name }) : nothing,
             typeInfo,
             title.map(title => new Title({ context, title })),
-            text.map(description => new DescriptionClause({ context, description })),
+            text.map(description => new DescriptionClause({ context, description, depth })),
             note
           ],
           ' '
