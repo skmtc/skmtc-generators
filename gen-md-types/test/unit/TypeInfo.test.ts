@@ -9,12 +9,13 @@ import { OasUnion } from '@skmtc/core/OasUnion'
 import { OasUnknown } from '@skmtc/core/OasUnknown'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { TypeInfo } from '../../src/snippets/TypeInfo.ts'
+import { Placement } from '../../src/Placement.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { Present } from '@skmtc/core/Nothing'
 import { fillers } from '@skmtc/core/testing'
 
 /** An inline schema resolves to itself. */
-const inline = <S extends OasSchema>(schema: S) => ({ schema, resolved: schema })
+const inline = <S extends OasSchema>(schema: S) => ({ placement: new Placement({ schema, open: new Set() }), resolved: schema })
 
 Deno.test('TypeInfo - renders a bare type as inline code', () => {
   const snippet = new TypeInfo({

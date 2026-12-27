@@ -7,6 +7,7 @@ import { OasString } from '@skmtc/core/OasString'
 import { OasUnion } from '@skmtc/core/OasUnion'
 import { Schema, toSiteTypeInfo } from '../../src/snippets/Schema.ts'
 import { DocumentSchema } from '../../src/snippets/DocumentSchema.ts'
+import { Placement } from '../../src/Placement.ts'
 import { MdFile } from '../../src/lang/MdFile.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
@@ -107,21 +108,17 @@ const toPetSections = (pet: OpenAPIV3.SchemaObject) => {
   return file.index.sections
 }
 
-Deno.test('Schema - a nested object is a type of its own, which the property links to', () => {
-  // The parser makes the inline object a component, named by its place.
+Deno.test('Schema - an inline nested object has its rows below its property, and no section', () => {
+  // The parser makes the inline object a component, so the property has a $ref to an extracted schema.
   const sections = toPetSections({
     type: 'object',
     properties: { owner: { type: 'object', properties: { name: { type: 'string' } } } }
   })
 
-  assertEquals([...sections.keys()], ['Pet_properties_owner', 'Pet'])
+  assertEquals([...sections.keys()], ['Pet'])
   assertEquals(
     `${sections.get('Pet')}`,
-    '### <a id="type-Pet"></a>Pet\n\n`object`\n- **owner** [`PetPropertiesOwner`](#type-Pet_properties_owner)'
-  )
-  assertEquals(
-    `${sections.get('Pet_properties_owner')}`,
-    '### <a id="type-Pet_properties_owner"></a>PetPropertiesOwner\n\n`object`\n- **name** `string`'
+    '### <a id="type-Pet"></a>Pet\n\n`object`\n- **owner** `object`\n  - **name** `string`'
   )
 })
 
@@ -136,21 +133,55 @@ Deno.test('Schema - renders an array of scalars as a leaf', () => {
   assertEquals(snippet.toString(), '**tags** `string[]`')
 })
 
-Deno.test('Schema - an object array links to the type of its items', () => {
-  // The parser makes the inline item object a component, named by its place.
+Deno.test('Schema - an array of inline objects has the rows of its items below it, and no section', () => {
+  // The parser makes the inline item object a component, so the items are a $ref to an extracted schema.
   const sections = toPetSections({
     type: 'object',
     properties: { addresses: { type: 'array', items: { type: 'object', properties: { city: { type: 'string' } } } } }
   })
 
-  assertEquals([...sections.keys()], ['Pet_properties_addresses_items', 'Pet'])
+  assertEquals([...sections.keys()], ['Pet'])
   assertEquals(
     `${sections.get('Pet')}`,
-    '### <a id="type-Pet"></a>Pet\n\n`object`\n- **addresses** [`PetPropertiesAddressesItems[]`](#type-Pet_properties_addresses_items)'
+    '### <a id="type-Pet"></a>Pet\n\n`object`\n- **addresses** `object[]`\n  - **city** `string`'
   )
+})
+
+Deno.test('Schema - the later paragraphs of a description stay in the bullet of their row, so the nested rows keep their parent', () => {
+  const sections = toPetSections({
+    type: 'object',
+    description: 'A pet.\n\nOf the shop.',
+    properties: {
+      owner: {
+        type: 'object',
+        description: 'Who owns it.\n\nOne person.',
+        properties: { city: { type: 'string', description: 'Where.\n\nIn capitals.' } }
+      }
+    }
+  })
+
   assertEquals(
-    `${sections.get('Pet_properties_addresses_items')}`,
-    '### <a id="type-Pet_properties_addresses_items"></a>PetPropertiesAddressesItems\n\n`object`\n- **city** `string`'
+    `${sections.get('Pet')}`,
+    [
+      '### <a id="type-Pet"></a>Pet\n',
+      '`object` — A pet.\n\nOf the shop.',
+      '- **owner** `object` — Who owns it.\n\n  One person.',
+      '  - **city** `string` — Where.\n\n    In capitals.'
+    ].join('\n')
+  )
+})
+
+Deno.test('Schema - an array of inline enums, at any depth, has a row for the allowed values of its items', () => {
+  const sections = toPetSections({
+    type: 'object',
+    properties: {
+      grid: { type: 'array', minItems: 1, items: { type: 'array', items: { type: 'string', enum: ['x', 'o'], description: 'A mark' } } }
+    }
+  })
+
+  assertEquals(
+    `${sections.get('Pet')}`,
+    '### <a id="type-Pet"></a>Pet\n\n`object`\n- **grid** `string[][]` (min items: 1)\n  - `string` (`x`, `o`) — A mark'
   )
 })
 
@@ -306,9 +337,10 @@ Deno.test('Schema - a schema type it has no case for fails and names the type', 
 Deno.test('toSiteTypeInfo - a site it has no case for fails and names its type', () => {
   // As if `toSiteSchema` had added a kind of site after this was written.
   const site = Object.assign({ type: 'alias' as const }, { type: 'inline' })
+  const placement = new Placement({ schema: new OasString(fillers.OasString), open: new Set() })
 
   assertThrows(
-    () => toSiteTypeInfo({ context: toGenerateContext(), schema: new OasString(fillers.OasString), required: true, site }),
+    () => toSiteTypeInfo({ context: toGenerateContext(), placement, required: true, site }),
     Error,
     'Unhandled schema site type: inline'
   )

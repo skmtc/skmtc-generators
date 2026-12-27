@@ -45,10 +45,6 @@ Content type: `image/png`
 - **title** `string` required
 - **status** `integer` required (minimum: 400, maximum: 599)
 - **detail** `string`
-- **errors** [`ProblemPropertiesErrorsItems[]`](#type-Problem_properties_errors_items)
-
-### <a id="type-Problem_properties_errors_items"></a>ProblemPropertiesErrorsItems
-
-`object`
-- **field** `string` required
-- **message** `string` required
+- **errors** `object[]`
+  - **field** `string` required
+  - **message** `string` required

@@ -1,7 +1,6 @@
 import { SnippetBase } from '@skmtc/core/SnippetBase'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { OasRef } from '@skmtc/core/OasRef'
 import type { RefParts } from '@skmtc/core/refFns'
 import { Group } from '@skmtc/core/Group'
 import { List } from '@skmtc/core/List'
@@ -18,17 +17,19 @@ import { type InlineCode, ValueCode } from './InlineCode.ts'
 import { UnresolvedMarker } from './Unresolved.ts'
 import { ComponentName } from './ComponentName.ts'
 import { toSiteSchema } from '../safeResolve.ts'
+import type { Placement } from '../Placement.ts'
 
 type TypeNameArgs = {
   context: GenerateContextType
-  schema: OasSchema | OasRef<'schema'>
+  placement: Placement
 }
 
 /**
- * The display type of a schema: a `$ref`'s {@link ComponentName}, linked to
- * its definition when it names one (`` [`SimpleUser`](#type-simple-user) ``);
- * `Item[]` for an array, from its items; otherwise the type, as in
- * `` `string` ``. The link lands on the definition in the same document: the
+ * The display type of a row: the {@link ComponentName} of the `$ref` it links
+ * to, linked to its definition when it names one
+ * (`` [`SimpleUser`](#type-simple-user) ``); otherwise the type of the schema
+ * it writes in place, as in `` `string` ``. An array adds `[]` to the name of
+ * its items. The link lands on the definition in the same document: the
  * `DocumentSchema` the type is written in defines each type in
  * {@link TypeName.links} there.
  */
@@ -41,26 +42,22 @@ export class TypeName extends SnippetBase {
   /** The component schemas the type links to: its `$ref`'s, when it names one. */
   links: RefParts[]
 
-  constructor({ context, schema }: TypeNameArgs) {
-    super({ context, stackTrail: schema.stackTrail.clone() })
+  constructor({ context, placement }: TypeNameArgs) {
+    super({ context, stackTrail: placement.schema.stackTrail.clone() })
 
-    if (schema.isRef()) {
-      const component = new ComponentName({ context, ref: schema })
-      const resolves = toSiteSchema(schema).type !== 'dangling'
+    const { target, arrays } = placement
+    const suffix = '[]'.repeat(arrays)
 
-      this.name = component.name
+    if (target.isRef()) {
+      const component = new ComponentName({ context, ref: target })
+      const resolves = toSiteSchema(target).type !== 'dangling'
+
+      this.name = `${component.name}${suffix}`
       this.anchor = resolves ? component.anchor : undefined
       this.unresolved = !resolves
-      this.links = resolves ? [schema] : []
-    } else if (schema.type === 'array') {
-      const items = new TypeName({ context, schema: schema.items })
-
-      this.name = `${items.name}[]`
-      this.anchor = items.anchor
-      this.unresolved = items.unresolved
-      this.links = items.links
+      this.links = resolves ? [target] : []
     } else {
-      this.name = schema.type
+      this.name = `${target.type}${suffix}`
       this.anchor = undefined
       this.unresolved = false
       this.links = []
@@ -229,8 +226,8 @@ const toTypeFacets = ({ context, schema, required }: ToTypeFacetsArgs): TypeFace
 
 type TypeInfoArgs = {
   context: GenerateContextType
-  schema: OasSchema | OasRef<'schema'>
-  /** What `schema` resolves to. */
+  placement: Placement
+  /** What the row's schema resolves to. */
   resolved: OasSchema
   required: boolean | undefined
 }
@@ -247,10 +244,10 @@ export class TypeInfo extends SnippetBase {
   /** The component schemas the annotation links to. */
   links: RefParts[]
 
-  constructor({ context, schema, resolved, required }: TypeInfoArgs) {
-    super({ context, stackTrail: schema.stackTrail.clone() })
+  constructor({ context, placement, resolved, required }: TypeInfoArgs) {
+    super({ context, stackTrail: placement.schema.stackTrail.clone() })
 
-    const typeName = new TypeName({ context, schema })
+    const typeName = new TypeName({ context, placement })
     const facets = toTypeFacets({ context, schema: resolved, required })
 
     this.links = typeName.links
@@ -265,8 +262,8 @@ export class TypeInfo extends SnippetBase {
 
 type UnresolvedTypeInfoArgs = {
   context: GenerateContextType
-  /** A `$ref` that names nothing. */
-  schema: OasSchema | OasRef<'schema'>
+  /** The placement of a `$ref` that names nothing. */
+  placement: Placement
   required: boolean | undefined
 }
 
@@ -280,10 +277,10 @@ export class UnresolvedTypeInfo extends SnippetBase {
   /** The component schemas the annotation links to: none, as its `$ref` names nothing. */
   links: RefParts[]
 
-  constructor({ context, schema, required }: UnresolvedTypeInfoArgs) {
-    super({ context, stackTrail: schema.stackTrail.clone() })
+  constructor({ context, placement, required }: UnresolvedTypeInfoArgs) {
+    super({ context, stackTrail: placement.schema.stackTrail.clone() })
 
-    const typeName = new TypeName({ context, schema })
+    const typeName = new TypeName({ context, placement })
 
     this.links = typeName.links
     this.annotation = new List([typeName, required === true ? 'required' : nothing, new UnresolvedMarker({ context })], ' ')
@@ -296,8 +293,8 @@ export class UnresolvedTypeInfo extends SnippetBase {
 
 type AliasTypeInfoArgs = {
   context: GenerateContextType
-  /** A `$ref` to a component that is itself a `$ref`. */
-  schema: OasRef<'schema'> | OasSchema
+  /** The placement of a `$ref` to a component that is itself a `$ref`. */
+  placement: Placement
   required: boolean | undefined
 }
 
@@ -312,10 +309,10 @@ export class AliasTypeInfo extends SnippetBase {
   /** The component schemas the annotation links to: the alias. */
   links: RefParts[]
 
-  constructor({ context, schema, required }: AliasTypeInfoArgs) {
-    super({ context, stackTrail: schema.stackTrail.clone() })
+  constructor({ context, placement, required }: AliasTypeInfoArgs) {
+    super({ context, stackTrail: placement.schema.stackTrail.clone() })
 
-    const typeName = new TypeName({ context, schema })
+    const typeName = new TypeName({ context, placement })
 
     this.links = typeName.links
     this.annotation = new List([typeName, required === true ? 'required' : nothing], ' ')

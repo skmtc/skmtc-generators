@@ -51,8 +51,8 @@ Deno.test('Parameters - separates multiple parameters with a blank line', () => 
   )
 })
 
-Deno.test('Parameters - an object parameter links to its type by the name the parser gives it', () => {
-  // The parser makes the inline object a component, so the parameter has a $ref.
+Deno.test('Parameters - an inline object parameter has its fields below it', () => {
+  // The parser makes the inline object a component, so the parameter has a $ref to an extracted schema.
   const parsed = toParsedDocument({
     openapi: '3.0.0',
     info: { title: 'Test', version: '1.0.0' },
@@ -84,7 +84,7 @@ Deno.test('Parameters - an object parameter links to its type by the name the pa
 
   assertEquals(
     snippet.toString(),
-    '## Query parameters\n\n**filter** [`GetApiPetsFilterParam`](#type-GetApiPetsFilterParam) — Filter criteria'
+    '## Query parameters\n\n**filter** `object` — Filter criteria\n- **status** `string`'
   )
 })
 
@@ -165,6 +165,6 @@ Deno.test('Parameters - a content parameter renders the JSON schema when a non-J
 
   assertEquals(
     snippet.toString(),
-    '## Query parameters\n\n**filter** [`GetApiPetsFilterParam`](#type-GetApiPetsFilterParam)\n\nContent types: `text/plain`, `application/vnd.api+json`'
+    '## Query parameters\n\n**filter** `object`\n- **status** `string`\n\nContent types: `text/plain`, `application/vnd.api+json`'
   )
 })

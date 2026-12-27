@@ -32,13 +32,16 @@ The photo and its caption.
 
 Content type: `multipart/form-data`
 
-[`UpdateApiCakesCakeIdPhotoBody`](#type-UpdateApiCakesCakeIdPhotoBody)
+`object`
+- **file** `string` binary required
+- **caption** `string` (max length: 140)
 
 ## Responses
 
 ### `200` — Where the photo is.
 
-[`UpdateApiCakesCakeIdPhotoResponse`](#type-UpdateApiCakesCakeIdPhotoResponse)
+`object`
+- **url** `string` uri required
 
 ### `404` — The shop has no such cake.
 
@@ -53,21 +56,6 @@ Content type: `multipart/form-data`
 - **title** `string` required
 - **status** `integer` required (minimum: 400, maximum: 599)
 - **detail** `string`
-- **errors** [`ProblemPropertiesErrorsItems[]`](#type-Problem_properties_errors_items)
-
-### <a id="type-Problem_properties_errors_items"></a>ProblemPropertiesErrorsItems
-
-`object`
-- **field** `string` required
-- **message** `string` required
-
-### <a id="type-UpdateApiCakesCakeIdPhotoBody"></a>UpdateApiCakesCakeIdPhotoBody
-
-`object`
-- **file** `string` binary required
-- **caption** `string` (max length: 140)
-
-### <a id="type-UpdateApiCakesCakeIdPhotoResponse"></a>UpdateApiCakesCakeIdPhotoResponse
-
-`object`
-- **url** `string` uri required
+- **errors** `object[]`
+  - **field** `string` required
+  - **message** `string` required

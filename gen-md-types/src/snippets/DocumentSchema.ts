@@ -16,7 +16,9 @@ type DocumentSchemaArgs = {
 /**
  * A {@link Schema} written in a document: its rows, with each type they link
  * to inserted as a {@link TypeDefinition} in the same document, under
- * "Referenced types". A type's definition is a `DocumentSchema` too, so the
+ * "Referenced types". A schema that the parser extracted is in the rows and
+ * not in their links, so it gets no definition, unless a cycle comes back to
+ * it. A type's definition is a `DocumentSchema` too, so the
  * types it links to are defined in turn. The engine writes each type once per
  * document, and a link back to a type still being built finds it pending, so
  * a document holds every type it links to and stays self-contained.

@@ -5,7 +5,7 @@ import type { OasHeader } from '@skmtc/core/OasHeader'
 import type { OasLink } from '@skmtc/core/OasLink'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { List } from '@skmtc/core/List'
-import { nothing } from '@skmtc/core/Nothing'
+import { nothing, Present } from '@skmtc/core/Nothing'
 import { Bullet } from './Bullet.ts'
 import { Name, Schema, DocumentSchema, DescriptionClause, Heading, InlineCode, UnresolvedMarker, safeResolve } from '@skmtc/gen-md-types'
 import { toExampleBlock, type InlineExample, type JsonExample } from './Example.ts'
@@ -238,50 +238,49 @@ type HeaderArgs = {
 }
 
 /** One part of a {@link Header}. */
-type HeaderPart = DocumentSchema | List<Name | DescriptionClause> | DeprecatedNote
+type HeaderPart = Name | DescriptionClause | DeprecatedNote
 
 /**
  * One response header — its schema (name, type, required, description), or
  * its name and description when it has no schema, then whether it is
- * deprecated.
+ * deprecated. The schema's nested rows are one level below the header's bullet.
  */
 class Header extends SnippetBase {
-  parts: List<HeaderPart>
+  content: DocumentSchema | List<HeaderPart>
 
   constructor({ context, name, header, destinationPath }: HeaderArgs) {
     super({ context, stackTrail: header.schema?.stackTrail.clone() })
 
     const { description } = header
+    const note = header.deprecated === true ? new Present(new DeprecatedNote({ context })) : nothing
 
-    this.parts = new List<HeaderPart>(
-      [
-        header.schema !== undefined
-          ? new DocumentSchema({
+    this.content =
+      header.schema !== undefined
+        ? new DocumentSchema({
+            context,
+            schema: new Schema({
               context,
-              schema: new Schema({
-                context,
-                name,
-                schema: header.schema,
-                required: header.required,
-                description: header.description
-              }),
-              documentPath: destinationPath
-            })
-          : new List<Name | DescriptionClause>(
-              [
-                new Name({ context, name }),
-                description.map(description => new DescriptionClause({ context, description }))
-              ],
-              ' '
-            ),
-        header.deprecated === true ? new DeprecatedNote({ context }) : nothing
-      ],
-      ' '
-    )
+              name,
+              schema: header.schema,
+              required: header.required,
+              description,
+              note,
+              depth: 1
+            }),
+            documentPath: destinationPath
+          })
+        : new List<HeaderPart>(
+            [
+              new Name({ context, name }),
+              description.map(description => new DescriptionClause({ context, description })),
+              note
+            ],
+            ' '
+          )
   }
 
   override toString(): string {
-    return `${this.parts}`
+    return `${this.content}`
   }
 }
 
