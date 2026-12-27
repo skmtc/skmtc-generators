@@ -1711,13 +1711,13 @@
       "type": "registry:item",
       "title": "@skmtc/gen-md-docs",
       "registryDependencies": [
-        "@skmtc/gen-md-types@0.2.0"
+        "@skmtc/gen-md-types@0.3.0"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-md-docs",
-          "version": "0.5.0",
+          "version": "0.6.0",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.81.0"
           }
@@ -1865,7 +1865,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-md-types",
-          "version": "0.2.0",
+          "version": "0.3.0",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.81.0"
           }
