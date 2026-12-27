@@ -20,6 +20,9 @@ import { TypeTitle } from './ComponentName.ts'
  * A referenced type's entry, in a document that links to it: `### SimpleUser`
  * (with the anchor its links land on), then the type's {@link TypeContent}.
  * The types the content links to are defined in the same document in turn.
+ * A type is a component of the document, or a schema that the parser
+ * extracted and that a cycle comes back to. Every other extracted schema is
+ * written in the rows, where its author wrote it.
  *
  * An expandable object (see `isExpandable`) has a page of its own, so its
  * entry is a {@link PageLink} to that page instead, and the document does not
@@ -116,12 +119,15 @@ type ToTypeRowsArgs = {
   component: OasSchema | OasRef<'schema'>
 }
 
-/** The rows of the type `ref` in this run: built on first use, then shared. */
+/** The rows of the type `ref` in this run: built on first use, then shared. They are inside the type, so a link back to it closes a cycle. */
 const toTypeRows = ({ context, ref, component }: ToTypeRowsArgs): Schema => {
   const rows = typeRows.get(context) ?? new Map<string, Schema>()
-  const schema = rows.get(toModelKey(ref)) ?? new Schema({ context, name: undefined, schema: component, required: undefined })
+  const key = toModelKey(ref)
+  const schema =
+    rows.get(key) ??
+    new Schema({ context, name: undefined, schema: component, required: undefined, open: new Set([key]) })
 
-  rows.set(toModelKey(ref), schema)
+  rows.set(key, schema)
   typeRows.set(context, rows)
 
   return schema

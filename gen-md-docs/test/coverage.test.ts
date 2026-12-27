@@ -58,7 +58,7 @@ Deno.test('coverage - a request body documents every field', () => {
   const doc = artifacts[docKey(createPet)]
   assertExists(doc)
 
-  // NewPet's fields all appear (in its "Referenced types" definition).
+  // NewPet is a component, so its fields are in its "Referenced types" definition.
   for (const field of ['name', 'status', 'category', 'photoUrls', 'metadata']) {
     assert(doc.includes(`**${field}**`), `create-pet document is missing field "${field}"`)
   }

@@ -30,7 +30,10 @@ Changes the fields of a cake that the body has.
 
 The fields to change.
 
-[`PatchApiCakesCakeIdBody`](#type-PatchApiCakesCakeIdBody)
+`object`
+- **name** `string` (min length: 1, max length: 80)
+- **price** [`Money`](#type-Money) — An amount of money.
+- **vegan** `boolean`
 
 ## Responses
 
@@ -63,16 +66,12 @@ The fields to change.
 - **rating** `number` float (minimum: 0, maximum: 5)
 - **tags** `string[]` (max items: 10, unique items)
 - **decoration** [`Decoration`](#type-Decoration) — What is on top of a cake.
-- **nutrition** [`CakePropertiesNutrition`](#type-Cake_properties_nutrition) — Grams in one slice, by nutrient.
+- **nutrition** `object` — Grams in one slice, by nutrient.
+  - **«additional properties»** `number`
 - **recipeNotes** `string` write-only — Notes for the bakers. The shop does not send them back.
 - **shape** `string` deprecated — Use `tags`.
 - **retiredAt** `string` date-time nullable
 - **createdAt** `string` date-time required read-only
-
-### <a id="type-Cake_properties_nutrition"></a>CakePropertiesNutrition
-
-`object` — Grams in one slice, by nutrient.
-- **«additional properties»** `number`
 
 ### <a id="type-Decoration"></a>Decoration
 
@@ -94,18 +93,7 @@ The fields to change.
 
 `object` — An amount of money.
 - **amount** `integer` int64 required (minimum: 0) — The amount in the smallest unit of the currency.
-- **currency** [`MoneyPropertiesCurrency`](#type-Money_properties_currency) required (`EUR`, `USD`, `GBP`)
-
-### <a id="type-Money_properties_currency"></a>MoneyPropertiesCurrency
-
-`string` (`EUR`, `USD`, `GBP`)
-
-### <a id="type-PatchApiCakesCakeIdBody"></a>PatchApiCakesCakeIdBody
-
-`object`
-- **name** `string` (min length: 1, max length: 80)
-- **price** [`Money`](#type-Money) — An amount of money.
-- **vegan** `boolean`
+- **currency** `string` required (`EUR`, `USD`, `GBP`)
 
 ### <a id="type-Problem"></a>Problem
 
@@ -114,13 +102,9 @@ The fields to change.
 - **title** `string` required
 - **status** `integer` required (minimum: 400, maximum: 599)
 - **detail** `string`
-- **errors** [`ProblemPropertiesErrorsItems[]`](#type-Problem_properties_errors_items)
-
-### <a id="type-Problem_properties_errors_items"></a>ProblemPropertiesErrorsItems
-
-`object`
-- **field** `string` required
-- **message** `string` required
+- **errors** `object[]`
+  - **field** `string` required
+  - **message** `string` required
 
 ### <a id="type-Topper"></a>Topper
 

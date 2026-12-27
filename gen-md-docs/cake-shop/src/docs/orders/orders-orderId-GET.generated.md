@@ -50,11 +50,7 @@ Gets one order.
 
 `object` — An amount of money.
 - **amount** `integer` int64 required (minimum: 0) — The amount in the smallest unit of the currency.
-- **currency** [`MoneyPropertiesCurrency`](#type-Money_properties_currency) required (`EUR`, `USD`, `GBP`)
-
-### <a id="type-Money_properties_currency"></a>MoneyPropertiesCurrency
-
-`string` (`EUR`, `USD`, `GBP`)
+- **currency** `string` required (`EUR`, `USD`, `GBP`)
 
 ### <a id="type-Order"></a>Order
 
@@ -65,16 +61,12 @@ Gets one order.
 - **status** [`OrderStatus`](#type-OrderStatus) required (`placed`, `baking`, `ready`, `delivered`, `cancelled`) — How far an order is.
 - **priority** [`Priority`](#type-Priority) (`1`, `2`, `3`) — How soon the shop bakes an order: 1 is first.
 - **total** [`Money`](#type-Money) required — An amount of money.
-- **delivery** [`OrderPropertiesDelivery`](#type-Order_properties_delivery) required
+- **delivery** `union` required
+  - [`Pickup`](#type-Pickup) — The customer comes to the shop for the order.
+  - [`Shipping`](#type-Shipping) — The shop sends the order to an address.
 - **giftWrap** `boolean` (default: `false`)
 - **notes** `string` nullable (max length: 500)
 - **placedAt** `string` date-time required
-
-### <a id="type-Order_properties_delivery"></a>OrderPropertiesDelivery
-
-`union`
-- [`Pickup`](#type-Pickup) — The customer comes to the shop for the order.
-- [`Shipping`](#type-Shipping) — The shop sends the order to an address.
 
 ### <a id="type-OrderItem"></a>OrderItem
 
@@ -103,25 +95,17 @@ Gets one order.
 - **title** `string` required
 - **status** `integer` required (minimum: 400, maximum: 599)
 - **detail** `string`
-- **errors** [`ProblemPropertiesErrorsItems[]`](#type-Problem_properties_errors_items)
-
-### <a id="type-Problem_properties_errors_items"></a>ProblemPropertiesErrorsItems
-
-`object`
-- **field** `string` required
-- **message** `string` required
+- **errors** `object[]`
+  - **field** `string` required
+  - **message** `string` required
 
 ### <a id="type-Shipping"></a>Shipping
 
 `object` — The shop sends the order to an address.
-- **address** [`ShippingPropertiesAddress`](#type-Shipping_properties_address) required
+- **address** `object` required
+  - **line1** `string` required
+  - **line2** `string`
+  - **city** `string` required
+  - **postcode** `string` required
+  - **country** `string` required (min length: 2, max length: 2)
 - **courier** `string`
-
-### <a id="type-Shipping_properties_address"></a>ShippingPropertiesAddress
-
-`object`
-- **line1** `string` required
-- **line2** `string`
-- **city** `string` required
-- **postcode** `string` required
-- **country** `string` required (min length: 2, max length: 2)

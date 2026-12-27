@@ -69,16 +69,12 @@ The cake to add.
 - **rating** `number` float (minimum: 0, maximum: 5)
 - **tags** `string[]` (max items: 10, unique items)
 - **decoration** [`Decoration`](#type-Decoration) — What is on top of a cake.
-- **nutrition** [`CakePropertiesNutrition`](#type-Cake_properties_nutrition) — Grams in one slice, by nutrient.
+- **nutrition** `object` — Grams in one slice, by nutrient.
+  - **«additional properties»** `number`
 - **recipeNotes** `string` write-only — Notes for the bakers. The shop does not send them back.
 - **shape** `string` deprecated — Use `tags`.
 - **retiredAt** `string` date-time nullable
 - **createdAt** `string` date-time required read-only
-
-### <a id="type-Cake_properties_nutrition"></a>CakePropertiesNutrition
-
-`object` — Grams in one slice, by nutrient.
-- **«additional properties»** `number`
 
 ### <a id="type-Decoration"></a>Decoration
 
@@ -100,11 +96,7 @@ The cake to add.
 
 `object` — An amount of money.
 - **amount** `integer` int64 required (minimum: 0) — The amount in the smallest unit of the currency.
-- **currency** [`MoneyPropertiesCurrency`](#type-Money_properties_currency) required (`EUR`, `USD`, `GBP`)
-
-### <a id="type-Money_properties_currency"></a>MoneyPropertiesCurrency
-
-`string` (`EUR`, `USD`, `GBP`)
+- **currency** `string` required (`EUR`, `USD`, `GBP`)
 
 ### <a id="type-Problem"></a>Problem
 
@@ -113,13 +105,9 @@ The cake to add.
 - **title** `string` required
 - **status** `integer` required (minimum: 400, maximum: 599)
 - **detail** `string`
-- **errors** [`ProblemPropertiesErrorsItems[]`](#type-Problem_properties_errors_items)
-
-### <a id="type-Problem_properties_errors_items"></a>ProblemPropertiesErrorsItems
-
-`object`
-- **field** `string` required
-- **message** `string` required
+- **errors** `object[]`
+  - **field** `string` required
+  - **message** `string` required
 
 ### <a id="type-Topper"></a>Topper
 

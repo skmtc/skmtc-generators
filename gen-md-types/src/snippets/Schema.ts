@@ -4,6 +4,7 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { RefParts } from '@skmtc/core/refFns'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { List } from '@skmtc/core/List'
 import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { toProse } from '@skmtc/core/toProse'
@@ -11,6 +12,7 @@ import { Name } from './Name.ts'
 import { AliasTypeInfo, TypeInfo, UnresolvedTypeInfo } from './TypeInfo.ts'
 import { DescriptionClause } from './Description.ts'
 import { toSiteSchema, type SiteSchema } from '../safeResolve.ts'
+import { Placement } from '../Placement.ts'
 
 type SchemaArgs = {
   context: GenerateContextType
@@ -19,11 +21,15 @@ type SchemaArgs = {
   required: boolean | undefined
   /** An external description (e.g. a parameter's), used in place of the schema's own when present. */
   description?: Maybe<string>
+  /** What the row's owner adds at the end of the row, such as the note that a header is deprecated. */
+  note?: Maybe<Stringable>
   depth?: number
+  /** The keys (`toModelKey`) of the extracted schemas that the row is written inside. */
+  open?: ReadonlySet<string>
 }
 
 /** One part of a schema's row. */
-type SchemaRowPart = Name | TypeInfo | AliasTypeInfo | UnresolvedTypeInfo | Title | DescriptionClause
+type SchemaRowPart = Name | TypeInfo | AliasTypeInfo | UnresolvedTypeInfo | Title | DescriptionClause | Stringable
 
 /**
  * Renders one schema node as a Markdown row, then its children's rows in a
@@ -31,12 +37,11 @@ type SchemaRowPart = Name | TypeInfo | AliasTypeInfo | UnresolvedTypeInfo | Titl
  * `Schema`. The row is its name, its type annotation, its title and its
  * description, each only when it has one.
  *
- * A `$ref` renders as a leaf by its name, linked to its definition in the
- * "Referenced types" section of the document it is written in. The parser
- * makes each inline object, union and intersection a component, so a
- * property, an array's items and a union member reach this as a `$ref`. A
- * schema with no name (a component's own schema, a member of an
- * intersection) expands in place.
+ * A `$ref` to a component of the document renders as a leaf by its name,
+ * linked to its definition in the "Referenced types" section of the document
+ * it is written in. A schema that the parser extracted from this place also
+ * reaches this as a `$ref`. It is written here, with its nested rows, as an
+ * inline schema is. {@link Placement} makes the choice for the row.
  *
  * The rows link to types by anchor and depend on no document, so one type's
  * rows serve every document that defines it. A `DocumentSchema` places them in
@@ -48,19 +53,21 @@ export class Schema extends SnippetBase {
   /** The component schemas the rows link to, in order; a type linked twice is listed twice. */
   links: RefParts[]
 
-  constructor({ context, name, schema, required, description = nothing, depth = 0 }: SchemaArgs) {
+  constructor({ context, name, schema, required, description = nothing, note = nothing, depth = 0, open = new Set() }: SchemaArgs) {
     super({ context, stackTrail: schema.stackTrail.clone() })
 
     const site = toSiteSchema(schema)
+    const placement = new Placement({ schema, open })
     // What the row reads its title and description from: the schema it shows,
     // or, for an alias or a `$ref` that names nothing, the keywords next to the `$ref`.
     const shown = site.type === 'schema' ? site.schema : schema
     // Core keeps the keywords next to a `$ref` as the document has them.
     const title = shown.isRef() ? toProse(shown.title) : shown.title
     const text = description.or(shown.isRef() ? toProse(shown.description) : shown.description)
-    const expansion = toExpansion(schema)
-    const typeInfo = toSiteTypeInfo({ context, schema, required, site })
-    const properties = expansion.length > 0 ? new Properties({ context, properties: expansion, depth }) : nothing
+    const expansion = toExpansion(placement)
+    const typeInfo = toSiteTypeInfo({ context, placement, required, site })
+    const properties =
+      expansion.length > 0 ? new Properties({ context, properties: expansion, depth, open: placement.open }) : nothing
 
     this.links = [...typeInfo.links, ...properties.map(({ links }) => links).valueOr([])]
     this.lines = new List(
@@ -70,7 +77,8 @@ export class Schema extends SnippetBase {
             name ? new Name({ context, name }) : nothing,
             typeInfo,
             title.map(title => new Title({ context, title })),
-            text.map(description => new DescriptionClause({ context, description }))
+            text.map(description => new DescriptionClause({ context, description })),
+            note
           ],
           ' '
         ),
@@ -115,6 +123,8 @@ type PropertiesArgs = {
   context: GenerateContextType
   properties: Property[]
   depth: number
+  /** The keys of the extracted schemas that the rows are written inside. */
+  open: ReadonlySet<string>
 }
 
 /**
@@ -127,10 +137,10 @@ class Properties extends SnippetBase {
   /** The component schemas the rows link to. */
   links: RefParts[]
 
-  constructor({ context, properties, depth }: PropertiesArgs) {
+  constructor({ context, properties, depth, open }: PropertiesArgs) {
     super({ context })
 
-    const schemas = properties.map(property => new Schema({ context, ...property, depth: depth + 1 }))
+    const schemas = properties.map(property => new Schema({ context, ...property, depth: depth + 1, open }))
 
     this.links = schemas.flatMap(schema => schema.links)
     this.rows = new List(
@@ -169,7 +179,7 @@ class PropertyRow extends SnippetBase {
 
 type ToSiteTypeInfoArgs = {
   context: GenerateContextType
-  schema: OasSchema | OasRef<'schema'>
+  placement: Placement
   required: boolean | undefined
   site: SiteSchema
 }
@@ -177,17 +187,17 @@ type ToSiteTypeInfoArgs = {
 /** The type of a row, by what its site shows. Exported for its test. */
 export const toSiteTypeInfo = ({
   context,
-  schema,
+  placement,
   required,
   site
 }: ToSiteTypeInfoArgs): TypeInfo | AliasTypeInfo | UnresolvedTypeInfo => {
   switch (site.type) {
     case 'schema':
-      return new TypeInfo({ context, schema, resolved: site.schema, required })
+      return new TypeInfo({ context, placement, resolved: site.schema, required })
     case 'alias':
-      return new AliasTypeInfo({ context, schema, required })
+      return new AliasTypeInfo({ context, placement, required })
     case 'dangling':
-      return new UnresolvedTypeInfo({ context, schema, required })
+      return new UnresolvedTypeInfo({ context, placement, required })
     default: {
       const _exhaustive: never = site
       throw new Error(`Unhandled schema site type: ${Reflect.get(_exhaustive, 'type')}`)
@@ -196,32 +206,33 @@ export const toSiteTypeInfo = ({
 }
 
 /**
- * The child property specs of a schema node — an object's own properties, an
+ * The child property specs of a row — an object's own properties, an
  * array's (flattened) item properties, the members of a union or an
- * intersection. A `$ref` is a leaf
- * and contributes no inline children; nor does a scalar.
+ * intersection. A `$ref` that the row links to is a leaf and contributes no
+ * inline children; nor does a scalar. The exception is the enum of an array's
+ * items: the array's row shows only the array's own facets, so the items get
+ * a row for their allowed values.
  */
-const toExpansion = (schema: OasSchema | OasRef<'schema'>): Property[] => {
-  if (schema.isRef()) {
+const toExpansion = ({ target, arrays }: Placement): Property[] => {
+  if (target.isRef()) {
     return []
   }
 
-  switch (schema.type) {
+  switch (target.type) {
     case 'object':
-      return [...toObjectProperties(schema), ...toAdditionalProperties(schema)]
-    case 'array':
-      return toExpansion(schema.items)
+      return [...toObjectProperties(target), ...toAdditionalProperties(target)]
     case 'union':
     case 'intersection':
-      return schema.members.map(member => ({ name: undefined, schema: member, required: undefined }))
+      return target.members.map(member => ({ name: undefined, schema: member, required: undefined }))
     case 'string':
     case 'number':
     case 'integer':
+      return arrays > 0 && !target.enums.isNothing() ? [{ name: undefined, schema: target, required: undefined }] : []
     case 'boolean':
     case 'unknown':
       return []
     default: {
-      const _exhaustive: never = schema
+      const _exhaustive: never = target
       throw new Error(`Unhandled schema type: ${Reflect.get(_exhaustive, 'type')}`)
     }
   }
