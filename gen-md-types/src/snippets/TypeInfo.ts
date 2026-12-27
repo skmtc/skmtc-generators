@@ -96,8 +96,32 @@ export class Modifiers extends List<string> {
   }
 }
 
+type AllowedValuesArgs = {
+  context: GenerateContextType
+  /** The placement of the row: the values are not on a row whose link has them. */
+  placement: Placement
+  /** `nothing` for a type that has no allowed values: a union, an intersection, an unknown. */
+  enums: Maybe<readonly unknown[]>
+}
+
+/**
+ * A schema's allowed values as inline code: ``(`active`, `inactive`)``. It is
+ * empty for a schema that has none, and on a row that links to a long enum,
+ * whose definition has them ({@link Placement.valuesInDefinition}).
+ */
+export class AllowedValues extends List<Group<InlineCode>> {
+  constructor({ context, placement, enums }: AllowedValuesArgs) {
+    super([
+      placement.valuesInDefinition
+        ? nothing
+        : Group.from(List.from(enums, value => new ValueCode({ context, value })), '(', ')')
+    ])
+  }
+}
+
 type TypeFacetsArgs = {
   context: GenerateContextType
+  placement: Placement
   modifiers: Modifiers
   /** `nothing` for a type that has no allowed values: a union, an intersection, an unknown. */
   enums: Maybe<readonly unknown[]>
@@ -105,16 +129,16 @@ type TypeFacetsArgs = {
 }
 
 /**
- * What a type annotation shows after the type: its modifiers, its allowed
- * values as inline code (``(`active`, `inactive`)``) and its
- * {@link Constraints} (`(min length: 3)`), each only when it has any.
+ * What a type annotation shows after the type: its modifiers, its
+ * {@link AllowedValues} and its {@link Constraints} (`(min length: 3)`), each
+ * only when it has any.
  */
-export class TypeFacets extends List<Modifiers | Group<InlineCode> | Group<ConstraintItem>> {
-  constructor({ context, modifiers, enums, constraints }: TypeFacetsArgs) {
+export class TypeFacets extends List<Modifiers | AllowedValues | Group<ConstraintItem>> {
+  constructor({ context, placement, modifiers, enums, constraints }: TypeFacetsArgs) {
     super(
       [
         modifiers,
-        Group.from(List.from(enums, value => new ValueCode({ context, value })), '(', ')'),
+        new AllowedValues({ context, placement, enums }),
         Group.from(constraints, '(', ')')
       ],
       ' '
@@ -124,6 +148,7 @@ export class TypeFacets extends List<Modifiers | Group<InlineCode> | Group<Const
 
 type ToTypeFacetsArgs = {
   context: GenerateContextType
+  placement: Placement
   schema: OasSchema
   required: boolean | undefined
 }
@@ -132,11 +157,12 @@ type ToTypeFacetsArgs = {
  * The facets of a resolved schema, from its own type's fields: one dispatch on
  * the type, so each type reads only the fields it has.
  */
-const toTypeFacets = ({ context, schema, required }: ToTypeFacetsArgs): TypeFacets => {
+const toTypeFacets = ({ context, placement, schema, required }: ToTypeFacetsArgs): TypeFacets => {
   switch (schema.type) {
     case 'string':
       return new TypeFacets({
         context,
+        placement,
         modifiers: new Modifiers({
           format: schema.format,
           nullable: schema.nullable,
@@ -152,6 +178,7 @@ const toTypeFacets = ({ context, schema, required }: ToTypeFacetsArgs): TypeFace
     case 'integer':
       return new TypeFacets({
         context,
+        placement,
         modifiers: new Modifiers({
           format: schema.format,
           nullable: schema.nullable,
@@ -166,6 +193,7 @@ const toTypeFacets = ({ context, schema, required }: ToTypeFacetsArgs): TypeFace
     case 'array':
       return new TypeFacets({
         context,
+        placement,
         modifiers: new Modifiers({
           nullable: schema.nullable,
           required,
@@ -179,6 +207,7 @@ const toTypeFacets = ({ context, schema, required }: ToTypeFacetsArgs): TypeFace
     case 'object':
       return new TypeFacets({
         context,
+        placement,
         modifiers: new Modifiers({
           nullable: schema.nullable,
           required,
@@ -192,6 +221,7 @@ const toTypeFacets = ({ context, schema, required }: ToTypeFacetsArgs): TypeFace
     case 'boolean':
       return new TypeFacets({
         context,
+        placement,
         modifiers: new Modifiers({
           nullable: schema.nullable,
           required,
@@ -206,6 +236,7 @@ const toTypeFacets = ({ context, schema, required }: ToTypeFacetsArgs): TypeFace
     case 'intersection':
       return new TypeFacets({
         context,
+        placement,
         modifiers: new Modifiers({ nullable: schema.nullable, required }),
         enums: nothing,
         constraints: new Constraints({ context, values: [], defaultValue: schema.default })
@@ -213,6 +244,7 @@ const toTypeFacets = ({ context, schema, required }: ToTypeFacetsArgs): TypeFace
     case 'unknown':
       return new TypeFacets({
         context,
+        placement,
         modifiers: new Modifiers({ nullable: schema.nullable, required }),
         enums: nothing,
         constraints: new Constraints({ context, values: [], defaultValue: nothing })
@@ -248,7 +280,7 @@ export class TypeInfo extends SnippetBase {
     super({ context, stackTrail: placement.schema.stackTrail.clone() })
 
     const typeName = new TypeName({ context, placement })
-    const facets = toTypeFacets({ context, schema: resolved, required })
+    const facets = toTypeFacets({ context, placement, schema: resolved, required })
 
     this.links = typeName.links
 

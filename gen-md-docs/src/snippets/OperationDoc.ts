@@ -34,7 +34,8 @@ type OperationBlock =
  * A `$ref` to a component renders by name, and its type is inserted as a
  * `TypeDefinition` in this same document, which writes it once under
  * "Referenced types": the document is self-contained and lookup-free. A schema
- * that the operation writes inline is in its own section, with its fields.
+ * that the operation writes inline is in its own section, with its fields. A
+ * long enum is the exception: its row links to a definition too.
  */
 export class OperationDoc extends OperationDocBase {
   blocks: List<OperationBlock>

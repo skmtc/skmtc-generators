@@ -42,7 +42,8 @@ type SchemaRowPart = Name | TypeInfo | AliasTypeInfo | UnresolvedTypeInfo | Titl
  * linked to its definition in the "Referenced types" section of the document
  * it is written in. A schema that the parser extracted from this place also
  * reaches this as a `$ref`. It is written here, with its nested rows, as an
- * inline schema is. {@link Placement} makes the choice for the row.
+ * inline schema is, unless it is a long enum or a cycle comes back to it.
+ * {@link Placement} makes the choice for the row.
  *
  * The rows link to types by anchor and depend on no document, so one type's
  * rows serve every document that defines it. A `DocumentSchema` places them in
@@ -211,8 +212,8 @@ export const toSiteTypeInfo = ({
  * array's (flattened) item properties, the members of a union or an
  * intersection. A `$ref` that the row links to is a leaf and contributes no
  * inline children; nor does a scalar. The exception is the enum of an array's
- * items: the array's row shows only the array's own facets, so the items get
- * a row for their allowed values.
+ * items, when the row does not link to it: the array's row shows only the
+ * array's own facets, so the items get a row for their allowed values.
  */
 const toExpansion = ({ target, arrays }: Placement): Property[] => {
   if (target.isRef()) {
