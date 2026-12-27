@@ -1,6 +1,6 @@
 {
   "name": "@skmtc/gen-md-docs",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "exports": "./mod.ts",
   "tasks": {
     "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",
@@ -21,7 +21,7 @@
     "@std/log": "jsr:@std/log@^0.224.6",
     "@std/path": "jsr:@std/path@^1.1.2",
     "@std/yaml": "jsr:@std/yaml@^1.0.0",
-    "@skmtc/gen-md-types": "jsr:@skmtc/gen-md-types@0.2.0"
+    "@skmtc/gen-md-types": "jsr:@skmtc/gen-md-types@0.3.0"
   },
   "lint": {
     "plugins": [

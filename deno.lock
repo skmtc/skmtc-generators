@@ -460,7 +460,7 @@
       "gen-md-docs": {
         "dependencies": [
           "jsr:@skmtc/core@0.81.0",
-          "jsr:@skmtc/gen-md-types@0.2.0",
+          "jsr:@skmtc/gen-md-types@0.3.0",
           "jsr:@skmtc/lang-typescript@0.20.17",
           "jsr:@std/assert@1",
           "jsr:@std/log@~0.224.6",

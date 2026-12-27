@@ -185,6 +185,154 @@ Deno.test('Schema - an array of inline enums, at any depth, has a row for the al
   )
 })
 
+/** The values `c01`, `c02` and so on. */
+const toValues = (length: number): string[] =>
+  Array.from({ length }, (_, index) => `c${String(index + 1).padStart(2, '0')}`)
+
+/** Values as a row or a definition shows them. */
+const toShown = (values: unknown[]): string => `(${values.map(value => `\`${value}\``).join(', ')})`
+
+Deno.test('Schema - a long enum under an array that two properties use has two links and two definitions, and no values in the rows', () => {
+  const items: OpenAPIV3.SchemaObject = { type: 'string', enum: toValues(13), description: 'One colour' }
+  const sections = toPetSections({
+    type: 'object',
+    properties: {
+      allowed: { type: 'array', minItems: 1, items, description: 'Colours to allow' },
+      blocked: { type: 'array', items, description: 'Colours to block' }
+    }
+  })
+
+  assertEquals([...sections.keys()].toSorted(), ['Pet', 'Pet_properties_allowed_items', 'Pet_properties_blocked_items'])
+  assertEquals(
+    `${sections.get('Pet')}`,
+    [
+      '### <a id="type-Pet"></a>Pet\n\n`object`',
+      '- **allowed** [`PetPropertiesAllowedItems[]`](#type-Pet_properties_allowed_items) (min items: 1) — Colours to allow',
+      '- **blocked** [`PetPropertiesBlockedItems[]`](#type-Pet_properties_blocked_items) — Colours to block'
+    ].join('\n')
+  )
+  assertEquals(
+    `${sections.get('Pet_properties_allowed_items')}`,
+    `### <a id="type-Pet_properties_allowed_items"></a>PetPropertiesAllowedItems\n\n\`string\` ${toShown(toValues(13))} — One colour`
+  )
+  assertEquals(
+    `${sections.get('Pet_properties_blocked_items')}`,
+    `### <a id="type-Pet_properties_blocked_items"></a>PetPropertiesBlockedItems\n\n\`string\` ${toShown(toValues(13))} — One colour`
+  )
+})
+
+Deno.test('Schema - a long enum property, of each type that has one, is a link to a definition with its values', () => {
+  const numbers = Array.from({ length: 13 }, (_, index) => index)
+  const sections = toPetSections({
+    type: 'object',
+    required: ['colour'],
+    properties: {
+      colour: { type: 'string', enum: toValues(13), description: 'The main colour' },
+      size: { type: 'integer', enum: numbers },
+      weight: { type: 'number', enum: numbers }
+    }
+  })
+
+  assertEquals(
+    `${sections.get('Pet')}`,
+    [
+      '### <a id="type-Pet"></a>Pet\n\n`object`',
+      '- **colour** [`PetPropertiesColour`](#type-Pet_properties_colour) required — The main colour',
+      '- **size** [`PetPropertiesSize`](#type-Pet_properties_size)',
+      '- **weight** [`PetPropertiesWeight`](#type-Pet_properties_weight)'
+    ].join('\n')
+  )
+  assertEquals(
+    ['colour', 'size', 'weight'].map(name => `${sections.get(`Pet_properties_${name}`)}`.split('\n\n')[1]),
+    [`\`string\` ${toShown(toValues(13))} — The main colour`, `\`integer\` ${toShown(numbers)}`, `\`number\` ${toShown(numbers)}`]
+  )
+})
+
+Deno.test('Schema - an enum with 12 values is written in place, under an array and as a property', () => {
+  const values = toValues(12)
+  const sections = toPetSections({
+    type: 'object',
+    properties: {
+      allowed: { type: 'array', items: { type: 'string', enum: values, description: 'One colour' } },
+      colour: { type: 'string', enum: values, description: 'The main colour' }
+    }
+  })
+
+  assertEquals([...sections.keys()], ['Pet'])
+  assertEquals(
+    `${sections.get('Pet')}`,
+    [
+      '### <a id="type-Pet"></a>Pet\n\n`object`',
+      '- **allowed** `string[]`',
+      `  - \`string\` ${toShown(values)} — One colour`,
+      `- **colour** \`string\` ${toShown(values)} — The main colour`
+    ].join('\n')
+  )
+})
+
+/** The row of a property that is a `$ref` to the component `Colour`, and the content of the definition of `Colour`. */
+const toColourRow = (colour: OpenAPIV3.SchemaObject, siblings: { enum?: string[] } = {}) => {
+  const parsed = toParsedDocument({
+    openapi: '3.1.0',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Colour: colour,
+        Pet: { type: 'object', properties: { colour: { $ref: '#/components/schemas/Colour', ...siblings } } }
+      }
+    }
+  })
+
+  assert(parsed.type === 'oas')
+
+  const [, pet] = Object.entries(parsed.value.components?.schemas ?? {}).find(([name]) => name === 'Pet') ?? []
+  assertExists(pet)
+
+  const context = toGenerateContext({ oasDocument: parsed })
+  const schema = new Schema({ context, name: undefined, schema: pet, required: undefined })
+
+  new DocumentSchema({ context, schema, documentPath: DOC })
+  const file = context.getFile(DOC)
+  assert(file instanceof MdFile)
+
+  return {
+    row: `${schema}`.split('\n')[1],
+    definition: `${file.index.sections.get('Colour')}`.split('\n\n')[1]
+  }
+}
+
+Deno.test('Schema - a row that links to a named component shows the values of an enum with 12, and leaves 13 to the definition', () => {
+  assertEquals(toColourRow({ type: 'string', enum: toValues(12) }), {
+    row: `- **colour** [\`Colour\`](#type-Colour) ${toShown(toValues(12))}`,
+    definition: `\`string\` ${toShown(toValues(12))}`
+  })
+  assertEquals(toColourRow({ type: 'string', enum: toValues(13), default: 'c01' }), {
+    row: '- **colour** [`Colour`](#type-Colour) (default: `c01`)',
+    definition: `\`string\` ${toShown(toValues(13))} (default: \`c01\`)`
+  })
+})
+
+Deno.test('Schema - a $ref with an enum next to it shows those values, which the definition does not have', () => {
+  assertEquals(toColourRow({ type: 'string', enum: toValues(14) }, { enum: toValues(13) }), {
+    row: `- **colour** [\`Colour\`](#type-Colour) ${toShown(toValues(13))}`,
+    definition: `\`string\` ${toShown(toValues(14))}`
+  })
+})
+
+Deno.test('Schema - an array with a long enum of its own keeps those values on its row, over items that link to theirs', () => {
+  const rows = toValues(13).map(value => [value])
+  const sections = toPetSections({
+    type: 'object',
+    properties: { grid: { type: 'array', enum: rows, items: { type: 'string', enum: toValues(13) } } }
+  })
+
+  assertEquals(
+    `${sections.get('Pet')}`.split('\n').at(-1),
+    `- **grid** [\`PetPropertiesGridItems[]\`](#type-Pet_properties_grid_items) ${toShown(rows.map(row => JSON.stringify(row)))}`
+  )
+})
+
 Deno.test('Schema - renders union members as bullets', () => {
   const snippet = new Schema({
     context: toGenerateContext(),

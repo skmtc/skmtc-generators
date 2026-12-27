@@ -21,8 +21,8 @@ import { TypeTitle } from './ComponentName.ts'
  * (with the anchor its links land on), then the type's {@link TypeContent}.
  * The types the content links to are defined in the same document in turn.
  * A type is a component of the document, or a schema that the parser
- * extracted and that a cycle comes back to. Every other extracted schema is
- * written in the rows, where its author wrote it.
+ * extracted and that is a long enum or that a cycle comes back to. Every
+ * other extracted schema is written in the rows, where its author wrote it.
  *
  * An expandable object (see `isExpandable`) has a page of its own, so its
  * entry is a {@link PageLink} to that page instead, and the document does not

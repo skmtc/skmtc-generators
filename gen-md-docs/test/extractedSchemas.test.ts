@@ -1,7 +1,7 @@
 /**
  * Schemas that the parser extracted from the place where the document's author
  * wrote them inline. A document writes each one in that place, with no
- * definition and no link, unless a cycle comes back to it.
+ * definition and no link, unless it is a long enum or a cycle comes back to it.
  */
 import { assert, assertEquals, assertStringIncludes } from '@std/assert'
 import { StackTrail } from '@skmtc/core/StackTrail'
@@ -251,6 +251,36 @@ Deno.test('extracted schemas - an extracted schema that a cycle comes back to is
     ].join('\n\n')
   )
   assertEquals(checkAnchorLinks(artifacts), [])
+})
+
+Deno.test('extracted schemas - a long enum of a request body is defined after the fields of the request and of every response', () => {
+  const values = Array.from({ length: 13 }, (_, index) => `c${index}`)
+  const { artifacts } = run({
+    paths: {
+      '/pets': {
+        post: {
+          requestBody: {
+            content: json({ type: 'object', properties: { colour: { type: 'string', enum: values }, name: { type: 'string' } } })
+          },
+          responses: {
+            '201': { description: 'Made', content: json({ type: 'object', properties: { petId: { type: 'string' } } }) },
+            '400': { description: 'Refused', content: json({ type: 'object', properties: { reason: { type: 'string' } } }) }
+          }
+        }
+      }
+    }
+  })
+  const [fields, definitions] = artifacts['src/docs/pets-POST.md'].split('## Referenced types\n\n')
+  const key = 'CreateApiPetsBody_properties_colour'
+
+  assertStringIncludes(fields, `- **colour** [\`CreateApiPetsBodyPropertiesColour\`](#type-${key})\n- **name** \`string\``)
+  assertStringIncludes(fields, '- **petId** `string`')
+  assertStringIncludes(fields, '- **reason** `string`')
+  assertEquals(
+    definitions,
+    `### <a id="type-${key}"></a>CreateApiPetsBodyPropertiesColour\n\n\`string\` (${values.map(value => `\`${value}\``).join(', ')})`
+  )
+  assertEquals(checkAll(artifacts), [])
 })
 
 Deno.test('extracted schemas - the fields of a response header are below the header, and its deprecated note is on its own row', () => {
