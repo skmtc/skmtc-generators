@@ -4,6 +4,7 @@
     "jsr:@skmtc/cake-shop@0.4.0": "0.4.0",
     "jsr:@skmtc/core@0.82": "0.82.0",
     "jsr:@skmtc/core@0.82.0": "0.82.0",
+    "jsr:@skmtc/lang-blood@0.1.0": "0.1.0",
     "jsr:@skmtc/lang-csharp@0.9.17": "0.9.17",
     "jsr:@skmtc/lang-erlang@0.1.29": "0.1.29",
     "jsr:@skmtc/lang-go@0.3.17": "0.3.17",
@@ -59,6 +60,14 @@
         "npm:oxc-parser",
         "npm:tiny-invariant@1.3.3",
         "npm:valibot"
+      ]
+    },
+    "@skmtc/lang-blood@0.1.0": {
+      "integrity": "7b664c20cb092c76700bf86255aad84f32a4a9bd8c9fd85dca0b138c1f94fc00",
+      "dependencies": [
+        "jsr:@skmtc/core@0.82",
+        "jsr:@std/path@^1.0.9",
+        "npm:tiny-invariant@1.3.3"
       ]
     },
     "@skmtc/lang-csharp@0.9.17": {
@@ -331,6 +340,21 @@
           "jsr:@std/log@~0.224.6",
           "jsr:@std/path@^1.1.2",
           "npm:valibot@1.5.0"
+        ]
+      },
+      "gen-blood-http": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.82.0",
+          "jsr:@skmtc/gen-blood-json@0.1.0",
+          "jsr:@skmtc/lang-blood@0.1.0",
+          "jsr:@std/assert@^1.0.10"
+        ]
+      },
+      "gen-blood-json": {
+        "dependencies": [
+          "jsr:@skmtc/core@0.82.0",
+          "jsr:@skmtc/lang-blood@0.1.0",
+          "jsr:@std/assert@^1.0.10"
         ]
       },
       "gen-csharp-http": {
