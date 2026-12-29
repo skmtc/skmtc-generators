@@ -8,7 +8,7 @@
 import type { Fallbacks } from './scorecard-coverage.ts'
 
 /** The tool that compiles the output of a generator. */
-export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'csharp' | 'erlang' | 'php' | 'swift' | 'scala' | 'ruby'
+export type Checker = 'deno' | 'python' | 'go' | 'kotlin' | 'java' | 'rust' | 'blood' | 'csharp' | 'erlang' | 'php' | 'swift' | 'scala' | 'ruby'
 
 export type Setup = {
   /** `settings` of `skmtc.config.json` that a run fails without. */
@@ -175,6 +175,12 @@ export const setups: Record<string, Setup> = {
     baseFiles: 'gen-rust-reqwest/base-files',
     crates: ['reqwest = { version = "0.12", default-features = false }']
   },
+  // `BloodJsonUnknown` writes `std.json.Value`.
+  'gen-blood-json': {
+    check: 'blood',
+    fallbacks: { types: [/\bstd\.json\.Value\b/], values: [DOUBLE_QUOTED] }
+  },
+  'gen-blood-http': { check: 'blood' },
   // `GoJsonUnion` writes `json.RawMessage` for each union.
   'gen-go-json': {
     check: 'go',
@@ -239,7 +245,7 @@ export const setups: Record<string, Setup> = {
 }
 
 /** How many documents each checker compiles for one generator. `kotlinc` and `scala-cli` each take about 20 seconds for a document. */
-export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, csharp: 20, erlang: 20, php: 20, swift: 20, scala: 20, ruby: 20 }
+export const compileLimits: Record<Checker, number> = { deno: 20, python: 20, go: 20, kotlin: 8, java: 20, rust: 20, blood: 20, csharp: 20, erlang: 20, php: 20, swift: 20, scala: 20, ruby: 20 }
 
 /** A run with more files than this is not compiled: one such document takes minutes. */
 export const MAX_COMPILED_FILES = 400

@@ -306,6 +306,28 @@ const checkRust = async ({ root, crates }: CheckArgs): Promise<string[]> => {
   return result.code === 0 || errors.length > 0 ? errors : ['cargo check failed with no error line']
 }
 
+/** The package of the Blood output: its description and its lock, which name the package `http`. */
+const BLOOD_PACKAGE = new URL('../gen-blood-http/test/', import.meta.url)
+
+/**
+ * `blood check` compiles every definition of the package. The line of an
+ * error that names no file, such as the count of the errors, is left out.
+ */
+const checkBlood = async ({ root }: CheckArgs): Promise<string[]> => {
+  for (const file of ['package.blood', 'package.lock']) {
+    await Deno.copyFile(new URL(file, BLOOD_PACKAGE), join(root, file))
+  }
+
+  const { code, output } = await run({ command: 'blood', args: ['--db', '.db', 'check'], cwd: root })
+
+  const errors = output
+    .split('\n')
+    .filter(line => line.includes('] rejected '))
+    .map(line => line.replace(/^.*\] rejected /, '').replace(/ \([^()]*\) at .*$/, ''))
+
+  return code === 0 || errors.length > 0 ? errors : ['blood check failed with no error line']
+}
+
 /**
  * The project of the C# output: a library that the compiler checks as a
  * careful project does. A warning is an error, nullable reference types are
@@ -685,6 +707,7 @@ const checks: Record<Checker, (args: CheckArgs) => Promise<string[]>> = {
   kotlin: checkKotlin,
   java: checkJava,
   rust: checkRust,
+  blood: checkBlood,
   csharp: checkCsharp,
   erlang: checkErlang,
   php: checkPhp,

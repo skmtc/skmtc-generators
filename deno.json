@@ -41,6 +41,8 @@
     "@skmtc/gen-ruby-faraday": "./gen-ruby-faraday/mod.ts",
     "@skmtc/gen-java-jackson": "./gen-java-jackson/mod.ts",
     "@skmtc/gen-java-http": "./gen-java-http/mod.ts",
+    "@skmtc/gen-blood-http": "./gen-blood-http/mod.ts",
+    "@skmtc/gen-blood-json": "./gen-blood-json/mod.ts",
     "@skmtc/gen-rust-serde": "./gen-rust-serde/mod.ts",
     "@skmtc/gen-rust-reqwest": "./gen-rust-reqwest/mod.ts",
     "@skmtc/gen-csharp-stj": "./gen-csharp-stj/mod.ts",
@@ -67,6 +69,8 @@
   },
   "nodeModulesDir": "none",
   "workspace": [
+    "./gen-blood-http",
+    "./gen-blood-json",
     "./gen-tanstack-query-fetch-zod",
     "./gen-tanstack-query-supabase-zod",
     "./gen-valibot",
