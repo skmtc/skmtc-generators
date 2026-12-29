@@ -1,7 +1,7 @@
 {
   "functions": 47,
-  "mean": 1.77,
-  "max": 7,
+  "mean": 1.66,
+  "max": 6,
   "over": 0,
   "router": {
     "name": "ParameterType.ts: toParameterValue",
@@ -20,6 +20,6 @@
   "templates": 0,
   "imports": {
     "barrel": 0,
-    "ownPath": 33
+    "ownPath": 40
   }
 }

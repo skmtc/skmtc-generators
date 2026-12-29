@@ -1,6 +1,7 @@
+import { List } from '@skmtc/core/List'
+import { type Maybe, Present } from '@skmtc/core/Nothing'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { BloodAttribute, BloodNamedArgument } from '@skmtc/lang-blood/BloodAttribute'
-import { BloodList } from '@skmtc/lang-blood/BloodList'
 import { ApiOperationBase, toRouteName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { OperationBody } from './OperationBody.ts'
@@ -29,9 +30,9 @@ import { ParameterType } from './ParameterType.ts'
  */
 export class ApiOperation extends ApiOperationBase {
   // What stands above the declaration: Blood's definition reads the two here.
-  description: string
+  description: Maybe<OperationDescription>
   attributes: BloodAttribute[]
-  parameters: BloodList
+  parameters: List
   result: OperationResult
 
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
@@ -45,7 +46,9 @@ export class ApiOperation extends ApiOperationBase {
 
     this.result = new OperationResult({ context, destinationPath, operation })
 
-    this.description = `${new OperationDescription({ operation, parameters: all, contentType })}`
+    this.description = new Present(
+      new OperationDescription({ operation, parameters: all, contentType }),
+    )
 
     this.attributes = [
       new BloodAttribute({
@@ -60,25 +63,25 @@ export class ApiOperation extends ApiOperationBase {
         name: 'http.headers',
         arguments: [
           ...header.map((parameter) => new ParameterBinding(parameter)),
-          contentType?.binding,
+          contentType.map(({ binding }) => binding),
         ],
       }),
       new BloodAttribute({
         name: 'http.cookies',
         arguments: cookie.map((parameter) => new ParameterBinding(parameter)),
       }),
-      ...(body === undefined ? [] : [body.attribute]),
+      ...body.map(({ attribute }) => [attribute]).valueOr([]),
     ]
 
-    this.parameters = BloodList.toArguments([
+    this.parameters = new List([
       ...all.map(({ name, parameter, required }) =>
         new BloodNamedArgument({
           name,
           value: new ParameterType({ context, destinationPath, parameter, required }),
         })
       ),
-      contentType?.parameter,
-      body?.parameter,
+      contentType.map(({ parameter }) => parameter),
+      body.map(({ parameter }) => parameter),
     ])
   }
 

@@ -1,3 +1,4 @@
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { BloodNamedArgument } from '@skmtc/lang-blood/BloodAttribute'
 
@@ -7,7 +8,7 @@ import { BloodNamedArgument } from '@skmtc/lang-blood/BloodAttribute'
  */
 export class SuccessStatus {
   /** `status: 201`. `200`, a range and `default` are the status that a route has with none. */
-  argument: BloodNamedArgument | undefined
+  argument: Maybe<BloodNamedArgument>
   /** Whether HTTP gives the response no body: `204`, `205`, and each answer to `HEAD`. */
   isEmpty: boolean
 
@@ -15,8 +16,8 @@ export class SuccessStatus {
     const code = operation.toSuccessResponseCode() ?? 'default'
 
     this.argument = /^2\d\d$/.test(code) && code !== '200'
-      ? new BloodNamedArgument({ name: 'status', value: code })
-      : undefined
+      ? new Present(new BloodNamedArgument({ name: 'status', value: code }))
+      : nothing
 
     this.isEmpty = operation.method === 'head' || code === '204' || code === '205'
   }

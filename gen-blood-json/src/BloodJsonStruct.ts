@@ -2,7 +2,7 @@ import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -121,18 +121,17 @@ class BloodJsonField extends BloodSnippet {
     this.field = new BloodField({
       name,
       type: this.type,
-      // `BloodField` takes plain text, and writes no comment for `''`.
-      description: description.valueOr(''),
+      description,
       attribute: new BloodAttribute({
         name: 'std.Json',
         arguments: [
           isNamedAsKey
-            ? undefined
+            ? nothing
             : new BloodNamedArgument({ name: 'rename', value: new BloodStringLiteral(key) }),
-          required ? undefined : 'omit_empty',
+          required ? nothing : 'omit_empty',
         ],
       }),
-      defaultValue: required ? undefined : '.None',
+      defaultValue: required ? nothing : new Present('.None'),
     })
   }
 

@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe, Nothing, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -23,8 +24,8 @@ type OperationBodyArgs = {
  * - no body: none.
  */
 export class OperationBody {
-  contentType: ContentTypeArgument | undefined
-  body: BodyArgument | undefined
+  contentType: Maybe<ContentTypeArgument> = nothing
+  body: Maybe<BodyArgument> = nothing
 
   constructor({ context, destinationPath, operation }: OperationBodyArgs) {
     const requestBody = operation.requestBody?.resolve()
@@ -36,12 +37,14 @@ export class OperationBody {
     const json = requestBody.toJsonContent()
 
     if (json?.schema === undefined) {
-      this.contentType = new ContentTypeArgument(Object.keys(requestBody.content))
+      this.contentType = new Present(new ContentTypeArgument(Object.keys(requestBody.content)))
     } else if (!/^application\/json\s*(;|$)/i.test(json.contentType)) {
-      this.contentType = new ContentTypeArgument([json.contentType])
+      this.contentType = new Present(new ContentTypeArgument([json.contentType]))
     }
 
-    this.body = new BodyArgument({ context, destinationPath, schema: json?.schema })
+    this.body = new Present(
+      new BodyArgument({ context, destinationPath, schema: Maybe.fromUndefined(json?.schema) }),
+    )
   }
 }
 
@@ -66,7 +69,7 @@ type BodyArgumentArgs = {
   context: GenerateContextType
   destinationPath: string
   /** The schema of a JSON body. With none, the body is bytes. */
-  schema: OasSchema | OasRef<'schema'> | undefined
+  schema: Maybe<OasSchema | OasRef<'schema'>>
 }
 
 /**
@@ -82,15 +85,15 @@ export class BodyArgument {
 
   constructor({ context, destinationPath, schema }: BodyArgumentArgs) {
     this.attribute = new BloodAttribute({
-      name: schema === undefined ? 'http.raw_body' : 'http.body',
+      name: Nothing.is(schema) ? 'http.raw_body' : 'http.body',
       arguments: [BODY_PARAMETER],
     })
 
     this.parameter = new BloodNamedArgument({
       name: BODY_PARAMETER,
-      value: schema === undefined
-        ? '[u8]'
-        : toBloodJsonType({ context, destinationPath, schema, required: true }),
+      value: schema
+        .map((json) => toBloodJsonType({ context, destinationPath, schema: json, required: true }))
+        .valueOr('[u8]'),
     })
   }
 }

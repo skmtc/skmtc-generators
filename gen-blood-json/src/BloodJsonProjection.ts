@@ -28,7 +28,7 @@ export class BloodJsonProjection extends BloodJsonBase {
   value: Stringable
   // What stands above and after the declaration: Blood's definition reads
   // these three here.
-  description: string | undefined
+  description: Maybe<string>
   attributes: BloodAttribute[]
   implementations: BloodTraitImpl[]
 
@@ -38,9 +38,9 @@ export class BloodJsonProjection extends BloodJsonBase {
     const schema = context.resolveSchemaRefOnce(ref)
 
     // A `$ref` holds the description beside it as plain text.
-    this.description = (schema.isRef()
+    this.description = schema.isRef()
       ? Maybe.fromUndefined(schema.description)
-      : schema.description).valueOr(undefined)
+      : schema.description
 
     const declared = toBloodJsonDeclaration({ context, destinationPath, schema, required: true })
     const value = isBloodAttributed(declared)

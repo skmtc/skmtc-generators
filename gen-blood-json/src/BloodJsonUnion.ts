@@ -1,6 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { Maybe, Present } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasUnion } from '@skmtc/core/OasUnion'
@@ -79,7 +80,10 @@ export class BloodJsonUnion extends BloodSnippet {
     this.implementations = [
       new BloodTraitImpl({
         trait: 'std.Json',
-        body: new BloodJsonUnionCodec({ discriminator: schema.discriminator, members }),
+        body: new BloodJsonUnionCodec({
+          discriminator: Maybe.fromUndefined(schema.discriminator),
+          members,
+        }),
       }),
     ]
   }
@@ -109,7 +113,7 @@ export class BloodJsonUnionMember extends BloodSnippet {
     this.name = name
     this.schema = member
     this.type = toBloodJsonType({ context, destinationPath, schema: member, required: true })
-    this.variant = new BloodVariant({ name, type: this.type })
+    this.variant = new BloodVariant({ name, type: new Present(this.type) })
   }
 
   override toString(): string {

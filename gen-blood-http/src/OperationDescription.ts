@@ -1,5 +1,6 @@
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { List } from '@skmtc/core/List'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { CONTENT_TYPE_PARAMETER } from './base.ts'
 import type { Stringable } from '@skmtc/core/Stringable'
 import type { ContentTypeArgument } from './OperationBody.ts'
@@ -8,7 +9,7 @@ import type { NamedParameter } from './OperationParameters.ts'
 type OperationDescriptionArgs = {
   operation: OasOperation
   parameters: NamedParameter[]
-  contentType: ContentTypeArgument | undefined
+  contentType: Maybe<ContentTypeArgument>
 }
 
 /**
@@ -38,7 +39,7 @@ export class OperationDescription {
         ...parameters.map(({ name, parameter }) =>
           parameter.description.map((text) => new ArgumentDescription({ name, text }))
         ),
-        ...(contentType?.mediaTypes ?? []).map((mediaType) =>
+        ...contentType.map(({ mediaTypes }) => mediaTypes).valueOr([]).map((mediaType) =>
           new ArgumentDescription({ name: CONTENT_TYPE_PARAMETER, text: mediaType })
         ),
       ], '\n'),

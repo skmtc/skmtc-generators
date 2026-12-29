@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -32,13 +33,14 @@ export class ParameterType extends BloodSnippet {
 
     const { schema, location, style, explode } = parameter
 
-    const type = schema === undefined ? 'str' : toParameterValue({
-      context,
-      destinationPath,
-      schema,
-      // An array in the query is `tags=a&tags=b` by default.
-      repeats: location === 'query' && (style ?? 'form') === 'form' && explode !== false,
-    })
+    // An array in the query is `tags=a&tags=b` by default.
+    const repeats = location === 'query' && (style ?? 'form') === 'form' && explode !== false
+
+    const type = Maybe.fromUndefined(schema)
+      .map((present) =>
+        toParameterValue({ context, destinationPath, schema: present, repeats })
+      )
+      .valueOr('str')
 
     // An empty list sends nothing, so a list has no `Option`.
     this.type = required || type instanceof BloodVec ? type : new BloodOption(type)

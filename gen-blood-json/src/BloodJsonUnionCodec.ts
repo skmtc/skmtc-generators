@@ -1,13 +1,14 @@
+import { List } from '@skmtc/core/List'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import { BloodBlock } from '@skmtc/lang-blood/BloodBlock'
 import { BloodIndented } from '@skmtc/lang-blood/BloodIndented'
-import { BloodList } from '@skmtc/lang-blood/BloodList'
 import { BloodStringLiteral } from '@skmtc/lang-blood/BloodStringLiteral'
 import type { BloodJsonUnionMember } from './BloodJsonUnion.ts'
 import { DiscriminatorValues } from './DiscriminatorValues.ts'
 
 type BloodJsonUnionCodecArgs = {
-  discriminator: OasDiscriminator | undefined
+  discriminator: Maybe<OasDiscriminator>
   members: BloodJsonUnionMember[]
 }
 
@@ -32,9 +33,9 @@ export class BloodJsonUnionCodec {
 
     this.read = new BloodIndented(
       new BloodIndented(
-        discriminator === undefined
-          ? new FirstMatchRead(members)
-          : new TaggedRead({ discriminator, members }),
+        discriminator
+          .map((tag) => new TaggedRead({ discriminator: tag, members }))
+          .valueOr(new FirstMatchRead(members)),
       ),
     )
   }
@@ -128,15 +129,12 @@ type TaggedMemberReadArgs = {
 
 /** The arm that reads one member: the values that name it, and its variant. */
 class TaggedMemberRead {
-  values: BloodList<BloodStringLiteral>
+  values: List<BloodStringLiteral>
   variant: string
 
   constructor({ variant, values }: TaggedMemberReadArgs) {
     this.variant = variant
-    this.values = new BloodList(
-      values.map((value) => new BloodStringLiteral(value)),
-      { separator: ' | ' },
-    )
+    this.values = new List(values.map((value) => new BloodStringLiteral(value)), ' | ')
   }
 
   toString(): string {
@@ -146,10 +144,10 @@ class TaggedMemberRead {
 
 /** Each member in the order of the document: the first that the JSON fits. */
 class FirstMatchRead {
-  attempts: BloodList<MemberAttempt>
+  attempts: List<MemberAttempt>
 
   constructor(members: BloodJsonUnionMember[]) {
-    this.attempts = BloodList.toLines(members.map(({ name }) => new MemberAttempt(name)))
+    this.attempts = new List(members.map(({ name }) => new MemberAttempt(name)), '\n')
   }
 
   toString(): string {
