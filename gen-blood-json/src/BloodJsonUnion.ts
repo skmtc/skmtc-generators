@@ -1,4 +1,6 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasUnion } from '@skmtc/core/OasUnion'
@@ -18,6 +20,8 @@ type BloodJsonUnionArgs = {
   context: GenerateContextType
   destinationPath: string
   schema: OasUnion
+  modifiers: Modifiers
+  generatorKey: GeneratorKey
 }
 
 /**
@@ -38,14 +42,22 @@ type BloodJsonUnionArgs = {
  * its own `std.Json`: see `BloodJsonUnionCodec`.
  */
 export class BloodJsonUnion extends BloodSnippet {
+  type = 'union' as const
+  // members and discriminator are a part of the TypeSystemUnion contract.
+  members: TypeSystemValue[]
+  discriminator: string | undefined
+  modifiers: Modifiers
   // What stands above and after the declaration: Blood's definition reads
   // the two here.
   attributes: BloodAttribute[] = [UNION_DERIVE]
   implementations: BloodTraitImpl[]
   variants: BloodBlock
 
-  constructor({ context, destinationPath, schema }: BloodJsonUnionArgs) {
-    super({ context, stackTrail: schema.stackTrail.clone() })
+  constructor({ context, destinationPath, modifiers, schema, generatorKey }: BloodJsonUnionArgs) {
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
+
+    this.discriminator = schema.discriminator?.propertyName
+    this.modifiers = modifiers
 
     // Two members can give one name: two arrays are both `Array`.
     const names = new BloodNameScope()
@@ -61,6 +73,7 @@ export class BloodJsonUnion extends BloodSnippet {
       })
     )
 
+    this.members = members.map(({ type }) => type)
     this.variants = new BloodBlock(members)
 
     this.implementations = [

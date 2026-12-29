@@ -127,6 +127,7 @@ output with real tools:
 - Go output: `gen-go-json` and `gen-go-http`.
 - Java output: `gen-java-jackson` and `gen-java-http`.
 - Rust output: `gen-rust-serde` and `gen-rust-reqwest`.
+- Blood output: `gen-blood-json` and `gen-blood-http`.
 - C# output: `gen-csharp-stj` and `gen-csharp-http`.
 - Erlang output: `gen-erlang-json` and `gen-erlang-httpc`.
 - PHP output: `gen-php-dto` and `gen-php-guzzle`.
@@ -168,6 +169,12 @@ The two Rust packages need `cargo` on the `PATH`. They run `cargo check`,
 which needs the network the first time, to get the crates `serde` and
 `serde_json`. `gen-rust-reqwest` also gets `reqwest` and `tokio`, and runs
 `cargo test` on its SDK against a fake server.
+
+The two Blood packages need `blood` (0.0.26 or later) on the `PATH`. They
+run `blood check` on the output for each document of Cake Shop, and
+`blood test`: `gen-blood-json` reads and writes JSON with its models, and
+`gen-blood-http` calls its SDK against a stub of the client. It gets the
+package `http`, which needs the network the first time.
 
 The two C# packages need `dotnet` (the .NET SDK 9 or later) on the `PATH`.
 They run `dotnet build` on the output, with warnings as errors, and
@@ -246,7 +253,8 @@ The coverage stage:
 - A fallback is a type that a generator writes when it has no code for a
   schema. Examples: `unknown` in TypeScript, `object` in Python, `any` and
   `json.RawMessage` in Go. Kotlin has `Any?` and `JsonNode`, Java has
-  `Object` and `JsonNode`, and C# has `JsonElement`.
+  `Object` and `JsonNode`, C# has `JsonElement`, and Blood has
+  `std.json.Value`.
 - `gen-csharp-stj` writes no file for a component that has no C#
   declaration, such as a string or an array. The stage records such a
   component as failed. C# has no second name for a type.
@@ -299,7 +307,7 @@ The coverage stage:
 - `.scripts/scorecard-setups.ts` has what each generator needs for a first
   run, its checker and its fallback types. Add an entry there for a new
   generator.
-- The compile stage needs `deno`, `go`, `dotnet`, `python`, `pyright`, `javac`,
+- The compile stage needs `deno`, `go`, `blood`, `dotnet`, `python`, `pyright`, `javac`,
   `php`, `scala-cli` and `ruby` (as for `test:typecheck` above) and `kotlinc`
   on the `PATH`. `php` must be 8.3 or later, because the stage checks many
   files in one `php -l`. `ruby` needs the gem of Faraday 2. It also needs
@@ -597,6 +605,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-java-http` - Java SDK on `java.net.http.HttpClient`: a service class for each tag with a method for each operation (uses gen-java-jackson's router)
 - `gen-rust-serde` - Rust struct or enum for each component, for serde (`@skmtc/lang-rust`)
 - `gen-rust-reqwest` - Rust SDK on reqwest: one client with an async method for each operation (uses gen-rust-serde's router)
+- `gen-blood-json` - Blood struct or enum for each component, for `std.Json` (`@skmtc/lang-blood`)
+- `gen-blood-http` - Blood SDK on the package `http`: a service for each tag with a function for each operation (uses gen-blood-json's router)
 - `gen-csharp-stj` - C# record for each component, for `System.Text.Json` (`@skmtc/lang-csharp`)
 - `gen-csharp-http` - C# SDK on `HttpClient`: a service for each tag with a method for each operation (uses gen-csharp-stj's router)
 - `gen-erlang-json` - Erlang module for each component: its type, and `decode/1` and `encode/1` on the `json` module of OTP (`@skmtc/lang-erlang`)

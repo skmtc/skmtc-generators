@@ -1,0 +1,63 @@
+namespace shop
+
+/// Whether the JSON is no `T`.
+fn refuses<T: std.Json>(text: str) -> bool {
+    try {
+        let _ = std.json.decode<T>(text)?
+        false
+    } catch {
+        std.json.Bad { .. } => true,
+    }
+}
+
+test "a cake is read, and each value has its name in the document" {
+    let text = r#"{"id":"1","name":"Opera","flavor":"red-velvet","price":{"amount":4200,"currency":"EUR"},"layers":3,"decoration":{"kind":"inscription","text":"Hi"},"nutrition":{"fat":1.5},"retiredAt":null,"createdAt":"2026-01-01T00:00:00Z","unknown":[1]}"#
+    let cake = std.json.decode<Cake>(text)?
+
+    assert cake.flavor == .RedVelvet
+    assert cake.price.amount == 4200
+    assert cake.created_at == .Some("2026-01-01T00:00:00Z")
+    assert cake.retired_at == .None
+    assert cake.nutrition is .Some(nutrition) && nutrition.value.get("fat")? == 1.5
+    assert cake.decoration == .Some(.Inscription(Inscription { kind: .Inscription, text: "Hi" }))
+}
+
+test "a cake with only its required fields has no other key in its JSON" {
+    let cake = Cake { name: "Opera", flavor: .Lemon, price: Money { amount: 1, currency: .Usd }, layers: 2 }
+
+    assert std.json.encode(cake) == r#"{"name":"Opera","flavor":"lemon","price":{"amount":1,"currency":"USD"},"layers":2}"#
+}
+
+test "a missing required field and an unknown value of an enum are errors" {
+    assert refuses<Money>(r#"{"amount":1}"#)
+    assert refuses<Flavor>(r#""mint""#)
+}
+
+test "the discriminator names the member of a union" {
+    let topper: Decoration = std.json.decode(r#"{"figure":"swan","kind":"topper"}"#)?
+
+    assert topper == .Topper(Topper { kind: .Topper, figure: "swan" })
+    assert std.json.encode(topper) == r#"{"kind":"topper","figure":"swan"}"#
+    assert refuses<Decoration>(r#"{"kind":"candle"}"#)
+}
+
+test "a union with no discriminator reads the first member that fits" {
+    let text = r#"{"address":{"line1":"1 High St","city":"Leeds","postcode":"LS1","country":"GB"}}"#
+    let delivery: OrderPropertiesDelivery = std.json.decode(text)?
+
+    assert delivery is .Shipping(_)
+    assert std.json.encode(delivery) == text
+    assert refuses<OrderPropertiesDelivery>("{}")
+}
+
+test "a model can hold itself" {
+    let text = r#"{"name":"cakes","children":[{"name":"tarts","children":[]}]}"#
+    let category: Category = std.json.decode(text)?
+
+    assert category.children is .Some(children) && children[0].name == "tarts"
+}
+
+test "a model of one value is that value in JSON" {
+    assert std.json.encode(Priority { value: 2 }) == "2"
+    assert std.json.decode<Priority>("3")?.value == 3
+}

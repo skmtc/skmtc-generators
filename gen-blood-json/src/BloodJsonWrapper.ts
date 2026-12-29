@@ -1,16 +1,12 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { BloodAttribute } from '@skmtc/lang-blood/BloodAttribute'
 import { BloodSnippet } from '@skmtc/lang-blood/BloodSnippet'
-import { toBloodJsonDeclaredType } from './BloodJson.ts'
 import { MODEL_DERIVE } from './BloodJsonDerive.ts'
 
 type BloodJsonWrapperArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: OasSchema | OasRef<'schema'>
+  value: TypeSystemValue
 }
 
 /**
@@ -35,10 +31,10 @@ export class BloodJsonWrapper extends BloodSnippet {
   ]
   value: TypeSystemValue
 
-  constructor({ context, destinationPath, schema }: BloodJsonWrapperArgs) {
-    super({ context, stackTrail: schema.stackTrail.clone() })
+  constructor({ context, value }: BloodJsonWrapperArgs) {
+    super({ context })
 
-    this.value = toBloodJsonDeclaredType({ context, destinationPath, schema, required: true })
+    this.value = value
   }
 
   override toString(): string {

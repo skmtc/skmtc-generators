@@ -1,0 +1,25 @@
+{
+  "functions": 62,
+  "mean": 1.87,
+  "max": 8,
+  "over": 0,
+  "router": {
+    "name": "BloodJson.ts: toBloodJsonValue",
+    "score": 20
+  },
+  "outsideClass": {
+    "allowed": 9,
+    "other": []
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 0,
+    "push": 0
+  },
+  "templates": 0,
+  "imports": {
+    "barrel": 0,
+    "ownPath": 73
+  }
+}

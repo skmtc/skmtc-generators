@@ -1,5 +1,7 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
 import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
@@ -19,6 +21,8 @@ type BloodJsonStructArgs = {
   context: GenerateContextType
   destinationPath: string
   schema: OasObject
+  modifiers: Modifiers
+  generatorKey: GeneratorKey
 }
 
 /**
@@ -34,12 +38,19 @@ type BloodJsonStructArgs = {
  * ```
  */
 export class BloodJsonStruct extends BloodSnippet {
+  type = 'object' as const
+  // The two fields of the TypeSystemObject contract that peers read.
+  objectProperties: null = null
+  recordProperties: null = null
+  modifiers: Modifiers
   // The attributes above the declaration: Blood's definition reads them here.
   attributes: BloodAttribute[] = [MODEL_DERIVE]
   fields: BloodBlock
 
-  constructor({ context, destinationPath, schema }: BloodJsonStructArgs) {
-    super({ context, stackTrail: schema.stackTrail.clone() })
+  constructor({ context, destinationPath, modifiers, schema, generatorKey }: BloodJsonStructArgs) {
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
+
+    this.modifiers = modifiers
 
     // Two keys can give one name: `user-id` and `user_id`.
     const names = new BloodNameScope()
@@ -105,7 +116,7 @@ class BloodJsonField extends BloodSnippet {
       : nothing
 
     // A keyword is written `r#match`, which is the name `match`.
-    const isNamedAsKey = name === key || name === `r#${key}`
+    const isNamedAsKey = name.replace(/^r#/, '') === key
 
     this.field = new BloodField({
       name,

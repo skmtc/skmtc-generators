@@ -1,0 +1,33 @@
+{
+  "name": "@skmtc/gen-blood-http",
+  "version": "0.1.0",
+  "license": "MIT",
+  "exports": "./mod.ts",
+  "tasks": {
+    "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",
+    "test": "deno test --allow-env --allow-sys --allow-read",
+    "test:typecheck": "TYPECHECK=1 deno test --allow-env --allow-sys --allow-read --allow-write --allow-run=blood test/typecheck.test.ts",
+    "test:coverage": "deno test --allow-env --allow-sys --allow-read --coverage=coverage",
+    "coverage:report": "deno coverage coverage --lcov --output=coverage.lcov --include='/gen-blood-http/'",
+    "publish": "deno publish --allow-slow-types --allow-dirty"
+  },
+  "imports": {
+    "@skmtc/core": "jsr:@skmtc/core@0.82.0",
+    "@skmtc/lang-blood": "jsr:@skmtc/lang-blood@0.1.0",
+    "@skmtc/gen-blood-json": "jsr:@skmtc/gen-blood-json@0.1.0",
+    "@std/assert": "jsr:@std/assert@^1.0.10"
+  },
+  "fmt": {
+    "semiColons": false,
+    "singleQuote": true
+  },
+  "lint": {
+    "plugins": ["jsr:@skmtc/lint-plugin@0.1.4"],
+    "rules": {
+      "exclude": ["no-slow-types"]
+    }
+  },
+  "publish": {
+    "exclude": ["**/*.test.ts", "test/", "cake-shop/", "deno.lock", "**/CLAUDE.md", "coverage/", "coverage.lcov"]
+  }
+}

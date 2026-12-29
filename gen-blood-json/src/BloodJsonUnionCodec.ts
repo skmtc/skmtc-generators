@@ -99,12 +99,25 @@ class TaggedRead {
         // A member that no value names has no arm.
         .filter(({ values }) => values.length > 0)
         .map((named) => new TaggedMemberRead(named)),
-      `_ => fail std.json.Bad { at, field: .Some(${this.property}), expected: "a member of the union", found: .Str },`,
+      new NoMemberRead(this.property),
     ])
   }
 
   toString(): string {
     return `match std.json.Cursor.new(bytes[at..]).field(${this.property})?.as_str()? ${this.arms}`
+  }
+}
+
+/** The arm for a value of the discriminator that names no member. */
+class NoMemberRead {
+  property: BloodStringLiteral
+
+  constructor(property: BloodStringLiteral) {
+    this.property = property
+  }
+
+  toString(): string {
+    return `_ => fail std.json.Bad { at, field: .Some(${this.property}), expected: "a member of the union", found: .Str },`
   }
 }
 

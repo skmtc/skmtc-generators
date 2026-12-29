@@ -1,8 +1,10 @@
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { isEmpty } from '@skmtc/core/isEmpty'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import { bloodJsonEntry } from './mod.ts'
 import { BloodJsonArray } from './BloodJsonArray.ts'
+import { BloodJsonEnum } from './BloodJsonEnum.ts'
 import { BloodJsonObject } from './BloodJsonObject.ts'
 import { BloodJsonRef } from './BloodJsonRef.ts'
 import {
@@ -13,20 +15,24 @@ import {
   BloodJsonVoid,
 } from './BloodJsonScalars.ts'
 import { BloodJsonString } from './BloodJsonString.ts'
+import { BloodJsonStruct } from './BloodJsonStruct.ts'
+import { BloodJsonUnion } from './BloodJsonUnion.ts'
+import { StringEnum } from './StringEnum.ts'
 
 /**
- * Where a type is written. In the declaration of a model, the type is never
- * an `Option` for its own `null`: each reference to the model says that.
+ * Where a schema renders. An object with properties, a string with an
+ * `enum` and a union are the body of a struct or an enum where they are
+ * declared, and Blood can only name them where a type is written. The
+ * parser makes each of them a component, so such a position has a `$ref`.
+ *
+ * The declared type is never an `Option` for its own `null`: each reference
+ * to the model says that.
  */
 type Position = 'declaration' | 'type'
 
 /**
  * The router for one position. It is the one place where the type of a
  * schema chooses its producer.
- *
- * An object with properties, a union and an intersection have no type in
- * place. The parser makes each object and each union of the document a
- * component, so such a place has a `$ref`.
  */
 const toBloodJsonValue = (position: Position): SchemaToValueFn =>
 (
@@ -36,9 +42,11 @@ const toBloodJsonValue = (position: Position): SchemaToValueFn =>
   // schema is widened to the union that the switch narrows.
   const schema: SchemaType = schemaNode
 
+  const declares = position === 'declaration'
+
   const modifiers: Modifiers = {
     required,
-    nullable: position === 'type' && 'nullable' in schema ? schema.nullable : undefined,
+    nullable: !declares && 'nullable' in schema ? schema.nullable : undefined,
   }
 
   const generatorKey = toGeneratorOnlyKey({ generatorId: bloodJsonEntry.id })
@@ -51,17 +59,25 @@ const toBloodJsonValue = (position: Position): SchemaToValueFn =>
     case 'array':
       return new BloodJsonArray({ context, destinationPath, modifiers, schema, generatorKey })
     case 'object':
-      return new BloodJsonObject({ context, destinationPath, modifiers, schema, generatorKey })
+      return declares && !isEmpty(schema.properties)
+        ? new BloodJsonStruct({ context, destinationPath, modifiers, schema, generatorKey })
+        : new BloodJsonObject({ context, destinationPath, modifiers, schema, generatorKey })
     case 'union':
-      throw new Error(
-        `${schema.stackTrail.toSchemaPointer()} is a union where a type is written, which gen-blood-json cannot render: Blood can only name an enum there. The parser makes each union of the document a component, so such a position has a $ref.`,
-      )
+      if (!declares) {
+        throw new Error(
+          `${schema.stackTrail.toSchemaPointer()} is a union where a type is written, which gen-blood-json cannot render: Blood can only name an enum there. The parser makes each union of the document a component, so such a position has a $ref.`,
+        )
+      }
+
+      return new BloodJsonUnion({ context, destinationPath, modifiers, schema, generatorKey })
     case 'intersection':
       throw new Error(
         `${schema.stackTrail.toSchemaPointer()} is an allOf that keeps a $ref, which gen-blood-json cannot render: Blood has no intersection of types. Set settings.parse.intersections to "merge" in skmtc.config.json, and the parser merges each allOf into one schema.`,
       )
     case 'string':
-      return new BloodJsonString({ context, destinationPath, modifiers, schema, generatorKey })
+      return declares && new StringEnum(schema).isDeclared
+        ? new BloodJsonEnum({ context, modifiers, schema, generatorKey })
+        : new BloodJsonString({ context, destinationPath, modifiers, schema, generatorKey })
     case 'number':
       return new BloodJsonNumber({ context, schema, modifiers, generatorKey })
     case 'integer':
@@ -89,5 +105,5 @@ const toBloodJsonValue = (position: Position): SchemaToValueFn =>
  */
 export const toBloodJsonType: SchemaToValueFn = toBloodJsonValue('type')
 
-/** The router for the type that a model of one value holds. */
-export const toBloodJsonDeclaredType: SchemaToValueFn = toBloodJsonValue('declaration')
+/** The router for a schema as the value of a model's own declaration. */
+export const toBloodJsonDeclaration: SchemaToValueFn = toBloodJsonValue('declaration')

@@ -1,0 +1,111 @@
+namespace shop
+
+const BASE: str = "https://cake.shop/v1"
+
+/// The body of a request, as text.
+fn body_of(request: http.ClientRequest) -> str {
+    match request.body {
+        .Bytes { data } => std.text.from_utf8(data) ?? "not text",
+        .Text { data } | .Json { data } => data.clone(),
+        .Empty => "",
+    }
+}
+
+test "each parameter is sent in its place, with its name in the document" {
+    provide { http.Client.Stub(.empty()), http.Client.Bearer("key"), http.Call.FromClient } {
+        http.ClientStubCtrl.on_get("/v1/cakes", 200, r#"{"items":[]}"#)
+
+        let page = CakesApi.Http.Client { base: BASE }
+            .get_api_cakes(.Some(.RedVelvet), .Some(true), .Some("a,b"), .Some(5), .None, .Some("r-1"))?
+
+        let request = http.ClientStubCtrl.requests()[0]
+
+        assert page.items.len() == 0
+        assert request.url == "https://cake.shop/v1/cakes?flavor=red-velvet&vegan=true&tags=a%2Cb&limit=5"
+        assert request.headers.get("X-Request-Id") == .Some("r-1")
+        assert request.headers.get("Authorization") == .Some("Bearer key")
+    }
+}
+
+test "a path parameter is one segment of the path" {
+    provide { http.Client.Stub(.empty()), http.Call.FromClient } {
+        http.ClientStubCtrl.on_delete("/v1/cakes/a%2Fb%20c", 204, "")
+
+        CakesApi.Http.Client { base: BASE }.delete_api_cakes_cake_id("a/b c")?
+
+        assert http.ClientStubCtrl.requests()[0].url == "https://cake.shop/v1/cakes/a%2Fb%20c"
+    }
+}
+
+test "a body is sent as JSON, and a cookie as a cookie" {
+    provide { http.Client.Stub(.empty()), http.Call.FromClient } {
+        let order = r#"{"customer":{"email":"a@b.c","name":"Ada"},"items":[],"status":"placed","total":{"amount":1,"currency":"GBP"},"delivery":{"pickupAt":"noon"},"placedAt":"now"}"#
+        http.ClientStubCtrl.on_post("/v1/orders", 201, order)
+
+        let made = OrdersApi.Http.Client { base: BASE }.create_api_orders(
+            .Some("s-1"),
+            NewOrder { customer_id: "c", items: [], delivery: .Pickup(Pickup { pickup_at: "noon" }) },
+        )?
+
+        let request = http.ClientStubCtrl.requests()[0]
+
+        assert made.customer.name == "Ada" && made.status == .Placed
+        assert request.headers.get("Cookie") == .Some("session=s-1")
+        assert request.body.default_content_type() == .Some("application/json")
+        assert body_of(request) == r#"{"customerId":"c","items":[],"delivery":{"pickupAt":"noon"}}"#
+    }
+}
+
+test "a body that is not JSON is sent as its bytes, with the media type of the caller" {
+    provide { http.Client.Stub(.empty()), http.Call.FromClient } {
+        http.ClientStubCtrl.on_put("/v1/cakes/1/photo", 200, r#"{"url":"/p"}"#)
+
+        let stored = CakesApi.Http.Client { base: BASE }
+            .update_api_cakes_cake_id_photo("1", "multipart/form-data; boundary=x", b"--x--")?
+
+        let request = http.ClientStubCtrl.requests()[0]
+
+        assert stored.url == "/p"
+        assert request.headers.get("Content-Type") == .Some("multipart/form-data; boundary=x")
+        assert body_of(request) == "--x--"
+    }
+}
+
+test "a response that is not JSON is the response as it came" {
+    provide { http.Client.Stub(.empty()), http.Call.FromClient } {
+        http.ClientStubCtrl.on_get("/v1/cakes/1/photo", 200, "png")
+
+        let photo = CakesApi.Http.Client { base: BASE }.get_api_cakes_cake_id_photo("1")?
+
+        assert photo.status == 200 && photo.text()? == "png"
+    }
+}
+
+test "a response that is not a success is an error with its status and its body" {
+    provide { http.Client.Stub(.empty()), http.Call.FromClient } {
+        http.ClientStubCtrl.on_get("/v1/cakes/1", 404, r#"{"title":"No cake","status":404}"#)
+
+        let title = try {
+            CakesApi.Http.Client { base: BASE }.get_api_cakes_cake_id("1")?.name
+        } catch {
+            http.ClientError.Response { status, body, .. } if status == 404 => std.json.decode_bytes<Problem>(body)?.title,
+            _ => "another error",
+        }
+
+        assert title == "No cake"
+    }
+}
+
+test "a server answers the same service" {
+    provide { Counter, CustomersApi.Http.App, http.Call.Loopback } {
+        let customer = CustomersApi.Http.Client { base: "http://local" }.get_api_customers_customer_id("7")?
+
+        assert customer.name == "Customer 7"
+    }
+}
+
+layer Counter: CustomersApi {
+    fn get_api_customers_customer_id(customer_id: str) -> Customer {
+        Customer { email: "a@b.c", name: "Customer $customer_id" }
+    }
+}

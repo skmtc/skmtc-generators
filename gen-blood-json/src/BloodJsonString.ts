@@ -32,6 +32,8 @@ export class BloodJsonString extends BloodSnippet {
   format: Maybe<string>
   enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
+  /** Whether the type is `str`, and not the name of an enum. */
+  isText: boolean
   annotation: BloodJsonOption
 
   constructor({ context, generatorKey, destinationPath, modifiers, schema }: BloodJsonStringArgs) {
@@ -41,10 +43,12 @@ export class BloodJsonString extends BloodSnippet {
     this.enums = schema.enums
     this.modifiers = modifiers
 
+    this.isText = !new StringEnum(schema).isDeclared
+
     this.annotation = new BloodJsonOption(
-      new StringEnum(schema).isDeclared
-        ? new BloodJsonInlineEnum({ context, destinationPath, schema })
-        : 'str',
+      this.isText
+        ? 'str'
+        : new BloodJsonInlineEnum({ context, destinationPath, schema, generatorKey }),
       modifiers,
     )
   }
@@ -58,6 +62,7 @@ type BloodJsonInlineEnumArgs = {
   context: GenerateContextType
   destinationPath: string
   schema: OasString
+  generatorKey: GeneratorKey
 }
 
 /**
@@ -81,7 +86,7 @@ type BloodJsonInlineEnumArgs = {
 class BloodJsonInlineEnum extends BloodSnippet {
   name: string
 
-  constructor({ context, destinationPath, schema }: BloodJsonInlineEnumArgs) {
+  constructor({ context, destinationPath, schema, generatorKey }: BloodJsonInlineEnumArgs) {
     super({ context })
 
     const pointer = schema.stackTrail.toSchemaPointer()
@@ -102,7 +107,12 @@ class BloodJsonInlineEnum extends BloodSnippet {
       if (found === undefined) {
         this.defineAndRegister({
           identifier: createEnum(name),
-          value: new BloodJsonEnum({ context, schema }),
+          value: new BloodJsonEnum({
+            context,
+            schema,
+            modifiers: { required: true },
+            generatorKey,
+          }),
           destinationPath,
         })
 

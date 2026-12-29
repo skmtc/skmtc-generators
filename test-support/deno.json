@@ -10,6 +10,7 @@
     "./documents/edge.httpx-pydantic": "./documents/edge.httpx-pydantic.ts",
     "./documents/edge": "./documents/edge.ts",
     "./documents/edge.php-guzzle": "./documents/edge.php-guzzle.ts",
+    "./documents/cakeShops": "./documents/cakeShops.ts",
     "./documents/edge.rust-reqwest": "./documents/edge.rust-reqwest.ts",
     "./documents/edge.scala-sttp": "./documents/edge.scala-sttp.ts",
     "./documents/edge.swift-urlsession": "./documents/edge.swift-urlsession.ts",
