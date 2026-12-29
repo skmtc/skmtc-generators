@@ -1,10 +1,11 @@
+import type { ClientSettings } from '@skmtc/core/Settings'
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toArtifacts } from '@skmtc/core/toArtifacts'
 import bloodJsonEntry from '@skmtc/gen-blood-json'
 import bloodHttpEntry from '../mod.ts'
 
 /** Runs both generators over a document, as a project that installs the SDK generator does. */
-export const generate = (document: unknown, generatedSuffix = '') => {
+export const generate = (document: unknown, settings: ClientSettings = { generatedSuffix: '' }) => {
   return toArtifacts({
     traceId: 'blood-http-test',
     spanId: 'blood-http-test',
@@ -13,7 +14,7 @@ export const generate = (document: unknown, generatedSuffix = '') => {
     // The folder of the Blood namespace that holds the SDK.
     settings: {
       basePath: './shop',
-      generatedSuffix,
+      ...settings,
       // Blood has no intersection of types, so the parser merges each `allOf`.
       parse: { intersections: 'merge' },
     },
