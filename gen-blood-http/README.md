@@ -150,10 +150,10 @@ The same service is the contract of a server: write a `layer` for
 - `body` is always an argument that the caller gives, also where the
   document says that it is optional. Blood writes an absent JSON body as
   `null`, and that is not an absent body.
-- `http.Api` refuses a path with two parameters between two slashes
-  (`/{from}-{to}.json`). It also refuses a space, `?`, `#` and `*` in a path
-  (`/items?archived=true`). Such an operation is in no service. An operation with a method that is not
-  one of OpenAPI 3.2 is in none too.
+- A path with two parameters between two slashes (`/{from}-{to}.json`) is in
+  no service: a route has no form for it.
+- `http.Api` refuses a path with a space, `?`, `#` or `*`, and `blood check`
+  names the operation. Leave it out with `settings.skip`.
 - A function reads the first success response of the document.
 - A response that is one JSON string is a `std.json.Value`. A result `str`
   is plain text in `http.Api`, with no JSON read.

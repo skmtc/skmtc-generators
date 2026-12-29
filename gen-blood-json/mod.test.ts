@@ -113,37 +113,47 @@ Deno.test('an allOf that keeps a $ref stops the run and names the setting', () =
   assertStringIncludes(JSON.stringify(manifest.parseIssues), 'settings.parse.intersections')
 })
 
-/** A member of a union, with these values for its discriminator. */
-const toMember = (values: string[]) => ({
-  type: 'object',
-  required: ['kind'],
-  properties: { kind: { type: 'string', enum: values } },
-})
+Deno.test('a member has its mapping, its enum or its name as the discriminator', () => {
+  const toMember = (kind: Record<string, unknown>) => ({
+    type: 'object',
+    required: ['kind'],
+    properties: { kind },
+  })
 
-Deno.test('a discriminator value that two members allow names neither of them', () => {
   const file = toDeclarations({
-    Topper: toMember(['figure', 'edible']),
-    Inscription: toMember(['edible', 'text']),
+    Topper: toMember({ type: 'string' }),
+    Sprinkles: toMember({ type: 'string', enum: ['sprinkles'] }),
+    Inscription: toMember({ type: 'string' }),
     Decoration: {
-      oneOf: [{ $ref: '#/components/schemas/Topper' }, { $ref: '#/components/schemas/Inscription' }],
-      discriminator: { propertyName: 'kind' },
+      oneOf: ['Topper', 'Sprinkles', 'Inscription'].map((name) => ({
+        $ref: `#/components/schemas/${name}`,
+      })),
+      discriminator: {
+        propertyName: 'kind',
+        mapping: { figure: '#/components/schemas/Topper' },
+      },
     },
   }, 'decoration')
 
-  assertStringIncludes(file, '"figure" => .Topper(')
-  assertStringIncludes(file, '"text" => .Inscription(')
+  assertEquals(file.match(/"\w+" => \.\w+/g), [
+    '"figure" => .Topper',
+    '"sprinkles" => .Sprinkles',
+    '"Inscription" => .Inscription',
+  ])
 })
 
-Deno.test('members that allow the same discriminator values have the names of their schemas', () => {
+Deno.test('a mapping can name a schema with no pointer, and a member with no name has no arm', () => {
+  const kind = { type: 'string' }
+
   const file = toDeclarations({
-    Topper: toMember(['a', 'b']),
-    Inscription: toMember(['a', 'b']),
+    Topper: { type: 'object', required: ['kind'], properties: { kind } },
     Decoration: {
-      oneOf: [{ $ref: '#/components/schemas/Topper' }, { $ref: '#/components/schemas/Inscription' }],
-      discriminator: { propertyName: 'kind' },
+      oneOf: [{ $ref: '#/components/schemas/Topper' }, { type: 'string' }],
+      discriminator: { propertyName: 'kind', mapping: { figure: 'Topper' } },
     },
   }, 'decoration')
 
-  assertStringIncludes(file, '"Topper" => .Topper(')
-  assertStringIncludes(file, '"Inscription" => .Inscription(')
+  assertEquals(file.match(/"\w+" => \.\w+/g), ['"figure" => .Topper'])
+  // The enum still writes the member that it cannot read.
+  assertStringIncludes(file, '.String(value) => std.Json.to_json(value, mut out, mut at),')
 })

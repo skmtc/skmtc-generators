@@ -1,3 +1,5 @@
+import { isMethod } from '@skmtc/core/Method'
+import { toEndpointNameOf } from '@skmtc/core/naming'
 import { toModelName, toRefParts } from '@skmtc/core/refFns'
 import { BloodName } from '@skmtc/lang-blood/BloodName'
 import { toBloodModelProjectionBase } from '@skmtc/lang-blood/toBloodModelProjectionBase'
@@ -17,14 +19,28 @@ export const toFieldName = (key: string): string => new BloodName(key).toField()
  */
 export const toVariantName = (value: string): string => new BloodName(value).toVariant()
 
+/** A schema in the body or a response of an operation: its path, its method, and the steps below it. */
+const IN_OPERATION =
+  /^#\/paths\/([^/]+)\/([^/]+)\/(responses|requestBody)\/(?:.*?\/)?schema(\/.*)?$/
+
 /**
  * The name of the enum of an inline string with one value, from the pointer
- * of its place in the document. It is the name that a model at that place
- * has: `#/components/schemas/Topper/properties/kind` is
- * `TopperPropertiesKind`.
+ * of its place in the document. In a component it is the name that a model
+ * at that place has: `#/components/schemas/Topper/properties/kind` is
+ * `TopperPropertiesKind`. In an operation it starts with the name of the
+ * operation: `GetApiCakesResponse`.
  */
-export const toInlineEnumName = (pointer: string): string =>
-  new BloodName(toModelName(toRefParts({ $ref: pointer }))).toType()
+export const toInlineEnumName = (pointer: string): string => {
+  const [, path = '', method, part, below = ''] = pointer.match(IN_OPERATION) ?? []
+
+  const name = isMethod(method)
+    ? `${toEndpointNameOf({ method, path: path.replaceAll('~1', '/').replaceAll('~0', '~') })} ${
+      part === 'requestBody' ? 'body' : 'response'
+    } ${below}`
+    : toModelName(toRefParts({ $ref: pointer }))
+
+  return new BloodName(name).toType()
+}
 
 export const BloodJsonBase = toBloodModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
