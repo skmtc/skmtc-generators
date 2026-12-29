@@ -176,7 +176,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-blood-http",
-          "version": "0.1.1",
+          "version": "0.1.2",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.82.0",
             "@skmtc/lang-blood": "jsr:@skmtc/lang-blood@0.1.0"
