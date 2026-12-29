@@ -345,7 +345,7 @@
       "gen-blood-http": {
         "dependencies": [
           "jsr:@skmtc/core@0.82.0",
-          "jsr:@skmtc/gen-blood-json@0.1.0",
+          "jsr:@skmtc/gen-blood-json@0.1.1",
           "jsr:@skmtc/lang-blood@0.1.0",
           "jsr:@std/assert@^1.0.10"
         ]

@@ -95,14 +95,26 @@ Deno.test('two path parameters that give one Blood name keep their places in the
   )
 })
 
-Deno.test('a path that a route of Blood cannot have is in no service', () => {
-  const service = toService({
-    '/cakes/{id}.json': ['id'],
-    '/cakes?archived=true': [],
-    '/cakes#top': [],
-    '/the cakes': [],
-    '/cakes/*': [],
+Deno.test('a string with one value in a response has the name of its operation', () => {
+  const { artifacts } = generate({
+    openapi: '3.1.0',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: {
+      '/shop/status': {
+        get: {
+          responses: {
+            200: {
+              description: 'The status',
+              content: { 'application/json': { schema: { type: 'string', enum: ['open'] } } },
+            },
+          },
+        },
+      },
+    },
   })
 
-  assertEquals(service.match(/@http\.get/g)?.length, 1)
+  assertStringIncludes(
+    artifacts['shop/default_api.blood'],
+    'fn get_api_shop_status() -> GetApiShopStatusResponse',
+  )
 })

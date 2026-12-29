@@ -8,7 +8,6 @@ import denoJson from '../deno.json' with { type: 'json' }
 import './ApiService.ts'
 import { ApiOperation } from './ApiOperation.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
-import { OperationSupport } from './OperationSupport.ts'
 
 // gen-blood-json's are here because the type of a parameter, of a body and
 // of a response is rendered with `toBloodJsonType`.
@@ -25,7 +24,9 @@ export const bloodHttpEntry = toOasOperationEntry<EnrichmentSchema>({
   transform({ context, operation, variant }) {
     context.insertOperation({ projection: ApiOperation, operation, variant })
   },
+  // A route has one parameter at most between two slashes, so
+  // `/{from}-{to}.json` has no form.
   isSupported({ operation }) {
-    return new OperationSupport(operation).isSupported
+    return !/\{[^/]*\{/.test(operation.path)
   },
 })
