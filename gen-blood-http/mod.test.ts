@@ -64,3 +64,45 @@ Deno.test('a result is JSON, nothing, or the response as it came', () => {
 Deno.test('a path with two placeholders in one segment is in no service', () => {
   assertEquals(names['shop/paths_api.blood'].includes('ranges'), false)
 })
+
+/** The service of a document that has a `GET` for each of these paths, with its path parameters. */
+const toService = (paths: Record<string, string[]>): string => {
+  const { artifacts } = generate({
+    openapi: '3.1.0',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: Object.fromEntries(
+      Object.entries(paths).map(([path, parameters]) => [path, {
+        get: {
+          parameters: parameters.map((name) => ({
+            name,
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          })),
+          responses: { 204: { description: 'Done' } },
+        },
+      }]),
+    ),
+  })
+
+  return artifacts['shop/default_api.blood']
+}
+
+Deno.test('two path parameters that give one Blood name keep their places in the path', () => {
+  assertStringIncludes(
+    toService({ '/cakes/{cakeId}/{cake_id}': ['cakeId', 'cake_id'] }),
+    '@http.get(path: "/cakes/{cake_id}/{cake_id2}"',
+  )
+})
+
+Deno.test('a path that a route of Blood cannot have is in no service', () => {
+  const service = toService({
+    '/cakes/{id}.json': ['id'],
+    '/cakes?archived=true': [],
+    '/cakes#top': [],
+    '/the cakes': [],
+    '/cakes/*': [],
+  })
+
+  assertEquals(service.match(/@http\.get/g)?.length, 1)
+})

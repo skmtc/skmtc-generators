@@ -91,12 +91,14 @@ class TaggedRead {
   constructor({ discriminator, members }: TaggedReadArgs) {
     this.property = new BloodStringLiteral(discriminator.propertyName)
 
+    const { byMember } = new DiscriminatorValues({
+      discriminator,
+      members: members.map(({ schema }) => schema),
+    })
+
     this.arms = new BloodBlock([
       ...members
-        .map(({ name, schema }) => ({
-          variant: name,
-          values: new DiscriminatorValues({ discriminator, member: schema }).values,
-        }))
+        .map(({ name }, index) => ({ variant: name, values: byMember[index] }))
         // A member that no value names has no arm.
         .filter(({ values }) => values.length > 0)
         .map((named) => new TaggedMemberRead(named)),

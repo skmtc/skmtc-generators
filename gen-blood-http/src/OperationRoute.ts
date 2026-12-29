@@ -18,9 +18,15 @@ export class OperationRoute {
   path: BloodNamedArgument
 
   constructor({ operation, path }: OperationRouteArgs) {
-    const template = path.reduce(
-      (text, { name, parameter }) => text.replaceAll(toPlaceholder(parameter.name), toPlaceholder(name)),
-      operation.path,
+    const placeholders = new Map(
+      path.map(({ name, parameter }) => [toPlaceholder(parameter.name), toPlaceholder(name)]),
+    )
+
+    // One pass: a new name can be the name of another parameter (`cakeId`
+    // and `cake_id`).
+    const template = operation.path.replaceAll(
+      /\{[^{}]*\}/g,
+      (placeholder) => placeholders.get(placeholder) ?? placeholder,
     )
 
     this.path = new BloodNamedArgument({ name: 'path', value: new BloodStringLiteral(template) })

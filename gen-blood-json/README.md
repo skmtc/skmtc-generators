@@ -52,7 +52,8 @@ writes `std.Json` for the enum:
 
 - With a `discriminator`, the value of the property names the member. The
   value comes from `mapping`, or from the `enum` of the property. With
-  neither, it is the name of the schema of the member.
+  neither, it is the name of the schema of the member. A value that the
+  `enum` of two members has names neither of them.
 - With no `discriminator`, the enum reads the first member that the JSON
   fits, in the order of the document.
 
@@ -166,9 +167,14 @@ shows what this generator writes for each OpenAPI edge case.
   check `minLength`, `pattern` or another rule of a value.
 - A `readOnly` or `writeOnly` property can always be absent, because one
   struct serves the request and the response.
+- A property that is optional and nullable is absent when it is `.None`. The
+  struct cannot write it as `null`.
 - A union with no `discriminator` reads the first member that fits. When
   every property of the first member can be absent, that member fits each
   object.
+- The enum does not add the property of the `discriminator` to the JSON. When
+  a member does not declare that property, the enum cannot read what it
+  wrote. OpenAPI says that each member must declare it.
 - The enum writes a member that no value of the `discriminator` names, and
   never reads it.
 - `blood lint` advises `@derive(Copy)` for a struct that holds only numbers

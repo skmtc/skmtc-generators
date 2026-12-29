@@ -39,7 +39,8 @@ generator installs it.
 ### The type of a parameter
 
 A URL and a header hold text. An integer, a boolean and an enum have their
-own type. Every other parameter is a `str`, and the caller writes the text.
+own type. An `enum` with one value, written in the parameter itself, is a
+`str`. Every other parameter is a `str`, and the caller writes the text.
 Examples are a date, a decimal number, an object, and a list that does not
 repeat (`tags=a,b`).
 
@@ -125,8 +126,8 @@ The rest is in layers that your program provides:
 In a test, `http.Client.Stub(.empty())` in place of `http.Client.Host`
 answers from a list and keeps each request.
 
-A response with a status outside 200 to 299 is an error, with its status
-and its body:
+A status outside 200 to 299 is an error, with the status and the body of the
+response. A function that returns `http.Response` is the exception.
 
 ```blood
 let cake = try { cakes.get_api_cakes_cake_id("opera")? } catch {
@@ -138,6 +139,9 @@ let cake = try { cakes.get_api_cakes_cake_id("opera")? } catch {
 }
 ```
 
+A function that returns `http.Response` gives you every response, also one
+with the status 500. Read `status` before you use the body.
+
 The same service is the contract of a server: write a `layer` for
 `CakesApi`, and provide it with `CakesApi.Http.App`.
 
@@ -146,8 +150,9 @@ The same service is the contract of a server: write a `layer` for
 - `body` is always an argument that the caller gives, also where the
   document says that it is optional. Blood writes an absent JSON body as
   `null`, and that is not an absent body.
-- A path with two parameters between two slashes (`/{from}-{to}.json`) is in
-  no service: `http.Api` refuses it. An operation with a method that is not
+- `http.Api` refuses a path with two parameters between two slashes
+  (`/{from}-{to}.json`). It also refuses a space, `?`, `#` and `*` in a path
+  (`/items?archived=true`). Such an operation is in no service. An operation with a method that is not
   one of OpenAPI 3.2 is in none too.
 - A function reads the first success response of the document.
 - A response that is one JSON string is a `std.json.Value`. A result `str`
