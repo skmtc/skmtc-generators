@@ -170,13 +170,13 @@
       "type": "registry:item",
       "title": "@skmtc/gen-blood-http",
       "registryDependencies": [
-        "@skmtc/gen-blood-json@0.1.0"
+        "@skmtc/gen-blood-json@0.1.1"
       ],
       "dependencies": [],
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-blood-http",
-          "version": "0.1.0",
+          "version": "0.1.1",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.82.0",
             "@skmtc/lang-blood": "jsr:@skmtc/lang-blood@0.1.0"
@@ -240,11 +240,6 @@
           "target": "~/gen-blood-http/src/OperationRoute.ts"
         },
         {
-          "path": "gen-blood-http/src/OperationSupport.ts",
-          "type": "registry:file",
-          "target": "~/gen-blood-http/src/OperationSupport.ts"
-        },
-        {
           "path": "gen-blood-http/src/ParameterBinding.ts",
           "type": "registry:file",
           "target": "~/gen-blood-http/src/ParameterBinding.ts"
@@ -285,7 +280,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-blood-json",
-          "version": "0.1.0",
+          "version": "0.1.1",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.82.0",
             "@skmtc/lang-blood": "jsr:@skmtc/lang-blood@0.1.0"
