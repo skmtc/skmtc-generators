@@ -125,3 +125,10 @@ Deno.test('a placeholder that the document does not declare stays in the path, f
     '@http.get(path: "/cakes/{cake_id}/{sliceId}"',
   )
 })
+
+Deno.test('every file has the suffix of generated files', () => {
+  const files = Object.keys(generate(cakeShops['main 3.1'], '.generated').artifacts)
+
+  assertEquals(files.includes('shop/parameter_values.generated.blood'), true)
+  assertEquals(files.filter((file) => !file.endsWith('.generated.blood')), [])
+})
