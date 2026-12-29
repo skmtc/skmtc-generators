@@ -1,3 +1,5 @@
+import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { withVariant } from '@skmtc/core/withVariant'
@@ -24,8 +26,15 @@ export const CONTENT_TYPE_PARAMETER = 'content_type'
 /** The names that a parameter of the document cannot have. */
 export const RESERVED_PARAMETERS: readonly string[] = [BODY_PARAMETER, CONTENT_TYPE_PARAMETER]
 
-/** The file that says how each enum of the document is written in a URL or a header. */
-export const PARAMETER_VALUES_PATH = '@/parameter_values.blood'
+/**
+ * The file that says how each enum of the document is written in a URL or a
+ * header, with the suffix that the engine gives to the file of a service.
+ */
+export const toParameterValuesPath = (context: GenerateContextType): string =>
+  applyGeneratedSuffix(
+    '@/parameter_values.blood',
+    context.settings?.generatedSuffix ?? '.generated',
+  )
 
 /** The Blood name of a parameter of the document: `cakeId` is `cake_id`. */
 export const toParameterName = (name: string): string => new BloodName(name).toParameter()

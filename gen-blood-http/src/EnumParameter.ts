@@ -5,7 +5,7 @@ import { BloodJsonProjection } from '@skmtc/gen-blood-json'
 import { BloodStringLiteral } from '@skmtc/lang-blood/BloodStringLiteral'
 import { BloodSnippet } from '@skmtc/lang-blood/BloodSnippet'
 import { createImpl } from '@skmtc/lang-blood/createIdentifier'
-import { PARAMETER_VALUES_PATH } from './base.ts'
+import { toParameterValuesPath } from './base.ts'
 
 type EnumParameterArgs = {
   context: GenerateContextType
@@ -36,18 +36,19 @@ export class EnumParameter extends BloodSnippet {
       variant: 'main',
     }).settings.identifier.name
 
+    const exportPath = toParameterValuesPath(context)
     const identifier = createImpl(PARAMETER_TRAIT, this.name)
 
     const found = context.findDefinition({
       name: identifier.declarationKey(),
-      exportPath: PARAMETER_VALUES_PATH,
+      exportPath,
     })
 
     if (found === undefined) {
       this.defineAndRegister({
         identifier,
         value: new EnumParameterValue({ context, name: this.name }),
-        destinationPath: PARAMETER_VALUES_PATH,
+        destinationPath: exportPath,
       })
     }
   }

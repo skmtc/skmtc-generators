@@ -103,11 +103,12 @@ shows what this generator writes for each OpenAPI edge case.
 
 ## Set up a project
 
-1. Run `blood pkg add http`. Put the lines that it prints into
+1. Run `blood new <folder>` when you have no Blood package.
+2. In the package, run `blood pkg add http`. Put the lines that it prints into
    `package.blood`, and run `blood pkg lock`.
-2. Point `basePath` at a folder of your Blood package. The namespace gets
+3. Point `basePath` at a folder of your Blood package. The namespace gets
    the name of that folder: `./cake-shop` gives `namespace cake_shop`.
-3. Set `settings.parse.intersections` to `"merge"` in `skmtc.config.json`
+4. Set `settings.parse.intersections` to `"merge"` in `skmtc.config.json`
    when the document has an `allOf`.
 
 ## Use the client
@@ -125,6 +126,21 @@ The rest is in layers that your program provides:
 
 In a test, `http.Client.Stub(.empty())` in place of `http.Client.Host`
 answers from a list and keeps each request.
+
+`http.Client.Host` refuses `http://` and a local address. For a server on
+your computer, give the three layers below in its place:
+
+```blood
+provide {
+    std.sys.Host,
+    http.DnsLookup,
+    http.ClientFetch(http.ClientFetchConfig { allow_http: true, allow_private_ips: true }),
+    http.Call.FromClient,
+} {
+    let cakes = CakesApi.Http.Client { base: "http://127.0.0.1:8000" }
+    …
+}
+```
 
 A status outside 200 to 299 is an error, with the status and the body of the
 response. A function that returns `http.Response` is the exception.

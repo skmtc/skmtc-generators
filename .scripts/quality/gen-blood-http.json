@@ -1,5 +1,5 @@
 {
-  "functions": 45,
+  "functions": 46,
   "mean": 1.67,
   "max": 6,
   "over": 0,
@@ -8,7 +8,7 @@
     "score": 6
   },
   "outsideClass": {
-    "allowed": 14,
+    "allowed": 15,
     "other": []
   },
   "concatenation": {
@@ -20,6 +20,6 @@
   "templates": 0,
   "imports": {
     "barrel": 0,
-    "ownPath": 39
+    "ownPath": 41
   }
 }
