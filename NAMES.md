@@ -243,30 +243,32 @@ For each pattern whose run wrote a file, the checker of the language
 compiles the output of that pattern. CI does not run this part: it needs
 the tool of each language. `deno task names --compile` writes it.
 
-Compiled with `jsr:@skmtc/core@0.77.0` and `jsr:@skmtc/cake-shop@0.3.0`.
+Compiled with `jsr:@skmtc/core@0.82.0` and `jsr:@skmtc/cake-shop@0.5.0`.
 
 | Generator | Checker | Patterns that compile | Patterns that do not |
 | --- | --- | --- | --- |
 | gen-arktype | deno | 69 | 1 |
-| gen-csharp-http | csharp | 63 | 0 |
+| gen-blood-http | blood | 70 | 1 |
+| gen-blood-json | blood | 77 | 0 |
+| gen-csharp-http | csharp | 65 | 0 |
 | gen-csharp-stj | csharp | 73 | 0 |
 | gen-effect-schema | deno | 76 | 1 |
-| gen-erlang-httpc | erlang | 68 | 0 |
+| gen-erlang-httpc | erlang | 70 | 0 |
 | gen-erlang-json | erlang | 77 | 0 |
 | gen-go-json | go | 72 | 3 |
-| gen-java-http | java | 68 | 0 |
+| gen-java-http | java | 70 | 0 |
 | gen-java-jackson | java | 77 | 0 |
 | gen-php-dto | php | 73 | 0 |
-| gen-php-guzzle | php | 68 | 0 |
+| gen-php-guzzle | php | 70 | 0 |
 | gen-pydantic | python | 77 | 0 |
 | gen-ruby-data | ruby | 72 | 1 |
-| gen-ruby-faraday | ruby | 64 | 0 |
-| gen-rust-reqwest | rust | 69 | 0 |
+| gen-ruby-faraday | ruby | 66 | 0 |
+| gen-rust-reqwest | rust | 71 | 0 |
 | gen-rust-serde | rust | 73 | 4 |
 | gen-scala-circe | scala | 74 | 3 |
-| gen-scala-sttp | scala | 68 | 0 |
+| gen-scala-sttp | scala | 70 | 0 |
 | gen-swift-codable | swift | 74 | 3 |
-| gen-swift-urlsession | swift | 68 | 0 |
+| gen-swift-urlsession | swift | 70 | 0 |
 | gen-typeddict | python | 76 | 1 |
 | gen-typescript | deno | 76 | 1 |
 | gen-valibot | deno | 77 | 0 |
@@ -275,6 +277,10 @@ Compiled with `jsr:@skmtc/core@0.77.0` and `jsr:@skmtc/cake-shop@0.3.0`.
 ### gen-arktype: compile
 
 - `model-named-as-standard-type`: TS2300 Duplicate identifier '…'.; TS2395 Individual declarations in merged declaration '…' must be all exported or all local.; TS2440 Import declaration conflicts with local declaration of '…'.; TS2448 Block-scoped variable '…' used before its declaration.; TS7022 '…' implicitly has type '…' because it does not have a type annotation and is referenced directly or indirectly in its own initialize
+
+### gen-blood-http: compile
+
+- `path-with-asterisk`: derive_attr
 
 ### gen-effect-schema: compile
 
