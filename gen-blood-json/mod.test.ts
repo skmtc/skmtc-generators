@@ -141,3 +141,19 @@ Deno.test('a member has its mapping, its enum or its name as the discriminator',
     '"Inscription" => .Inscription',
   ])
 })
+
+Deno.test('a mapping can name a schema with no pointer, and a member with no name has no arm', () => {
+  const kind = { type: 'string' }
+
+  const file = toDeclarations({
+    Topper: { type: 'object', required: ['kind'], properties: { kind } },
+    Decoration: {
+      oneOf: [{ $ref: '#/components/schemas/Topper' }, { type: 'string' }],
+      discriminator: { propertyName: 'kind', mapping: { figure: 'Topper' } },
+    },
+  }, 'decoration')
+
+  assertEquals(file.match(/"\w+" => \.\w+/g), ['"figure" => .Topper'])
+  // The enum still writes the member that it cannot read.
+  assertStringIncludes(file, '.String(value) => std.Json.to_json(value, mut out, mut at),')
+})

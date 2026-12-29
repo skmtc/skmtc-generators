@@ -118,3 +118,10 @@ Deno.test('a string with one value in a response has the name of its operation',
     'fn get_api_shop_status() -> GetApiShopStatusResponse',
   )
 })
+
+Deno.test('a placeholder that the document does not declare stays in the path, for blood check to report', () => {
+  assertStringIncludes(
+    toService({ '/cakes/{cakeId}/{sliceId}': ['cakeId'] }),
+    '@http.get(path: "/cakes/{cake_id}/{sliceId}"',
+  )
+})
