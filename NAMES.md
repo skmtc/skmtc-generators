@@ -12,7 +12,7 @@ Skmtc with each pattern once. [The list of patterns](https://github.com/skmtc/sk
 pattern has and why it needs care. Each generator runs over a document with
 only that pattern, in OpenAPI 3.1.
 
-Record: `jsr:@skmtc/core@0.82.0` and `jsr:@skmtc/cake-shop@0.4.0`.
+Record: `jsr:@skmtc/core@0.82.0` and `jsr:@skmtc/cake-shop@0.5.0`.
 
 ## States
 
@@ -138,29 +138,29 @@ The subject of a pattern is its operation.
 
 | Generator | rendered | fallback | no file | failed | skipped |
 | --- | --- | --- | --- | --- | --- |
-| gen-blood-http | 69 | 0 | 0 | 0 | 1 |
-| gen-csharp-http | 63 | 0 | 0 | 0 | 7 |
-| gen-effect-http | 69 | 0 | 0 | 0 | 1 |
-| gen-erlang-httpc | 68 | 0 | 0 | 0 | 2 |
-| gen-express | 70 | 0 | 0 | 0 | 0 |
-| gen-fetch-example | 50 | 0 | 0 | 0 | 20 |
-| gen-go-http | 64 | 0 | 0 | 0 | 6 |
-| gen-hono | 67 | 0 | 0 | 0 | 3 |
-| gen-httpx-pydantic | 68 | 0 | 0 | 0 | 2 |
-| gen-java-http | 68 | 0 | 0 | 0 | 2 |
-| gen-md-docs | 70 | 0 | 0 | 0 | 0 |
-| gen-msw | 70 | 0 | 0 | 0 | 0 |
-| gen-php-guzzle | 68 | 0 | 0 | 0 | 2 |
-| gen-ruby-faraday | 64 | 0 | 0 | 0 | 6 |
-| gen-rust-reqwest | 69 | 0 | 0 | 0 | 1 |
-| gen-scala-sttp | 68 | 0 | 0 | 0 | 2 |
-| gen-shadcn-form | 7 | 0 | 0 | 0 | 63 |
-| gen-shadcn-select | 0 | 0 | 0 | 0 | 70 |
-| gen-shadcn-table | 0 | 0 | 0 | 0 | 70 |
-| gen-supabase-hono | 69 | 0 | 0 | 0 | 1 |
-| gen-swift-urlsession | 68 | 0 | 0 | 0 | 2 |
-| gen-tanstack-query-fetch-zod | 63 | 0 | 0 | 0 | 7 |
-| gen-tanstack-query-supabase-zod | 63 | 0 | 0 | 0 | 7 |
+| gen-blood-http | 71 | 0 | 0 | 0 | 1 |
+| gen-csharp-http | 65 | 0 | 0 | 0 | 7 |
+| gen-effect-http | 71 | 0 | 0 | 0 | 1 |
+| gen-erlang-httpc | 70 | 0 | 0 | 0 | 2 |
+| gen-express | 72 | 0 | 0 | 0 | 0 |
+| gen-fetch-example | 51 | 0 | 0 | 0 | 21 |
+| gen-go-http | 66 | 0 | 0 | 0 | 6 |
+| gen-hono | 69 | 0 | 0 | 0 | 3 |
+| gen-httpx-pydantic | 70 | 0 | 0 | 0 | 2 |
+| gen-java-http | 70 | 0 | 0 | 0 | 2 |
+| gen-md-docs | 72 | 0 | 0 | 0 | 0 |
+| gen-msw | 72 | 0 | 0 | 0 | 0 |
+| gen-php-guzzle | 70 | 0 | 0 | 0 | 2 |
+| gen-ruby-faraday | 66 | 0 | 0 | 0 | 6 |
+| gen-rust-reqwest | 71 | 0 | 0 | 0 | 1 |
+| gen-scala-sttp | 70 | 0 | 0 | 0 | 2 |
+| gen-shadcn-form | 7 | 0 | 0 | 0 | 65 |
+| gen-shadcn-select | 0 | 0 | 0 | 0 | 72 |
+| gen-shadcn-table | 0 | 0 | 0 | 0 | 72 |
+| gen-supabase-hono | 71 | 0 | 0 | 0 | 1 |
+| gen-swift-urlsession | 70 | 0 | 0 | 0 | 2 |
+| gen-tanstack-query-fetch-zod | 65 | 0 | 0 | 0 | 7 |
+| gen-tanstack-query-supabase-zod | 65 | 0 | 0 | 0 | 7 |
 
 | Pattern | blood-http | csharp-http | effect-http | erlang-httpc | express | fetch-example | go-http | hono | httpx-pydantic | java-http | md-docs | msw | php-guzzle | ruby-faraday | rust-reqwest | scala-sttp | shadcn-form | shadcn-select | shadcn-table | supabase-hono | swift-urlsession | tanstack-query-fetch-zod | tanstack-query-supabase-zod |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -168,6 +168,7 @@ The subject of a pattern is its operation.
 | `parameter-same-name-in-query-and-header` | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
 | `parameter-name-equal-to-numbered-name` | rendered | rendered | rendered | rendered | rendered | skipped | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
 | `parameters-clash-after-change-of-case` | rendered | rendered | rendered | rendered | rendered | skipped | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
+| `two-path-parameters-clash-after-change-of-case` | rendered | rendered | rendered | rendered | rendered | skipped | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
 | `parameter-named-body` | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | rendered | rendered | rendered | rendered |
 | `parameter-named-as-keyword-or-built-in` | rendered | rendered | rendered | rendered | rendered | skipped | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
 | `parameter-named-as-local-of-generated-method` | rendered | rendered | rendered | rendered | rendered | skipped | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
@@ -186,6 +187,7 @@ The subject of a pattern is its operation.
 | `paths-give-one-name` | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
 | `paths-give-one-name-second` | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
 | `path-with-file-extension-and-two-parameters-in-one-segment` | skipped | rendered | rendered | rendered | rendered | skipped | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
+| `path-with-asterisk` | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
 | `two-success-responses-one-with-no-body` | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | rendered | rendered |
 | `lowest-success-status-has-no-body` | rendered | rendered | rendered | rendered | rendered | skipped | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | skipped | skipped |
 | `two-success-responses-with-two-schemas` | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | rendered | skipped | skipped | skipped | rendered | rendered | skipped | skipped |
@@ -398,6 +400,7 @@ Compiled with `jsr:@skmtc/core@0.77.0` and `jsr:@skmtc/cake-shop@0.3.0`.
 - `parameter-same-name-in-query-and-header`: A query parameter, a header parameter and a cookie parameter have the same name
 - `parameter-name-equal-to-numbered-name`: A parameter has the name that the second of two equal names gets
 - `parameters-clash-after-change-of-case`: Two parameters have names that give one name in the code
+- `two-path-parameters-clash-after-change-of-case`: A path has two parameters whose names give one name in the code
 - `parameter-named-body`: A parameter is named `body`, beside a request body
 - `parameter-named-as-keyword-or-built-in`: Parameters are named as keywords and built-in names
 - `parameter-named-as-local-of-generated-method`: Parameters have the names of what a generated method reads itself
@@ -416,6 +419,7 @@ Compiled with `jsr:@skmtc/core@0.77.0` and `jsr:@skmtc/cake-shop@0.3.0`.
 - `paths-give-one-name`: Two paths give one name for an operation
 - `paths-give-one-name-second`: The second of two paths that give one name for an operation
 - `path-with-file-extension-and-two-parameters-in-one-segment`: A path segment has two parameters and a file extension
+- `path-with-asterisk`: The literal part of a path has a `*`
 - `two-success-responses-one-with-no-body`: A success response with JSON, and a second success response with no body
 - `lowest-success-status-has-no-body`: The lowest success status has no body, and a higher one has a body
 - `two-success-responses-with-two-schemas`: Two success statuses have two schemas
@@ -563,6 +567,7 @@ Each case is rendered.
 - `parameter-same-name-in-path-and-query`: skipped
 - `parameter-name-equal-to-numbered-name`: skipped
 - `parameters-clash-after-change-of-case`: skipped
+- `two-path-parameters-clash-after-change-of-case`: skipped
 - `parameter-named-as-keyword-or-built-in`: skipped
 - `parameter-named-as-local-of-generated-method`: skipped
 - `parameter-name-not-an-identifier`: skipped
@@ -722,6 +727,7 @@ Each case is rendered.
 - `parameter-same-name-in-query-and-header`: skipped
 - `parameter-name-equal-to-numbered-name`: skipped
 - `parameters-clash-after-change-of-case`: skipped
+- `two-path-parameters-clash-after-change-of-case`: skipped
 - `parameter-named-as-keyword-or-built-in`: skipped
 - `parameter-named-as-local-of-generated-method`: skipped
 - `parameter-name-not-an-identifier`: skipped
@@ -739,6 +745,7 @@ Each case is rendered.
 - `paths-give-one-name`: skipped
 - `paths-give-one-name-second`: skipped
 - `path-with-file-extension-and-two-parameters-in-one-segment`: skipped
+- `path-with-asterisk`: skipped
 - `two-success-responses-one-with-no-body`: skipped
 - `lowest-success-status-has-no-body`: skipped
 - `two-success-responses-with-two-schemas`: skipped
@@ -788,6 +795,7 @@ Each case is rendered.
 - `parameter-same-name-in-query-and-header`: skipped
 - `parameter-name-equal-to-numbered-name`: skipped
 - `parameters-clash-after-change-of-case`: skipped
+- `two-path-parameters-clash-after-change-of-case`: skipped
 - `parameter-named-body`: skipped
 - `parameter-named-as-keyword-or-built-in`: skipped
 - `parameter-named-as-local-of-generated-method`: skipped
@@ -806,6 +814,7 @@ Each case is rendered.
 - `paths-give-one-name`: skipped
 - `paths-give-one-name-second`: skipped
 - `path-with-file-extension-and-two-parameters-in-one-segment`: skipped
+- `path-with-asterisk`: skipped
 - `two-success-responses-one-with-no-body`: skipped
 - `lowest-success-status-has-no-body`: skipped
 - `two-success-responses-with-two-schemas`: skipped
@@ -861,6 +870,7 @@ Each case is rendered.
 - `parameter-same-name-in-query-and-header`: skipped
 - `parameter-name-equal-to-numbered-name`: skipped
 - `parameters-clash-after-change-of-case`: skipped
+- `two-path-parameters-clash-after-change-of-case`: skipped
 - `parameter-named-body`: skipped
 - `parameter-named-as-keyword-or-built-in`: skipped
 - `parameter-named-as-local-of-generated-method`: skipped
@@ -879,6 +889,7 @@ Each case is rendered.
 - `paths-give-one-name`: skipped
 - `paths-give-one-name-second`: skipped
 - `path-with-file-extension-and-two-parameters-in-one-segment`: skipped
+- `path-with-asterisk`: skipped
 - `two-success-responses-one-with-no-body`: skipped
 - `lowest-success-status-has-no-body`: skipped
 - `two-success-responses-with-two-schemas`: skipped
