@@ -166,6 +166,246 @@
       ]
     },
     {
+      "name": "gen-blood-http",
+      "type": "registry:item",
+      "title": "@skmtc/gen-blood-http",
+      "registryDependencies": [
+        "@skmtc/gen-blood-json@0.1.0"
+      ],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-blood-http",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.82.0",
+            "@skmtc/lang-blood": "jsr:@skmtc/lang-blood@0.1.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-blood-http/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/deno.json"
+        },
+        {
+          "path": "gen-blood-http/README.md",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/README.md"
+        },
+        {
+          "path": "gen-blood-http/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/mod.ts"
+        },
+        {
+          "path": "gen-blood-http/src/ApiOperation.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/ApiOperation.ts"
+        },
+        {
+          "path": "gen-blood-http/src/ApiService.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/ApiService.ts"
+        },
+        {
+          "path": "gen-blood-http/src/EnumParameter.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/EnumParameter.ts"
+        },
+        {
+          "path": "gen-blood-http/src/OperationBody.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/OperationBody.ts"
+        },
+        {
+          "path": "gen-blood-http/src/OperationDescription.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/OperationDescription.ts"
+        },
+        {
+          "path": "gen-blood-http/src/OperationParameters.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/OperationParameters.ts"
+        },
+        {
+          "path": "gen-blood-http/src/OperationResult.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/OperationResult.ts"
+        },
+        {
+          "path": "gen-blood-http/src/OperationRoute.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/OperationRoute.ts"
+        },
+        {
+          "path": "gen-blood-http/src/OperationSupport.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/OperationSupport.ts"
+        },
+        {
+          "path": "gen-blood-http/src/ParameterBinding.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/ParameterBinding.ts"
+        },
+        {
+          "path": "gen-blood-http/src/ParameterType.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/ParameterType.ts"
+        },
+        {
+          "path": "gen-blood-http/src/SuccessStatus.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/SuccessStatus.ts"
+        },
+        {
+          "path": "gen-blood-http/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/base.ts"
+        },
+        {
+          "path": "gen-blood-http/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/enrichments.ts"
+        },
+        {
+          "path": "gen-blood-http/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-http/src/mod.ts"
+        }
+      ]
+    },
+    {
+      "name": "gen-blood-json",
+      "type": "registry:item",
+      "title": "@skmtc/gen-blood-json",
+      "registryDependencies": [],
+      "dependencies": [],
+      "meta": {
+        "skmtc": {
+          "id": "@skmtc/gen-blood-json",
+          "version": "0.1.0",
+          "imports": {
+            "@skmtc/core": "jsr:@skmtc/core@0.82.0",
+            "@skmtc/lang-blood": "jsr:@skmtc/lang-blood@0.1.0"
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "gen-blood-json/deno.json",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/deno.json"
+        },
+        {
+          "path": "gen-blood-json/README.md",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/README.md"
+        },
+        {
+          "path": "gen-blood-json/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/mod.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJson.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJson.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonArray.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonArray.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonDerive.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonDerive.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonEnum.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonEnum.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonObject.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonObject.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonOption.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonOption.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonProjection.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonProjection.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonRef.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonRef.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonScalars.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonScalars.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonString.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonString.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonStruct.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonStruct.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonUnion.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonUnion.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonUnionCodec.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonUnionCodec.ts"
+        },
+        {
+          "path": "gen-blood-json/src/BloodJsonWrapper.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/BloodJsonWrapper.ts"
+        },
+        {
+          "path": "gen-blood-json/src/DiscriminatorValues.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/DiscriminatorValues.ts"
+        },
+        {
+          "path": "gen-blood-json/src/StringEnum.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/StringEnum.ts"
+        },
+        {
+          "path": "gen-blood-json/src/base.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/base.ts"
+        },
+        {
+          "path": "gen-blood-json/src/enrichments.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/enrichments.ts"
+        },
+        {
+          "path": "gen-blood-json/src/mod.ts",
+          "type": "registry:file",
+          "target": "~/gen-blood-json/src/mod.ts"
+        }
+      ]
+    },
+    {
       "name": "gen-csharp-http",
       "type": "registry:item",
       "title": "@skmtc/gen-csharp-http",
