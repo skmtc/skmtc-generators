@@ -145,8 +145,10 @@ Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
 part of OpenAPI that Skmtc supports. Each stock generator shows its output
 for the same two models, `Cake` and `Order`, so you can compare generators.
 
-The files below are the output as the generator writes it, with no
-formatter. Skmtc does not format code: your project's formatter does.
+The files below are the output, formatted with `oxfmt` and its default
+options. For the same text in your project, put
+`"format": [{ "formatter": "oxfmt" }]` in the `settings` of
+`skmtc.config.json`. Without it, Skmtc does not format the files.
 
 <!-- cake-shop:start -->
 
@@ -155,25 +157,52 @@ formatter. Skmtc does not format code: your project's formatter does.
 `src/types/cake.generated.ts`:
 
 ```ts
-import type {Flavor} from '@/types/flavor.generated.ts'
-import type {Money} from '@/types/money.generated.ts'
-import type {Decoration} from '@/types/decoration.generated.ts'
-import type {CakePropertiesNutrition} from '@/types/cakePropertiesNutrition.generated.ts'
+import type { Flavor } from "@/types/flavor.generated.ts";
+import type { Money } from "@/types/money.generated.ts";
+import type { Decoration } from "@/types/decoration.generated.ts";
+import type { CakePropertiesNutrition } from "@/types/cakePropertiesNutrition.generated.ts";
 
-export type Cake = {id: string, name: string, sku?: string | undefined, flavor: Flavor, price: Money, layers: number, vegan?: boolean | undefined, rating?: number | undefined, tags?: Array<string> | undefined, decoration?: Decoration | undefined, nutrition?: CakePropertiesNutrition | undefined, recipeNotes?: string | undefined, shape?: string | undefined, retiredAt?: (string | null) | undefined, createdAt: string};
+export type Cake = {
+  id: string;
+  name: string;
+  sku?: string | undefined;
+  flavor: Flavor;
+  price: Money;
+  layers: number;
+  vegan?: boolean | undefined;
+  rating?: number | undefined;
+  tags?: Array<string> | undefined;
+  decoration?: Decoration | undefined;
+  nutrition?: CakePropertiesNutrition | undefined;
+  recipeNotes?: string | undefined;
+  shape?: string | undefined;
+  retiredAt?: (string | null) | undefined;
+  createdAt: string;
+};
 ```
 
 `src/types/order.generated.ts`:
 
 ```ts
-import type {Customer} from '@/types/customer.generated.ts'
-import type {OrderItem} from '@/types/orderItem.generated.ts'
-import type {OrderStatus} from '@/types/orderStatus.generated.ts'
-import type {Priority} from '@/types/priority.generated.ts'
-import type {Money} from '@/types/money.generated.ts'
-import type {OrderPropertiesDelivery} from '@/types/orderPropertiesDelivery.generated.ts'
+import type { Customer } from "@/types/customer.generated.ts";
+import type { OrderItem } from "@/types/orderItem.generated.ts";
+import type { OrderStatus } from "@/types/orderStatus.generated.ts";
+import type { Priority } from "@/types/priority.generated.ts";
+import type { Money } from "@/types/money.generated.ts";
+import type { OrderPropertiesDelivery } from "@/types/orderPropertiesDelivery.generated.ts";
 
-export type Order = {id: string, customer: Customer, items: Array<OrderItem>, status: OrderStatus, priority?: Priority | undefined, total: Money, delivery: OrderPropertiesDelivery, giftWrap?: boolean | undefined, notes?: (string | null) | undefined, placedAt: string};
+export type Order = {
+  id: string;
+  customer: Customer;
+  items: Array<OrderItem>;
+  status: OrderStatus;
+  priority?: Priority | undefined;
+  total: Money;
+  delivery: OrderPropertiesDelivery;
+  giftWrap?: boolean | undefined;
+  notes?: (string | null) | undefined;
+  placedAt: string;
+};
 ```
 
 <!-- cake-shop:end -->

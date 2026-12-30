@@ -17,8 +17,10 @@ part of OpenAPI that Skmtc supports. Each stock generator of operations
 shows its output for the same two operations, `listCakes` (`GET /cakes`)
 and `createOrder` (`POST /orders`), so you can compare generators.
 
-The code below is the output as the generator writes it, with no formatter.
-Skmtc does not format code: your project's formatter does.
+The code below is the output, formatted with `oxfmt` and its default options.
+For the same text in your project, put `"format": [{ "formatter": "oxfmt" }]`
+in the `settings` of `skmtc.config.json`. Without it, Skmtc does not format
+the files.
 
 <!-- cake-shop:start -->
 
@@ -28,9 +30,9 @@ Skmtc does not format code: your project's formatter does.
 
 ```ts
 export const getApiCakes = async () => {
-  const res = await fetch('/cakes', { method: 'GET' })
+  const res = await fetch("/cakes", { method: "GET" });
 
-  return res.json()
+  return res.json();
 };
 ```
 
@@ -38,9 +40,9 @@ export const getApiCakes = async () => {
 
 ```ts
 export const createApiOrders = async (body: unknown) => {
-  const res = await fetch('/orders', { method: 'POST', body: JSON.stringify(body) })
+  const res = await fetch("/orders", { method: "POST", body: JSON.stringify(body) });
 
-  return res.json()
+  return res.json();
 };
 ```
 

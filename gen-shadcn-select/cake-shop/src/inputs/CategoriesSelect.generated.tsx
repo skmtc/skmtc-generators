@@ -1,45 +1,51 @@
-import {useGetApiCategories} from '@/services/useGetApiCategories.generated.ts'
-import {SelectItem, Select, SelectContent, SelectTrigger, SelectValue} from '@/components/ui/select.tsx'
-import {FormField, FormItem, FormLabel, FormControl, FormMessage} from '@/components/ui/form'
-import {Lens} from '@hookform/lenses'
+import { useGetApiCategories } from "@/services/useGetApiCategories.generated.ts";
+import {
+  SelectItem,
+  Select,
+  SelectContent,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select.tsx";
+import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import { Lens } from "@hookform/lenses";
 
-export type CategoriesSelectProps = {onChange: (value: string) => void, value: string, placeholder: string};
+export type CategoriesSelectProps = {
+  onChange: (value: string) => void;
+  value: string;
+  placeholder: string;
+};
 
 export const CategoriesSelect = (props: CategoriesSelectProps) => {
-
-
-  const { data } = useGetApiCategories({})
+  const { data } = useGetApiCategories({});
 
   return (
     <Select onValueChange={props.onChange} defaultValue={props.value}>
       <SelectTrigger className="w-full">
         <SelectValue placeholder={props.placeholder} />
       </SelectTrigger>
-      <SelectContent>{data?.map(item => (
-        <SelectItem key={item.id} value={item.id}>
-          {item.id}
-        </SelectItem>
-      ))}</SelectContent>
+      <SelectContent>
+        {data?.map((item) => (
+          <SelectItem key={item.id} value={item.id}>
+            {item.id}
+          </SelectItem>
+        ))}
+      </SelectContent>
     </Select>
-  )
+  );
 };
 
 export type CategoriesSelectFieldProps = {
-  lens: Lens<string>
-  label?: string
-  placeholder?: string
+  lens: Lens<string>;
+  label?: string;
+  placeholder?: string;
 };
 
-export const CategoriesSelectField = ({
-  label,
-  lens,
-  placeholder
-}: CategoriesSelectFieldProps) => {
-  if(!lens) {
-    return null
+export const CategoriesSelectField = ({ label, lens, placeholder }: CategoriesSelectFieldProps) => {
+  if (!lens) {
+    return null;
   }
 
-  const { control, name } = lens.interop()
+  const { control, name } = lens.interop();
 
   return (
     <FormField
@@ -49,15 +55,11 @@ export const CategoriesSelectField = ({
         <FormItem className="flex flex-col gap-2 px-px">
           {label && <FormLabel>{label}</FormLabel>}
           <FormControl>
-            <CategoriesSelect
-              onChange={onChange}
-              value={value}
-              placeholder={placeholder}
-            />
+            <CategoriesSelect onChange={onChange} value={value} placeholder={placeholder} />
           </FormControl>
           <FormMessage />
         </FormItem>
       )}
     />
-  )
+  );
 };

@@ -7,9 +7,9 @@ type OrderStatus string
 
 // The values of OrderStatus.
 const (
-	OrderStatusPlaced OrderStatus = "placed"
-	OrderStatusBaking OrderStatus = "baking"
-	OrderStatusReady OrderStatus = "ready"
+	OrderStatusPlaced    OrderStatus = "placed"
+	OrderStatusBaking    OrderStatus = "baking"
+	OrderStatusReady     OrderStatus = "ready"
 	OrderStatusDelivered OrderStatus = "delivered"
 	OrderStatusCancelled OrderStatus = "cancelled"
 )

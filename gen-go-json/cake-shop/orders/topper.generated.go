@@ -4,6 +4,6 @@ package orders
 
 // A figure on top of a cake.
 type Topper struct {
-	Kind string `json:"kind"`
+	Kind   string `json:"kind"`
 	Figure string `json:"figure"`
 }

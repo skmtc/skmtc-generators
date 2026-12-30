@@ -1,1 +1,1 @@
-export type Topper = {kind: 'topper', figure: string};
+export type Topper = { kind: "topper"; figure: string };

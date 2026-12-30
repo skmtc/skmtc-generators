@@ -1,1 +1,1 @@
-export type ProblemPropertiesErrorsItems = {field: string, message: string};
+export type ProblemPropertiesErrorsItems = { field: string; message: string };

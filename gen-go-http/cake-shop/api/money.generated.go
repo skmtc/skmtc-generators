@@ -5,6 +5,6 @@ package api
 // An amount of money.
 type Money struct {
 	// The amount in the smallest unit of the currency.
-	Amount int64 `json:"amount"`
+	Amount   int64                   `json:"amount"`
 	Currency MoneyPropertiesCurrency `json:"currency"`
 }

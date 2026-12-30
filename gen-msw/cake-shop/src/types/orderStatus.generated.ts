@@ -1,1 +1,1 @@
-export type OrderStatus = 'placed' | 'baking' | 'ready' | 'delivered' | 'cancelled';
+export type OrderStatus = "placed" | "baking" | "ready" | "delivered" | "cancelled";

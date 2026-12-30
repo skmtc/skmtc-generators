@@ -5,4 +5,3 @@ from .._models import BaseModel
 
 class UpdateApiCakesCakeIdPhotoResponse(BaseModel):
     url: str
-

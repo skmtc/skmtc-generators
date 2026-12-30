@@ -3,6 +3,6 @@
 package orders
 
 type CreateAPIOrdersOrderIDCancelBody struct {
-	Reason CreateAPIOrdersOrderIDCancelBodyPropertiesReason `json:"reason"`
-	Comment *string `json:"comment,omitzero"`
+	Reason  CreateAPIOrdersOrderIDCancelBodyPropertiesReason `json:"reason"`
+	Comment *string                                          `json:"comment,omitzero"`
 }

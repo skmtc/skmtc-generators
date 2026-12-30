@@ -4,8 +4,8 @@ package orders
 
 // One cake of an order, and how many of it.
 type OrderItem struct {
-	CakeID string `json:"cakeId"`
-	Quantity int64 `json:"quantity"`
+	CakeID   string `json:"cakeId"`
+	Quantity int64  `json:"quantity"`
 	// What the shop writes on the box.
 	Message *string `json:"message,omitzero"`
 }

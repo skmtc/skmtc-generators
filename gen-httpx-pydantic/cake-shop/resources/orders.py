@@ -16,7 +16,9 @@ class OrdersResource(SyncAPIResource):
 
     def get_api_orders_order_id(self, order_id: UUID) -> Order:
         """Get an order."""
-        return self._client.request("get", "/orders/{orderId}", path_params={"orderId": order_id}, cast_to=Order)
+        return self._client.request(
+            "get", "/orders/{orderId}", path_params={"orderId": order_id}, cast_to=Order
+        )
 
 
 class AsyncOrdersResource(AsyncAPIResource):
@@ -28,4 +30,6 @@ class AsyncOrdersResource(AsyncAPIResource):
 
     async def get_api_orders_order_id(self, order_id: UUID) -> Order:
         """Get an order."""
-        return await self._client.request("get", "/orders/{orderId}", path_params={"orderId": order_id}, cast_to=Order)
+        return await self._client.request(
+            "get", "/orders/{orderId}", path_params={"orderId": order_id}, cast_to=Order
+        )

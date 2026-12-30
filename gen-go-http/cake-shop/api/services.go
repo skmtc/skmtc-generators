@@ -4,15 +4,15 @@ package api
 
 // Services has one service for each tag of the API. A Client embeds it.
 type Services struct {
-	Cakes *CakesService
-	Orders *OrdersService
+	Cakes     *CakesService
+	Orders    *OrdersService
 	Customers *CustomersService
 }
 
 func newServices(common *service) Services {
 	return Services{
-		Cakes: (*CakesService)(common),
-		Orders: (*OrdersService)(common),
+		Cakes:     (*CakesService)(common),
+		Orders:    (*OrdersService)(common),
 		Customers: (*CustomersService)(common),
 	}
 }

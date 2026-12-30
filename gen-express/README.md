@@ -38,8 +38,10 @@ part of OpenAPI that Skmtc supports. Each stock generator of operations
 shows its output for the same two operations, `listCakes` (`GET /cakes`)
 and `createOrder` (`POST /orders`), so you can compare generators.
 
-The code below is the output as the generator writes it, with no formatter.
-Skmtc does not format code: your project's formatter does.
+The code below is the output, formatted with `oxfmt` and its default options.
+For the same text in your project, put `"format": [{ "formatter": "oxfmt" }]`
+in the `settings` of `skmtc.config.json`. Without it, Skmtc does not format
+the files.
 
 <!-- cake-shop:start -->
 
@@ -48,47 +50,41 @@ Skmtc does not format code: your project's formatter does.
 From `src/cakes/routes.generated.ts`:
 
 ```ts
-app.get('/cakes',  async (req: Request, res: Response, next: NextFunction) => {
+app.get("/cakes", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    
-    const {flavor, vegan, tags, limit, cursor} = req.query
+    const { flavor, vegan, tags, limit, cursor } = req.query;
 
-    
-
-    const result = await getCakesService({params: {flavor, vegan, tags, limit, cursor}})()
+    const result = await getCakesService({ params: { flavor, vegan, tags, limit, cursor } })();
 
     if (!result) {
-      return res.status(404).send()
+      return res.status(404).send();
     }
 
-    res.json(result)
+    res.json(result);
   } catch (error) {
-    next(error)
+    next(error);
   }
-})
+});
 ```
 
 From `src/orders/routes.generated.ts`:
 
 ```ts
-app.post('/orders',  async (req: Request, res: Response, next: NextFunction) => {
+app.post("/orders", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    
-    
+    const body = v.parse(newOrder, req.body);
 
-    const body = v.parse(newOrder, req.body)
-
-    const result = await postOrdersService({body})()
+    const result = await postOrdersService({ body })();
 
     if (!result) {
-      return res.status(404).send()
+      return res.status(404).send();
     }
 
-    res.json(result)
+    res.json(result);
   } catch (error) {
-    next(error)
+    next(error);
   }
-})
+});
 ```
 
 <!-- cake-shop:end -->

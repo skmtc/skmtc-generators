@@ -32,8 +32,10 @@ part of OpenAPI that Skmtc supports. Each stock generator of operations
 shows its output for the same two operations, `listCakes` (`GET /cakes`)
 and `createOrder` (`POST /orders`), so you can compare generators.
 
-The code below is the output as the generator writes it, with no formatter.
-Skmtc does not format code: your project's formatter does.
+The code below is the output, formatted with `oxfmt` and its default options.
+For the same text in your project, put `"format": [{ "formatter": "oxfmt" }]`
+in the `settings` of `skmtc.config.json`. Without it, Skmtc does not format
+the files.
 
 <!-- cake-shop:start -->
 
@@ -42,47 +44,41 @@ Skmtc does not format code: your project's formatter does.
 From `src/cakes/api.generated.ts`:
 
 ```ts
-app.get('/cakes', withSupabase,  async c => {
-  console.log('get /cakes')
+app.get("/cakes", withSupabase, async (c) => {
+  console.log("get /cakes");
 
-  
-  const {flavor, vegan, tags, limit, cursor} = c.req.query()
+  const { flavor, vegan, tags, limit, cursor } = c.req.query();
 
-  
+  const res = await getCakesApi({
+    supabase: c.get("supabase"),
+    params: { flavor, vegan, tags, limit, cursor },
+  })();
 
-  const res = await getCakesApi({supabase: c.get('supabase'), params: {flavor, vegan, tags, limit, cursor}})()
+  if (!res) {
+    return c.body(null, 404);
+  }
 
-    if(!res){
-      return c.body(null, 404)
-    }
-
-    return c.json(res)
-
-})
+  return c.json(res);
+});
 ```
 
 From `src/orders/api.generated.ts`:
 
 ```ts
-app.post('/orders', withSupabase,  async c => {
-  console.log('post /orders')
+app.post("/orders", withSupabase, async (c) => {
+  console.log("post /orders");
 
-  
-  
+  const requestBody = await c.req.json();
+  const body = newOrder.parse(requestBody);
 
-    const requestBody = await c.req.json()
-  const body = newOrder.parse(requestBody)
+  const res = await postOrdersApi({ supabase: c.get("supabase"), body })();
 
+  if (!res) {
+    return c.body(null, 404);
+  }
 
-  const res = await postOrdersApi({supabase: c.get('supabase'), body})()
-
-    if(!res){
-      return c.body(null, 404)
-    }
-
-    return c.json(res)
-
-})
+  return c.json(res);
+});
 ```
 
 <!-- cake-shop:end -->

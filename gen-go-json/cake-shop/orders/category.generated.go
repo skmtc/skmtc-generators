@@ -4,6 +4,6 @@ package orders
 
 // A category of cakes. A category can have categories in it.
 type Category struct {
-	Name string `json:"name"`
+	Name     string      `json:"name"`
 	Children []*Category `json:"children,omitzero"`
 }

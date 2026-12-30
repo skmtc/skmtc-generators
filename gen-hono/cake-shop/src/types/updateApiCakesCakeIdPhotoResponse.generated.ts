@@ -1,3 +1,3 @@
-import {z} from 'zod'
+import { z } from "zod";
 
-export const updateApiCakesCakeIdPhotoResponse = z.object({url: z.url()});
+export const updateApiCakesCakeIdPhotoResponse = z.object({ url: z.url() });

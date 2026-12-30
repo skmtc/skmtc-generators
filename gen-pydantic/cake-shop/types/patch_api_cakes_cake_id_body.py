@@ -10,4 +10,3 @@ class PatchApiCakesCakeIdBody(BaseModel):
     price: Money | None = None
 
     vegan: bool | None = None
-

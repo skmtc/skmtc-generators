@@ -60,8 +60,10 @@ part of OpenAPI that Skmtc supports. Each stock generator of operations
 shows its output for the same two operations, `listCakes` (`GET /cakes`)
 and `createOrder` (`POST /orders`), so you can compare generators.
 
-The code below is the output as the generator writes it, with no formatter.
-Skmtc does not format code: your project's formatter does.
+The code below is the output, formatted with `oxfmt` and its default options.
+For the same text in your project, put `"format": [{ "formatter": "oxfmt" }]`
+in the `settings` of `skmtc.config.json`. Without it, Skmtc does not format
+the files.
 
 <!-- cake-shop:start -->
 
@@ -70,19 +72,37 @@ Skmtc does not format code: your project's formatter does.
 `src/client-effect/getApiCakes.generated.ts`:
 
 ```ts
-import {Flavor} from '@/schema-effect/flavor.generated.ts'
-import {Schema, Effect} from 'effect'
-import {CakePage} from '@/schema-effect/cakePage.generated.ts'
-import {HttpClient, HttpClientRequest, HttpClientResponse} from 'effect/http'
+import { Flavor } from "@/schema-effect/flavor.generated.ts";
+import { Schema, Effect } from "effect";
+import { CakePage } from "@/schema-effect/cakePage.generated.ts";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-export const GetApiCakesParams = Schema.Struct({flavor: Schema.optional(Flavor), vegan: Schema.optional(Schema.Boolean), tags: Schema.optional(Schema.mutable(Schema.Array(Schema.String))), limit: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(100))), cursor: Schema.optional(Schema.String), 'X-Request-Id': Schema.optional(Schema.String.check(Schema.isGUID()))});
+export const GetApiCakesParams = Schema.Struct({
+  flavor: Schema.optional(Flavor),
+  vegan: Schema.optional(Schema.Boolean),
+  tags: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
+  limit: Schema.optional(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(100)),
+  ),
+  cursor: Schema.optional(Schema.String),
+  "X-Request-Id": Schema.optional(Schema.String.check(Schema.isGUID())),
+});
 
 export const getApiCakes = (params: typeof GetApiCakesParams.Type) =>
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient;
     const request = HttpClientRequest.get(`/cakes`).pipe(
-      HttpClientRequest.setUrlParams({flavor: params.flavor, vegan: params.vegan, tags: params.tags, limit: params.limit, cursor: params.cursor}),
-      HttpClientRequest.setHeaders({'X-Request-Id': params['X-Request-Id'] === undefined ? undefined : String(params['X-Request-Id'])}),
+      HttpClientRequest.setUrlParams({
+        flavor: params.flavor,
+        vegan: params.vegan,
+        tags: params.tags,
+        limit: params.limit,
+        cursor: params.cursor,
+      }),
+      HttpClientRequest.setHeaders({
+        "X-Request-Id":
+          params["X-Request-Id"] === undefined ? undefined : String(params["X-Request-Id"]),
+      }),
     );
     const response = yield* client.execute(request);
     return yield* HttpClientResponse.schemaBodyJson(CakePage)(response);
@@ -92,12 +112,12 @@ export const getApiCakes = (params: typeof GetApiCakesParams.Type) =>
 `src/client-effect/createApiOrders.generated.ts`:
 
 ```ts
-import {Schema, Effect} from 'effect'
-import {NewOrder} from '@/schema-effect/newOrder.generated.ts'
-import {Order} from '@/schema-effect/order.generated.ts'
-import {HttpClient, HttpClientRequest, HttpClientResponse} from 'effect/http'
+import { Schema, Effect } from "effect";
+import { NewOrder } from "@/schema-effect/newOrder.generated.ts";
+import { Order } from "@/schema-effect/order.generated.ts";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-export const CreateApiOrdersParams = Schema.Struct({session: Schema.optional(Schema.String)});
+export const CreateApiOrdersParams = Schema.Struct({ session: Schema.optional(Schema.String) });
 
 export const createApiOrders = (body: typeof NewOrder.Type) =>
   Effect.gen(function* () {

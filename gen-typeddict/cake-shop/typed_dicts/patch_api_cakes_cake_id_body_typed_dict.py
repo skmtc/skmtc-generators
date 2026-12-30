@@ -11,4 +11,3 @@ class PatchApiCakesCakeIdBodyTypedDict(TypedDict):
     price: NotRequired[MoneyTypedDict]
 
     vegan: NotRequired[bool]
-

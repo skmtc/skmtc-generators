@@ -1,3 +1,3 @@
-import type {ShippingPropertiesAddress} from '@/types/shippingPropertiesAddress.generated.ts'
+import type { ShippingPropertiesAddress } from "@/types/shippingPropertiesAddress.generated.ts";
 
-export type Shipping = {address: ShippingPropertiesAddress, courier?: string | undefined};
+export type Shipping = { address: ShippingPropertiesAddress; courier?: string | undefined };

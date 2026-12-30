@@ -1,5 +1,5 @@
 export const getApiCakes = async () => {
-  const res = await fetch('/cakes', { method: 'GET' })
+  const res = await fetch("/cakes", { method: "GET" });
 
-  return res.json()
+  return res.json();
 };

@@ -7,4 +7,3 @@ class ProblemPropertiesErrorsItemsTypedDict(TypedDict):
     field: str
 
     message: str
-

@@ -5,6 +5,7 @@ from typing import NotRequired, TypedDict
 
 class CustomerTypedDict(TypedDict):
     """How to reach a person."""
+
     email: str
 
     phone: NotRequired[str]
@@ -16,4 +17,3 @@ class CustomerTypedDict(TypedDict):
     birthday: NotRequired[str]
 
     loyaltyPoints: NotRequired[int]
-

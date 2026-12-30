@@ -8,8 +8,8 @@ type Flavor string
 // The values of Flavor.
 const (
 	FlavorChocolate Flavor = "chocolate"
-	FlavorVanilla Flavor = "vanilla"
-	FlavorLemon Flavor = "lemon"
-	FlavorCarrot Flavor = "carrot"
+	FlavorVanilla   Flavor = "vanilla"
+	FlavorLemon     Flavor = "lemon"
+	FlavorCarrot    Flavor = "carrot"
 	FlavorRedVelvet Flavor = "red-velvet"
 )

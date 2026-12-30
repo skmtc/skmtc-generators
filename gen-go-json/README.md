@@ -87,8 +87,10 @@ Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
 part of OpenAPI that Skmtc supports. Each stock generator shows its output
 for the same two models, `Cake` and `Order`, so you can compare generators.
 
-The files below are the output as the generator writes it, with no
-formatter. Skmtc does not format code: your project's formatter does.
+The files below are the output, formatted with `gofmt` and its default
+options. For the same text in your project, put
+`"format": [{ "formatter": "gofmt" }]` in the `settings` of
+`skmtc.config.json`. Without it, Skmtc does not format the files.
 
 <!-- cake-shop:start -->
 
@@ -107,22 +109,22 @@ import (
 
 // A cake that the shop sells.
 type Cake struct {
-	ID *string `json:"id,omitzero"`
-	Name string `json:"name"`
+	ID   *string `json:"id,omitzero"`
+	Name string  `json:"name"`
 	// The stock number of the cake.
-	Sku *string `json:"sku,omitzero"`
-	Flavor Flavor `json:"flavor"`
-	Price Money `json:"price"`
-	Layers int64 `json:"layers"`
-	Vegan *bool `json:"vegan,omitzero"`
-	Rating *float32 `json:"rating,omitzero"`
-	Tags []string `json:"tags,omitzero"`
-	Decoration Decoration `json:"decoration,omitzero"`
-	Nutrition CakePropertiesNutrition `json:"nutrition,omitzero"`
+	Sku        *string                 `json:"sku,omitzero"`
+	Flavor     Flavor                  `json:"flavor"`
+	Price      Money                   `json:"price"`
+	Layers     int64                   `json:"layers"`
+	Vegan      *bool                   `json:"vegan,omitzero"`
+	Rating     *float32                `json:"rating,omitzero"`
+	Tags       []string                `json:"tags,omitzero"`
+	Decoration Decoration              `json:"decoration,omitzero"`
+	Nutrition  CakePropertiesNutrition `json:"nutrition,omitzero"`
 	// Notes for the bakers. The shop does not send them back.
 	RecipeNotes *string `json:"recipeNotes,omitzero"`
 	// Use `tags`.
-	Shape *string `json:"shape,omitzero"`
+	Shape     *string    `json:"shape,omitzero"`
 	RetiredAt *time.Time `json:"retiredAt,omitzero"`
 	CreatedAt *time.Time `json:"createdAt,omitzero"`
 }
@@ -141,16 +143,16 @@ import (
 
 // An order that the shop took.
 type Order struct {
-	ID *string `json:"id,omitzero"`
-	Customer Customer `json:"customer"`
-	Items []OrderItem `json:"items"`
-	Status OrderStatus `json:"status"`
-	Priority *Priority `json:"priority,omitzero"`
-	Total Money `json:"total"`
+	ID       *string                 `json:"id,omitzero"`
+	Customer Customer                `json:"customer"`
+	Items    []OrderItem             `json:"items"`
+	Status   OrderStatus             `json:"status"`
+	Priority *Priority               `json:"priority,omitzero"`
+	Total    Money                   `json:"total"`
 	Delivery OrderPropertiesDelivery `json:"delivery"`
-	GiftWrap *bool `json:"giftWrap,omitzero"`
-	Notes *string `json:"notes,omitzero"`
-	PlacedAt time.Time `json:"placedAt"`
+	GiftWrap *bool                   `json:"giftWrap,omitzero"`
+	Notes    *string                 `json:"notes,omitzero"`
+	PlacedAt time.Time               `json:"placedAt"`
 }
 ```
 
@@ -169,8 +171,9 @@ shows what this generator writes for each OpenAPI edge case.
    the name of that folder, in lower case: `./pkg/petstore` gives
    `package petstore`. A folder with no name that Go can use gives
    `package api`.
-2. Set `settings.formatter` to `"gofmt -w"` in `skmtc.config.json`. The
-   generator does not align the columns of a struct, and `gofmt` does.
+2. Put `"format": [{ "formatter": "gofmt" }]` in the `settings` of
+   `skmtc.config.json`. The generator does not align the columns of a
+   struct, and `gofmt` does.
 
 ## Limits
 

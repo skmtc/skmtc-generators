@@ -4,6 +4,6 @@ package api
 
 // One page of cakes.
 type CakePage struct {
-	Items []Cake `json:"items"`
+	Items      []Cake  `json:"items"`
 	NextCursor *string `json:"nextCursor,omitzero"`
 }

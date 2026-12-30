@@ -1,1 +1,1 @@
-export type UpdateApiCakesCakeIdPhotoResponse = {url: string};
+export type UpdateApiCakesCakeIdPhotoResponse = { url: string };

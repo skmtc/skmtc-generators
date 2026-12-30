@@ -4,6 +4,6 @@ package api
 
 // How to reach a person.
 type Contact struct {
-	Email string `json:"email"`
+	Email string  `json:"email"`
 	Phone *string `json:"phone,omitzero"`
 }

@@ -7,6 +7,6 @@ type CreateAPIOrdersOrderIDCancelBodyPropertiesReason string
 // The values of CreateAPIOrdersOrderIDCancelBodyPropertiesReason.
 const (
 	CreateAPIOrdersOrderIDCancelBodyPropertiesReasonChangedMind CreateAPIOrdersOrderIDCancelBodyPropertiesReason = "changed-mind"
-	CreateAPIOrdersOrderIDCancelBodyPropertiesReasonTooLate CreateAPIOrdersOrderIDCancelBodyPropertiesReason = "too-late"
-	CreateAPIOrdersOrderIDCancelBodyPropertiesReasonOther CreateAPIOrdersOrderIDCancelBodyPropertiesReason = "other"
+	CreateAPIOrdersOrderIDCancelBodyPropertiesReasonTooLate     CreateAPIOrdersOrderIDCancelBodyPropertiesReason = "too-late"
+	CreateAPIOrdersOrderIDCancelBodyPropertiesReasonOther       CreateAPIOrdersOrderIDCancelBodyPropertiesReason = "other"
 )

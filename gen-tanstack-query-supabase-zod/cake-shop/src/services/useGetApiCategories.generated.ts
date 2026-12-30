@@ -1,25 +1,25 @@
-import {getApiCategoriesResponse} from '@/types/getApiCategoriesResponse.generated.ts'
-import {supabase} from '@/lib/supabase'
-import {useQuery, keepPreviousData} from '@tanstack/react-query'
+import { getApiCategoriesResponse } from "@/types/getApiCategoriesResponse.generated.ts";
+import { supabase } from "@/lib/supabase";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 
 export type UseGetApiCategoriesArgs = Record<string, never>;
 
-export const useGetApiCategories = () => {      
-      const result = useQuery({
-        queryKey: ['cakes'],
-        queryFn: async () => {
+export const useGetApiCategories = () => {
+  const result = useQuery({
+    queryKey: ["cakes"],
+    queryFn: async () => {
       const { data, error } = await supabase.functions.invoke(`/categories`, {
-        method: 'GET',
-      })
+        method: "GET",
+      });
 
       if (error) {
-        throw error
+        throw error;
       }
 
-      return getApiCategoriesResponse.parse(data)
+      return getApiCategoriesResponse.parse(data);
     },
-        placeholderData: keepPreviousData
-      })
+    placeholderData: keepPreviousData,
+  });
 
-      return result
-    };
+  return result;
+};

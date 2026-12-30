@@ -3,7 +3,7 @@
 package orders
 
 type PatchAPICakesCakeIDBody struct {
-	Name *string `json:"name,omitzero"`
-	Price *Money `json:"price,omitzero"`
-	Vegan *bool `json:"vegan,omitzero"`
+	Name  *string `json:"name,omitzero"`
+	Price *Money  `json:"price,omitzero"`
+	Vegan *bool   `json:"vegan,omitzero"`
 }

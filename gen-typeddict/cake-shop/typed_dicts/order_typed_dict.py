@@ -12,6 +12,7 @@ from .priority_typed_dict import PriorityTypedDict
 
 class OrderTypedDict(TypedDict):
     """An order that the shop took."""
+
     id: NotRequired[str]
 
     customer: CustomerTypedDict
@@ -31,4 +32,3 @@ class OrderTypedDict(TypedDict):
     notes: NotRequired[str | None]
 
     placedAt: str
-

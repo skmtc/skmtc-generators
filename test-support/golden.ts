@@ -1,6 +1,10 @@
 // deno-lint-ignore-file skmtc/runtime-discipline -- test code, never run by the worker: it reads and writes the output of a run that is in the repository
 import { dirname, join, relative } from '@std/path'
 import { walk } from '@std/fs'
+import { go } from '@skmtc/format/go'
+import { localFormatter } from '@skmtc/format/localFormatter'
+import { python } from '@skmtc/format/python'
+import { typescript } from '@skmtc/format/typescript'
 
 type GoldenArgs = {
   /** A run's artifacts, keyed by path. */
@@ -56,15 +60,44 @@ export const writeGolden = async ({ artifacts, directory }: GoldenArgs): Promise
 }
 
 /**
- * The test of a generator's output for a document: with `GOLDEN=write` it
- * writes the output to the repository, and without it compares the two.
+ * The formatters of `@skmtc/format`, with their default options, as a project
+ * gets them from `"format": [{ "formatter": "oxfmt" }, { "formatter": "gofmt" },
+ * { "formatter": "ruff" }]`. The extension of a file picks its formatter, and
+ * a file of another language stays as it is.
  */
-export const toGoldenDifferences = async (args: GoldenArgs): Promise<string[]> => {
-  if (Deno.env.get('GOLDEN') === 'write') {
-    await writeGolden(args)
+const formatter = localFormatter([typescript(), go(), python()])
+
+/**
+ * A run's artifacts, formatted. Exported for the test that formats each file
+ * of the output again.
+ *
+ * @throws {Error} when a formatter refuses a file, with its path and the
+ * message: the file would otherwise stay unformatted.
+ */
+export const toFormatted = async (artifacts: Record<string, string>): Promise<Record<string, string>> => {
+  const { files, warnings } = await formatter({ files: artifacts })
+
+  if (warnings.length > 0) {
+    throw new Error(warnings.map(({ path, message }) => `${path ?? 'format'}: ${message}`).join('\n'))
   }
 
-  return checkGolden(args)
+  return { ...artifacts, ...files }
+}
+
+/**
+ * The test of a generator's output for a document: with `GOLDEN=write` it
+ * writes the output to the repository, and without it compares the two. Both
+ * use the formatted output, and a file that a formatter refuses stops the
+ * test before anything is written.
+ */
+export const toGoldenDifferences = async ({ artifacts, directory }: GoldenArgs): Promise<string[]> => {
+  const formatted = { artifacts: await toFormatted(artifacts), directory }
+
+  if (Deno.env.get('GOLDEN') === 'write') {
+    await writeGolden(formatted)
+  }
+
+  return checkGolden(formatted)
 }
 
 /** A part of a file of the output: one function of a file with many. */

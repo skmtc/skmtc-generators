@@ -165,7 +165,8 @@ media type other than `application/json` is sent with its own
    `NewClient`, its options, `NewRequest`, `Do` and the error type. This
    code is the same for every document, so the generator does not write
    it. Add retries, logging and other authentication there.
-3. Set `settings.formatter` to `"gofmt -w"` in `skmtc.config.json`.
+3. Put `"format": [{ "formatter": "gofmt" }]` in the `settings` of
+   `skmtc.config.json`.
 
 ## The client
 

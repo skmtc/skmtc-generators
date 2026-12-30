@@ -4,10 +4,10 @@ package orders
 
 // How to reach a person.
 type Customer struct {
-	Email string `json:"email"`
-	Phone *string `json:"phone,omitzero"`
-	ID *string `json:"id,omitzero"`
-	Name string `json:"name"`
-	Birthday *string `json:"birthday,omitzero"`
-	LoyaltyPoints *int64 `json:"loyaltyPoints,omitzero"`
+	Email         string  `json:"email"`
+	Phone         *string `json:"phone,omitzero"`
+	ID            *string `json:"id,omitzero"`
+	Name          string  `json:"name"`
+	Birthday      *string `json:"birthday,omitzero"`
+	LoyaltyPoints *int64  `json:"loyaltyPoints,omitzero"`
 }

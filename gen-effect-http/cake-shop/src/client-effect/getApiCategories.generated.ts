@@ -1,6 +1,6 @@
-import {Schema, Effect} from 'effect'
-import {GetApiCategoriesResponse} from '@/schema-effect/getApiCategoriesResponse.generated.ts'
-import {HttpClient, HttpClientRequest, HttpClientResponse} from 'effect/http'
+import { Schema, Effect } from "effect";
+import { GetApiCategoriesResponse } from "@/schema-effect/getApiCategoriesResponse.generated.ts";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 export const GetApiCategoriesParams = Schema.Struct({});
 

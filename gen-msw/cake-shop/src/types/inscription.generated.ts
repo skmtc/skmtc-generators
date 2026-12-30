@@ -1,1 +1,1 @@
-export type Inscription = {kind: 'inscription', text: string};
+export type Inscription = { kind: "inscription"; text: string };

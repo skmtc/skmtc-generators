@@ -107,8 +107,10 @@ Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
 part of OpenAPI that Skmtc supports. Each stock generator shows its output
 for the same two models, `Cake` and `Order`, so you can compare generators.
 
-The files below are the output as the generator writes it, with no
-formatter. Skmtc does not format code: your project's formatter does.
+The files below are the output, formatted with `ruff` and its default
+options. For the same text in your project, put
+`"format": [{ "formatter": "ruff" }]` in the `settings` of
+`skmtc.config.json`. Without it, Skmtc does not format the files.
 
 <!-- cake-shop:start -->
 
@@ -129,6 +131,7 @@ from .money_typed_dict import MoneyTypedDict
 
 class CakeTypedDict(TypedDict):
     """A cake that the shop sells."""
+
     id: NotRequired[str]
 
     name: str
@@ -177,6 +180,7 @@ from .priority_typed_dict import PriorityTypedDict
 
 class OrderTypedDict(TypedDict):
     """An order that the shop took."""
+
     id: NotRequired[str]
 
     customer: CustomerTypedDict

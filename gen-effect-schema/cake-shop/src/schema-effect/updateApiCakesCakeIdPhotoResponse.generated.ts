@@ -1,3 +1,3 @@
-import {Schema} from 'effect'
+import { Schema } from "effect";
 
-export const UpdateApiCakesCakeIdPhotoResponse = Schema.Struct({url: Schema.String});
+export const UpdateApiCakesCakeIdPhotoResponse = Schema.Struct({ url: Schema.String });

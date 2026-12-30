@@ -11,7 +11,12 @@ class CustomersResource(SyncAPIResource):
 
     def get_api_customers_customer_id(self, customer_id: UUID) -> Customer:
         """Get a customer."""
-        return self._client.request("get", "/customers/{customerId}", path_params={"customerId": customer_id}, cast_to=Customer)
+        return self._client.request(
+            "get",
+            "/customers/{customerId}",
+            path_params={"customerId": customer_id},
+            cast_to=Customer,
+        )
 
 
 class AsyncCustomersResource(AsyncAPIResource):
@@ -19,4 +24,9 @@ class AsyncCustomersResource(AsyncAPIResource):
 
     async def get_api_customers_customer_id(self, customer_id: UUID) -> Customer:
         """Get a customer."""
-        return await self._client.request("get", "/customers/{customerId}", path_params={"customerId": customer_id}, cast_to=Customer)
+        return await self._client.request(
+            "get",
+            "/customers/{customerId}",
+            path_params={"customerId": customer_id},
+            cast_to=Customer,
+        )

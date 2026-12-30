@@ -1,1 +1,1 @@
-export type MoneyPropertiesCurrency = 'EUR' | 'USD' | 'GBP';
+export type MoneyPropertiesCurrency = "EUR" | "USD" | "GBP";

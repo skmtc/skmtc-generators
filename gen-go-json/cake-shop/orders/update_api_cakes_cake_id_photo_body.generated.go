@@ -3,6 +3,6 @@
 package orders
 
 type UpdateAPICakesCakeIDPhotoBody struct {
-	File string `json:"file"`
+	File    string  `json:"file"`
 	Caption *string `json:"caption,omitzero"`
 }

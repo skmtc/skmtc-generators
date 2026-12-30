@@ -7,4 +7,3 @@ class ProblemPropertiesErrorsItems(BaseModel):
     field: str
 
     message: str
-

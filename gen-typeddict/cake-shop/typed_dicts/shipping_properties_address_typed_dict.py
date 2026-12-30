@@ -13,4 +13,3 @@ class ShippingPropertiesAddressTypedDict(TypedDict):
     postcode: str
 
     country: str
-

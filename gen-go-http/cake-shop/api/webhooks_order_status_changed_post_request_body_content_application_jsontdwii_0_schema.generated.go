@@ -3,6 +3,6 @@
 package api
 
 type WebhooksOrderStatusChangedPostRequestBodyContentApplicationJsontdwii0Schema struct {
-	OrderID string `json:"orderId"`
-	Status OrderStatus `json:"status"`
+	OrderID string      `json:"orderId"`
+	Status  OrderStatus `json:"status"`
 }

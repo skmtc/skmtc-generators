@@ -93,6 +93,14 @@ supports (`@skmtc/cake-shop` on JSR, `cakeShopMainDocument` in
 
 - `test/cakeShop.test.ts` runs the generator again. It fails when the folder
   or the README block is not what the generator writes now.
+- The output is formatted with `@skmtc/format` and the default options of
+  each formatter: `oxfmt` for `.ts` and `.tsx`, `gofmt` for `.go` and Ruff
+  for `.py`. A file of another language is as the generator writes it.
+  `toGoldenDifferences` in `test-support/golden.ts` formats the run before it
+  writes or compares the folder. A file that a formatter refuses fails the
+  test, and nothing is written. `test-support/test/cakeShop.test.ts` formats
+  each file of the folders again and fails when one changes.
+- `test/typecheck.test.ts` compiles the output before the format.
 - After a change to what a generator writes, run `deno task golden` in its
   folder. It writes the folder and the README block. Commit both.
 - Do not edit the folder or the block by hand.
@@ -586,8 +594,10 @@ State on 2026-12-09, with CLI 0.22.6 on macOS:
   (`https://petstore3.swagger.io/api/v3/openapi.json`) filled the screen
   with parse warnings for its `xml` properties. Use a document that parses
   with no warning.
-- The output is not formatted, so a type is one long line on the screen.
-  Format the file before the tape shows it, or show a short one.
+- Without `settings.format`, the output is not formatted, so a type is one
+  long line on the screen. Put `"format": [{ "formatter": "oxfmt" }]` in the
+  `settings` of `skmtc.config.json` before the tape runs `skmtc generate`,
+  or show a short file.
 
 Update this state when it changes.
 

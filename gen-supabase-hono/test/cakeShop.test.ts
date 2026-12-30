@@ -30,8 +30,8 @@ Deno.test('Cake Shop Main - the README shows the output in the repository', asyn
     readme: fromFileUrl(new URL('../README.md', import.meta.url)),
     directory,
     files: [
-      { file: 'src/cakes/api.generated.ts', from: "app.get('/cakes', withSupabase,  async c => {", to: '})' },
-      { file: 'src/orders/api.generated.ts', from: "app.post('/orders', withSupabase,  async c => {", to: '})' }
+      { file: 'src/cakes/api.generated.ts', from: 'app.get("/cakes", withSupabase, async (c) => {', to: '});' },
+      { file: 'src/orders/api.generated.ts', from: 'app.post("/orders", withSupabase, async (c) => {', to: '});' }
     ],
     language: 'ts'
   })

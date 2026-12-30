@@ -1,8 +1,10 @@
-import {Schema, Effect} from 'effect'
-import {Cake} from '@/schema-effect/cake.generated.ts'
-import {HttpClient, HttpClientRequest, HttpClientResponse} from 'effect/http'
+import { Schema, Effect } from "effect";
+import { Cake } from "@/schema-effect/cake.generated.ts";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-export const GetApiCakesCakeIdParams = Schema.Struct({cakeId: Schema.String.check(Schema.isGUID())});
+export const GetApiCakesCakeIdParams = Schema.Struct({
+  cakeId: Schema.String.check(Schema.isGUID()),
+});
 
 export const getApiCakesCakeId = (params: typeof GetApiCakesCakeIdParams.Type) =>
   Effect.gen(function* () {

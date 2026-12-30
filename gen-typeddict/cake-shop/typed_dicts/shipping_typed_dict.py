@@ -7,7 +7,7 @@ from .shipping_properties_address_typed_dict import ShippingPropertiesAddressTyp
 
 class ShippingTypedDict(TypedDict):
     """The shop sends the order to an address."""
+
     address: ShippingPropertiesAddressTypedDict
 
     courier: NotRequired[str]
-

@@ -8,6 +8,7 @@ from .._models import BaseModel
 
 class OrderItem(BaseModel):
     """One cake of an order, and how many of it."""
+
     cake_id: UUID = Field(validation_alias="cakeId", serialization_alias="cakeId")
 
     quantity: int
