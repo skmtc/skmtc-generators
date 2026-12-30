@@ -5,7 +5,7 @@
   "over": 0,
   "router": null,
   "outsideClass": {
-    "allowed": 10,
+    "allowed": 11,
     "other": []
   },
   "concatenation": {

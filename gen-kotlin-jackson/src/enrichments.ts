@@ -26,6 +26,9 @@ export const generatorConfigSchema = v.object({
       isKotlinPackage,
       'gen-kotlin-jackson: basePackage must be a dot-separated Kotlin package name',
     ),
+    v.description(
+      'Required. The Kotlin package of each generated model, for example `com.acme.api`. The folders of the generated files follow the package. There is no default.',
+    ),
   ),
 }, basePackageRequired)
 
@@ -38,8 +41,8 @@ export type GeneratorConfig = v.InferOutput<typeof generatorConfigSchema>
  * `#/paths/~1x~1{id}/…`, not `#/paths/~1x~1%7Bid%7D/…`:
  *
  * - `name`: the model's identifier, in place of the one made from `refName`.
- *   Two models whose default names are the same fail the run with
- *   `Registered definition mismatch`; name one of them here.
+ *   The second of two models whose default names are the same gets a
+ *   counter (`settings.generate.deduplicate`); name one of them here.
  */
 export const subjectSchema = setting(
   v.object({
@@ -49,6 +52,9 @@ export const subjectSchema = setting(
         v.check(
           name => isKtIdentifierName(name) && !ktHardKeywords.has(name),
           issue => `gen-kotlin-jackson: name '${issue.input}' is not a valid identifier`
+        ),
+        v.description(
+          'The name of the Kotlin class, sealed interface, enum or type alias of this model. The file of the model gets the same name. The default is made from the name of the model in the API document. The second of two models with the same name gets a counter, for example `OrderItem2`. Set a name here to choose it yourself.'
         )
       )
     )

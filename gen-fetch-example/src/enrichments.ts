@@ -7,7 +7,14 @@ type FetchSettings = Maybe<{ baseUrl: Maybe<string> }>
 
 const fetchSettings: v.GenericSchema<unknown, FetchSettings> = setting(
   v.object({
-    baseUrl: setting(v.string())
+    baseUrl: setting(
+      v.pipe(
+        v.string(),
+        v.description(
+          'The URL in front of the path of the operation in each `fetch` call. A value for one operation replaces the value for the generator. The default is no base URL: the call uses the path alone.'
+        )
+      )
+    )
   })
 )
 
