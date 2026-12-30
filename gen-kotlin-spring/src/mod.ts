@@ -49,8 +49,11 @@ export default toOasOperationEntry<EnrichmentSchema>({
     SpringImplementationMethod,
     ...kotlinJacksonProjections
   ],
-  isSupported({ operation }) {
-    return isSpringMethod(operation.method)
+  // Only `main`: Spring takes one handler for a route, so an operation has
+  // one method in its controller. The run reports another variant as
+  // `notSupported`.
+  isSupported({ operation, variant }) {
+    return variant === 'main' && isSpringMethod(operation.method)
   },
   transform({ context, operation }) {
     const config = toGeneratorEnrichment(context, denoJson.name, generatorConfigSchema)

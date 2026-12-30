@@ -1046,3 +1046,33 @@ Deno.test('deduplicate none: the second of two models with one name fails the ru
     "Registered definition mismatch: 'Pet' in file '@/com/example/Pet.generated.kt'",
   )
 })
+
+Deno.test('a variant other than main is not supported: a model has one class', () => {
+  const { artifacts, manifest } = toArtifacts({
+    traceId: 'gen-kotlin-jackson-test',
+    spanId: 'variants',
+    document: {
+      type: 'oas',
+      value: toDocument({ Pet: { type: 'object', properties: { name: { type: 'string' } } } }) as never
+    },
+    settings: {
+      basePath: '.',
+      enrichments: {
+        [entry.id]: {
+          _generator: { basePackage: 'com.acme.pets' },
+          Pet: { main: {}, short: { name: 'ShortPet' } }
+        }
+      }
+    },
+    stackTrail: new StackTrail(['gen', 'test']),
+    toGeneratorConfigMap: (() => ({
+      [entry.id]: entry
+    })) as Parameters<typeof toArtifacts>[0]['toGeneratorConfigMap'],
+    startAt: Date.now(),
+    silent: true
+  })
+
+  assertEquals(Object.keys(artifacts), ['com/acme/pets/Pet.generated.kt'])
+  // The trap: `success` for a variant with no output.
+  assertStringIncludes(JSON.stringify(manifest.results), '"main":"success","short":"notSupported"')
+})

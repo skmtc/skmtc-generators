@@ -459,11 +459,14 @@ shows what this generator writes for each OpenAPI edge case.
 - Each class is in one namespace, so each name must be different in the whole
   folder. This clash remains: two components that give one class name, such as
   `Order` beside `ORDER` or `order`. The run goes on with a warning. The second
-  class gets a number (`Order2`), and is in the file of the first
-  (`Order.php`), where PSR-4 does not find it.
+  class gets a number (`Order2`), and a file of that name (`Order2.php`), so
+  PSR-4 finds it.
   `settings.generate.deduplicate: "none"` fails the run for it. Give one of the
   two another name in the document or with an overlay. Or change the name in a
   clone of the generator (`src/base.ts`).
+- Two models whose class names differ in case only, such as `Pet` beside `PET`,
+  go into one file, and PHP stops with `Cannot redeclare class`. Give one of
+  the two another name, as for the clash above.
 
 ## Change what it writes
 

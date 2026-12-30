@@ -336,7 +336,7 @@
       "gen-csharp-http": {
         "dependencies": [
           "jsr:@skmtc/core@0.87.0",
-          "jsr:@skmtc/gen-csharp-stj@0.6.0",
+          "jsr:@skmtc/gen-csharp-stj@0.6.1",
           "jsr:@skmtc/lang-csharp@0.12.0",
           "jsr:@std/assert@^1.0.10"
         ]
@@ -495,7 +495,7 @@
       "gen-php-guzzle": {
         "dependencies": [
           "jsr:@skmtc/core@0.87.0",
-          "jsr:@skmtc/gen-php-dto@0.6.0",
+          "jsr:@skmtc/gen-php-dto@0.6.1",
           "jsr:@skmtc/lang-php@0.6.0",
           "jsr:@std/assert@^1.0.10"
         ]
