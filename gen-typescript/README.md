@@ -83,9 +83,10 @@ The types are in `src/types/`, one file for each model:
   `exactOptionalPropertyTypes` on or off. Each import is an `import type`, so
   the `.ts` at the end of its path needs no compiler option. Checked with
   TypeScript 5.9 and `moduleResolution: bundler`.
-- **Formatting.** The generator does not format its output. Run your
-  formatter on the folder. The examples on this page are shown after
-  Prettier.
+- **Formatting.** The generator does not format its output. Put
+  `"format": [{ "formatter": "oxfmt" }]` in the `settings` of
+  `skmtc.config.json`, or run your formatter on the folder. The examples on
+  this page are shown after `oxfmt`.
 - **Versions.** The package is at 0.x: a minor release can change the output.
   `skmtc install` pins an exact version, so the output changes only when you
   update.
