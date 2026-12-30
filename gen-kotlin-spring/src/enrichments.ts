@@ -24,7 +24,16 @@ const isRoutePrefix = (value: string): boolean => /^(?:\/[\w\-.~%]+)+$/.test(val
  * service-seam signature and the controller delegation in lockstep.
  */
 export const springOperationSchema = setting(
-  v.object({ serviceMethodName: setting(v.string()) })
+  v.object({
+    serviceMethodName: setting(
+      v.pipe(
+        v.string(),
+        v.description(
+          'The name of the method of this operation in the service interface. The controller calls the method by the same name. The default is the HTTP method and the path in camel case, for example `getCustomersId`.'
+        )
+      )
+    )
+  })
 )
 
 /** What a run without `basePackage` reports, so the setting is named. */
@@ -45,6 +54,9 @@ export const generatorConfigSchema = v.object({
     v.check(
       isKotlinPackage,
       'gen-kotlin-spring: basePackage must be a dot-separated Kotlin package name'
+    ),
+    v.description(
+      'Required. The Kotlin package of the generated `<Tag>Api` and `ApiError` files, for example `com.acme.api`. It can be the same package as the models or a different one. There is no default.'
     )
   ),
   /**
@@ -71,6 +83,9 @@ export const generatorConfigSchema = v.object({
       v.check(
         isRoutePrefix,
         'gen-kotlin-spring: routePrefix must be `/`-led path segments, e.g. `/api` — no trailing slash'
+      ),
+      v.description(
+        'A path in front of each route, for example `/api`. Each controller gets a class-level `@RequestMapping` with this path. Start it with `/` and do not end it with `/`. The default is no prefix.'
       )
     )
   ),
@@ -84,7 +99,14 @@ export const generatorConfigSchema = v.object({
    *
    * The parsed value is a `Maybe`, and `nothing` reads as off.
    */
-  emitServiceImplementations: setting(v.boolean())
+  emitServiceImplementations: setting(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        'With `true`, the generator writes a `Default<Tag>Service` class next to each `<Tag>Api`, and each method of the class throws a 501 error. Copy the class out and set this to `false` before you write logic in it. The default is `false`.'
+      )
+    )
+  )
 }, basePackageRequired)
 
 export type GeneratorConfig = v.InferOutput<typeof generatorConfigSchema>

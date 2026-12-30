@@ -20,6 +20,9 @@ export const subjectSchema = setting(
         v.check(
           name => sanitizeIdentifier(name) === name,
           issue => `gen-arktype: name '${issue.input}' is not a valid identifier`
+        ),
+        v.description(
+          'The name of the arktype schema of this model. The file of the model gets the same name. The default is the name of the model in camel case, for example `orderItem`. Two models with the same name stop the run, so set a name for one of them.'
         )
       )
     )

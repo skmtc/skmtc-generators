@@ -14,7 +14,14 @@ import { sanitizeIdentifier } from '@skmtc/lang-typescript'
  */
 export const generatorSchema = setting(
   v.object({
-    applyDefaults: setting(v.boolean())
+    applyDefaults: setting(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          'With `true`, a schema that has a `default` in the API document gets `.default(value)`. A key with a default is then optional in `z.input` and always present in `z.infer`. The default is `false`.'
+        )
+      )
+    )
   })
 )
 
@@ -36,6 +43,9 @@ export const subjectSchema = setting(
         v.check(
           name => sanitizeIdentifier(name) === name,
           issue => `gen-zod: name '${issue.input}' is not a valid identifier`
+        ),
+        v.description(
+          'The name of the Zod schema of this model. The file of the model gets the same name. The default is the name of the model in camel case, for example `orderItem`. Two models with the same name stop the run, so set a name for one of them.'
         )
       )
     )

@@ -20,7 +20,13 @@ export type FormatterModule<F> = (props: { value: Normalize<F> }) => unknown`
 // the option is always the `id` of the item), the optional
 // `module` references a consumer-side option renderer.
 export const inputItem = v.object({
-  moduleSelect: v.pipe(moduleSelect(formatterModuleType), v.title('Formatter'))
+  moduleSelect: v.pipe(
+    moduleSelect(formatterModuleType),
+    v.title('Formatter'),
+    v.description(
+      '`schemaPath` is the path to the property of the list item that each option shows. `module` is an optional component of yours that renders the option, with the property as its `value` prop. Without `module`, the option shows the property as text.'
+    )
+  )
 })
 
 export type InputItem = v.InferOutput<typeof inputItem>
@@ -28,7 +34,12 @@ export type InputItem = v.InferOutput<typeof inputItem>
 // The subject-scoped leaf — the per-operation select override.
 export const inputSchema = setting(
   v.object({
-    input: inputItem
+    input: v.pipe(
+      inputItem,
+      v.description(
+        'What each option of the select shows. The value of an option stays the `id` of the list item. The default is an option that shows the `id`.'
+      )
+    )
   })
 )
 

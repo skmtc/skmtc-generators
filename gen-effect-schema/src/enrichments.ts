@@ -13,7 +13,14 @@ import { sanitizeIdentifier } from '@skmtc/lang-typescript'
  */
 export const generatorSchema = setting(
   v.object({
-    defaults: setting(v.boolean()),
+    defaults: setting(
+      v.pipe(
+        v.boolean(),
+        v.description(
+          'With `true`, a schema that has a `default` in the API document uses that default when it decodes a value. Set it only when each default in the document is a valid value of its own schema. The default is `false`.',
+        ),
+      ),
+    ),
   }),
 )
 
@@ -35,6 +42,9 @@ export const subjectSchema = setting(
         v.check(
           name => sanitizeIdentifier(name) === name,
           issue => `gen-effect-schema: name '${issue.input}' is not a valid identifier`
+        ),
+        v.description(
+          'The name of the Effect schema of this model. The file of the model gets the same name. The default is the name of the model in Pascal case, for example `OrderItem`. Two models with the same name stop the run, so set a name for one of them.'
         )
       )
     )
