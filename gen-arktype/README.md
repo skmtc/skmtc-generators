@@ -71,6 +71,10 @@ set `name` on one of them in `skmtc.config.json`:
 Write a pointer with no percent escapes: `#/paths/~1x~1{id}/…`, also when the
 `$ref` in the document has `%7Bid%7D`.
 
+Write the settings of a model below `main` only. A model has one type, and
+each reference to the model names that type. The run reports another
+variant as `notSupported` in `manifest.results`, and writes nothing for it.
+
 To make the run fail at the second model, set
 `settings.generate.deduplicate` to `none` in `skmtc.config.json`. The run
 then fails with `Registered definition mismatch`.
