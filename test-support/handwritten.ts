@@ -1,3 +1,4 @@
+// deno-lint-ignore-file skmtc/no-template-imports -- test code, not generator output: each constant is the whole text of a hand-written file, which a typecheck test writes to disk
 /**
  * Files that a project writes by hand beside generated output, as source
  * text, for more than one package. A typecheck test writes them next to a
