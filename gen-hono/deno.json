@@ -1,10 +1,10 @@
 {
   "name": "@skmtc/gen-hono",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "license": "MIT",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.7.0",
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.7.1",
     "@skmtc/core": "jsr:@skmtc/core@0.85.0",
     "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.0"
   },
