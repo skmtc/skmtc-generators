@@ -1,6 +1,7 @@
 import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { Availability, ParameterOverride, PropertyOverride } from './enrichments.ts'
+import { CliWords } from './CliWords.ts'
 import { ForgeExtensions } from './ForgeExtensions.ts'
 import { OperationVendorExtensions } from './VendorExtensions.ts'
 
@@ -38,8 +39,8 @@ export class CommandDocument {
   /**
    * What the document says about each command of the operation, by variant
    * (spec R3a). `main` is the first alias, or the operation's own keys when
-   * it has no aliases. Each other alias has the variant of its full name:
-   * `workflows-instances-resume`. Empty for `x-forge-aliases: []`.
+   * it has no aliases. Each other alias has the variant of its full name in
+   * kebab-case: `workflows-instances-resume`. Empty for `x-forge-aliases: []`.
    */
   variants: Record<string, CommandDocument>
   /** A sentence for each value left out: the command logs it as a warning. */
@@ -72,8 +73,10 @@ export class CommandDocument {
     this.problems = forge.problems
 
     const [main, ...others] = this.aliases.valueOr([this])
+    // The words of the command's full name, in kebab-case, as the command line has them. The document
+    // author writes the names, and a variant name is a key of the config: `createToken` is `create-token`.
     const named = others.map((alias): [string, CommandDocument] => [
-      [...alias.group.valueOr([]), alias.name.valueOr('')].join('-'),
+      new CliWords({ text: [...alias.group.valueOr([]), alias.name.valueOr('')].join(' ') }).kebab,
       alias,
     ])
 

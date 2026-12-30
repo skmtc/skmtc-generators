@@ -226,3 +226,18 @@ Deno.test('the enrichment defaults have one variant for each alias, and the vari
 
   assertEquals(commandFiles(added.artifacts), ['src/cli/a/again.generated.ts', 'src/cli/a/stop.generated.ts'])
 })
+
+Deno.test('a variant name of the seed is the full name of its command in kebab-case', () => {
+  // The document author writes the names: a variant name is a key of the config, and must not carry their case or punctuation.
+  const document = aliasedDocument([
+    { 'x-forge-group-name': 'a', 'x-forge-method-name': 'pause' },
+    { 'x-forge-group-name': ['kv_namespace', 'apiTokens'], 'x-forge-method-name': 'createToken' },
+    { 'x-forge-group-name': 'a', 'x-forge-method-name': 'db:migrate' },
+  ])
+
+  assertEquals(
+    Object.keys(defaults({ document })?.['/a/{id}/status'].patch ?? {}),
+    ['main', 'kv-namespace-api-tokens-create-token', 'a-db-migrate'],
+  )
+  assertNoResultErrors(runSeeded(document).manifest)
+})
