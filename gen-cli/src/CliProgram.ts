@@ -6,7 +6,7 @@ import { CliDescription, CliExitOverride, CliGlobalOption } from './CliCalls.ts'
 import { CliLazyChild } from './CliLazyChild.ts'
 import type { CliChild } from './base.ts'
 import { CliParent } from './CliParent.ts'
-import type { ParentPath } from './CommandPlace.ts'
+import type { ProgramPath } from './CommandPlace.ts'
 import { GroupCatalog } from './GroupCatalog.ts'
 import { LIB_LAZY } from './paths.ts'
 import { ProgramSettings } from './ProgramSettings.ts'
@@ -22,7 +22,7 @@ import { ProgramSettings } from './ProgramSettings.ts'
  * file of the child on demand, so this Index does not import its members. `bin.ts` calls
  * `cli.loadCalled(args)`, which loads only the child that the arguments call.
  */
-export class CliProgram extends CliParent {
+export class CliProgram extends CliParent<ProgramPath> {
   /** The name of the program's binary. */
   cliName: string
   // Spec R42: no import of a child in the program's file.
@@ -37,7 +37,7 @@ export class CliProgram extends CliParent {
   /** Spec R8: one global option for each context parameter. */
   contextOptions: List<CliGlobalOption>
 
-  constructor(args: IndexConstructorArgs<ParentPath>) {
+  constructor(args: IndexConstructorArgs<ProgramPath>) {
     const { context } = args
     const settings = new ProgramSettings({ context })
     const destinationPath = args.settings.exportPath

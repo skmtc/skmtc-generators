@@ -1,13 +1,12 @@
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import { Maybe } from '@skmtc/core/Nothing'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
-import invariant from 'tiny-invariant'
 import { CliDescription, CliExitOverride, CliHelpAfter } from './CliCalls.ts'
 import { CliChildRef } from './CliChildRef.ts'
 import type { CliChild } from './base.ts'
 import { CliParent } from './CliParent.ts'
 import { CliProgram } from './CliProgram.ts'
-import { type ParentPath, ProgramPath } from './CommandPlace.ts'
+import { type GroupPath, ProgramPath } from './CommandPlace.ts'
 import type { GroupHelp } from './enrichments.ts'
 
 /**
@@ -16,7 +15,7 @@ import type { GroupHelp } from './enrichments.ts'
  * the command tree as its params: the entry inserts each child into it, and
  * the engine writes the import of each child into its file.
  */
-export class CliGroup extends CliParent {
+export class CliGroup extends CliParent<GroupPath> {
   /** The group's name on the command line. */
   cliName: string
   /** A group is never left out of help. */
@@ -29,13 +28,11 @@ export class CliGroup extends CliParent {
   epilogue: Maybe<CliHelpAfter>
   exitOverride: CliExitOverride
 
-  constructor(args: IndexConstructorArgs<ParentPath>) {
+  constructor(args: IndexConstructorArgs<GroupPath>) {
     const { context, params: path, settings } = args
 
-    invariant(path.kind === 'group', 'a group is inserted with the path of a group')
-
     // The program builds the catalog of every group's help, one time.
-    const { catalog } = context.insert<CliProgram, ParentPath>({ projection: CliProgram, params: new ProgramPath() }).toValue()
+    const { catalog } = context.insert({ projection: CliProgram, params: new ProgramPath() }).toValue()
     // The group's help from the catalog. A group with none has no texts.
     const help: Partial<GroupHelp> = catalog.byKey.get(path.key) ?? {}
     const description = Maybe.fromUndefined(help.description)

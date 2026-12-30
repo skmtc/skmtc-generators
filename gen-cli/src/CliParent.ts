@@ -7,7 +7,7 @@ import type { ParentPath } from './CommandPlace.ts'
 import type { GroupCatalog } from './GroupCatalog.ts'
 
 /** Arguments for {@link CliParent}. */
-type CliParentArgs = IndexConstructorArgs<ParentPath> & {
+type CliParentArgs<Path extends ParentPath> = IndexConstructorArgs<Path> & {
   /** Every group's help text, built once by the program. */
   catalog: GroupCatalog
 }
@@ -18,7 +18,9 @@ type CliParentArgs = IndexConstructorArgs<ParentPath> & {
  * import of a child that has a file. The subclass renders its own calls,
  * then one call for each child.
  */
-export abstract class CliParent extends CliParentBase {
+export abstract class CliParent<Path extends ParentPath = ParentPath> extends CliParentBase {
+  /** The path of this parent: a subclass says which of the two it takes. */
+  declare params: Path
   catalog: GroupCatalog
   /** The identifier of each child, by its name on the command line. */
   names: Map<string, string>
@@ -27,7 +29,7 @@ export abstract class CliParent extends CliParentBase {
   /** The calls, one on each line. It reads `calls` when the file is written. */
   children: List<Stringable>
 
-  constructor({ catalog, ...args }: CliParentArgs) {
+  constructor({ catalog, ...args }: CliParentArgs<Path>) {
     super(args)
 
     this.catalog = catalog
