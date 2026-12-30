@@ -1,4 +1,4 @@
-export { sdkEntry, sdkEntry as default } from './src/mod.ts'
+export { sdkEntry, sdkEntry as default, sdkProjections } from './src/mod.ts'
 export { API_FILE, LIB_REQUEST } from './src/base.ts'
 export { type BodyKind, type BodyMedia, BodyMediaTypes, OperationBody } from './src/OperationBody.ts'
 export { ApiDocument } from './src/SdkApi.ts'

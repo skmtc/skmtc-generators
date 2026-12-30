@@ -1,7 +1,11 @@
-import { Maybe, nothing, type OasOperationProjectionConstructorArgs } from '@skmtc/core'
-import { TsProjection } from '@skmtc/gen-cli-typescript'
-import { List, type ListArray } from '@skmtc/lang-typescript'
-import { ARGS, LIB_REQUEST, SdkRequestBase, toArgsName } from './base.ts'
+import { CustomValue } from '@skmtc/core/CustomValue'
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import { OasObject } from '@skmtc/core/OasObject'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import { toTsValue, TsProjection } from '@skmtc/gen-cli-typescript'
+import { ArgsBody } from './ArgsBody.ts'
+import { ARGS, BODY_ARG, LIB_REQUEST, SdkRequestBase, toArgsName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { RequestBody } from './RequestBody.ts'
 import { RequestPath } from './RequestPath.ts'
@@ -29,9 +33,9 @@ export class SdkRequest extends SdkRequestBase {
   method: string
   path: RequestPath
   /** `[exploded('name', args.query.name), exploded('page', args.query.page)]`, in the document's order. */
-  query: Maybe<ListArray<RequestValue>>
+  query: Maybe<List<RequestValue>>
   /** `[header('If-Match', args.headers['If-Match'])]`. */
-  headers: Maybe<ListArray<RequestValue>>
+  headers: Maybe<List<RequestValue>>
   security: RequestSecurity
   body: Maybe<RequestBody>
 
@@ -39,18 +43,37 @@ export class SdkRequest extends SdkRequestBase {
     super({ context, operation, settings })
 
     const destinationPath = settings.exportPath
-    const { path, query, headers, body, schema, isEmpty } = new OperationArgs({ operation })
-    const toValues = (parameters: typeof query): Maybe<ListArray<RequestValue>> =>
-      parameters.length === 0 ? nothing : Maybe.fromUndefined(
-        List.toArray(parameters.map((parameter) => new RequestValue({ context, destinationPath, parameter }))),
+    const { path, query, headers, body, groups, isEmpty } = new OperationArgs({ operation })
+    const toValues = (parameters: typeof query): Maybe<List<RequestValue>> =>
+      parameters.length === 0 ? nothing : new Present(
+        new List(parameters.map((parameter) => new RequestValue({ context, destinationPath, parameter }))),
       )
+    // A schema that a generator builds holds no object inside an object. So
+    // each kind of parameter, and the body, is in `args` as the type that the
+    // gen-typescript clone writes for it, in place.
+    const parameters = groups.reduce<OasObject>(
+      (schema, group) =>
+        schema.addProperty({
+          name: group.name,
+          schema: new CustomValue({
+            context,
+            value: toTsValue({ schema: group.schema, destinationPath, required: true, context }),
+          }),
+          required: true,
+        }),
+      OasObject.empty(),
+    )
+    const schema = body.schema === undefined ? parameters : parameters.addProperty({
+      name: BODY_ARG,
+      schema: new CustomValue({
+        context,
+        value: new ArgsBody({ context, destinationPath, schema: body.schema, bytes: body.raw !== undefined }),
+      }),
+      required: body.required,
+    })
 
-    this.argsType = isEmpty ? nothing : Maybe.fromUndefined(
-      context.insertNormalizedModel(TsProjection, {
-        schema,
-        fallbackName: toArgsName(settings.identifier.name),
-        destinationPath,
-      }).identifier.name,
+    this.argsType = isEmpty ? nothing : new Present(
+      this.insert({ projection: TsProjection, schema, name: toArgsName(settings.identifier.name) }).toName(),
     )
     this.method = operation.method.toUpperCase()
     this.path = new RequestPath({ context, destinationPath, path: operation.path, parameters: path })
@@ -59,7 +82,7 @@ export class SdkRequest extends SdkRequestBase {
     this.security = new RequestSecurity({ context, destinationPath, operation })
     this.body = body.media === undefined
       ? nothing
-      : Maybe.fromUndefined(new RequestBody({ context, destinationPath, media: body.media, raw: body.raw }))
+      : new Present(new RequestBody({ context, destinationPath, media: body.media, raw: body.raw }))
 
     this.register({ imports: { [LIB_REQUEST]: [{ name: 'ApiRequest', type: 'type' }] } })
   }
@@ -68,8 +91,8 @@ export class SdkRequest extends SdkRequestBase {
     return `(${this.argsType.map((type) => `${ARGS}: ${type}`)}): ApiRequest => ({
   method: '${this.method}',
   path: ${this.path},
-  ${this.query.map((values) => `query: ${values},`)}
-  ${this.headers.map((values) => `headers: ${values},`)}
+  ${this.query.map((values) => `query: [${values}],`)}
+  ${this.headers.map((values) => `headers: [${values}],`)}
   ${this.security}
   ${this.body}
 })`

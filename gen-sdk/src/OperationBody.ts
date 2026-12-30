@@ -1,14 +1,11 @@
-import {
-  Maybe,
-  OasObject,
-  type OasOperation,
-  type OasRef,
-  type OasRequestBody,
-  type OasSchema,
-  OasString,
-  OasUnion,
-  OasUnknown,
-} from '@skmtc/core'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import { OasObject } from '@skmtc/core/OasObject'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasRequestBody } from '@skmtc/core/OasRequestBody'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import { OasString } from '@skmtc/core/OasString'
+import { OasUnknown } from '@skmtc/core/OasUnknown'
 import { match, P } from 'ts-pattern'
 
 /** How the SDK encodes a body of one media type. */
@@ -41,8 +38,8 @@ type OperationBodyArgs = {
  * an entry can ask it which operations it supports.
  */
 export class BodyMediaTypes {
-  /** `undefined` when the operation has no body. */
-  requestBody: OasRequestBody | undefined
+  /** `nothing` when the operation has no body. */
+  requestBody: Maybe<OasRequestBody>
   mediaTypes: BodyMedia[]
   /** The media type the SDK sends: the first JSON type, else the first. `undefined` when there is none. */
   sent: BodyMedia | undefined
@@ -55,17 +52,23 @@ export class BodyMediaTypes {
   supported: boolean
 
   constructor({ operation }: OperationBodyArgs) {
-    this.requestBody = operation.requestBody?.resolve()
-    this.mediaTypes = Object.keys(this.requestBody?.content ?? {}).flatMap((mediaType) => {
-      const kind = toBodyKind(mediaType)
+    this.requestBody = operation.requestBody.map((body) => body.resolve())
+    this.mediaTypes = this.requestBody
+      .map(({ content }) => Object.keys(content))
+      .valueOr([])
+      .flatMap((mediaType) => {
+        const kind = toBodyKind(mediaType)
 
-      return kind === undefined ? [] : [{ mediaType, kind }]
-    })
+        return kind === undefined ? [] : [{ mediaType, kind }]
+      })
     this.sent = this.mediaTypes.find(({ kind }) => kind === 'json') ?? this.mediaTypes.at(0)
     this.raw = this.sent?.kind === 'raw' ? undefined : this.mediaTypes.find(({ kind }) => kind === 'raw')
-    this.supported = this.requestBody === undefined || this.sent !== undefined
+    this.supported = this.requestBody.isNothing() || this.sent !== undefined
   }
 }
+
+/** The schema of a body: the document's, or one of the three that stand in where the document gives none. */
+export type BodySchema = OasSchema | OasRef<'schema'>
 
 /**
  * The body that the SDK sends for an operation. A body can have several
@@ -90,29 +93,54 @@ export class OperationBody {
    * Where the document gives no schema, a text body is bytes, a JSON body is
    * any value, and a form is an object of any values.
    */
-  schema: OasSchema | OasRef<'schema'> | undefined
-  /** What a caller gives as the body: what `schema` says, or that or bytes when the body has a `raw` type. */
-  accepted: OasSchema | OasRef<'schema'> | undefined
+  schema: BodySchema | undefined
 
   constructor({ operation }: OperationBodyArgs) {
     const { requestBody, sent, raw } = new BodyMediaTypes({ operation })
-    const bytes = new OasString({ ...OasString.filler, format: Maybe.fromUndefined('binary') })
-    const given = sent === undefined ? undefined : requestBody?.toSchema(sent.mediaType)
+    // The three schemas that stand in for one the document does not give.
+    // No document has them, so each field is written here.
+    const anyValue = new OasUnknown({ title: nothing, description: nothing, example: nothing })
+    const bytes = new OasString({
+      title: nothing,
+      description: nothing,
+      format: new Present('binary'),
+      default: nothing,
+      pattern: nothing,
+      enums: nothing,
+      maxLength: nothing,
+      minLength: nothing,
+      example: nothing,
+    })
+    const anyObject = new OasObject({
+      title: nothing,
+      description: nothing,
+      externalDocs: nothing,
+      default: nothing,
+      additionalProperties: new Present(anyValue),
+      maxProperties: nothing,
+      minProperties: nothing,
+      enums: nothing,
+      example: nothing,
+    })
+    // The parser makes the schema of a body a model. One that is an array or
+    // a scalar is a model only for that (`origin: 'root'`), and the SDK writes
+    // its type in place.
+    const given: Maybe<BodySchema> = sent === undefined ? nothing : requestBody
+      .map((body) => body.toSchema(sent.mediaType))
+      .map((ref) => ref.origin === 'root' ? ref.resolve() : ref)
 
     this.media = sent
     this.raw = raw
-    this.required = requestBody?.required === true
+    this.required = requestBody.map(({ required }) => required === true).valueOr(false)
     this.schema = match(sent)
+      .returnType<BodySchema | undefined>()
       .with(undefined, () => undefined)
       .with(
         { kind: 'raw', mediaType: P.when((type) => type.toLowerCase() === 'application/octet-stream') },
         () => bytes,
       )
-      .with({ kind: 'raw' }, () => given ?? bytes)
-      .with({ kind: 'json' }, () => given ?? new OasUnknown(OasUnknown.filler))
-      .otherwise(() => given ?? new OasObject({ ...OasObject.filler, additionalProperties: true }))
-    this.accepted = this.schema === undefined || raw === undefined
-      ? this.schema
-      : new OasUnion({ ...OasUnion.filler, members: [this.schema, bytes] })
+      .with({ kind: 'raw' }, () => given.valueOr(bytes))
+      .with({ kind: 'json' }, () => given.valueOr(anyValue))
+      .otherwise(() => given.valueOr(anyObject))
   }
 }

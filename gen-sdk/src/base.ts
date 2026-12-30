@@ -1,5 +1,6 @@
 import { capitalize, decapitalize, type OasOperation, toEndpointName, withVariant } from '@skmtc/core'
-import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
+import { sanitizeIdentifier, toTsOasOperationProjectionBase, toTsParamsProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 
@@ -57,8 +58,8 @@ export const SdkCallBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
 
   toIdentifierType: () => ({ type: 'variable' }),
 
-  toExportPath({ operation, variant }): string {
-    return toFile(toFunctionName({ operation, variant }))
+  toExportPath({ operation, variant, toWorkspacePath }): WorkspacePath {
+    return toWorkspacePath(toFile(toFunctionName({ operation, variant })))
   },
 })
 
@@ -72,9 +73,20 @@ export const SdkRequestBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
 
   toIdentifierType: () => ({ type: 'variable' }),
 
-  toExportPath({ operation, variant }): string {
-    return toFile(toFunctionName({ operation, variant }))
+  toExportPath({ operation, variant, toWorkspacePath }): WorkspacePath {
+    return toWorkspacePath(toFile(toFunctionName({ operation, variant })))
   },
+})
+
+/** The base of `api`. It has no subject and no params: the document has one. */
+export const SdkApiBase = toTsParamsProjectionBase({
+  id: denoJson.name,
+
+  toIdentifierName: () => API_NAME,
+
+  toIdentifierType: () => ({ type: 'variable' }),
+
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(API_FILE),
 })
 
 /** A name in upper snake case, for an environment variable: `Fixture API` gives `FIXTURE_API`. */

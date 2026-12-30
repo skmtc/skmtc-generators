@@ -1,6 +1,7 @@
-import { Maybe, nothing, type OasOperationProjectionConstructorArgs, OasVoid } from '@skmtc/core'
+import type { Maybe } from '@skmtc/core/Nothing'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { ZodProjection } from '@skmtc/gen-cli-zod'
-import { ARGS, LIB_REQUEST, SdkCallBase, toResponseName } from './base.ts'
+import { ARGS, LIB_REQUEST, SdkCallBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { SdkRequest } from './SdkRequest.ts'
 
@@ -24,17 +25,13 @@ export class SdkCall extends SdkCallBase {
   constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
     super({ context, operation, settings })
 
-    const request = this.insertOperation(SdkRequest, operation)
-    const schema = operation.toSuccessResponse()?.resolve().toSchema()
+    const request = this.insert({ projection: SdkRequest, operation, variant: settings.variant })
 
-    this.argsType = request.definition.value.argsType
+    this.argsType = request.toValue().argsType
     this.requestName = request.toName()
-    this.responseSchema = schema === undefined || schema instanceof OasVoid ? nothing : Maybe.fromUndefined(
-      context.insertNormalizedModel(ZodProjection, {
-        schema,
-        fallbackName: toResponseName(settings.identifier.name),
-        destinationPath: settings.exportPath,
-      }).identifier.name,
+    // The parser makes the schema of a response a model, so it has a name and a file of its own.
+    this.responseSchema = operation.toSuccessSchema().map((ref) =>
+      this.insert({ projection: ZodProjection, ref }).toName()
     )
 
     this.register({

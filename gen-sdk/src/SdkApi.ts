@@ -1,9 +1,9 @@
 import { type GenerateContextType, type OasSecurityScheme, toGeneratorEnrichment } from '@skmtc/core'
-import { TsSnippet } from '@skmtc/lang-typescript'
+import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
 import invariant from 'tiny-invariant'
 import { match, P } from 'ts-pattern'
 import denoJson from '../deno.json' with { type: 'json' }
-import { API_FILE, LIB_REQUEST, toConstantName } from './base.ts'
+import { LIB_REQUEST, SdkApiBase, toConstantName } from './base.ts'
 import { type AuthOverride, generatorEnrichmentSchema } from './enrichments.ts'
 
 /** One way to authenticate, as the request base file reads it. */
@@ -110,30 +110,27 @@ export class ApiDocument {
   }
 }
 
-/** Arguments for {@link SdkApi}. */
-type SdkApiArgs = {
-  context: GenerateContextType
-  document: ApiDocument
-}
-
 /**
  * `api` in `@/sdk/api.generated.ts`: the base URL, the environment prefix and
  * every security scheme. It is data that the request base file reads, so it
- * is written as an object literal.
+ * is written as an object literal. The document has one: the first insert
+ * builds it, and each later insert finds it.
  */
-export class SdkApi extends TsSnippet {
+export class SdkApi extends SdkApiBase {
   baseUrl: string
   envPrefix: string
   auth: ApiDocument['auth']
 
-  constructor({ context, document }: SdkApiArgs) {
-    super({ context })
+  constructor(args: ParamsProjectionConstructorArgs) {
+    super(args)
+
+    const document = new ApiDocument({ context: args.context })
 
     this.baseUrl = document.baseUrl
     this.envPrefix = document.envPrefix
     this.auth = document.auth
 
-    this.register({ imports: { [LIB_REQUEST]: [{ name: 'Api', type: 'type' }] }, destinationPath: API_FILE })
+    this.register({ imports: { [LIB_REQUEST]: [{ name: 'Api', type: 'type' }] } })
   }
 
   override toString(): string {

@@ -3,11 +3,12 @@ import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import { ARGS, BODY_ARG, LIB_REQUEST } from './base.ts'
 import type { BodyMedia } from './OperationBody.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Arguments for {@link RequestBody}. */
 type RequestBodyArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   media: BodyMedia
   /** The raw media type that bytes are sent as, when the body has one next to `media`. */
   raw: BodyMedia | undefined

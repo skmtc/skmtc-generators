@@ -1,19 +1,14 @@
 import type { GenerateContextType, OasOperation } from '@skmtc/core'
-import {
-  createVariable,
-  defineAndRegister,
-  handlePropertyName,
-  List,
-  type ListArray,
-  TsSnippet,
-} from '@skmtc/lang-typescript'
-import { API_FILE, API_NAME } from './base.ts'
+import { List } from '@skmtc/core/List'
+import { handlePropertyName, TsSnippet } from '@skmtc/lang-typescript'
+import { API_NAME } from './base.ts'
 import { ApiDocument, SdkApi } from './SdkApi.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Arguments for {@link RequestSecurity}. */
 type RequestSecurityArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
 }
 
@@ -25,7 +20,7 @@ type RequestSecurityArgs = {
  * API does not have is a type error.
  */
 export class RequestSecurity extends TsSnippet {
-  alternatives: ListArray<ListArray<string>>
+  alternatives: List<SecurityAlternative>
 
   constructor({ context, destinationPath, operation }: RequestSecurityArgs) {
     super({ context })
@@ -38,24 +33,39 @@ export class RequestSecurity extends TsSnippet {
     // An alternative with a scheme that `api` does not have cannot be met, so it is left out.
     const met = alternatives.filter((names) => names.every((name) => document.auth[name] !== undefined))
 
-    this.alternatives = List.toArray(
-      met.map((names) => List.toArray(names.map((name) => handlePropertyName(name, `${API_NAME}.auth`)))),
-    )
+    this.alternatives = new List(met.map((names) => new SecurityAlternative({ context, names })))
 
-    // An empty list would write an import of nothing.
-    this.register({ imports: met.flat().length === 0 ? {} : { [API_FILE]: [API_NAME] }, destinationPath })
+    // `api` is one definition for the document, and every request inserts it,
+    // so its file is there for an API with no scheme too. Only a request
+    // that names a scheme imports it: the insert with a file writes the import.
+    const api = { projection: SdkApi }
 
-    // `api` is one definition for the document. The first request that is built writes it.
-    if (context.findDefinition({ name: API_NAME, exportPath: API_FILE }) === undefined) {
-      defineAndRegister(context, {
-        identifier: createVariable(API_NAME),
-        value: new SdkApi({ context, document }),
-        destinationPath: API_FILE,
-      })
-    }
+    context.insert(met.flat().length === 0 ? api : { ...api, destinationPath })
   }
 
   override toString(): string {
-    return `security: ${this.alternatives},`
+    return `security: [${this.alternatives}],`
+  }
+}
+
+/** Arguments for {@link SecurityAlternative}. */
+type SecurityAlternativeArgs = {
+  context: GenerateContextType
+  /** The names of the schemes, under `components.securitySchemes`. */
+  names: string[]
+}
+
+/** `[api.auth.bearerAuth, api.auth.apiKey]`: the schemes that one alternative sends together. */
+class SecurityAlternative extends TsSnippet {
+  schemes: List<string>
+
+  constructor({ context, names }: SecurityAlternativeArgs) {
+    super({ context })
+
+    this.schemes = new List(names.map((name) => handlePropertyName(name, `${API_NAME}.auth`)))
+  }
+
+  override toString(): string {
+    return `[${this.schemes}]`
   }
 }

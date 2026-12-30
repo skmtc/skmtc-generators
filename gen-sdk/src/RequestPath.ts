@@ -2,11 +2,12 @@ import type { GenerateContextType, OasParameter } from '@skmtc/core'
 import { handlePropertyName, toPathTemplate, TsSnippet } from '@skmtc/lang-typescript'
 import { ARGS, PATH_ARGS } from './base.ts'
 import { RequestValue } from './RequestValue.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Arguments for {@link RequestPath}. */
 type RequestPathArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The operation's path, as the document writes it: `/accounts/{account_id}/d1/database`. */
   path: string
   /** The operation's path parameters. */

@@ -2,11 +2,12 @@ import type { GenerateContextType, OasParameter } from '@skmtc/core'
 import { handlePropertyName, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import { ARGS, HEADER_ARGS, LIB_REQUEST, PATH_ARGS, QUERY_ARGS } from './base.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Arguments for {@link RequestValue}. */
 type RequestValueArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   parameter: OasParameter
 }
 

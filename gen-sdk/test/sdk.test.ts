@@ -49,8 +49,15 @@ Deno.test('every operation with no body, or a body the SDK can encode, has a fil
     'src/sdk/updateApiDatabasesDatabaseIdDump.generated.ts',
     'src/sdk/updateApiDatabasesDatabaseIdLabels.generated.ts',
     'src/sdk/updateApiDatabasesDatabaseIdNote.generated.ts',
+    // The parser makes each inline object of a body or a response a model, named from its operation.
+    'src/types/CreateApiDatabasesDatabaseIdImportBody.generated.ts',
+    'src/types/CreateApiTokensBody.generated.ts',
+    'src/types/CreateApiTokensRefreshBody.generated.ts',
     'src/types/Database.generated.ts',
+    'src/types/GetApiDatabasesResponse.generated.ts',
     'src/types/NewDatabase.generated.ts',
+    'src/types/PatchApiDatabasesDatabaseIdNameBody.generated.ts',
+    'src/types/UpdateApiDatabasesDatabaseIdLabelsBody.generated.ts',
   ])
   assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
 })
@@ -58,7 +65,11 @@ Deno.test('every operation with no body, or a body the SDK can encode, has a fil
 Deno.test('a multipart body is a form, and a binary property of it is a Blob', async () => {
   const upload = await toFile('createApiDatabasesDatabaseIdImport')
 
-  assertStringIncludes(upload, `body: { file: Blob; label?: string | undefined }`)
+  assertStringIncludes(upload, `body: CreateApiDatabasesDatabaseIdImportBody`)
+  assertStringIncludes(
+    await toFormatted(artifacts['src/types/CreateApiDatabasesDatabaseIdImportBody.generated.ts']),
+    `export type CreateApiDatabasesDatabaseIdImportBody = { file: Blob; label?: string | undefined }`,
+  )
   assertStringIncludes(upload, `body: multipartBody(args.body),`)
 })
 
@@ -68,7 +79,7 @@ Deno.test('a raw body is sent as it is, with its media type: bytes with no schem
 
   assertStringIncludes(dump, `body: Blob`)
   assertStringIncludes(dump, `body: rawBody(args.body, 'application/octet-stream'),`)
-  assertStringIncludes(note, `body?: string | undefined`)
+  assertStringIncludes(note, `body?: string`)
   assertStringIncludes(note, `body: rawBody(args.body, 'text/plain'),`)
 })
 
@@ -122,7 +133,7 @@ Deno.test('a body with a raw media type next to another takes bytes too, and sen
 
   assertStringIncludes(
     script,
-    `export type UpdateApiScriptsNameRequestArgs = { path: { name: string }; body: { metadata?: string | undefined } | Blob }`,
+    `export type UpdateApiScriptsNameRequestArgs = { path: { name: string }; body: UpdateApiScriptsNameBody | Blob }`,
   )
   assertStringIncludes(
     script,
@@ -168,7 +179,11 @@ Deno.test('a body that the document gives no schema is sent: any value as JSON, 
 Deno.test('with several media types the JSON one is sent, also when it is not the first', async () => {
   const refresh = await toFile('createApiTokensRefresh')
 
-  assertStringIncludes(refresh, `body: { json_token?: string | undefined }`)
+  assertStringIncludes(refresh, `body: CreateApiTokensRefreshBody`)
+  assertStringIncludes(
+    await toFormatted(artifacts['src/types/CreateApiTokensRefreshBody.generated.ts']),
+    `export type CreateApiTokensRefreshBody = { json_token?: string | undefined }`,
+  )
   assertStringIncludes(refresh, `body: jsonBody(args.body),`)
 })
 
@@ -197,12 +212,16 @@ export const getApiDatabasesDatabaseId = async (client: ApiClient, args: GetApiD
   )
 })
 
-Deno.test('query and header parameters keep their style, and an inline response has a schema beside the function', async () => {
+Deno.test('query and header parameters keep their style, and an inline response is read with the model the parser makes of it', async () => {
   const file = await toFile('getApiDatabases')
 
   assertStringIncludes(file, `query: [joined('tag', args.query.tag), exploded('page', args.query.page)],`)
   assertStringIncludes(file, `headers: [header('X-Trace-Id', args.headers['X-Trace-Id'])],`)
-  assertStringIncludes(file, `export const getApiDatabasesResponse = z.object({ result: z.array(database) })`)
+  assertStringIncludes(file, `import { getApiDatabasesResponse } from '@/types/GetApiDatabasesResponse.generated.ts'`)
+  assertStringIncludes(
+    await toFormatted(artifacts['src/types/GetApiDatabasesResponse.generated.ts']),
+    `export const getApiDatabasesResponse = z.object({ result: z.array(database) })`,
+  )
   assertStringIncludes(file, `return getApiDatabasesResponse.parse(await readJson(response))`)
 })
 
@@ -220,7 +239,7 @@ Deno.test('a required body and an optional body are both the property body of ar
   assertStringIncludes(create, `export type CreateApiDatabasesRequestArgs = { body: NewDatabase }`)
   assertStringIncludes(create, `body: jsonBody(args.body),`)
   assertStringIncludes(create, `await readNothing(response)`)
-  assertStringIncludes(labels, `body?: ({ color?: string | undefined }) | undefined`)
+  assertStringIncludes(labels, `body?: UpdateApiDatabasesDatabaseIdLabelsBody`)
   assertStringIncludes(labels, `body: jsonBody(args.body),`)
 })
 
