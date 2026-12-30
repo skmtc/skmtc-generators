@@ -1,18 +1,22 @@
 import * as v from 'valibot'
+import type { Enrichments } from '@skmtc/core/Enrichments'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { setting } from '@skmtc/core/setting'
 
-const fetchSettings = setting(
+type FetchSettings = Maybe<{ baseUrl: Maybe<string> }>
+
+const fetchSettings: v.GenericSchema<unknown, FetchSettings> = setting(
   v.object({
     baseUrl: setting(v.string())
   })
 )
 
-export const enrichmentSchema = v.object({
+export type EnrichmentSchema = Enrichments<FetchSettings, FetchSettings>
+
+export const enrichmentSchema: v.GenericSchema<unknown, EnrichmentSchema> = v.object({
   subject: fetchSettings,
   generator: fetchSettings,
   stack: v.undefined()
 })
 
-export type EnrichmentSchema = v.InferOutput<typeof enrichmentSchema>
-
-export const toEnrichmentSchema = () => enrichmentSchema
+export const toEnrichmentSchema = (): v.GenericSchema<unknown, EnrichmentSchema> => enrichmentSchema
