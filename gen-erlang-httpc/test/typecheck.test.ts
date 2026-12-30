@@ -171,3 +171,42 @@ Deno.test({
     }), [])
   },
 })
+
+Deno.test({
+  name: 'typecheck - two operations that give one function name compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const toPath = (...names: string[]) => ({
+      get: {
+        tags: ['things'],
+        parameters: names.map((name) => ({
+          name,
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+        })),
+        responses: { '204': { description: 'done' } },
+      },
+    })
+
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'One name', version: '1.0.0' },
+      paths: {
+        '/orders': toPath(),
+        '/orders.': toPath(),
+        '/pets/{pet_id}': toPath('pet_id'),
+        '/pets/{petID}': toPath('petID'),
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), ['petstore/src/things_api.erl'])
+
+    assertEquals(await checkErlang({
+      artifacts: {
+        ...artifacts,
+        'petstore/src/api_client.erl': await read('../base-files/api_client.erl'),
+      },
+    }), [])
+  },
+})

@@ -100,3 +100,40 @@ Deno.test({
     assertEquals(await checkPhp({ artifacts, baseFiles, packages }), [])
   },
 })
+
+Deno.test({
+  name: 'typecheck - two operations that give one method name compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const toPath = (...names: string[]) => ({
+      get: {
+        tags: ['things'],
+        parameters: names.map((name) => ({
+          name,
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+        })),
+        responses: { '204': { description: 'done' } },
+      },
+    })
+
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'One name', version: '1.0.0' },
+      paths: {
+        '/orders': toPath(),
+        '/orders/': toPath(),
+        '/application.changeStage': toPath(),
+        '/application.change_stage': toPath(),
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'src/Api/Client.php',
+      'src/Api/ThingsService.php',
+    ])
+
+    assertEquals(await checkPhp({ artifacts, baseFiles, packages }), [])
+  },
+})

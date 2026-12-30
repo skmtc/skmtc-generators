@@ -356,3 +356,124 @@ Deno.test({
     assertEquals(await checkRuby({ artifacts: await withClient(artifacts), gems: ['faraday'] }), [])
   },
 })
+
+Deno.test({
+  name: 'typecheck - a model with the name of a service compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Names', version: '1.0.0' },
+      paths: {
+        '/pets': {
+          get: {
+            tags: ['pets'],
+            responses: {
+              '200': {
+                description: 'ok',
+                content: {
+                  'application/json': { schema: { $ref: '#/components/schemas/PetsService' } },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          PetsService: { type: 'object', properties: { name: { type: 'string' } } },
+        },
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'pet_store/models.generated.rb',
+      'pet_store/models/pets_service.generated.rb',
+      'pet_store/pets_service.generated.rb',
+      'pet_store/services.generated.rb',
+    ])
+
+    assertEquals(await checkRuby({ artifacts: await withClient(artifacts), gems: ['faraday'] }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - two operations that give one method name compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const toPath = (...names: string[]) => ({
+      get: {
+        tags: ['things'],
+        parameters: names.map((name) => ({
+          name,
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+        })),
+        responses: { '204': { description: 'done' } },
+      },
+    })
+
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'One name', version: '1.0.0' },
+      paths: {
+        '/orders': toPath(),
+        '/orders.': toPath(),
+        '/envelope/{envelope_id}': toPath('envelope_id'),
+        '/envelope/{envelopeID}': toPath('envelopeID'),
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'pet_store/services.generated.rb',
+      'pet_store/things_service.generated.rb',
+    ])
+
+    assertEquals(await checkRuby({ artifacts: await withClient(artifacts), gems: ['faraday'] }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - two tags that give one service compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Tags', version: '1.0.0' },
+      paths: {
+        '/a': { get: { tags: ['v 1'], responses: { '204': { description: 'done' } } } },
+        '/b': { get: { tags: ['v1'], responses: { '204': { description: 'done' } } } },
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'pet_store/services.generated.rb',
+      'pet_store/v1_service.generated.rb',
+    ])
+
+    assertEquals(await checkRuby({ artifacts: await withClient(artifacts), gems: ['faraday'] }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - an SDK with an operation that the run leaves out compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Tags', version: '1.0.0' },
+      paths: {
+        '/a': { get: { tags: ['v 1'], responses: { '204': { description: 'done' } } } },
+        '/b': { get: { tags: ['v1'], responses: { '204': { description: 'done' } } } },
+      },
+    }, { '/a': { get: [] } })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'pet_store/services.generated.rb',
+      'pet_store/v1_service.generated.rb',
+    ])
+
+    assertEquals(await checkRuby({ artifacts: await withClient(artifacts), gems: ['faraday'] }), [])
+  },
+})

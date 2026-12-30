@@ -206,3 +206,86 @@ Deno.test({
     assertEquals(await checkPython({ name: 'cake_shop', artifacts, baseFiles }), [])
   },
 })
+
+Deno.test({
+  name: 'typecheck - two tags that give one resource class compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Tags', version: '1.0.0' },
+      paths: {
+        '/a': { get: { tags: ['OAuth2'], responses: { '204': { description: 'done' } } } },
+        '/b': { get: { tags: ['OAuth 2'], responses: { '204': { description: 'done' } } } },
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'client.py',
+      'resources/o_auth2.py',
+    ])
+
+    assertEquals(await checkPython({ name: 'tags', artifacts, baseFiles }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - two tags that give one module, with two paths that give one name, compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const toResponse = (property: string, type: string) => ({
+      description: 'ok',
+      content: {
+        'application/json': {
+          schema: { type: 'object', required: [property], properties: { [property]: { type } } },
+        },
+      },
+    })
+
+    const toGet = (tag: string, property: string, type: string, parameters: unknown[]) => ({
+      get: { tags: [tag], parameters, responses: { '200': toResponse(property, type) } },
+    })
+
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Tags', version: '1.0.0' },
+      paths: {
+        '/a/{id}': toGet('APIKey', 'alpha', 'string', [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+        ]),
+        '/a/id': toGet('ApiKey', 'beta', 'integer', []),
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'client.py',
+      'resources/api_key.py',
+      'types/get_api_a_id_response.py',
+      'types/get_api_a_id_response2.py',
+    ])
+
+    assertEquals(await checkPython({ name: 'tags', artifacts, baseFiles }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - an SDK with an operation that the run leaves out compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Tags', version: '1.0.0' },
+      paths: {
+        '/a': { get: { tags: ['v 1'], responses: { '204': { description: 'done' } } } },
+        '/b': { get: { tags: ['v1'], responses: { '204': { description: 'done' } } } },
+      },
+    }, { '/a': { get: [] } })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'client.py',
+      'resources/v1.py',
+    ])
+
+    assertEquals(await checkPython({ name: 'tags', artifacts, baseFiles }), [])
+  },
+})
