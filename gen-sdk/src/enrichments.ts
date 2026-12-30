@@ -29,18 +29,54 @@ export type GeneratorEnrichment = {
 
 export const generatorEnrichmentSchema: v.GenericSchema<GeneratorEnrichment> = v.optional(
   v.object({
-    envPrefix: v.optional(v.string()),
-    auth: v.optional(
-      v.record(
+    envPrefix: v.optional(
+      v.pipe(
         v.string(),
-        v.object({
-          env: v.optional(v.string()),
-          usernameEnv: v.optional(v.string()),
-          passwordEnv: v.optional(v.string()),
-        }),
+        v.description(
+          'The start of the name of each environment variable that the SDK reads, for example `ACME` gives `ACME_TOKEN`. The default is the title of the API document in upper snake case.',
+        ),
       ),
     ),
-    security: v.optional(v.array(v.array(v.string()))),
+    auth: v.optional(
+      v.pipe(
+        v.record(
+          v.string(),
+          v.object({
+            env: v.optional(
+              v.pipe(
+                v.string(),
+                v.description(
+                  'The environment variable of a bearer token, OAuth 2, OpenID Connect or an API key. The default is `<PREFIX>_TOKEN`, or `<PREFIX>_API_KEY` for an API key.',
+                ),
+              ),
+            ),
+            usernameEnv: v.optional(
+              v.pipe(
+                v.string(),
+                v.description('The environment variable of the user name of HTTP basic. The default is `<PREFIX>_USERNAME`.'),
+              ),
+            ),
+            passwordEnv: v.optional(
+              v.pipe(
+                v.string(),
+                v.description('The environment variable of the password of HTTP basic. The default is `<PREFIX>_PASSWORD`.'),
+              ),
+            ),
+          }),
+        ),
+        v.description(
+          'The environment variables of a security scheme, where the default names do not fit. The key is the name of the scheme under `components.securitySchemes`.',
+        ),
+      ),
+    ),
+    security: v.optional(
+      v.pipe(
+        v.array(v.array(v.string())),
+        v.description(
+          'Replaces the `security` of the API document and of each operation. Each item is one alternative: a list of scheme names that are sent together.',
+        ),
+      ),
+    ),
   }),
 )
 
