@@ -31,8 +31,8 @@ Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
 part of OpenAPI that Skmtc supports. Each stock generator of operations
 shows its output for the operations `listCakes` (`GET /cakes`) and
 `createOrder` (`POST /orders`), so you can compare generators.
-gen-shadcn-select writes a select only for an operation that answers with
-a list of objects, so it shows `listCakes`.
+gen-shadcn-select writes a select only for a `GET` operation that answers
+with a list of objects that have an `id`, so it shows `listCakes`.
 
 The code below is the output, formatted with `oxfmt` and its default options.
 For the same text in your project, put `"format": [{ "formatter": "oxfmt" }]`
@@ -73,7 +73,7 @@ export const CakesSelect = (props: CakesSelectProps) => {
       </SelectTrigger>
       <SelectContent>
         {data?.items?.map((item) => (
-          <SelectItem key={item.id} value={item.id}>
+          <SelectItem key={item.id} value={String(item.id)}>
             {item.id}
           </SelectItem>
         ))}
@@ -92,7 +92,7 @@ export const CakesSelectField = ({
   label,
   lens,
   placeholder,
-  ...pathParams
+  ...params
 }: CakesSelectFieldProps) => {
   if (!lens) {
     return null;
@@ -108,12 +108,7 @@ export const CakesSelectField = ({
         <FormItem className="flex flex-col gap-2 px-px">
           {label && <FormLabel>{label}</FormLabel>}
           <FormControl>
-            <CakesSelect
-              {...pathParams}
-              onChange={onChange}
-              value={value}
-              placeholder={placeholder}
-            />
+            <CakesSelect {...params} onChange={onChange} value={value} placeholder={placeholder} />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -131,6 +126,21 @@ folder has the whole output, and
 
 [OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-shadcn-select)
 shows what this generator writes for each OpenAPI edge case.
+
+## Limits
+
+- The value of an option is the `id` of the item, as text. A list whose
+  items have no `id`, or an `id` that is not a string or a number, gets no
+  select. To use another property, clone the generator.
+- The `input` setting changes what an option shows. It does not change the
+  value.
+- The select and its field have a prop for each required parameter of the
+  operation. Optional parameters have no prop.
+- A required parameter with the name `value`, `key`, `label`, `lens`,
+  `placeholder` or `onChange` clashes with a prop of the component.
+- An operation that answers with one object that holds a list of objects is
+  supported too, when the items have an `id`. To leave it out, name it in
+  `settings.skip`.
 
 ## Change what it writes
 

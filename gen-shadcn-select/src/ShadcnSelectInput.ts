@@ -7,7 +7,7 @@ import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOpera
 import { TanstackQuery, toListKeyAndItem } from '@skmtc/gen-tanstack-query-supabase-zod'
 import { ShadcnSelectApiBase } from './base.ts'
 import { toProperties, type EnrichmentSchema } from './enrichments.ts'
-import { PathParams } from './PathParams.ts'
+import { RequiredParams } from './RequiredParams.ts'
 import { CustomValue } from '@skmtc/core/CustomValue'
 import { TsProjection } from '@skmtc/gen-typescript'
 import { FormattedOption } from './FormattedOption.ts'
@@ -55,8 +55,16 @@ export class ShadcnSelectInput extends ShadcnSelectApiBase {
       )
       .valueOrElse(() => new InputOption({ context, accessor }))
 
-    const inputPropsSchema = operation
-      .toParametersObject(['path'])
+    const requiredParams = new RequiredParams({
+      context,
+      operation,
+      settings: {
+        ...settings,
+        identifier: createVariable('params')
+      }
+    })
+
+    const inputPropsSchema = requiredParams.params
       .addProperty({
         name: 'onChange',
         schema: new CustomValue({ context, value: `(value: string) => void` }),
@@ -77,18 +85,9 @@ export class ShadcnSelectInput extends ShadcnSelectApiBase {
 
     this.parameter = new FunctionParameter({ name: 'props', typeDefinition: typeDefinition.definition, required: true })
 
-    const pathParams = new PathParams({
-      context,
-      operation,
-      settings: {
-        ...settings,
-        identifier: createVariable('pathParams')
-      }
-    })
-
     this.hookArgument = isEmpty(operation.toParametersObject().properties)
       ? nothing
-      : new Present(new HookArgument({ context, names: pathParams.names }))
+      : new Present(new HookArgument({ context, names: requiredParams.names }))
 
     this.register({
       imports: {
@@ -115,7 +114,7 @@ export class ShadcnSelectInput extends ShadcnSelectApiBase {
         <SelectValue placeholder={props.placeholder} />
       </SelectTrigger>
       <SelectContent>{data${this.listAccess}?.map(item => (
-        <SelectItem key={item.id} value={item.id}>
+        <SelectItem key={item.id} value={String(item.id)}>
           ${this.option}
         </SelectItem>
       ))}</SelectContent>

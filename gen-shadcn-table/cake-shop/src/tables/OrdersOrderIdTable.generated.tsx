@@ -5,9 +5,9 @@ import { DataTable } from "@/components/data-table/data-table.tsx";
 
 const columns = [];
 
-export type OrdersOrderIdTablePathParams = { orderId: string };
+export type OrdersOrderIdTableParams = { orderId: string };
 
-export const OrdersOrderIdTable = (props: OrdersOrderIdTablePathParams) => {
+export const OrdersOrderIdTable = (props: OrdersOrderIdTableParams) => {
   const { data } = useGetApiOrdersOrderId({ orderId: props.orderId });
 
   console.log("useGetApiOrdersOrderId", data);

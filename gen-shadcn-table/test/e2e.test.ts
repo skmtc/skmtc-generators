@@ -83,6 +83,68 @@ Deno.test('e2e - a table with columns declares its column helper once, before th
   assertEquals(table.includes('/**'), false)
 })
 
+/** `GET <path>`, which answers with a list of items with a string `id`. */
+const toListOperation = (parameters: OpenAPIV3.ParameterObject[] = []): OpenAPIV3.PathItemObject => ({
+  get: {
+    parameters,
+    responses: {
+      '200': {
+        description: 'Every item',
+        content: {
+          'application/json': {
+            schema: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' } } } }
+          }
+        }
+      }
+    }
+  }
+})
+
+const runPaths = (paths: OpenAPIV3.PathsObject) =>
+  runE2eFixture({
+    peers,
+    id: '@skmtc/gen-shadcn-table',
+    entry: ShadcnTableEntry,
+    document: { openapi: '3.0.0', info: { title: 'Fixture API', version: '1.0.0' }, paths }
+  })
+
+Deno.test('e2e - the hook and the table get the required parameters, and not the optional one', () => {
+  const { artifacts: tableArtifacts, manifest } = runPaths({
+    '/a/{x}/b': toListOperation([
+      { name: 'x', in: 'path', required: true, schema: { type: 'string' } },
+      { name: 'storeId', in: 'query', required: true, schema: { type: 'string' } },
+      { name: 'X-Tenant', in: 'header', required: true, schema: { type: 'string' } },
+      { name: 'limit', in: 'query', schema: { type: 'integer' } }
+    ])
+  })
+
+  assertNoResultErrors(manifest)
+
+  const table = tableArtifacts['src/tables/AXBTable.generated.tsx']
+
+  assertStringIncludes(table, `useGetApiAXB({x: props.x, storeId: props.storeId, 'X-Tenant': props['X-Tenant']})`)
+  assertStringIncludes(table, `export type AXBTableParams = {x: string, storeId: string, 'X-Tenant': string};`)
+  assertStringIncludes(table, '(props: AXBTableParams) =>')
+  assertEquals(table.includes('limit'), false)
+})
+
+Deno.test('e2e - the hook gets {} for optional parameters only, and nothing for no parameter', () => {
+  const { artifacts: tableArtifacts, manifest } = runPaths({
+    '/optional': toListOperation([{ name: 'limit', in: 'query', schema: { type: 'integer' } }]),
+    '/none': toListOperation()
+  })
+
+  assertNoResultErrors(manifest)
+
+  const optional = tableArtifacts['src/tables/OptionalTable.generated.tsx']
+  const none = tableArtifacts['src/tables/NoneTable.generated.tsx']
+
+  assertStringIncludes(optional, 'useGetApiOptional({})')
+  assertStringIncludes(optional, '= () =>')
+  assertStringIncludes(none, 'useGetApiNone()')
+  assertStringIncludes(none, '= () =>')
+})
+
 Deno.test('two tables that get one name: the second table reads its own columns', () => {
   const toOperation = (name: string): OpenAPIV3.PathItemObject => ({
     get: {

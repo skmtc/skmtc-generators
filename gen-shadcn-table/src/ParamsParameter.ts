@@ -1,17 +1,17 @@
 import { SnippetBase } from '@skmtc/core/SnippetBase'
 import type { GenerateContextType } from '@skmtc/core/generate'
 
-type PathParamsParameterArgs = {
+type ParamsParameterArgs = {
   context: GenerateContextType
-  /** The type of the parameters. */
+  /** The type of the required parameters. */
   typeName: string
 }
 
-/** `props: OrdersOrderIdTablePathParams`: the path parameters, in one argument. */
-export class PathParamsParameter extends SnippetBase {
+/** `props: OrdersOrderIdTableParams`: the required parameters, in one argument. */
+export class ParamsParameter extends SnippetBase {
   typeName: string
 
-  constructor({ context, typeName }: PathParamsParameterArgs) {
+  constructor({ context, typeName }: ParamsParameterArgs) {
     super({ context })
 
     this.typeName = typeName

@@ -1,6 +1,6 @@
 {
   "name": "@skmtc/gen-shadcn-table",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "exports": "./mod.ts",
   "imports": {
     "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.3.1",

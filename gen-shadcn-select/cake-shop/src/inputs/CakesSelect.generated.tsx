@@ -25,7 +25,7 @@ export const CakesSelect = (props: CakesSelectProps) => {
       </SelectTrigger>
       <SelectContent>
         {data?.items?.map((item) => (
-          <SelectItem key={item.id} value={item.id}>
+          <SelectItem key={item.id} value={String(item.id)}>
             {item.id}
           </SelectItem>
         ))}
@@ -44,7 +44,7 @@ export const CakesSelectField = ({
   label,
   lens,
   placeholder,
-  ...pathParams
+  ...params
 }: CakesSelectFieldProps) => {
   if (!lens) {
     return null;
@@ -60,12 +60,7 @@ export const CakesSelectField = ({
         <FormItem className="flex flex-col gap-2 px-px">
           {label && <FormLabel>{label}</FormLabel>}
           <FormControl>
-            <CakesSelect
-              {...pathParams}
-              onChange={onChange}
-              value={value}
-              placeholder={placeholder}
-            />
+            <CakesSelect {...params} onChange={onChange} value={value} placeholder={placeholder} />
           </FormControl>
           <FormMessage />
         </FormItem>
