@@ -76,7 +76,9 @@ export class SdkRequestCall extends TsSnippet {
   }
 
   override toString(): string {
-    return `${this.functionName}(${this.isEmpty ? '' : `{${this.values}}`})`
+    const args = this.isEmpty ? '' : `{${this.values}}`
+
+    return `${this.functionName}(${args})`
   }
 }
 

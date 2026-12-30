@@ -1,5 +1,5 @@
 import { List } from '@skmtc/core/List'
-import type { Maybe, nothing } from '@skmtc/core/Nothing'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { CliBaseUrlOption, CliContextOption, CliDescription, CliExitOverride } from './CliCalls.ts'

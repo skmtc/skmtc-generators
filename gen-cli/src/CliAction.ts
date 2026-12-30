@@ -66,7 +66,10 @@ export class CliAction extends TsSnippet {
   /** The confirmation sentence: `''` when the command asks with none, `nothing` when it does not ask. */
   confirm: Maybe<string>
   /** `POST /accounts/{account_id}/d1/database`: what the progress line shows. */
-  requestLine: string
+  /** `PATCH`. */
+  method: string
+  /** The path template of the operation. */
+  path: string
   /** Whether the command has `--text`. */
   text: boolean
 
@@ -132,7 +135,8 @@ export class CliAction extends TsSnippet {
     this.request = sensitive.length === 0 ? encoded : new SecretValues({ ...at, request: encoded, names: sensitive })
     this.sensitiveBodyPaths = bodyOptions.filter(({ field }) => field.sensitive).map(({ field }) => field.wirePath)
     this.confirm = confirm
-    this.requestLine = `${operation.method.toUpperCase()} ${operation.path}`
+    this.method = operation.method.toUpperCase()
+    this.path = operation.path
     this.text = binaryOutput
 
     this.register({
@@ -151,11 +155,11 @@ export class CliAction extends TsSnippet {
   }
 
   override toString(): string {
-    const body = this.body.map((read) =>
-      `const body = ${
-        this.rawBody.map((raw) => `options.contentType === ${toStringLiteral(raw.mediaType)} ? ${raw} : `)
-      }${read}`
-    )
+    // With the raw media type in `--content-type`, the body is the file, as it is.
+    const rawChoice = this.rawBody.map((raw) => `options.contentType === ${toStringLiteral(raw.mediaType)} ? ${raw} : `)
+    const body = this.body.map((read) => `const body = ${rawChoice}${read}`)
+    // What the progress line shows: the method and the path template.
+    const requestLine = `${this.method} ${this.path}`
     const masked = this.sensitiveBodyPaths.length === 0
       ? ''
       : `, sensitiveBodyPaths: ${JSON.stringify(this.sensitiveBodyPaths)}`
@@ -180,7 +184,7 @@ export class CliAction extends TsSnippet {
       }
 
       ${confirmation}
-      const response = await withProgress(${toStringLiteral(this.requestLine)}, () => sendRequest(request))
+      const response = await withProgress(${toStringLiteral(requestLine)}, () => sendRequest(request))
 
       process.exitCode = await printResponse(response${this.text ? `, {text: options.text === true}` : ''})
     })
