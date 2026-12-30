@@ -10,7 +10,14 @@
  *
  * `test/typecheck.test.ts` compiles this same output with `dotnet build`.
  */
-import { assertEquals, assertStringIncludes } from '@std/assert'
+import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
+import { CustomValue } from '@skmtc/core/CustomValue'
+import { GenerateContext } from '@skmtc/core/GenerateContext'
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
+import { OasDocument } from '@skmtc/core/OasDocument'
+import { OasVoid } from '@skmtc/core/OasVoid'
+import * as log from '@std/log/logger'
+import csStjEntry, { CsStjProjection, toCsStjType } from './mod.ts'
 import { edgeFixture, kindsFixture } from '@skmtc/test-support/documents/fixtures.csharp-stj'
 import { toModelPatternDocument } from '@skmtc/test-support'
 import { generate } from './test/generate.ts'
@@ -562,4 +569,35 @@ Deno.test('a record with a counter is in the file of its name', () => {
     'Orders/CakeBoxHolder.generated.cs',
   ])
   assertStringIncludes(artifacts['Orders/CakeBox2.generated.cs'], 'record CakeBox2')
+})
+
+Deno.test('a type that another generator gives is written as it is, and a schema of no value fails', () => {
+  const context = new GenerateContext({
+    document: { type: 'oas', value: new OasDocument() },
+    settings: undefined,
+    logger: new log.Logger('test', 'ERROR'),
+    captureCurrentResult: () => {},
+    // @ts-expect-error - the map is generic over the enrichment type; one entry is not
+    toGeneratorConfigMap: () => ({ [csStjEntry.id]: csStjEntry }),
+  })
+
+  const destinationPath = normalizeWorkspacePath('@/PetsService.generated.cs')
+  const custom = new CustomValue({ context, value: 'Stream' })
+
+  // An SDK gives the type of a file itself, as a custom value.
+  assertEquals(`${toCsStjType({ context, destinationPath, schema: custom, required: true })}`, 'Stream')
+  // The static of the projection is the same router, for a generator that
+  // has only the projection.
+  assertEquals(
+    `${CsStjProjection.schemaToValueFn({ context, destinationPath, schema: custom, required: true })}`,
+    'Stream',
+  )
+
+  // The trap: `void` as the type of a property, which C# refuses. The
+  // message says who writes the form for no value.
+  assertThrows(
+    () => toCsStjType({ context, destinationPath, schema: OasVoid.empty(), required: true }),
+    Error,
+    'a method that returns Task',
+  )
 })

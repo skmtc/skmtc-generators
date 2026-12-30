@@ -11,6 +11,13 @@
  * `test/typecheck.test.ts` loads this same output with `php`.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
+import { CustomValue } from '@skmtc/core/CustomValue'
+import { GenerateContext } from '@skmtc/core/GenerateContext'
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
+import { OasDocument } from '@skmtc/core/OasDocument'
+import { OasVoid } from '@skmtc/core/OasVoid'
+import * as log from '@std/log/logger'
+import phpDtoEntry, { toPhpDtoValue } from './mod.ts'
 import { formsFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.php-dto'
 import { toModelPatternDocument } from '@skmtc/test-support'
 import { generate, settings } from './test/generate.ts'
@@ -958,4 +965,46 @@ Deno.test('deduplicate none: two components that give one class name fail the ru
 
   assertEquals(artifacts, {})
   assertStringIncludes(JSON.stringify(manifest), "Registered definition mismatch: 'Order'")
+})
+
+Deno.test('a type that another generator gives is written as it is, and no value is null', () => {
+  const context = new GenerateContext({
+    document: { type: 'oas', value: new OasDocument() },
+    settings: undefined,
+    logger: new log.Logger('test', 'ERROR'),
+    captureCurrentResult: () => {},
+    // @ts-expect-error - the map is generic over the enrichment type; one entry is not
+    toGeneratorConfigMap: () => ({ [phpDtoEntry.id]: phpDtoEntry }),
+  })
+
+  const destinationPath = normalizeWorkspacePath('@/Service/Uploads.php')
+
+  // An SDK gives the type of a file itself, as a custom value.
+  const toFile = (required: boolean) =>
+    toPhpDtoValue({
+      context,
+      destinationPath,
+      schema: new CustomValue({ context, value: 'UploadedFile' }),
+      required,
+      expression: "$attributes['file']",
+    })
+
+  assertEquals(`${toFile(true)}`, 'UploadedFile')
+  // The value is read as `json_decode` gave it: no `from`, and no cast.
+  assertEquals(`${toFile(true).read}`, "$attributes['file']")
+  // The trap: a key that is not there is a warning in PHP 8.
+  assertEquals(`${toFile(false).read}`, "$attributes['file'] ?? null")
+  assertEquals(`${toFile(false).write}`, "$attributes['file']")
+
+  // A response with no body: the result of the method is `null`.
+  const none = toPhpDtoValue({
+    context,
+    destinationPath,
+    schema: OasVoid.empty(),
+    required: true,
+    expression: '$data',
+  })
+
+  assertEquals(`${none}`, 'null')
+  assertEquals(`${none.read}`, '$data')
 })

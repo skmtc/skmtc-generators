@@ -464,6 +464,9 @@ shows what this generator writes for each OpenAPI edge case.
   `settings.generate.deduplicate: "none"` fails the run for it. Give one of the
   two another name in the document or with an overlay. Or change the name in a
   clone of the generator (`src/base.ts`).
+- Two models whose class names differ in case only, such as `Pet` beside `PET`,
+  go into one file, and PHP stops with `Cannot redeclare class`. Give one of
+  the two another name, as for the clash above.
 
 ## Change what it writes
 
