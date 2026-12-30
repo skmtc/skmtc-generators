@@ -359,3 +359,63 @@ Deno.test('a model with the name of a scaffold: the scaffold has a counter, and 
     'class DefaultUsersService2 : UsersService {'
   )
 })
+
+Deno.test('a model with the name of the service interface: the controller and the scaffold name the interface', () => {
+  const webDocument: OpenAPIV3.Document = {
+    openapi: '3.0.0',
+    info: { title: 'One name', version: '1.0.0' },
+    paths: {
+      '/w': {
+        get: {
+          tags: ['web'],
+          responses: {
+            '200': {
+              description: 'ok',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/WebService' } } }
+            }
+          }
+        }
+      }
+    },
+    components: {
+      schemas: { WebService: { type: 'object', properties: { a: { type: 'string' } } } }
+    }
+  }
+
+  const { artifacts, manifest } = toArtifacts({
+    traceId: 'gen-kotlin-spring-service-model-name',
+    spanId: 'test',
+    startAt: Date.now(),
+    document: { type: 'oas', value: webDocument },
+    settings: {
+      basePath: './server/src/main/kotlin',
+      enrichments: {
+        '@skmtc/gen-kotlin-spring': {
+          _generator: { basePackage: 'com.example.api', emitServiceImplementations: true }
+        },
+        // The models are in the package of the services.
+        '@skmtc/gen-kotlin-jackson': { _generator: { basePackage: 'com.example.api' } }
+      }
+    },
+    stackTrail: new StackTrail([]),
+    silent: true,
+    toGeneratorConfigMap: () => ({
+      // @ts-expect-error - entry vs the generic config map (the known variance gap)
+      '@skmtc/gen-kotlin-spring': springEntry,
+      // @ts-expect-error - entry vs the generic config map (the known variance gap)
+      '@skmtc/gen-kotlin-jackson': kotlinEntry
+    })
+  })
+
+  const folder = 'server/src/main/kotlin/com/example/api'
+
+  assertNoResultErrors(manifest)
+
+  const api = artifacts[`${folder}/WebApi.generated.kt`]
+  const scaffold = artifacts[`${folder}/DefaultWebService.generated.kt`]
+
+  assertStringIncludes(api, 'interface WebService2 {\nfun getW(): WebService\n}')
+  assertStringIncludes(api, 'class WebController(\n    private val service: WebService2\n)')
+  assertStringIncludes(scaffold, 'Scaffolded implementation of WebService2 ')
+  assertStringIncludes(scaffold, 'class DefaultWebService : WebService2 {\noverride fun getW(): WebService = ')
+})

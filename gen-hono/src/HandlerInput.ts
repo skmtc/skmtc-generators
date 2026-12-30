@@ -5,7 +5,7 @@ import type {
 import { List } from '@skmtc/core/List'
 import { nothing } from '@skmtc/core/Nothing'
 import type { TsIdentifierType } from '@skmtc/lang-typescript'
-import { DEPS_PATH, HonoBase, toInputName } from './base.ts'
+import { DEPS_PATH, HonoBase, toInputName, toRunHandlerName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { RouteInputs } from './RouteInputs.ts'
 import { StreamProperty } from './StreamProperty.ts'
@@ -26,7 +26,8 @@ export class HandlerInput extends HonoBase {
     super({ context, operation, settings })
 
     const destinationPath = settings.exportPath
-    const inputs = new RouteInputs({ context, operation, destinationPath })
+    const handlerName = toRunHandlerName({ operation, counter: settings.counter })
+    const inputs = new RouteInputs({ context, operation, handlerName, destinationPath })
 
     this.properties = new List(
       [

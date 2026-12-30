@@ -3,7 +3,7 @@ import type { OasOperation } from '@skmtc/core/OasOperation'
 import { List } from '@skmtc/core/List'
 import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { TsSnippet } from '@skmtc/lang-typescript'
-import { toHandlerName, toHandlersPath } from './base.ts'
+import { toHandlersPath } from './base.ts'
 import { EmptyCase } from './EmptyCase.ts'
 import { EmptyFallback } from './EmptyFallback.ts'
 import { JsonCase } from './JsonCase.ts'
@@ -19,6 +19,8 @@ import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 type RouteActionArgs = {
   context: GenerateContextType
   operation: OasOperation
+  /** The hand-written handler of the operation in the run. */
+  handlerName: string
   destinationPath: WorkspacePath
   inputs: RouteInputs
   responses: RouteResponses
@@ -42,11 +44,12 @@ export class RouteAction extends TsSnippet {
   fallback: Maybe<JsonFallback | EmptyFallback>
 
   constructor(
-    { context, operation, destinationPath, inputs, responses, fallback }: RouteActionArgs,
+    { context, operation, handlerName, destinationPath, inputs, responses, fallback }:
+      RouteActionArgs,
   ) {
     super({ context })
 
-    this.handlerName = toHandlerName(operation)
+    this.handlerName = handlerName
 
     this.arguments = new List(
       [

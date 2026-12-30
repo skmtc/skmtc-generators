@@ -9,10 +9,19 @@
  */
 import { assertEquals } from '@std/assert'
 import { checkGenerated, runE2eFixture } from '@skmtc/test-support'
+import type { OpenAPIV3 } from 'openapi-types'
 import honoEntry from '../mod.ts'
 import { honoDocument } from '@skmtc/test-support/documents/fixture.hono'
-import { consumer, deps, searchHandlers, sessionsHandlers, usersHandlers } from './handwritten.ts'
+import { consumer, deps, itemsHandlers, searchHandlers, sessionsHandlers, usersHandlers } from './handwritten.ts'
 import { peers } from './peers.ts'
+
+/** What the generated files and the hand-written ones import. */
+const imports = {
+  zod: 'npm:zod@4.6.7',
+  hono: 'npm:hono@4.13.23',
+  'hono/client': 'npm:hono@4.13.23/client',
+  '@hono/zod-validator': 'npm:@hono/zod-validator@0.9.1',
+}
 
 Deno.test({
   name: 'typecheck - the generated server compiles against Hono and answers as the document says',
@@ -39,12 +48,59 @@ Deno.test({
           'src/routes/handlers/sessions.ts': sessionsHandlers,
           'src/consumer.ts': consumer,
         },
-        imports: {
-          zod: 'npm:zod@4.6.7',
-          hono: 'npm:hono@4.13.23',
-          'hono/client': 'npm:hono@4.13.23/client',
-          '@hono/zod-validator': 'npm:@hono/zod-validator@0.9.1',
+        imports,
+      }),
+      [],
+    )
+  },
+})
+
+Deno.test({
+  name: 'typecheck - two operations that get one name, with different requests and responses, compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const toOperation = (
+      type: 'string' | 'integer',
+      responses: OpenAPIV3.ResponsesObject,
+    ): OpenAPIV3.PathItemObject => ({
+      get: {
+        tags: ['items'],
+        parameters: [{ name: 'limit', in: 'query', required: true, schema: { type } }],
+        responses,
+      },
+    })
+
+    const { artifacts } = runE2eFixture({
+      peers,
+      id: '@skmtc/gen-hono',
+      entry: honoEntry,
+      document: {
+        openapi: '3.0.3',
+        info: { title: 'One name', version: '1.0.0' },
+        paths: {
+          '/items': toOperation('string', { '204': { description: 'done' } }),
+          '/items?': toOperation('integer', {
+            '200': {
+              description: 'ok',
+              content: { 'application/json': { schema: { type: 'string' } } },
+            },
+          }),
         },
+      },
+    })
+
+    // A failed run renders no files, and nothing then fails the check:
+    // the file of the two routes, the app and the model of the response.
+    assertEquals(Object.keys(artifacts).length, 3)
+
+    assertEquals(
+      await checkGenerated({
+        artifacts: {
+          ...artifacts,
+          'src/routes/deps.ts': deps,
+          'src/routes/handlers/items.ts': itemsHandlers,
+        },
+        imports,
       }),
       [],
     )

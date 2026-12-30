@@ -75,7 +75,7 @@ export class ShadcnTable extends ShadcnTableBase {
       ${this.tableDescription}
     ${this.hasHeading ? `</div>` : ''}
     <DataTable
-      columns={columns}
+      columns={${this.columnsName}}
       data={data${this.listAccess} ?? []}
     />
   </div>

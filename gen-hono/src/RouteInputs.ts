@@ -10,6 +10,8 @@ import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 type RouteInputsArgs = {
   context: GenerateContextType
   operation: OasOperation
+  /** The handler of the operation in the run. The names of the schemas start with it. */
+  handlerName: string
   destinationPath: WorkspacePath
 }
 
@@ -60,7 +62,7 @@ export class RouteInputs {
   validated: ValidatedPart[]
   streamed: boolean
 
-  constructor({ context, operation, destinationPath }: RouteInputsArgs) {
+  constructor({ context, operation, handlerName, destinationPath }: RouteInputsArgs) {
     const json = operation.toRequestBodySchema()
     const form = operation.toRequestBodySchema('application/x-www-form-urlencoded')
 
@@ -81,7 +83,7 @@ export class RouteInputs {
       key,
       schemaName: context.insert({
         projection: InputSchema,
-        params: { operation, key, schema, exportPath: destinationPath },
+        params: { handlerName, key, schema, exportPath: destinationPath },
       }).toName(),
     }))
 

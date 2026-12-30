@@ -1,11 +1,11 @@
 {
-  "functions": 73,
-  "mean": 1.18,
+  "functions": 74,
+  "mean": 1.19,
   "max": 4,
   "over": 0,
   "router": null,
   "outsideClass": {
-    "allowed": 25,
+    "allowed": 26,
     "other": [
       "status.ts: isContentlessStatus",
       "status.ts: isExactStatus"

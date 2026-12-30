@@ -10,6 +10,7 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toGoJsonType } from '@skmtc/gen-go-json'
 import {
   GoFunctionValue,
+  type GoIdentifierType,
   GoParameter,
   GoSnippet,
   toGoOasOperationProjectionBase,
@@ -18,7 +19,6 @@ import denoJson from '../deno.json' with { type: 'json' }
 import {
   type RequestOptionsParams,
   toMethodName,
-  toServiceName,
   toServiceParams,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -33,16 +33,22 @@ import {
   RequestQuery,
 } from './RequestSteps.ts'
 import { ResponseDecode, ResponseDiscard } from './ResponseSteps.ts'
+import { Service } from './Service.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 const ServiceMethodBase = toGoOasOperationProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
   toIdentifierName: ({ operation, variant }) => toMethodName(operation, variant),
-  // The receiver of the method is its service.
-  toIdentifierType: (operation) => ({
-    type: 'method',
-    typeName: `*${toServiceName(toServiceParams(operation).name)}`,
-  }),
+  // The receiver of the method is its service, by its name in the run: a
+  // service has a counter when a model has its name (`WebService2`).
+  toIdentifierType: (operation, context): GoIdentifierType => {
+    const { identifier } = context.toParamsContentSettings({
+      projection: Service,
+      params: toServiceParams(operation),
+    })
+
+    return { type: 'method', typeName: `*${identifier.name}` }
+  },
 })
 
 /**

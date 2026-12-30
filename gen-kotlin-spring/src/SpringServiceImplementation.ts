@@ -1,8 +1,9 @@
 import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { KtAnnotation } from '@skmtc/lang-kotlin'
-import { SpringServiceImplementationBase, type TagParams, toServiceName } from './base.ts'
+import { SpringServiceImplementationBase, type TagParams } from './base.ts'
 import { STEREOTYPE_PACKAGE } from './lib.ts'
+import { SpringServiceInterface } from './SpringServiceInterface.ts'
 
 /**
  * One `@Service class Default<Tag>Service` — a starting point for the
@@ -25,7 +26,9 @@ export class SpringServiceImplementationClass extends SpringServiceImplementatio
   constructor(args: IndexConstructorArgs<TagParams>) {
     super(args)
 
-    this.serviceName = toServiceName(args.params.tag)
+    this.serviceName = this.context
+      .insert({ projection: SpringServiceInterface, params: args.params })
+      .toName()
     this.description = new Present(
       `Scaffolded implementation of ${this.serviceName} — every method answers 501. ` +
         'Each generate writes this file again: copy the class into a file of your own ' +

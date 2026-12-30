@@ -223,7 +223,7 @@ the response can be read.
 
   | Clash | Example | What happens |
   |---|---|---|
-  | A service and a model | The tag `web` beside a model `WebService` | The service type is `WebService2`, with a `DUPLICATE_NAME` warning, but its methods still name `WebService`. The Go compiler reports `s.client undefined` |
+  | A service and a model | The tag `web` beside a model `WebService` | The service type is `WebService2`, and `client.Web` gives it. The run gives a `DUPLICATE_NAME` warning |
   | Two tags and one field of the client | The tags `Services` and `services API` | The run fails: `both give the field 'ServicesAPI'` |
 - Two operations that give one method name both get a method: `GET /pets/{id}`
   and `GET /pets/id`. The second method and its options struct have a number

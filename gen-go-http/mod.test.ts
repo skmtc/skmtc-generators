@@ -409,8 +409,7 @@ Deno.test('two operations that give one method name: the second method and its o
   assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })
 
-// The output does not compile: `WebService` is the model, and it has no `client`.
-Deno.test('a tag beside a model of the service name: the service has a number, and its method does not', () => {
+Deno.test('a tag beside a model of the service name: the service has a number, and its method and its field name it', () => {
   const schema = { $ref: '#/components/schemas/WebService' }
 
   const { artifacts, manifest } = generate({
@@ -432,6 +431,8 @@ Deno.test('a tag beside a model of the service name: the service has a number, a
   const output = artifacts['api/web_service.generated.go']
 
   assertStringIncludes(output, 'type WebService2 service')
-  assertStringIncludes(output, 'func (s *WebService) GetAPIW(')
+  assertStringIncludes(output, 'func (s *WebService2) GetAPIW(ctx context.Context) (*WebService, ')
+  assertStringIncludes(artifacts['api/services.go'], 'Web *WebService2')
+  assertStringIncludes(artifacts['api/services.go'], 'Web: (*WebService2)(common),')
   assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })

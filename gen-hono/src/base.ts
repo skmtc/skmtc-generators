@@ -49,6 +49,21 @@ export const toHandlersPath = (operation: OasOperation): string =>
 export const toHandlerName = (operation: OasOperation): string =>
   sanitizeIdentifier(decapitalize(toEndpointName(operation)))
 
+/** What says which handler a route calls. */
+type RunHandlerNameArgs = {
+  operation: OasOperation
+  /** The counter that the engine gave the route: `settings.counter`. */
+  counter: number | undefined
+}
+
+/**
+ * The hand-written handler of an operation in the run. It is not a
+ * definition, so it has the counter of the route that calls it:
+ * `getApiItemsRoute2` calls `getApiItems2`.
+ */
+export const toRunHandlerName = ({ operation, counter }: RunHandlerNameArgs): string =>
+  `${toHandlerName(operation)}${counter ?? ''}`
+
 /** The type of the one argument a handler takes. */
 export const toInputName = (operation: OasOperation): string =>
   `${capitalize(toHandlerName(operation))}Input`
@@ -62,8 +77,8 @@ export const toHandlerTypeName = (operation: OasOperation): string =>
   `${capitalize(toHandlerName(operation))}Handler`
 
 /** The schema of one validated part of the request: `getApiUsersIdParams`. */
-export const toInputSchemaName = (operation: OasOperation, key: string): string =>
-  `${toHandlerName(operation)}${capitalize(key)}`
+export const toInputSchemaName = (handlerName: string, key: string): string =>
+  `${handlerName}${capitalize(key)}`
 
 // The app that mounts the route of each operation. An Index has no subject:
 // there is one app, so it has no params, and its name and its file are fixed.
@@ -80,7 +95,8 @@ export const HonoAppBase = toTsIndexBase<HonoRoute>({
 
 /** What says which part of which request a schema is for. */
 export type InputSchemaParams = {
-  operation: OasOperation
+  /** The handler of the operation in the run: `getApiUsersId`. */
+  handlerName: string
   /** The key of the handler's input that holds the checked value. */
   key: string
   schema: OasSchema | OasRef<'schema'>
@@ -93,7 +109,7 @@ export type InputSchemaParams = {
 export const InputSchemaBase = toTsParamsProjectionBase<InputSchemaParams>({
   id: denoJson.name,
 
-  toIdentifierName: ({ params }) => toInputSchemaName(params.operation, params.key),
+  toIdentifierName: ({ params }) => toInputSchemaName(params.handlerName, params.key),
 
   toIdentifierType: () => ({ type: 'variable' }),
 

@@ -163,3 +163,16 @@ if (problem.message !== 'no such user') {
   throw new Error(\`the RPC client reads the body of the status: got \${problem.message}\`)
 }
 `
+
+/** `@/routes/handlers/items.ts`, for `/items` and `/items?`: two operations that get one name. */
+export const itemsHandlers =
+  `import type { GetApiItemsHandler, GetApiItemsHandler2 } from '@/routes/items/getApiItemsRoute.generated.ts'
+
+export const getApiItems: GetApiItemsHandler = ({ query }) => {
+  query.limit.toUpperCase()
+
+  return { status: 204 }
+}
+
+export const getApiItems2: GetApiItemsHandler2 = ({ query }) => ({ status: 200, body: query.limit.toFixed() })
+`

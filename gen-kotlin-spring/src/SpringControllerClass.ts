@@ -2,10 +2,11 @@ import { toGeneratorEnrichment } from '@skmtc/core/readEnrichments'
 import { nothing, Present } from '@skmtc/core/Nothing'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { KtAnnotation, KtParameterList } from '@skmtc/lang-kotlin'
-import { SpringControllerClassBase, type TagParams, toServiceName } from './base.ts'
+import { SpringControllerClassBase, type TagParams } from './base.ts'
 import { generatorConfigSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 import { WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
+import { SpringServiceInterface } from './SpringServiceInterface.ts'
 
 /**
  * One `@RestController class <Tag>Controller` — ALL the web plumbing,
@@ -50,8 +51,10 @@ export class SpringControllerClass extends SpringControllerClassBase {
       ...requestMapping.map(annotation => [annotation]).valueOr([])
     ]
 
+    const service = this.context.insert({ projection: SpringServiceInterface, params: args.params })
+
     this.constructorParameters = new KtParameterList([
-      { name: 'service', type: toServiceName(args.params.tag), defaultValue: nothing, visibility: new Present('private') }
+      { name: 'service', type: service.toName(), defaultValue: nothing, visibility: new Present('private') }
     ])
   }
 

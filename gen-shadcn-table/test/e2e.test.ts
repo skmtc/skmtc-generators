@@ -6,6 +6,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { assertNoResultErrors, listDocument, operationDocument, runE2eFixture } from '@skmtc/test-support'
+import type { OpenAPIV3 } from 'openapi-types'
 import { peers } from './helpers/peers.ts'
 import { ShadcnTableEntry } from '../src/mod.ts'
 
@@ -80,4 +81,41 @@ Deno.test('e2e - a table with columns declares its column helper once, before th
   // The text above the table is not the JSDoc of the component.
   assertStringIncludes(table, '<p className="text-muted-foreground">All the users.</p>')
   assertEquals(table.includes('/**'), false)
+})
+
+Deno.test('two tables that get one name: the second table reads its own columns', () => {
+  const toOperation = (name: string): OpenAPIV3.PathItemObject => ({
+    get: {
+      parameters: [{ name, in: 'path', required: true, schema: { type: 'string' } }],
+      responses: {
+        '200': {
+          description: 'ok',
+          content: {
+            'application/json': {
+              schema: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' } } } }
+            }
+          }
+        }
+      }
+    }
+  })
+
+  const { artifacts: tableArtifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-shadcn-table',
+    entry: ShadcnTableEntry,
+    document: {
+      openapi: '3.0.3',
+      info: { title: 'One name', version: '1.0.0' },
+      paths: { '/a/{x}/b': toOperation('x'), '/a/x/{b}': toOperation('b') }
+    }
+  })
+
+  assertNoResultErrors(manifest)
+
+  const output = tableArtifacts['src/tables/AXBTable.generated.tsx']
+
+  assertStringIncludes(output, 'const columns2 = [')
+  assertEquals(output.split('columns={columns}').length, 2)
+  assertEquals(output.split('columns={columns2}').length, 2)
 })

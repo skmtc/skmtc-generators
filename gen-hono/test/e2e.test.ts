@@ -5,6 +5,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { assertNoResultErrors, queryDocument, runE2eFixture } from '@skmtc/test-support'
+import type { OpenAPIV3 } from 'openapi-types'
 import honoEntry from '../mod.ts'
 import { edgeDocument, honoDocument } from '@skmtc/test-support/documents/fixture.hono'
 import { peers } from './peers.ts'
@@ -316,9 +317,14 @@ Deno.test('e2e - a 3.2 query operation gives no artifact and no error', () => {
   assertNoResultErrors(manifest)
 })
 
-// Both routes call the one handler, `getApiItems`.
-Deno.test('two operations that get one name: the second route has a number and a warning', () => {
-  const operation = { get: { tags: ['items'], responses: { '204': { description: 'done' } } } }
+Deno.test('two operations that get one name: the second route, its types, its schemas and its handler have a number', () => {
+  const toOperation = (type: 'string' | 'integer'): OpenAPIV3.PathItemObject => ({
+    get: {
+      tags: ['items'],
+      parameters: [{ name: 'limit', in: 'query', schema: { type } }],
+      responses: { '204': { description: 'done' } },
+    },
+  })
 
   const { artifacts, manifest } = runE2eFixture({
     peers,
@@ -327,7 +333,7 @@ Deno.test('two operations that get one name: the second route has a number and a
     document: {
       openapi: '3.0.3',
       info: { title: 'One name', version: '1.0.0' },
-      paths: { '/items': operation, '/items?': operation },
+      paths: { '/items': toOperation('string'), '/items?': toOperation('integer') },
     },
   })
 
@@ -337,6 +343,18 @@ Deno.test('two operations that get one name: the second route has a number and a
 
   assertStringIncludes(output, "export const getApiItemsRoute = new Hono<AppEnv>().get('/items',")
   assertStringIncludes(output, "export const getApiItemsRoute2 = new Hono<AppEnv>().get('/items?',")
-  assertEquals(output.split('await getApiItems({').length, 3)
+  assertStringIncludes(output, "import {getApiItems, getApiItems2} from '@/routes/handlers/items.ts'")
+  assertEquals(output.split('await getApiItems({').length, 2)
+  assertEquals(output.split('await getApiItems2({').length, 2)
+  assertStringIncludes(output, 'export const getApiItemsQuery = ')
+  assertStringIncludes(output, "zValidator('query', getApiItems2Query, invalid)")
+  assertStringIncludes(
+    output,
+    'export type GetApiItemsInput2 = { context: Context<AppEnv>, query: z.output<typeof getApiItems2Query> }',
+  )
+  assertStringIncludes(
+    output,
+    'export type GetApiItemsHandler2 = (input: GetApiItemsInput2) => GetApiItemsResult2 | ',
+  )
   assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })
