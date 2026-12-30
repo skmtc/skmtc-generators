@@ -40,7 +40,7 @@ const integerPathDocument: OpenAPIV3.Document = {
 const run = (document: FixtureDocument, skip?: Skip) =>
   runE2eFixture({ peers, id: '@skmtc/gen-msw', entry: MswEntry, document, skip }).artifacts
 
-// The handlers read the environment of MSW when they load: compile only.
+// Compile only: this test does not run the handlers.
 const check = (artifacts: Record<string, string>, imports: Record<string, string> = IMPORTS) =>
   checkGenerated({ artifacts, imports, load: false })
 

@@ -27,7 +27,7 @@ const run = (document: FixtureDocument) =>
     document
   }).artifacts
 
-// Compile only: Effect reads the environment when it loads.
+// Compile only: this test does not run the client.
 const check = (artifacts: Record<string, string>, imports: Record<string, string> = IMPORTS) =>
   checkGenerated({ artifacts, imports, load: false })
 

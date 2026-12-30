@@ -36,7 +36,7 @@ type FixtureDocument = Parameters<typeof runE2eFixture>[0]['document']
 const run = (document: FixtureDocument) =>
   runE2eFixture({ peers, id: '@skmtc/gen-express', entry: expressEntry, document }).artifacts
 
-// Compile only: the loader would need the runtime of Express.
+// Compile only: `@types/express` has the types of Express and no code to load.
 const check = (artifacts: Record<string, string>, imports: Record<string, string> = IMPORTS) =>
   checkGenerated({ artifacts, imports, load: false })
 
