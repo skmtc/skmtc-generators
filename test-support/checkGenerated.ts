@@ -6,6 +6,12 @@ type CheckGeneratedArgs = {
   artifacts: Record<string, string>
   /** What the emitted files import besides `@/`, e.g. `{ zod: 'npm:zod@4.6.7' }`. */
   imports: Record<string, string>
+  /**
+   * Load each file after the compile. Default `true`. Set `false` for output
+   * that reads the environment when it loads, or whose library does: the
+   * loader grants no permissions.
+   */
+  load?: boolean
 }
 
 const runDeno = async (args: string[]): Promise<{ code: number; output: string }> => {
@@ -25,12 +31,12 @@ const runDeno = async (args: string[]): Promise<{ code: number; output: string }
  * Write a run's artifacts to a project of their own, type-check them, then
  * load each file first, in a process of its own: a module of a cycle that
  * reads another model before that model's module has run throws there.
- * Returns what failed, so a passing run is `[]`.
+ * With `load: false` it only type-checks. Returns what failed, so a passing run is `[]`.
  *
  * Needs write, `run=deno` and net, which the default test tasks do not
  * grant: call it from a `test:typecheck` task.
  */
-export const checkGenerated = async ({ artifacts, imports }: CheckGeneratedArgs): Promise<string[]> => {
+export const checkGenerated = async ({ artifacts, imports, load = true }: CheckGeneratedArgs): Promise<string[]> => {
   const root = await Deno.makeTempDir({ prefix: 'skmtc-generated-' })
 
   try {
@@ -48,6 +54,10 @@ export const checkGenerated = async ({ artifacts, imports }: CheckGeneratedArgs)
     const check = await runDeno(['check', '--quiet', '--config', config, ...paths.map(path => join(root, path))])
 
     const failures = check.code === 0 ? [] : [`deno check failed:\n${check.output}`]
+
+    if (!load) {
+      return failures
+    }
 
     // One process at a time: a few seconds slower, and no run of dozens of
     // processes that compete for the npm cache and the runner's memory.

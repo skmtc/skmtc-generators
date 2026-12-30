@@ -6,6 +6,7 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toStringLiteral } from '@skmtc/lang-typescript'
 import { MswBase } from './base.ts'
 import { ContentTypeInit } from './ContentTypeInit.ts'
+import { MswPathParams } from './MswPathParams.ts'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import { toTsValue, TsNever } from '@skmtc/gen-typescript'
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -31,7 +32,7 @@ export class MockRoute extends MswBase {
   responseData: Maybe<unknown>
   requestBodyType: TypeSystemValue
   responseType: TypeSystemValue
-  pathParamsType: TypeSystemValue
+  pathParamsType: TsNever | MswPathParams
   /** The `Content-Type` to send, when it is not the `application/json` that `HttpResponse.json` sets. */
   contentType: Maybe<ContentTypeInit>
 
@@ -71,12 +72,7 @@ export class MockRoute extends MswBase {
 
     this.pathParamsType = isPathParamsEmpty
       ? new TsNever({ context, generatorKey: this.generatorKey })
-      : toTsValue({
-          context,
-          schema: pathParams,
-          destinationPath: settings.exportPath,
-          required: true
-        })
+      : new MswPathParams(Object.keys(pathParams.properties))
 
     this.responseType = schema
       .map(ref =>
