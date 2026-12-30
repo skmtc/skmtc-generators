@@ -8,10 +8,10 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-blood-json",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.86.0",
-        "@skmtc/lang-blood": "jsr:@skmtc/lang-blood@0.3.0"
+        "@skmtc/core": "jsr:@skmtc/core@0.87.0",
+        "@skmtc/lang-blood": "jsr:@skmtc/lang-blood@0.4.0"
       }
     }
   },
@@ -20,7 +20,7 @@
       "path": "gen-blood-json/deno.json",
       "type": "registry:file",
       "target": "~/gen-blood-json/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-blood-json\",\n  \"version\": \"0.3.0\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-blood-json\",\n  \"version\": \"0.4.0\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-blood-json/README.md",
