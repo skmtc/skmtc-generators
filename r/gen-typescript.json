@@ -10,7 +10,7 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-typescript",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "imports": {
         "@skmtc/core": "jsr:@skmtc/core@0.85.1",
         "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.1",
@@ -23,7 +23,7 @@
       "path": "gen-typescript/deno.json",
       "type": "registry:file",
       "target": "~/gen-typescript/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-typescript\",\n  \"version\": \"0.3.2\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-typescript\",\n  \"version\": \"0.3.3\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-typescript/LICENSE",
@@ -149,7 +149,7 @@
       "path": "gen-typescript/src/enrichments.ts",
       "type": "registry:file",
       "target": "~/gen-typescript/src/enrichments.ts",
-      "content": "import * as v from 'valibot'\nimport { setting } from '@skmtc/core/setting'\nimport { sanitize } from '@skmtc/lang-typescript'\n\n/**\n * Subject-scoped, at `skmtc.config.json#settings.enrichments[id][model][variant]`,\n * where `model` is a component's name, or a whole pointer\n * (`#/components/schemas/A/properties/disk`) with no percent escapes:\n * `#/paths/~1x~1{id}/…`, not `#/paths/~1x~1%7Bid%7D/…`:\n *\n * - `name`: the model's identifier, in place of the one made from `refName`.\n *   Two models whose default names are the same fail the run with\n *   `Registered definition mismatch`; name one of them here. A reserved word\n *   such as `class`, or a built-in type name such as `string`, fails the run.\n */\nexport const subjectSchema = setting(\n  v.object({\n    name: setting(\n      v.pipe(\n        v.string(),\n        v.check(\n          name => sanitize(name, { type: 'type' }).name === name,\n          issue => `gen-typescript: name '${issue.input}' is not a valid identifier`\n        )\n      )\n    )\n  })\n)\n\nexport const enrichmentSchema = v.object({\n  subject: subjectSchema,\n  generator: v.undefined(),\n  stack: v.undefined()\n})\n\nexport type EnrichmentSchema = v.InferOutput<typeof enrichmentSchema>\n\nexport const toEnrichmentSchema = () => enrichmentSchema\n"
+      "content": "import * as v from 'valibot'\nimport { setting } from '@skmtc/core/setting'\nimport { sanitize } from '@skmtc/lang-typescript'\n\n/**\n * Subject-scoped, at `skmtc.config.json#settings.enrichments[id][model][variant]`,\n * where `model` is a component's name, or a whole pointer\n * (`#/components/schemas/A/properties/disk`) with no percent escapes:\n * `#/paths/~1x~1{id}/…`, not `#/paths/~1x~1%7Bid%7D/…`:\n *\n * - `name`: the model's identifier, in place of the one made from `refName`.\n *   The second of two models whose default names are the same gets a\n *   counter (`settings.generate.deduplicate`); name one of them here. A reserved word\n *   such as `class`, or a built-in type name such as `string`, fails the run.\n */\nexport const subjectSchema = setting(\n  v.object({\n    name: setting(\n      v.pipe(\n        v.string(),\n        v.check(\n          name => sanitize(name, { type: 'type' }).name === name,\n          issue => `gen-typescript: name '${issue.input}' is not a valid identifier`\n        ),\n        v.description(\n          'The name of the TypeScript type of this model. The file of the model gets the same name, with a lowercase first letter. The default is the name of the model in Pascal case, for example `OrderItem`. The second of two models with the same name gets a counter, for example `OrderItem2`. Set a name here to choose it yourself.'\n        )\n      )\n    )\n  })\n)\n\nexport const enrichmentSchema = v.object({\n  subject: subjectSchema,\n  generator: v.undefined(),\n  stack: v.undefined()\n})\n\nexport type EnrichmentSchema = v.InferOutput<typeof enrichmentSchema>\n\nexport const toEnrichmentSchema = () => enrichmentSchema\n"
     },
     {
       "path": "gen-typescript/src/mod.ts",

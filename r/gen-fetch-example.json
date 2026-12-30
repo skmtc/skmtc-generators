@@ -10,7 +10,7 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-fetch-example",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "imports": {
         "@skmtc/core": "jsr:@skmtc/core@0.85.1",
         "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.1",
@@ -23,7 +23,7 @@
       "path": "gen-fetch-example/deno.json",
       "type": "registry:file",
       "target": "~/gen-fetch-example/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-fetch-example\",\n  \"version\": \"0.2.2\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ]\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-fetch-example\",\n  \"version\": \"0.2.3\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ]\n  }\n}\n"
     },
     {
       "path": "gen-fetch-example/LICENSE.md",
@@ -65,7 +65,7 @@
       "path": "gen-fetch-example/src/enrichments.ts",
       "type": "registry:file",
       "target": "~/gen-fetch-example/src/enrichments.ts",
-      "content": "import * as v from 'valibot'\nimport type { Enrichments } from '@skmtc/core/Enrichments'\nimport type { Maybe } from '@skmtc/core/Nothing'\nimport { setting } from '@skmtc/core/setting'\n\ntype FetchSettings = Maybe<{ baseUrl: Maybe<string> }>\n\nconst fetchSettings: v.GenericSchema<unknown, FetchSettings> = setting(\n  v.object({\n    baseUrl: setting(v.string())\n  })\n)\n\nexport type EnrichmentSchema = Enrichments<FetchSettings, FetchSettings>\n\nexport const enrichmentSchema: v.GenericSchema<unknown, EnrichmentSchema> = v.object({\n  subject: fetchSettings,\n  generator: fetchSettings,\n  stack: v.undefined()\n})\n\nexport const toEnrichmentSchema = (): v.GenericSchema<unknown, EnrichmentSchema> => enrichmentSchema\n"
+      "content": "import * as v from 'valibot'\nimport type { Enrichments } from '@skmtc/core/Enrichments'\nimport type { Maybe } from '@skmtc/core/Nothing'\nimport { setting } from '@skmtc/core/setting'\n\ntype FetchSettings = Maybe<{ baseUrl: Maybe<string> }>\n\nconst fetchSettings: v.GenericSchema<unknown, FetchSettings> = setting(\n  v.object({\n    baseUrl: setting(\n      v.pipe(\n        v.string(),\n        v.description(\n          'The URL in front of the path of the operation in each `fetch` call. A value for one operation replaces the value for the generator. The default is no base URL: the call uses the path alone.'\n        )\n      )\n    )\n  })\n)\n\nexport type EnrichmentSchema = Enrichments<FetchSettings, FetchSettings>\n\nexport const enrichmentSchema: v.GenericSchema<unknown, EnrichmentSchema> = v.object({\n  subject: fetchSettings,\n  generator: fetchSettings,\n  stack: v.undefined()\n})\n\nexport const toEnrichmentSchema = (): v.GenericSchema<unknown, EnrichmentSchema> => enrichmentSchema\n"
     },
     {
       "path": "gen-fetch-example/src/mod.ts",

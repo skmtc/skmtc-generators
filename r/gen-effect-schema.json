@@ -4,7 +4,7 @@
   "type": "registry:item",
   "title": "@skmtc/gen-effect-schema",
   "registryDependencies": [
-    "@skmtc/gen-typescript@0.3.2"
+    "@skmtc/gen-typescript@0.3.3"
   ],
   "dependencies": [
     "valibot@1.5.0"
@@ -12,7 +12,7 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-effect-schema",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "imports": {
         "@skmtc/core": "jsr:@skmtc/core@0.85.1",
         "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.1",
@@ -25,7 +25,7 @@
       "path": "gen-effect-schema/deno.json",
       "type": "registry:file",
       "target": "~/gen-effect-schema/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-effect-schema\",\n  \"version\": \"0.3.2\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-effect-schema\",\n  \"version\": \"0.3.3\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-effect-schema/LICENSE",
@@ -121,7 +121,7 @@
       "path": "gen-effect-schema/src/enrichments.ts",
       "type": "registry:file",
       "target": "~/gen-effect-schema/src/enrichments.ts",
-      "content": "import * as v from 'valibot'\nimport { setting } from '@skmtc/core/setting'\nimport { sanitizeIdentifier } from '@skmtc/lang-typescript'\n\n/**\n * Generator-scoped, at `skmtc.config.json#settings.enrichments[id]._generator`:\n *\n * - `defaults`: render a schema's `default` as a decoding default. Off\n *   unless set: some published documents carry defaults that are not\n *   values of their own schema (`{}` on a struct with a required key,\n *   `[\"web\"]` on a list of objects), and such a document is usually only\n *   decoded, never built from.\n */\nexport const generatorSchema = setting(\n  v.object({\n    defaults: setting(v.boolean()),\n  }),\n)\n\n/**\n * Subject-scoped, at `skmtc.config.json#settings.enrichments[id][model][variant]`,\n * where `model` is a component's name, or a whole pointer\n * (`#/components/schemas/A/properties/disk`) with no percent escapes:\n * `#/paths/~1x~1{id}/…`, not `#/paths/~1x~1%7Bid%7D/…`:\n *\n * - `name`: the model's identifier, in place of the one made from `refName`.\n *   Two models whose default names are the same fail the run with\n *   `Registered definition mismatch`; name one of them here.\n */\nexport const subjectSchema = setting(\n  v.object({\n    name: setting(\n      v.pipe(\n        v.string(),\n        v.check(\n          name => sanitizeIdentifier(name) === name,\n          issue => `gen-effect-schema: name '${issue.input}' is not a valid identifier`\n        )\n      )\n    )\n  })\n)\n\n// The coerced reading of a model is asked for by the caller through the\n// projection's options (see options.ts), not configured per subject.\nexport const effectEnrichmentSchema = v.object({\n  subject: subjectSchema,\n  generator: generatorSchema,\n  stack: v.undefined(),\n})\n\nexport type EnrichmentSchema = v.InferOutput<typeof effectEnrichmentSchema>\n\nexport const toEnrichmentSchema = () => effectEnrichmentSchema\n"
+      "content": "import * as v from 'valibot'\nimport { setting } from '@skmtc/core/setting'\nimport { sanitizeIdentifier } from '@skmtc/lang-typescript'\n\n/**\n * Generator-scoped, at `skmtc.config.json#settings.enrichments[id]._generator`:\n *\n * - `defaults`: render a schema's `default` as a decoding default. Off\n *   unless set: some published documents carry defaults that are not\n *   values of their own schema (`{}` on a struct with a required key,\n *   `[\"web\"]` on a list of objects), and such a document is usually only\n *   decoded, never built from.\n */\nexport const generatorSchema = setting(\n  v.object({\n    defaults: setting(\n      v.pipe(\n        v.boolean(),\n        v.description(\n          'With `true`, a schema that has a `default` in the API document uses that default when it decodes a value. Set it only when each default in the document is a valid value of its own schema. The default is `false`.',\n        ),\n      ),\n    ),\n  }),\n)\n\n/**\n * Subject-scoped, at `skmtc.config.json#settings.enrichments[id][model][variant]`,\n * where `model` is a component's name, or a whole pointer\n * (`#/components/schemas/A/properties/disk`) with no percent escapes:\n * `#/paths/~1x~1{id}/…`, not `#/paths/~1x~1%7Bid%7D/…`:\n *\n * - `name`: the model's identifier, in place of the one made from `refName`.\n *   The second of two models whose default names are the same gets a\n *   counter (`settings.generate.deduplicate`); name one of them here.\n */\nexport const subjectSchema = setting(\n  v.object({\n    name: setting(\n      v.pipe(\n        v.string(),\n        v.check(\n          name => sanitizeIdentifier(name) === name,\n          issue => `gen-effect-schema: name '${issue.input}' is not a valid identifier`\n        ),\n        v.description(\n          'The name of the Effect schema of this model. The file of the model gets the same name, with a lowercase first letter. The default is the name of the model in Pascal case, for example `OrderItem`. The second of two models with the same name gets a counter, for example `OrderItem2`. Set a name here to choose it yourself.'\n        )\n      )\n    )\n  })\n)\n\n// The coerced reading of a model is asked for by the caller through the\n// projection's options (see options.ts), not configured per subject.\nexport const effectEnrichmentSchema = v.object({\n  subject: subjectSchema,\n  generator: generatorSchema,\n  stack: v.undefined(),\n})\n\nexport type EnrichmentSchema = v.InferOutput<typeof effectEnrichmentSchema>\n\nexport const toEnrichmentSchema = () => effectEnrichmentSchema\n"
     },
     {
       "path": "gen-effect-schema/src/formats.ts",

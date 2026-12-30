@@ -10,7 +10,7 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-arktype",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "imports": {
         "@skmtc/core": "jsr:@skmtc/core@0.85.1",
         "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.1",
@@ -23,7 +23,7 @@
       "path": "gen-arktype/deno.json",
       "type": "registry:file",
       "target": "~/gen-arktype/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-arktype\",\n  \"version\": \"0.4.1\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-arktype\",\n  \"version\": \"0.4.2\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-arktype/LICENSE",
@@ -161,7 +161,7 @@
       "path": "gen-arktype/src/enrichments.ts",
       "type": "registry:file",
       "target": "~/gen-arktype/src/enrichments.ts",
-      "content": "import * as v from 'valibot'\nimport { setting } from '@skmtc/core/setting'\nimport { sanitizeIdentifier } from '@skmtc/lang-typescript'\n\n/**\n * Subject-scoped, at `skmtc.config.json#settings.enrichments[id][model][variant]`,\n * where `model` is a component's name, or a whole pointer\n * (`#/components/schemas/A/properties/disk`) with no percent escapes:\n * `#/paths/~1x~1{id}/…`, not `#/paths/~1x~1%7Bid%7D/…`:\n *\n * - `name`: the model's identifier, in place of the one made from `refName`.\n *   Two models whose default names are the same fail the run with\n *   `Registered definition mismatch`; name one of them here.\n */\nexport const subjectSchema = setting(\n  v.object({\n    name: setting(\n      v.pipe(\n        v.string(),\n        v.check(\n          name => sanitizeIdentifier(name) === name,\n          issue => `gen-arktype: name '${issue.input}' is not a valid identifier`\n        )\n      )\n    )\n  })\n)\n\nexport const enrichmentSchema = v.object({\n  subject: subjectSchema,\n  generator: v.undefined(),\n  stack: v.undefined()\n})\n\nexport type EnrichmentSchema = v.InferOutput<typeof enrichmentSchema>\n\nexport const toEnrichmentSchema = () => enrichmentSchema\n"
+      "content": "import * as v from 'valibot'\nimport { setting } from '@skmtc/core/setting'\nimport { sanitizeIdentifier } from '@skmtc/lang-typescript'\n\n/**\n * Subject-scoped, at `skmtc.config.json#settings.enrichments[id][model][variant]`,\n * where `model` is a component's name, or a whole pointer\n * (`#/components/schemas/A/properties/disk`) with no percent escapes:\n * `#/paths/~1x~1{id}/…`, not `#/paths/~1x~1%7Bid%7D/…`:\n *\n * - `name`: the model's identifier, in place of the one made from `refName`.\n *   The second of two models whose default names are the same gets a\n *   counter (`settings.generate.deduplicate`); name one of them here.\n */\nexport const subjectSchema = setting(\n  v.object({\n    name: setting(\n      v.pipe(\n        v.string(),\n        v.check(\n          name => sanitizeIdentifier(name) === name,\n          issue => `gen-arktype: name '${issue.input}' is not a valid identifier`\n        ),\n        v.description(\n          'The name of the arktype schema of this model. The file of the model gets the same name. The default is the name of the model in camel case, for example `orderItem`. The second of two models with the same name gets a counter, for example `orderItem2`. Set a name here to choose it yourself.'\n        )\n      )\n    )\n  })\n)\n\nexport const enrichmentSchema = v.object({\n  subject: subjectSchema,\n  generator: v.undefined(),\n  stack: v.undefined()\n})\n\nexport type EnrichmentSchema = v.InferOutput<typeof enrichmentSchema>\n\nexport const toEnrichmentSchema = () => enrichmentSchema\n"
     },
     {
       "path": "gen-arktype/src/formats.ts",
