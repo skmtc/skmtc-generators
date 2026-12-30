@@ -16,7 +16,8 @@ type Normalize<T> = [T] extends [Primitive]
 export type FormatterModule<F> = (props: { value: Normalize<F> }) => unknown`
 
 // Per-input override for the standalone select component, one binding unit:
-// `schemaPath` picks the option value off the list item, the optional
+// `schemaPath` picks what the option shows off the list item (the value of
+// the option is always the `id` of the item), the optional
 // `module` references a consumer-side option renderer.
 export const inputItem = v.object({
   moduleSelect: v.pipe(moduleSelect(formatterModuleType), v.title('Formatter'))

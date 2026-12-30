@@ -17,6 +17,7 @@ import {
   shadcnImports,
   supabaseClient
 } from '@skmtc/test-support'
+import type { OpenAPIV3 } from 'openapi-types'
 import { peers } from './helpers/peers.ts'
 import { ShadcnTableEntry } from '../src/mod.ts'
 import { dataTable } from './handwritten.ts'
@@ -53,14 +54,14 @@ const toColumn = (name: string) => ({
   main: { table: { columns: [{ moduleSelect: { schemaPath: ['SuccessResponse', name] }, label: name }] } }
 })
 
-/** `GET /a/{<name>}/b`, which answers with a list of items with a string `id`. */
-const toPathDocument = (name: string): FixtureDocument => ({
+/** `GET <path>`, which answers with a list of items with a string `id`. */
+const toListDocument = (path: string, parameters: OpenAPIV3.ParameterObject[]): FixtureDocument => ({
   openapi: '3.0.0',
   info: { title: 'Fixture API', version: '1.0.0' },
   paths: {
-    [`/a/{${name}}/b`]: {
+    [path]: {
       get: {
-        parameters: [{ name, in: 'path', required: true, schema: { type: 'string' } }],
+        parameters,
         responses: {
           '200': {
             description: 'Every item',
@@ -81,8 +82,24 @@ const toPathDocument = (name: string): FixtureDocument => ({
   }
 })
 
+/** `GET /a/{<name>}/b`, which answers with a list of items with a string `id`. */
+const toPathDocument = (name: string): FixtureDocument =>
+  toListDocument(`/a/{${name}}/b`, [{ name, in: 'path', required: true, schema: { type: 'string' } }])
+
 const runPath = (name: string) =>
   run({ document: toPathDocument(name), enrichments: { [`/a/{${name}}/b`]: { get: toColumn('id') } } })
+
+/** `GET /a/{x}/b` with a required query parameter `storeId` and an optional one, `limit`. */
+const queryDocument = toListDocument('/a/{x}/b', [
+  { name: 'x', in: 'path', required: true, schema: { type: 'string' } },
+  { name: 'storeId', in: 'query', required: true, schema: { type: 'string' } },
+  { name: 'limit', in: 'query', schema: { type: 'integer' } }
+])
+
+/** `GET /items` with a required header whose name is not an identifier. */
+const headerDocument = toListDocument('/items', [
+  { name: 'X-Tenant', in: 'header', required: true, schema: { type: 'string' } }
+])
 
 const ignore = Deno.env.get('TYPECHECK') !== '1'
 
@@ -122,6 +139,28 @@ Deno.test({
   ignore,
   fn: async () => {
     const artifacts = runPath('x-y')
+
+    assertEquals(Object.keys(artifacts).length, 4)
+    assertEquals(await check(artifacts), [])
+  }
+})
+
+Deno.test({
+  name: 'typecheck - a table for an operation with a required query parameter compiles',
+  ignore,
+  fn: async () => {
+    const artifacts = run({ document: queryDocument, enrichments: { '/a/{x}/b': { get: toColumn('id') } } })
+
+    assertEquals(Object.keys(artifacts).length, 4)
+    assertEquals(await check(artifacts), [])
+  }
+})
+
+Deno.test({
+  name: 'typecheck - a table for an operation with a required header compiles',
+  ignore,
+  fn: async () => {
+    const artifacts = run({ document: headerDocument, enrichments: { '/items': { get: toColumn('id') } } })
 
     assertEquals(Object.keys(artifacts).length, 4)
     assertEquals(await check(artifacts), [])

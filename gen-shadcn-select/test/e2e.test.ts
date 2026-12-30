@@ -6,6 +6,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { assertNoResultErrors, listDocument, operationDocument, runE2eFixture } from '@skmtc/test-support'
+import type { OpenAPIV3 } from 'openapi-types'
 import { peers } from './helpers/peers.ts'
 import { ShadcnSelectApiEntry } from '../src/mod.ts'
 
@@ -49,6 +50,85 @@ Deno.test('e2e - an operation whose list items are not objects is skipped', () =
   )
 })
 
+/** `GET <path>`, which answers with a list of items of the schema that the arguments give. */
+const toListOperation = (
+  item: OpenAPIV3.SchemaObject,
+  parameters: OpenAPIV3.ParameterObject[] = []
+): OpenAPIV3.PathItemObject => ({
+  get: {
+    parameters,
+    responses: {
+      '200': {
+        description: 'Every item',
+        content: { 'application/json': { schema: { type: 'array', items: item } } }
+      }
+    }
+  }
+})
+
+const runPaths = (paths: OpenAPIV3.PathsObject) =>
+  runE2eFixture({
+    peers,
+    id: '@skmtc/gen-shadcn-select',
+    entry: ShadcnSelectApiEntry,
+    document: { openapi: '3.0.0', info: { title: 'Fixture API', version: '1.0.0' }, paths }
+  })
+
+const ITEM: OpenAPIV3.SchemaObject = { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }
+
+// #310: the value of an option is the `id` of the item, so a list whose items
+// have no `id` that is a string or a number gets no select.
+Deno.test('e2e - a list whose items have no id, or an id that is an object, gets no select', () => {
+  const { artifacts: idArtifacts, manifest } = runPaths({
+    '/plain': toListOperation({ type: 'object', properties: { name: { type: 'string' } } }),
+    '/nested': toListOperation({ type: 'object', properties: { id: { type: 'object', properties: {} } } }),
+    '/numbers': toListOperation({ type: 'object', properties: { id: { type: 'number' } } })
+  })
+
+  assertNoResultErrors(manifest)
+  assertEquals(
+    Object.keys(idArtifacts).filter(path => path.startsWith('src/inputs/')),
+    ['src/inputs/NumbersSelect.generated.tsx']
+  )
+})
+
+Deno.test('e2e - the hook, the select and its field get the required parameters, and not the optional one', () => {
+  const { artifacts: paramArtifacts, manifest } = runPaths({
+    '/a/{x}/b': toListOperation(ITEM, [
+      { name: 'x', in: 'path', required: true, schema: { type: 'string' } },
+      { name: 'storeId', in: 'query', required: true, schema: { type: 'string' } },
+      { name: 'X-Tenant', in: 'header', required: true, schema: { type: 'string' } },
+      { name: 'limit', in: 'query', schema: { type: 'integer' } }
+    ])
+  })
+
+  assertNoResultErrors(manifest)
+
+  const select = paramArtifacts['src/inputs/AXBSelect.generated.tsx']
+
+  assertStringIncludes(select, `useGetApiAXB({x: props.x, storeId: props.storeId, 'X-Tenant': props['X-Tenant']})`)
+  assertStringIncludes(select, `export type AXBSelectParams = {x: string, storeId: string, 'X-Tenant': string};`)
+  assertStringIncludes(select, '} & AXBSelectParams;')
+  assertEquals(select.includes('limit'), false)
+})
+
+Deno.test('e2e - the hook gets {} for optional parameters only, and nothing for no parameter', () => {
+  const { artifacts: paramArtifacts, manifest } = runPaths({
+    '/optional': toListOperation(ITEM, [{ name: 'limit', in: 'query', schema: { type: 'integer' } }]),
+    '/none': toListOperation(ITEM)
+  })
+
+  assertNoResultErrors(manifest)
+
+  const optional = paramArtifacts['src/inputs/OptionalSelect.generated.tsx']
+  const none = paramArtifacts['src/inputs/NoneSelect.generated.tsx']
+
+  assertStringIncludes(optional, 'useGetApiOptional({})')
+  assertEquals(optional.includes('OptionalSelectParams'), false)
+  assertStringIncludes(none, 'useGetApiNone()')
+  assertEquals(none.includes('NoneSelectParams'), false)
+})
+
 const toSelect = (input: unknown): string => {
   const { artifacts } = runE2eFixture({
     peers,
@@ -61,7 +141,7 @@ const toSelect = (input: unknown): string => {
   return artifacts['src/inputs/UsersSelect.generated.tsx']
 }
 
-Deno.test('e2e - the input setting picks the value of an option, and the component that renders it', () => {
+Deno.test('e2e - the input setting picks what an option shows, and the component that renders it', () => {
   const schemaPath = ['SuccessResponse', 'name']
   const module = { exportName: 'UserName', exportPath: '@/formatters/UserName.tsx' }
 

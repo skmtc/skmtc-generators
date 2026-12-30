@@ -547,7 +547,7 @@
       "gen-shadcn-form": {
         "dependencies": [
           "jsr:@skmtc/core@0.85.0",
-          "jsr:@skmtc/gen-shadcn-select@0.4.1",
+          "jsr:@skmtc/gen-shadcn-select@0.5.0",
           "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.3.1",
           "jsr:@skmtc/gen-typescript@0.3.1",
           "jsr:@skmtc/gen-zod@0.7.1",

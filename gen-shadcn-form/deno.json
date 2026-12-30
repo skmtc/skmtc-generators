@@ -1,8 +1,8 @@
 {
   "name": "@skmtc/gen-shadcn-form",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "imports": {
-    "@skmtc/gen-shadcn-select": "jsr:@skmtc/gen-shadcn-select@0.4.1",
+    "@skmtc/gen-shadcn-select": "jsr:@skmtc/gen-shadcn-select@0.5.0",
     "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.3.1",
     "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.3.1",
     "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.7.1",

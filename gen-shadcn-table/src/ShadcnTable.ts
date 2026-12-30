@@ -8,7 +8,7 @@ import { TanstackQuery, toListKeyAndItem } from '@skmtc/gen-tanstack-query-supab
 import { ShadcnTableBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { ListAccess } from './ListAccess.ts'
-import { PathParams } from './PathParams.ts'
+import { RequiredParams } from './RequiredParams.ts'
 import { HookArgument } from './HookArgument.ts'
 import { TableDescription } from './TableDescription.ts'
 import { TableTitle } from './TableTitle.ts'
@@ -16,7 +16,7 @@ import { TableTitle } from './TableTitle.ts'
 export class ShadcnTable extends ShadcnTableBase {
   columnsName: string
   clientName: string
-  pathParams: PathParams
+  requiredParams: RequiredParams
   /** `nothing` when the operation has no parameter, and the hook so takes no argument. */
   hookArgument: Maybe<HookArgument>
   /** `nothing` when the response is the list. */
@@ -42,18 +42,18 @@ export class ShadcnTable extends ShadcnTableBase {
 
     this.clientName = this.insert({ projection: TanstackQuery, operation }).toName()
 
-    this.pathParams = new PathParams({
+    this.requiredParams = new RequiredParams({
       context,
       operation,
       settings: {
         ...settings,
-        identifier: createVariable('pathParams')
+        identifier: createVariable('params')
       }
     })
 
     this.hookArgument = isEmpty(operation.toParametersObject().properties)
       ? nothing
-      : new Present(new HookArgument({ context, names: this.pathParams.names }))
+      : new Present(new HookArgument({ context, names: this.requiredParams.names }))
 
     const table = settings.enrichments.subject.map(({ table }) => table)
 
@@ -71,7 +71,7 @@ export class ShadcnTable extends ShadcnTableBase {
   }
 
   override toString(): string {
-    return `(${this.pathParams}) => {
+    return `(${this.requiredParams}) => {
   const { data } = ${this.clientName}(${this.hookArgument})
 
   console.log("${this.clientName}", data)

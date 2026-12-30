@@ -48,7 +48,7 @@ export class ShadcnSelectField extends ShadcnSelectApiBase {
   label,
   lens,
   placeholder,
-  ...pathParams
+  ...params
 }: ${this.propsTypeName}) => {
   if(!lens) {
     return null
@@ -65,7 +65,7 @@ export class ShadcnSelectField extends ShadcnSelectApiBase {
           {label && <FormLabel>{label}</FormLabel>}
           <FormControl>
             <${this.selectName}
-              {...pathParams}
+              {...params}
               onChange={onChange}
               value={value}
               placeholder={placeholder}

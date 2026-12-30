@@ -75,6 +75,15 @@ folder has the whole output, and
 [OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-shadcn-table)
 shows what this generator writes for each OpenAPI edge case.
 
+## Limits
+
+- The table has a prop for each required parameter of the operation.
+  Optional parameters have no prop.
+- A required parameter with the name `key` does not work: React keeps that
+  prop.
+- An operation that answers with one object that holds a list of objects is
+  supported too. To leave it out, name it in `settings.skip`.
+
 ## Change what it writes
 
 To change the code that this generator writes, clone it into your project.
