@@ -249,7 +249,7 @@ export class SchemaBodyRead extends TsSnippet {
         prompt: FieldPrompt.from({ context, destinationPath, option }),
         implies: option.field.implies.filter((wire) => wires.has(wire)),
         // An option that reads the file itself (`fromFile`) gives its content, not a path.
-        file: option.field.fromFile === undefined && isFileSchema(option.field.schema),
+        file: option.field.fromFile.isNothing() && isFileSchema(option.field.schema),
       }),
     }))
     // Spec R17d: a body positional's value is the argument at its place.

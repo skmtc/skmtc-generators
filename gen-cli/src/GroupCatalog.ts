@@ -1,3 +1,5 @@
+import type { Maybe } from '@skmtc/core/Nothing'
+import { setting } from '@skmtc/core/setting'
 import * as v from 'valibot'
 import { CliWords } from './CliWords.ts'
 import type { GroupHelp } from './enrichments.ts'
@@ -5,22 +7,22 @@ import { checkExtensions } from './checkExtensions.ts'
 
 /** A metadata node of `x-forge-commands`: help text and nested groups. Method lists are not read. */
 type ForgeCommandNode = {
-  description?: string
-  'x-forge-epilogue'?: string
+  description: Maybe<string>
+  'x-forge-epilogue': Maybe<string>
   /** The nested groups, by name. None when the node leaves them out. */
   groups: Record<string, ForgeCommandNode>
 }
 
 const forgeCommandNodeSchema: v.GenericSchema<unknown, ForgeCommandNode> = v.object({
-  description: v.optional(v.string()),
-  'x-forge-epilogue': v.optional(v.string()),
+  description: setting(v.string()),
+  'x-forge-epilogue': setting(v.string()),
   groups: v.optional(v.record(v.string(), v.lazy(() => forgeCommandNodeSchema)), {}),
 })
 
 /** One `x-forge-group-info` entry. */
 type ForgeGroupInfo = {
-  description?: string
-  'x-forge-epilogue'?: string
+  description: Maybe<string>
+  'x-forge-epilogue': Maybe<string>
 }
 
 /** The root `x-forge-*` keys this generator reads: group help only. A key the document leaves out is empty. */
@@ -31,7 +33,7 @@ const forgeRootSchema = v.object({
       v.string(),
       v.record(
         v.string(),
-        v.object({ description: v.optional(v.string()), 'x-forge-epilogue': v.optional(v.string()) }),
+        v.object({ description: setting(v.string()), 'x-forge-epilogue': setting(v.string()) }),
       ),
     ),
     {},
@@ -62,10 +64,10 @@ type ToCommandEntriesArgs = {
 const toCommandEntries = ({ prefix, nodes }: ToCommandEntriesArgs): [string, GroupHelp][] =>
   Object.entries(nodes).flatMap(([name, node]) => {
     const names = [...prefix, name]
-    // deno-lint-ignore skmtc/no-undefined-maybe -- a vendor extension's own optional text, not a core Maybe field
-    const own: [string, GroupHelp][] = node.description === undefined
-      ? []
-      : [[toGroupKey(names), { description: node.description, epilogue: node['x-forge-epilogue'] }]]
+    // A node with no description gives its group no help.
+    const own = node.description
+      .map((description): [string, GroupHelp][] => [[toGroupKey(names), { description, epilogue: node['x-forge-epilogue'] }]])
+      .valueOr([])
 
     return [...own, ...toCommandEntries({ prefix: names, nodes: node.groups })]
   })
@@ -75,7 +77,7 @@ type GroupCatalogArgs = {
   /** The document root's extensions. */
   extensionFields: Readonly<Record<string, unknown>>
   /** The generator enrichment `groups`, by dotted group path. */
-  groups: Record<string, GroupHelp> | undefined
+  groups: Maybe<Record<string, GroupHelp>>
 }
 
 /**
@@ -98,15 +100,16 @@ export class GroupCatalog {
     const fromGroupInfo: [string, GroupHelp][] = Object.entries(forge['x-forge-group-info']).flatMap(
       ([top, paths]) =>
         Object.entries(paths).flatMap(([path, info]: [string, ForgeGroupInfo]): [string, GroupHelp][] =>
-          // deno-lint-ignore skmtc/no-undefined-maybe -- a vendor extension's own optional text, not a core Maybe field
-          info.description === undefined ? [] : [[
-            toGroupKey([top, path]),
-            { description: info.description, epilogue: info['x-forge-epilogue'] },
-          ]]
+          info.description
+            .map((description): [string, GroupHelp][] => [[
+              toGroupKey([top, path]),
+              { description, epilogue: info['x-forge-epilogue'] },
+            ]])
+            .valueOr([])
         ),
     )
 
-    const fromEnrichment: [string, GroupHelp][] = Object.entries(groups ?? {}).map((
+    const fromEnrichment: [string, GroupHelp][] = Object.entries(groups.valueOr({})).map((
       [path, help],
     ) => [toGroupKey([path]), help])
 

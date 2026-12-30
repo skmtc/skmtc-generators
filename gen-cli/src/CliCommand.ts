@@ -1,5 +1,5 @@
 import { List } from '@skmtc/core/List'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/dsl'
 import { SdkRequest } from '@skmtc/gen-sdk'
 import { CliAction } from './CliAction.ts'
@@ -15,7 +15,7 @@ import { CommandAbout } from './CommandAbout.ts'
 import { CommandInputs } from './CommandInputs.ts'
 import { CliCommandBase } from './base.ts'
 import { CommandPlace } from './CommandPlace.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
+import type { EnrichmentSchema, ParameterOverride, PropertyOverride } from './enrichments.ts'
 import { ProgramSettings } from './ProgramSettings.ts'
 
 /**
@@ -50,7 +50,9 @@ export class CliCommand extends CliCommandBase {
 
     // What `skmtc.config.json` sets for the command of this variant (spec R0, R3a).
     const enrichment = settings.enrichments.subject
-    const { hidden = false, availability, epilogue, parameters = {}, properties = {} } = enrichment ?? {}
+    const availability = enrichment.map(({ availability }) => availability)
+    const parameters: Record<string, ParameterOverride> = enrichment.map(({ parameters }) => parameters).valueOr({})
+    const properties: Record<string, PropertyOverride> = enrichment.map(({ properties }) => properties).valueOr({})
     const place = new CommandPlace({ operation, enrichment })
     const program = new ProgramSettings({ context })
     const destinationPath = settings.exportPath
@@ -59,8 +61,10 @@ export class CliCommand extends CliCommandBase {
     const command = place.fullName.map((name) => name.kebab).join(' ')
     const requestBody = new CliRequestBody({ operation, overrides: properties })
     const binaryOutput = isBinaryOutput({ operation })
-    // Spec R21: a sentence, even `''`, or the method DELETE. `undefined` when the command does not ask.
-    const confirm = enrichment?.confirm ?? (operation.method === 'delete' ? '' : undefined)
+    // Spec R21: a sentence, even `''`, or the method DELETE. `nothing` when the command does not ask.
+    const confirm = enrichment
+      .map(({ confirm }) => confirm)
+      .or(operation.method === 'delete' ? Maybe.fromUndefined('') : nothing)
 
     const inputs = new CommandInputs({
       context,
@@ -74,7 +78,7 @@ export class CliCommand extends CliCommandBase {
     })
 
     this.cliName = place.name.kebab
-    this.hidden = hidden
+    this.hidden = enrichment.map(({ hidden }) => hidden).valueOr(false)
     this.listed = about.listed
     this.summary = about.summary.map((text) => new CliSummary({ context, text }))
     this.about = about.description.map((text) => new CliDescription({ context, text }))
@@ -99,7 +103,7 @@ export class CliCommand extends CliCommandBase {
       context,
       operation,
       program,
-      epilogue,
+      epilogue: enrichment.map(({ epilogue }) => epilogue),
       placeholders: inputs.placeholders,
       command,
     })

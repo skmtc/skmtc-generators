@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { CliFlags } from './CliFlags.ts'
 import { LIB_EXIT } from './paths.ts'
@@ -77,8 +78,8 @@ type CliGlobalOptionArgs = {
   context: GenerateContextType
   /** The option's long name. */
   cliName: string
-  /** One letter, or `undefined`. */
-  short: string | undefined
+  /** One letter. */
+  short: Maybe<string>
   description: string
 }
 

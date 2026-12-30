@@ -116,11 +116,14 @@ export class CommandPlace {
   constructor({ operation, enrichment }: CommandPlaceArgs) {
     const path = new PathNaming({ operation })
     // `workflows.instances`, as the enrichment writes groups. No groups means not set.
-    const written = enrichment?.group?.split('.').filter((name) => name !== '') ?? []
+    const written = enrichment
+      .map(({ group }) => group)
+      .map((text) => text.split('.').filter((name) => name !== ''))
+      .valueOr([])
 
     // The enrichment names the groups and the command, else the path does (spec R0, §5.2).
     const groups = written.length > 0 ? written : path.group
-    const name = enrichment?.name ?? path.name
+    const name = enrichment.map(({ name }) => name).valueOr(path.name)
 
     const levels = groups.map((text) => new CliWords({ text }))
 

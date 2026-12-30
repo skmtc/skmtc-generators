@@ -3,7 +3,14 @@ import type { OasParameter } from '@skmtc/core/OasParameter'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { match, P } from 'ts-pattern'
 import { CliWords } from './CliWords.ts'
-import type { FromFile, ParameterOverride, PropertyOverride, Scalar } from './enrichments.ts'
+import {
+  type FromFile,
+  NO_PARAMETER_OVERRIDE,
+  NO_PROPERTY_OVERRIDE,
+  type ParameterOverride,
+  type PropertyOverride,
+  type Scalar,
+} from './enrichments.ts'
 
 /** Where a field's value is sent. */
 export type CliLocation = 'path' | 'query' | 'header' | 'body'
@@ -16,7 +23,7 @@ type CliFieldValues = {
   location: CliLocation
   name: CliWords
   named: boolean
-  short: string | undefined
+  short: Maybe<string>
   description: Maybe<string>
   required: boolean
   mandatory: boolean
@@ -25,11 +32,11 @@ type CliFieldValues = {
   sensitive: boolean
   positional: boolean
   explode: boolean
-  sentDefault: Scalar | null | undefined
+  sentDefault: Maybe<Scalar | null>
   shownDefault: Maybe<unknown>
-  choices: Scalar[] | undefined
+  choices: Maybe<Scalar[]>
   array: boolean
-  fromFile: FromFile | undefined
+  fromFile: Maybe<FromFile>
   conflicts: string[]
   implies: string[]
   schema: OasSchema
@@ -56,7 +63,7 @@ export class CliField {
   name: CliWords
   /** Whether the name came from an override, so a clash is an error (spec R15). */
   named: boolean
-  short: string | undefined
+  short: Maybe<string>
   /** `nothing` when the field has no description. */
   description: Maybe<string>
   /** Whether the API requires the value. `--schema` prints it. */
@@ -70,12 +77,12 @@ export class CliField {
   /** For a query parameter: `a=1&a=2` when true, `a=1,2` when false. OpenAPI's default is true. */
   explode: boolean
   /** Sent when the option is not given (spec R12). */
-  sentDefault: Scalar | null | undefined
+  sentDefault: Maybe<Scalar | null>
   /** Shown in help only (spec R12). */
   shownDefault: Maybe<unknown>
-  choices: Scalar[] | undefined
+  choices: Maybe<Scalar[]>
   array: boolean
-  fromFile: FromFile | undefined
+  fromFile: Maybe<FromFile>
   /** The wire names of the body properties this one cannot be given with (spec R17). */
   conflicts: string[]
   /** The wire names of the body properties a union member with this one requires, as cf's `implies` (spec R17b). */
@@ -113,8 +120,8 @@ export class CliField {
 type CliFieldNameArgs = {
   /** The name on the wire: a parameter's name, or a body property's own name. */
   wire: string
-  /** The name an override gives, or `undefined` when there is none. */
-  rename: string | undefined
+  /** The name an override gives. */
+  rename: Maybe<string>
   /** The flag words of the object a nested body property is in: `location`. */
   prefix: CliWords | undefined
 }
@@ -130,13 +137,13 @@ export class CliFieldName {
   named: boolean
 
   constructor({ wire, rename, prefix }: CliFieldNameArgs) {
-    const own = rename ?? wire
+    const own = rename.valueOr(wire)
 
     this.words = new CliWords({
       text: prefix === undefined ? own : `${prefix.kebab} ${own}`,
-      split: rename === undefined ? 'flag' : 'forge',
+      split: rename.isNothing() ? 'flag' : 'forge',
     })
-    this.named = rename !== undefined
+    this.named = !rename.isNothing()
   }
 }
 
@@ -218,14 +225,14 @@ type CliParameterFieldArgs = {
  * document says (see {@link ParameterDocument}).
  */
 export class CliParameterField extends CliField {
-  constructor({ parameter, override = {}, subject }: CliParameterFieldArgs) {
+  constructor({ parameter, override = NO_PARAMETER_OVERRIDE, subject }: CliParameterFieldArgs) {
     const document = new ParameterDocument({ parameter })
     const name = new CliFieldName({
       wire: parameter.name,
       rename: override.name,
       prefix: undefined,
     })
-    const required = override.required ?? document.required
+    const required = override.required.valueOr(document.required)
 
     super({
       wireName: parameter.name,
@@ -235,20 +242,19 @@ export class CliParameterField extends CliField {
       name: name.words,
       named: name.named,
       short: override.short,
-      description: Maybe.fromUndefined(override.description).or(document.description),
+      description: override.description.or(document.description),
       required,
       mandatory: required,
       deprecated: document.deprecated,
-      hidden: override.hidden ?? false,
-      sensitive: override.sensitive ?? false,
+      hidden: override.hidden.valueOr(false),
+      sensitive: override.sensitive.valueOr(false),
       // As cf: a default fills its path segment without a positional, so a parameter with one is an option.
-      // deno-lint-ignore skmtc/no-undefined-maybe -- an enrichment's own optional value, not a core Maybe field
-      positional: override.default === undefined && (override.positional ?? subject),
+      positional: override.default.isNothing() && override.positional.valueOr(subject),
       explode: document.explode,
       sentDefault: override.default,
       shownDefault: document.shownDefault,
       choices: override.choices,
-      array: override.array ?? false,
+      array: override.array.valueOr(false),
       fromFile: override.fromFile,
       // Only body properties conflict, or need another: two parameters can always go together.
       conflicts: [],
@@ -302,7 +308,7 @@ type CliPropertyFieldArgs = {
  */
 export class CliPropertyField extends CliField {
   constructor(
-    { name: wire, path, prefix, schema, required, override = {}, hidden, conflicts, implies, choices }: CliPropertyFieldArgs,
+    { name: wire, path, prefix, schema, required, override = NO_PROPERTY_OVERRIDE, hidden, conflicts, implies, choices }: CliPropertyFieldArgs,
   ) {
     const document = new SchemaDocument({ schema })
     const name = new CliFieldName({
@@ -311,7 +317,7 @@ export class CliPropertyField extends CliField {
       prefix,
     })
     // Spec R17d, as cf: only a top-level string, number or list of them can be a positional.
-    const positional = override.positional === true && path.length === 1 && fitsPositional(schema)
+    const positional = override.positional.valueOr(false) && path.length === 1 && fitsPositional(schema)
 
     super({
       wireName: path.join('.'),
@@ -321,17 +327,17 @@ export class CliPropertyField extends CliField {
       name: name.words,
       named: name.named,
       short: override.short,
-      description: Maybe.fromUndefined(override.description).or(document.description),
-      required: override.required ?? required,
+      description: override.description.or(document.description),
+      required: override.required.valueOr(required),
       mandatory: false,
       deprecated: document.deprecated,
       hidden,
-      sensitive: override.sensitive ?? false,
+      sensitive: override.sensitive.valueOr(false),
       positional,
       explode: true,
       sentDefault: override.default,
       shownDefault: document.shownDefault,
-      choices: override.choices ?? choices,
+      choices: override.choices.or(Maybe.fromUndefined(choices)),
       array: false,
       fromFile: override.fromFile,
       conflicts,

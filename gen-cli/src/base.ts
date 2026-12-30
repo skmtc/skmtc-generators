@@ -1,4 +1,5 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
+import { nothing } from '@skmtc/core/Nothing'
 import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { sanitizeIdentifier, toTsIndexBase, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
@@ -86,6 +87,6 @@ export const CliCommandBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
 
     defaults.problems.forEach((problem) => context.logger.warn(problem))
 
-    return { subject: defaults.subject, generator: undefined, stack: undefined }
+    return { subject: defaults.subject, generator: nothing, stack: undefined }
   }
 })

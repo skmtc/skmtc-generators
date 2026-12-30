@@ -1,4 +1,4 @@
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { API_FILE, LIB_REQUEST as SDK_REQUEST, OperationArgs } from '@skmtc/gen-sdk'
@@ -28,8 +28,8 @@ type CliActionArgs = {
   requestBody: CliRequestBody
   /** The command's identifier: an inline schema has a name made from it. */
   identifier: string
-  /** The confirmation sentence, or `undefined` when the command does not ask. */
-  confirm: string | undefined
+  /** The confirmation sentence, or `nothing` when the command does not ask. */
+  confirm: Maybe<string>
   /** Whether the success response is binary, so the command has `--text` (spec R33a). */
   binaryOutput: boolean
 }
@@ -130,7 +130,7 @@ export class CliAction extends TsSnippet {
 
     this.request = sensitive.length === 0 ? encoded : new SecretValues({ ...at, request: encoded, names: sensitive })
     this.sensitiveBodyPaths = bodyOptions.filter(({ field }) => field.sensitive).map(({ field }) => field.wirePath)
-    this.confirm = Maybe.fromUndefined(confirm)
+    this.confirm = confirm
     this.requestLine = `${operation.method.toUpperCase()} ${operation.path}`
     this.text = binaryOutput
 
@@ -138,7 +138,7 @@ export class CliAction extends TsSnippet {
       imports: {
         [LIB_OUTPUT]: ['printDryRun', 'printResponse'],
         // An empty list would write an import of nothing.
-        ...(confirm === undefined ? {} : { [LIB_PROMPT]: ['confirmRequest'] }),
+        ...(confirm.isNothing() ? {} : { [LIB_PROMPT]: ['confirmRequest'] }),
         'node:process': [{ default: 'process' }],
         [LIB_RUN]: ['runAction'],
         [LIB_PROGRESS]: ['withProgress'],

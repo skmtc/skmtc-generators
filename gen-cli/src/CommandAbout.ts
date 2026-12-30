@@ -1,14 +1,13 @@
 import { List } from '@skmtc/core/List'
-import { type Maybe, type Nothing, Present, nothing } from '@skmtc/core/Nothing'
+import { Maybe, Present, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { match } from 'ts-pattern'
 import type { Availability } from './enrichments.ts'
 
 /** Arguments for {@link CommandAbout}. */
 type CommandAboutArgs = {
   operation: OasOperation
-  /** The `availability` setting, or `undefined` when there is none. */
-  availability: Availability | undefined
+  /** The `availability` setting. */
+  availability: Maybe<Availability>
 }
 
 /**
@@ -29,10 +28,10 @@ export class CommandAbout {
 
   constructor({ operation, availability }: CommandAboutArgs) {
     const { summary, description } = operation
-    const label = match(availability)
-      .returnType<string | Nothing>()
-      .with('alpha', 'beta', 'preview', 'deprecated', 'legacy', (value) => `[${value}]`)
-      .otherwise(() => operation.deprecated ? '[deprecated]' : nothing)
+    // A command that is generally available has no label of its stage.
+    const label = availability
+      .map((value) => value === 'generally-available' ? nothing : `[${value}]`)
+      .or(operation.deprecated ? Maybe.fromUndefined('[deprecated]') : nothing)
     const firstLine = description.map((text) => text.split('\n')[0])
     const line = summary.or(firstLine)
 

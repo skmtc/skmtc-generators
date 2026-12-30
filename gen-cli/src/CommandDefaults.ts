@@ -1,8 +1,15 @@
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import invariant from 'tiny-invariant'
 import { CliRequestBody } from './CliRequestBody.ts'
 import type { CommandDocument } from './CommandDocument.ts'
-import type { CommandEnrichment, ParameterOverride, PropertyOverride } from './enrichments.ts'
+import {
+  type CommandEnrichment,
+  NO_PARAMETER_OVERRIDE,
+  NO_PROPERTY_OVERRIDE,
+  type ParameterOverride,
+  type PropertyOverride,
+} from './enrichments.ts'
 import { ParameterKeys, SchemaKeys } from './VendorExtensions.ts'
 
 /** Arguments for the classes that write what the document says about one command as an enrichment. */
@@ -12,8 +19,18 @@ type CommandDefaultsArgs = {
   document: CommandDocument
 }
 
-/** Whether an override or an enrichment sets a value. A key that it does not set is `undefined`, which JSON drops. */
-const isSet = (settings: object): boolean => Object.values(settings).some((value) => value !== undefined)
+/** Whether an override or an enrichment sets a value. A key that it does not set is `nothing`, which JSON drops. */
+const isSet = (settings: Record<string, Maybe<unknown>>): boolean =>
+  Object.values(settings).some((value) => !value.isNothing())
+
+/** The overrides that set a value, by name. `nothing` when there are none. */
+const toOverrides = <Override extends Record<string, Maybe<unknown>>>(
+  entries: [string, Override][],
+): Maybe<Record<string, Override>> => {
+  const set = entries.filter(([, override]) => isSet(override))
+
+  return set.length > 0 ? Maybe.fromUndefined(Object.fromEntries(set)) : nothing
+}
 
 /**
  * The parameter overrides the document gives, by wire name: the
@@ -21,8 +38,8 @@ const isSet = (settings: object): boolean => Object.values(settings).some((value
  * parameter and of its schema give.
  */
 class ParameterDefaults {
-  /** `undefined` when the document gives none. */
-  overrides: Record<string, ParameterOverride> | undefined
+  /** `nothing` when the document gives none. */
+  overrides: Maybe<Record<string, ParameterOverride>>
   /** A sentence for each value of a key left out. */
   problems: string[]
 
@@ -31,16 +48,15 @@ class ParameterDefaults {
       const keys = new ParameterKeys({ extensionFields: parameter.extensionFields })
       const schemaKeys = new SchemaKeys({ extensionFields: parameter.toSchema().resolve().extensionFields })
       const override: ParameterOverride = {
-        ...document.parameters[parameter.name],
+        ...(document.parameters[parameter.name] ?? NO_PARAMETER_OVERRIDE),
         name: keys.name,
         sensitive: schemaKeys.sensitive,
       }
 
       return { name: parameter.name, override, problems: [...keys.problems, ...schemaKeys.problems] }
     })
-    const set = read.filter(({ override }) => isSet(override))
 
-    this.overrides = set.length > 0 ? Object.fromEntries(set.map(({ name, override }) => [name, override])) : undefined
+    this.overrides = toOverrides(read.map(({ name, override }) => [name, override]))
     this.problems = read.flatMap(({ problems }) => problems)
   }
 }
@@ -53,8 +69,8 @@ class ParameterDefaults {
  * `x-forge-params` entries that name a body property (spec R17d).
  */
 class PropertyDefaults {
-  /** `undefined` when the document gives none. */
-  overrides: Record<string, PropertyOverride> | undefined
+  /** `nothing` when the document gives none. */
+  overrides: Maybe<Record<string, PropertyOverride>>
   /** A sentence for each value of a key left out. */
   problems: string[]
 
@@ -62,24 +78,23 @@ class PropertyDefaults {
     const body = new CliRequestBody({ operation, overrides: {} })
     const containers = body.containers.map(({ wire, schema }) => {
       const { name, problems } = new SchemaKeys({ extensionFields: schema.extensionFields })
-      const override: PropertyOverride = { name }
 
-      return { wire, override, problems }
+      return { wire, keys: { name, sensitive: nothing }, problems }
     })
     const fields = body.fields.map(({ wireName, schema }) => {
       const { name, sensitive, problems } = new SchemaKeys({ extensionFields: schema.extensionFields })
-      const override: PropertyOverride = { name, sensitive }
 
-      return { wire: wireName, override, problems }
+      return { wire: wireName, keys: { name, sensitive }, problems }
     })
     const read = [...containers, ...fields]
-    const schemaKeys = Object.fromEntries(read.map(({ wire, override }) => [wire, override]))
+    const schemaKeys = Object.fromEntries(read.map(({ wire, keys }) => [wire, keys]))
     const paths = [...new Set([...Object.keys(schemaKeys), ...Object.keys(document.properties)])]
-    const set = paths
-      .map((path): [string, PropertyOverride] => [path, { ...schemaKeys[path], ...document.properties[path] }])
-      .filter(([, override]) => isSet(override))
 
-    this.overrides = set.length > 0 ? Object.fromEntries(set) : undefined
+    // An `x-forge-params` entry has no name and no `sensitive`: the schema's keys give the two.
+    this.overrides = toOverrides(paths.map((path): [string, PropertyOverride] => [
+      path,
+      { ...(document.properties[path] ?? NO_PROPERTY_OVERRIDE), ...schemaKeys[path] },
+    ]))
     this.problems = read.flatMap(({ problems }) => problems)
   }
 }
@@ -92,7 +107,7 @@ class PropertyDefaults {
  * operations to generate is the consumer's choice.
  */
 export class CommandDefaults {
-  /** `undefined` when the document gives no setting. */
+  /** `nothing` when the document gives no setting. */
   subject: CommandEnrichment
   /**
    * A sentence for each value of the document's keys left out. The document
@@ -105,14 +120,14 @@ export class CommandDefaults {
 
     // The enrichment's group is a dotted string, so a name with a dot in it cannot be written there.
     invariant(
-      group?.every((level) => !level.includes('.')) ?? true,
+      group.map((levels) => levels.every((level) => !level.includes('.'))).valueOr(true),
       `group name ${JSON.stringify(group)} has a dot in a name, so it cannot be a dotted group path`,
     )
 
     const parameters = new ParameterDefaults({ operation, document })
     const properties = new PropertyDefaults({ operation, document })
     const subject = {
-      group: group?.join('.'),
+      group: group.map((levels) => levels.join('.')),
       name,
       hidden,
       availability,
@@ -122,7 +137,7 @@ export class CommandDefaults {
       properties: properties.overrides,
     }
 
-    this.subject = isSet(subject) ? subject : undefined
+    this.subject = isSet(subject) ? Maybe.fromUndefined(subject) : nothing
     this.problems = [...document.problems, ...parameters.problems, ...properties.problems]
   }
 }

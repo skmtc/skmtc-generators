@@ -179,10 +179,18 @@ type ToCliValueArgs = {
 export const toCliValue = ({ context, destinationPath, field }: ToCliValueArgs): CliValue => {
   const at = { context, destinationPath }
 
+  const fromFile = field.fromFile.map((format): CliValue => new CliParsedValue({ ...at, ...FROM_FILE[format] }))
+  const choices = field.choices.map((values): CliValue => new CliEnumValue({ context, values }))
+
+  return fromFile.or(choices).valueOrElse(() => toSchemaValue({ context, destinationPath, field }))
+}
+
+/** How a field with no `fromFile` and no `choices` override takes its value: by `array`, then by its schema. */
+const toSchemaValue = ({ context, destinationPath, field }: ToCliValueArgs): CliValue => {
+  const at = { context, destinationPath }
+
   return match(field)
     .returnType<CliValue>()
-    .with({ fromFile: P.nonNullable }, ({ fromFile }) => new CliParsedValue({ ...at, ...FROM_FILE[fromFile] }))
-    .with({ choices: P.array() }, ({ choices }) => new CliEnumValue({ context, values: choices }))
     .with({ array: true }, () => new CliParsedValue({ ...at, kind: 'list', parser: 'collectStrings' }))
     .with(
       { schema: { type: 'string', enums: { inner: P.array() } } },

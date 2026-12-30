@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import type { CliArgument } from './CliArgument.ts'
 import type { CliLocation } from './CliField.ts'
@@ -53,9 +54,9 @@ type CliSchemaHandlerArgs = {
   path: string
   positionals: CliArgument[]
   options: CliOption[]
-  /** The confirmation sentence, or `undefined` when the command does not ask. */
-  confirm: string | undefined
-  availability: string | undefined
+  /** The confirmation sentence, or `nothing` when the command does not ask. */
+  confirm: Maybe<string>
+  availability: Maybe<string>
   /** The body of the request description, or `null` when the operation has none. */
   body: SchemaBodySource | null
 }
@@ -97,8 +98,8 @@ export class CliSchemaHandler extends TsSnippet {
         mediaTypes: body.mediaTypes.map(({ mediaType }) => mediaType),
         required: body.required,
       },
-      confirm: confirm ?? null,
-      availability: availability ?? null,
+      confirm: confirm.valueOr(null),
+      availability: availability.valueOr(null),
     }
 
     this.register({ imports: { [LIB_SCHEMA]: ['printSchema'] }, destinationPath })

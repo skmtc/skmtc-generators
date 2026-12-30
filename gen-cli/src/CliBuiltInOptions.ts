@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { CliSchemaHandler, type SchemaBodySource } from './CliSchema.ts'
 import type { CommandInputs } from './CommandInputs.ts'
@@ -14,9 +15,9 @@ type CliBuiltInOptionsArgs = {
   method: string
   path: string
   inputs: CommandInputs
-  /** The confirmation sentence, or `undefined` when the command does not ask. */
-  confirm: string | undefined
-  availability: string | undefined
+  /** The confirmation sentence, or `nothing` when the command does not ask. */
+  confirm: Maybe<string>
+  availability: Maybe<string>
   /** Whether the success response is binary (spec R33a). */
   binaryOutput: boolean
   /** The body of the request description, or `null` when the operation has none. */
@@ -43,7 +44,7 @@ export class CliBuiltInOptions extends TsSnippet {
     super({ context })
 
     this.binaryOutput = binaryOutput
-    this.asks = confirm !== undefined
+    this.asks = !confirm.isNothing()
     this.schemaHandler = new CliSchemaHandler({
       context,
       destinationPath,

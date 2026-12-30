@@ -1,5 +1,5 @@
 import { List } from '@skmtc/core/List'
-import { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { CliDescription, CliExitOverride, CliGlobalOption } from './CliCalls.ts'
@@ -54,7 +54,7 @@ export class CliProgram extends CliParent<undefined> {
     this.baseUrl = new CliGlobalOption({
       context,
       cliName: 'base-url',
-      short: undefined,
+      short: nothing,
       description: `The API's base URL (else ${settings.envPrefix}_BASE_URL, else the document's first server)`,
     })
     this.contextOptions = new List(
@@ -63,7 +63,7 @@ export class CliProgram extends CliParent<undefined> {
           context,
           cliName: option,
           short,
-          description: `${new List([Maybe.fromUndefined(description), `(else ${env})`], ' ')}`,
+          description: `${new List([description, `(else ${env})`], ' ')}`,
         })
       ),
       '\n  ',

@@ -1,4 +1,4 @@
-import { Maybe } from '@skmtc/core/Nothing'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toGeneratorEnrichment } from '@skmtc/core/readEnrichments'
 import { ApiDocument } from '@skmtc/gen-sdk'
@@ -63,21 +63,21 @@ export class ProgramSettings {
   /** By the wire name of the path parameter that takes the scope's value (spec R8a). */
   scopeParameters: Record<string, ScopeParameter>
   /** By dotted group path. */
-  groups: Record<string, GroupHelp> | undefined
+  groups: Maybe<Record<string, GroupHelp>>
   /** The document root's extensions, for `x-forge-commands` and `x-forge-group-info`. */
   extensionFields: Readonly<Record<string, unknown>>
 
   constructor({ context }: ProgramSettingsArgs) {
-    const enrichment = toGeneratorEnrichment(context, denoJson.name, generatorEnrichmentSchema) ?? {}
+    const enrichment = toGeneratorEnrichment(context, denoJson.name, generatorEnrichmentSchema)
     const document = new ProgramDocument({ context })
 
-    this.bin = new CliWords({ text: enrichment.bin ?? document.name }).kebab
+    this.bin = new CliWords({ text: enrichment.map(({ bin }) => bin).valueOr(document.name) }).kebab
     this.envPrefix = new ApiDocument({ context }).envPrefix
     this.version = document.version
     // A document's `info.description` is often written for a docs site, so the consumer can replace it.
-    this.description = Maybe.fromUndefined(enrichment.description).or(document.description)
-    this.contextParameters = enrichment.contextParameters ?? {}
-    this.scopeParameters = enrichment.scopeParameters ?? {}
+    this.description = enrichment.map(({ description }) => description).or(document.description)
+    this.contextParameters = enrichment.map(({ contextParameters }) => contextParameters).valueOr({})
+    this.scopeParameters = enrichment.map(({ scopeParameters }) => scopeParameters).valueOr({})
 
     const contexts = Object.values(this.scopeParameters).flatMap(({ scopes }) => scopes.map(({ context }) => context))
     const missing = contexts.filter((wire) => this.contextParameters[wire] === undefined)
@@ -90,7 +90,7 @@ export class ProgramSettings {
       } that are not in contextParameters`,
     )
 
-    this.groups = enrichment.groups
+    this.groups = enrichment.map(({ groups }) => groups)
     this.extensionFields = document.extensionFields
   }
 

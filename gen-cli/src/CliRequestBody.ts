@@ -601,7 +601,7 @@ const toRawBodyContent = ({
           schema: resolved,
           required: false,
           override: overrides[name],
-          hidden: overrides[name]?.hidden === true,
+          hidden: overrides[name]?.hidden.valueOr(false) ?? false,
           conflicts: [],
           implies: [],
           choices: undefined
@@ -826,7 +826,7 @@ const toOptionSchema = ({
     schema !== undefined &&
     !schema.isReadOnly() &&
     (fileName || !UNFLAGGABLE.test(name)) &&
-    override?.option !== false
+    (override?.option.valueOr(true) ?? true)
 
   return open ? schema.resolve() : undefined
 }
@@ -859,7 +859,7 @@ const toSingleField = ({
   const wire = path.join('.')
   const extra = constraints[wire] ?? { conflicts: [], implies: [] }
   // A hidden object hides each option inside it: `from` hides `--from-count`.
-  const hidden = path.some((_, index) => overrides[path.slice(0, index + 1).join('.')]?.hidden === true)
+  const hidden = path.some((_, index) => overrides[path.slice(0, index + 1).join('.')]?.hidden.valueOr(false) ?? false)
 
   const fields = [
     new CliPropertyField({
@@ -948,7 +948,7 @@ const toFlattenedObjectFields = ({
 }: FlattenedObjectFieldsArgs): FieldsPart => {
   const wire = path.join('.')
   // The same rule as the name of a field option: the override's name, else the wire name.
-  const { words } = new CliFieldName({ wire: name, rename: overrides[wire]?.name, prefix })
+  const { words } = new CliFieldName({ wire: name, rename: overrides[wire]?.name ?? nothing, prefix })
   const members = objects.map(({ object: member }) => new CliObjectMember({ schema: member }))
 
   return toFieldsPart(
@@ -1041,7 +1041,7 @@ const toFlattenedUnionFields = ({
     members: members.map(schema => new CliObjectMember({ schema }))
   })
   const wire = path.join('.')
-  const { words } = new CliFieldName({ wire: name, rename: overrides[wire]?.name, prefix })
+  const { words } = new CliFieldName({ wire: name, rename: overrides[wire]?.name ?? nothing, prefix })
   const toWires = (names: string[]): string[] => names.map(other => [...path, other].join('.'))
   const withInner = mergeConstraints(
     constraints,

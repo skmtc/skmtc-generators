@@ -1,5 +1,5 @@
 import { List } from '@skmtc/core/List'
-import { Maybe } from '@skmtc/core/Nothing'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
@@ -12,8 +12,8 @@ type CliHelpTextArgs = {
   context: GenerateContextType
   operation: OasOperation
   program: ProgramSettings
-  /** The `epilogue` setting, or `undefined` when there is none. */
-  epilogue: string | undefined
+  /** The `epilogue` setting. */
+  epilogue: Maybe<string>
   /** The names in the path template, in order. */
   placeholders: string[]
   /** The command path below the program: `databases tables list`. */
@@ -37,7 +37,7 @@ export class CliHelpText extends TsSnippet {
   constructor({ context, operation, program, epilogue, placeholders, command }: CliHelpTextArgs) {
     super({ context })
 
-    this.epilogue = Maybe.fromUndefined(epilogue).map((text) => new CliHelpAfter({ context, text }))
+    this.epilogue = epilogue.map((text) => new CliHelpAfter({ context, text }))
     this.scopes = new List(
       program.scopesOf(placeholders).map(([, { scopes }]) =>
         new CliHelpAfter({ context, text: toScopeHelp({ scopes, contextParameters: program.contextParameters }) })

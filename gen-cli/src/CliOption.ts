@@ -1,5 +1,5 @@
 import { List } from '@skmtc/core/List'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import type { CliField } from './CliField.ts'
@@ -59,7 +59,7 @@ class CliOptionHelp extends TsSnippet {
     super({ context })
 
     // The schema default is not shown when the CLI sends a default of its own.
-    const shownDefault = field.sentDefault === undefined ? field.shownDefault : nothing
+    const shownDefault = field.sentDefault.isNothing() ? field.shownDefault : nothing
 
     this.text = new List([
       field.description,
@@ -121,8 +121,7 @@ export class CliOption extends TsSnippet {
     this.value = toCliValue({ context, destinationPath, field })
     this.flags = new CliFlags({ context, cliName, short: field.short, takesValue: this.value.takesValue })
     this.help = new CliOptionHelp({ context, field })
-    this.defaultValue = Maybe.fromUndefined(field.sentDefault)
-      .map((value) => (value === null ? nothing : value))
+    this.defaultValue = field.sentDefault.map((value) => (value === null ? nothing : value))
     this.conflicts = conflicts
     this.negation = new CliNegation({ context, cliName, field, value: this.value })
 

@@ -1,3 +1,5 @@
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { setting } from '@skmtc/core/setting'
 import * as v from 'valibot'
 import { checkExtensions } from './checkExtensions.ts'
 import { type Availability, availabilitySchema, type ParameterOverride } from './enrichments.ts'
@@ -5,18 +7,25 @@ import { type Availability, availabilitySchema, type ParameterOverride } from '.
 /** An `x-forge-params` entry, as Forge writes it: `fromFile` is `false` or `{ format }`. */
 const forgeParameterSchema: v.GenericSchema<unknown, ParameterOverride> = v.pipe(
   v.object({
-    description: v.optional(v.string()),
-    default: v.optional(v.nullable(v.union([v.string(), v.number(), v.boolean()]))),
-    hidden: v.optional(v.boolean()),
-    required: v.optional(v.boolean()),
-    choices: v.optional(v.array(v.union([v.string(), v.number(), v.boolean()]))),
-    array: v.optional(v.boolean()),
-    positional: v.optional(v.boolean()),
-    fromFile: v.optional(
+    description: setting(v.string()),
+    default: setting(v.nullable(v.union([v.string(), v.number(), v.boolean()]))),
+    hidden: setting(v.boolean()),
+    required: setting(v.boolean()),
+    choices: setting(v.array(v.union([v.string(), v.number(), v.boolean()]))),
+    array: setting(v.boolean()),
+    positional: setting(v.boolean()),
+    fromFile: setting(
       v.union([v.literal(false), v.object({ format: v.picklist(['binary', 'base64', 'json']) })]),
     ),
   }),
-  v.transform(({ fromFile, ...rest }) => ({ ...rest, fromFile: fromFile === false ? undefined : fromFile?.format })),
+  // The keys that an entry does not have: the parameter or its schema gives them.
+  v.transform(({ fromFile, ...rest }) => ({
+    ...rest,
+    name: nothing,
+    short: nothing,
+    sensitive: nothing,
+    fromFile: fromFile.map((value) => value === false ? nothing : value.format),
+  })),
 )
 
 /** A group name: a dotted string, or one name for each level. Array elements are not split. */
@@ -27,15 +36,15 @@ export const groupNameSchema: v.GenericSchema<unknown, string[]> = v.union([
 
 /** The `x-forge-*` keys of an Operation Object that this generator reads (spec §4). */
 const forgeOperationSchema = v.object({
-  'x-forge-group-name': v.optional(groupNameSchema),
-  'x-forge-method-name': v.optional(v.string()),
-  'x-forge-hidden': v.optional(v.boolean()),
-  'x-forge-availability': v.optional(availabilitySchema),
-  'x-forge-require-confirmation': v.optional(v.string()),
-  'x-forge-epilogue': v.optional(v.string()),
+  'x-forge-group-name': setting(groupNameSchema),
+  'x-forge-method-name': setting(v.string()),
+  'x-forge-hidden': setting(v.boolean()),
+  'x-forge-availability': setting(availabilitySchema),
+  'x-forge-require-confirmation': setting(v.string()),
+  'x-forge-epilogue': setting(v.string()),
   'x-forge-params': v.optional(v.record(v.string(), forgeParameterSchema), {}),
   // As Forge: an element that is not an object is no alias.
-  'x-forge-aliases': v.optional(
+  'x-forge-aliases': setting(
     v.pipe(
       v.array(v.unknown()),
       v.transform((aliases) => aliases.filter(isExtensionRecord)),
@@ -62,16 +71,16 @@ type ForgeExtensionsArgs = {
  * `skmtc.config.json` (spec §4).
  */
 export class ForgeExtensions {
-  group: string[] | undefined
-  name: string | undefined
-  hidden: boolean | undefined
-  availability: Availability | undefined
-  confirm: string | undefined
-  epilogue: string | undefined
+  group: Maybe<string[]>
+  name: Maybe<string>
+  hidden: Maybe<boolean>
+  availability: Maybe<Availability>
+  confirm: Maybe<string>
+  epilogue: Maybe<string>
   /** `x-forge-params`, by name: a parameter's, or a body property's. */
   parameters: Record<string, ParameterOverride>
-  /** `x-forge-aliases`: the keys of each alias (spec R3a). */
-  aliases: Record<string, unknown>[] | undefined
+  /** `x-forge-aliases`: the keys of each alias (spec R3a). `nothing` when the operation has no such key. */
+  aliases: Maybe<Record<string, unknown>[]>
   /** A sentence for each value left out. */
   problems: string[]
 
@@ -97,11 +106,11 @@ export type ExtensionFieldsArgs = {
 }
 
 /** The `x-forge-*` keys of a Parameter Object that this generator reads. */
-const forgeParameterKeysSchema = v.object({ 'x-forge-parameter-name': v.optional(v.string()) })
+const forgeParameterKeysSchema = v.object({ 'x-forge-parameter-name': setting(v.string()) })
 
 /** The `x-forge-*` keys of a Parameter Object, checked (spec §4). */
 export class ForgeParameterExtensions {
-  name: string | undefined
+  name: Maybe<string>
   /** A sentence for each value left out. */
   problems: string[]
 
@@ -115,15 +124,15 @@ export class ForgeParameterExtensions {
 
 /** The `x-forge-*` keys of a parameter's or a property's schema that this generator reads. */
 const forgeSchemaKeysSchema = v.object({
-  'x-forge-sensitive': v.optional(v.boolean()),
-  'x-forge-property-name': v.optional(v.string()),
+  'x-forge-sensitive': setting(v.boolean()),
+  'x-forge-property-name': setting(v.string()),
 })
 
 /** The `x-forge-*` keys of a parameter's or a property's schema, checked (spec §4). */
 export class ForgeSchemaExtensions {
   /** `x-forge-property-name`: read on body properties only. */
-  name: string | undefined
-  sensitive: boolean | undefined
+  name: Maybe<string>
+  sensitive: Maybe<boolean>
   /** A sentence for each value left out. */
   problems: string[]
 

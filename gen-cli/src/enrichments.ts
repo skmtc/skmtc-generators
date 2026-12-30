@@ -1,4 +1,4 @@
-import type { Enrichments } from '@skmtc/core/Enrichments'
+import { setting } from '@skmtc/core/setting'
 import * as v from 'valibot'
 
 /** The stage of the API a command is in (spec §4), as `x-forge-availability` writes it. */
@@ -16,30 +16,85 @@ export const availabilitySchema: v.GenericSchema<Availability> = v.picklist([
 /** How an option's value is read from `@path` (spec §4, `fromFile`). */
 export type FromFile = 'binary' | 'base64' | 'json'
 
+/** A parameter that every command fills from one global option, then one environment variable (spec R8). */
+const contextParameterSchema = v.object({
+  option: v.pipe(
+    v.string(),
+    v.description('The name of the global option, for example `account` gives `--account`.'),
+  ),
+  short: setting(v.pipe(v.pipe(v.string(), v.length(1)), v.description('One letter for a short option.'))),
+  env: v.pipe(
+    v.string(),
+    v.description('The environment variable that gives the value when the option is not on the command line.'),
+  ),
+  description: setting(v.pipe(v.string(), v.description('The help text of the global option.'))),
+})
+
+/** A parameter that every command fills from one global option, then one environment variable (spec R8). */
+export type ContextParameter = v.InferOutput<typeof contextParameterSchema>
+
+/**
+ * A pair of path parameters that context parameters fill (spec R8a), as cf
+ * fills `{account_or_zone}/{account_or_zone_id}`: one takes the name of a
+ * scope, the other the value of that scope's context parameter.
+ */
+const scopeParameterSchema = v.object({
+  id: v.pipe(
+    v.string(),
+    v.description('The name of the path parameter that takes the value of the context parameter.'),
+  ),
+  scopes: v.pipe(
+    v.array(
+      v.object({
+        value: v.pipe(
+          v.string(),
+          v.description('The text that the scope sends in the path, for example `accounts`.'),
+        ),
+        context: v.pipe(
+          v.string(),
+          v.description(
+            'The context parameter that gives the id of this scope, by its name in the API document.',
+          ),
+        ),
+      }),
+    ),
+    v.minLength(1),
+    v.description(
+      'The scopes, in order. The first is the default. Another is used only when its global option is on the command line.',
+    ),
+  ),
+})
+
+/**
+ * A pair of path parameters that context parameters fill (spec R8a), as cf
+ * fills `{account_or_zone}/{account_or_zone_id}`: one takes the name of a
+ * scope, the other the value of that scope's context parameter.
+ */
+export type ScopeParameter = v.InferOutput<typeof scopeParameterSchema>
+
+/** One scope of a {@link ScopeParameter}: the value it sends, and the context parameter that gives the id. */
+export type Scope = ScopeParameter['scopes'][number]
+
+/** A group's help text (spec §4, `groups`). */
+const groupHelpSchema = v.object({
+  description: v.pipe(v.string(), v.description('The help text of the group.')),
+  epilogue: setting(
+    v.pipe(v.string(), v.description('A text that help shows after the commands of the group.')),
+  ),
+})
+
+/** A group's help text (spec §4, `groups`). */
+export type GroupHelp = v.InferOutput<typeof groupHelpSchema>
+
 /** A scalar an override can hold: a default, or one of its choices. */
 export type Scalar = string | number | boolean
-
-/** One parameter's overrides, by wire name (spec §4). The keys follow `x-forge-params`. */
-export type ParameterOverride = {
-  name?: string
-  short?: string
-  description?: string
-  default?: Scalar | null
-  hidden?: boolean
-  required?: boolean
-  choices?: Scalar[]
-  array?: boolean
-  positional?: boolean
-  fromFile?: FromFile
-  sensitive?: boolean
-}
 
 const scalarSchema: v.GenericSchema<Scalar> = v.union([v.string(), v.number(), v.boolean()])
 
 const fromFileSchema: v.GenericSchema<FromFile> = v.picklist(['binary', 'base64', 'json'])
 
-export const parameterOverrideSchema: v.GenericSchema<ParameterOverride> = v.object({
-  name: v.optional(
+export const parameterOverrideSchema = v.object({
+  name: setting(
     v.pipe(
       v.string(),
       v.description(
@@ -47,19 +102,19 @@ export const parameterOverrideSchema: v.GenericSchema<ParameterOverride> = v.obj
       ),
     ),
   ),
-  short: v.optional(
+  short: setting(
     v.pipe(
       v.pipe(v.string(), v.length(1)),
       v.description('One letter for a short option, for example `z` gives `-z`. The default is no short option.'),
     ),
   ),
-  description: v.optional(
+  description: setting(
     v.pipe(
       v.string(),
       v.description('The help text, in place of the description of the parameter in the API document.'),
     ),
   ),
-  default: v.optional(
+  default: setting(
     v.pipe(
       v.nullable(scalarSchema),
       v.description(
@@ -67,31 +122,31 @@ export const parameterOverrideSchema: v.GenericSchema<ParameterOverride> = v.obj
       ),
     ),
   ),
-  hidden: v.optional(
+  hidden: setting(
     v.pipe(
       v.boolean(),
       v.description('With `true`, help does not list the option. It still works. The default is `false`.'),
     ),
   ),
-  required: v.optional(
+  required: setting(
     v.pipe(
       v.boolean(),
       v.description('With `true`, the command needs the value, also when the API document says it is optional.'),
     ),
   ),
-  choices: v.optional(
+  choices: setting(
     v.pipe(
       v.array(scalarSchema),
       v.description('The values that the option takes, in place of the `enum` of the schema.'),
     ),
   ),
-  array: v.optional(
+  array: setting(
     v.pipe(
       v.boolean(),
       v.description('With `true`, the option can be given more than one time, and the command sends a list.'),
     ),
   ),
-  positional: v.optional(
+  positional: setting(
     v.pipe(
       v.boolean(),
       v.description(
@@ -99,7 +154,7 @@ export const parameterOverrideSchema: v.GenericSchema<ParameterOverride> = v.obj
       ),
     ),
   ),
-  fromFile: v.optional(
+  fromFile: setting(
     v.pipe(
       fromFileSchema,
       v.description(
@@ -107,7 +162,7 @@ export const parameterOverrideSchema: v.GenericSchema<ParameterOverride> = v.obj
       ),
     ),
   ),
-  sensitive: v.optional(
+  sensitive: setting(
     v.pipe(
       v.boolean(),
       v.description(
@@ -117,51 +172,23 @@ export const parameterOverrideSchema: v.GenericSchema<ParameterOverride> = v.obj
   ),
 })
 
-/**
- * One body property's overrides, by the property's path (spec §4). An
- * `x-forge-params` entry that names a body property has the same keys.
- */
-export type PropertyOverride = {
-  name?: string
-  short?: string
-  description?: string
-  default?: Scalar | null
-  /** On an object that is flattened, each option inside it is hidden. */
-  hidden?: boolean
-  required?: boolean
-  choices?: Scalar[]
-  fromFile?: FromFile
-  sensitive?: boolean
-  /**
-   * As cf, a top-level body property that is a string, a number or a list
-   * of them can be a positional, after the parameters' (spec R17d).
-   */
-  positional?: boolean
-  /**
-   * `false`: the property, and everything inside it, has no option. Its
-   * value goes in `--body` (spec R17e). A consumer sets it to match another
-   * CLI, as the Cloudflare harness does for cf's reading of a `oneOf`.
-   */
-  option?: boolean
-}
-
-const propertyOverrideSchema: v.GenericSchema<PropertyOverride> = v.object({
-  name: v.optional(
+export const propertyOverrideSchema = v.object({
+  name: setting(
     v.pipe(v.string(), v.description('The name of the option, in place of the name of the body property.')),
   ),
-  short: v.optional(
+  short: setting(
     v.pipe(
       v.pipe(v.string(), v.length(1)),
       v.description('One letter for a short option. The default is no short option.'),
     ),
   ),
-  description: v.optional(
+  description: setting(
     v.pipe(
       v.string(),
       v.description('The help text, in place of the description of the property in the API document.'),
     ),
   ),
-  default: v.optional(
+  default: setting(
     v.pipe(
       v.nullable(scalarSchema),
       v.description(
@@ -169,7 +196,7 @@ const propertyOverrideSchema: v.GenericSchema<PropertyOverride> = v.object({
       ),
     ),
   ),
-  hidden: v.optional(
+  hidden: setting(
     v.pipe(
       v.boolean(),
       v.description(
@@ -177,19 +204,19 @@ const propertyOverrideSchema: v.GenericSchema<PropertyOverride> = v.object({
       ),
     ),
   ),
-  required: v.optional(
+  required: setting(
     v.pipe(
       v.boolean(),
       v.description('With `true`, the command needs the value, also when the API document says it is optional.'),
     ),
   ),
-  choices: v.optional(
+  choices: setting(
     v.pipe(
       v.array(scalarSchema),
       v.description('The values that the option takes, in place of the `enum` of the schema.'),
     ),
   ),
-  fromFile: v.optional(
+  fromFile: setting(
     v.pipe(
       fromFileSchema,
       v.description(
@@ -197,7 +224,7 @@ const propertyOverrideSchema: v.GenericSchema<PropertyOverride> = v.object({
       ),
     ),
   ),
-  sensitive: v.optional(
+  sensitive: setting(
     v.pipe(
       v.boolean(),
       v.description(
@@ -205,7 +232,7 @@ const propertyOverrideSchema: v.GenericSchema<PropertyOverride> = v.object({
       ),
     ),
   ),
-  positional: v.optional(
+  positional: setting(
     v.pipe(
       v.boolean(),
       v.description(
@@ -213,7 +240,7 @@ const propertyOverrideSchema: v.GenericSchema<PropertyOverride> = v.object({
       ),
     ),
   ),
-  option: v.optional(
+  option: setting(
     v.pipe(
       v.boolean(),
       v.description(
@@ -223,25 +250,9 @@ const propertyOverrideSchema: v.GenericSchema<PropertyOverride> = v.object({
   ),
 })
 
-/**
- * The subject-scope settings of one command, at `[path][method][variant]`
- * (spec §4). An operation is one command for each of its variants (spec R3a).
- */
-export type CommandEnrichment = {
-  /** Dotted group path, as `d1.time-travel`. */
-  group?: string
-  name?: string
-  hidden?: boolean
-  availability?: Availability
-  confirm?: string
-  epilogue?: string
-  parameters?: Record<string, ParameterOverride>
-  properties?: Record<string, PropertyOverride>
-} | undefined
-
-const commandEnrichmentSchema: v.GenericSchema<CommandEnrichment> = v.optional(
+export const commandEnrichmentSchema = setting(
   v.object({
-    group: v.optional(
+    group: setting(
       v.pipe(
         v.string(),
         v.description(
@@ -249,7 +260,7 @@ const commandEnrichmentSchema: v.GenericSchema<CommandEnrichment> = v.optional(
         ),
       ),
     ),
-    name: v.optional(
+    name: setting(
       v.pipe(
         v.string(),
         v.description(
@@ -257,13 +268,13 @@ const commandEnrichmentSchema: v.GenericSchema<CommandEnrichment> = v.optional(
         ),
       ),
     ),
-    hidden: v.optional(
+    hidden: setting(
       v.pipe(
         v.boolean(),
         v.description('With `true`, help does not list the command. It still works. The default is `false`.'),
       ),
     ),
-    availability: v.optional(
+    availability: setting(
       v.pipe(
         availabilitySchema,
         v.description(
@@ -271,7 +282,7 @@ const commandEnrichmentSchema: v.GenericSchema<CommandEnrichment> = v.optional(
         ),
       ),
     ),
-    confirm: v.optional(
+    confirm: setting(
       v.pipe(
         v.string(),
         v.description(
@@ -279,14 +290,14 @@ const commandEnrichmentSchema: v.GenericSchema<CommandEnrichment> = v.optional(
         ),
       ),
     ),
-    epilogue: v.optional(v.pipe(v.string(), v.description('A text that help shows after the options of the command.'))),
-    parameters: v.optional(
+    epilogue: setting(v.pipe(v.string(), v.description('A text that help shows after the options of the command.'))),
+    parameters: setting(
       v.pipe(
         v.record(v.string(), parameterOverrideSchema),
         v.description('The settings of each parameter, by the name of the parameter in the API document.'),
       ),
     ),
-    properties: v.optional(
+    properties: setting(
       v.pipe(
         v.record(v.string(), propertyOverrideSchema),
         v.description(
@@ -297,63 +308,9 @@ const commandEnrichmentSchema: v.GenericSchema<CommandEnrichment> = v.optional(
   }),
 )
 
-/** A group's help text (spec §4, `groups`). */
-export type GroupHelp = {
-  description: string
-  epilogue?: string
-}
-
-/** A parameter that every command fills from one global option, then one environment variable (spec R8). */
-export type ContextParameter = {
-  option: string
-  short?: string
-  env: string
-  description?: string
-}
-
-/** One scope of a {@link ScopeParameter}: the value it sends, and the context parameter that gives the id. */
-export type Scope = {
-  value: string
-  /** The wire name of a context parameter. */
-  context: string
-}
-
-/**
- * A pair of path parameters that context parameters fill (spec R8a), as cf
- * fills `{account_or_zone}/{account_or_zone_id}`: one takes the name of a
- * scope, the other the value of that scope's context parameter.
- */
-export type ScopeParameter = {
-  /** The wire name of the path parameter that takes the context value. */
-  id: string
-  /**
-   * In order. The first is the default. Another is used only when its
-   * context option is on the command line: its environment variable is not
-   * read.
-   */
-  scopes: Scope[]
-}
-
-/**
- * The generator-scope settings, at `skmtc.config.json` `[id]._generator`
- * (spec §4). The settings for credentials (`envPrefix`, `auth`, `security`,
- * spec R27 and R28) are `@skmtc/gen-sdk`'s: the SDK sends them.
- */
-export type GeneratorEnrichment = {
-  bin?: string
-  /** The program's help text, in place of the document's `info.description` (spec R25). */
-  description?: string
-  /** By wire name. */
-  contextParameters?: Record<string, ContextParameter>
-  /** By the wire name of the path parameter that takes the scope's value. */
-  scopeParameters?: Record<string, ScopeParameter>
-  /** By dotted group path. */
-  groups?: Record<string, GroupHelp>
-} | undefined
-
-export const generatorEnrichmentSchema: v.GenericSchema<GeneratorEnrichment> = v.optional(
+export const generatorEnrichmentSchema = setting(
   v.object({
-    bin: v.optional(
+    bin: setting(
       v.pipe(
         v.string(),
         v.description(
@@ -361,87 +318,72 @@ export const generatorEnrichmentSchema: v.GenericSchema<GeneratorEnrichment> = v
         ),
       ),
     ),
-    description: v.optional(
+    description: setting(
       v.pipe(
         v.string(),
         v.description('The help text of the program, in place of `info.description` of the API document.'),
       ),
     ),
-    contextParameters: v.optional(v.pipe(
+    contextParameters: setting(v.pipe(
       v.record(
         v.string(),
-        v.object({
-          option: v.pipe(
-            v.string(),
-            v.description('The name of the global option, for example `account` gives `--account`.'),
-          ),
-          short: v.optional(v.pipe(v.pipe(v.string(), v.length(1)), v.description('One letter for a short option.'))),
-          env: v.pipe(
-            v.string(),
-            v.description('The environment variable that gives the value when the option is not on the command line.'),
-          ),
-          description: v.optional(v.pipe(v.string(), v.description('The help text of the global option.'))),
-        }),
+        contextParameterSchema,
       ),
       v.description(
         'Parameters that each command fills from one global option, and then from one environment variable. The key is the name of the parameter in the API document, for example `account_id`. A command has no option of its own for such a parameter.',
       ),
     )),
-    scopeParameters: v.optional(v.pipe(
+    scopeParameters: setting(v.pipe(
       v.record(
         v.string(),
-        v.object({
-          id: v.pipe(
-            v.string(),
-            v.description('The name of the path parameter that takes the value of the context parameter.'),
-          ),
-          scopes: v.pipe(
-            v.array(
-              v.object({
-                value: v.pipe(
-                  v.string(),
-                  v.description('The text that the scope sends in the path, for example `accounts`.'),
-                ),
-                context: v.pipe(
-                  v.string(),
-                  v.description(
-                    'The context parameter that gives the id of this scope, by its name in the API document.',
-                  ),
-                ),
-              }),
-            ),
-            v.minLength(1),
-            v.description(
-              'The scopes, in order. The first is the default. Another is used only when its global option is on the command line.',
-            ),
-          ),
-        }),
+        scopeParameterSchema,
       ),
       v.description(
         'A pair of path parameters that context parameters fill, such as `{account_or_zone}/{account_or_zone_id}`. The key is the name of the path parameter that takes the name of the scope.',
       ),
     )),
-    groups: v.optional(v.pipe(
+    groups: setting(v.pipe(
       v.record(
         v.string(),
-        v.object({
-          description: v.pipe(v.string(), v.description('The help text of the group.')),
-          epilogue: v.optional(
-            v.pipe(v.string(), v.description('A text that help shows after the commands of the group.')),
-          ),
-        }),
+        groupHelpSchema,
       ),
       v.description('The help text of each group, by its groups with a dot between them: `d1.time-travel`.'),
     )),
   }),
 )
 
-export type EnrichmentSchema = Enrichments<CommandEnrichment, GeneratorEnrichment>
-
-const enrichmentSchema: v.GenericSchema<EnrichmentSchema> = v.object({
+const enrichmentSchema = v.object({
   subject: commandEnrichmentSchema,
   generator: generatorEnrichmentSchema,
   stack: v.undefined(),
 })
 
-export const toEnrichmentSchema = (): v.GenericSchema<EnrichmentSchema> => enrichmentSchema
+/** One parameter's overrides, by wire name (spec §4). The keys follow `x-forge-params`. */
+export type ParameterOverride = v.InferOutput<typeof parameterOverrideSchema>
+
+/**
+ * One body property's overrides, by the property's path (spec §4). An
+ * `x-forge-params` entry that names a body property has the same keys.
+ */
+export type PropertyOverride = v.InferOutput<typeof propertyOverrideSchema>
+
+/** An override that sets nothing: each of its keys is `nothing`. */
+export const NO_PARAMETER_OVERRIDE: ParameterOverride = v.parse(parameterOverrideSchema, {})
+export const NO_PROPERTY_OVERRIDE: PropertyOverride = v.parse(propertyOverrideSchema, {})
+
+export type EnrichmentSchema = v.InferOutput<typeof enrichmentSchema>
+
+/**
+ * The subject-scope settings of one command, at `[path][method][variant]`
+ * (spec §4). An operation is one command for each of its variants (spec R3a).
+ */
+export type CommandEnrichment = EnrichmentSchema['subject']
+
+/**
+ * The generator-scope settings, at `skmtc.config.json` `[id]._generator`
+ * (spec §4). The settings for credentials (`envPrefix`, `auth`, `security`,
+ * spec R27 and R28) are `@skmtc/gen-sdk`'s: the SDK sends them.
+ */
+export type GeneratorEnrichment = EnrichmentSchema['generator']
+
+export const toEnrichmentSchema = (): typeof enrichmentSchema => enrichmentSchema

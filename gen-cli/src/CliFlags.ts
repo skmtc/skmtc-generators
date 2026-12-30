@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { TsSnippet } from '@skmtc/lang-typescript'
 
 /** Arguments for {@link CliFlags}. */
@@ -7,7 +8,7 @@ type CliFlagsArgs = {
   /** The long name, in kebab-case. */
   cliName: string
   /** One letter, or `undefined` for no short form. */
-  short: string | undefined
+  short: Maybe<string>
   /** Whether the option takes a value. A boolean flag does not. */
   takesValue: boolean
 }
@@ -15,7 +16,7 @@ type CliFlagsArgs = {
 /** `-z, --zone <value>`: the flags string of a commander option, without its quotes. */
 export class CliFlags extends TsSnippet {
   cliName: string
-  short: string | undefined
+  short: Maybe<string>
   takesValue: boolean
 
   constructor({ context, cliName, short, takesValue }: CliFlagsArgs) {
@@ -27,7 +28,7 @@ export class CliFlags extends TsSnippet {
   }
 
   override toString(): string {
-    const short = this.short === undefined ? '' : `-${this.short}, `
+    const short = this.short.map((letter: string) => `-${letter}, `)
     const placeholder = this.takesValue ? ' <value>' : ''
 
     return `${short}--${this.cliName}${placeholder}`

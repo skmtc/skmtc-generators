@@ -11,6 +11,8 @@
  * under Apache-2.0. Each class reads one kind of object, as Forge's
  * normalizers do.
  */
+import type { Maybe } from '@skmtc/core/Nothing'
+import { setting } from '@skmtc/core/setting'
 import * as v from 'valibot'
 import { checkExtensions } from './checkExtensions.ts'
 import { type Availability, availabilitySchema } from './enrichments.ts'
@@ -24,11 +26,11 @@ import {
 /** The vendor keys of an Operation Object, by the native key each maps to. */
 const operationVendorSchema = v.object({
   /** `x-forge-group-name`. Forge writes an array of plain names as a dotted string; both read the same here. */
-  'x-fern-sdk-group-name': v.optional(groupNameSchema),
+  'x-fern-sdk-group-name': setting(groupNameSchema),
   /** `x-forge-method-name`. */
-  'x-fern-sdk-method-name': v.optional(v.string()),
+  'x-fern-sdk-method-name': setting(v.string()),
   /** `x-forge-availability`. */
-  'x-fern-availability': v.optional(availabilitySchema),
+  'x-fern-availability': setting(availabilitySchema),
 })
 
 /**
@@ -37,9 +39,9 @@ const operationVendorSchema = v.object({
  * is not.
  */
 export class OperationVendorExtensions {
-  group: string[] | undefined
-  name: string | undefined
-  availability: Availability | undefined
+  group: Maybe<string[]>
+  name: Maybe<string>
+  availability: Maybe<Availability>
 
   constructor({ extensionFields }: ExtensionFieldsArgs) {
     const keys = checkExtensions(operationVendorSchema, extensionFields).values
@@ -51,12 +53,12 @@ export class OperationVendorExtensions {
 }
 
 /** The vendor keys of a Parameter Object: `x-fern-parameter-name` maps to `x-forge-parameter-name`. */
-const parameterVendorSchema = v.object({ 'x-fern-parameter-name': v.optional(v.string()) })
+const parameterVendorSchema = v.object({ 'x-fern-parameter-name': setting(v.string()) })
 
 /** What the keys of a Parameter Object give: the native `x-forge-*` key, else the vendor key that Forge maps to it. */
 export class ParameterKeys {
   /** `x-forge-parameter-name`, else `x-fern-parameter-name`. */
-  name: string | undefined
+  name: Maybe<string>
   /** A sentence for each `x-forge-*` value left out. */
   problems: string[]
 
@@ -65,7 +67,7 @@ export class ParameterKeys {
 
     const vendor = checkExtensions(parameterVendorSchema, extensionFields).values
 
-    this.name = forge.name ?? vendor['x-fern-parameter-name']
+    this.name = forge.name.or(vendor['x-fern-parameter-name'])
     this.problems = forge.problems
   }
 }
@@ -73,15 +75,15 @@ export class ParameterKeys {
 /** The vendor keys of a Schema Object, by the native key each maps to. */
 const schemaVendorSchema = v.object({
   /** `x-forge-property-name`. */
-  'x-fern-property-name': v.optional(v.string()),
+  'x-fern-property-name': setting(v.string()),
   /** `x-forge-sensitive`. */
-  'x-sensitive': v.optional(v.boolean()),
+  'x-sensitive': setting(v.boolean()),
 })
 
 /** The vendor keys of a parameter's or a property's schema, checked. */
 class SchemaVendorExtensions {
-  name: string | undefined
-  sensitive: boolean | undefined
+  name: Maybe<string>
+  sensitive: Maybe<boolean>
 
   constructor({ extensionFields }: ExtensionFieldsArgs) {
     const keys = checkExtensions(schemaVendorSchema, extensionFields).values
@@ -97,9 +99,9 @@ class SchemaVendorExtensions {
  */
 export class SchemaKeys {
   /** `x-forge-property-name`, else `x-fern-property-name`. */
-  name: string | undefined
+  name: Maybe<string>
   /** `x-forge-sensitive`, else `x-sensitive`. */
-  sensitive: boolean | undefined
+  sensitive: Maybe<boolean>
   /** A sentence for each `x-forge-*` value left out. */
   problems: string[]
 
@@ -107,8 +109,8 @@ export class SchemaKeys {
     const forge = new ForgeSchemaExtensions({ extensionFields })
     const vendor = new SchemaVendorExtensions({ extensionFields })
 
-    this.name = forge.name ?? vendor.name
-    this.sensitive = forge.sensitive ?? vendor.sensitive
+    this.name = forge.name.or(vendor.name)
+    this.sensitive = forge.sensitive.or(vendor.sensitive)
     this.problems = forge.problems
   }
 }

@@ -1,3 +1,4 @@
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { Availability, ParameterOverride, PropertyOverride } from './enrichments.ts'
 import { ForgeExtensions } from './ForgeExtensions.ts'
@@ -21,19 +22,19 @@ type CommandDocumentArgs = {
  * from it, one variant for each command of the operation.
  */
 export class CommandDocument {
-  group: string[] | undefined
-  name: string | undefined
-  hidden: boolean | undefined
-  availability: Availability | undefined
+  group: Maybe<string[]>
+  name: Maybe<string>
+  hidden: Maybe<boolean>
+  availability: Maybe<Availability>
   /** The confirmation sentence. */
-  confirm: string | undefined
-  epilogue: string | undefined
+  confirm: Maybe<string>
+  epilogue: Maybe<string>
   /** The `x-forge-params` entries that name a parameter, by wire name. */
   parameters: Record<string, ParameterOverride>
   /** The `x-forge-params` entries that name no parameter: each is the override of the body property it names (spec R17d). */
   properties: Record<string, PropertyOverride>
-  /** One for each `x-forge-aliases` entry that is a command (spec R3a). `undefined` when the operation has no aliases. */
-  aliases: CommandDocument[] | undefined
+  /** One for each `x-forge-aliases` entry that is a command (spec R3a). `nothing` when the operation has no aliases. */
+  aliases: Maybe<CommandDocument[]>
   /**
    * What the document says about each command of the operation, by variant
    * (spec R3a). `main` is the first alias, or the operation's own keys when
@@ -50,23 +51,29 @@ export class CommandDocument {
     const parameterNames = operation.toParams().map(({ name }) => name)
     const overrides = Object.entries(forge.parameters)
 
-    this.group = forge.group ?? vendor.group
-    this.name = forge.name ?? vendor.name
+    this.group = forge.group.or(vendor.group)
+    this.name = forge.name.or(vendor.name)
     this.hidden = forge.hidden
-    this.availability = forge.availability ?? vendor.availability
+    this.availability = forge.availability.or(vendor.availability)
     this.confirm = forge.confirm
     this.epilogue = forge.epilogue
     this.parameters = Object.fromEntries(overrides.filter(([name]) => parameterNames.includes(name)))
-    this.properties = Object.fromEntries(overrides.filter(([name]) => !parameterNames.includes(name)))
+    this.properties = Object.fromEntries(
+      overrides
+        .filter(([name]) => !parameterNames.includes(name))
+        .map(([name, { array: _array, ...override }]) => [name, { ...override, option: nothing }]),
+    )
     // As Forge: an entry without a group or a name is no command.
-    this.aliases = forge.aliases
-      ?.map((entry) => new CommandDocument({ operation, extensionFields: entry }))
-      .filter(({ group = [], name = '' }) => group.length > 0 && name !== '')
+    this.aliases = forge.aliases.map((entries) =>
+      entries
+        .map((entry) => new CommandDocument({ operation, extensionFields: entry }))
+        .filter(({ group, name }) => group.valueOr([]).length > 0 && name.valueOr('') !== '')
+    )
     this.problems = forge.problems
 
-    const [main, ...others] = this.aliases ?? [this]
+    const [main, ...others] = this.aliases.valueOr([this])
     const named = others.map((alias): [string, CommandDocument] => [
-      [...(alias.group ?? []), alias.name].join('-'),
+      [...alias.group.valueOr([]), alias.name.valueOr('')].join('-'),
       alias,
     ])
 
