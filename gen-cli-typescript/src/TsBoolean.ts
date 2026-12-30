@@ -1,4 +1,8 @@
-import { type GeneratorKey, type Maybe, type Modifiers, type GenerateContextType, nothing, type OasBoolean } from '@skmtc/core'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import type { OasBoolean } from '@skmtc/core/OasBoolean'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
 

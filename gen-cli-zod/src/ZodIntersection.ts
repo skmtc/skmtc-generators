@@ -1,5 +1,9 @@
 import { TsSnippet } from "@skmtc/lang-typescript";
-import type { GenerateContextType, GeneratorKey, Modifiers, OasIntersection, TypeSystemValue } from '@skmtc/core'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasIntersection } from '@skmtc/core/OasIntersection'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { toZodValue } from "./Zod.ts";
 import { applyModifiers } from "./applyModifiers.ts";
 import { isDeferred } from "./deferred.ts";

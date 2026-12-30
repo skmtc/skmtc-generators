@@ -1,6 +1,8 @@
 import { assertEquals } from '@std/assert'
 import { TsProjection } from '../../src/TsProjection.ts'
-import { type RefName, StackTrail, toSchemaComponentRef } from '@skmtc/core'
+import type { RefName } from '@skmtc/core/RefName'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toSchemaComponentRef } from '@skmtc/core/refFns'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParseContext } from '../helpers/toParseContext.ts'
 

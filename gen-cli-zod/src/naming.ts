@@ -1,4 +1,4 @@
-import { capitalize, decapitalize } from '@skmtc/core'
+import { capitalize, decapitalize } from '@skmtc/core/strings'
 import { sanitizeIdentifier } from '@skmtc/lang-typescript'
 
 // This clone's names, from the refName only. The gen-typescript clone keeps

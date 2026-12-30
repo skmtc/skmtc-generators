@@ -1,4 +1,6 @@
-import { type GenerateContextType, type OasSecurityScheme, toGeneratorEnrichment } from '@skmtc/core'
+import type { OasSecurityScheme } from '@skmtc/core/OasSecurityScheme'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import { toGeneratorEnrichment } from '@skmtc/core/readEnrichments'
 import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
 import invariant from 'tiny-invariant'
 import { match, P } from 'ts-pattern'

@@ -1,4 +1,5 @@
-import type { GenerateContextType, OasOperation } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import invariant from 'tiny-invariant'
 import { CliArgument } from './CliArgument.ts'
 import { CliParameterField } from './CliField.ts'

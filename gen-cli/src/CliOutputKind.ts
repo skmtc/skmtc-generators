@@ -1,4 +1,4 @@
-import type { OasOperation } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 
 /** The media types cf reads as binary output (`deriveOutputKind` in cf's `generator/plugin/operation.ts`). */
 const BINARY: readonly string[] = [

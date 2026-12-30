@@ -1,4 +1,7 @@
-import { capitalize, decapitalize, type OasOperation, toEndpointName, withVariant } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import { toEndpointName } from '@skmtc/core/naming'
+import { capitalize, decapitalize } from '@skmtc/core/strings'
+import { withVariant } from '@skmtc/core/withVariant'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase, toTsParamsProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }

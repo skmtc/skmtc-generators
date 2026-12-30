@@ -1,4 +1,4 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { CliSchemaHandler, type SchemaBodySource } from './CliSchema.ts'
 import type { CommandInputs } from './CommandInputs.ts'

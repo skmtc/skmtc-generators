@@ -1,8 +1,9 @@
 import { assertEquals } from '@std/assert'
 import { TsString } from '../../src/TsString.ts'
-import { OasString, nothing, Present } from '@skmtc/core'
+import { Present, nothing } from '@skmtc/core/Nothing'
+import { OasString } from '@skmtc/core/OasString'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import { resetCustomScalars, setCustomScalars } from '../../src/scalars.ts'
 import { fillers } from '@skmtc/core/testing'
 

@@ -1,4 +1,7 @@
-import { type GenerateContextType, type Maybe, nothing, type OasSchema, type OasUnion } from '@skmtc/core'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasUnion } from '@skmtc/core/OasUnion'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { match, P } from 'ts-pattern'
 import type { CliField } from './CliField.ts'

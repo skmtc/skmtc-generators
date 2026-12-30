@@ -1,5 +1,8 @@
-import { toModelRef } from '@skmtc/core'
-import type { GenerateContextType, OasRef, OasSchema, OasUnion } from '@skmtc/core'
+import { toModelRef } from '@skmtc/core/ModelDriver'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasUnion } from '@skmtc/core/OasUnion'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { ZodProjection } from "./ZodProjection.ts";
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 

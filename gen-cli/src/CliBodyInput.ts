@@ -1,4 +1,6 @@
-import { type GenerateContextType, List as Words, type Maybe, nothing } from '@skmtc/core'
+import { List as Words } from '@skmtc/core/List'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import type { CliRequestBody } from './CliRequestBody.ts'

@@ -1,4 +1,7 @@
-import { capitalize, type GenerateContextType, type OasRef, type OasSchema } from '@skmtc/core'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import { capitalize } from '@skmtc/core/strings'
 import { ZodProjection } from '@skmtc/gen-cli-zod'
 import { List } from '@skmtc/core/List'
 import { handleKey, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'

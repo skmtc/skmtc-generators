@@ -1,5 +1,9 @@
 import { applyModifiers } from "./applyModifiers.ts";
-import { type GenerateContextType, type GeneratorKey, type Maybe, type Modifiers, nothing, type OasBoolean } from '@skmtc/core'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import type { OasBoolean } from '@skmtc/core/OasBoolean'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from "@skmtc/lang-typescript";
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 

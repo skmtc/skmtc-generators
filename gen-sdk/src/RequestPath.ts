@@ -1,4 +1,5 @@
-import type { GenerateContextType, OasParameter } from '@skmtc/core'
+import type { OasParameter } from '@skmtc/core/OasParameter'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { handlePropertyName, toPathTemplate, TsSnippet } from '@skmtc/lang-typescript'
 import { ARGS, PATH_ARGS } from './base.ts'
 import { RequestValue } from './RequestValue.ts'

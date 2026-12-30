@@ -1,6 +1,6 @@
 import { assertEquals } from '@std/assert'
 import { TsNull } from '../../src/TsNull.ts'
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 
 Deno.test('TsNull - basic null type', () => {

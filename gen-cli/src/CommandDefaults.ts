@@ -1,4 +1,4 @@
-import type { OasOperation } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import invariant from 'tiny-invariant'
 import { CliRequestBody } from './CliRequestBody.ts'
 import type { CommandDocument } from './CommandDocument.ts'

@@ -1,4 +1,6 @@
-import { List, type Maybe, type Nothing, nothing, type OasOperation, Present } from '@skmtc/core'
+import { List } from '@skmtc/core/List'
+import { type Maybe, type Nothing, Present, nothing } from '@skmtc/core/Nothing'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { match } from 'ts-pattern'
 import type { Availability } from './enrichments.ts'
 

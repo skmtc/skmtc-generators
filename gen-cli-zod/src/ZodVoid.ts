@@ -1,4 +1,5 @@
-import type { GenerateContextType, GeneratorKey } from '@skmtc/core'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from "@skmtc/lang-typescript";
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 

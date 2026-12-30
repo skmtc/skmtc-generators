@@ -1,4 +1,7 @@
-import type { ContentSettings, GenerateContextType, RefParts, TypeSystemValue } from '@skmtc/core'
+import type { ContentSettings } from '@skmtc/core/ContentSettings'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { RefParts } from '@skmtc/core/refFns'
 import { Present } from '@skmtc/core/Nothing'
 import { createVariable } from '@skmtc/lang-typescript'
 import { TsProjection } from '@skmtc/gen-cli-typescript'

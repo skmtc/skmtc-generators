@@ -1,7 +1,11 @@
-import { isEmpty, Maybe } from '@skmtc/core'
+import { Maybe } from '@skmtc/core/Nothing'
+import { isEmpty } from '@skmtc/core/isEmpty'
 import { TsSnippet } from "@skmtc/lang-typescript";
 import { RefSiteProperties } from "@skmtc/gen-cli-typescript";
-import type { GenerateContextType, GeneratorKey, Modifiers, OasRef } from '@skmtc/core'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { applyModifiers } from "./applyModifiers.ts";
 import { ZodObjectProperties } from "./ZodObject.ts";
 import { ZodRef } from "./ZodRef.ts";

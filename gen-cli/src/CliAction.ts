@@ -1,4 +1,6 @@
-import { type GenerateContextType, Maybe, nothing, type OasOperation } from '@skmtc/core'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { API_FILE, LIB_REQUEST as SDK_REQUEST, OperationArgs } from '@skmtc/gen-sdk'
 import { List } from '@skmtc/core/List'
 import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'

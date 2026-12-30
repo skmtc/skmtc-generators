@@ -1,4 +1,6 @@
-import { List, type Maybe, type OasOperationProjectionConstructorArgs } from '@skmtc/core'
+import { List } from '@skmtc/core/List'
+import type { Maybe } from '@skmtc/core/Nothing'
+import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/dsl'
 import { SdkRequest } from '@skmtc/gen-sdk'
 import { CliAction } from './CliAction.ts'
 import type { CliArgument } from './CliArgument.ts'

@@ -1,4 +1,6 @@
-import { type GenerateContextType, List, Maybe, nothing } from '@skmtc/core'
+import { List } from '@skmtc/core/List'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import type { CliField } from './CliField.ts'
 import { CliFlags } from './CliFlags.ts'

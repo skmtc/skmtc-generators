@@ -1,4 +1,6 @@
-import { type GenerateContextType, Maybe, toGeneratorEnrichment } from '@skmtc/core'
+import { Maybe } from '@skmtc/core/Nothing'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import { toGeneratorEnrichment } from '@skmtc/core/readEnrichments'
 import { ApiDocument } from '@skmtc/gen-sdk'
 import invariant from 'tiny-invariant'
 import denoJson from '../deno.json' with { type: 'json' }

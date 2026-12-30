@@ -5,13 +5,14 @@ import { ZodRefSite } from "./ZodRefSite.ts";
 import { ZodObject } from "./ZodObject.ts";
 import { ZodUnion } from "./ZodUnion.ts";
 import { ZodIntersection } from "./ZodIntersection.ts";
-import type { Modifiers, SchemaToValueFn, SchemaType } from '@skmtc/core'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import { ZodNumber } from "./ZodNumber.ts";
 import { ZodInteger } from "./ZodInteger.ts";
 import { ZodBoolean } from "./ZodBoolean.ts";
 import { ZodVoid } from "./ZodVoid.ts";
 import { ZodUnknown } from "./ZodUnknown.ts";
-import { toGeneratorOnlyKey } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import denoJson from "../deno.json" with { type: "json" };
 
 /**

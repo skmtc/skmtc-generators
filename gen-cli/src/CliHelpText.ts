@@ -1,4 +1,7 @@
-import { type GenerateContextType, List, Maybe, type OasOperation } from '@skmtc/core'
+import { List } from '@skmtc/core/List'
+import { Maybe } from '@skmtc/core/Nothing'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { CliHelpAfter } from './CliCalls.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'

@@ -4,7 +4,7 @@
  * so this generator, which lives in a project, keeps its own copy.
  */
 import { assert, assertEquals } from '@std/assert'
-import type { ResultsItem, ResultType } from '@skmtc/core'
+import type { ResultType, ResultsItem } from '@skmtc/core/Results'
 import type { OpenAPIV3 } from 'openapi-types'
 
 /**

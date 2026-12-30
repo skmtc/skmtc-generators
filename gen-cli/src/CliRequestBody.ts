@@ -1,15 +1,12 @@
-import {
-  type CustomValue,
-  isEmpty,
-  type Maybe,
-  nothing,
-  type OasObject,
-  type OasOperation,
-  type OasRef,
-  type OasRequestBody,
-  type OasSchema,
-  type OasUnion
-} from '@skmtc/core'
+import type { CustomValue } from '@skmtc/core/CustomValue'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasRequestBody } from '@skmtc/core/OasRequestBody'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasUnion } from '@skmtc/core/OasUnion'
+import { isEmpty } from '@skmtc/core/isEmpty'
 import { type BodyMedia, BodyMediaTypes } from '@skmtc/gen-sdk'
 import { match, P } from 'ts-pattern'
 import { CliFieldName, CliPropertyField } from './CliField.ts'

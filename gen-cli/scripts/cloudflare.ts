@@ -15,7 +15,8 @@
  *
  * Usage: deno task real
  */
-import { clientSettings, type IncludePaths, isMethod, type Method, type ParseSettings } from '@skmtc/core'
+import { type Method, isMethod } from '@skmtc/core/Method'
+import { type IncludePaths, type ParseSettings, clientSettings } from '@skmtc/core/Settings'
 import { dirname, fromFileUrl, join } from '@std/path'
 import * as v from 'valibot'
 import { defaults, id, run } from '../test/run.ts'

@@ -1,4 +1,7 @@
-import type { ContentSettings, TypeSystemValue, GenerateContextType, RefParts } from '@skmtc/core'
+import type { ContentSettings } from '@skmtc/core/ContentSettings'
+import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { RefParts } from '@skmtc/core/refFns'
 import { createType } from '@skmtc/lang-typescript'
 import { toTsValue } from './Ts.ts'
 import { TypescriptBase } from './base.ts'

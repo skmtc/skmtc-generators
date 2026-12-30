@@ -1,4 +1,4 @@
-import type { OasOperation } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import { sanitizeIdentifier } from '@skmtc/lang-typescript'
 import invariant from 'tiny-invariant'
 import { match } from 'ts-pattern'

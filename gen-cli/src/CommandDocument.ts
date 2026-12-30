@@ -1,4 +1,4 @@
-import type { OasOperation } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { Availability, ParameterOverride, PropertyOverride } from './enrichments.ts'
 import { ForgeExtensions } from './ForgeExtensions.ts'
 import { OperationVendorExtensions } from './VendorExtensions.ts'

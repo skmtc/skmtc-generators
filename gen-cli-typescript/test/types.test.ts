@@ -1,6 +1,7 @@
 import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
-import { toSchemaV3, StackTrail } from '@skmtc/core'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toSchemaV3 } from '@skmtc/core/toSchemasV3'
 import { toTsValue } from '../src/Ts.ts'
 import type { OpenAPIV3 } from 'openapi-types'
 import { toParseContext } from './helpers/toParseContext.ts'

@@ -1,4 +1,6 @@
-import type { CustomValue, OasRef, OasSchema } from '@skmtc/core'
+import type { CustomValue } from '@skmtc/core/CustomValue'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 
 /**
  * The properties that the keywords next to a reference add at its site

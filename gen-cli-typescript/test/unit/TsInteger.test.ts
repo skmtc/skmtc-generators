@@ -1,6 +1,8 @@
 import { assertEquals } from '@std/assert'
 import { TsInteger } from '../../src/TsInteger.ts'
-import { OasInteger, toGeneratorOnlyKey, Present } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { Present } from '@skmtc/core/Nothing'
+import { OasInteger } from '@skmtc/core/OasInteger'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { fillers } from '@skmtc/core/testing'
 

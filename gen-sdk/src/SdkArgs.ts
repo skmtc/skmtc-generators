@@ -1,4 +1,6 @@
-import type { OasObject, OasOperation, OasParameter } from '@skmtc/core'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameter } from '@skmtc/core/OasParameter'
 import { HEADER_ARGS, PATH_ARGS, QUERY_ARGS } from './base.ts'
 import { OperationBody } from './OperationBody.ts'
 

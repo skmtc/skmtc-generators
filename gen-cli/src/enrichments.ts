@@ -1,4 +1,4 @@
-import type { Enrichments } from '@skmtc/core'
+import type { Enrichments } from '@skmtc/core/Enrichments'
 import * as v from 'valibot'
 
 /** The stage of the API a command is in (spec §4), as `x-forge-availability` writes it. */

@@ -1,4 +1,5 @@
-import { type GenerateContextType, Maybe, nothing } from '@skmtc/core'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import { ARGS, BODY_ARG, LIB_REQUEST } from './base.ts'

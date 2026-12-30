@@ -1,4 +1,6 @@
-import { type Method, type OasOperationEntry, toOasOperationEntry } from '@skmtc/core'
+import type { Method } from '@skmtc/core/Method'
+import type { OasOperationEntry } from '@skmtc/core/dsl'
+import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { zodProjections } from '@skmtc/gen-cli-zod'
 import denoJson from '../deno.json' with { type: 'json' }

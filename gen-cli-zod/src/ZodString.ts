@@ -1,6 +1,11 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from "./applyModifiers.ts";
-import { type GenerateContextType, type GeneratorKey, List, type Maybe, type Modifiers, nothing, type OasString } from '@skmtc/core'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import { List } from '@skmtc/core/List'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import type { OasString } from '@skmtc/core/OasString'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { ZodConstraint } from "./ZodConstraints.ts";
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 

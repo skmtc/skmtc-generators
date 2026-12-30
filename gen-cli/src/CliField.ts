@@ -1,4 +1,6 @@
-import { Maybe, nothing, type OasParameter, type OasSchema } from '@skmtc/core'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
+import type { OasParameter } from '@skmtc/core/OasParameter'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { match, P } from 'ts-pattern'
 import { CliWords } from './CliWords.ts'
 import type { FromFile, ParameterOverride, PropertyOverride, Scalar } from './enrichments.ts'

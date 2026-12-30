@@ -1,4 +1,5 @@
-import type { GenerateContextType, OasDocument } from '@skmtc/core'
+import type { OasDocument } from '@skmtc/core/OasDocument'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import invariant from 'tiny-invariant'
 
 /** Arguments for {@link toOpenApiDocument}. */

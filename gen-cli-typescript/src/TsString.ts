@@ -1,7 +1,11 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
 import { getCustomScalar } from './scalars.ts'
-import type { Maybe, Modifiers, GeneratorKey, GenerateContextType, OasString } from '@skmtc/core'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Maybe } from '@skmtc/core/Nothing'
+import type { OasString } from '@skmtc/core/OasString'
+import type { GenerateContextType } from '@skmtc/core/generate'
 
 type TsStringArgs = {
   context: GenerateContextType

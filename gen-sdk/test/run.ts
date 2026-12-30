@@ -1,4 +1,6 @@
-import { type ClientSettings, StackTrail, toArtifacts } from '@skmtc/core'
+import type { ClientSettings } from '@skmtc/core/Settings'
+import { StackTrail } from '@skmtc/core/StackTrail'
+import { toArtifacts } from '@skmtc/core/toArtifacts'
 import type { OpenAPIV3 } from 'openapi-types'
 import typescriptEntry from '@skmtc/gen-cli-typescript'
 import zodEntry from '@skmtc/gen-cli-zod'

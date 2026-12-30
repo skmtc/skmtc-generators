@@ -1,6 +1,14 @@
-import { isEmpty, nothing, type Maybe } from '@skmtc/core'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { isEmpty } from '@skmtc/core/isEmpty'
 import { TsSnippet } from '@skmtc/lang-typescript'
-import type { CustomValue, GenerateContextType, GeneratorKey, Modifiers, OasObject, OasRef, OasSchema, TypeSystemObjectProperties, TypeSystemRecord, TypeSystemValue } from '@skmtc/core'
+import type { CustomValue } from '@skmtc/core/CustomValue'
+import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { TypeSystemObjectProperties, TypeSystemRecord, TypeSystemValue } from '@skmtc/core/TypeSystem'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { toZodValue } from "./Zod.ts";
 import { applyModifiers } from "./applyModifiers.ts";
 import { isDeferred } from "./deferred.ts";
