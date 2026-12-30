@@ -5,7 +5,7 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { CliHelpAfter } from './CliCalls.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'
-import { toScopeHelp } from './ScopeHelp.ts'
+import { CliScopeHelp } from './ScopeHelp.ts'
 
 /** Arguments for {@link CliHelpText}. */
 type CliHelpTextArgs = {
@@ -28,11 +28,15 @@ export class CliHelpText extends TsSnippet {
   /** The `epilogue` setting. `nothing` when there is none. */
   epilogue: Maybe<CliHelpAfter>
   /** One line for each scope parameter of the path (spec R8a). */
-  scopes: List<CliHelpAfter>
-  /** `Runs: GET /accounts/{account_id}/d1/database`. */
-  request: CliHelpAfter
-  /** `To see the request, run: cf d1 list --schema`. */
-  schemaHint: CliHelpAfter
+  scopes: List<CliScopeHelp>
+  /** `GET`. */
+  method: string
+  /** `/accounts/{account_id}/d1/database`. */
+  path: string
+  /** The program's name on the command line: `cf`. */
+  bin: string
+  /** The command path below the program: `d1 list`. */
+  command: string
 
   constructor({ context, operation, program, epilogue, placeholders, command }: CliHelpTextArgs) {
     super({ context })
@@ -40,18 +44,24 @@ export class CliHelpText extends TsSnippet {
     this.epilogue = epilogue.map((text) => new CliHelpAfter({ context, text }))
     this.scopes = new List(
       program.scopesOf(placeholders).map(([, { scopes }]) =>
-        new CliHelpAfter({ context, text: toScopeHelp({ scopes, contextParameters: program.contextParameters }) })
+        new CliScopeHelp({ context, scopes, contextParameters: program.contextParameters })
       ),
       '\n  ',
     )
-    this.request = new CliHelpAfter({ context, text: `Runs: ${operation.method.toUpperCase()} ${operation.path}` })
-    this.schemaHint = new CliHelpAfter({ context, text: `To see the request, run: ${program.bin} ${command} --schema` })
+    this.method = operation.method.toUpperCase()
+    this.path = operation.path
+    this.bin = program.bin
+    this.command = command
   }
 
   override toString(): string {
+    // `Runs: GET /accounts/{account_id}/d1/database`, then `To see the request, run: cf d1 list --schema`.
+    const request = `Runs: ${this.method} ${this.path}`
+    const schemaHint = `To see the request, run: ${this.bin} ${this.command} --schema`
+
     return `${this.epilogue}
   ${this.scopes}
-  ${this.request}
-  ${this.schemaHint}`
+  .addHelpText('after', ${JSON.stringify(request)})
+  .addHelpText('after', ${JSON.stringify(schemaHint)})`
   }
 }
