@@ -168,8 +168,10 @@ shows what this generator writes for each OpenAPI edge case.
 4. Set `settings.generatedSuffix` to `""` in `skmtc.config.json`. The
    file is then `operations.rs`, which is where Rust looks for the module
    `operations`. With the default suffix the output compiles too.
-5. Set `settings.formatter` to `"rustfmt --edition 2021"`. The generator
-   does not wrap a long line, and `rustfmt` does.
+5. Skmtc has no formatter for Rust. To format the output, run your
+   formatter on it after `skmtc generate`, for example
+   `rustfmt --edition 2021`. The generator does not wrap a long line, and
+   `rustfmt` does.
 
 ## The client
 

@@ -171,8 +171,8 @@ shows what this generator writes for each OpenAPI edge case.
 4. Load the client: `require_relative "pet_store/client"`. It is the one file
    that a program loads. Ruby loads each other file the first time that the code
    reads its class.
-5. To format the output, set `settings.formatter` in `skmtc.config.json`, for
-   example to `"rubocop -A"`.
+5. Skmtc has no formatter for Ruby. To format the output, run your formatter on
+   it after `skmtc generate`, for example `rubocop -A`.
 
 `client.rb` names two generated files: `services.generated.rb` and
 `models.generated.rb`. If your project sets `settings.generatedSuffix`, change

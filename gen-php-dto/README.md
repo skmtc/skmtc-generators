@@ -426,8 +426,9 @@ shows what this generator writes for each OpenAPI edge case.
    which finds the class `Order` in `Order.php`. By default the file is
    `Order.generated.php`, which a class map of Composer
    (`"autoload": { "classmap": ["src/"] }`) loads.
-4. Set `settings.formatter` to your formatter, such as `"php-cs-fixer fix"`. The
-   generator writes PSR-12 layout and does not wrap long lines.
+4. Skmtc has no formatter for PHP. To format the output, run your formatter on
+   it after `skmtc generate`, for example `php-cs-fixer fix`. The generator
+   writes PSR-12 layout and does not wrap long lines.
 
 ## Limits
 

@@ -401,9 +401,8 @@ shows what this generator writes for each OpenAPI edge case.
    let data = try JSONCoding.encoder().encode(order)
    ```
 
-No formatter runs. To format the output, set `settings.formatter` in
-`skmtc.config.json` to the command of your formatter, such as
-`swift-format format --in-place`.
+Skmtc has no formatter for Swift. To format the output, run your formatter
+on it after `skmtc generate`, for example `swift-format format --in-place`.
 
 `JSONCoding.swift` needs macOS 12, iOS 15, tvOS 15 or watchOS 8, or later: it
 calls `Date.ISO8601FormatStyle`. Set these platforms in your `Package.swift`.
