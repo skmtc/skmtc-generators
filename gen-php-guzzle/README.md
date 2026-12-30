@@ -240,8 +240,9 @@ method has a `@throws` line for each of the three.
   differ in case only (`petStore` and `petstore`) give two methods of the
   client. PHP reads them as one, and reports `Cannot redeclare`. Give one of the
   two tags another name in the document or with an overlay.
-- The parameters of a method are on one line. Set `settings.formatter` to your
-  formatter to wrap them.
+- The parameters of a method are on one line. Skmtc has no formatter for PHP.
+  To format the output, run your formatter on it after `skmtc generate`, for
+  example `php-cs-fixer fix`.
 - An inline body or response with properties is a class in a file of its own.
   A `oneOf` or an `anyOf` can be `mixed`. See the limits in the README of `@skmtc/gen-php-dto`.
 - The two hand-written files and the services are in one folder, `Api`. A file

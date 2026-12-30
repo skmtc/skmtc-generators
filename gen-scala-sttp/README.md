@@ -175,7 +175,8 @@ shows what this generator writes for each OpenAPI edge case.
    sttp client 4.0.27 is the newest release that Scala 3.3 can read.
    sttp client 4.1.4 needs Scala 3.9 or later.
 
-4. Set `settings.formatter` to `"scalafmt"` in `skmtc.config.json`.
+4. Skmtc has no formatter for Scala. To format the output, run your
+   formatter on it after `skmtc generate`, for example `scalafmt`.
 
 ## The client
 

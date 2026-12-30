@@ -305,8 +305,9 @@ shows what this generator writes for each OpenAPI edge case.
 4. Register `JavaTimeModule` of `jackson-datatype-jsr310` when the document has
    a `date-time` or a `date`. The client of `@skmtc/gen-java-http` does steps 3
    and 4.
-5. Set `settings.formatter` to your formatter, such as `google-java-format`. The
-   generator does not wrap lines.
+5. Skmtc has no formatter for Java. To format the output, run your formatter on
+   it after `skmtc generate`, for example `google-java-format`. The generator
+   does not wrap lines.
 
 ## Limits
 

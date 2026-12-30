@@ -474,8 +474,9 @@ shows what this generator writes for each OpenAPI edge case.
 2. Copy `base-files/omit.rb` into that folder, and change `module Api` to the
    name of your module. The generator does not change this file. A project with
    `@skmtc/gen-ruby-faraday` copies the same file from that package.
-3. Set `settings.formatter` to a formatter such as `"rubocop -A"` in
-   `skmtc.config.json`. The generator does not wrap a long line.
+3. Skmtc has no formatter for Ruby. To format the output, run your formatter on
+   it after `skmtc generate`, for example `rubocop -A`. The generator does not
+   wrap a long line.
 
 ## Limits
 

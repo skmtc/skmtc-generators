@@ -143,9 +143,8 @@ shows what this generator writes for each OpenAPI edge case.
    module: `JSONValue.swift`, `JSONCoding.swift` and `Indirect.swift`.
    `JSONCoding.swift` holds the JSON coders of the models and of the client.
 
-No formatter runs. To format the output, set `settings.formatter` in
-`skmtc.config.json` to the command of your formatter, such as
-`swift-format format --in-place`.
+Skmtc has no formatter for Swift. To format the output, run your formatter
+on it after `skmtc generate`, for example `swift-format format --in-place`.
 
 The client needs macOS 12, iOS 15, tvOS 15 or watchOS 8, or later: it calls
 `URLSession.data(for:)` and `Date.ISO8601FormatStyle`. Set these platforms in

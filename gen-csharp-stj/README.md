@@ -293,8 +293,8 @@ shows what this generator writes for each OpenAPI edge case.
    name of that folder, in Pascal case: `./src/pet-store` gives
    `namespace PetStore;`. With no folder name, the namespace is `Api`.
 2. Target .NET 9 or later: `JsonStringEnumMemberName` is not in .NET 8.
-3. To format the output, set `settings.formatter` in `skmtc.config.json` to a
-   command of your project, such as `dotnet format`.
+3. Skmtc has no formatter for C#. To format the output, run your formatter on
+   it after `skmtc generate`, for example `dotnet format`.
 
 ## Limits
 

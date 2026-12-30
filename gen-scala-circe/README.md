@@ -408,9 +408,9 @@ shows what this generator writes for each OpenAPI edge case.
    below the folder named `scala`: `./src/main/scala/com/acme/petstore`
    gives `package com.acme.petstore`. With no such folder, the package
    has the name of the last folder: `./petstore` gives `package petstore`.
-3. Set `settings.formatter` to `"scalafmt"` in `skmtc.config.json` if
-   your project formats its code. The generator does not wrap a long
-   line.
+3. Skmtc has no formatter for Scala. To format the output, run your
+   formatter on it after `skmtc generate`, for example `scalafmt`. The
+   generator does not wrap a long line.
 
 ## Limits
 

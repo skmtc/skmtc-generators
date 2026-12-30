@@ -300,8 +300,10 @@ shows what this generator writes for each OpenAPI edge case.
    `order`. With the default suffix the output compiles too: the files
    are `order.generated.rs`, and the `mod.rs` names each one with
    `#[path = "order.generated.rs"]`.
-4. Set `settings.formatter` to `"rustfmt --edition 2021"`. The generator
-   does not wrap a long line, and `rustfmt` does.
+4. Skmtc has no formatter for Rust. To format the output, run your
+   formatter on it after `skmtc generate`, for example
+   `rustfmt --edition 2021`. The generator does not wrap a long line, and
+   `rustfmt` does.
 
 ## Limits
 
