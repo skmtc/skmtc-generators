@@ -150,3 +150,107 @@ Deno.test({
     assertEquals(await checkJava({ name: 'api', artifacts, baseFiles }), [])
   },
 })
+
+Deno.test({
+  name: 'typecheck - two tags that give one service compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const toOperation = (tag: string) => ({
+      get: { tags: [tag], responses: { '204': { description: 'done' } } },
+    })
+
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Tags', version: '1.0.0' },
+      paths: { '/a': toOperation('pet store'), '/b': toOperation('pet-store') },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'api/Api.java',
+      'api/PetStoreService.java',
+    ])
+
+    assertEquals(await checkJava({ name: 'api', artifacts, baseFiles }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - two tags that give one service and two accessors compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Tags', version: '1.0.0' },
+      paths: {
+        '/a': { get: { tags: ['DNSSEC'], responses: { '204': { description: 'done' } } } },
+        '/b': { get: { tags: ['DNS SEC'], responses: { '204': { description: 'done' } } } },
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'api/Api.java',
+      'api/DNSSECService.java',
+    ])
+
+    assertEquals(await checkJava({ name: 'api', artifacts, baseFiles }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - two operations that give one method name compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const toPath = (...names: string[]) => ({
+      get: {
+        tags: ['things'],
+        parameters: names.map((name) => ({
+          name,
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+        })),
+        responses: { '204': { description: 'done' } },
+      },
+    })
+
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'One name', version: '1.0.0' },
+      paths: {
+        '/orders': toPath(),
+        '/orders/': toPath(),
+        '/a/{user_id}': toPath('user_id'),
+        '/a/{user-id}': toPath('user-id'),
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'api/Api.java',
+      'api/ThingsService.java',
+    ])
+
+    assertEquals(await checkJava({ name: 'api', artifacts, baseFiles }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - an SDK with an operation that the run leaves out compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Tags', version: '1.0.0' },
+      paths: {
+        '/a': { get: { tags: ['DNSSEC'], responses: { '204': { description: 'done' } } } },
+        '/b': { get: { tags: ['DNS SEC'], responses: { '204': { description: 'done' } } } },
+      },
+    }, { '/a': { get: [] } })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'api/Api.java',
+      'api/DNSSECService.java',
+    ])
+
+    assertEquals(await checkJava({ name: 'api', artifacts, baseFiles }), [])
+  },
+})

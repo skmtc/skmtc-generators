@@ -205,3 +205,14 @@ export const getApiAItems3: GetApiAItemsHandler3 = ({ query }) => {
   return { status: 204 }
 }
 `
+
+/** `@/routes/handlers/aItems.ts`, for `/a-items` when the run leaves out `/a/items`: its name has no number. */
+export const aItemsAloneHandlers =
+  `import type { GetApiAItemsHandler } from '@/routes/aItems/getApiAItemsRoute.generated.ts'
+
+export const getApiAItems: GetApiAItemsHandler = ({ query }) => {
+  query.limit?.toUpperCase()
+
+  return { status: 204 }
+}
+`

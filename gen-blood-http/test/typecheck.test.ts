@@ -53,3 +53,38 @@ Deno.test({
     assertStringIncludes(failures.join('\n'), '/paths/cakes*')
   },
 })
+
+Deno.test({
+  name: 'typecheck - a model with the name of a service compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Names', version: '1.0.0' },
+      paths: {
+        '/pets': {
+          get: {
+            tags: ['pets'],
+            responses: {
+              '200': {
+                description: 'ok',
+                content: {
+                  'application/json': { schema: { $ref: '#/components/schemas/PetsApi' } },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          PetsApi: { type: 'object', properties: { name: { type: 'string' } } },
+        },
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), ['shop/pets_api.blood', 'shop/pets_api2.blood'])
+
+    assertEquals(await checkBlood({ name: 'shop', artifacts, packageFiles }), [])
+  },
+})

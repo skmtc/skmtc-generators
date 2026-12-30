@@ -68,3 +68,22 @@ Deno.test({
     assertEquals(await checkSwift({ artifacts, baseFiles }), [])
   },
 })
+
+Deno.test({
+  name: 'typecheck - a model named as a service compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const document = structuredClone(petstore)
+
+    Object.assign(document.components.schemas, {
+      PetsService: { type: 'object', properties: { id: { type: 'string' } } },
+    })
+
+    const { artifacts } = generate(document)
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 8)
+
+    assertEquals(await checkSwift({ artifacts, baseFiles }), [])
+  },
+})

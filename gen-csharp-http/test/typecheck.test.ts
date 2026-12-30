@@ -107,3 +107,72 @@ Deno.test({
     assertEquals(await checkCsharp({ artifacts, baseFiles }), [])
   },
 })
+
+Deno.test({
+  name: 'typecheck - two operations that give one method of a service compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'One', version: '1.0.0' },
+      paths: {
+        '/pets/id': {
+          get: { tags: ['pets'], responses: { '204': { description: 'none' } } },
+        },
+        '/pets/{id}': {
+          get: {
+            tags: ['pets'],
+            parameters: [
+              {
+                name: 'id',
+                in: 'path',
+                required: true,
+                schema: { type: 'string' },
+              },
+            ],
+            responses: { '204': { description: 'none' } },
+          },
+        },
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'Api/ApiClientServices.generated.cs',
+      'Api/PetsService.generated.cs',
+    ])
+
+    assertEquals(await checkCsharp({ artifacts, baseFiles }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - a service and a model of one name compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'One', version: '1.0.0' },
+      paths: {
+        '/pets': {
+          get: { tags: ['pets'], responses: { '204': { description: 'none' } } },
+        },
+      },
+      components: {
+        schemas: {
+          PetsService: {
+            type: 'object',
+            properties: { name: { type: 'string' } },
+          },
+        },
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'Api/ApiClientServices.generated.cs',
+      'Api/PetsService.generated.cs',
+      'Api/PetsService2.generated.cs',
+    ])
+
+    assertEquals(await checkCsharp({ artifacts, baseFiles }), [])
+  },
+})

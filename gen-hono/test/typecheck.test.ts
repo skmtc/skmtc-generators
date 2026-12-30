@@ -14,6 +14,7 @@ import honoEntry from '../mod.ts'
 import { honoDocument } from '@skmtc/test-support/documents/fixture.hono'
 import {
   aHandlers,
+  aItemsAloneHandlers,
   aItemsHandlers,
   consumer,
   deps,
@@ -153,6 +154,48 @@ Deno.test({
           'src/routes/deps.ts': deps,
           'src/routes/handlers/a.ts': aHandlers,
           'src/routes/handlers/aItems.ts': aItemsHandlers,
+        },
+        imports,
+      }),
+      [],
+    )
+  },
+})
+
+Deno.test({
+  name: 'typecheck - a server with an operation that the run leaves out compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const toOperation = (): OpenAPIV3.PathItemObject => ({
+      get: {
+        parameters: [{ name: 'limit', in: 'query', schema: { type: 'string' } }],
+        responses: { '204': { description: 'done' } },
+      },
+    })
+
+    const { artifacts } = runE2eFixture({
+      peers,
+      id: '@skmtc/gen-hono',
+      entry: honoEntry,
+      document: {
+        openapi: '3.0.3',
+        info: { title: 'One name', version: '1.0.0' },
+        paths: { '/a/items': toOperation(), '/a-items': toOperation() },
+      },
+      skip: { '/a/items': { get: [] } },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'src/routes/aItems/getApiAItemsRoute.generated.ts',
+      'src/routes/app.generated.ts',
+    ])
+
+    assertEquals(
+      await checkGenerated({
+        artifacts: {
+          ...artifacts,
+          'src/routes/deps.ts': deps,
+          'src/routes/handlers/aItems.ts': aItemsAloneHandlers,
         },
         imports,
       }),

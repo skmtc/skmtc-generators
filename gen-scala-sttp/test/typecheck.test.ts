@@ -101,3 +101,74 @@ Deno.test({
     assertEquals(await checkScala({ ...project, artifacts }), [])
   },
 })
+
+Deno.test({
+  name: 'typecheck - a service named as a model compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'One', version: '1.0.0' },
+      paths: {
+        '/ok': { get: { tags: ['ok'], responses: { '204': { description: 'ok' } } } },
+        '/pets': { get: { tags: ['pets'], responses: { '204': { description: 'ok' } } } },
+      },
+      components: {
+        schemas: { PetsService: { type: 'object', properties: { name: { type: 'string' } } } },
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'api/OkService.generated.scala',
+      'api/PetsService.generated.scala',
+      'api/PetsService2.generated.scala',
+      'api/Services.generated.scala',
+    ])
+
+    assertEquals(await checkScala({ ...project, artifacts }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - two tags that give one service and two accessors compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Tags', version: '1.0.0' },
+      paths: {
+        '/a': { get: { tags: ['2'], responses: { '204': { description: 'done' } } } },
+        '/b': { get: { tags: ['x2'], responses: { '204': { description: 'done' } } } },
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'api/Services.generated.scala',
+      'api/X2Service.generated.scala',
+    ])
+
+    assertEquals(await checkScala({ ...project, artifacts }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - an SDK with an operation that the run leaves out compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Tags', version: '1.0.0' },
+      paths: {
+        '/a': { get: { tags: ['2'], responses: { '204': { description: 'done' } } } },
+        '/b': { get: { tags: ['x2'], responses: { '204': { description: 'done' } } } },
+      },
+    }, { '/a': { get: [] } })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'api/Services.generated.scala',
+      'api/X2Service.generated.scala',
+    ])
+
+    assertEquals(await checkScala({ ...project, artifacts }), [])
+  },
+})
