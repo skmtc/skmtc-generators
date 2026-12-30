@@ -38,8 +38,8 @@ type FixtureDocument = RunArgs['document']
 const run = ({ document, enrichments }: RunArgs) =>
   runE2eFixture({ peers, id: '@skmtc/gen-shadcn-table', entry: ShadcnTableEntry, document, enrichments }).artifacts
 
-// Compile only: TanStack Query reads `NODE_ENV` when it loads, and the loader
-// grants no env.
+// Compile only: `react` maps to `npm:@types/react`, which has types and no
+// code to load, and TanStack Query reads `NODE_ENV` when it loads.
 const check = (artifacts: Record<string, string>) =>
   checkGenerated({
     artifacts: { ...artifacts, ...dataTable, 'src/lib/supabase.ts': supabaseClient },
@@ -133,6 +133,9 @@ Deno.test({
   ignore,
   fn: async () => {
     const artifacts = runPath('x')
+
+    assertEquals(Object.keys(artifacts).length, 4)
+
     const table = 'src/tables/AXBTable.generated.tsx'
     const broken = artifacts[table].replace(`accessor('id'`, `accessor('idd'`)
 

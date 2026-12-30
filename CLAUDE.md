@@ -143,8 +143,9 @@ output with real tools:
   and the middleware that a project writes by hand, in
   `test/handwritten.ts`.
 - TSX output, compile only: `gen-shadcn-form`, `gen-shadcn-select` and
-  `gen-shadcn-table`. Their hooks use TanStack Query, which reads
-  `NODE_ENV` when it loads. They compile against typed stubs, not the shadcn
+  `gen-shadcn-table`. `react` maps to `npm:@types/react`, which has
+  types and no code to load, and their hooks use TanStack Query, which
+  reads `NODE_ENV` when it loads. They compile against typed stubs, not the shadcn
   sources: the stubs of `@/components/ui/` are in
   `test-support/handwritten.ts`, and those of the fields and of the data
   table, which a project writes, in the `test/handwritten.ts` of their

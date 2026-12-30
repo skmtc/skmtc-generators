@@ -36,8 +36,8 @@ type RunArgs = Pick<Parameters<typeof runE2eFixture>[0], 'document' | 'skip'>
 const run = ({ document, skip }: RunArgs) =>
   runE2eFixture({ peers, id: '@skmtc/gen-shadcn-select', entry: ShadcnSelectApiEntry, document, skip }).artifacts
 
-// Compile only: TanStack Query reads `NODE_ENV` when it loads, and the loader
-// grants no env.
+// Compile only: `react` maps to `npm:@types/react`, which has types and no
+// code to load, and TanStack Query reads `NODE_ENV` when it loads.
 const check = (artifacts: Record<string, string>) =>
   checkGenerated({
     artifacts: { ...artifacts, ...shadcnUi, 'src/lib/supabase.ts': supabaseClient },
@@ -122,6 +122,9 @@ Deno.test({
   ignore,
   fn: async () => {
     const artifacts = run({ document: toPathDocument('x') })
+
+    assertEquals(Object.keys(artifacts).length, 4)
+
     const broken = artifacts[INPUT].replace('lens.interop()', 'lens.interopp()')
 
     assertEquals(broken === artifacts[INPUT], false)

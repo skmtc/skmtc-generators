@@ -63,8 +63,8 @@ const run = () =>
     }
   }).artifacts
 
-// Compile only: TanStack Query reads `NODE_ENV` when it loads, and the loader
-// grants no env.
+// Compile only: `react` maps to `npm:@types/react`, which has types and no
+// code to load, and TanStack Query reads `NODE_ENV` when it loads.
 const check = (artifacts: Record<string, string>) =>
   checkGenerated({
     artifacts: { ...artifacts, ...shadcnUi, ...fields, ...customInputs, 'src/lib/supabase.ts': supabaseClient },
@@ -94,6 +94,9 @@ Deno.test({
   ignore,
   fn: async () => {
     const artifacts = run()
+
+    assertEquals(Object.keys(artifacts).length, 29)
+
     const broken = artifacts[ORDERS].replace('focus(`customerId`)', 'focus(`customerIdd`)')
 
     assertEquals(broken === artifacts[ORDERS], false)
