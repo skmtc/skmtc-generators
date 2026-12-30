@@ -12,6 +12,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { formsFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.php-dto'
+import { toModelPatternDocument } from '@skmtc/test-support'
 import { generate, settings } from './test/generate.ts'
 
 const intersectionFixture = {
@@ -924,6 +925,19 @@ Deno.test('additionalProperties of `true` and of `{}` give the same output, alon
   assertStringIncludes(open['src/Model/Holder.php'], '@var array<string, mixed>')
   assertStringIncludes(open['src/Model/Cake.php'], '@var array<string, mixed>')
   assertEquals(toOpen({}), open)
+})
+
+Deno.test('a class with a counter is in the file of its name, where PSR-4 finds it', () => {
+  const { artifacts } = generate(toModelPatternDocument('model-names-clash-after-change-of-case'))
+
+  // The trap: three classes in `CakeBox.php`, and PSR-4 finds only the first.
+  assertEquals(Object.keys(artifacts).sort(), [
+    'src/Model/CakeBox.php',
+    'src/Model/CakeBox2.php',
+    'src/Model/CakeBox3.php',
+    'src/Model/CakeBoxHolder.php',
+  ])
+  assertStringIncludes(artifacts['src/Model/CakeBox2.php'], 'final readonly class CakeBox2')
 })
 
 Deno.test('deduplicate none: two components that give one class name fail the run', () => {

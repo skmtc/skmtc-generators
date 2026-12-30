@@ -12,6 +12,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { edgeFixture, kindsFixture } from '@skmtc/test-support/documents/fixtures.csharp-stj'
+import { toModelPatternDocument } from '@skmtc/test-support'
 import { generate } from './test/generate.ts'
 
 const intersectionFixture = {
@@ -548,4 +549,17 @@ Deno.test('additionalProperties of `true` and of `{}` give the same output, alon
   assertStringIncludes(open['Orders/Holder.generated.cs'], 'IReadOnlyDictionary<string, JsonElement>? Labels')
   assertStringIncludes(open['Orders/Cake.generated.cs'], 'IDictionary<string, JsonElement>? AdditionalProperties')
   assertEquals(toOpen({}), open)
+})
+
+Deno.test('a record with a counter is in the file of its name', () => {
+  const { artifacts } = generate(toModelPatternDocument('model-names-clash-after-change-of-case'))
+
+  // The trap: three records in `CakeBox.generated.cs`.
+  assertEquals(Object.keys(artifacts).sort(), [
+    'Orders/CakeBox.generated.cs',
+    'Orders/CakeBox2.generated.cs',
+    'Orders/CakeBox3.generated.cs',
+    'Orders/CakeBoxHolder.generated.cs',
+  ])
+  assertStringIncludes(artifacts['Orders/CakeBox2.generated.cs'], 'record CakeBox2')
 })

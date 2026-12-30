@@ -293,10 +293,10 @@ export const PhpDtoBase = toPhpModelProjectionBase<EnrichmentSchema>({
     return toPhpDtoModelDeclaration({ context, ref }).identifierType
   },
 
-  // One file for each model, named after its class, as PSR-4 wants.
-  toExportPath({ ref, enrichments, variant, toWorkspacePath }): WorkspacePath {
-    const name = this.toIdentifierName({ ref, enrichments, variant })
-
+  // One file for each model, named after its class, as PSR-4 wants. `name`
+  // is the name that the run gave the model, with its counter when two
+  // schemas ask for one class (`CakeBox2`).
+  toExportPath({ name, toWorkspacePath }): WorkspacePath {
     return toWorkspacePath(`@/${MODEL_FOLDER}/${name}.php`)
   },
 })

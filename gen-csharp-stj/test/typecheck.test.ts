@@ -7,7 +7,7 @@
  * the default test task does not grant, and `dotnet` on the PATH.
  */
 import { assertEquals } from '@std/assert'
-import { cakeShopMainDocument, checkCsharp } from '@skmtc/test-support'
+import { cakeShopMainDocument, checkCsharp, toModelPatternDocument } from '@skmtc/test-support'
 import { edgeFixture, kindsFixture } from '@skmtc/test-support/documents/fixtures.csharp-stj'
 import { generate } from './generate.ts'
 
@@ -58,6 +58,18 @@ Deno.test({
 
     // A failed run renders no files, and nothing then fails the check.
     assertEquals(Object.keys(artifacts).length, 25)
+
+    assertEquals(await checkCsharp({ artifacts }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - two models that give one name compile, each in the file of its name',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(toModelPatternDocument('model-names-clash-after-change-of-case'))
+
+    assertEquals(Object.keys(artifacts).length, 4)
 
     assertEquals(await checkCsharp({ artifacts }), [])
   },
