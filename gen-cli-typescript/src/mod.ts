@@ -1,7 +1,7 @@
 import { toModelEntry } from '@skmtc/core/toModelEntry'
 import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { TsProjection } from './TsProjection.ts'
-import { setCustomScalars } from './scalars.ts'
+import { scalarTypes } from './scalars.ts'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
@@ -47,7 +47,7 @@ export type TypescriptEntryOptions = {
  */
 export const toTypescriptEntry = (options: TypescriptEntryOptions = {}) => {
   if (options.scalars !== undefined) {
-    setCustomScalars(options.scalars, { replace: options.replaceScalars })
+    scalarTypes.set(options.scalars, { replace: options.replaceScalars })
   }
   return toModelEntry<EnrichmentSchema>({
     id: denoJson.name,

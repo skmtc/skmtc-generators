@@ -1,5 +1,5 @@
 import { toTsModelProjectionBase } from '@skmtc/lang-typescript'
-import { toModelPath, toTypeName } from './naming.ts'
+import { ModelNames } from './naming.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
@@ -10,7 +10,7 @@ export const TypescriptBase = toTsModelProjectionBase<EnrichmentSchema>({
   // capitalize(camelCase(refName)) drops `_`, so two of Cloudflare's refNames
   // got one name, and it leaves `2fa` as an invalid name.
   toIdentifierName({ ref }): string {
-    return toTypeName(ref.refName)
+    return new ModelNames({ refName: ref.refName }).typeName
   },
 
   toIdentifierType: () => ({ type: 'type' }),
@@ -18,6 +18,6 @@ export const TypescriptBase = toTsModelProjectionBase<EnrichmentSchema>({
   // This clone: the gen-zod clone's file, as upstream gen-zod and
   // gen-typescript share one file (see naming.ts).
   toExportPath({ ref, toWorkspacePath }): WorkspacePath {
-    return toWorkspacePath(toModelPath(ref.refName))
+    return toWorkspacePath(new ModelNames({ refName: ref.refName }).path)
   }
 })

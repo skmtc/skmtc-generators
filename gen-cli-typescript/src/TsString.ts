@@ -1,6 +1,6 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
-import { getCustomScalar } from './scalars.ts'
+import { scalarTypes } from './scalars.ts'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { Maybe } from '@skmtc/core/Nothing'
@@ -35,7 +35,7 @@ export class TsString extends TsSnippet {
     // Look up the scalar map for the given format. Built-in OpenAPI
     // formats default to `string`; unknown formats (custom GraphQL
     // scalars) default to `unknown` so the user notices and configures.
-    const scalar = this.format.map(format => getCustomScalar(format) ?? 'string')
+    const scalar = this.format.map(format => scalarTypes.get(format))
 
     return applyModifiers(literals.or(scalar).valueOr('string'), this.modifiers)
   }

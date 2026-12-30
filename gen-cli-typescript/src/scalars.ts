@@ -40,57 +40,49 @@ const defaults: Record<string, string> = {
   'id': 'string'
 }
 
-/**
- * Internal state. Reset to `defaults` on every call to
- * {@link setCustomScalars} with `replace: true`.
- */
-let scalarMap: Record<string, string> = { ...defaults }
-
-/**
- * Look up the configured TS type for a given `format` key.
- *
- * Returns `undefined` if `format` is not provided. Returns `'unknown'`
- * for unrecognized format keys — the v1 fallback for unknown custom
- * GraphQL scalars (per the survey consensus around `unknown` over `any`).
- */
-export const getCustomScalar = (format: string | undefined): string | undefined => {
-  if (format === undefined) return undefined
-  // `in` would match a key of `Object.prototype`, such as `toString`.
-  if (Object.hasOwn(scalarMap, format)) return scalarMap[format]
-  return 'unknown'
+/** Options for {@link ScalarTypes.set}. */
+type SetScalarsOptions = {
+  /** `true`: the given entries replace the defaults. Else they are merged on top of them. */
+  replace?: boolean
 }
 
 /**
- * Configure the scalar map.
- *
- * By default merges the supplied entries on top of the existing map
- * (preserving defaults). Pass `{ replace: true }` to wipe defaults and
- * start fresh.
- *
- * @example
- * setCustomScalars({ DateTime: 'string', JSON: 'unknown', BigInt: 'bigint' })
+ * The TypeScript type of each string `format`. One instance, {@link scalarTypes},
+ * holds the map of the process: see the note on its state above.
  */
-export const setCustomScalars = (
-  scalars: Record<string, string>,
-  options: { replace?: boolean } = {}
-): void => {
-  if (options.replace) {
-    scalarMap = { ...scalars }
-  } else {
-    scalarMap = { ...scalarMap, ...scalars }
+export class ScalarTypes {
+  #byFormat: Record<string, string> = { ...defaults }
+
+  /**
+   * The type of a `format`. A format that is not in the map is `unknown`:
+   * a custom GraphQL scalar arrives so, and `unknown` asks the user to
+   * configure it.
+   */
+  get(format: string): string {
+    // `in` would match a key of `Object.prototype`, such as `toString`.
+    return Object.hasOwn(this.#byFormat, format) ? this.#byFormat[format] : 'unknown'
+  }
+
+  /**
+   * Adds entries to the map, or replaces it.
+   *
+   * @example
+   * scalarTypes.set({ DateTime: 'string', JSON: 'unknown', BigInt: 'bigint' })
+   */
+  set(scalars: Record<string, string>, { replace = false }: SetScalarsOptions = {}): void {
+    this.#byFormat = replace ? { ...scalars } : { ...this.#byFormat, ...scalars }
+  }
+
+  /** Restores the defaults. For tests. */
+  reset(): void {
+    this.#byFormat = { ...defaults }
+  }
+
+  /** A copy of the map. For inspection and tests. */
+  snapshot(): Readonly<Record<string, string>> {
+    return { ...this.#byFormat }
   }
 }
 
-/**
- * Restores the scalar map to defaults. Primarily useful in tests.
- */
-export const resetCustomScalars = (): void => {
-  scalarMap = { ...defaults }
-}
-
-/**
- * Returns a snapshot of the current scalar map. For inspection / tests.
- */
-export const getCustomScalarMap = (): Readonly<Record<string, string>> => {
-  return { ...scalarMap }
-}
+/** The scalar map of this process. */
+export const scalarTypes: ScalarTypes = new ScalarTypes()

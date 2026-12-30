@@ -21,9 +21,4 @@ export {
   type TypescriptEntryOptions
 } from './src/mod.ts'
 export { typescriptEntry as default } from './src/mod.ts'
-export {
-  setCustomScalars,
-  getCustomScalar,
-  getCustomScalarMap,
-  resetCustomScalars
-} from './src/scalars.ts'
+export { scalarTypes, ScalarTypes } from './src/scalars.ts'
