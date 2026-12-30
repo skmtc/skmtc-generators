@@ -295,9 +295,9 @@ Deno.test('a union of unions is one choice among all their members, as in the DN
 })
 
 Deno.test('the body has a gen-zod schema for the check, and the clone leaves out readOnly properties (spec R36)', () => {
-  // A `$ref` body is the peer's named model; an inline one renders beside the command.
+  // A `$ref` body is the peer's named model. The parser makes an inline one a model too, named from its operation.
   assertStringIncludes(bodies.artifacts['src/cli/d1/create.generated.ts'], `schema: newDatabase, dryRun:`)
-  assertStringIncludes(bodies.artifacts['src/cli/d1/raw.generated.ts'], `schema: D1RawCommandBody, dryRun:`)
+  assertStringIncludes(bodies.artifacts['src/cli/d1/raw.generated.ts'], `schema: createApiAccountsAccountIdD1DatabaseDatabaseIdRawBody, dryRun:`)
   // The trap: `uuid` is required and readOnly. In the check it would refuse every correct request.
   assertEquals(bodies.artifacts['src/types/NewDatabase.generated.ts'].includes('uuid'), false)
   // A raw body has no schema to check.

@@ -8,6 +8,7 @@ import { CliWords } from './CliWords.ts'
 import type { CommandSettings } from './CommandSettings.ts'
 import { BUILT_IN_OPTIONS, OptionNames } from './OptionNames.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /**
  * Header parameters the command has no option for (spec R14). As OpenAPI
@@ -28,7 +29,7 @@ type CommandInputsArgs = {
   /** Whether the success response is binary, so that the command has `--text` (spec R33a). */
   binaryOutput: boolean
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /**

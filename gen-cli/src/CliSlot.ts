@@ -1,6 +1,8 @@
-import type { GenerateContextType } from '@skmtc/core'
-import { createVariable, defineAndRegister } from '@skmtc/lang-typescript'
-import { CliParent } from './CliParent.ts'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import { match } from 'ts-pattern'
+import { CliGroup } from './CliGroup.ts'
+import type { CliParent } from './CliParent.ts'
+import { CliProgram } from './CliProgram.ts'
 import type { ParentPath } from './CommandPlace.ts'
 
 /** Arguments for {@link CliSlot}. */
@@ -13,8 +15,8 @@ type CliSlotArgs = {
 }
 
 /**
- * A child's reserved name in its parent. The constructor finds the parent, or
- * creates it when this is its first child, and claims the name.
+ * A child's reserved name in its parent. The constructor inserts the parent,
+ * which builds it when this is its first child, and claims the name.
  *
  * A command or group builds its slot first and its `CliChildRef` last: a
  * clash fails before anything is registered, and a child that fails after
@@ -26,16 +28,13 @@ export class CliSlot {
   cliName: string
 
   constructor({ context, parentPath, cliName }: CliSlotArgs) {
-    const found = context.findDefinition({ name: parentPath.identifier, exportPath: parentPath.indexFile })
-    const existing = found?.value
-
     this.parentPath = parentPath
     this.cliName = cliName
-    this.parent = existing instanceof CliParent ? existing : defineAndRegister(context, {
-      identifier: createVariable(parentPath.identifier),
-      value: parentPath.toProducer(context),
-      destinationPath: parentPath.indexFile,
-    }).value
+    this.parent = match(parentPath)
+      .returnType<CliParent>()
+      .with({ kind: 'program' }, (params) => context.insert<CliProgram, ParentPath>({ projection: CliProgram, params }).toValue())
+      .with({ kind: 'group' }, (params) => context.insert<CliGroup, ParentPath>({ projection: CliGroup, params }).toValue())
+      .exhaustive()
 
     this.parent.claim(cliName)
   }

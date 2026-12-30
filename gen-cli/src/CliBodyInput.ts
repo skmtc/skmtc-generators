@@ -3,6 +3,7 @@ import { TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import type { CliRequestBody } from './CliRequestBody.ts'
 import type { OptionNames } from './OptionNames.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** As cf's "Raw JSON request body (bypasses individual flags)". */
 const STRUCTURED_HELP =
@@ -95,7 +96,7 @@ export class CliBodyOption extends TsSnippet {
 /** Arguments for {@link CliContentTypeOption}. */
 type CliContentTypeOptionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The media types the CLI can send, in declared order. */
   mediaTypes: string[]
   /** The one it sends when the option is not given. */
@@ -105,7 +106,7 @@ type CliContentTypeOptionArgs = {
 /** Arguments for {@link CliContentTypeOption.from}. */
 type CliContentTypeChoiceArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   requestBody: CliRequestBody
 }
 
@@ -146,7 +147,7 @@ export class CliContentTypeOption extends TsSnippet {
 /** Arguments for {@link CliBodyInput}. */
 type CliBodyInputArgs = CliBodyArgs & {
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /**

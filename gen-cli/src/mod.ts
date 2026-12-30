@@ -1,15 +1,23 @@
 import { type Method, type OasOperationEntry, toOasOperationEntry } from '@skmtc/core'
+import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import denoJson from '../deno.json' with { type: 'json' }
 import { CliCommandBase } from './base.ts'
 import { CliCommand } from './CliCommand.ts'
 import { CommandDocument } from './CommandDocument.ts'
 import { CommandPlace } from './CommandPlace.ts'
 import { CommandSettings, type CommandSources } from './CommandSettings.ts'
-import { BodyMediaTypes } from '@skmtc/gen-sdk'
+import { BodyMediaTypes, sdkProjections } from '@skmtc/gen-sdk'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 
 /** The methods a command can be named for (spec §5.2). */
 const commandMethods: readonly Method[] = ['get', 'post', 'put', 'patch', 'delete', 'head']
+
+/**
+ * Every projection class this generator can insert: the command, and those
+ * of `@skmtc/gen-sdk`, for the request function that a command calls and the
+ * schemas that check its values.
+ */
+export const commanderProjections: readonly DeclaredProjection[] = [CliCommand, ...sdkProjections]
 
 /**
  * One command for each operation, or one for each of its aliases (spec
@@ -20,6 +28,7 @@ export const commanderEntry: OasOperationEntry<EnrichmentSchema> =
   toOasOperationEntry<EnrichmentSchema>({
     id: denoJson.name,
     toEnrichmentSchema,
+    projections: commanderProjections,
     // Structure only: the operations a command can be built for. Which of them
     // to generate is the consumer's choice, in `skmtc.config.json` `include` or `skip`.
     isSupported({ operation }) {
@@ -45,7 +54,7 @@ export const commanderEntry: OasOperationEntry<EnrichmentSchema> =
           settings: new CommandSettings(sources)
         }
 
-        context.insertOperation({
+        context.insert({
           projection: CliCommand,
           operation,
           variant,

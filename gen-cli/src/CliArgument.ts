@@ -2,6 +2,7 @@ import type { GenerateContextType } from '@skmtc/core'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import type { CliField } from './CliField.ts'
 import { type CliValue, toCliValue } from './CliValue.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Arguments for {@link CliUsage}. */
 type CliUsageArgs = {
@@ -39,7 +40,7 @@ type CliArgumentArgs = {
   context: GenerateContextType
   field: CliField
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /**

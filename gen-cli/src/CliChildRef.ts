@@ -1,4 +1,5 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import { CliLazyChild } from './CliLazyChild.ts'
@@ -12,7 +13,7 @@ type CliChildRefArgs = {
   /** The child's identifier in its own file. */
   identifier: string
   /** The child's own file. */
-  exportPath: string
+  exportPath: WorkspacePath
   /** Whether the parent's help leaves the child out. It stays callable. */
   hidden: boolean
 }
@@ -37,7 +38,7 @@ export class CliChildRef extends TsSnippet {
 
     slot.parent.add(this)
 
-    this.register({ imports: { [exportPath]: [identifier] }, destinationPath: slot.parentPath.indexFile })
+    this.register({ imports: { [exportPath]: [identifier] }, destinationPath: slot.parent.settings.exportPath })
   }
 
   override toString(): string {

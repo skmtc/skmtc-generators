@@ -1,4 +1,5 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { TsDynamicImport, TsSnippet } from '@skmtc/lang-typescript'
 import type { CliSlot } from './CliSlot.ts'
 
@@ -10,7 +11,7 @@ type CliLazyChildArgs = {
   /** The child's identifier in its own file. */
   identifier: string
   /** The child's own file. */
-  exportPath: string
+  exportPath: WorkspacePath
   /** Whether the root's help leaves the child out. It stays callable. */
   hidden: boolean
   /** The child's line in the root's help: what commander lists for it once loaded. */
@@ -40,7 +41,7 @@ export class CliLazyChild extends TsSnippet {
     this.cliName = slot.cliName
     this.summary = summary
     this.hidden = hidden
-    this.module = new TsDynamicImport({ context, module: exportPath, destinationPath: slot.parentPath.indexFile })
+    this.module = new TsDynamicImport({ context, module: exportPath, destinationPath: slot.parent.settings.exportPath })
     this.identifier = identifier
 
     slot.parent.add(this)

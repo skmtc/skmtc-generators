@@ -1,10 +1,7 @@
-import type { GenerateContextType, OasOperation } from '@skmtc/core'
+import type { OasOperation } from '@skmtc/core'
 import { sanitizeIdentifier } from '@skmtc/lang-typescript'
 import invariant from 'tiny-invariant'
 import { match } from 'ts-pattern'
-import { CliGroup } from './CliGroup.ts'
-import type { CliParent } from './CliParent.ts'
-import { CliProgram } from './CliProgram.ts'
 import { CliWords } from './CliWords.ts'
 import type { CommandSources } from './CommandSettings.ts'
 import { toGroupKey } from './GroupCatalog.ts'
@@ -51,11 +48,6 @@ export class GroupPath {
   toParent(): ParentPath {
     return this.levels.length === 1 ? new ProgramPath() : new GroupPath({ levels: this.levels.slice(0, -1) })
   }
-
-  /** A new, empty producer for this group. */
-  toProducer(context: GenerateContextType): CliParent {
-    return new CliGroup({ context, path: this })
-  }
 }
 
 /** The root of the command tree: the program, `cli`, in `@/cli/index.generated.ts`. */
@@ -63,11 +55,6 @@ export class ProgramPath {
   readonly kind = 'program'
   identifier = 'cli'
   indexFile = `${CLI_ROOT}/index.generated.ts`
-
-  /** A new, empty producer for the program. */
-  toProducer(context: GenerateContextType): CliParent {
-    return new CliProgram({ context })
-  }
 }
 
 /** What a command or a group is added to. */

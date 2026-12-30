@@ -4,6 +4,7 @@ import type { CliField } from './CliField.ts'
 import { CliFlags } from './CliFlags.ts'
 import { type CliValue, toCliValue } from './CliValue.ts'
 import type { Scalar } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Arguments for {@link CliNegation}. */
 type CliNegationArgs = {
@@ -78,7 +79,7 @@ type CliOptionArgs = {
   /** The option's long name, after the clash rules (spec R15). */
   cliName: string
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** Commander's attribute names of the options this one cannot be given with. */
   conflicts: string[]
 }

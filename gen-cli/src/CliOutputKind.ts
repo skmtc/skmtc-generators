@@ -21,7 +21,7 @@ type IsBinaryOutputArgs = {
  * audio type. Such a command gets `--text`.
  */
 export const isBinaryOutput = ({ operation }: IsBinaryOutputArgs): boolean => {
-  const content = operation.toSuccessResponse()?.resolve().content ?? {}
+  const content = operation.toSuccessResponse().map((response) => response.resolve().content).valueOr({})
 
   return Object.keys(content).some((mediaType) => {
     const type = mediaType.split(';')[0].trim().toLowerCase()

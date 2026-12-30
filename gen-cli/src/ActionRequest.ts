@@ -1,18 +1,15 @@
-import type { GenerateContextType } from '@skmtc/core'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import { List } from '@skmtc/core/List'
+import { Maybe } from '@skmtc/core/Nothing'
+import type { OasParameter } from '@skmtc/core/OasParameter'
 import { type BodyMedia, LIB_REQUEST as SDK_REQUEST, type OperationArgs } from '@skmtc/gen-sdk'
-import {
-  handleKey,
-  handlePropertyName,
-  List,
-  type ListKeyValue,
-  type ListObject,
-  toStringLiteral,
-  TsSnippet,
-} from '@skmtc/lang-typescript'
+import { handleKey, handlePropertyName, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import { ValueSource } from './ActionValues.ts'
 import type { CliOption } from './CliOption.ts'
+import { ObjectEntry } from './ObjectEntry.ts'
 import { LIB_REQUEST } from './paths.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Arguments for {@link BodyValue}. */
 type BodyValueArgs = {
@@ -65,36 +62,54 @@ export class SdkRequestCall extends TsSnippet {
   /** Whether the operation takes no parameter and no body: the function then takes no argument. */
   isEmpty: boolean
   /** `path: {account_id: args.account_id}`: the checked parameters of each location, then the body. */
-  values: ListObject<ListKeyValue<string, ListObject<ListKeyValue<string, string>>> | BodyValue>
+  values: List<ParameterValues | BodyValue>
 
   constructor({ context, functionName, sdkArgs, body }: SdkRequestCallArgs) {
     super({ context })
 
-    const groups = [
-      { name: 'path', parameters: sdkArgs.path },
-      { name: 'query', parameters: sdkArgs.query },
-      { name: 'headers', parameters: sdkArgs.headers },
-    ].filter(({ parameters }) => parameters.length > 0)
-
     this.functionName = functionName
     this.isEmpty = sdkArgs.isEmpty
-    this.values = List.toObject([
-      ...groups.map(({ name, parameters }) =>
-        List.toKeyValue(
-          name,
-          List.toObject(
-            parameters.map((parameter) =>
-              List.toKeyValue(handleKey(parameter.name), handlePropertyName(parameter.name, 'args'))
-            ),
-          ),
-        )
-      ),
-      body === undefined ? undefined : new BodyValue(body),
+    this.values = new List<ParameterValues | BodyValue>([
+      ...sdkArgs.groups.map(({ name, parameters }) => new ParameterValues({ context, name, parameters })),
+      Maybe.fromUndefined(body).map((given) => new BodyValue(given)),
     ])
   }
 
   override toString(): string {
-    return `${this.functionName}(${this.isEmpty ? '' : this.values})`
+    return `${this.functionName}(${this.isEmpty ? '' : `{${this.values}}`})`
+  }
+}
+
+/** Arguments for {@link ParameterValues}. */
+type ParameterValuesArgs = {
+  context: GenerateContextType
+  /** The property of the SDK's `args` that holds the parameters of one location. */
+  name: string
+  parameters: OasParameter[]
+}
+
+/** `path: {account_id: args.account_id}`: the checked parameters of one location. */
+class ParameterValues extends TsSnippet {
+  name: string
+  values: List<ObjectEntry<string>>
+
+  constructor({ context, name, parameters }: ParameterValuesArgs) {
+    super({ context })
+
+    this.name = name
+    this.values = new List(
+      parameters.map((parameter) =>
+        new ObjectEntry({
+          context,
+          key: handleKey(parameter.name),
+          value: handlePropertyName(parameter.name, 'args'),
+        })
+      ),
+    )
+  }
+
+  override toString(): string {
+    return `${this.name}: {${this.values}}`
   }
 }
 
@@ -105,7 +120,7 @@ export type RequestExpression = SdkRequestCall | SecretValues | ContentTypeChoic
 type SecretValuesArgs = {
   context: GenerateContextType
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   request: RequestExpression
   /** The names of the query and header parameters that are sensitive. */
   names: string[]
@@ -134,7 +149,7 @@ export class SecretValues extends TsSnippet {
 type EncodingArgs = {
   context: GenerateContextType
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   media: BodyMedia
 }
 
@@ -173,7 +188,7 @@ class Encoding extends TsSnippet {
 type ContentTypeChoiceArgs = {
   context: GenerateContextType
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   request: RequestExpression
   /** The media types that `--content-type` can name, without the one the SDK's request function sends. */
   others: BodyMedia[]
@@ -185,19 +200,19 @@ type ContentTypeChoiceArgs = {
  */
 export class ContentTypeChoice extends TsSnippet {
   request: RequestExpression
-  encodings: ListObject<Encoding>
+  encodings: List<Encoding>
 
   constructor({ context, destinationPath, request, others }: ContentTypeChoiceArgs) {
     super({ context })
 
     this.request = request
-    this.encodings = List.toObject(others.map((media) => new Encoding({ context, destinationPath, media })))
+    this.encodings = new List(others.map((media) => new Encoding({ context, destinationPath, media })))
 
     this.register({ imports: { [LIB_REQUEST]: ['encodedAs'] }, destinationPath })
   }
 
   override toString(): string {
-    return `encodedAs(${this.request}, options.contentType, ${this.encodings})`
+    return `encodedAs(${this.request}, options.contentType, {${this.encodings}})`
   }
 }
 
@@ -205,7 +220,7 @@ export class ContentTypeChoice extends TsSnippet {
 type RawPartsArgs = {
   context: GenerateContextType
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   request: RequestExpression
   /** The part that `--body` is. */
   payload: string
@@ -222,16 +237,20 @@ export class RawParts extends TsSnippet {
   request: RequestExpression
   payload: string
   /** `metadata: options.metadata`: each other part of the form, with what its option gave. */
-  parts: ListObject<ListKeyValue<string, ValueSource>>
+  parts: List<ObjectEntry<ValueSource>>
 
   constructor({ context, destinationPath, request, payload, options }: RawPartsArgs) {
     super({ context })
 
     this.request = request
     this.payload = payload
-    this.parts = List.toObject(
+    this.parts = new List(
       options.map(({ field, cliName }) =>
-        List.toKeyValue(handleKey(field.wireName), new ValueSource({ context, source: { from: 'option', cliName } }))
+        new ObjectEntry({
+          context,
+          key: handleKey(field.wireName),
+          value: new ValueSource({ context, source: { from: 'option', cliName } }),
+        })
       ),
     )
 
@@ -239,6 +258,6 @@ export class RawParts extends TsSnippet {
   }
 
   override toString(): string {
-    return `withParts(${this.request}, {payload: ${toStringLiteral(this.payload)}, file: body, parts: ${this.parts}})`
+    return `withParts(${this.request}, {payload: ${toStringLiteral(this.payload)}, file: body, parts: {${this.parts}}})`
   }
 }

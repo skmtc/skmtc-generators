@@ -5,6 +5,7 @@ import type { CliField } from './CliField.ts'
 import { toUnionMembers } from './CliRequestBody.ts'
 import type { FromFile, Scalar } from './enrichments.ts'
 import { LIB_PARSE } from './paths.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** The kinds of value an option or positional takes (spec R11). `--schema` prints them. */
 export type CliValueKind = 'string' | 'enum' | 'number' | 'integer' | 'boolean' | 'list' | 'json' | 'file'
@@ -34,7 +35,7 @@ class CliChoices extends TsSnippet {
 type CliArgParserArgs = {
   context: GenerateContextType
   /** The command file, which imports the parser. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The parser's name in the base file `parse.ts`. */
   parser: string
 }
@@ -163,7 +164,7 @@ const NUMBERS: Readonly<Record<'integer' | 'number', ParsedKind>> = {
 type ToCliValueArgs = {
   context: GenerateContextType
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   field: CliField
 }
 
@@ -216,7 +217,7 @@ export const toCliValue = ({ context, destinationPath, field }: ToCliValueArgs):
 /** Arguments for {@link toUnionValue}. */
 type ToUnionValueArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   union: OasUnion
 }
 

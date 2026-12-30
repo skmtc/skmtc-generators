@@ -1,6 +1,7 @@
 import { type GenerateContextType, Maybe, nothing, type OasOperation } from '@skmtc/core'
 import { API_FILE, LIB_REQUEST as SDK_REQUEST, OperationArgs } from '@skmtc/gen-sdk'
-import { List, type ListLines, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
+import { List } from '@skmtc/core/List'
+import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import invariant from 'tiny-invariant'
 import { match } from 'ts-pattern'
 import { RawBodyRead, SchemaBodyRead } from './ActionBody.ts'
@@ -10,12 +11,13 @@ import { type CliRequestBody, isFileSchema } from './CliRequestBody.ts'
 import type { CommandInputs } from './CommandInputs.ts'
 import { LIB_OUTPUT, LIB_PROGRESS, LIB_PROMPT, LIB_RUN } from './paths.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Arguments for {@link CliAction}. */
 type CliActionArgs = {
   context: GenerateContextType
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
   /** The SDK's request function of the operation. */
   requestFunction: string
@@ -43,7 +45,7 @@ type CliActionArgs = {
  */
 export class CliAction extends TsSnippet {
   /** One for each scope parameter of the path (spec R8a). */
-  scopes: ListLines<ScopeChoice>
+  scopes: List<ScopeChoice>
   /** `nothing` when the operation has no parameters. */
   args: Maybe<ArgsCheck>
   /** `nothing` when the operation has no body. */
@@ -91,7 +93,7 @@ export class CliAction extends TsSnippet {
     const sent = [sdkBody.media?.mediaType, sdkBody.raw?.mediaType]
     const others = requestBody.mediaTypes.filter(({ mediaType }) => !sent.includes(mediaType))
 
-    this.scopes = List.toLines(values.scopes)
+    this.scopes = new List(values.scopes, '\n')
     this.args = operation.toParams(['path', 'query', 'header']).length === 0
       ? nothing
       : new ArgsCheck({ ...at, operation, identifier, given: values.given })

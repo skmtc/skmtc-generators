@@ -1,10 +1,11 @@
 import { withVariant } from '@skmtc/core'
-import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
+import { sanitizeIdentifier, toTsOasOperationProjectionBase, toTsParamsProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
 import { CliWords } from './CliWords.ts'
 import { toCommandDefaults } from './CommandDefaults.ts'
 import { CommandDocument } from './CommandDocument.ts'
-import type { CommandPlace } from './CommandPlace.ts'
+import type { CommandPlace, ParentPath } from './CommandPlace.ts'
 import type { CommandSettings } from './CommandSettings.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { CLI_ROOT } from './paths.ts'
@@ -18,7 +19,22 @@ export type CommandOptions = {
 }
 
 /**
- * The package's one projection base. A command's identifier and file come
+ * The base of the program and of each group: a command that holds other
+ * commands. Its params are its place in the tree, which give its identifier
+ * and its index file. The first child inserts it, and each later child finds it.
+ */
+export const CliParentBase = toTsParamsProjectionBase<ParentPath>({
+  id: denoJson.name,
+
+  toIdentifierName: ({ params }) => params.identifier,
+
+  toIdentifierType: () => ({ type: 'variable' }),
+
+  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(params.indexFile),
+})
+
+/**
+ * The base of a command. A command's identifier and file come
  * from its full name: the names of its groups, then its own. Those come from
  * its settings or from method and path, never from `operationId`.
  */
@@ -38,8 +54,8 @@ export const CliCommandBase = toTsOasOperationProjectionBase<EnrichmentSchema, C
 
   // `@/cli/databases/tables/list.ts`: one folder for each group. The engine
   // adds the project's `settings.generatedSuffix`: `list.generated.ts`.
-  toExportPath({ options: { place } }): string {
-    return `${CLI_ROOT}/${place.fullName.map(name => name.kebab).join('/')}.ts`
+  toExportPath({ options: { place }, toWorkspacePath }): WorkspacePath {
+    return toWorkspacePath(`${CLI_ROOT}/${place.fullName.map(name => name.kebab).join('/')}.ts`)
   },
 
   // What the document says about the command, as an enrichment (spec §4.1).

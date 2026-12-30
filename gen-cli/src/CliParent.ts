@@ -1,6 +1,8 @@
-import { type GenerateContextType, List } from '@skmtc/core'
-import { TsSnippet } from '@skmtc/lang-typescript'
+import { List } from '@skmtc/core/List'
+import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
 import invariant from 'tiny-invariant'
+import { CliParentBase } from './base.ts'
+import type { ParentPath } from './CommandPlace.ts'
 import type { GroupCatalog } from './GroupCatalog.ts'
 
 /** One child's `.addCommand(...)` or `.addLazyChild(...)`: what `add` needs from a child. */
@@ -11,8 +13,7 @@ export type CliChild = {
 }
 
 /** Arguments for {@link CliParent}. */
-type CliParentArgs = {
-  context: GenerateContextType
+type CliParentArgs = ParamsProjectionConstructorArgs<ParentPath> & {
   /** Every group's help text, built once by the program and handed down. */
   catalog: GroupCatalog
 }
@@ -25,7 +26,7 @@ type CliParentArgs = {
  * `claim` and `add` are the accumulator methods: the one exception to
  * "constructor and `toString` only".
  */
-export abstract class CliParent extends TsSnippet {
+export abstract class CliParent extends CliParentBase {
   catalog: GroupCatalog
   claimedNames: Set<string>
   /** The children, in the order they were added. `add` puts each one in. */
@@ -33,8 +34,8 @@ export abstract class CliParent extends TsSnippet {
   /** The children, one call on each line. It reads `added` when the file is written. */
   children: List<CliChild>
 
-  constructor({ context, catalog }: CliParentArgs) {
-    super({ context })
+  constructor({ catalog, ...args }: CliParentArgs) {
+    super(args)
 
     this.catalog = catalog
     this.claimedNames = new Set()

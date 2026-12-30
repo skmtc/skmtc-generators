@@ -1,18 +1,16 @@
-import { type GenerateContextType, List, Maybe } from '@skmtc/core'
+import { List } from '@skmtc/core/List'
+import { Maybe } from '@skmtc/core/Nothing'
+import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
 import { CliDescription, CliExitOverride, CliGlobalOption } from './CliCalls.ts'
 import { CliParent } from './CliParent.ts'
+import type { ParentPath } from './CommandPlace.ts'
 import { GroupCatalog } from './GroupCatalog.ts'
-import { CLI_ROOT, LIB_LAZY } from './paths.ts'
+import { LIB_LAZY } from './paths.ts'
 import { ProgramSettings } from './ProgramSettings.ts'
-
-/** Arguments for {@link CliProgram}. */
-type CliProgramArgs = {
-  context: GenerateContextType
-}
 
 /**
  * The root command, `cli`, in `@/cli/index.generated.ts`. The first top-level
- * group or root command creates it. It builds the `GroupCatalog` that every
+ * group or root command inserts it. It builds the `GroupCatalog` that every
  * group reads its help from.
  *
  * Spec R42: the program is a `LazyProgram`, a commander `Command` from the
@@ -25,26 +23,28 @@ export class CliProgram extends CliParent {
   cliName: string
   version: string
   /** The `description` setting, else the document's `info.description`. `nothing` when there is none. */
-  description: Maybe<CliDescription>
+  // Not `description`: that field of a projection is the comment above its declaration.
+  about: Maybe<CliDescription>
   exitOverride: CliExitOverride
   /** Spec R26: the base URL, before its environment variable and `servers[0]`. */
   baseUrl: CliGlobalOption
   /** Spec R8: one global option for each context parameter. */
   contextOptions: List<CliGlobalOption>
 
-  constructor({ context }: CliProgramArgs) {
+  constructor(args: ParamsProjectionConstructorArgs<ParentPath>) {
+    const { context } = args
     const settings = new ProgramSettings({ context })
-    const destinationPath = `${CLI_ROOT}/index.generated.ts`
+    const destinationPath = args.settings.exportPath
     const catalog = new GroupCatalog({ extensionFields: settings.extensionFields, groups: settings.groups })
 
     // A document value of the wrong type was left out: a warning, as on a command.
     catalog.problems.forEach((problem) => context.logger.warn(problem))
 
-    super({ context, catalog })
+    super({ ...args, catalog })
 
     this.cliName = settings.bin
     this.version = settings.version
-    this.description = settings.description.map((text) => new CliDescription({ context, text }))
+    this.about = settings.description.map((text) => new CliDescription({ context, text }))
     this.exitOverride = new CliExitOverride({ context, destinationPath })
     this.baseUrl = new CliGlobalOption({
       context,
@@ -64,7 +64,7 @@ export class CliProgram extends CliParent {
       '\n  ',
     )
 
-    this.register({ imports: { [LIB_LAZY]: ['LazyProgram'] }, destinationPath })
+    this.register({ imports: { [LIB_LAZY]: ['LazyProgram'] } })
   }
 
   override toString(): string {
@@ -72,7 +72,7 @@ export class CliProgram extends CliParent {
     // help lists the children by name.
     return `new LazyProgram('${this.cliName}')
   .version(${JSON.stringify(this.version)})
-  ${this.description}
+  ${this.about}
   .addHelpText('after', "To see the request a command sends, without sending it, run the command with --schema.")
   .configureHelp({ sortSubcommands: true })
   ${this.exitOverride}

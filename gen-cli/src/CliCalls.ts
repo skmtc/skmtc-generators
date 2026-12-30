@@ -2,6 +2,7 @@ import type { GenerateContextType } from '@skmtc/core'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { CliFlags } from './CliFlags.ts'
 import { LIB_EXIT } from './paths.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /**
  * The commander calls of a chain that need a producer: a call that a command
@@ -51,7 +52,7 @@ export class CliHelpAfter extends CliTextCall {
 type CliExitOverrideArgs = {
   context: GenerateContextType
   /** The file of the command, which imports the handler. */
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /**

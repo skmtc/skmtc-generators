@@ -27,7 +27,8 @@ export class CliCommand extends CliCommandBase {
   /** The command's name on the command line. */
   cliName: string
   summary: Maybe<CliSummary>
-  description: Maybe<CliDescription>
+  // Not `description`: that field of a projection is the comment above its declaration.
+  about: Maybe<CliDescription>
   exitOverride: CliExitOverride
   positionals: List<CliArgument>
   /** The options of the parameters and body fields: each option, then its `--no-<name>` when it has one (spec R11). */
@@ -74,7 +75,7 @@ export class CliCommand extends CliCommandBase {
 
     this.cliName = place.name.kebab
     this.summary = about.summary.map((text) => new CliSummary({ context, text }))
-    this.description = about.description.map((text) => new CliDescription({ context, text }))
+    this.about = about.description.map((text) => new CliDescription({ context, text }))
     this.exitOverride = new CliExitOverride({ context, destinationPath })
     this.positionals = new List(inputs.positionals, '\n  ')
     this.fieldOptions = new List(inputs.options.flatMap((option) => [option, option.negation]), '\n  ')
@@ -104,7 +105,7 @@ export class CliCommand extends CliCommandBase {
       context,
       destinationPath,
       operation,
-      requestFunction: this.insertOperation(SdkRequest, operation).toName(),
+      requestFunction: this.insert({ projection: SdkRequest, operation, variant: settings.variant }).toName(),
       inputs,
       program,
       requestBody,
@@ -129,7 +130,7 @@ export class CliCommand extends CliCommandBase {
   override toString(): string {
     return `new Command('${this.cliName}')
   ${this.summary}
-  ${this.description}
+  ${this.about}
   ${this.exitOverride}
   ${this.positionals}
   ${this.fieldOptions}

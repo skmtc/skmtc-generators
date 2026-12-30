@@ -1,21 +1,15 @@
 import { capitalize, type GenerateContextType, type OasOperation } from '@skmtc/core'
+import { List } from '@skmtc/core/List'
 import { ZodProjection } from '@skmtc/gen-cli-zod'
-import {
-  handleKey,
-  handlePropertyName,
-  List,
-  type ListArray,
-  type ListKeyValue,
-  type ListObject,
-  toStringLiteral,
-  TsSnippet,
-} from '@skmtc/lang-typescript'
+import { handleKey, handlePropertyName, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import { CliWords } from './CliWords.ts'
 import type { CommandInputs } from './CommandInputs.ts'
 import type { ContextParameter, Scope } from './enrichments.ts'
+import { ObjectEntry } from './ObjectEntry.ts'
 import { LIB_VALUES } from './paths.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Where a command line gives one value. */
 type Source =
@@ -66,7 +60,7 @@ export class ValueSource extends TsSnippet {
 type ContextValueArgs = {
   context: GenerateContextType
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   parameter: ContextParameter
 }
 
@@ -134,7 +128,7 @@ class ScopeOption extends TsSnippet {
 type ScopeChoiceArgs = {
   context: GenerateContextType
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The name of the constant: `scope`. */
   name: string
   scopes: Scope[]
@@ -147,14 +141,14 @@ type ScopeChoiceArgs = {
  */
 export class ScopeChoice extends TsSnippet {
   name: string
-  options: ListArray<ScopeOption>
+  options: List<ScopeOption>
 
   constructor({ context, destinationPath, name, scopes, contextParameters }: ScopeChoiceArgs) {
     super({ context })
 
     this.name = name
     // `ProgramSettings` checks that each scope names a context parameter.
-    this.options = List.toArray(scopes.flatMap((scope) => {
+    this.options = new List(scopes.flatMap((scope) => {
       const parameter = contextParameters[scope.context]
 
       return parameter === undefined ? [] : [new ScopeOption({ context, scope, parameter })]
@@ -164,7 +158,7 @@ export class ScopeChoice extends TsSnippet {
   }
 
   override toString(): string {
-    return `const ${this.name} = chooseScope(${this.options})`
+    return `const ${this.name} = chooseScope([${this.options}])`
   }
 }
 
@@ -180,7 +174,7 @@ type Given = {
 type CommandValuesArgs = {
   context: GenerateContextType
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   inputs: CommandInputs
   program: ProgramSettings
 }
@@ -255,7 +249,7 @@ export class CommandValues {
 type ArgsCheckArgs = {
   context: GenerateContextType
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
   /** The command's identifier: the schema's name is made from it. */
   identifier: string
@@ -272,22 +266,25 @@ export class ArgsCheck extends TsSnippet {
   /** The gen-zod schema of the operation's path, query and header parameters. */
   schemaName: string
   /** `account_id: options.accountId`: each parameter with the value the command has for it. */
-  values: ListObject<ListKeyValue<string, ValueSource | ContextValue>>
+  values: List<ObjectEntry<ValueSource | ContextValue>>
   /** `account_id: '--account-id'`: the name of each value on the command line, for the message of a problem with it. */
-  names: ListObject<ListKeyValue<string, string>>
+  names: List<ObjectEntry<string>>
 
   constructor({ context, destinationPath, operation, identifier, given }: ArgsCheckArgs) {
     super({ context })
 
-    this.schemaName = context.insertNormalizedModel(ZodProjection, {
+    this.schemaName = context.insert({
+      projection: ZodProjection,
       schema: operation.toParametersObject(),
-      fallbackName: `${capitalize(identifier)}Params`,
+      name: `${capitalize(identifier)}Params`,
       destinationPath,
-    }).identifier.name
-    this.values = List.toObject(given.map(({ wire, source }) => List.toKeyValue(handleKey(wire), source)))
-    this.names = List.toObject(
+    }).toName()
+    this.values = new List(
+      given.map(({ wire, source }) => new ObjectEntry({ context, key: handleKey(wire), value: source })),
+    )
+    this.names = new List(
       given.flatMap(({ wire, name }) =>
-        name === undefined ? [] : [List.toKeyValue(handleKey(wire), toStringLiteral(name))]
+        name === undefined ? [] : [new ObjectEntry({ context, key: handleKey(wire), value: toStringLiteral(name) })]
       ),
     )
 
@@ -295,6 +292,6 @@ export class ArgsCheck extends TsSnippet {
   }
 
   override toString(): string {
-    return `const args = checkArgs({schema: ${this.schemaName}, values: ${this.values}, names: ${this.names}})`
+    return `const args = checkArgs({schema: ${this.schemaName}, values: {${this.values}}, names: {${this.names}}})`
   }
 }

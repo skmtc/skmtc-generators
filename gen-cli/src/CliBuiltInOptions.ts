@@ -2,12 +2,13 @@ import type { GenerateContextType } from '@skmtc/core'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { CliSchemaHandler, type SchemaBodySource } from './CliSchema.ts'
 import type { CommandInputs } from './CommandInputs.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Arguments for {@link CliBuiltInOptions}. */
 type CliBuiltInOptionsArgs = {
   context: GenerateContextType
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The command path below the program: `databases tables list`. */
   command: string
   method: string

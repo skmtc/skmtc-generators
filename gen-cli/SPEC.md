@@ -38,8 +38,8 @@ set the same setting, the enrichment wins (§4).
 | `skmtc-root/forge/packages/fern-forge/README.md` | `x-forge-params`, `x-forge-epilogue`, `x-forge-commands` |
 | [Forge launch post](https://blog.cloudflare.com/forge-open-source-generation-pipeline) | The CLI is the first Forge target; outputs chain; handwritten commands sit beside generated ones |
 | `cf` v1.0.0-beta.5 help output | The command shape: positionals, `--dry-run`, `--force`, `cf schema` |
-| `gen-effect-http` | Operation projection, peer schemas through `insertNormalizedModel` |
-| `gen-msw` | Each subject gets or creates its parent and adds itself: `findDefinition ?? defineAndRegister`, then `add` |
+| `gen-effect-http` | Operation projection, peer schemas through `insert` |
+| `gen-msw` | Each subject inserts its parent, a projection with no subject, and adds itself: `context.insert({ projection }).toValue()`, then `add` |
 | [`cloudflare/cf`](https://github.com/cloudflare/cf) `packages/cli` | The generated layout: one file for each command, one `index.ts` for each group that imports its direct children. The handwritten runtime in `src/lib`, which becomes our base files |
 
 The open-source Forge repo has no CLI target. A Forge plugin in
@@ -880,18 +880,23 @@ spinner) and `ci-info`.
   Check an optional input one time: give it a default, such as
   `override = {}`.
 - Keep the cyclomatic complexity of each function at 10 or less.
-- Each schema in the output is a gen-zod definition, from
-  `insertNormalizedModel`. Never render a schema by hand.
+- Each schema in the output is a gen-zod definition, from `insert`. Never
+  render a schema by hand.
 - Identity statics are pure functions of `(operation, enrichments, variant)`.
   Pass `variant` through.
 - No `as`. No inline object types: use a named `type` with a one-line TSDoc.
   No nested ternaries. `toString` is a prototype method. Imports go only
   through `register`, including imports of base files.
 - The generator writes commander code, not data for a runtime to read.
-- `src/base.ts` has one projection base, for `CliCommand`. `CliGroup` and
-  `CliProgram` extend `CliParent`, an accumulator registered with
-  `defineAndRegister`. Its `claim` and `add` methods are the one exception to
+- `src/base.ts` has two projection bases. `CliCommandBase` is for
+  `CliCommand`. `CliParentBase` is for `CliParent`, which `CliGroup` and
+  `CliProgram` extend: a projection with params, where the params are its
+  place in the command tree. The first child inserts it, and each later
+  child finds it. Its `claim` and `add` methods are the one exception to
   "constructor and `toString` only", as in gen-msw.
+- A projection does not name a field `description`. The engine reads that
+  field as the comment above the declaration. The `.description(...)` call
+  of a command, a group or the program is the field `about`.
 
 ### 7.2 Composition
 
@@ -899,7 +904,7 @@ The entry does one thing for each operation:
 
 ```ts fragment
 transform({ context, operation, variant }) {
-  context.insertOperation({ projection: CliCommand, operation, variant })
+  context.insert({ projection: CliCommand, operation, variant, options })
 }
 ```
 
@@ -911,21 +916,21 @@ transform
   CommandDocument                           one for each operation: what the document's keys say about its command, and about each alias (§4, R3a)
   CommandPlace                              one for each command: where it sits, its groups and its name (R3, R3a, §4, §5.2)
   CommandSettings                           one for each command: how it behaves (R0, R3a)
-insertOperation(CliCommand, options: { place, settings })
+insert(CliCommand, options: { place, settings })
   CliCommand constructor
     options.place, options.settings         the parent, the names and the settings that the transform made
-    CliSlot                                 first: finds or creates the group, claims the name (R6)
+    CliSlot                                 first: inserts the group, which builds it one time, and claims the name (R6)
     CommandAbout                            summary, description, and the line in the parent's help
     CliRequestBody                          media types (R19); what the default media type gives: a schema and its field options (R17, R18), or a raw body
     CommandInputs                           parameters less context parameters; option names (R15); positionals (R7) and options (R10 to R13, R17)
-    insertOperation(SdkRequest)             the operation's request function, from @skmtc/gen-sdk; only its name is kept
+    insert(SdkRequest)                      the operation's request function, from @skmtc/gen-sdk; only its name is kept
     CliSummary, CliDescription, CliExitOverride
     CliBodyInput                            --body (R16); --content-type for two or more media types (R20)
     CliBuiltInOptions                       --dry-run; --text for binary output; -f, --force when confirmation is needed; --schema and its handler
     CliHelpText                             epilogue, scope lines (R8a), "Runs: METHOD /path", the --schema hint
     CliAction                               the action, as code:
-      CommandValues, ArgsCheck              where each value comes from (R8, R8a); insertNormalizedModel(ZodProjection): the params schema (R36)
-      SchemaBodyRead or RawBodyRead         the body, with its field options; insertNormalizedModel(ZodProjection): the body schema (R36)
+      CommandValues, ArgsCheck              where each value comes from (R8, R8a); insert(ZodProjection, schema, name): the params schema (R36)
+      SchemaBodyRead or RawBodyRead         the body, with its field options; insert(ZodProjection, ref): the body schema, which the parser makes a model (R36)
       SdkRequestCall                        the call of the SDK's request function, in SecretValues, ContentTypeChoice or RawParts when the command line changes the request
       (lines of its own template)           --dry-run (R23); the question (R21, R22)
     addChild                                last: adds the command to its group
@@ -965,7 +970,7 @@ Built in M0 and M1:
 | `CommandSettings` | value class | How a command behaves: `hidden`, availability, confirmation, epilogue and the overrides. It does not hold the group or the name. One constructor applies R0, setting by setting: the enrichment over the `CommandDocument`. A command of an alias has one of the two: the alias is in the enrichment or in the document (R3a). The transform makes one for each command | not rendered |
 | `CommandPlace` | value class | Where a command sits: its groups and its name. One constructor applies R0 to each of the two: the enrichment, the `CommandDocument`, then `PathNaming` (§5.2). Sets the name, the full name and the parent path. The transform makes it and passes it in the options of the insert. The base writes the identifier and the file from its full name | not rendered |
 | `PathNaming` | value class | The groups and the name that method and path give (§5.2). The method names are a table, `METHOD_NAMES` | not rendered |
-| `GroupPath`, `ProgramPath` | value classes | A group's or the program's name, identifier, index file, catalog key and parent. `toProducer` builds a new `CliGroup` or `CliProgram` | not rendered |
+| `GroupPath`, `ProgramPath` | value classes | A group's or the program's name, identifier, index file, catalog key and parent. They are the params of `CliGroup` and `CliProgram`: `CliSlot` inserts the one of its `kind` | not rendered |
 | `ProgramSettings` | value class | Applies the generator enrichment over `ProgramDocument`: the `info` and the root extensions. `<PREFIX>` comes from `ApiDocument` of `@skmtc/gen-sdk` | not rendered |
 | `GroupCatalog`, `toGroupKey` | value class, function | Every group's help: the `groups` enrichment, then `x-forge-group-info`, then `x-forge-commands` (R37). Built once, by the program | not rendered |
 | `CommandAbout`, `GroupAbout` | value classes | The summary, the description and the line in the parent's help of a command; the description and epilogue of a group. Each text is `''` when there is none | not rendered |
@@ -1016,9 +1021,9 @@ type that the request function takes. `RawBodyRead` writes `readRawBody` for a
 raw body. `CliSchemaHandler` adds the media types and `required` to
 `--schema`, or `"body": null`.
 
-A singleton is a definition that `CliProgram` gets or creates with
-`context.findDefinition(...) ?? defineAndRegister(...)`. Nothing changes it
-after construction.
+A singleton is a projection with no subject, such as `CliProgram`. The first
+`context.insert({ projection, params })` builds it, and each later one finds
+it. Nothing changes it after construction.
 
 ### 7.4 Sketches
 
@@ -1267,9 +1272,9 @@ way (decided 2026-11-09):
 
 ## 8. Engine fit and gaps
 
-The tree uses only engine paths that stock generators already use:
-`insertOperation`, `insertNormalizedModel`, and the gen-msw get-or-create
-(`findDefinition ?? defineAndRegister`, then `add`).
+The tree uses only engine paths that stock generators already use: `insert`
+for an operation, a model and a schema, and the gen-msw projection with no
+subject (`context.insert({ projection }).toValue()`, then `add`).
 
 1. **Dynamic imports: done (2026-11-09).** `register` writes header imports
    only; a dynamic import is a snippet, `TsDynamicImport`, in the project's
@@ -1279,8 +1284,8 @@ The tree uses only engine paths that stock generators already use:
    every child: it follows a dynamic import whose module is a string.
 2. **The project clones gen-zod for request checks.** Stock gen-zod keeps
    `readOnly` properties, so a required one would refuse a correct request.
-   A request option in gen-zod cannot reach an inline body: core's
-   `insertNormalizedModel` renders an inline schema with no caller options.
+   A request option in gen-zod cannot reach a schema that a generator
+   builds: the schema form of `insert` takes no caller options.
    So the project clones gen-zod (`.skmtc/cli/gen-zod`, from 0.2.12) and
    tweaks it for request checks only:
    - It leaves out `readOnly` properties.

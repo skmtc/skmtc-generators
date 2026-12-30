@@ -5,6 +5,7 @@ import type { CliLocation } from './CliField.ts'
 import type { CliOption } from './CliOption.ts'
 import type { CliValueKind } from './CliValue.ts'
 import { LIB_SCHEMA } from './paths.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** One positional or option in the `--schema` output. */
 type SchemaInput = {
@@ -45,7 +46,7 @@ export type SchemaBodySource = {
 type CliSchemaHandlerArgs = {
   context: GenerateContextType
   /** The command file. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The command path below the program: `databases tables list`. */
   command: string
   method: string
