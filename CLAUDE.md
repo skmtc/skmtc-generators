@@ -126,6 +126,7 @@ output with real tools:
 - Python output: `gen-pydantic`, `gen-httpx-pydantic` and `gen-typeddict`.
 - Go output: `gen-go-json` and `gen-go-http`.
 - Java output: `gen-java-jackson` and `gen-java-http`.
+- Kotlin output: `gen-kotlin-jackson` and `gen-kotlin-spring`.
 - Rust output: `gen-rust-serde` and `gen-rust-reqwest`.
 - Blood output: `gen-blood-json` and `gen-blood-http`.
 - C# output: `gen-csharp-stj` and `gen-csharp-http`.
@@ -164,6 +165,17 @@ between them. They run `javac --release 17` with each lint warning as an
 error. `gen-java-jackson` also reads and writes JSON with a record of two
 sealed unions. `gen-java-http` also needs the `jackson-datatype-jsr310`
 jar in `JAVA_CLASSPATH`: it runs its SDK against a fake server.
+
+The two Kotlin packages need `kotlinc` (Kotlin 2.4 or later) on the `PATH`,
+with a JDK 17 or later, and `KOTLIN_CLASSPATH` set to the
+`jackson-annotations`, `jackson-databind` and `jackson-core` jars (2.18 or
+later), with `:` between them. `gen-kotlin-spring` also needs the
+`spring-web`, `spring-core` and `spring-context` jars (6.2 or later) in
+`KOTLIN_CLASSPATH`. They run `kotlinc` with each warning as an error.
+`gen-kotlin-spring` compiles its services, with the scaffolds of their
+implementations, together with the models of `gen-kotlin-jackson`.
+`kotlinc` takes some seconds for each document, so each package compiles
+a few documents only.
 
 The two Rust packages need `cargo` on the `PATH`. They run `cargo check`,
 which needs the network the first time, to get the crates `serde` and

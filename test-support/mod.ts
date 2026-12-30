@@ -1241,6 +1241,7 @@ export { checkGolden, toGoldenDifferences, toReadmeDifferences, writeGolden } fr
 export { checkPython } from './checkPython.ts'
 export { checkGo } from './checkGo.ts'
 export { checkJava } from './checkJava.ts'
+export { checkKotlin } from './checkKotlin.ts'
 export { checkRust } from './checkRust.ts'
 export { checkBlood } from './checkBlood.ts'
 export { checkCsharp } from './checkCsharp.ts'
