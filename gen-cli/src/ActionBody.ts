@@ -1,3 +1,4 @@
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { GenerateContextType } from '@skmtc/core/generate'
@@ -7,7 +8,7 @@ import { List } from '@skmtc/core/List'
 import { handleKey, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import { ValueSource } from './ActionValues.ts'
-import type { CliOption } from './CliOption.ts'
+import type { PromptKind } from './CliOption.ts'
 import { isFileSchema } from './PropertyFields.ts'
 import type { CommandInputs } from './CommandInputs.ts'
 import { ObjectEntry } from './ObjectEntry.ts'
@@ -19,7 +20,7 @@ type FieldPromptArgs = {
   context: GenerateContextType
   /** The command file. */
   destinationPath: WorkspacePath
-  kind: 'text' | 'secret' | 'enum'
+  kind: PromptKind
   /** The option's description. Empty when it has none. */
   question: string
   /** The values of an enum. */
@@ -28,8 +29,7 @@ type FieldPromptArgs = {
 
 /**
  * `askText('The name.')`: how the CLI asks for a required body option that
- * is missing, as cf does: text, masked text for a sensitive one, or one of a
- * list (cf's `promptForRequiredField` and `promptForRequiredEnumField`).
+ * is missing: text, masked text for a sensitive one, or one of a list.
  */
 class FieldPrompt extends TsSnippet {
   /** The base-file function that makes the prompt. */
@@ -52,36 +52,11 @@ class FieldPrompt extends TsSnippet {
     this.register({ imports: { [LIB_BODY]: [this.ask] }, destinationPath })
   }
 
-  /** The prompt of a body option, or `undefined` when cf does not ask for one of its kind. */
-  static from({ context, destinationPath, option }: FieldPromptFromArgs): FieldPrompt | undefined {
-    const { field, value } = option
-    const at = { context, destinationPath, question: `${field.description}` }
-
-    return match({ required: field.required, kind: value.kind })
-      .returnType<FieldPrompt | undefined>()
-      .with(
-        { required: true, kind: 'string' },
-        () => new FieldPrompt({ ...at, kind: field.sensitive ? 'secret' : 'text', choices: [] }),
-      )
-      .with(
-        { required: true, kind: 'enum' },
-        () => new FieldPrompt({ ...at, kind: 'enum', choices: value.choices ?? [] }),
-      )
-      .otherwise(() => undefined)
-  }
-
   override toString(): string {
     return this.ask === 'askEnum'
       ? `askEnum(${toStringLiteral(this.question)}, ${JSON.stringify(this.choices)})`
       : `${this.ask}(${toStringLiteral(this.question)})`
   }
-}
-
-/** Arguments for {@link FieldPrompt.from}. */
-type FieldPromptFromArgs = {
-  context: GenerateContextType
-  destinationPath: WorkspacePath
-  option: CliOption
 }
 
 /** Arguments for {@link BodyFieldOption}. */
@@ -94,7 +69,7 @@ type BodyFieldOptionArgs = {
   source: ValueSource
   /** Whether the API requires the value. */
   required: boolean
-  prompt: FieldPrompt | undefined
+  prompt: Maybe<FieldPrompt>
   /** Whether the value is the path of a file to send. */
   file: boolean
 }
@@ -108,7 +83,7 @@ class BodyFieldOption extends TsSnippet {
   cliName: string
   source: ValueSource
   required: boolean
-  prompt: FieldPrompt | undefined
+  prompt: Maybe<FieldPrompt>
   file: boolean
 
   constructor({ context, destinationPath, cliName, source, required, prompt, file }: BodyFieldOptionArgs) {
@@ -122,7 +97,7 @@ class BodyFieldOption extends TsSnippet {
 
     const marks = [
       ...(required ? ['requiredField'] : []),
-      ...(prompt === undefined ? [] : ['askedField']),
+      ...(prompt.isNothing() ? [] : ['askedField']),
       ...(file ? ['fileField'] : []),
     ]
 
@@ -132,7 +107,7 @@ class BodyFieldOption extends TsSnippet {
   override toString(): string {
     const option = `bodyOption(${toStringLiteral(this.cliName)}, ${this.source})`
     const required = this.required ? `requiredField(${option})` : option
-    const asked = this.prompt === undefined ? required : `askedField(${required}, ${this.prompt})`
+    const asked = this.prompt.map((prompt) => `askedField(${required}, ${prompt})`).valueOr(required)
 
     return this.file ? `fileField(${asked})` : asked
   }
@@ -146,7 +121,7 @@ type PlacedOption = {
   option: BodyFieldOption
 }
 
-/** Arguments for {@link BodyFieldGroup} and {@link toBodyFields}. */
+/** Arguments for {@link BodyFieldGroup} and {@link BodyFields}. */
 type BodyFieldGroupArgs = {
   context: GenerateContextType
   /** The command file. */
@@ -156,9 +131,6 @@ type BodyFieldGroupArgs = {
   /** How many objects deep the object is. `0` for the body itself. */
   depth: number
 }
-
-/** `name: bodyOption('name', options.name)`: each property, with its option or its object of options. */
-type BodyFields = List<ObjectEntry<BodyFieldOption | BodyFieldGroup>>
 
 /** `bodyGroup('location', {lat: ..., long: ...})`: an object in the body whose properties have options. */
 class BodyFieldGroup extends TsSnippet {
@@ -171,7 +143,7 @@ class BodyFieldGroup extends TsSnippet {
 
     // The options directly in the object name it. With none, no message needs the name.
     this.name = placed.find(({ path }) => path.length === depth + 1)?.group ?? ''
-    this.fields = toBodyFields({ context, destinationPath, placed, depth })
+    this.fields = new BodyFields({ context, destinationPath, placed, depth })
 
     this.register({ imports: { [LIB_BODY]: ['bodyGroup'] }, destinationPath })
   }
@@ -186,17 +158,28 @@ class BodyFieldGroup extends TsSnippet {
  * options of a body, in the body's own shape (spec R17). Each property at
  * `depth` has its option, or its object of options. The owner writes the braces.
  */
-const toBodyFields = ({ context, destinationPath, placed, depth }: BodyFieldGroupArgs): BodyFields =>
-  new List([...new Set(placed.map(({ path }) => path[depth]))].map((property) => {
-    const inside = placed.filter(({ path }) => path[depth] === property)
-    const [first] = inside
-    // An object with options has no option of its own, so one option at this depth is the property's.
-    const value = inside.length === 1 && first.path.length === depth + 1
-      ? first.option
-      : new BodyFieldGroup({ context, destinationPath, placed: inside, depth: depth + 1 })
+class BodyFields extends TsSnippet {
+  entries: List<ObjectEntry<BodyFieldOption | BodyFieldGroup>>
 
-    return new ObjectEntry({ context, key: handleKey(property), value })
-  }))
+  constructor({ context, destinationPath, placed, depth }: BodyFieldGroupArgs) {
+    super({ context })
+
+    this.entries = new List([...new Set(placed.map(({ path }) => path[depth]))].map((property) => {
+      const inside = placed.filter(({ path }) => path[depth] === property)
+      const [first] = inside
+      // An object with options has no option of its own, so one option at this depth is the property's.
+      const value = inside.length === 1 && first.path.length === depth + 1
+        ? first.option
+        : new BodyFieldGroup({ context, destinationPath, placed: inside, depth: depth + 1 })
+
+      return new ObjectEntry({ context, key: handleKey(property), value })
+    }))
+  }
+
+  override toString(): string {
+    return `${this.entries}`
+  }
+}
 
 /** Arguments for {@link SchemaBodyRead}. */
 type SchemaBodyReadArgs = {
@@ -238,7 +221,15 @@ export class SchemaBodyRead extends TsSnippet {
         cliName: option.cliName,
         source: new ValueSource({ context, source: { from: 'option', cliName: option.cliName } }),
         required: option.field.required,
-        prompt: FieldPrompt.from({ context, destinationPath, option }),
+        prompt: option.promptKind.map((kind) =>
+          new FieldPrompt({
+            context,
+            destinationPath,
+            kind,
+            question: `${option.field.description}`,
+            choices: option.value.choices ?? [],
+          })
+        ),
         // An option that reads the file itself (`fromFile`) gives its content, not a path.
         file: option.field.fromFile.isNothing() && isFileSchema(option.field.schema),
       }),
@@ -254,14 +245,14 @@ export class SchemaBodyRead extends TsSnippet {
           cliName: field.name.kebab,
           source: new ValueSource({ context, source: { from: 'positional', index } }),
           required: false,
-          prompt: undefined,
+          prompt: nothing,
           file: false,
         }),
       }]
     )
 
     this.reader = required ? 'readBody' : 'readOptionalBody'
-    this.fields = toBodyFields({ context, destinationPath, placed: [...fromOptions, ...fromPositionals], depth: 0 })
+    this.fields = new BodyFields({ context, destinationPath, placed: [...fromOptions, ...fromPositionals], depth: 0 })
     // The document's schema of a body is a model. One that the SDK gives in
     // its place has no component, so it gets a name from the command.
     this.schemaName = schema.isRef()

@@ -1,7 +1,8 @@
 import { List } from '@skmtc/core/List'
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
+import { match } from 'ts-pattern'
 import type { CliField } from './CliField.ts'
 import { CliFlags } from './CliFlags.ts'
 import { type CliValue, toCliValue } from './CliValue.ts'
@@ -96,6 +97,9 @@ class CliOptionHelp extends TsSnippet {
   }
 }
 
+/** How the CLI asks for a required body option that is missing: text, masked text, or one of a list. */
+export type PromptKind = 'text' | 'secret' | 'enum'
+
 /** Arguments for {@link CliOption}. */
 type CliOptionArgs = {
   context: GenerateContextType
@@ -127,6 +131,8 @@ export class CliOption extends TsSnippet {
   defaultValue: Maybe<Scalar>
   /** `--no-<name>`: the command renders it as its own chain call after this one. */
   negation: CliNegation
+  /** How the CLI asks for the value when it is required and missing. `nothing` for a kind it does not ask for. */
+  promptKind: Maybe<PromptKind>
 
   constructor({ context, field, cliName, destinationPath }: CliOptionArgs) {
     super({ context })
@@ -138,6 +144,11 @@ export class CliOption extends TsSnippet {
     this.help = new CliOptionHelp({ context, field })
     this.defaultValue = field.sentDefault.map((value) => (value === null ? nothing : value))
     this.negation = new CliNegation({ context, cliName, field, value: this.value })
+    this.promptKind = match({ required: field.required, kind: this.value.kind })
+      .returnType<Maybe<PromptKind>>()
+      .with({ required: true, kind: 'string' }, () => Maybe.fromUndefined<PromptKind>(field.sensitive ? 'secret' : 'text'))
+      .with({ required: true, kind: 'enum' }, () => Maybe.fromUndefined<PromptKind>('enum'))
+      .otherwise(() => nothing)
 
     this.register({ imports: { commander: ['Option'] }, destinationPath })
   }
