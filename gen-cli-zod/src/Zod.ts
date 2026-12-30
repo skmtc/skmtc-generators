@@ -12,7 +12,7 @@ import { ZodBoolean } from "./ZodBoolean.ts";
 import { ZodVoid } from "./ZodVoid.ts";
 import { ZodUnknown } from "./ZodUnknown.ts";
 import { toGeneratorOnlyKey } from '@skmtc/core'
-import { zodEntry } from "./mod.ts";
+import denoJson from "../deno.json" with { type: "json" };
 
 /**
  * Maps a parsed schema node to its Zod snippet. Fine-grained attribution
@@ -36,11 +36,10 @@ export const toZodValue: SchemaToValueFn = ({
 
   const modifiers: Modifiers = {
     required,
-    // description: 'description' in schema ? schema.description : undefined,
-    nullable: "nullable" in schema ? schema.nullable : undefined,
+    nullable: "nullable" in schema && schema.nullable,
   };
 
-  const generatorKey = toGeneratorOnlyKey({ generatorId: zodEntry.id });
+  const generatorKey = toGeneratorOnlyKey({ generatorId: denoJson.name });
 
   switch (schema.type) {
     case "custom":
@@ -78,7 +77,6 @@ export const toZodValue: SchemaToValueFn = ({
         context,
         destinationPath,
         modifiers,
-        items: schema.items,
         generatorKey,
         schema,
       });
@@ -139,14 +137,14 @@ export const toZodValue: SchemaToValueFn = ({
         modifiers,
         generatorKey,
         schema,
-        // As in stock gen-zod: an object with no properties and no
-        // `additionalProperties` key constrains nothing, and is left out.
+        // As in stock gen-zod: an object with no properties and no schema
+        // for other keys says nothing about the value, and is left out.
         members: schema.members.filter(
           (member) =>
             !(
               member.type === "object" &&
-              Object.keys(member.properties ?? {}).length === 0 &&
-              member.additionalProperties === undefined
+              Object.keys(member.properties).length === 0 &&
+              member.additionalProperties.isNothing()
             ),
         ),
       });

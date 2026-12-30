@@ -12,17 +12,17 @@ import type { CustomValue, OasRef, OasSchema } from '@skmtc/core'
  */
 export class RefSiteProperties {
   properties: Record<string, OasSchema | OasRef<'schema'> | CustomValue>
-  required: string[]
+  required: readonly string[]
 
   constructor(ref: OasRef<'schema'>) {
     const target = ref.resolve()
     // Only an object holds properties; `toSkippedSiblings` reports the site's
     // properties next to any other target, and the router logs them.
-    const targetProperties = 'properties' in target ? (target.properties ?? {}) : {}
+    const targetProperties = 'properties' in target ? target.properties : {}
 
-    this.required = ref.required ?? []
+    this.required = ref.required
 
-    const names = new Set([...Object.keys(ref.properties ?? {}), ...this.required])
+    const names = new Set([...Object.keys(ref.properties), ...this.required])
 
     this.properties = Object.fromEntries(
       [...names].flatMap(name => {

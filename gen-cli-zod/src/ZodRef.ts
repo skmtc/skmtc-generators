@@ -3,10 +3,11 @@ import { TsSnippet } from "@skmtc/lang-typescript";
 import type { GenerateContextType, Modifiers, OasRef, OasSchema, RefParts } from '@skmtc/core'
 import { applyModifiers } from "./applyModifiers.ts";
 import { ZodProjection } from "./ZodProjection.ts";
-import { zodEntry } from "./mod.ts";
+import denoJson from "../deno.json" with { type: "json" };
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 type ConstructorProps = {
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   modifiers: Modifiers;
   ref: RefParts;
   /** The originating ref schema node — for fine-grained attribution. */
@@ -36,7 +37,7 @@ export class ZodRef extends TsSnippet {
     super({
       context,
       generatorKey: toModelGeneratorKey({
-        generatorId: zodEntry.id,
+        generatorId: denoJson.name,
         ref,
         variant: "main",
       }),

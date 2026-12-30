@@ -1,23 +1,30 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { TsObject } from '../../src/TsObject.ts'
-import { toGeneratorOnlyKey, OasString, OasNumber, OasObject } from '@skmtc/core'
+import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { OasString } from '@skmtc/core/OasString'
+import { OasNumber } from '@skmtc/core/OasNumber'
+import { OasObject } from '@skmtc/core/OasObject'
+import { CustomValue } from '@skmtc/core/CustomValue'
+import { Present } from '@skmtc/core/Nothing'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test('TsObject - simple object with required properties', () => {
   const oasObject = new OasObject({
-    ...OasObject.filler,
+    ...fillers.OasObject,
     properties: {
-      id: new OasString(OasString.filler),
-      name: new OasString(OasString.filler)
+      id: new OasString(fillers.OasString),
+      name: new OasString(fillers.OasString)
     },
     required: ['id', 'name']
   })
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 
@@ -26,20 +33,20 @@ Deno.test('TsObject - simple object with required properties', () => {
 
 Deno.test('TsObject - object with optional properties', () => {
   const oasObject = new OasObject({
-    ...OasObject.filler,
+    ...fillers.OasObject,
     properties: {
-      id: new OasString(OasString.filler),
-      name: new OasString(OasString.filler),
-      age: new OasNumber({ ...OasNumber.filler, nullable: true })
+      id: new OasString(fillers.OasString),
+      name: new OasString(fillers.OasString),
+      age: new OasNumber({ ...fillers.OasNumber, nullable: true })
     },
     required: ['id']
   })
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 
@@ -49,14 +56,38 @@ Deno.test('TsObject - object with optional properties', () => {
   )
 })
 
+// A `CustomValue` has no modifiers: the object's `required` decides the key.
+Deno.test('TsObject - a custom value that is not required has an optional key', () => {
+  const context = toGenerateContext()
+
+  const oasObject = new OasObject({
+    ...fillers.OasObject,
+    properties: {
+      onChange: new CustomValue({ context, value: '() => void' }),
+      'place-holder': new CustomValue({ context, value: 'string' })
+    },
+    required: ['onChange']
+  })
+
+  const tsObject = new TsObject({
+    context,
+    destinationPath: normalizeWorkspacePath('/test'),
+    value: oasObject,
+    modifiers: { required: true, nullable: false },
+    generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
+  })
+
+  assertEquals(tsObject.toString(), `{onChange: () => void, 'place-holder'?: string}`)
+})
+
 Deno.test('TsObject - empty object', () => {
-  const oasObject = new OasObject(OasObject.filler)
+  const oasObject = new OasObject(fillers.OasObject)
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 
@@ -65,15 +96,15 @@ Deno.test('TsObject - empty object', () => {
 
 Deno.test('TsObject - object with additionalProperties', () => {
   const oasObject = new OasObject({
-    ...OasObject.filler,
-    additionalProperties: new OasString(OasString.filler)
+    ...fillers.OasObject,
+    additionalProperties: new Present(new OasString(fillers.OasString))
   })
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 
@@ -82,19 +113,19 @@ Deno.test('TsObject - object with additionalProperties', () => {
 
 Deno.test('TsObject - object with properties and additionalProperties', () => {
   const oasObject = new OasObject({
-    ...OasObject.filler,
+    ...fillers.OasObject,
     properties: {
-      id: new OasString(OasString.filler)
+      id: new OasString(fillers.OasString)
     },
     required: ['id'],
-    additionalProperties: new OasNumber(OasNumber.filler)
+    additionalProperties: new Present(new OasNumber(fillers.OasNumber))
   })
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 
@@ -103,16 +134,16 @@ Deno.test('TsObject - object with properties and additionalProperties', () => {
 
 Deno.test('TsObject - nullable object', () => {
   const oasObject = new OasObject({
-    ...OasObject.filler,
+    ...fillers.OasObject,
     properties: {
-      name: new OasString(OasString.filler)
+      name: new OasString(fillers.OasString)
     },
     required: ['name']
   })
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
@@ -123,18 +154,18 @@ Deno.test('TsObject - nullable object', () => {
 
 Deno.test('TsObject - optional object', () => {
   const oasObject = new OasObject({
-    ...OasObject.filler,
+    ...fillers.OasObject,
     properties: {
-      value: new OasString(OasString.filler)
+      value: new OasString(fillers.OasString)
     },
     required: ['value']
   })
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: false },
+    modifiers: { required: false, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 

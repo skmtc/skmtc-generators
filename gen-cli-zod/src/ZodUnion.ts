@@ -1,13 +1,14 @@
 import { TsSnippet } from "@skmtc/lang-typescript";
-import type { GenerateContextType, GeneratorKey, Modifiers, OasUnion, TypeSystemValue } from '@skmtc/core'
+import type { GenerateContextType, GeneratorKey, Maybe, Modifiers, OasUnion, TypeSystemValue } from '@skmtc/core'
 import { toZodValue } from "./Zod.ts";
 import { applyModifiers } from "./applyModifiers.ts";
 import { isDeferred } from "./deferred.ts";
 import { isZodDiscriminable } from "./discriminable.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodUnionArgs = {
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   /** The union schema: its members, its discriminator, and its trail for attribution. */
   union: OasUnion;
   modifiers: Modifiers;
@@ -17,7 +18,7 @@ type ZodUnionArgs = {
 export class ZodUnion extends TsSnippet {
   type = "union" as const;
   members: TypeSystemValue[];
-  discriminator: string | undefined;
+  discriminator: Maybe<string>;
   /** Whether it renders `z.discriminatedUnion`: the discriminator picks each member, and zod accepts the members. */
   discriminated: boolean;
   modifiers: Modifiers;
@@ -42,7 +43,7 @@ export class ZodUnion extends TsSnippet {
       });
     });
 
-    this.discriminator = union.discriminator?.propertyName;
+    this.discriminator = union.discriminator.map(({ propertyName }) => propertyName);
     // This clone: a discriminated union only when zod accepts its members
     // (see isZodDiscriminable). Upstream renders one for every discriminator,
     // and three of Cloudflare's fail when the module loads.

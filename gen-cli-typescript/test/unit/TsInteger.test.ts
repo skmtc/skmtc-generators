@@ -2,6 +2,7 @@ import { assertEquals } from '@std/assert'
 import { TsInteger } from '../../src/TsInteger.ts'
 import { OasInteger, toGeneratorOnlyKey, Present } from '@skmtc/core'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
+import { fillers } from '@skmtc/core/testing'
 
 const context = toGenerateContext()
 
@@ -10,8 +11,8 @@ const generatorKey = toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescrip
 Deno.test('TsInteger - basic integer type', () => {
   const tsInteger = new TsInteger({
     context,
-    integerSchema: new OasInteger(OasInteger.filler),
-    modifiers: { required: true },
+    integerSchema: new OasInteger(fillers.OasInteger),
+    modifiers: { required: true, nullable: false },
     generatorKey
   })
 
@@ -21,8 +22,8 @@ Deno.test('TsInteger - basic integer type', () => {
 Deno.test('TsInteger - with format', () => {
   const tsInteger = new TsInteger({
     context,
-    integerSchema: new OasInteger({ ...OasInteger.filler, format: new Present('int32') }),
-    modifiers: { required: true },
+    integerSchema: new OasInteger({ ...fillers.OasInteger, format: new Present('int32') }),
+    modifiers: { required: true, nullable: false },
     generatorKey
   })
 
@@ -32,7 +33,7 @@ Deno.test('TsInteger - with format', () => {
 Deno.test('TsInteger - nullable integer', () => {
   const tsInteger = new TsInteger({
     context,
-    integerSchema: new OasInteger(OasInteger.filler),
+    integerSchema: new OasInteger(fillers.OasInteger),
     modifiers: { required: true, nullable: true },
     generatorKey
   })
@@ -43,8 +44,8 @@ Deno.test('TsInteger - nullable integer', () => {
 Deno.test('TsInteger - optional integer', () => {
   const tsInteger = new TsInteger({
     context,
-    integerSchema: new OasInteger(OasInteger.filler),
-    modifiers: { required: false },
+    integerSchema: new OasInteger(fillers.OasInteger),
+    modifiers: { required: false, nullable: false },
     generatorKey
   })
 

@@ -2,10 +2,11 @@ import { TsSnippet } from '@skmtc/lang-typescript'
 import type { GenerateContextType, GeneratorKey, OasIntersection, Modifiers, TypeSystemValue } from '@skmtc/core'
 import { toTsValue } from './Ts.ts'
 import { applyModifiers } from './applyModifiers.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TsIntersectionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasIntersection
   /** The members to render: the router leaves out those that constrain nothing. Defaults to `schema.members`. */
   members?: OasIntersection['members']

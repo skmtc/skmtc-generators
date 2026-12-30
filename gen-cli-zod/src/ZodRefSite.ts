@@ -1,14 +1,15 @@
-import { isEmpty } from '@skmtc/core'
+import { isEmpty, Maybe } from '@skmtc/core'
 import { TsSnippet } from "@skmtc/lang-typescript";
 import { RefSiteProperties } from "@skmtc/gen-cli-typescript";
 import type { GenerateContextType, GeneratorKey, Modifiers, OasRef } from '@skmtc/core'
 import { applyModifiers } from "./applyModifiers.ts";
 import { ZodObjectProperties } from "./ZodObject.ts";
 import { ZodRef } from "./ZodRef.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodRefSiteArgs = {
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   ref: OasRef<"schema">;
   modifiers: Modifiers;
   generatorKey: GeneratorKey;
@@ -16,6 +17,9 @@ type ZodRefSiteArgs = {
 
 /** One zod check (`z.minLength(3)`): the check's name and its argument. */
 type ZodSiteCheck = { name: string; value: number | string };
+
+/** A keyword of the site, the zod check it becomes, and its value where the site has it. */
+type ZodSiteKeyword = [keyword: string, name: string, value: Maybe<number | string>];
 
 /** The keywords next to a reference that have no form next to a name yet. */
 const UNSUPPORTED = [
@@ -52,7 +56,10 @@ export class ZodRefSite extends TsSnippet {
 
     // The keywords the target does not take; the router logs them.
     const skipped = ref.toSkippedSiblings();
-    const unsupported = UNSUPPORTED.filter((keyword) => ref[keyword] !== undefined && !skipped.includes(keyword));
+    const unsupported = UNSUPPORTED.filter((keyword) =>
+      // `uniqueItems` is `undefined` when the site does not have it; the others are `nothing`.
+      !Maybe.fromUndefined(ref[keyword]).isNothing() && !skipped.includes(keyword)
+    );
 
     if (unsupported.length > 0) {
       throw new Error(
@@ -60,10 +67,10 @@ export class ZodRefSite extends TsSnippet {
       );
     }
 
-    this.ref = new ZodRef({ context, destinationPath, ref, modifiers: { required: true }, schema: ref });
+    this.ref = new ZodRef({ context, destinationPath, ref, modifiers: { required: true, nullable: false }, schema: ref });
     this.name = this.ref.name;
 
-    const checks: [string, string, number | string | undefined][] = [
+    const checks: ZodSiteKeyword[] = [
       ["minLength", "minLength", ref.minLength],
       ["maxLength", "maxLength", ref.maxLength],
       ["minItems", "minLength", ref.minItems],
@@ -75,7 +82,7 @@ export class ZodRefSite extends TsSnippet {
     ];
 
     this.checks = checks.flatMap(([keyword, name, value]) =>
-      value === undefined || skipped.includes(keyword) ? [] : [{ name, value }]
+      skipped.includes(keyword) ? [] : value.map((present): ZodSiteCheck[] => [{ name, value: present }]).valueOr([])
     );
 
     const site = new RefSiteProperties(ref);

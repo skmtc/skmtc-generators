@@ -1,15 +1,13 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
-import type { GenerateContextType, GeneratorKey, OasDiscriminator, OasSchema, OasRef, Modifiers, TypeSystemValue } from '@skmtc/core'
+import type { GenerateContextType, GeneratorKey, Maybe, OasUnion, Modifiers, TypeSystemValue } from '@skmtc/core'
 import { toTsValue } from './Ts.ts'
 import { applyModifiers } from './applyModifiers.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TsUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
-  members: (OasSchema | OasRef<'schema'>)[]
-  /** The originating union schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
-  discriminator?: OasDiscriminator
+  destinationPath: WorkspacePath
+  schema: OasUnion
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -17,21 +15,20 @@ type TsUnionArgs = {
 export class TsUnion extends TsSnippet {
   type = 'union' as const
   members: TypeSystemValue[]
-  discriminator: string | undefined
+  /** Kept for the `TypeSystemUnion` contract of core; not rendered. */
+  discriminator: Maybe<string>
   modifiers: Modifiers
 
   constructor({
     context,
     generatorKey,
     destinationPath,
-    members,
-    discriminator,
     modifiers,
     schema
   }: TsUnionArgs) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
-    this.members = members.map(member => {
+    this.members = schema.members.map(member => {
       return toTsValue({
         destinationPath,
         schema: member,
@@ -40,7 +37,7 @@ export class TsUnion extends TsSnippet {
       })
     })
 
-    this.discriminator = discriminator?.propertyName
+    this.discriminator = schema.discriminator.map(({ propertyName }) => propertyName)
     this.modifiers = modifiers
   }
 

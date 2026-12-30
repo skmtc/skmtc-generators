@@ -23,7 +23,7 @@ export class TsUnknown extends TsSnippet {
    */
   modifiers: Modifiers
 
-  constructor({ context, generatorKey, schema, modifiers = { required: true } }: ConstructorArgs) {
+  constructor({ context, generatorKey, schema, modifiers = { required: true, nullable: false } }: ConstructorArgs) {
     super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
 
     this.modifiers = modifiers

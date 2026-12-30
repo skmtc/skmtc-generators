@@ -1,6 +1,7 @@
 import { toTsModelProjectionBase } from '@skmtc/lang-typescript'
 import { toModelPath, toTypeName } from './naming.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 export const TypescriptBase = toTsModelProjectionBase<EnrichmentSchema>({
   id: '@skmtc/gen-cli-typescript',
@@ -16,7 +17,7 @@ export const TypescriptBase = toTsModelProjectionBase<EnrichmentSchema>({
 
   // This clone: the gen-zod clone's file, as upstream gen-zod and
   // gen-typescript share one file (see naming.ts).
-  toExportPath({ ref }): string {
-    return toModelPath(ref.refName)
+  toExportPath({ ref, toWorkspacePath }): WorkspacePath {
+    return toWorkspacePath(toModelPath(ref.refName))
   }
 })

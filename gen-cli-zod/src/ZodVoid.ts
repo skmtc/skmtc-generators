@@ -1,5 +1,6 @@
 import type { GenerateContextType, GeneratorKey } from '@skmtc/core'
 import { TsSnippet } from "@skmtc/lang-typescript";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 // Note: `OasVoid` is not part of the `OasSchema` union, so it can't flow
 // through `SnippetBase.schema`. A void snippet inherits its ancestor /
@@ -7,7 +8,7 @@ import { TsSnippet } from "@skmtc/lang-typescript";
 type ConstructorArgs = {
   context: GenerateContextType;
   generatorKey: GeneratorKey;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
 };
 
 export class ZodVoid extends TsSnippet {

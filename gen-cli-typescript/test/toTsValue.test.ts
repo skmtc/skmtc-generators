@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { toSchemaV3, StackTrail } from '@skmtc/core'
 import { toTsValue } from '../src/Ts.ts'
@@ -11,16 +12,37 @@ function schemaToTs(
   required = true
 ): string {
   const stackTrail = new StackTrail(['TEST'])
-  const parsedSchema = toSchemaV3({ schema, context: toParseContext(), stackTrail })
+  const parseContext = toParseContext()
+  const parsedSchema = toSchemaV3({ schema, context: parseContext, stackTrail })
+  // The parser makes each nested object, union and enum a component, with a
+  // $ref in its place. The parsed document holds those components.
+  const oasDocument = parseContext.parse(stackTrail)
 
   const result = toTsValue({
     schema: parsedSchema,
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     required,
-    context: toGenerateContext()
+    context: toGenerateContext({ oasDocument })
   })
 
   return result.toString()
+}
+
+// The parser makes each nested object, union and enum of a schema a
+// component. This renders each component by its key.
+function componentsToTs(schema: OpenAPIV3.SchemaObject): Record<string, string> {
+  const stackTrail = new StackTrail(['TEST'])
+  const parseContext = toParseContext()
+  toSchemaV3({ schema, context: parseContext, stackTrail })
+  const oasDocument = parseContext.parse(stackTrail)
+  const context = toGenerateContext({ oasDocument })
+
+  return Object.fromEntries(
+    Object.entries(oasDocument.value.components.schemas).map(([name, component]) => [
+      name,
+      `${toTsValue({ schema: component, destinationPath: normalizeWorkspacePath('/test'), required: true, context })}`
+    ])
+  )
 }
 
 // ============================================================================
@@ -116,7 +138,8 @@ Deno.test('toTsValue - array of objects', () => {
       required: ['id']
     }
   }
-  assertEquals(schemaToTs(schema), 'Array<{id: string}>')
+  assertEquals(schemaToTs(schema), 'Array<TEST_items>')
+  assertEquals(componentsToTs(schema), { TEST_items: '{id: string}' })
 })
 
 // ============================================================================
@@ -195,7 +218,11 @@ Deno.test('toTsValue - nested object', () => {
     },
     required: ['user']
   }
-  assertEquals(schemaToTs(schema), '{user: {id: string, profile: {name: string}}}')
+  assertEquals(schemaToTs(schema), '{user: TEST_properties_user}')
+  assertEquals(componentsToTs(schema), {
+    TEST_properties_user: '{id: string, profile: TEST_properties_user_properties_profile}',
+    TEST_properties_user_properties_profile: '{name: string}'
+  })
 })
 
 Deno.test('toTsValue - object with special characters in keys', () => {
@@ -249,7 +276,11 @@ Deno.test('toTsValue - union with objects', () => {
       }
     ]
   }
-  assertEquals(schemaToTs(schema), "{type: 'cat', meow: boolean} | {type: 'dog', bark: boolean}")
+  assertEquals(schemaToTs(schema), 'TEST_oneOf_0 | TEST_oneOf_1')
+  assertEquals(componentsToTs(schema), {
+    TEST_oneOf_0: "{type: 'cat', meow: boolean}",
+    TEST_oneOf_1: "{type: 'dog', bark: boolean}"
+  })
 })
 
 // ============================================================================
@@ -326,7 +357,7 @@ Deno.test('toTsValue - schema reference', () => {
 
   const result = toTsValue({
     schema: parsedSchema,
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     required: true,
     context: toGenerateContext({ oasDocument })
   })
@@ -368,7 +399,12 @@ Deno.test('toTsValue - deeply nested structure', () => {
     },
     required: ['level1']
   }
-  assertEquals(schemaToTs(schema), '{level1: {level2: Array<{level3: {value: string}}>}}')
+  assertEquals(schemaToTs(schema), '{level1: TEST_properties_level1}')
+  assertEquals(componentsToTs(schema), {
+    TEST_properties_level1: '{level2: Array<TEST_properties_level1_properties_level2_items>}',
+    TEST_properties_level1_properties_level2_items: '{level3: TEST_properties_level1_properties_level2_items_properties_level3}',
+    TEST_properties_level1_properties_level2_items_properties_level3: '{value: string}'
+  })
 })
 
 Deno.test('toTsValue - additionalProperties with boolean true', () => {

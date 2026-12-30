@@ -1,17 +1,16 @@
 import { toModelGeneratorKey, toModelRef } from '@skmtc/core'
 import { TsSnippet } from '@skmtc/lang-typescript'
-import type { GenerateContextType, Modifiers, OasRef, OasSchema, RefParts } from '@skmtc/core'
+import type { GenerateContextType, Modifiers, OasRef } from '@skmtc/core'
 import { applyModifiers } from './applyModifiers.ts'
 import { TsProjection } from './TsProjection.ts'
-import { typescriptEntry } from './mod.ts'
+import denoJson from '../deno.json' with { type: 'json' }
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TsRefConstructorProps = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
-  ref: RefParts
-  /** The originating ref schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
+  ref: OasRef<'schema'>
 }
 
 export class TsRef extends TsSnippet {
@@ -21,16 +20,16 @@ export class TsRef extends TsSnippet {
   /** Whether this is a back-reference to a model still being built. A type needs no deferral, so it renders the same. */
   terminal: boolean
   constructor(
-    { context, ref, modifiers, destinationPath, schema }: TsRefConstructorProps
+    { context, ref, modifiers, destinationPath }: TsRefConstructorProps
   ) {
     super({
       context,
       generatorKey: toModelGeneratorKey({
-        generatorId: typescriptEntry.id,
+        generatorId: denoJson.name,
         ref,
         variant: 'main'
       }),
-      stackTrail: schema?.stackTrail.clone()
+      stackTrail: ref.stackTrail.clone()
     })
 
     // This clone: a back-reference imports its model too. In a cycle of

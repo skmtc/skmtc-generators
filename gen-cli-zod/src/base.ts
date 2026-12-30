@@ -2,6 +2,7 @@ import { toTsModelProjectionBase } from '@skmtc/lang-typescript'
 import { toModelPath, toSchemaName } from './naming.ts'
 import type { EnrichmentSchema } from "./enrichments.ts";
 import denoJson from "../deno.json" with { type: "json" };
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 export const ZodBase = toTsModelProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
@@ -15,7 +16,7 @@ export const ZodBase = toTsModelProjectionBase<EnrichmentSchema>({
 
   // The file follows the refName, shared with the gen-typescript clone's type
   // (see naming.ts).
-  toExportPath({ ref }): string {
-    return toModelPath(ref.refName);
+  toExportPath({ ref, toWorkspacePath }): WorkspacePath {
+    return toWorkspacePath(toModelPath(ref.refName));
   },
 });

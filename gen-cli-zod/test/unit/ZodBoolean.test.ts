@@ -1,17 +1,21 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from "@std/assert";
 import { ZodBoolean } from "../../src/ZodBoolean.ts";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
-import { OasBoolean, toGeneratorOnlyKey, Present } from "@skmtc/core";
+import { OasBoolean } from "@skmtc/core/OasBoolean";
+import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
+import { Present } from "@skmtc/core/Nothing";
+import { fillers } from '@skmtc/core/testing'
 
 const generatorKey = toGeneratorOnlyKey({ generatorId: "@skmtc/gen-cli-zod" });
 
 Deno.test("ZodBoolean - basic boolean type", () => {
   const zodBoolean = new ZodBoolean({
     context: toGenerateContext(),
-    modifiers: { required: true },
-    schema: new OasBoolean(OasBoolean.filler),
+    modifiers: { required: true, nullable: false },
+    schema: new OasBoolean(fillers.OasBoolean),
     generatorKey,
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodBoolean.toString(), "z.boolean()");
@@ -21,9 +25,9 @@ Deno.test("ZodBoolean - nullable boolean", () => {
   const zodBoolean = new ZodBoolean({
     context: toGenerateContext(),
     modifiers: { required: true, nullable: true },
-    schema: new OasBoolean(OasBoolean.filler),
+    schema: new OasBoolean(fillers.OasBoolean),
     generatorKey,
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodBoolean.toString(), "z.boolean().nullable()");
@@ -32,10 +36,10 @@ Deno.test("ZodBoolean - nullable boolean", () => {
 Deno.test("ZodBoolean - optional boolean", () => {
   const zodBoolean = new ZodBoolean({
     context: toGenerateContext(),
-    modifiers: { required: false },
-    schema: new OasBoolean(OasBoolean.filler),
+    modifiers: { required: false, nullable: false },
+    schema: new OasBoolean(fillers.OasBoolean),
     generatorKey,
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodBoolean.toString(), "z.boolean().optional()");
@@ -45,9 +49,9 @@ Deno.test("ZodBoolean - optional and nullable boolean", () => {
   const zodBoolean = new ZodBoolean({
     context: toGenerateContext(),
     modifiers: { required: false, nullable: true },
-    schema: new OasBoolean(OasBoolean.filler),
+    schema: new OasBoolean(fillers.OasBoolean),
     generatorKey,
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodBoolean.toString(), "z.boolean().nullable().optional()");
@@ -62,10 +66,10 @@ Deno.test("ZodBoolean - single-value enum [true] emits z.literal(true)", () => {
   // emitting `z.boolean()` would erase that.
   const zodBoolean = new ZodBoolean({
     context: toGenerateContext(),
-    modifiers: { required: true },
-    schema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([true]) }),
+    modifiers: { required: true, nullable: false },
+    schema: new OasBoolean({ ...fillers.OasBoolean, enums: new Present([true]) }),
     generatorKey,
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodBoolean.toString(), "z.literal(true)");
@@ -74,10 +78,10 @@ Deno.test("ZodBoolean - single-value enum [true] emits z.literal(true)", () => {
 Deno.test("ZodBoolean - single-value enum [false] emits z.literal(false)", () => {
   const zodBoolean = new ZodBoolean({
     context: toGenerateContext(),
-    modifiers: { required: true },
-    schema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([false]) }),
+    modifiers: { required: true, nullable: false },
+    schema: new OasBoolean({ ...fillers.OasBoolean, enums: new Present([false]) }),
     generatorKey,
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodBoolean.toString(), "z.literal(false)");
@@ -91,10 +95,10 @@ Deno.test(
     // "more than one value" case.
     const zodBoolean = new ZodBoolean({
       context: toGenerateContext(),
-      modifiers: { required: true },
-      schema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([true, false]) }),
+      modifiers: { required: true, nullable: false },
+      schema: new OasBoolean({ ...fillers.OasBoolean, enums: new Present([true, false]) }),
       generatorKey,
-      destinationPath: "/test",
+      destinationPath: normalizeWorkspacePath("/test"),
     });
 
     assertEquals(zodBoolean.toString(), "z.boolean()");
@@ -110,9 +114,9 @@ Deno.test(
     const zodBoolean = new ZodBoolean({
       context: toGenerateContext(),
       modifiers: { required: false, nullable: true },
-      schema: new OasBoolean({ ...OasBoolean.filler, enums: new Present([true]) }),
+      schema: new OasBoolean({ ...fillers.OasBoolean, enums: new Present([true]) }),
       generatorKey,
-      destinationPath: "/test",
+      destinationPath: normalizeWorkspacePath("/test"),
     });
 
     assertEquals(

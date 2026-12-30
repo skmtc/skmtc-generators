@@ -1,11 +1,12 @@
 import { toModelRef } from '@skmtc/core'
 import type { GenerateContextType, OasRef, OasSchema, OasUnion } from '@skmtc/core'
 import { ZodProjection } from "./ZodProjection.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type IsZodDiscriminableArgs = {
   context: GenerateContextType;
   union: OasUnion;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
 };
 
 /**
@@ -28,10 +29,12 @@ type IsZodDiscriminableArgs = {
  * values and only reports a mismatch less precisely.
  */
 export const isZodDiscriminable = ({ context, union, destinationPath }: IsZodDiscriminableArgs): boolean => {
-  const key = union.discriminator?.propertyName;
-
-  return key !== undefined && union.isDiscriminable() &&
-    union.members.every((member) => rendersObjectWithKey(context, member, key, destinationPath));
+  return union.isDiscriminable() &&
+    union.discriminator
+      .map(({ propertyName }) =>
+        union.members.every((member) => rendersObjectWithKey(context, member, propertyName, destinationPath))
+      )
+      .valueOr(false);
 };
 
 /** Whether a member renders a plain `z.object(...)` that has `key`, followed through references. */
@@ -39,7 +42,7 @@ const rendersObjectWithKey = (
   context: GenerateContextType,
   member: OasSchema | OasRef<"schema">,
   key: string,
-  destinationPath: string,
+  destinationPath: WorkspacePath,
 ): boolean => {
   if (member.isRef()) {
     // The member's ZodRef makes this same call; it is memoized.
@@ -50,8 +53,9 @@ const rendersObjectWithKey = (
       rendersObjectWithKey(context, member.resolveOnce(), key, destinationPath);
   }
 
-  const property = member.type === "object" ? member.properties?.[key] : undefined;
+  if (member.type !== "object" || !member.additionalProperties.isNothing() || !Object.hasOwn(member.properties, key)) {
+    return false;
+  }
 
-  return member.type === "object" && !member.additionalProperties && property !== undefined &&
-    !property.isReadOnly();
+  return !member.properties[key].isReadOnly();
 };

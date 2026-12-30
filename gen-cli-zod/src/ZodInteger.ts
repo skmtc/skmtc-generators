@@ -2,12 +2,13 @@ import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from "./applyModifiers.ts";
 import { type GenerateContextType, type GeneratorKey, List, type Maybe, type Modifiers, type OasInteger } from '@skmtc/core'
 import { ZodConstraint } from "./ZodConstraints.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodIntegerArgs = {
   context: GenerateContextType;
   schema: OasInteger;
   modifiers: Modifiers;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   generatorKey: GeneratorKey;
 };
 

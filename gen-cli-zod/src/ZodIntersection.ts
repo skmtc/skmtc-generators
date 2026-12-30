@@ -3,10 +3,11 @@ import type { GenerateContextType, GeneratorKey, Modifiers, OasIntersection, Typ
 import { toZodValue } from "./Zod.ts";
 import { applyModifiers } from "./applyModifiers.ts";
 import { isDeferred } from "./deferred.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodIntersectionArgs = {
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   schema: OasIntersection;
   members?: OasIntersection["members"];
   modifiers: Modifiers;

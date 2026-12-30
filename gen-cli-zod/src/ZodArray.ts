@@ -1,15 +1,14 @@
 import { TsSnippet } from "@skmtc/lang-typescript";
-import type { GenerateContextType, GeneratorKey, Modifiers, OasRef, OasSchema, TypeSystemValue } from '@skmtc/core'
+import type { GenerateContextType, GeneratorKey, Modifiers, OasArray, TypeSystemValue } from '@skmtc/core'
 import { toZodValue } from "./Zod.ts";
 import { applyModifiers } from "./applyModifiers.ts";
 import { isDeferred } from "./deferred.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodArrayArgs = {
   context: GenerateContextType;
-  destinationPath: string;
-  items: OasSchema | OasRef<"schema">;
-  /** The originating array schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<"schema">;
+  destinationPath: WorkspacePath;
+  schema: OasArray;
   modifiers: Modifiers;
   generatorKey: GeneratorKey;
 };
@@ -22,16 +21,16 @@ export class ZodArray extends TsSnippet {
   deferred: boolean;
 
   constructor(
-    { context, generatorKey, destinationPath, items, modifiers, schema }:
+    { context, generatorKey, destinationPath, modifiers, schema }:
       ZodArrayArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() });
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() });
 
     this.modifiers = modifiers;
 
     this.items = toZodValue({
       destinationPath,
-      schema: items,
+      schema: schema.items,
       required: true,
       context,
     });

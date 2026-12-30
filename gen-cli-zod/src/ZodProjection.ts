@@ -1,14 +1,16 @@
 import type { ContentSettings, GenerateContextType, RefParts, TypeSystemValue } from '@skmtc/core'
+import { Present } from '@skmtc/core/Nothing'
 import { createVariable } from '@skmtc/lang-typescript'
 import { TsProjection } from '@skmtc/gen-cli-typescript'
 import { toZodValue } from "./Zod.ts";
 import { ZodBase } from "./base.ts";
 import { isDeferred } from "./deferred.ts";
 import type { EnrichmentSchema } from "./enrichments.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   ref: RefParts;
   settings: ContentSettings<EnrichmentSchema>;
 };
@@ -38,15 +40,15 @@ export class ZodProjection extends ZodBase {
     // cannot type by inference (TS7022 / TS7024): the annotation
     // `z.ZodType<T>` breaks the cycle, as stock gen-zod does.
     //
-    // This clone: the type comes from gen-typescript through `insertModel`,
+    // This clone: the type comes from gen-typescript through `insert`,
     // which writes it and imports it here. Upstream spells gen-typescript's
     // name itself and relies on both generators writing to one file.
     this.lazy = isDeferred(this.value);
 
     if (this.lazy) {
-      const type = this.insertModel(TsProjection, ref);
+      const type = this.insert({ projection: TsProjection, ref });
 
-      this.settings.identifier.typeName = `z.ZodType<${type.toName()}>`;
+      this.settings.identifier.typeName = new Present(`z.ZodType<${type.toName()}>`);
 
       this.register({ imports: { zod: ["z"] } });
     }

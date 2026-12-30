@@ -13,15 +13,15 @@ import { TsBoolean } from './TsBoolean.ts'
 import { TsVoid } from './TsVoid.ts'
 import { TsUnknown } from './TsUnknown.ts'
 import { toGeneratorOnlyKey } from '@skmtc/core'
-import { typescriptEntry } from './mod.ts'
+import denoJson from '../deno.json' with { type: 'json' }
 
 /**
  * Maps a parsed schema node to its TypeScript snippet. Fine-grained
  * attribution is captured via each snippet's super call, which snapshots the
  * schema's `stackTrail` (`stackTrail: schema.stackTrail.clone()`) — no
  * router-level wrapper. The originating node is passed to
- * every snippet, including the ones that otherwise receive only decomposed
- * parts (`items` / `members` / `refName`) or nothing (`number` / `unknown`).
+ * every snippet, including the ones that read nothing else from it
+ * (`number` / `unknown`).
  * `void` takes none — `OasVoid` is not part of the `OasSchema` union.
  */
 export const toTsValue: SchemaToValueFn = ({
@@ -32,11 +32,10 @@ export const toTsValue: SchemaToValueFn = ({
 }) => {
   const modifiers: Modifiers = {
     required,
-    // description: 'description' in schema ? schema.description : undefined,
-    nullable: 'nullable' in schema ? schema.nullable : undefined
+    nullable: 'nullable' in schema && schema.nullable
   }
 
-  const generatorKey = toGeneratorOnlyKey({ generatorId: typescriptEntry.id })
+  const generatorKey = toGeneratorOnlyKey({ generatorId: denoJson.name })
 
   return match(schema satisfies SchemaType)
     .with({ type: 'custom' }, custom => custom)
@@ -63,8 +62,7 @@ export const toTsValue: SchemaToValueFn = ({
         context,
         destinationPath,
         ref,
-        modifiers,
-        schema: ref
+        modifiers
       })
     })
     .with({ type: 'array' }, arraySchema => {
@@ -72,7 +70,6 @@ export const toTsValue: SchemaToValueFn = ({
         context,
         destinationPath,
         modifiers,
-        items: arraySchema.items,
         generatorKey,
         schema: arraySchema
       })
@@ -90,8 +87,6 @@ export const toTsValue: SchemaToValueFn = ({
       return new TsUnion({
         context,
         destinationPath,
-        members: unionSchema.members,
-        discriminator: unionSchema.discriminator,
         modifiers,
         generatorKey,
         schema: unionSchema
@@ -105,14 +100,14 @@ export const toTsValue: SchemaToValueFn = ({
         generatorKey,
         schema: intersectionSchema,
         // As in stock gen-typescript: an object with no properties and no
-        // `additionalProperties` key constrains nothing, and rendered it would
-        // turn each property of the other member into `never`.
+        // schema for other keys says nothing about the value, and rendered it
+        // would turn each property of the other member into `never`.
         members: intersectionSchema.members.filter(
           member =>
             !(
               member.type === 'object' &&
-              Object.keys(member.properties ?? {}).length === 0 &&
-              member.additionalProperties === undefined
+              Object.keys(member.properties).length === 0 &&
+              member.additionalProperties.isNothing()
             )
         )
       })

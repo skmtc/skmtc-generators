@@ -1,10 +1,11 @@
 import type { GenerateContextType, GeneratorKey, Modifiers, OasRef, OasSchema } from '@skmtc/core'
 import { TsSnippet } from "@skmtc/lang-typescript";
 import { applyModifiers } from "./applyModifiers.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   generatorKey: GeneratorKey;
   /**
    * The originating schema node — for fine-grained attribution. Optional:

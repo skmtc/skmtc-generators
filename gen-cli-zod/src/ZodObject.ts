@@ -1,14 +1,14 @@
-import { isEmpty } from '@skmtc/core'
+import { isEmpty, nothing, type Maybe } from '@skmtc/core'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import type { CustomValue, GenerateContextType, GeneratorKey, Modifiers, OasObject, OasRef, OasSchema, TypeSystemObjectProperties, TypeSystemRecord, TypeSystemValue } from '@skmtc/core'
 import { toZodValue } from "./Zod.ts";
 import { applyModifiers } from "./applyModifiers.ts";
 import { isDeferred } from "./deferred.ts";
-import { ZodUnknown } from "./ZodUnknown.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodObjectProps = {
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   objectSchema: OasObject;
   modifiers: Modifiers;
   generatorKey: GeneratorKey;
@@ -16,8 +16,8 @@ type ZodObjectProps = {
 
 export class ZodObject extends TsSnippet {
   type = "object" as const;
-  recordProperties: TypeSystemRecord | null;
-  objectProperties: TypeSystemObjectProperties | null;
+  recordProperties: Maybe<TypeSystemRecord>;
+  objectProperties: Maybe<TypeSystemObjectProperties>;
   modifiers: Modifiers;
   /**
    * See `isDeferred`. A property defers its own references as a getter;
@@ -37,20 +37,15 @@ export class ZodObject extends TsSnippet {
 
     this.modifiers = modifiers;
 
-    const { properties, required, additionalProperties } = objectSchema;
+    const { properties, required } = objectSchema;
 
     const hasProperties = properties && !isEmpty(properties);
 
-    this.recordProperties = additionalProperties
-      ? new ZodRecord({
-        context,
-        generatorKey,
-        destinationPath,
-        schema: additionalProperties,
-      })
-      : null;
+    const record: Maybe<ZodRecord> = objectSchema.additionalProperties.map(
+      (schema) => new ZodRecord({ context, generatorKey, destinationPath, schema }),
+    );
 
-    const objectProperties = hasProperties
+    const objectProperties: Maybe<ZodObjectProperties> = hasProperties
       ? new ZodObjectProperties({
         context,
         generatorKey,
@@ -59,13 +54,17 @@ export class ZodObject extends TsSnippet {
         required, // 'required' here refers to the object's properties, not object itself,
         modifiers,
       })
-      : null;
+      : nothing;
 
+    this.recordProperties = record;
     this.objectProperties = objectProperties;
 
-    this.deferred = isDeferred(this.recordProperties) ||
-      (this.recordProperties !== null &&
-        Object.values(objectProperties?.properties ?? {}).some(isDeferred));
+    this.deferred = record
+      .map(({ deferred }) =>
+        deferred ||
+        objectProperties.map(({ properties }) => Object.values(properties).some(isDeferred)).valueOr(false)
+      )
+      .valueOr(false);
 
     this.register({ imports: { zod: ["z"] }, destinationPath });
   }
@@ -73,7 +72,7 @@ export class ZodObject extends TsSnippet {
   override toString(): string {
     const { objectProperties, recordProperties } = this;
 
-    if (objectProperties && recordProperties) {
+    if (!objectProperties.isNothing() && !recordProperties.isNothing()) {
       return applyModifiers(
         `${objectProperties}.and(${recordProperties})`,
         this.modifiers,
@@ -81,8 +80,7 @@ export class ZodObject extends TsSnippet {
     }
 
     return applyModifiers(
-      recordProperties?.toString() ?? objectProperties?.toString() ??
-        "z.object({})",
+      `${recordProperties.or(objectProperties).valueOr("z.object({})")}`,
       this.modifiers,
     );
   }
@@ -91,7 +89,7 @@ export class ZodObject extends TsSnippet {
 type ZodObjectPropertiesArgs = {
   modifiers: Modifiers;
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   properties: Record<string, OasSchema | OasRef<"schema"> | CustomValue>;
   required: OasObject["required"];
   generatorKey: GeneratorKey;
@@ -124,7 +122,7 @@ export class ZodObjectProperties extends TsSnippet {
         const value = toZodValue({
           destinationPath,
           schema: property,
-          required: required?.includes(key),
+          required: required.includes(key),
           context,
         });
 
@@ -153,13 +151,14 @@ export class ZodObjectProperties extends TsSnippet {
 
 type ZodRecordArgs = {
   context: GenerateContextType;
-  destinationPath: string;
-  schema: true | OasSchema | OasRef<"schema">;
+  destinationPath: WorkspacePath;
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<"schema">;
   generatorKey: GeneratorKey;
 };
 
 class ZodRecord extends TsSnippet {
-  value: TypeSystemValue | "true";
+  value: TypeSystemValue;
   /** See `isDeferred`. */
   deferred: boolean;
 
@@ -168,16 +167,12 @@ class ZodRecord extends TsSnippet {
   ) {
     super({ context, generatorKey });
 
-    if (schema === true || isEmpty(schema)) {
-      this.value = new ZodUnknown({ context, destinationPath, generatorKey });
-    } else {
-      this.value = toZodValue({
-        destinationPath,
-        schema,
-        required: true,
-        context,
-      });
-    }
+    this.value = toZodValue({
+      destinationPath,
+      schema,
+      required: true,
+      context,
+    });
 
     this.deferred = isDeferred(this.value);
   }

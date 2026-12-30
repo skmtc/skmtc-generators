@@ -4,12 +4,13 @@ import { OasString, nothing, Present } from '@skmtc/core'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toGeneratorOnlyKey } from '@skmtc/core'
 import { resetCustomScalars, setCustomScalars } from '../../src/scalars.ts'
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test('TsString - basic string type', () => {
   const tsString = new TsString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
-    modifiers: { required: true },
+    stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 
@@ -19,8 +20,8 @@ Deno.test('TsString - basic string type', () => {
 Deno.test('TsString - single enum value', () => {
   const tsString = new TsString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ ...OasString.filler, enums: new Present(['value1']), format: nothing }),
-    modifiers: { required: true },
+    stringSchema: new OasString({ ...fillers.OasString, enums: new Present(['value1']), format: nothing }),
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 
@@ -30,8 +31,8 @@ Deno.test('TsString - single enum value', () => {
 Deno.test('TsString - multiple enum values', () => {
   const tsString = new TsString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ ...OasString.filler, enums: new Present(['val1', 'val2', 'val3']), format: nothing }),
-    modifiers: { required: true },
+    stringSchema: new OasString({ ...fillers.OasString, enums: new Present(['val1', 'val2', 'val3']), format: nothing }),
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 
@@ -41,7 +42,7 @@ Deno.test('TsString - multiple enum values', () => {
 Deno.test('TsString - nullable string', () => {
   const tsString = new TsString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+    stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
@@ -52,8 +53,8 @@ Deno.test('TsString - nullable string', () => {
 Deno.test('TsString - optional string', () => {
   const tsString = new TsString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
-    modifiers: { required: false },
+    stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
+    modifiers: { required: false, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 
@@ -63,7 +64,7 @@ Deno.test('TsString - optional string', () => {
 Deno.test('TsString - optional and nullable string', () => {
   const tsString = new TsString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: nothing }),
+    stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
     modifiers: { required: false, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
@@ -74,8 +75,8 @@ Deno.test('TsString - optional and nullable string', () => {
 Deno.test('TsString - with format (should not affect output)', () => {
   const tsString = new TsString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: new Present('date-time') }),
-    modifiers: { required: true },
+    stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: new Present('date-time') }),
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 
@@ -86,8 +87,8 @@ Deno.test('TsString - unknown format defaults to unknown (custom GraphQL scalar)
   resetCustomScalars()
   const tsString = new TsString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: new Present('TotallyMadeUp') }),
-    modifiers: { required: true },
+    stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: new Present('TotallyMadeUp') }),
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 
@@ -100,16 +101,16 @@ Deno.test('TsString - configured custom scalar emits the configured TS type', ()
 
   const dt = new TsString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: new Present('DateTime') }),
-    modifiers: { required: true },
+    stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: new Present('DateTime') }),
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
   assertEquals(dt.toString(), 'string')
 
   const json = new TsString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: new Present('JSON') }),
-    modifiers: { required: true },
+    stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: new Present('JSON') }),
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
   assertEquals(json.toString(), 'Record<string, unknown>')
@@ -123,7 +124,7 @@ Deno.test('TsString - configured scalar respects nullable modifier', () => {
 
   const tsString = new TsString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ ...OasString.filler, enums: nothing, format: new Present('DateTime') }),
+    stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: new Present('DateTime') }),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
@@ -139,8 +140,8 @@ Deno.test('TsString - enum still wins over format mapping', () => {
   // A schema with both enums and a format — enums should take priority.
   const tsString = new TsString({
     context: toGenerateContext(),
-    stringSchema: new OasString({ ...OasString.filler, enums: new Present(['ADMIN', 'USER']), format: new Present('DateTime') }),
-    modifiers: { required: true },
+    stringSchema: new OasString({ ...fillers.OasString, enums: new Present(['ADMIN', 'USER']), format: new Present('DateTime') }),
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-cli-typescript' })
   })
 

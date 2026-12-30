@@ -1,6 +1,7 @@
 import { applyModifiers } from "./applyModifiers.ts";
 import { type GenerateContextType, type GeneratorKey, type Maybe, type Modifiers, nothing, type OasBoolean } from '@skmtc/core'
 import { TsSnippet } from "@skmtc/lang-typescript";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodBooleanArgs = {
   context: GenerateContextType;
@@ -14,7 +15,7 @@ type ZodBooleanArgs = {
    * friction #17 in the FieldPlan dogfood log.
    */
   schema: OasBoolean;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   generatorKey: GeneratorKey;
 };
 

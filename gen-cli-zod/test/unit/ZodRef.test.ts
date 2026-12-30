@@ -1,6 +1,8 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from "@std/assert";
 import { ZodRef } from "../../src/ZodRef.ts";
-import { type RefName, StackTrail, toSchemaComponentRef } from "@skmtc/core";
+import { OasRef } from "@skmtc/core/OasRef";
+import { StackTrail } from "@skmtc/core/StackTrail";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
 import { toParseContext } from "../helpers/toParseContext.ts";
 
@@ -22,9 +24,9 @@ Deno.test("ZodRef - basic reference", () => {
 
   const zodRef = new ZodRef({
     context,
-    ref: toSchemaComponentRef("User" as RefName),
-    modifiers: { required: true },
-    destinationPath: "/test",
+    ref: new OasRef({ refType: "schema", $ref: "#/components/schemas/User" }, parseContext),
+    modifiers: { required: true, nullable: false },
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   // ZodRef will reference the schema by name
@@ -49,9 +51,9 @@ Deno.test("ZodRef - nullable reference", () => {
 
   const zodRef = new ZodRef({
     context,
-    ref: toSchemaComponentRef("Product" as RefName),
+    ref: new OasRef({ refType: "schema", $ref: "#/components/schemas/Product" }, parseContext),
     modifiers: { required: true, nullable: true },
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   // Check that it's a ZodRef instance
@@ -76,9 +78,9 @@ Deno.test("ZodRef - optional reference", () => {
 
   const zodRef = new ZodRef({
     context,
-    ref: toSchemaComponentRef("Category" as RefName),
-    modifiers: { required: false },
-    destinationPath: "/test",
+    ref: new OasRef({ refType: "schema", $ref: "#/components/schemas/Category" }, parseContext),
+    modifiers: { required: false, nullable: false },
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   // Check that it's a ZodRef instance
@@ -107,9 +109,9 @@ Deno.test("ZodRef - recursive reference", () => {
 
   const zodRef = new ZodRef({
     context,
-    ref: toSchemaComponentRef("TreeNode" as RefName),
-    modifiers: { required: true },
-    destinationPath: "/test",
+    ref: new OasRef({ refType: "schema", $ref: "#/components/schemas/TreeNode" }, parseContext),
+    modifiers: { required: true, nullable: false },
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   // Check that it's a ZodRef instance
@@ -134,9 +136,9 @@ Deno.test("ZodRef - camelCase reference name transformation", () => {
 
   const zodRef = new ZodRef({
     context,
-    ref: toSchemaComponentRef("user-profile" as RefName),
-    modifiers: { required: true },
-    destinationPath: "/test",
+    ref: new OasRef({ refType: "schema", $ref: "#/components/schemas/user-profile" }, parseContext),
+    modifiers: { required: true, nullable: false },
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   // Check that it's a ZodRef instance

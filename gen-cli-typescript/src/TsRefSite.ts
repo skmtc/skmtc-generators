@@ -5,10 +5,11 @@ import { applyModifiers } from './applyModifiers.ts'
 import { RefSiteProperties } from './RefSiteProperties.ts'
 import { TsObjectProperties } from './TsObject.ts'
 import { TsRef } from './TsRef.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TsRefSiteArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: OasRef<'schema'>
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -34,7 +35,7 @@ export class TsRefSite extends TsSnippet {
   constructor({ context, generatorKey, destinationPath, ref, modifiers }: TsRefSiteArgs) {
     super({ context, generatorKey, stackTrail: ref.stackTrail.clone() })
 
-    this.ref = new TsRef({ context, destinationPath, ref, modifiers: { required: true }, schema: ref })
+    this.ref = new TsRef({ context, destinationPath, ref, modifiers: { required: true, nullable: false } })
     this.name = this.ref.name
 
     const site = new RefSiteProperties(ref)

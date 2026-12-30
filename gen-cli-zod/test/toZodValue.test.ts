@@ -1,5 +1,7 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from "@std/assert";
-import { StackTrail, toSchemaV3 } from "@skmtc/core";
+import { StackTrail } from "@skmtc/core/StackTrail";
+import { toSchemaV3 } from "@skmtc/core/toSchemasV3";
 import { toZodValue } from "../src/Zod.ts";
 import type { OpenAPIV3 } from "openapi-types";
 import { toParseContext } from "./helpers/toParseContext.ts";
@@ -11,21 +13,29 @@ function schemaToZod(
   required = true,
 ): string {
   const stackTrail = new StackTrail(["TEST"]);
+  const parseContext = toParseContext();
   const parsedSchema = toSchemaV3({
     schema,
-    context: toParseContext(),
+    context: parseContext,
     stackTrail,
   });
+  // The parser makes each nested object, union and enum a component, with a
+  // $ref in its place. The parsed document holds those components.
+  const oasDocument = parseContext.parse(stackTrail);
 
   const result = toZodValue({
     schema: parsedSchema,
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
     required,
-    context: toGenerateContext(),
+    context: toGenerateContext({ oasDocument }),
   });
 
   return result.toString();
 }
+
+// The parser makes each nested object and union member a component, so the
+// value names it. The name is the clone's: the component's key, which is its
+// place under `TEST`, with each `_` kept (see naming.ts).
 
 // ============================================================================
 // PRIMITIVE TYPE TESTS
@@ -113,7 +123,7 @@ Deno.test("toZodValue - array of objects", () => {
       required: ["id"],
     },
   };
-  assertEquals(schemaToZod(schema), "z.array(z.object({id: z.string()}))");
+  assertEquals(schemaToZod(schema), "z.array(tEST_items)");
 });
 
 // ============================================================================
@@ -203,7 +213,7 @@ Deno.test("toZodValue - nested object", () => {
   };
   assertEquals(
     schemaToZod(schema),
-    "z.object({user: z.object({id: z.string(), profile: z.object({name: z.string()})})})",
+    "z.object({user: tEST_properties_user})",
   );
 });
 
@@ -266,7 +276,7 @@ Deno.test("toZodValue - union with objects", () => {
   };
   assertEquals(
     schemaToZod(schema),
-    'z.union([z.object({type: z.literal("cat"), meow: z.boolean()}), z.object({type: z.literal("dog"), bark: z.boolean()})])',
+    "z.union([tEST_oneOf_0, tEST_oneOf_1])",
   );
 });
 
@@ -344,7 +354,7 @@ Deno.test("toZodValue - schema reference", () => {
 
   const result = toZodValue({
     schema: parsedSchema,
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
     required: true,
     context: toGenerateContext({ oasDocument }),
   });
@@ -388,7 +398,7 @@ Deno.test("toZodValue - deeply nested structure", () => {
   };
   assertEquals(
     schemaToZod(schema),
-    "z.object({level1: z.object({level2: z.array(z.object({level3: z.object({value: z.string()})}))})})",
+    "z.object({level1: tEST_properties_level1})",
   );
 });
 

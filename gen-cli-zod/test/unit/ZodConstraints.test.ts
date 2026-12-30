@@ -1,7 +1,12 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from "@std/assert";
 import { ZodConstraint } from "../../src/ZodConstraints.ts";
-import { Maybe } from "@skmtc/core";
+import { nothing } from "@skmtc/core/Nothing";
+import { OasNumber } from "@skmtc/core/OasNumber";
+import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
+import { ZodNumber } from "../../src/ZodNumber.ts";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
+import { fillers } from '@skmtc/core/testing'
 
 Deno.test("ZodConstraint - with valid value", () => {
   const constraint = new ZodConstraint({
@@ -13,18 +18,19 @@ Deno.test("ZodConstraint - with valid value", () => {
   assertEquals(constraint.toString(), ".min(5)");
 });
 
-// The constraint takes no `undefined`: its callers build it with `map` over
-// a `Maybe`, so an absent value makes no constraint.
-Deno.test("ZodConstraint - with undefined value", () => {
-  const constraint = Maybe.fromUndefined<number>(undefined).map((value) =>
-    new ZodConstraint({
-      context: toGenerateContext(),
-      name: "min",
-      value,
-    })
-  );
+// The constraint takes no `undefined`: `ZodNumber` builds it with `map` over
+// a `Maybe`, so an absent value makes no constraint, even where the flag that
+// picks its name is set.
+Deno.test("ZodConstraint - an absent minimum makes no constraint", () => {
+  const zodNumber = new ZodNumber({
+    context: toGenerateContext(),
+    modifiers: { required: true, nullable: false },
+    schema: new OasNumber({ ...fillers.OasNumber, minimum: nothing, exclusiveMinimum: true }),
+    generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-cli-zod" }),
+    destinationPath: normalizeWorkspacePath("/test"),
+  });
 
-  assertEquals(constraint.toString(), "");
+  assertEquals(zodNumber.toString(), "z.number()");
 });
 
 Deno.test("ZodConstraint - with zero value", () => {

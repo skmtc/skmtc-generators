@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { toSchemaV3, StackTrail } from '@skmtc/core'
 import { toTsValue } from '../src/Ts.ts'
@@ -11,13 +12,17 @@ function jsonSchemaToTs(
   required = true
 ): string {
   const stackTrail = new StackTrail(['TEST'])
-  const parsedSchema = toSchemaV3({ schema: jsonSchema, context: toParseContext(), stackTrail })
+  const parseContext = toParseContext()
+  const parsedSchema = toSchemaV3({ schema: jsonSchema, context: parseContext, stackTrail })
+  // The parser makes each nested object, union and enum a component, with a
+  // $ref in its place. The parsed document holds those components.
+  const oasDocument = parseContext.parse(stackTrail)
 
   const result = toTsValue({
     schema: parsedSchema,
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     required,
-    context: toGenerateContext()
+    context: toGenerateContext({ oasDocument })
   })
 
   return result.toString()
@@ -459,8 +464,9 @@ Deno.test('types.md line 290 - Rest tuple', () => {
     minItems: 4,
     maxItems: 4
   }
-  // Actual output treats enum as base type
-  assertEquals(jsonSchemaToTs(jsonSchema), 'Array<number>')
+  // The parser makes the enum of the items a component, which renders as its
+  // base type `number`.
+  assertEquals(jsonSchemaToTs(jsonSchema), 'Array<TEST_items>')
 })
 
 // ============================================================================
@@ -522,7 +528,7 @@ Deno.test('types.md line 328 - Reference type', () => {
 
   const result = toTsValue({
     schema: parsedSchema,
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     required: true,
     context: toGenerateContext({ oasDocument })
   })

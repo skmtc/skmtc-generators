@@ -1,13 +1,13 @@
-import { SnippetBase, isEmpty } from '@skmtc/core'
+import { SnippetBase, isEmpty, nothing, type Maybe } from '@skmtc/core'
 import { TsSnippet, handleKey } from '@skmtc/lang-typescript'
 import type { GenerateContextType, OasRef, GeneratorKey, OasSchema, OasObject, CustomValue, TypeSystemObjectProperties, TypeSystemRecord, TypeSystemValue, Modifiers } from '@skmtc/core'
 import { applyModifiers } from './applyModifiers.ts'
 import { toTsValue } from './Ts.ts'
-import { TsUnknown } from './TsUnknown.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TsObjectProps = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   value: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -15,8 +15,8 @@ type TsObjectProps = {
 
 export class TsObject extends TsSnippet {
   type = 'object' as const
-  recordProperties: TypeSystemRecord | null
-  objectProperties: TypeSystemObjectProperties | null
+  recordProperties: Maybe<TypeSystemRecord>
+  objectProperties: Maybe<TypeSystemObjectProperties>
   modifiers: Modifiers
 
   constructor({
@@ -30,18 +30,13 @@ export class TsObject extends TsSnippet {
 
     this.modifiers = modifiers
 
-    const { properties, required, additionalProperties } = value
+    const { properties, required } = value
 
     const hasProperties = properties && !isEmpty(properties)
 
-    this.recordProperties = additionalProperties
-      ? new TsRecord({
-          context,
-          generatorKey,
-          destinationPath,
-          schema: additionalProperties
-        })
-      : null
+    this.recordProperties = value.additionalProperties.map(
+      schema => new TsRecord({ context, generatorKey, destinationPath, schema })
+    )
 
     this.objectProperties = hasProperties
       ? new TsObjectProperties({
@@ -52,18 +47,18 @@ export class TsObject extends TsSnippet {
           required,
           modifiers
         })
-      : null
+      : nothing
   }
 
   override toString(): string {
     const { objectProperties, recordProperties } = this
 
-    if (objectProperties && recordProperties) {
+    if (!objectProperties.isNothing() && !recordProperties.isNothing()) {
       return applyModifiers(`${objectProperties} | ${recordProperties}`, this.modifiers)
     }
 
     return applyModifiers(
-      recordProperties?.toString() ?? objectProperties?.toString() ?? 'Record<string, never>',
+      `${recordProperties.or(objectProperties).valueOr('Record<string, never>')}`,
       this.modifiers
     )
   }
@@ -72,7 +67,7 @@ export class TsObject extends TsSnippet {
 type TsObjectPropertiesArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  destinationPath: string
+  destinationPath: WorkspacePath
   properties: Record<string, OasSchema | OasRef<'schema'> | CustomValue>
   required: OasObject['required']
   modifiers: Modifiers
@@ -104,7 +99,7 @@ export class TsObjectProperties extends SnippetBase {
         const value = toTsValue({
           destinationPath,
           schema: property,
-          required: required?.includes(key),
+          required: required.includes(key),
           context
         })
 
@@ -114,32 +109,31 @@ export class TsObjectProperties extends SnippetBase {
   }
 
   override toString(): string {
-    return `{${Object.entries(this.properties)
-      .map(([key, value]) => {
-        const optionality = 'modifiers' in value ? (value.modifiers.required ? '' : '?') : ''
+    // `properties` has rendered keys and `required` the document's names.
+    // From `required`, not from the value's modifiers: a `CustomValue` has none.
+    const requiredKeys = this.required.map(handleKey)
 
-        return `${key}${optionality}: ${value}`
-      })
+    return `{${Object.entries(this.properties)
+      .map(([key, value]) => `${key}${requiredKeys.includes(key) ? '' : '?'}: ${value}`)
       .join(', ')}}`
   }
 }
 
 type TsRecordArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<'schema'>
   generatorKey: GeneratorKey
 }
 
 class TsRecord extends SnippetBase {
-  value: TypeSystemValue | 'true'
+  value: TypeSystemValue
 
   constructor({ context, generatorKey, destinationPath, schema }: TsRecordArgs) {
     super({ context, generatorKey })
 
-    this.value = schema === true || isEmpty(schema)
-      ? new TsUnknown({ context, generatorKey })
-      : toTsValue({ destinationPath, schema, required: true, context })
+    this.value = toTsValue({ destinationPath, schema, required: true, context })
   }
 
   override toString(): string {

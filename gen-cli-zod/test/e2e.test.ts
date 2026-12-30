@@ -6,12 +6,15 @@
  */
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import { modelDocument, runE2eFixture } from "@skmtc/test-support";
+import { typescriptEntry } from "@skmtc/gen-cli-typescript";
 import { zodEntry } from "../src/mod.ts";
 
 const { artifacts } = runE2eFixture({
   id: "@skmtc/gen-cli-zod",
   entry: zodEntry,
   document: modelDocument,
+  // The type of a model in a cycle is the gen-typescript clone's.
+  peers: [typescriptEntry],
 });
 
 Deno.test("e2e - artifact keys are forward-slash paths under basePath", () => {
