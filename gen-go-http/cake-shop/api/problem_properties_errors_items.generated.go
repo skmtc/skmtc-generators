@@ -3,6 +3,6 @@
 package api
 
 type ProblemPropertiesErrorsItems struct {
-	Field string `json:"field"`
+	Field   string `json:"field"`
 	Message string `json:"message"`
 }

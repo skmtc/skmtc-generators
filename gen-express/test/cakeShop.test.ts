@@ -32,13 +32,13 @@ Deno.test('Cake Shop Main - the README shows the output in the repository', asyn
     files: [
       {
         file: 'src/cakes/routes.generated.ts',
-        from: "app.get('/cakes',  async (req: Request, res: Response, next: NextFunction) => {",
-        to: '})'
+        from: 'app.get("/cakes", async (req: Request, res: Response, next: NextFunction) => {',
+        to: '});'
       },
       {
         file: 'src/orders/routes.generated.ts',
-        from: "app.post('/orders',  async (req: Request, res: Response, next: NextFunction) => {",
-        to: '})'
+        from: 'app.post("/orders", async (req: Request, res: Response, next: NextFunction) => {',
+        to: '});'
       }
     ],
     language: 'ts'

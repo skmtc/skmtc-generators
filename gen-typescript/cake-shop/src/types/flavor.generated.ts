@@ -1,1 +1,1 @@
-export type Flavor = 'chocolate' | 'vanilla' | 'lemon' | 'carrot' | 'red-velvet';
+export type Flavor = "chocolate" | "vanilla" | "lemon" | "carrot" | "red-velvet";

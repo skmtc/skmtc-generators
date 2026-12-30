@@ -32,12 +32,12 @@ Deno.test('Cake Shop Main - the README shows the output in the repository', asyn
     files: [
       {
         file: 'src/mocks/handlers.generated.ts',
-        from: "export const getCakesHandler = http.get<never, never, CakePage>('/cakes', () => {",
+        from: 'export const getCakesHandler = http.get<never, never, CakePage>("/cakes", () => {',
         to: '});'
       },
       {
         file: 'src/mocks/handlers.generated.ts',
-        from: "export const postOrdersHandler = http.post<never, NewOrder, Order>('/orders', () => {",
+        from: 'export const postOrdersHandler = http.post<never, NewOrder, Order>("/orders", () => {',
         to: '});'
       }
     ],

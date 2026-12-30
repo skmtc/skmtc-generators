@@ -1,3 +1,3 @@
-import {z} from 'zod'
+import { z } from "zod";
 
-export const topper = z.object({kind: z.literal('topper'), figure: z.string()});
+export const topper = z.object({ kind: z.literal("topper"), figure: z.string() });

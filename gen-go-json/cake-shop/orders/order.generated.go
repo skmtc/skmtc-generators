@@ -8,14 +8,14 @@ import (
 
 // An order that the shop took.
 type Order struct {
-	ID *string `json:"id,omitzero"`
-	Customer Customer `json:"customer"`
-	Items []OrderItem `json:"items"`
-	Status OrderStatus `json:"status"`
-	Priority *Priority `json:"priority,omitzero"`
-	Total Money `json:"total"`
+	ID       *string                 `json:"id,omitzero"`
+	Customer Customer                `json:"customer"`
+	Items    []OrderItem             `json:"items"`
+	Status   OrderStatus             `json:"status"`
+	Priority *Priority               `json:"priority,omitzero"`
+	Total    Money                   `json:"total"`
 	Delivery OrderPropertiesDelivery `json:"delivery"`
-	GiftWrap *bool `json:"giftWrap,omitzero"`
-	Notes *string `json:"notes,omitzero"`
-	PlacedAt time.Time `json:"placedAt"`
+	GiftWrap *bool                   `json:"giftWrap,omitzero"`
+	Notes    *string                 `json:"notes,omitzero"`
+	PlacedAt time.Time               `json:"placedAt"`
 }

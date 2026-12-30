@@ -1,3 +1,3 @@
-import type {MoneyPropertiesCurrency} from '@/types/moneyPropertiesCurrency.generated.ts'
+import type { MoneyPropertiesCurrency } from "@/types/moneyPropertiesCurrency.generated.ts";
 
-export type Money = {amount: number, currency: MoneyPropertiesCurrency};
+export type Money = { amount: number; currency: MoneyPropertiesCurrency };

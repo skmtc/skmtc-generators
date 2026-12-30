@@ -1,3 +1,7 @@
-import {z} from 'zod'
+import { z } from "zod";
 
-export const createApiOrdersOrderIdCancelBodyPropertiesReason = z.enum(['changed-mind', 'too-late', 'other']);
+export const createApiOrdersOrderIdCancelBodyPropertiesReason = z.enum([
+  "changed-mind",
+  "too-late",
+  "other",
+]);

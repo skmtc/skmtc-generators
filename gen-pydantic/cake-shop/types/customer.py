@@ -9,6 +9,7 @@ from .._models import BaseModel
 
 class Customer(BaseModel):
     """How to reach a person."""
+
     email: str
 
     phone: str | None = None
@@ -19,5 +20,8 @@ class Customer(BaseModel):
 
     birthday: date | None = None
 
-    loyalty_points: int | None = Field(default=None, validation_alias="loyaltyPoints", serialization_alias="loyaltyPoints")
-
+    loyalty_points: int | None = Field(
+        default=None,
+        validation_alias="loyaltyPoints",
+        serialization_alias="loyaltyPoints",
+    )

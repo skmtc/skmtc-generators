@@ -1,32 +1,32 @@
-import {useMutation, useQueryClient, UseMutationOptions} from '@tanstack/react-query'
+import { useMutation, useQueryClient, UseMutationOptions } from "@tanstack/react-query";
 
-export type UseDeleteApiCakesCakeIdArgs = {cakeId: string};
+export type UseDeleteApiCakesCakeIdArgs = { cakeId: string };
 
-export const useDeleteApiCakesCakeId = (args: UseMutationOptions<void,Error,UseDeleteApiCakesCakeIdArgs,unknown> = {}) => {
-      const queryClient = useQueryClient()
-      
-      const { onSuccess, ...rest } = args
+export const useDeleteApiCakesCakeId = (
+  args: UseMutationOptions<void, Error, UseDeleteApiCakesCakeIdArgs, unknown> = {},
+) => {
+  const queryClient = useQueryClient();
 
-      return useMutation({
-        mutationFn: async ({cakeId}: UseDeleteApiCakesCakeIdArgs) => {
+  const { onSuccess, ...rest } = args;
+
+  return useMutation({
+    mutationFn: async ({ cakeId }: UseDeleteApiCakesCakeIdArgs) => {
       return fetch(`/cakes/${cakeId}`, {
-        method: 'DELETE',
-        
-        
+        method: "DELETE",
       }).then(async (res) => {
         if (!res.ok) {
-          throw new Error(await res.text())
+          throw new Error(await res.text());
         }
 
-        return
-      })
+        return;
+      });
     },
-        onSuccess: (...successArgs) => {
-          // Invalidate and refetch
-          void queryClient.invalidateQueries({ queryKey: ['cakes'] })
+    onSuccess: (...successArgs) => {
+      // Invalidate and refetch
+      void queryClient.invalidateQueries({ queryKey: ["cakes"] });
 
-           onSuccess?.(...successArgs)
-        },
-        ...rest
-      })
-    };
+      onSuccess?.(...successArgs);
+    },
+    ...rest,
+  });
+};

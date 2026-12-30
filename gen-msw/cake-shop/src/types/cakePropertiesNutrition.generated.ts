@@ -1,1 +1,1 @@
-export type CakePropertiesNutrition = {[key: string]: number};
+export type CakePropertiesNutrition = { [key: string]: number };

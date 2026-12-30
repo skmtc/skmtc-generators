@@ -34,8 +34,10 @@ shows its output for the operations `listCakes` (`GET /cakes`) and
 gen-shadcn-table writes a table only for an operation that answers with a
 list of objects, so it shows `listCakes`.
 
-The code below is the output as the generator writes it, with no formatter.
-Skmtc does not format code: your project's formatter does.
+The code below is the output, formatted with `oxfmt` and its default options.
+For the same text in your project, put `"format": [{ "formatter": "oxfmt" }]`
+in the `settings` of `skmtc.config.json`. Without it, Skmtc does not format
+the files.
 
 <!-- cake-shop:start -->
 
@@ -44,30 +46,23 @@ Skmtc does not format code: your project's formatter does.
 `src/tables/CakesTable.generated.tsx`:
 
 ```tsx
-import type {Cake} from '@/types/cake.generated.ts'
-import {DataTableColumnHeader} from '@/components/data-table/data-table-column-header'
-import {useGetApiCakes} from '@/services/useGetApiCakes.generated.ts'
-import {DataTable} from '@/components/data-table/data-table.tsx'
+import type { Cake } from "@/types/cake.generated.ts";
+import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { useGetApiCakes } from "@/services/useGetApiCakes.generated.ts";
+import { DataTable } from "@/components/data-table/data-table.tsx";
 
 const columns = [];
 
 export const CakesTable = () => {
-  const { data } = useGetApiCakes({})
+  const { data } = useGetApiCakes({});
 
-  console.log("useGetApiCakes", data)
+  console.log("useGetApiCakes", data);
 
   return (
-  <div className="flex flex-col gap-4 p-4 w-full">
-    
-      
-      
-    
-    <DataTable
-      columns={columns}
-      data={data?.items ?? []}
-    />
-  </div>
-  )
+    <div className="flex flex-col gap-4 p-4 w-full">
+      <DataTable columns={columns} data={data?.items ?? []} />
+    </div>
+  );
 };
 ```
 

@@ -5,5 +5,5 @@ package orders
 // The shop sends the order to an address.
 type Shipping struct {
 	Address ShippingPropertiesAddress `json:"address"`
-	Courier *string `json:"courier,omitzero"`
+	Courier *string                   `json:"courier,omitzero"`
 }

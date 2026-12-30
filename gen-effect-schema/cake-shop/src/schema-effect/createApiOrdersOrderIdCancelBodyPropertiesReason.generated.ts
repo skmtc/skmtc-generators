@@ -1,3 +1,7 @@
-import {Schema} from 'effect'
+import { Schema } from "effect";
 
-export const CreateApiOrdersOrderIdCancelBodyPropertiesReason = Schema.Literals(["changed-mind", "too-late", "other"]);
+export const CreateApiOrdersOrderIdCancelBodyPropertiesReason = Schema.Literals([
+  "changed-mind",
+  "too-late",
+  "other",
+]);

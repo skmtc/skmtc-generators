@@ -134,8 +134,10 @@ Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
 part of OpenAPI that Skmtc supports. Each stock generator shows its output
 for the same two models, `Cake` and `Order`, so you can compare generators.
 
-The files below are the output as the generator writes it, with no
-formatter. Skmtc does not format code: your project's formatter does.
+The files below are the output, formatted with `ruff` and its default
+options. For the same text in your project, put
+`"format": [{ "formatter": "ruff" }]` in the `settings` of
+`skmtc.config.json`. Without it, Skmtc does not format the files.
 
 <!-- cake-shop:start -->
 
@@ -159,6 +161,7 @@ from .money import Money
 
 class Cake(BaseModel):
     """A cake that the shop sells."""
+
     id: UUID | None = None
 
     name: str
@@ -181,13 +184,19 @@ class Cake(BaseModel):
 
     nutrition: CakePropertiesNutrition | None = None
 
-    recipe_notes: str | None = Field(default=None, validation_alias="recipeNotes", serialization_alias="recipeNotes")
+    recipe_notes: str | None = Field(
+        default=None, validation_alias="recipeNotes", serialization_alias="recipeNotes"
+    )
     """Notes for the bakers. The shop does not send them back."""
     shape: str | None = None
     """Use `tags`."""
-    retired_at: datetime | None = Field(default=None, validation_alias="retiredAt", serialization_alias="retiredAt")
+    retired_at: datetime | None = Field(
+        default=None, validation_alias="retiredAt", serialization_alias="retiredAt"
+    )
 
-    created_at: datetime | None = Field(default=None, validation_alias="createdAt", serialization_alias="createdAt")
+    created_at: datetime | None = Field(
+        default=None, validation_alias="createdAt", serialization_alias="createdAt"
+    )
 ```
 
 `types/order.py`:
@@ -210,6 +219,7 @@ from .priority import Priority
 
 class Order(BaseModel):
     """An order that the shop took."""
+
     id: UUID | None = None
 
     customer: Customer
@@ -224,11 +234,15 @@ class Order(BaseModel):
 
     delivery: OrderPropertiesDelivery
 
-    gift_wrap: bool | None = Field(default=None, validation_alias="giftWrap", serialization_alias="giftWrap")
+    gift_wrap: bool | None = Field(
+        default=None, validation_alias="giftWrap", serialization_alias="giftWrap"
+    )
 
     notes: str | None = None
 
-    placed_at: datetime = Field(validation_alias="placedAt", serialization_alias="placedAt")
+    placed_at: datetime = Field(
+        validation_alias="placedAt", serialization_alias="placedAt"
+    )
 ```
 
 <!-- cake-shop:end -->

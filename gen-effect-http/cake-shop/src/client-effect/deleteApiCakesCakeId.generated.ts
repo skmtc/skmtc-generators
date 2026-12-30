@@ -1,7 +1,9 @@
-import {Schema, Effect} from 'effect'
-import {HttpClient, HttpClientRequest} from 'effect/http'
+import { Schema, Effect } from "effect";
+import { HttpClient, HttpClientRequest } from "effect/http";
 
-export const DeleteApiCakesCakeIdParams = Schema.Struct({cakeId: Schema.String.check(Schema.isGUID())});
+export const DeleteApiCakesCakeIdParams = Schema.Struct({
+  cakeId: Schema.String.check(Schema.isGUID()),
+});
 
 export const deleteApiCakesCakeId = (params: typeof DeleteApiCakesCakeIdParams.Type) =>
   Effect.gen(function* () {

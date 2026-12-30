@@ -1,23 +1,23 @@
-import {supabase} from '@/lib/supabase'
-import {useQuery} from '@tanstack/react-query'
+import { supabase } from "@/lib/supabase";
+import { useQuery } from "@tanstack/react-query";
 
-export type UseGetApiCakesCakeIdPhotoArgs = {cakeId: string};
+export type UseGetApiCakesCakeIdPhotoArgs = { cakeId: string };
 
-export const useGetApiCakesCakeIdPhoto = ({cakeId}: UseGetApiCakesCakeIdPhotoArgs) => {
-      const result = useQuery({
-        queryKey: ['cakes', cakeId],
-        queryFn: async () => {
+export const useGetApiCakesCakeIdPhoto = ({ cakeId }: UseGetApiCakesCakeIdPhotoArgs) => {
+  const result = useQuery({
+    queryKey: ["cakes", cakeId],
+    queryFn: async () => {
       const { data, error } = await supabase.functions.invoke(`/cakes/${cakeId}/photo`, {
-        method: 'GET'
-      })
+        method: "GET",
+      });
 
       if (error) {
-        throw error
+        throw error;
       }
 
-      return
-    }
-      })
+      return;
+    },
+  });
 
-      return result
-    };
+  return result;
+};

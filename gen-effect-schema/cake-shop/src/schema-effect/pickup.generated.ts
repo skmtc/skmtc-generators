@@ -1,3 +1,3 @@
-import {Schema} from 'effect'
+import { Schema } from "effect";
 
-export const Pickup = Schema.Struct({pickupAt: Schema.String});
+export const Pickup = Schema.Struct({ pickupAt: Schema.String });

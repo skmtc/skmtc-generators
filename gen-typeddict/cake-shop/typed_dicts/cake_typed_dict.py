@@ -10,6 +10,7 @@ from .money_typed_dict import MoneyTypedDict
 
 class CakeTypedDict(TypedDict):
     """A cake that the shop sells."""
+
     id: NotRequired[str]
 
     name: str
@@ -39,4 +40,3 @@ class CakeTypedDict(TypedDict):
     retiredAt: NotRequired[str | None]
 
     createdAt: NotRequired[str]
-

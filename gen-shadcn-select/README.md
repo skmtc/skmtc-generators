@@ -34,8 +34,10 @@ shows its output for the operations `listCakes` (`GET /cakes`) and
 gen-shadcn-select writes a select only for an operation that answers with
 a list of objects, so it shows `listCakes`.
 
-The code below is the output as the generator writes it, with no formatter.
-Skmtc does not format code: your project's formatter does.
+The code below is the output, formatted with `oxfmt` and its default options.
+For the same text in your project, put `"format": [{ "formatter": "oxfmt" }]`
+in the `settings` of `skmtc.config.json`. Without it, Skmtc does not format
+the files.
 
 <!-- cake-shop:start -->
 
@@ -44,48 +46,54 @@ Skmtc does not format code: your project's formatter does.
 `src/inputs/CakesSelect.generated.tsx`:
 
 ```tsx
-import {useGetApiCakes} from '@/services/useGetApiCakes.generated.ts'
-import {SelectItem, Select, SelectContent, SelectTrigger, SelectValue} from '@/components/ui/select.tsx'
-import {FormField, FormItem, FormLabel, FormControl, FormMessage} from '@/components/ui/form'
-import {Lens} from '@hookform/lenses'
+import { useGetApiCakes } from "@/services/useGetApiCakes.generated.ts";
+import {
+  SelectItem,
+  Select,
+  SelectContent,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select.tsx";
+import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import { Lens } from "@hookform/lenses";
 
-export type CakesSelectProps = {onChange: (value: string) => void, value: string, placeholder: string};
+export type CakesSelectProps = {
+  onChange: (value: string) => void;
+  value: string;
+  placeholder: string;
+};
 
 export const CakesSelect = (props: CakesSelectProps) => {
-
-
-  const { data } = useGetApiCakes({})
+  const { data } = useGetApiCakes({});
 
   return (
     <Select onValueChange={props.onChange} defaultValue={props.value}>
       <SelectTrigger className="w-full">
         <SelectValue placeholder={props.placeholder} />
       </SelectTrigger>
-      <SelectContent>{data?.items?.map(item => (
-        <SelectItem key={item.id} value={item.id}>
-          {item.id}
-        </SelectItem>
-      ))}</SelectContent>
+      <SelectContent>
+        {data?.items?.map((item) => (
+          <SelectItem key={item.id} value={item.id}>
+            {item.id}
+          </SelectItem>
+        ))}
+      </SelectContent>
     </Select>
-  )
+  );
 };
 
 export type CakesSelectFieldProps = {
-  lens: Lens<string>
-  label?: string
-  placeholder?: string
+  lens: Lens<string>;
+  label?: string;
+  placeholder?: string;
 };
 
-export const CakesSelectField = ({
-  label,
-  lens,
-  placeholder
-}: CakesSelectFieldProps) => {
-  if(!lens) {
-    return null
+export const CakesSelectField = ({ label, lens, placeholder }: CakesSelectFieldProps) => {
+  if (!lens) {
+    return null;
   }
 
-  const { control, name } = lens.interop()
+  const { control, name } = lens.interop();
 
   return (
     <FormField
@@ -95,17 +103,13 @@ export const CakesSelectField = ({
         <FormItem className="flex flex-col gap-2 px-px">
           {label && <FormLabel>{label}</FormLabel>}
           <FormControl>
-            <CakesSelect
-              onChange={onChange}
-              value={value}
-              placeholder={placeholder}
-            />
+            <CakesSelect onChange={onChange} value={value} placeholder={placeholder} />
           </FormControl>
           <FormMessage />
         </FormItem>
       )}
     />
-  )
+  );
 };
 ```
 

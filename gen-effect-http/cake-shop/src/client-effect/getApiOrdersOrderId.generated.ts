@@ -1,8 +1,10 @@
-import {Schema, Effect} from 'effect'
-import {Order} from '@/schema-effect/order.generated.ts'
-import {HttpClient, HttpClientRequest, HttpClientResponse} from 'effect/http'
+import { Schema, Effect } from "effect";
+import { Order } from "@/schema-effect/order.generated.ts";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-export const GetApiOrdersOrderIdParams = Schema.Struct({orderId: Schema.String.check(Schema.isGUID())});
+export const GetApiOrdersOrderIdParams = Schema.Struct({
+  orderId: Schema.String.check(Schema.isGUID()),
+});
 
 export const getApiOrdersOrderId = (params: typeof GetApiOrdersOrderIdParams.Type) =>
   Effect.gen(function* () {

@@ -90,8 +90,10 @@ Cake Shop is the example API of Skmtc: one OpenAPI document that uses each
 part of OpenAPI that Skmtc supports. Each stock generator shows its output
 for the same two models, `Cake` and `Order`, so you can compare generators.
 
-The files below are the output as the generator writes it, with no
-formatter. Skmtc does not format code: your project's formatter does.
+The files below are the output, formatted with `oxfmt` and its default
+options. For the same text in your project, put
+`"format": [{ "formatter": "oxfmt" }]` in the `settings` of
+`skmtc.config.json`. Without it, Skmtc does not format the files.
 
 <!-- cake-shop:start -->
 
@@ -100,27 +102,57 @@ formatter. Skmtc does not format code: your project's formatter does.
 `src/types/cake.generated.ts`:
 
 ```ts
-import {z} from 'zod'
-import {flavor} from '@/types/flavor.generated.ts'
-import {money} from '@/types/money.generated.ts'
-import {decoration} from '@/types/decoration.generated.ts'
-import {cakePropertiesNutrition} from '@/types/cakePropertiesNutrition.generated.ts'
+import { z } from "zod";
+import { flavor } from "@/types/flavor.generated.ts";
+import { money } from "@/types/money.generated.ts";
+import { decoration } from "@/types/decoration.generated.ts";
+import { cakePropertiesNutrition } from "@/types/cakePropertiesNutrition.generated.ts";
 
-export const cake = z.object({id: z.guid(), name: z.string().min(1).max(80), sku: z.string().regex(/^CK-[0-9]{4}$/u).optional(), flavor: flavor, price: money, layers: z.number().int().gte(1).lte(12), vegan: z.boolean().optional(), rating: z.number().gte(0).lte(5).optional(), tags: z.array(z.string()).optional(), decoration: decoration.optional(), nutrition: cakePropertiesNutrition.optional(), recipeNotes: z.string().optional(), shape: z.string().optional(), retiredAt: z.iso.datetime({ offset: true }).nullable().optional(), createdAt: z.iso.datetime({ offset: true })});
+export const cake = z.object({
+  id: z.guid(),
+  name: z.string().min(1).max(80),
+  sku: z
+    .string()
+    .regex(/^CK-[0-9]{4}$/u)
+    .optional(),
+  flavor: flavor,
+  price: money,
+  layers: z.number().int().gte(1).lte(12),
+  vegan: z.boolean().optional(),
+  rating: z.number().gte(0).lte(5).optional(),
+  tags: z.array(z.string()).optional(),
+  decoration: decoration.optional(),
+  nutrition: cakePropertiesNutrition.optional(),
+  recipeNotes: z.string().optional(),
+  shape: z.string().optional(),
+  retiredAt: z.iso.datetime({ offset: true }).nullable().optional(),
+  createdAt: z.iso.datetime({ offset: true }),
+});
 ```
 
 `src/types/order.generated.ts`:
 
 ```ts
-import {z} from 'zod'
-import {customer} from '@/types/customer.generated.ts'
-import {orderItem} from '@/types/orderItem.generated.ts'
-import {orderStatus} from '@/types/orderStatus.generated.ts'
-import {priority} from '@/types/priority.generated.ts'
-import {money} from '@/types/money.generated.ts'
-import {orderPropertiesDelivery} from '@/types/orderPropertiesDelivery.generated.ts'
+import { z } from "zod";
+import { customer } from "@/types/customer.generated.ts";
+import { orderItem } from "@/types/orderItem.generated.ts";
+import { orderStatus } from "@/types/orderStatus.generated.ts";
+import { priority } from "@/types/priority.generated.ts";
+import { money } from "@/types/money.generated.ts";
+import { orderPropertiesDelivery } from "@/types/orderPropertiesDelivery.generated.ts";
 
-export const order = z.object({id: z.guid(), customer: customer, items: z.array(orderItem), status: orderStatus, priority: priority.optional(), total: money, delivery: orderPropertiesDelivery, giftWrap: z.boolean().optional(), notes: z.string().max(500).nullable().optional(), placedAt: z.iso.datetime({ offset: true })});
+export const order = z.object({
+  id: z.guid(),
+  customer: customer,
+  items: z.array(orderItem),
+  status: orderStatus,
+  priority: priority.optional(),
+  total: money,
+  delivery: orderPropertiesDelivery,
+  giftWrap: z.boolean().optional(),
+  notes: z.string().max(500).nullable().optional(),
+  placedAt: z.iso.datetime({ offset: true }),
+});
 ```
 
 <!-- cake-shop:end -->

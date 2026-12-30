@@ -6,6 +6,7 @@ from .problem_properties_errors_items import ProblemPropertiesErrorsItems
 
 class Problem(BaseModel):
     """Why a request failed."""
+
     type: str | None = None
 
     title: str
@@ -15,4 +16,3 @@ class Problem(BaseModel):
     detail: str | None = None
 
     errors: list[ProblemPropertiesErrorsItems] | None = None
-

@@ -15,6 +15,7 @@ from .priority import Priority
 
 class Order(BaseModel):
     """An order that the shop took."""
+
     id: UUID | None = None
 
     customer: Customer
@@ -29,9 +30,12 @@ class Order(BaseModel):
 
     delivery: OrderPropertiesDelivery
 
-    gift_wrap: bool | None = Field(default=None, validation_alias="giftWrap", serialization_alias="giftWrap")
+    gift_wrap: bool | None = Field(
+        default=None, validation_alias="giftWrap", serialization_alias="giftWrap"
+    )
 
     notes: str | None = None
 
-    placed_at: datetime = Field(validation_alias="placedAt", serialization_alias="placedAt")
-
+    placed_at: datetime = Field(
+        validation_alias="placedAt", serialization_alias="placedAt"
+    )

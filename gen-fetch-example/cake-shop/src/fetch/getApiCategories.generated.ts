@@ -1,5 +1,5 @@
 export const getApiCategories = async () => {
-  const res = await fetch('/categories', { method: 'GET' })
+  const res = await fetch("/categories", { method: "GET" });
 
-  return res.json()
+  return res.json();
 };

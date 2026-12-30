@@ -5,7 +5,7 @@ from .._models import BaseModel
 
 class Contact(BaseModel):
     """How to reach a person."""
+
     email: str
 
     phone: str | None = None
-

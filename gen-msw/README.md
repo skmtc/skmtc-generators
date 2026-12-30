@@ -26,8 +26,10 @@ part of OpenAPI that Skmtc supports. Each stock generator of operations
 shows its output for the same two operations, `listCakes` (`GET /cakes`)
 and `createOrder` (`POST /orders`), so you can compare generators.
 
-The code below is the output as the generator writes it, with no formatter.
-Skmtc does not format code: your project's formatter does.
+The code below is the output, formatted with `oxfmt` and its default options.
+For the same text in your project, put `"format": [{ "formatter": "oxfmt" }]`
+in the `settings` of `skmtc.config.json`. Without it, Skmtc does not format
+the files.
 
 <!-- cake-shop:start -->
 
@@ -36,22 +38,22 @@ Skmtc does not format code: your project's formatter does.
 From `src/mocks/handlers.generated.ts`:
 
 ```ts
-export const getCakesHandler = http.get<never, never, CakePage>('/cakes', () => {
+export const getCakesHandler = http.get<never, never, CakePage>("/cakes", () => {
   return HttpResponse.json({
-  "items": [
-    {
-      "name": "Black Forest"
-    }
-  ]
-})
+    items: [
+      {
+        name: "Black Forest",
+      },
+    ],
+  });
 });
 ```
 
 From `src/mocks/handlers.generated.ts`:
 
 ```ts
-export const postOrdersHandler = http.post<never, NewOrder, Order>('/orders', () => {
-  return HttpResponse.json(undefined)
+export const postOrdersHandler = http.post<never, NewOrder, Order>("/orders", () => {
+  return HttpResponse.json(undefined);
 });
 ```
 

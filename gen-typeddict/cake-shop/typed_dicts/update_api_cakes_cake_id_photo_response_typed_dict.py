@@ -5,4 +5,3 @@ from typing import TypedDict
 
 class UpdateApiCakesCakeIdPhotoResponseTypedDict(TypedDict):
     url: str
-

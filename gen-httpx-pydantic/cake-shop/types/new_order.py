@@ -11,7 +11,10 @@ from .priority import Priority
 
 class NewOrder(BaseModel):
     """An order as a customer places it."""
-    customer_id: UUID = Field(validation_alias="customerId", serialization_alias="customerId")
+
+    customer_id: UUID = Field(
+        validation_alias="customerId", serialization_alias="customerId"
+    )
 
     items: list[OrderItem]
 
@@ -19,7 +22,8 @@ class NewOrder(BaseModel):
 
     priority: Priority | None = None
 
-    gift_wrap: bool | None = Field(default=None, validation_alias="giftWrap", serialization_alias="giftWrap")
+    gift_wrap: bool | None = Field(
+        default=None, validation_alias="giftWrap", serialization_alias="giftWrap"
+    )
 
     notes: str | None = None
-

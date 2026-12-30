@@ -1,3 +1,3 @@
-import * as v from 'valibot'
+import * as v from "valibot";
 
-export const flavor = v.picklist(['chocolate', 'vanilla', 'lemon', 'carrot', 'red-velvet']);
+export const flavor = v.picklist(["chocolate", "vanilla", "lemon", "carrot", "red-velvet"]);

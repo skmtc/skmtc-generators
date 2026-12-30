@@ -5,6 +5,7 @@ from typing import NotRequired, TypedDict
 
 class OrderItemTypedDict(TypedDict):
     """One cake of an order, and how many of it."""
+
     cakeId: str
 
     quantity: int

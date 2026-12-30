@@ -4,10 +4,10 @@ package api
 
 // An order as a customer places it.
 type NewOrder struct {
-	CustomerID string `json:"customerId"`
-	Items []OrderItem `json:"items"`
-	Delivery NewOrderPropertiesDelivery `json:"delivery"`
-	Priority *Priority `json:"priority,omitzero"`
-	GiftWrap *bool `json:"giftWrap,omitzero"`
-	Notes *string `json:"notes,omitzero"`
+	CustomerID string                     `json:"customerId"`
+	Items      []OrderItem                `json:"items"`
+	Delivery   NewOrderPropertiesDelivery `json:"delivery"`
+	Priority   *Priority                  `json:"priority,omitzero"`
+	GiftWrap   *bool                      `json:"giftWrap,omitzero"`
+	Notes      *string                    `json:"notes,omitzero"`
 }

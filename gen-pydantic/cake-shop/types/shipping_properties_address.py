@@ -13,4 +13,3 @@ class ShippingPropertiesAddress(BaseModel):
     postcode: str
 
     country: str
-

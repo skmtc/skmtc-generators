@@ -1,3 +1,3 @@
-import {z} from 'zod'
+import { z } from "zod";
 
-export const pickup = z.object({pickupAt: z.iso.datetime({ offset: true })});
+export const pickup = z.object({ pickupAt: z.iso.datetime({ offset: true }) });

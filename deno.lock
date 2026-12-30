@@ -4,6 +4,7 @@
     "jsr:@skmtc/cake-shop@0.5.0": "0.5.0",
     "jsr:@skmtc/core@0.85": "0.85.0",
     "jsr:@skmtc/core@0.85.0": "0.85.0",
+    "jsr:@skmtc/format@0.2.0": "0.2.0",
     "jsr:@skmtc/lang-blood@0.2.0": "0.2.0",
     "jsr:@skmtc/lang-csharp@0.10.0": "0.10.0",
     "jsr:@skmtc/lang-erlang@0.2.0": "0.2.0",
@@ -34,6 +35,8 @@
     "jsr:@std/path@^1.1.2": "1.1.6",
     "jsr:@std/path@^1.1.5": "1.1.6",
     "jsr:@std/yaml@1": "1.3.0",
+    "npm:@wasm-fmt/gofmt@0.8.0": "0.8.0",
+    "npm:@wasm-fmt/ruff_fmt@0.17.7": "0.17.7",
     "npm:arktype@2.2.3": "2.2.3",
     "npm:openapi-types@^12.1.3": "12.1.3",
     "npm:tiny-invariant@1.3.3": "1.3.3",
@@ -58,6 +61,16 @@
         "npm:openapi-types",
         "npm:tiny-invariant@1.3.3",
         "npm:valibot"
+      ]
+    },
+    "@skmtc/format@0.2.0": {
+      "integrity": "85a8223eca7a5f87e491f6bd9708fb2c7ca4a34fb7731e2ba3ed8fd6b4e4708d",
+      "dependencies": [
+        "jsr:@skmtc/core@0.85",
+        "jsr:@std/encoding",
+        "jsr:@std/path@^1.0.9",
+        "npm:@wasm-fmt/gofmt",
+        "npm:@wasm-fmt/ruff_fmt"
       ]
     },
     "@skmtc/lang-blood@0.2.0": {
@@ -220,6 +233,21 @@
     "@ark/util@0.56.2": {
       "integrity": "sha512-9kU2sUE38FZEGG7l3hamYMBieLYEJh2L1mrYD2eXpT+78EnQSV1bhjxJhnxGBMSTbtwpBSDNSK+K60WvaI/DTQ=="
     },
+    "@wasm-fmt/gofmt@0.8.0": {
+      "integrity": "sha512-QJzbRk5W6vK7DNpK4KK3RGeL7wWYKbcW6JxjH+4FD+zZY6L+9YnB443Jjs4eFd7HWn8e8IpZN14amAjPIrtwYA==",
+      "dependencies": [
+        "@wasm-fmt/runtime"
+      ]
+    },
+    "@wasm-fmt/ruff_fmt@0.17.7": {
+      "integrity": "sha512-GXrDQtQ0Q5rwm3Zfh1QlL2glAXUUV5vKZ5hNRWwQw/XVX3zn7/jrM37fKin1WUO8AWtdx9yLCB9IkXh+KUUEIQ==",
+      "dependencies": [
+        "@wasm-fmt/runtime"
+      ]
+    },
+    "@wasm-fmt/runtime@0.2.1": {
+      "integrity": "sha512-MMEcnEKGtUmxga18vgGVUXFl4zBeDV8OC5b7us0lOZOF1N7Rfk/u8Y3MgOVzj3f7J7+nbFIt6OPBX9nFsfJ+4g=="
+    },
     "arkregex@0.0.8": {
       "integrity": "sha512-PJcx6G1kQTgLKPUbeYlYecDRaKq15AMSGVajlKFYWlPeJRQL+j3dKE6tyMs40HZ99djS1l9Vhl3ezAHy9JBIqQ==",
       "dependencies": [
@@ -258,6 +286,7 @@
     "dependencies": [
       "jsr:@skmtc/cake-shop@0.5.0",
       "jsr:@skmtc/core@0.85.0",
+      "jsr:@skmtc/format@0.2.0",
       "jsr:@std/assert@1",
       "jsr:@std/encoding@^1.0.10",
       "jsr:@std/fmt@1",

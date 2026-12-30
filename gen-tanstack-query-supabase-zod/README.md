@@ -27,8 +27,10 @@ part of OpenAPI that Skmtc supports. Each stock generator of operations
 shows its output for the same two operations, `listCakes` (`GET /cakes`)
 and `createOrder` (`POST /orders`), so you can compare generators.
 
-The code below is the output as the generator writes it, with no formatter.
-Skmtc does not format code: your project's formatter does.
+The code below is the output, formatted with `oxfmt` and its default options.
+For the same text in your project, put `"format": [{ "formatter": "oxfmt" }]`
+in the `settings` of `skmtc.config.json`. Without it, Skmtc does not format
+the files.
 
 <!-- cake-shop:start -->
 
@@ -37,71 +39,87 @@ Skmtc does not format code: your project's formatter does.
 `src/services/useGetApiCakes.generated.ts`:
 
 ```ts
-import {cakePage} from '@/types/cakePage.generated.ts'
-import type {Flavor} from '@/types/flavor.generated.ts'
-import {supabase} from '@/lib/supabase'
-import {useQuery, keepPreviousData} from '@tanstack/react-query'
+import { cakePage } from "@/types/cakePage.generated.ts";
+import type { Flavor } from "@/types/flavor.generated.ts";
+import { supabase } from "@/lib/supabase";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 
-export type UseGetApiCakesArgs = {flavor?: Flavor | undefined, vegan?: boolean | undefined, tags?: Array<string> | undefined, limit?: number | undefined, cursor?: string | undefined, 'X-Request-Id'?: string | undefined};
+export type UseGetApiCakesArgs = {
+  flavor?: Flavor | undefined;
+  vegan?: boolean | undefined;
+  tags?: Array<string> | undefined;
+  limit?: number | undefined;
+  cursor?: string | undefined;
+  "X-Request-Id"?: string | undefined;
+};
 
-export const useGetApiCakes = ({flavor, vegan, tags, limit, cursor, 'X-Request-Id': XRequestId}: UseGetApiCakesArgs) => {      
-      const result = useQuery({
-        queryKey: ['cakes', flavor, vegan, tags, limit, cursor, XRequestId],
-        queryFn: async () => {
+export const useGetApiCakes = ({
+  flavor,
+  vegan,
+  tags,
+  limit,
+  cursor,
+  "X-Request-Id": XRequestId,
+}: UseGetApiCakesArgs) => {
+  const result = useQuery({
+    queryKey: ["cakes", flavor, vegan, tags, limit, cursor, XRequestId],
+    queryFn: async () => {
       const { data, error } = await supabase.functions.invoke(`/cakes`, {
-        method: 'GET',
-      })
+        method: "GET",
+      });
 
       if (error) {
-        throw error
+        throw error;
       }
 
-      return cakePage.parse(data)
+      return cakePage.parse(data);
     },
-        placeholderData: keepPreviousData
-      })
+    placeholderData: keepPreviousData,
+  });
 
-      return result
-    };
+  return result;
+};
 ```
 
 `src/services/useCreateApiOrders.generated.ts`:
 
 ```ts
-import type {NewOrder} from '@/types/newOrder.generated.ts'
-import {order, type Order} from '@/types/order.generated.ts'
-import {supabase} from '@/lib/supabase'
-import {useMutation, useQueryClient, UseMutationOptions} from '@tanstack/react-query'
+import type { NewOrder } from "@/types/newOrder.generated.ts";
+import { order, type Order } from "@/types/order.generated.ts";
+import { supabase } from "@/lib/supabase";
+import { useMutation, useQueryClient, UseMutationOptions } from "@tanstack/react-query";
 
-export type UseCreateApiOrdersArgs = {session?: string | undefined, body: NewOrder};
+export type UseCreateApiOrdersArgs = { session?: string | undefined; body: NewOrder };
 
-export const useCreateApiOrders = (args: UseMutationOptions<Order,Error,UseCreateApiOrdersArgs,unknown> = {}) => {
-      const queryClient = useQueryClient()
-      
-      const { onSuccess, ...rest } = args
+export const useCreateApiOrders = (
+  args: UseMutationOptions<Order, Error, UseCreateApiOrdersArgs, unknown> = {},
+) => {
+  const queryClient = useQueryClient();
 
-      return useMutation({
-        mutationFn: async ({session, body}: UseCreateApiOrdersArgs) => {      
+  const { onSuccess, ...rest } = args;
+
+  return useMutation({
+    mutationFn: async ({ session, body }: UseCreateApiOrdersArgs) => {
       const { data, error } = await supabase.functions.invoke(`/orders`, {
-        method: 'POST',
+        method: "POST",
         body,
-      })
+      });
 
       if (error) {
-        throw error
+        throw error;
       }
 
-      return order.parse(data)
+      return order.parse(data);
     },
-        onSuccess: (...successArgs) => {
-          // Invalidate and refetch
-          void queryClient.invalidateQueries({ queryKey: ['orders']})
+    onSuccess: (...successArgs) => {
+      // Invalidate and refetch
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
 
-           onSuccess?.(...successArgs)
-        },
-        ...rest
-      })
-    };
+      onSuccess?.(...successArgs);
+    },
+    ...rest,
+  });
+};
 ```
 
 <!-- cake-shop:end -->

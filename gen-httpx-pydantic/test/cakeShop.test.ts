@@ -26,8 +26,8 @@ Deno.test('Cake Shop Main - the README shows the output in the repository', asyn
     files: [
       {
         file: 'resources/cakes.py',
-        from: '    def get_api_cakes(self, *, flavor: Flavor | None = None, vegan: bool | None = None, tags: list[str] | None = None, limit: int | None = None, cursor: str | None = None, x_request_id: UUID | None = None) -> CakePage:',
-        to: '        return self._client.request("get", "/cakes", query={"flavor": flavor, "vegan": vegan, "tags": tags, "limit": limit, "cursor": cursor}, headers={"X-Request-Id": x_request_id}, cast_to=CakePage)',
+        from: '    def get_api_cakes(',
+        to: '        )',
       },
       {
         file: 'resources/orders.py',

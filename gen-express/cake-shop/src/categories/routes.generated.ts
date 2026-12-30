@@ -1,24 +1,18 @@
-import {Router, Request, Response, NextFunction} from 'express'
-import {getCategoriesService} from '@/categories/services.ts'
+import { Router, Request, Response, NextFunction } from "express";
+import { getCategoriesService } from "@/categories/services.ts";
 
-export const app = Router()
+export const app = Router();
 
-app.get('/categories',  async (req: Request, res: Response, next: NextFunction) => {
+app.get("/categories", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    
-    
-
-    
-
-    const result = await getCategoriesService({})()
+    const result = await getCategoriesService({})();
 
     if (!result) {
-      return res.status(404).send()
+      return res.status(404).send();
     }
 
-    res.json(result)
+    res.json(result);
   } catch (error) {
-    next(error)
+    next(error);
   }
-})
-;
+});

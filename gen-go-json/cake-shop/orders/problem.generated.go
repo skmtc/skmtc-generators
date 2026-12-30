@@ -4,9 +4,9 @@ package orders
 
 // Why a request failed.
 type Problem struct {
-	Type *string `json:"type,omitzero"`
-	Title string `json:"title"`
-	Status int64 `json:"status"`
-	Detail *string `json:"detail,omitzero"`
+	Type   *string                        `json:"type,omitzero"`
+	Title  string                         `json:"title"`
+	Status int64                          `json:"status"`
+	Detail *string                        `json:"detail,omitzero"`
 	Errors []ProblemPropertiesErrorsItems `json:"errors,omitzero"`
 }

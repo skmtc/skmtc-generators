@@ -7,4 +7,3 @@ class UpdateApiCakesCakeIdPhotoBody(BaseModel):
     file: str
 
     caption: str | None = None
-

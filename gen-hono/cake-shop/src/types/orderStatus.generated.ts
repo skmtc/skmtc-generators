@@ -1,3 +1,3 @@
-import {z} from 'zod'
+import { z } from "zod";
 
-export const orderStatus = z.enum(['placed', 'baking', 'ready', 'delivered', 'cancelled']);
+export const orderStatus = z.enum(["placed", "baking", "ready", "delivered", "cancelled"]);

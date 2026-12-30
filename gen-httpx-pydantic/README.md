@@ -55,9 +55,30 @@ and path: `get_api_cakes` and `create_api_orders`.
 From `resources/cakes.py`:
 
 ```python
-    def get_api_cakes(self, *, flavor: Flavor | None = None, vegan: bool | None = None, tags: list[str] | None = None, limit: int | None = None, cursor: str | None = None, x_request_id: UUID | None = None) -> CakePage:
+    def get_api_cakes(
+        self,
+        *,
+        flavor: Flavor | None = None,
+        vegan: bool | None = None,
+        tags: list[str] | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        x_request_id: UUID | None = None,
+    ) -> CakePage:
         """List the cakes."""
-        return self._client.request("get", "/cakes", query={"flavor": flavor, "vegan": vegan, "tags": tags, "limit": limit, "cursor": cursor}, headers={"X-Request-Id": x_request_id}, cast_to=CakePage)
+        return self._client.request(
+            "get",
+            "/cakes",
+            query={
+                "flavor": flavor,
+                "vegan": vegan,
+                "tags": tags,
+                "limit": limit,
+                "cursor": cursor,
+            },
+            headers={"X-Request-Id": x_request_id},
+            cast_to=CakePage,
+        )
 ```
 
 From `resources/orders.py`:

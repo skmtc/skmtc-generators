@@ -3,9 +3,9 @@
 package api
 
 type ShippingPropertiesAddress struct {
-	Line1 string `json:"line1"`
-	Line2 *string `json:"line2,omitzero"`
-	City string `json:"city"`
-	Postcode string `json:"postcode"`
-	Country string `json:"country"`
+	Line1    string  `json:"line1"`
+	Line2    *string `json:"line2,omitzero"`
+	City     string  `json:"city"`
+	Postcode string  `json:"postcode"`
+	Country  string  `json:"country"`
 }

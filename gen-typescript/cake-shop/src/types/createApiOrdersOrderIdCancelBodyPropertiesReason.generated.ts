@@ -1,1 +1,4 @@
-export type CreateApiOrdersOrderIdCancelBodyPropertiesReason = 'changed-mind' | 'too-late' | 'other';
+export type CreateApiOrdersOrderIdCancelBodyPropertiesReason =
+  | "changed-mind"
+  | "too-late"
+  | "other";

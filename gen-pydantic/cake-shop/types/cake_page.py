@@ -8,7 +8,9 @@ from .cake import Cake
 
 class CakePage(BaseModel):
     """One page of cakes."""
+
     items: list[Cake]
 
-    next_cursor: str | None = Field(default=None, validation_alias="nextCursor", serialization_alias="nextCursor")
-
+    next_cursor: str | None = Field(
+        default=None, validation_alias="nextCursor", serialization_alias="nextCursor"
+    )

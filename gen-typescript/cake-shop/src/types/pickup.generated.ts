@@ -1,1 +1,1 @@
-export type Pickup = {pickupAt: string};
+export type Pickup = { pickupAt: string };

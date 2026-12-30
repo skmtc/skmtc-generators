@@ -13,6 +13,7 @@ from .money import Money
 
 class Cake(BaseModel):
     """A cake that the shop sells."""
+
     id: UUID | None = None
 
     name: str
@@ -35,11 +36,16 @@ class Cake(BaseModel):
 
     nutrition: CakePropertiesNutrition | None = None
 
-    recipe_notes: str | None = Field(default=None, validation_alias="recipeNotes", serialization_alias="recipeNotes")
+    recipe_notes: str | None = Field(
+        default=None, validation_alias="recipeNotes", serialization_alias="recipeNotes"
+    )
     """Notes for the bakers. The shop does not send them back."""
     shape: str | None = None
     """Use `tags`."""
-    retired_at: datetime | None = Field(default=None, validation_alias="retiredAt", serialization_alias="retiredAt")
+    retired_at: datetime | None = Field(
+        default=None, validation_alias="retiredAt", serialization_alias="retiredAt"
+    )
 
-    created_at: datetime | None = Field(default=None, validation_alias="createdAt", serialization_alias="createdAt")
-
+    created_at: datetime | None = Field(
+        default=None, validation_alias="createdAt", serialization_alias="createdAt"
+    )

@@ -7,4 +7,3 @@ class UpdateApiCakesCakeIdPhotoBodyTypedDict(TypedDict):
     file: str
 
     caption: NotRequired[str]
-

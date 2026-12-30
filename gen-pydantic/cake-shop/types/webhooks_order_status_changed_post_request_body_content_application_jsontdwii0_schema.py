@@ -7,8 +7,9 @@ from .._models import BaseModel
 from .order_status import OrderStatus
 
 
-class WebhooksOrderStatusChangedPostRequestBodyContentApplicationJsontdwii0Schema(BaseModel):
+class WebhooksOrderStatusChangedPostRequestBodyContentApplicationJsontdwii0Schema(
+    BaseModel
+):
     order_id: UUID = Field(validation_alias="orderId", serialization_alias="orderId")
 
     status: OrderStatus
-
