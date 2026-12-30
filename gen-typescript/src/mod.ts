@@ -50,6 +50,12 @@ export const toTypescriptEntry = (options: TypescriptEntryOptions = {}) => {
     id: denoJson.name,
     toEnrichmentSchema,
     projections: typescriptProjections,
+    // Only `main`: a model has one type. Each reference to a model names
+    // the type of `main`, and the one setting of a model is its name. The
+    // run reports another variant as `notSupported`.
+    isSupported({ variant }) {
+      return variant === 'main'
+    },
     transform({ context, ref }) {
       context.insert({ projection: TsProjection, ref })
     }
