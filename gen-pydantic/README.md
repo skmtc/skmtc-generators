@@ -367,7 +367,7 @@ Two more changes for such an enum:
 
 0.2.0 fixes a fault of 0.1.1: two inline objects with one class name in
 one file got one class, and the second had the fields of the first, with
-no error. Such a document now fails the run (see "Limits").
+no error. Now each object gets a class of its own.
 
 The name of an inline class changes in these cases. Code that names
 such a class must change with it.
@@ -380,8 +380,8 @@ such a class must change with it.
 | Under a key that has non-ASCII letters or numbers, and no ASCII letter or digit, such as `名前` or `１` | The key is left out: `Order`, `OrderItem` | The code points of the key: `OrderU540DU524D`, `OrderU540DU524DItem` |
 | Named as `BaseModel`, `Field`, `Literal` or `UUID` | The run failed if the file also bound that name. If not, the name had no underscore (`UUID`) | A trailing underscore: `BaseModel_` |
 
-Documents that gave correct output with 0.1.1 can fail: two inline
-objects with one class name in one file, also when their shapes are the
-same (`line` items and `lineItem`); a new name that another inline class
-has (responses `schema` and `Schema`); a new name that an imported model
-has (`ResponseSchema`, or `UUID_`).
+Two inline objects can still give one class name, and the run does not
+fail. For the properties `line_item` and `lineItem`, one class has a hash
+in its name (`OrderPropertiesLineItem1f7g95j`). For the response
+components `schema` and `Schema`, the second class has a number
+(`SchemaResponse2`), and the run gives a `DUPLICATE_NAME` warning.

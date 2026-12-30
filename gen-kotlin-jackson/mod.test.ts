@@ -1013,3 +1013,36 @@ Deno.test('additionalProperties of `true` and of `{}` give the same output, alon
   assertStringIncludes(open['com/example/models/Cake.generated.kt'], 'val additionalProperties: MutableMap<String, Any?> = mutableMapOf()')
   assertEquals(toOpen({}), open)
 })
+
+Deno.test('deduplicate none: the second of two models with one name fails the run', () => {
+  const { artifacts, manifest } = toArtifacts({
+    traceId: 'kotlin-jackson-test',
+    spanId: 'names',
+    startAt: Date.now(),
+    document: {
+      type: 'oas',
+      value: {
+        openapi: '3.0.3',
+        info: { title: 'Names', version: '1.0.0' },
+        paths: {},
+        components: { schemas: { pet: { type: 'string' }, Pet: { type: 'integer' } } },
+      },
+    },
+    settings: {
+      basePath: './src',
+      generate: { deduplicate: 'none' },
+      enrichments: { [entry.id]: { _generator: { basePackage: 'com.example' } } },
+    },
+    stackTrail: new StackTrail([]),
+    silent: true,
+    toGeneratorConfigMap: (() => ({ [entry.id]: entry })) as Parameters<
+      typeof toArtifacts
+    >[0]['toGeneratorConfigMap'],
+  })
+
+  assertEquals(artifacts, {})
+  assertStringIncludes(
+    manifest.parseIssues.find(({ type }) => type === 'RUN_FAILED')?.message ?? '',
+    "Registered definition mismatch: 'Pet' in file '@/com/example/Pet.generated.kt'",
+  )
+})

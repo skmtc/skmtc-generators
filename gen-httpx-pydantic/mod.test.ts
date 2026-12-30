@@ -521,3 +521,28 @@ Deno.test('a parameter named as its own Python name keeps it, and each other nam
 `,
   )
 })
+
+Deno.test('two inline objects of one class name in one resource: each is a model', () => {
+  const inline = (key: string) => ({ type: 'object', properties: { [key]: { type: 'string' } } })
+  const schema = { type: 'object', properties: { line_item: inline('a'), lineItem: inline('b') } }
+
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {
+      '/x': {
+        get: {
+          tags: ['pets'],
+          responses: { '200': { description: 'ok', content: { 'application/json': { schema } } } },
+        },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const output = Object.values(artifacts).join('\n')
+
+  assertStringIncludes(output, 'class GetApiXResponsePropertiesLineItem(BaseModel):')
+  assertStringIncludes(output, 'class GetApiXResponsePropertiesLineItem1f7g95j(BaseModel):')
+})

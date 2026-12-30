@@ -475,3 +475,48 @@ Deno.test('the description next to a reference is prose: an empty one gives no d
   assertEquals(pet.includes('""""""'), false)
   assertStringIncludes(pet, '    blank: Owner\n\n    owner: Owner\n    """Override"""\n')
 })
+
+const inlineObject = (key: string) => ({ type: 'object', properties: { [key]: { type: 'string' } } })
+
+Deno.test('two inline objects of one class name: each has its own class, one with a hash', () => {
+  const { artifacts, manifest } = generate(pydanticEntry, {
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Order: {
+          type: 'object',
+          properties: { line_item: inlineObject('a'), lineItem: inlineObject('b') },
+        },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const output = Object.values(artifacts).join('\n')
+
+  assertStringIncludes(output, 'class OrderPropertiesLineItem(BaseModel):')
+  assertStringIncludes(output, 'class OrderPropertiesLineItem1f7g95j(BaseModel):')
+})
+
+Deno.test('two response components that give one class name: the second has a number', () => {
+  const toResponse = (key: string) => ({
+    description: 'ok',
+    content: { 'application/json': { schema: inlineObject(key) } },
+  })
+  const toPath = (name: string) => ({
+    get: { tags: ['t'], responses: { '200': { $ref: `#/components/responses/${name}` } } },
+  })
+
+  const { artifacts, manifest } = generate(pydanticEntry, {
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: { '/a': toPath('schema'), '/b': toPath('Schema') },
+    components: { responses: { schema: toResponse('a'), Schema: toResponse('b') } },
+  })
+
+  assertStringIncludes(Object.values(artifacts).join('\n'), 'class SchemaResponse2(BaseModel):')
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})

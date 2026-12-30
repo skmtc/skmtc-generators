@@ -263,7 +263,7 @@ you want in `settings.include`. To do more, change the generator: the last colum
 | A JSON response that is a `oneOf` or `anyOf` with no discriminator            | The first member that matches is served, with its keys only       | Declare a discriminator, or put the member with the most keys first. Or serve the body unparsed. `JsonCase.ts`                 |
 | A request with a body and a `Content-Type` that is not JSON, on a JSON route  | Hono does not read the body. The validator gets `{}`              | Refuse the content type in your middleware, before `app`                                                                       |
 | A response with a `1XX` status                                                | No case. A `Response` cannot have that status                     | Nothing: Hono cannot send it                                                                                                   |
-| Two operations that get one name, such as `/items` and `/items?`              | The run fails with `Registered definition mismatch`               | Skip one of them, or correct the document                                                                                      |
+| Two operations that get one name, such as `/items` and `/items?`              | `getApiItemsRoute2`, with a warning. Both call `getApiItems`      | Skip one of them, or correct the document                                                                                      |
 
 A document that is not correct is common. Skmtc reads what the author meant where it can, and
 `skmtc.config.json#settings.parse` changes how it reads. The generator does not repair a document.

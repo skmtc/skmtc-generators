@@ -101,3 +101,25 @@ Deno.test({
     assertEquals(await checkGo({ name: 'api', artifacts, baseFiles }), [])
   },
 })
+
+Deno.test({
+  name: 'typecheck - two operations that give one method name compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const limit = { name: 'limit', in: 'query', schema: { type: 'string' } }
+    const id = { name: 'id', in: 'path', required: true, schema: { type: 'string' } }
+    const toOperation = (parameters: unknown[]) => ({
+      get: { tags: ['pets'], parameters, responses: { '204': { description: 'done' } } },
+    })
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'One name', version: '1.0.0' },
+      paths: { '/pets/{id}': toOperation([id, limit]), '/pets/id': toOperation([limit]) },
+    })
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 2)
+
+    assertEquals(await checkGo({ name: 'api', artifacts, baseFiles }), [])
+  },
+})

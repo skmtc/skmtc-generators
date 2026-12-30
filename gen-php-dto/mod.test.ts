@@ -12,7 +12,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { formsFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.php-dto'
-import { generate } from './test/generate.ts'
+import { generate, settings } from './test/generate.ts'
 
 const intersectionFixture = {
   openapi: '3.0.3',
@@ -924,4 +924,24 @@ Deno.test('additionalProperties of `true` and of `{}` give the same output, alon
   assertStringIncludes(open['src/Model/Holder.php'], '@var array<string, mixed>')
   assertStringIncludes(open['src/Model/Cake.php'], '@var array<string, mixed>')
   assertEquals(toOpen({}), open)
+})
+
+Deno.test('deduplicate none: two components that give one class name fail the run', () => {
+  const { artifacts, manifest } = generate(
+    {
+      openapi: '3.0.3',
+      info: { title: 'Names', version: '1.0.0' },
+      paths: {},
+      components: {
+        schemas: {
+          Order: { type: 'object', properties: { a: { type: 'string' } } },
+          order: { type: 'object', properties: { b: { type: 'string' } } },
+        },
+      },
+    },
+    { ...settings, generate: { deduplicate: 'none' } },
+  )
+
+  assertEquals(artifacts, {})
+  assertStringIncludes(JSON.stringify(manifest), "Registered definition mismatch: 'Order'")
 })

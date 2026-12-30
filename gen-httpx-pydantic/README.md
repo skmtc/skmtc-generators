@@ -401,7 +401,7 @@ Cookies work as before: they belong to the `httpx` client.
 ## Changed in 0.2.0
 
 0.2.0 uses `@skmtc/gen-pydantic` 0.2.0. Some inline classes have a new
-name, and a document with two inline objects of one class name in one
-resource now fails the run. With 0.1.1, the second object got the class
-of the first, with its fields, and no error. The README of
-`@skmtc/gen-pydantic` lists each changed name.
+name. With 0.1.1, the second of two inline objects with one class name got
+the class of the first, with its fields, and no error. Now each object
+gets a class of its own. The README of `@skmtc/gen-pydantic` lists each
+changed name.

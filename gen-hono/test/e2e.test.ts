@@ -315,3 +315,28 @@ Deno.test('e2e - a 3.2 query operation gives no artifact and no error', () => {
   assertEquals(Object.keys(artifacts), [])
   assertNoResultErrors(manifest)
 })
+
+// Both routes call the one handler, `getApiItems`.
+Deno.test('two operations that get one name: the second route has a number and a warning', () => {
+  const operation = { get: { tags: ['items'], responses: { '204': { description: 'done' } } } }
+
+  const { artifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-hono',
+    entry: honoEntry,
+    document: {
+      openapi: '3.0.3',
+      info: { title: 'One name', version: '1.0.0' },
+      paths: { '/items': operation, '/items?': operation },
+    },
+  })
+
+  assertNoResultErrors(manifest)
+
+  const output = artifacts['src/routes/items/getApiItemsRoute.generated.ts']
+
+  assertStringIncludes(output, "export const getApiItemsRoute = new Hono<AppEnv>().get('/items',")
+  assertStringIncludes(output, "export const getApiItemsRoute2 = new Hono<AppEnv>().get('/items?',")
+  assertEquals(output.split('await getApiItems({').length, 3)
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})

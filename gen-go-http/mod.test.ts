@@ -386,3 +386,52 @@ Deno.test('two tags that give one field of the client stop the run', () => {
 
   assertStringIncludes(JSON.stringify(manifest), "both give the field 'ServicesAPI'")
 })
+
+const toPetsOperation = (parameters: unknown[]) => ({
+  get: { tags: ['pets'], parameters, responses: { '204': { description: 'done' } } },
+})
+
+Deno.test('two operations that give one method name: the second method and its options have a number', () => {
+  const limit = { name: 'limit', in: 'query', schema: { type: 'string' } }
+  const id = { name: 'id', in: 'path', required: true, schema: { type: 'string' } }
+
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'One name', version: '1.0.0' },
+    paths: { '/pets/{id}': toPetsOperation([id, limit]), '/pets/id': toPetsOperation([limit]) },
+  })
+
+  const output = artifacts['api/pets_service.generated.go']
+
+  assertStringIncludes(output, 'type GetAPIPetsIDOptions struct')
+  assertStringIncludes(output, 'type GetAPIPetsID2Options struct')
+  assertStringIncludes(output, 'func (s *PetsService) GetAPIPetsID2(')
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})
+
+// The output does not compile: `WebService` is the model, and it has no `client`.
+Deno.test('a tag beside a model of the service name: the service has a number, and its method does not', () => {
+  const schema = { $ref: '#/components/schemas/WebService' }
+
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'One name', version: '1.0.0' },
+    paths: {
+      '/w': {
+        get: {
+          tags: ['web'],
+          responses: { '200': { description: 'ok', content: { 'application/json': { schema } } } },
+        },
+      },
+    },
+    components: {
+      schemas: { WebService: { type: 'object', properties: { a: { type: 'string' } } } },
+    },
+  })
+
+  const output = artifacts['api/web_service.generated.go']
+
+  assertStringIncludes(output, 'type WebService2 service')
+  assertStringIncludes(output, 'func (s *WebService) GetAPIW(')
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})
