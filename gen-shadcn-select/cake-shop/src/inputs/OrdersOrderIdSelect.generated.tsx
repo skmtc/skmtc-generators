@@ -13,13 +13,13 @@ export type OrdersOrderIdSelectProps = {
   orderId: string;
   onChange: (value: string) => void;
   value: string;
-  placeholder: string;
+  placeholder?: string;
 };
 
 export type OrdersOrderIdSelectPathParams = { orderId: string };
 
 export const OrdersOrderIdSelect = (props: OrdersOrderIdSelectProps) => {
-  const { data } = useGetApiOrdersOrderId({ orderId });
+  const { data } = useGetApiOrdersOrderId({ orderId: props.orderId });
 
   return (
     <Select onValueChange={props.onChange} defaultValue={props.value}>
@@ -41,12 +41,13 @@ export type OrdersOrderIdSelectFieldProps = {
   lens: Lens<string>;
   label?: string;
   placeholder?: string;
-};
+} & OrdersOrderIdSelectPathParams;
 
 export const OrdersOrderIdSelectField = ({
   label,
   lens,
   placeholder,
+  ...pathParams
 }: OrdersOrderIdSelectFieldProps) => {
   if (!lens) {
     return null;
@@ -62,7 +63,12 @@ export const OrdersOrderIdSelectField = ({
         <FormItem className="flex flex-col gap-2 px-px">
           {label && <FormLabel>{label}</FormLabel>}
           <FormControl>
-            <OrdersOrderIdSelect onChange={onChange} value={value} placeholder={placeholder} />
+            <OrdersOrderIdSelect
+              {...pathParams}
+              onChange={onChange}
+              value={value}
+              placeholder={placeholder}
+            />
           </FormControl>
           <FormMessage />
         </FormItem>

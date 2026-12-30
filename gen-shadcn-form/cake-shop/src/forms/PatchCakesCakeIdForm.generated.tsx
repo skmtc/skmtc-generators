@@ -17,8 +17,8 @@ import { useEffect } from "react";
 
 export type PatchCakesCakeIdFormProps = {
   cakeId: string;
-  defaultValues: Required<PatchApiCakesCakeIdBody>;
-  onSuccess: () => void;
+  defaultValues?: Required<PatchApiCakesCakeIdBody>;
+  onSuccess?: () => void;
 };
 
 export type PatchCakesCakeIdFormPathParams = { cakeId: string };

@@ -16,7 +16,7 @@ import { Form } from "@/components/ui/form";
 import { useLens } from "@hookform/lenses";
 import { useEffect } from "react";
 
-export type CreateCakesFormProps = { defaultValues: Required<Cake>; onSuccess: () => void };
+export type CreateCakesFormProps = { defaultValues?: Required<Cake>; onSuccess?: () => void };
 
 export type CreateCakesFormPathParams = Record<string, never>;
 

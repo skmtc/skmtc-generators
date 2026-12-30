@@ -1,48 +1,39 @@
-import { Group } from '@skmtc/core/Group'
-import { List } from '@skmtc/core/List'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import { ShadcnSelectApiBase } from './base.ts'
 import { TsProjection } from '@skmtc/gen-typescript'
 import { capitalize } from '@skmtc/core/strings'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { PathParamsPattern } from './PathParamsPattern.ts'
 
+/** The type of the path parameters of the select, `<Name>PathParams`. */
 export class PathParams extends ShadcnSelectApiBase {
-  /** The names of the path parameters, between the braces of the pattern. */
-  destructuredPathParams: List<string>
-  /** The parameter of the function. `nothing` when the path has no parameters. */
-  pattern: Maybe<PathParamsPattern>
+  /** The names of the path parameters, as the document has them. */
+  names: string[]
+  /** The name of the type. `nothing` when the path has no parameters. */
+  typeName: Maybe<string>
 
   constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
     super({ context, operation, settings })
 
     const params = operation.toParametersObject(['path'])
 
-    const tableName = ShadcnSelectApiBase.toIdentifierName({
+    const selectName = ShadcnSelectApiBase.toIdentifierName({
       operation,
       enrichments: settings.enrichments,
       variant: settings.variant
     })
 
-    const typeName = capitalize(`${tableName}PathParams`)
+    const typeName = capitalize(`${selectName}PathParams`)
 
-    const names = isEmpty(params.properties)
-      ? []
-      : this.insert({ projection: TsProjection, schema: params, name: typeName })
-          .toValue()
-          .objectProperties.map(({ properties }) => Object.keys(properties))
-          .valueOr([])
+    this.names = Object.keys(params.properties ?? {})
 
-    this.destructuredPathParams = new List(names)
-
-    this.pattern = Group.from(this.destructuredPathParams, '{', '}').map(
-      group => new PathParamsPattern({ context, names: group, typeName })
-    )
+    this.typeName = isEmpty(params.properties)
+      ? nothing
+      : new Present(this.insert({ projection: TsProjection, schema: params, name: typeName }).toName())
   }
 
   override toString(): string {
-    return `${this.pattern}`
+    return `${this.typeName}`
   }
 }

@@ -136,8 +136,14 @@ class TsObjectProperties extends SnippetBase {
 
     this.required = required
     this.properties = properties
+
+    // `properties` has rendered keys and `required` the document's names.
+    const requiredKeys = required.map(handleKey)
+
     this.entries = new List<TsObjectEntry | TsIndexSignature>([
-      ...Object.entries(properties).map(([key, value]) => new TsObjectEntry({ context, key, value })),
+      ...Object.entries(properties).map(
+        ([key, value]) => new TsObjectEntry({ context, key, value, required: requiredKeys.includes(key) })
+      ),
       indexSignature
     ])
   }
@@ -152,6 +158,8 @@ type TsObjectEntryArgs = {
   /** The key as it renders. */
   key: string
   value: TypeSystemValue
+  /** Whether the object's `required` names the property. */
+  required: boolean
 }
 
 /** One property of an object literal: `name?: string`. */
@@ -160,12 +168,13 @@ class TsObjectEntry extends SnippetBase {
   value: TypeSystemValue
   optional: boolean
 
-  constructor({ context, key, value }: TsObjectEntryArgs) {
+  constructor({ context, key, value, required }: TsObjectEntryArgs) {
     super({ context })
 
     this.key = key
     this.value = value
-    this.optional = 'modifiers' in value && !value.modifiers.required
+    // From `required`, not from the value's modifiers: a `CustomValue` has none.
+    this.optional = !required
   }
 
   override toString(): string {

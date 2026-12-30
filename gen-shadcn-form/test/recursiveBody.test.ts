@@ -174,7 +174,7 @@ Deno.test('recursive body - a property with no field is not required, so the for
     `useForm<NewUser & Required<Pick<NewUser, 'name' | 'nick-name'>>>({
     resolver: zodResolver(newUser.required({name: true, 'nick-name': true})),`
   )
-  assertStringIncludes(form, "defaultValues: NewUser & Required<Pick<NewUser, 'name' | 'nick-name'>>,")
+  assertStringIncludes(form, "defaultValues?: NewUser & Required<Pick<NewUser, 'name' | 'nick-name'>>,")
 })
 
 Deno.test('recursive body - a form with no field at all requires nothing', () => {
@@ -187,7 +187,7 @@ Deno.test('recursive body - a body with every field still requires every propert
   const form = toForm({ NewUser: { type: 'object', properties: { name: string, size: string } } })
 
   assertStringIncludes(form, uncutForm)
-  assertStringIncludes(form, 'defaultValues: Required<NewUser>,')
+  assertStringIncludes(form, 'defaultValues?: Required<NewUser>,')
 })
 
 // Neither reference ends at a model, so there is no form to write and the
