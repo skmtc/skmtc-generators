@@ -16,7 +16,7 @@ type CheckGeneratedArgs = {
    * The `compilerOptions` of the project, e.g. the JSX settings of `.tsx`
    * output: `{ jsx: 'react-jsx', jsxImportSource: 'react' }`.
    */
-  compilerOptions?: Record<string, string>
+  compilerOptions?: Record<string, string | boolean>
 }
 
 const runDeno = async (args: string[]): Promise<{ code: number; output: string }> => {
