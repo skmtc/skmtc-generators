@@ -251,7 +251,8 @@ jobs:
     # its server against Hono with hand-written handlers and sends it requests.
     # gen-express, gen-supabase-hono, gen-msw, gen-effect-http and
     # gen-tanstack-query-supabase-zod only compile their output against their
-    # libraries, with typed stubs of the hand-written services.
+    # libraries. gen-express and gen-supabase-hono add typed stubs of the
+    # hand-written services.
     # gen-pydantic and gen-httpx-pydantic import each Python module first and
     # run pyright, and gen-httpx-pydantic calls its SDK against a fake server.
     # gen-go-json and gen-go-http run go vet, and gen-go-http runs go test: its
