@@ -15,8 +15,8 @@ type GroupPathArgs = {
 
 /**
  * A group's place in the command tree, and where the group is written.
- * Pure: the name and file follow from the levels alone, so a command can find
- * its group, and a group its parent, before either is built.
+ * Pure: the name and file follow from the levels alone, so the entry can
+ * insert a group before any of its commands is built.
  */
 export class GroupPath {
   readonly kind = 'group'
@@ -42,11 +42,6 @@ export class GroupPath {
       `${new CliWords({ text: levels.flatMap((level) => level.words).join(' ') }).camel}Group`,
     )
     this.indexFile = `${CLI_ROOT}/${levels.map((level) => level.kebab).join('/')}/index.generated.ts`
-  }
-
-  /** The group above this one, or the program for a top-level group. */
-  toParent(): ParentPath {
-    return this.levels.length === 1 ? new ProgramPath() : new GroupPath({ levels: this.levels.slice(0, -1) })
   }
 }
 
@@ -110,15 +105,15 @@ type CommandPlaceArgs = CommandSources & {
  *
  * The entry builds one for each command and passes it in the options of the
  * insert. The base writes the command's identifier and file from it, and the
- * command finds its parent with it.
+ * entry inserts each of its groups from it.
  */
 export class CommandPlace {
   /** The command's own name: `pause`. */
   name: CliWords
   /** The names of its groups, top level first, then its own: `workflows instances pause`. */
   fullName: CliWords[]
-  /** The group the command is added to, or the program when it is in no group. */
-  parent: ParentPath
+  /** Each group the command is in, top level first: `workflows`, then `workflows instances`. None for a root command. */
+  groups: GroupPath[]
 
   constructor({ operation, enrichment, document }: CommandPlaceArgs) {
     const path = new PathNaming({ operation })
@@ -135,6 +130,6 @@ export class CommandPlace {
 
     this.name = new CliWords({ text: name })
     this.fullName = [...levels, this.name]
-    this.parent = levels.length === 0 ? new ProgramPath() : new GroupPath({ levels })
+    this.groups = levels.map((_, index) => new GroupPath({ levels: levels.slice(0, index + 1) }))
   }
 }

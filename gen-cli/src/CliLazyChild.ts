@@ -1,30 +1,32 @@
-import type { GenerateContextType } from '@skmtc/core/generate'
+import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
-import { TsDynamicImport, TsSnippet } from '@skmtc/lang-typescript'
-import type { CliSlot } from './CliSlot.ts'
+import { TsDynamicImport } from '@skmtc/lang-typescript'
+import { CliLazyChildBase } from './base.ts'
 
-/** Arguments for {@link CliLazyChild}. */
-type CliLazyChildArgs = {
-  context: GenerateContextType
-  /** The child's claimed name in the program. */
-  slot: CliSlot
+/** A top-level child of the program: a group, or a command that is in no group. */
+export type LazyChildParams = {
+  /** The child's name on the command line. */
+  cliName: string
   /** The child's identifier in its own file. */
   identifier: string
   /** The child's own file. */
   exportPath: WorkspacePath
   /** Whether the root's help leaves the child out. It stays callable. */
   hidden: boolean
-  /** The child's line in the root's help: what commander lists for it once loaded. */
+  /** The child's line in the root's help: what commander lists for it before it is loaded. */
   summary: string
 }
 
 /**
  * A top-level child's `.addLazyChild({...})` in the program (spec R42): its
- * name, its help line, and a loader that imports its file on demand. The
- * program's file gets no header import of the child, so the child's module,
- * and everything under it, loads only when the child is called.
+ * name, its help line, and a loader that imports its file on demand.
+ *
+ * It has no file of its own: the entry inserts it into the program, which
+ * writes it in place. So the program's file gets no header import of the
+ * child, and the child's module, with everything under it, loads only when
+ * the child is called.
  */
-export class CliLazyChild extends TsSnippet {
+export class CliLazyChild extends CliLazyChildBase {
   cliName: string
   /** The child's line in the root's help. */
   summary: string
@@ -35,16 +37,17 @@ export class CliLazyChild extends TsSnippet {
   /** The child's identifier in its own file. */
   identifier: string
 
-  constructor({ context, slot, identifier, exportPath, hidden, summary }: CliLazyChildArgs) {
-    super({ context })
+  constructor(args: ParamsProjectionConstructorArgs<LazyChildParams>) {
+    super(args)
 
-    this.cliName = slot.cliName
-    this.summary = summary
-    this.hidden = hidden
-    this.module = new TsDynamicImport({ context, module: exportPath, destinationPath: slot.parent.settings.exportPath })
-    this.identifier = identifier
+    const { context, params, settings } = args
 
-    slot.parent.add(this)
+    this.cliName = params.cliName
+    this.summary = params.summary
+    this.hidden = params.hidden
+    // The file of a definition with no file of its own is the one of its Index: the program's.
+    this.module = new TsDynamicImport({ context, module: params.exportPath, destinationPath: settings.exportPath })
+    this.identifier = params.identifier
   }
 
   override toString(): string {

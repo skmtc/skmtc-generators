@@ -1,7 +1,14 @@
 import { withVariant } from '@skmtc/core'
+import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
-import { sanitizeIdentifier, toTsOasOperationProjectionBase, toTsParamsProjectionBase } from '@skmtc/lang-typescript'
+import {
+  sanitizeIdentifier,
+  toTsIndexBase,
+  toTsOasOperationProjectionBase,
+  toTsParamsProjectionBase,
+} from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
+import type { LazyChildParams } from './CliLazyChild.ts'
 import { CliWords } from './CliWords.ts'
 import { toCommandDefaults } from './CommandDefaults.ts'
 import { CommandDocument } from './CommandDocument.ts'
@@ -19,11 +26,24 @@ export type CommandOptions = {
 }
 
 /**
- * The base of the program and of each group: a command that holds other
- * commands. Its params are its place in the tree, which give its identifier
- * and its index file. The first child inserts it, and each later child finds it.
+ * What a parent holds: a command or a subgroup in a group, or a lazy child in
+ * the program. It is what a parent reads of a child, and not the three
+ * classes: they extend the bases below, which this type is an argument of.
  */
-export const CliParentBase = toTsParamsProjectionBase<ParentPath>({
+export type CliChild = GeneratedValue & {
+  /** The child's name on the command line. */
+  cliName: string
+  /** Whether the parent's help leaves the child out. It stays callable. */
+  hidden: boolean
+}
+
+/**
+ * The base of the program and of each group: an Index, a command that holds
+ * other commands. Its params are its place in the tree, which give its
+ * identifier and its index file. The entry inserts it for each command
+ * under it: the first insert builds it, and each later one finds it.
+ */
+export const CliParentBase = toTsIndexBase<CliChild, ParentPath>({
   id: denoJson.name,
 
   toIdentifierName: ({ params }) => params.identifier,
@@ -31,6 +51,20 @@ export const CliParentBase = toTsParamsProjectionBase<ParentPath>({
   toIdentifierType: () => ({ type: 'variable' }),
 
   toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(params.indexFile),
+})
+
+/**
+ * The base of a top-level child as the program holds it (spec R42). It has
+ * no file: the program writes it in place. Its name is the identifier of the
+ * child, so a group and a command with one name on the command line are two
+ * members, and the program reports the clash (spec R6).
+ */
+export const CliLazyChildBase = toTsParamsProjectionBase<LazyChildParams>({
+  id: denoJson.name,
+
+  toIdentifierName: ({ params }) => params.identifier,
+
+  toIdentifierType: () => ({ type: 'variable' }),
 })
 
 /**

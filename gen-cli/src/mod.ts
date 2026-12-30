@@ -3,8 +3,11 @@ import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import denoJson from '../deno.json' with { type: 'json' }
 import { CliCommandBase } from './base.ts'
 import { CliCommand } from './CliCommand.ts'
+import { CliGroup } from './CliGroup.ts'
+import { CliLazyChild } from './CliLazyChild.ts'
+import { CliProgram } from './CliProgram.ts'
 import { CommandDocument } from './CommandDocument.ts'
-import { CommandPlace } from './CommandPlace.ts'
+import { CommandPlace, type ParentPath, ProgramPath } from './CommandPlace.ts'
 import { CommandSettings, type CommandSources } from './CommandSettings.ts'
 import { BodyMediaTypes, sdkProjections } from '@skmtc/gen-sdk'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
@@ -21,8 +24,10 @@ export const commanderProjections: readonly DeclaredProjection[] = [CliCommand, 
 
 /**
  * One command for each operation, or one for each of its aliases (spec
- * R3a). The command adds itself to its group, and each new group adds itself
- * to its parent, so the entry does nothing else.
+ * R3a). The entry inserts the command into the Index that holds it: its
+ * last group, which it reaches from the top one, each group inserted into the
+ * one above. The program holds a lazy child for the top group, or for a
+ * command in no group (spec R42).
  */
 export const commanderEntry: OasOperationEntry<EnrichmentSchema> =
   toOasOperationEntry<EnrichmentSchema>({
@@ -54,12 +59,38 @@ export const commanderEntry: OasOperationEntry<EnrichmentSchema> =
           settings: new CommandSettings(sources)
         }
 
-        context.insert({
-          projection: CliCommand,
-          operation,
-          variant,
-          options
+        const command = { projection: CliCommand, operation, variant, options }
+        const program = context
+          .insert<CliProgram, ParentPath>({ projection: CliProgram, params: new ProgramPath() })
+          .toValue()
+        const [top, ...lower] = options.place.groups
+        const group = top === undefined
+          ? undefined
+          : context.insert<CliGroup, ParentPath>({ projection: CliGroup, params: top })
+        // The top-level child: the top group, or the command when it is in no group.
+        const child = group ?? context.insert(command)
+        const { cliName, hidden, listed } = child.toValue()
+
+        program.insert({
+          projection: CliLazyChild,
+          params: {
+            cliName,
+            identifier: child.toName(),
+            exportPath: child.toExportPath(),
+            hidden,
+            summary: listed
+          }
         })
+
+        if (group !== undefined) {
+          lower
+            .reduce<CliGroup>(
+              (parent, params) =>
+                parent.insert<CliGroup, ParentPath>({ projection: CliGroup, params }).toValue(),
+              group.toValue()
+            )
+            .insert(command)
+        }
       })
     }
   })

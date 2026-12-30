@@ -5,12 +5,10 @@ import type { CliArgument } from './CliArgument.ts'
 import { CliBodyInput } from './CliBodyInput.ts'
 import { CliBuiltInOptions } from './CliBuiltInOptions.ts'
 import { CliDescription, CliExitOverride, CliSummary } from './CliCalls.ts'
-import { addChild } from './CliChildRef.ts'
 import { CliHelpText } from './CliHelpText.ts'
 import type { CliNegation, CliOption } from './CliOption.ts'
 import { isBinaryOutput } from './CliOutputKind.ts'
 import { CliRequestBody } from './CliRequestBody.ts'
-import { CliSlot } from './CliSlot.ts'
 import { CommandAbout } from './CommandAbout.ts'
 import { CommandInputs } from './CommandInputs.ts'
 import { CliCommandBase, type CommandOptions } from './base.ts'
@@ -26,6 +24,10 @@ import { ProgramSettings } from './ProgramSettings.ts'
 export class CliCommand extends CliCommandBase {
   /** The command's name on the command line. */
   cliName: string
+  /** Whether the parent's help leaves the command out. It stays callable. */
+  hidden: boolean
+  /** The command's line in the root's help, for a command in no group (spec R42). */
+  listed: string
   summary: Maybe<CliSummary>
   // Not `description`: that field of a projection is the comment above its declaration.
   about: Maybe<CliDescription>
@@ -46,9 +48,6 @@ export class CliCommand extends CliCommandBase {
     const { place, settings: commandSettings } = options
     const program = new ProgramSettings({ context })
     const destinationPath = settings.exportPath
-
-    // First: a name clash fails before this command registers anything.
-    const slot = new CliSlot({ context, parentPath: place.parent, cliName: place.name.kebab })
 
     // The document's extension values are external data: a value of the
     // wrong type was left out, and is a warning on this command, not an
@@ -74,6 +73,8 @@ export class CliCommand extends CliCommandBase {
     })
 
     this.cliName = place.name.kebab
+    this.hidden = commandSettings.hidden
+    this.listed = about.listed
     this.summary = about.summary.map((text) => new CliSummary({ context, text }))
     this.about = about.description.map((text) => new CliDescription({ context, text }))
     this.exitOverride = new CliExitOverride({ context, destinationPath })
@@ -115,16 +116,6 @@ export class CliCommand extends CliCommandBase {
     })
 
     this.register({ imports: { commander: ['Command'] } })
-
-    // Last: a command that fails above is never added to its group.
-    addChild({
-      context,
-      slot,
-      identifier: settings.identifier.name,
-      exportPath: settings.exportPath,
-      hidden: commandSettings.hidden,
-      summary: about.listed,
-    })
   }
 
   override toString(): string {

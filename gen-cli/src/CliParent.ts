@@ -1,67 +1,67 @@
+import type { DefinitionBase } from '@skmtc/core/Definition'
 import { List } from '@skmtc/core/List'
-import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
-import invariant from 'tiny-invariant'
-import { CliParentBase } from './base.ts'
+import type { Stringable } from '@skmtc/core/Stringable'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
+import { type CliChild, CliParentBase } from './base.ts'
 import type { ParentPath } from './CommandPlace.ts'
 import type { GroupCatalog } from './GroupCatalog.ts'
 
-/** One child's `.addCommand(...)` or `.addLazyChild(...)`: what `add` needs from a child. */
-export type CliChild = {
-  /** The child's name on the command line. */
-  cliName: string
-  toString(): string
-}
-
 /** Arguments for {@link CliParent}. */
-type CliParentArgs = ParamsProjectionConstructorArgs<ParentPath> & {
-  /** Every group's help text, built once by the program and handed down. */
+type CliParentArgs = IndexConstructorArgs<ParentPath> & {
+  /** Every group's help text, built once by the program. */
   catalog: GroupCatalog
 }
 
 /**
- * A command that holds other commands: the program, or a group. Each child
- * adds itself, as a gen-msw route adds itself to its list. The subclass
- * renders its own calls, then its children.
- *
- * `claim` and `add` are the accumulator methods: the one exception to
- * "constructor and `toString` only".
+ * A command that holds other commands: the program, or a group. It is an
+ * Index: the entry inserts each child into it, and the engine writes the
+ * import of a child that has a file. The subclass renders its own calls,
+ * then one call for each child.
  */
 export abstract class CliParent extends CliParentBase {
   catalog: GroupCatalog
-  claimedNames: Set<string>
-  /** The children, in the order they were added. `add` puts each one in. */
-  added: CliChild[]
-  /** The children, one call on each line. It reads `added` when the file is written. */
-  children: List<CliChild>
+  /** The identifier of each child, by its name on the command line. */
+  names: Map<string, string>
+  /** One call for each child, in the order the children came. `addDefinition` puts each one in. */
+  calls: Stringable[]
+  /** The calls, one on each line. It reads `calls` when the file is written. */
+  children: List<Stringable>
 
   constructor({ catalog, ...args }: CliParentArgs) {
     super(args)
 
     this.catalog = catalog
-    this.claimedNames = new Set()
-    this.added = []
-    this.children = new List(this.added, '\n  ')
+    this.names = new Map()
+    this.calls = []
+    this.children = new List(this.calls, '\n  ')
   }
 
+  /** The call that adds one child: `.addCommand(...)` in a group, `.addLazyChild({...})` in the program. */
+  abstract toChildCall(definition: DefinitionBase<CliChild>): Stringable
+
   /**
-   * Reserve a child's name. A name the parent already has is an error (spec
-   * R5, R6), which fails the run: the consumer renames one of the two. A
-   * child claims before it registers anything.
+   * Adds a child, unless the parent has it. A name on the command line that
+   * another child has is an error (spec R5, R6), which fails the run: the
+   * consumer renames one of the two.
    */
-  claim(cliName: string): void {
-    if (this.claimedNames.has(cliName)) {
+  override addDefinition(definition: DefinitionBase<CliChild>): void {
+    const { cliName } = definition.value
+    const identifier = definition.identifier.name
+    const holder = this.names.get(cliName)
+
+    if (holder === identifier) {
+      return
+    }
+
+    if (holder !== undefined) {
       throw new Error(
         `'${cliName}' is already a command or group here. Rename one of the two with a 'name' or 'group' enrichment, or an x-forge-method-name or x-forge-group-name extension.`,
       )
     }
 
-    this.claimedNames.add(cliName)
-  }
+    super.addDefinition(definition)
 
-  /** Add a child whose name was claimed. */
-  add(child: CliChild): void {
-    invariant(this.claimedNames.has(child.cliName), `'${child.cliName}' was not claimed before it was added`)
-
-    this.added.push(child)
+    this.names.set(cliName, identifier)
+    this.calls.push(this.toChildCall(definition))
   }
 }

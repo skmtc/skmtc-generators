@@ -248,8 +248,8 @@ name. This generator makes both from method and path (G4).
   To fix it, add an `x-forge-*` extension, or a `group` or `name` enrichment.
 - **R6** When a group name is the same as a command name in the same parent
   group, the second one to arrive is an error, so the run fails (§7.5). The
-  parent's `claim` checks this during generation (§7.2), and the error says
-  how to rename one of the two.
+  parent checks this when the child is inserted into it (§7.2), and the
+  error says how to rename one of the two.
 
 ### 5.2 Names from method and path
 
@@ -888,38 +888,52 @@ spinner) and `ci-info`.
   No nested ternaries. `toString` is a prototype method. Imports go only
   through `register`, including imports of base files.
 - The generator writes commander code, not data for a runtime to read.
-- `src/base.ts` has two projection bases. `CliCommandBase` is for
-  `CliCommand`. `CliParentBase` is for `CliParent`, which `CliGroup` and
-  `CliProgram` extend: a projection with params, where the params are its
-  place in the command tree. The first child inserts it, and each later
-  child finds it. Its `claim` and `add` methods are the one exception to
-  "constructor and `toString` only", as in gen-msw.
+- `src/base.ts` has three bases. `CliCommandBase` is for `CliCommand`.
+  `CliParentBase` is for `CliParent`, which `CliGroup` and `CliProgram`
+  extend: an Index, with its place in the command tree as its params. The
+  entry inserts each child into it. `CliLazyChildBase` is for
+  `CliLazyChild`, a member of the program that has no file.
+- `CliParent` overrides the `addDefinition` of an Index, as `Services` of
+  gen-go-http does. It is the one exception to "constructor and `toString`
+  only": it refuses a name that another child has (R6), and it adds the
+  call of the child.
 - A projection does not name a field `description`. The engine reads that
   field as the comment above the declaration. The `.description(...)` call
   of a command, a group or the program is the field `about`.
 
 ### 7.2 Composition
 
-The entry does one thing for each operation:
+The entry inserts each command into the Index that holds it. For
+`d1 time-travel restore`:
 
 ```ts fragment
 transform({ context, operation, variant }) {
-  context.insert({ projection: CliCommand, operation, variant, options })
+  const program = context.insert({ projection: CliProgram, params: new ProgramPath() })
+  const d1 = context.insert({ projection: CliGroup, params: d1Path })
+
+  // Spec R42: the program holds the top group as a lazy child, with no import.
+  program.toValue().insert({ projection: CliLazyChild, params: { cliName: 'd1', ... } })
+
+  d1.toValue()
+    .insert({ projection: CliGroup, params: timeTravelPath }).toValue()
+    .insert({ projection: CliCommand, operation, variant, options })
 }
 ```
 
-Each command adds itself to its group. Each new group adds itself to its
-parent. Nothing reads the document's operation list or the file list:
+The first insert of a group builds it, and each later one finds it. The
+engine writes the import of each child into the file of its group. Nothing
+reads the document's operation list or the file list:
 
 ```
 transform
   CommandDocument                           one for each operation: what the document's keys say about its command, and about each alias (§4, R3a)
   CommandPlace                              one for each command: where it sits, its groups and its name (R3, R3a, §4, §5.2)
   CommandSettings                           one for each command: how it behaves (R0, R3a)
-insert(CliCommand, options: { place, settings })
+insert(CliProgram), insert(CliGroup) for each group of the command, top level first, each into the one above
+program.insert(CliLazyChild)                the top group, or the command when it is in no group (R42)
+group.insert(CliCommand, options: { place, settings })
   CliCommand constructor
-    options.place, options.settings         the parent, the names and the settings that the transform made
-    CliSlot                                 first: inserts the group, which builds it one time, and claims the name (R6)
+    options.place, options.settings         the names and the settings that the transform made
     CommandAbout                            summary, description, and the line in the parent's help
     CliRequestBody                          media types (R19); what the default media type gives: a schema and its field options (R17, R18), or a raw body
     CommandInputs                           parameters less context parameters; option names (R15); positionals (R7) and options (R10 to R13, R17)
@@ -933,21 +947,21 @@ insert(CliCommand, options: { place, settings })
       SchemaBodyRead or RawBodyRead         the body, with its field options; insert(ZodProjection, ref): the body schema, which the parser makes a model (R36)
       SdkRequestCall                        the call of the SDK's request function, in SecretValues, ContentTypeChoice or RawParts when the command line changes the request
       (lines of its own template)           --dry-run (R23); the question (R21, R22)
-    addChild                                last: adds the command to its group
   CliGroup constructor (once for each group)
-    CliSlot                                 finds or creates the parent group, or CliProgram
+    insert(CliProgram)                      the catalog, which the program builds
     GroupAbout                              the group's description and epilogue
-    addChild                                adds the group to its parent
   CliProgram constructor (once for each document)
     ProgramSettings, GroupCatalog           bin, version, context parameters, every group's help
-  CliChildRef or CliLazyChild constructor
-    adds the child to its parent's children: `.addCommand(...)` with a named import in a group,
-    `.addLazyChild({...})` with a loader in the program (R42)
+  CliParent.addDefinition (once for each child, after its constructor)
+    refuses a name on the command line that another child has (R6)
+    adds the call of the child: a CliChildRef, `.addCommand(...)`, in a group;
+    the CliLazyChild itself, `.addLazyChild({...})` with a loader, in the program (R42)
 ```
 
-A child claims its name first and adds itself last. So a name clash fails
-before the child registers anything, and a child that fails partway is never
-added: no file is left behind, and no parent imports a missing name.
+The engine adds a child to its parent after the constructor of the child.
+So a child that fails partway is never added, and no parent imports a
+missing name. A name clash is an error of the run, and a run with an error
+writes no file.
 
 A command knows its own name and file before its constructor ends. Both come
 from its subject (`settings.identifier.name`, `settings.exportPath`). The
@@ -970,7 +984,7 @@ Built in M0 and M1:
 | `CommandSettings` | value class | How a command behaves: `hidden`, availability, confirmation, epilogue and the overrides. It does not hold the group or the name. One constructor applies R0, setting by setting: the enrichment over the `CommandDocument`. A command of an alias has one of the two: the alias is in the enrichment or in the document (R3a). The transform makes one for each command | not rendered |
 | `CommandPlace` | value class | Where a command sits: its groups and its name. One constructor applies R0 to each of the two: the enrichment, the `CommandDocument`, then `PathNaming` (§5.2). Sets the name, the full name and the parent path. The transform makes it and passes it in the options of the insert. The base writes the identifier and the file from its full name | not rendered |
 | `PathNaming` | value class | The groups and the name that method and path give (§5.2). The method names are a table, `METHOD_NAMES` | not rendered |
-| `GroupPath`, `ProgramPath` | value classes | A group's or the program's name, identifier, index file, catalog key and parent. They are the params of `CliGroup` and `CliProgram`: `CliSlot` inserts the one of its `kind` | not rendered |
+| `GroupPath`, `ProgramPath` | value classes | A group's or the program's name, identifier, index file, catalog key. They are the params of `CliGroup` and `CliProgram` | not rendered |
 | `ProgramSettings` | value class | Applies the generator enrichment over `ProgramDocument`: the `info` and the root extensions. `<PREFIX>` comes from `ApiDocument` of `@skmtc/gen-sdk` | not rendered |
 | `GroupCatalog`, `toGroupKey` | value class, function | Every group's help: the `groups` enrichment, then `x-forge-group-info`, then `x-forge-commands` (R37). Built once, by the program | not rendered |
 | `CommandAbout`, `GroupAbout` | value classes | The summary, the description and the line in the parent's help of a command; the description and epilogue of a group. Each text is `''` when there is none | not rendered |
@@ -979,10 +993,10 @@ Built in M0 and M1:
 | `OptionNames` | value class | Applies the R15 clash rules | not rendered |
 | `toCliValue` | router function | Selects the value kind once (R11) | not rendered |
 | `CliValue` subclasses | snippets | Kind, and whether the option takes a value. `CliParsedValue` registers its base-file parser | `.choices([...])`, `.argParser(parseInteger)`, or `''` for a string or a flag |
-| `CliSlot` | plain class | Finds or creates the parent, then claims the child's name (R6) | not rendered |
-| `CliParent` | accumulator base | Holds the `children` `List`, the catalog and the claimed names. `claim` and `add` | through the subclass |
-| `CliGroup`, `CliProgram` | accumulators | Hold their own calls as fields. A group then adds itself to its parent | a template literal of the calls; the children follow, one call each: `.addCommand(...)` in a group, `.addLazyChild({...})` in the program (R42) |
-| `CliChildRef` | snippet | Adds the child to its parent and registers its named import | `.addCommand(d1QueryCommand)`, or `.addCommand(d1GetCommand, { hidden: true })` |
+| `CliParent` | Index base | Holds the `children` `List`, the catalog and the names of its children. `addDefinition` refuses a name that another child has (R6) and adds the call of the child | through the subclass |
+| `CliGroup`, `CliProgram` | Indexes | Hold their own calls as fields. The entry inserts each child into them | a template literal of the calls; the children follow, one call each: `.addCommand(...)` in a group, `.addLazyChild({...})` in the program (R42) |
+| `CliChildRef` | snippet | The call of one child in its group. The engine writes the import of the child | `.addCommand(d1QueryCommand)`, or `.addCommand(d1GetCommand, { hidden: true })` |
+| `CliLazyChild` | projection with params, no file | A top-level child as the program holds it: its name, its help line and a loader (R42) | `.addLazyChild({ name: "d1", summary: "...", hidden: false, load: async () => (await import('...')).d1Group })` |
 | `CliCommand` | projection | Builds the parts in §7.2 as fields | a template literal of the fields, one call on each line |
 | `CliArgument` | snippet | `CliUsage`, description and value | `.addArgument(new Argument('<database-id>', "..."))` |
 | `CliOption` | snippet | `CliFlags`, the help text (`CliOptionHelp`), the value, and the calls on `new Option(...)`. `.default()` and `.conflicts()` are written from a field of the option, when it has a default to send or conflicts. `.makeOptionMandatory()` and `.hideHelp()` each depend on one yes or no of the field. All four are lines of the option's template. Holds a `CliNegation`, which gives `''` unless the option is a boolean whose default is `true` | `.addOption(new Option('--page <value>', "...").argParser(parseInteger))` |
