@@ -19,7 +19,8 @@ export const supabase = createClient('http://localhost', 'key')
  * Typed stubs of the shadcn components (https://ui.shadcn.com) that the output
  * of `gen-shadcn-form`, `gen-shadcn-select` and `gen-shadcn-table` imports
  * from `@/components/ui/`, keyed by their path under the project. Each one
- * has the props of the shadcn source and renders nothing. Needs `react` in the
+ * has the props of the shadcn source that the output uses, and renders
+ * nothing. Add a prop here when the output starts to pass it. Needs `react` in the
  * import map, mapped to `npm:@types/react`, and `react-hook-form`.
  */
 export const shadcnUi: Record<string, string> = {
@@ -66,7 +67,8 @@ export const TableCell = (_props: ComponentProps<'td'>): ReactNode => null
 }
 
 /**
- * The import map of React and of the stubs of {@link shadcnUi}, for the output
+ * The import map of React, React Hook Form, its lenses and the stubs of
+ * {@link shadcnUi}, for the output
  * of the three shadcn generators. Each `@/components/…` that the output names
  * with no extension maps to its file.
  */

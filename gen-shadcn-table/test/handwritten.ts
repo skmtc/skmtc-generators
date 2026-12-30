@@ -3,9 +3,11 @@
  * text, keyed by their path under the project. The typecheck test writes them
  * next to a run's artifacts.
  *
- * They follow the data table guide of shadcn
+ * They take the props of the data table guide of shadcn
  * (https://ui.shadcn.com/docs/components/data-table), which the project
- * copies, and render nothing.
+ * copies, and render nothing. `DataTable` takes `ColumnForRow<T>[]`, which
+ * is looser than the guide's `ColumnDef<TData, TValue>[]`: it also accepts
+ * columns of different value types, which the guide's signature rejects.
  */
 export const dataTable: Record<string, string> = {
   'src/components/data-table/data-table.tsx': `import type { ReactNode } from 'react'
