@@ -37,10 +37,9 @@ export const ShadcnFormEntry: OasOperationEntry<EnrichmentSchema> = toOasOperati
   },
 
   transform({ context, operation, variant }) {
-    // Thread the engine's variant through to the Driver so the form's
-    // ContentSettings carries it. Without this, every variant would
-    // construct as `'main'` and collide on the second variant via the
-    // `Registered definition mismatch` integrity check.
+    // Pass the variant of the run to the insert, so that the settings of
+    // the form have it. Without it, each variant inserts the `main` form,
+    // and the run reports success with no form for the other variants.
     context.insert({ projection: ShadcnForm, operation, variant })
   },
 
