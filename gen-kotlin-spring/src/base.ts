@@ -83,6 +83,7 @@ export const toMethodName = (operation: OasOperation, enrichments: EnrichmentSch
 
 /** What says which tag file it is: the tag, and the package of the generated files. */
 export type TagParams = {
+  /** The tag as the names have it: `CreditNotes`. Two tags that give one name are one tag here. */
   tag: string
   /** The Kotlin package the files are written to: `_generator.basePackage`. */
   basePackage: string

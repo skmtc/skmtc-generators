@@ -82,11 +82,7 @@ export class ShadcnForm extends ShadcnFormBase {
 
     this.insert({ projection: TsProjection, schema: operation.toParametersObject(['path']), name: capitalize(`${settings.identifier.name}PathParams`) })
 
-    const demo = context.toOperationContentSettings({
-      projection: ShadcnFormDemo,
-      operation,
-      variant: settings.variant
-    })
+    const demo = context.toParamsContentSettings({ projection: ShadcnFormDemo })
 
     this.registerInto(demo.exportPath, {
       imports: {

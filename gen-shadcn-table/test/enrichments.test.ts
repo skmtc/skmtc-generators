@@ -1,6 +1,6 @@
 /**
- * An empty text is a value, so it would render: an empty title or column
- * header. The enrichment schema refuses it where the setting is written.
+ * What an empty text in a settings file gives. It is the same as no setting
+ * for the title and the description, and an empty header for a column.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { operationDocument, runE2eFixture } from '@skmtc/test-support'
@@ -17,21 +17,32 @@ const generate = (table: unknown) => {
 
 const moduleSelect = { schemaPath: ['SuccessResponse', 'name'] }
 
+const tablePath = 'src/tables/UsersTable.generated.tsx'
+
 const emptySettings = [
   { setting: 'title', table: { title: '' } },
-  { setting: 'description', table: { description: '' } },
-  { setting: 'label', table: { columns: [{ moduleSelect, label: '' }] } }
+  { setting: 'description', table: { description: '' } }
 ]
 
 emptySettings.forEach(({ setting, table }) => {
-  Deno.test(`enrichments - an empty ${setting} fails the run, and the message names it`, () => {
+  Deno.test(`enrichments - an empty ${setting} gives the table of a settings file with no ${setting}`, () => {
     const { artifacts, manifest } = generate(table)
-    const failures = manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED')
 
-    assertEquals(Object.keys(artifacts), [])
-    assertEquals(failures.length, 1)
-    assertStringIncludes(failures[0].message, `→ ${setting}': Give a text of one character or more`)
+    assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+    assertStringIncludes(artifacts[tablePath], '<DataTable')
+    assertEquals(artifacts, generate({}).artifacts)
   })
+})
+
+// A column of actions has no text in its header.
+Deno.test('enrichments - an empty label gives a column with an empty header', () => {
+  const { artifacts, manifest } = generate({ columns: [{ moduleSelect, label: '' }] })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+  assertStringIncludes(
+    artifacts[tablePath],
+    `accessor('name', {header: ({ column }) => <DataTableColumnHeader column={column} title="" />})`
+  )
 })
 
 Deno.test('enrichments - a text renders', () => {

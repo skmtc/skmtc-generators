@@ -52,7 +52,7 @@ export class EffectProjection extends EffectBase {
     // coerced twin) is in the barrel too — a project scoped with `include`
     // may never run the entry for it.
     this.registerInto(
-      context.toModelContentSettings({ projection: EffectBarrel, ref }).exportPath,
+      context.toParamsContentSettings({ projection: EffectBarrel }).exportPath,
       {
         reExports: {
           [settings.exportPath]: [toTsIdentifier(settings.identifier)],

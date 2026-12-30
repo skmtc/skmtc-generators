@@ -1,6 +1,6 @@
 /**
- * An empty text is a value, so it would render: a button with no text, an
- * empty title. The enrichment schema refuses it where the setting is written.
+ * What an empty text in a settings file gives. It gives the default for the
+ * title, the description and the button, and a field with no label.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { operationDocument, runE2eFixture } from '@skmtc/test-support'
@@ -17,22 +17,33 @@ const generate = (subject: unknown) => {
 
 const moduleSelect = { schemaPath: ['RequestBody', 'name'] }
 
+const formPath = 'src/forms/CreateUsersForm.generated.tsx'
+
 const emptySettings = [
   { setting: 'title', subject: { title: '' } },
   { setting: 'description', subject: { description: '' } },
-  { setting: 'submitLabel', subject: { submitLabel: '' } },
-  { setting: 'label', subject: { fields: [{ moduleSelect, label: '' }] } }
+  { setting: 'submitLabel', subject: { submitLabel: '' } }
 ]
 
 emptySettings.forEach(({ setting, subject }) => {
-  Deno.test(`enrichments - an empty ${setting} fails the run, and the message names it`, () => {
+  Deno.test(`enrichments - an empty ${setting} gives the form of a settings file with no ${setting}`, () => {
     const { artifacts, manifest } = generate(subject)
-    const failures = manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED')
 
-    assertEquals(Object.keys(artifacts), [])
-    assertEquals(failures.length, 1)
-    assertStringIncludes(failures[0].message, `→ ${setting}': Give a text of one character or more`)
+    assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+    assertStringIncludes(artifacts[formPath], '<Button type="submit">Submit</Button>')
+    assertEquals(artifacts, generate({}).artifacts)
   })
+})
+
+Deno.test('enrichments - an empty label gives a field with no label', () => {
+  const { artifacts, manifest } = generate({ fields: [{ moduleSelect, label: '' }] })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+
+  const field = artifacts[formPath].match(/<StringField[^/]*`name`[^/]*\/>/)?.[0]
+
+  assertStringIncludes(`${field}`, 'lens={lens.focus(`name`).defined()}')
+  assertEquals(field?.includes('label'), false)
 })
 
 Deno.test('enrichments - a text renders', () => {

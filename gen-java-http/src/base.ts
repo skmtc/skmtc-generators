@@ -1,9 +1,11 @@
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { withVariant } from '@skmtc/core/withVariant'
 import { JavaName } from '@skmtc/lang-java/JavaName'
 import { toJavaIndexBase } from '@skmtc/lang-java/toJavaIndexBase'
 import { toJavaOasOperationProjectionBase } from '@skmtc/lang-java/toJavaOasOperationProjectionBase'
+import invariant from 'tiny-invariant'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 import type { Service } from './Service.ts'
@@ -109,19 +111,35 @@ export class ServiceTag {
 /** The tag of an operation: its first tag. */
 export const toTag = (operation: OasOperation): string => operation.tags[0] ?? DEFAULT_TAG
 
-/** What says which service it is: the names that its tag gives. */
+/** What says which service it is: the class that its tag gives. Two tags can give one class. */
 export type ServiceParams = {
   /** The class of the service: `PetStoreService`. */
   serviceName: string
-  /** The method of `Api` that gives the service: `petStore`. */
-  accessorName: string
 }
 
 /** The service of an operation, as the entry asks for it. */
-export const toServiceParams = (operation: OasOperation): ServiceParams => {
-  const { serviceName, accessorName } = new ServiceTag(toTag(operation))
+export const toServiceParams = (operation: OasOperation): ServiceParams => ({
+  serviceName: new ServiceTag(toTag(operation)).serviceName,
+})
 
-  return { serviceName, accessorName }
+type ToAccessorNameArgs = {
+  context: GenerateContextType
+  serviceName: string
+}
+
+/**
+ * The accessor of a service: the one of the first tag of the document that
+ * gives the service. The tags `DNSSEC` and `DNS SEC` both give
+ * `DNSSECService`, and their accessors are `dnssec` and `dnsSEC`.
+ */
+export const toServiceAccessorName = ({ context, serviceName }: ToAccessorNameArgs): string => {
+  const tag = context.document.value.operations
+    .map(toTag)
+    .find((tag) => new ServiceTag(tag).serviceName === serviceName)
+
+  invariant(tag !== undefined, `No tag of the document gives the service '${serviceName}'`)
+
+  return new ServiceTag(tag).accessorName
 }
 
 /** The base of the class that gives the services: an Index that holds the service of each tag. */

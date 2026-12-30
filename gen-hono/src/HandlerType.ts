@@ -3,7 +3,7 @@ import type {
   ToOasOperationIdentifierNameArgs,
 } from '@skmtc/core/oasOperationTypes'
 import type { TsIdentifierType } from '@skmtc/lang-typescript'
-import { HonoBase, toHandlerTypeName } from './base.ts'
+import { HonoBase, type RouteOptions, toHandlerTypeName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { HandlerInput } from './HandlerInput.ts'
 import { HandlerResult } from './HandlerResult.ts'
@@ -18,20 +18,25 @@ export class HandlerType extends HonoBase {
   resultName: string
 
   constructor(
-    { context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>,
+    { context, operation, settings, options }: OasOperationProjectionConstructorArgs<
+      EnrichmentSchema,
+      RouteOptions
+    >,
   ) {
-    super({ context, operation, settings })
+    super({ context, operation, settings, options })
 
     const { variant } = settings
 
-    this.inputName = this.insert({ projection: HandlerInput, operation, variant }).toName()
-    this.resultName = this.insert({ projection: HandlerResult, operation, variant }).toName()
+    this.inputName = this.insert({ projection: HandlerInput, operation, variant, options })
+      .toName()
+    this.resultName = this.insert({ projection: HandlerResult, operation, variant, options })
+      .toName()
   }
 
   static override toIdentifierName(
-    { operation }: ToOasOperationIdentifierNameArgs<EnrichmentSchema>,
+    { operation, options }: ToOasOperationIdentifierNameArgs<EnrichmentSchema, RouteOptions>,
   ): string {
-    return toHandlerTypeName(operation)
+    return toHandlerTypeName({ operation, options })
   }
 
   static override toIdentifierType(): TsIdentifierType {

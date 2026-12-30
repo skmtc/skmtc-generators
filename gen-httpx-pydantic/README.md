@@ -268,6 +268,9 @@ such as `None`, raises `TypeError`.
 - A multipart body gets no method, but its model is in `types/`.
 - A tag named `request` or `close` gives the accessor `request_` or
   `close_`: the base client has those two members.
+- Two tags that give one class (`OAuth2` and `OAuth 2` both give
+  `OAuth2Resource`) share one resource. Its accessor and its module have
+  the name of the first tag of the document (`o_auth2`).
 - A method name comes from the method and the path
   (`get_api_pets_pet_id`). Clone the generator and change `toMethodName`
   in `src/base.ts` to use other names.

@@ -315,3 +315,22 @@ Deno.test('two operations that give one method name: the second has a number and
   assertStringIncludes(output, 'fn get_api_a_change_stage2(')
   assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })
+
+// The class that gives the path of `mod.rs` claimed the name of the methods.
+Deno.test('a run with no clash gives no warning of a duplicate name', () => {
+  const { manifest } = generate(petstore)
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'DUPLICATE_NAME'), [])
+})
+
+Deno.test('a model named ClientMethods is in types, so the methods of the client keep their name', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: { '/a': { get: { tags: ['a'], responses: { '204': { description: 'done' } } } } },
+    components: { schemas: { ClientMethods: { type: 'object', properties: { a: { type: 'string' } } } } },
+  })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'DUPLICATE_NAME'), [])
+  assertStringIncludes(Object.values(artifacts).join('\n'), 'pub struct ClientMethods {')
+})

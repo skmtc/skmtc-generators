@@ -14,6 +14,7 @@ import {
   ServiceBase,
   type ServiceParams,
   ServiceTag,
+  toServiceAccessorName,
 } from './base.ts'
 
 /**
@@ -48,7 +49,10 @@ export class Service extends ServiceBase {
     const { name } = this.settings.identifier
 
     this.accessor = new ServiceAccessor({
-      accessorName: args.params.accessorName,
+      accessorName: toServiceAccessorName({
+        context: this.context,
+        serviceName: args.params.serviceName,
+      }),
       serviceName: name,
     })
 

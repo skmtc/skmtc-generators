@@ -2,7 +2,7 @@ import type { DefinitionBase } from '@skmtc/core/Definition'
 import { Present } from '@skmtc/core/Nothing'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { ScalaTrait } from '@skmtc/lang-scala/ScalaTrait'
-import { CLIENT_NAME, ServicesBase } from './base.ts'
+import { CLIENT_NAME, ServicesBase, toServiceAccessorName } from './base.ts'
 import type { Service } from './Service.ts'
 
 /**
@@ -43,7 +43,8 @@ export class Services extends ServicesBase {
   override addDefinition(definition: DefinitionBase<Service>): void {
     super.addDefinition(definition)
 
-    const name = definition.value.params.accessorName
+    const { serviceName } = definition.value.params
+    const name = toServiceAccessorName({ context: this.context, serviceName })
 
     if (!this.names.has(name)) {
       this.names.add(name)

@@ -686,3 +686,21 @@ Deno.test('each form of additionalProperties gives its map, alone and beside pro
   assertEquals(artifacts['models/types/closed_fields.rs'].includes('HashMap'), false)
   assertEquals(artifacts['models/types/plain_fields.rs'].includes('HashMap'), false)
 })
+
+// The classes that give the path of each `mod.rs` claimed the name of the model again.
+Deno.test('two models with one name give one warning', () => {
+  const toModel = (property: string) => ({ type: 'object', properties: { [property]: { type: 'string' } } })
+
+  const { manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'One name', version: '1.0.0' },
+    paths: {},
+    components: { schemas: { pet_status: toModel('a'), PetStatus: toModel('b'), Order: toModel('c') } },
+  })
+
+  const claimants = manifest.parseIssues
+    .filter(({ type }) => type === 'DUPLICATE_NAME')
+    .map(({ location }) => location)
+
+  assertEquals(claimants, ['@skmtc/gen-rust-serde|PetStatus|main'])
+})

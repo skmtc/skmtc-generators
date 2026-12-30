@@ -1,11 +1,11 @@
 {
-  "functions": 51,
-  "mean": 1.92,
+  "functions": 54,
+  "mean": 1.91,
   "max": 16,
   "over": 1,
   "router": null,
   "outsideClass": {
-    "allowed": 9,
+    "allowed": 11,
     "other": [
       "ShadcnForm.ts: toFormValuesType",
       "ShadcnForm.ts: toRequiredMask",
@@ -25,6 +25,6 @@
   "templates": 16,
   "imports": {
     "barrel": 0,
-    "ownPath": 85
+    "ownPath": 84
   }
 }

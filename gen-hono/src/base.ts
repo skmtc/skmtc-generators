@@ -49,36 +49,50 @@ export const toHandlersPath = (operation: OasOperation): string =>
 export const toHandlerName = (operation: OasOperation): string =>
   sanitizeIdentifier(decapitalize(toEndpointName(operation)))
 
-/** What says which handler a route calls. */
-type RunHandlerNameArgs = {
-  operation: OasOperation
-  /** The counter that the engine gave the route: `settings.counter`. */
+/** What the entry gives each definition of an operation. */
+export type RouteOptions = {
+  /**
+   * The counter of the operation in the app, when an operation before it has
+   * its name. The engine gives it for `HandlerName`. Every name of the
+   * operation ends in it: `getApiItemsRoute2`, `GetApiItemsHandler2`.
+   */
   counter: number | undefined
 }
 
+/** What says which handler a route calls. */
+type RunHandlerNameArgs = {
+  operation: OasOperation
+  options: RouteOptions
+}
+
 /**
- * The hand-written handler of an operation in the run. It is not a
- * definition, so it has the counter of the route that calls it:
- * `getApiItemsRoute2` calls `getApiItems2`.
+ * The hand-written handler of an operation in the run. It has the counter of
+ * the operation: `getApiItemsRoute2` calls `getApiItems2`.
  */
-export const toRunHandlerName = ({ operation, counter }: RunHandlerNameArgs): string =>
-  `${toHandlerName(operation)}${counter ?? ''}`
+export const toRunHandlerName = ({ operation, options }: RunHandlerNameArgs): string =>
+  withCounter(toHandlerName(operation), options)
+
+/** `name` with the counter of its operation, when it has one. */
+const withCounter = (name: string, { counter }: RouteOptions): string => `${name}${counter ?? ''}`
 
 /** The type of the one argument a handler takes. */
-export const toInputName = (operation: OasOperation): string =>
-  `${capitalize(toHandlerName(operation))}Input`
+export const toInputName = ({ operation, options }: RunHandlerNameArgs): string =>
+  withCounter(`${capitalize(toHandlerName(operation))}Input`, options)
 
 /** The union of the responses a handler may return. */
-export const toResultName = (operation: OasOperation): string =>
-  `${capitalize(toHandlerName(operation))}Result`
+export const toResultName = ({ operation, options }: RunHandlerNameArgs): string =>
+  withCounter(`${capitalize(toHandlerName(operation))}Result`, options)
 
 /** The type a hand-written handler is declared with. */
-export const toHandlerTypeName = (operation: OasOperation): string =>
-  `${capitalize(toHandlerName(operation))}Handler`
+export const toHandlerTypeName = ({ operation, options }: RunHandlerNameArgs): string =>
+  withCounter(`${capitalize(toHandlerName(operation))}Handler`, options)
 
 /** The schema of one validated part of the request: `getApiUsersIdParams`. */
 export const toInputSchemaName = (handlerName: string, key: string): string =>
   `${handlerName}${capitalize(key)}`
+
+/** The file of the app, which imports every route. So a route has a name of its own in it. */
+const APP_PATH = `${ROUTES_ROOT}/app.generated.ts`
 
 // The app that mounts the route of each operation. An Index has no subject:
 // there is one app, so it has no params, and its name and its file are fixed.
@@ -90,7 +104,19 @@ export const HonoAppBase = toTsIndexBase<HonoRoute>({
 
   toIdentifierType: () => ({ type: 'variable' }),
 
-  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(`${ROUTES_ROOT}/app.generated.ts`),
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(APP_PATH),
+})
+
+// The routes are in many files, and the engine compares the names of one file.
+// This class has the file of the app, so the engine compares all of them.
+export const HandlerNameBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
+  id: denoJson.name,
+
+  toIdentifierName: ({ operation, variant }) => withVariant(toHandlerName(operation), variant),
+
+  toIdentifierType: () => ({ type: 'variable' }),
+
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(APP_PATH),
 })
 
 /** What says which part of which request a schema is for. */
@@ -116,19 +142,20 @@ export const InputSchemaBase = toTsParamsProjectionBase<InputSchemaParams>({
   toExportPath: ({ params }) => params.exportPath,
 })
 
-export const HonoBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
+export const HonoBase = toTsOasOperationProjectionBase<EnrichmentSchema, RouteOptions>({
   id: denoJson.name,
 
   // One Hono instance for each operation: `getApiUsersIdRoute`.
-  toIdentifierName({ operation, variant }): string {
-    return withVariant(`${toHandlerName(operation)}Route`, variant)
+  toIdentifierName({ operation, variant, options }): string {
+    return withCounter(withVariant(`${toHandlerName(operation)}Route`, variant), options)
   },
 
   toIdentifierType: () => ({ type: 'variable' }),
 
-  // `this` is this base's config, so the file follows the base's own name.
-  toExportPath({ operation, enrichments, variant, toWorkspacePath }): WorkspacePath {
-    const name = this.toIdentifierName({ operation, enrichments, variant })
+  // The file has the name of the route with no counter: `/items` and `/items?`
+  // are in one file.
+  toExportPath({ operation, variant, toWorkspacePath }): WorkspacePath {
+    const name = withVariant(`${toHandlerName(operation)}Route`, variant)
 
     return toWorkspacePath(`${ROUTES_ROOT}/${toResource(operation)}/${name}.generated.ts`)
   },

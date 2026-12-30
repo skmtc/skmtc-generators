@@ -18,6 +18,10 @@ import { ClientMethodsBase, ROOT_MODULE_PATH } from './base.ts'
  * its `mod.rs` and from no other file.
  */
 export class ClientMod extends ClientMethodsBase {
+  // It is used for its path only. A name of its own keeps it apart from the
+  // definition of the methods, which is in the same Rust module.
+  static override toIdentifierName = (): string => 'ClientMod'
+
   static override toExportPath = ({ toWorkspacePath }: ToParamsExportPathArgs): WorkspacePath =>
     toWorkspacePath(ROOT_MODULE_PATH, { suffix: false })
 }

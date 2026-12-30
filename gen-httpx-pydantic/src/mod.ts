@@ -25,7 +25,7 @@ export const httpxPydanticEntry = toOasOperationEntry<EnrichmentSchema>({
   // and one in the async class. Each client gets the accessor of the
   // resource.
   transform({ context, operation, variant }) {
-    const params = toResourceParams(operation)
+    const params = toResourceParams({ context, operation })
 
     context
       .insert({ projection: ClientClass, params: { flavor: SYNC } })

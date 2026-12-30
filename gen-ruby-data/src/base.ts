@@ -8,8 +8,10 @@ import type { Stringable } from '@skmtc/core/Stringable'
 import { RubyLocal } from '@skmtc/lang-ruby/RubyExpression'
 import { RubyName } from '@skmtc/lang-ruby/RubyName'
 import { toRubyModelProjectionBase } from '@skmtc/lang-ruby/toRubyModelProjectionBase'
+import { toRubyIndexBase } from '@skmtc/lang-ruby/toRubyIndexBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { RubyDataProjection } from './RubyDataProjection.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 // '@/' is the project's basePath: the folder of the root module of the
@@ -183,4 +185,17 @@ export const RubyDataBase = toRubyModelProjectionBase<EnrichmentSchema>({
 
     return toWorkspacePath(`@/${MODELS_FOLDER}/${new RubyName(name).toFileName()}.rb`)
   },
+})
+
+/**
+ * The base of the file that names the file of each model. It is never
+ * inserted: a model reads its path. It has no subject, so the run knows it
+ * by one name, `models`. A Ruby constant starts with a capital, so no class
+ * and no module has that name.
+ */
+export const RubyDataIndexBase = toRubyIndexBase<RubyDataProjection>({
+  id: denoJson.name,
+  toIdentifierName: () => MODELS_FOLDER,
+  toIdentifierType: () => ({ type: 'module' }),
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(`@/${MODELS_FOLDER}.rb`),
 })

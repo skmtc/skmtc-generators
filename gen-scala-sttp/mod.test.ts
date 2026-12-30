@@ -451,3 +451,25 @@ Deno.test('a service named as a model gets a number, and the client reads the se
   )
   assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })
+
+// The params of the service held its accessor, so two tags that give one class
+// and two accessors gave one service with two params, and the run stopped.
+Deno.test('two tags that give one service and two accessors share the service, with the accessor of the first tag', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Tags', version: '1.0.0' },
+    paths: {
+      '/a': { get: { tags: ['2'], responses: { '204': { description: 'done' } } } },
+      '/b': { get: { tags: ['x2'], responses: { '204': { description: 'done' } } } },
+    },
+  })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+
+  const service = artifacts['api/X2Service.generated.scala']
+
+  assertStringIncludes(service, 'def getApiA()')
+  assertStringIncludes(service, 'def getApiB()')
+  assertStringIncludes(artifacts['api/Services.generated.scala'], 'lazy val `2`: X2Service = X2Service(this)')
+  assertEquals(artifacts['api/Services.generated.scala'].match(/lazy val/g)?.length, 1)
+})

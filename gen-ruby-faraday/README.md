@@ -258,9 +258,10 @@ end
   Its accessor gets the suffix `_api`: `client.request_api`.
 - Two tags that give one accessor both get a service, and the second accessor
   gets a number (`request_api2`).
-- A model can have the name of a service (`PetsService`). The service then gets
-  a number and a file of that name (`PetsService2` in `pets_service2.rb`, with
-  the suffix of generated files). The run gives a `DUPLICATE_NAME` warning.
+- Two tags that give one class (`v 1` and `v1` both give `V1Service`) share one
+  service. Its accessor is the one of the first tag of the document (`v_1`).
+- A model can have the name of a service (`PetsService`). Each keeps its name:
+  the model is `Models::PetsService`.
 - The parser makes an inline body or response a component. Its name comes from
   the method and the path: the body of `POST /pets` is `CreateApiPetsBody`, and
   the response of `GET /store/inventory` is `GetApiStoreInventoryResponse`. It

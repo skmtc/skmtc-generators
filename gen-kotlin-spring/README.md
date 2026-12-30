@@ -53,6 +53,9 @@ change then reaches your class as a COMPILE error from the regenerated
 interface, which is the point — a new operation must not disappear
 silently.
 
+Two tags that give one name (`pets` and `Pets`, or `user-items` and
+`user_items`) share one interface and one controller.
+
 ## Usage
 
 The default export IS the entry — there are no constructor options.
@@ -78,6 +81,10 @@ throw `ResponseStatusException(HttpStatus.NOT_FOUND, "No such user")`
 — no custom exception vocabulary. The advice exists to keep the error
 shape stable and documented rather than whatever Spring Boot's default
 error rendering emits.
+
+A schema of the document can be named `ApiError` too. When both generators
+have one `basePackage`, the schema keeps the name. The error class is then
+`ApiError2`, and the advice returns that class.
 
 ## Enrichments
 

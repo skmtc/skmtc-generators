@@ -546,3 +546,25 @@ Deno.test('two inline objects of one class name in one resource: each is a model
   assertStringIncludes(output, 'class GetApiXResponsePropertiesLineItem(BaseModel):')
   assertStringIncludes(output, 'class GetApiXResponsePropertiesLineItem1f7g95j(BaseModel):')
 })
+
+// Each tag gave a module of its own, and both modules gave one class name: the
+// client then had two classes of one name, and the run stopped.
+Deno.test('two tags that give one resource class share the module of the first tag', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Tags', version: '1.0.0' },
+    paths: {
+      '/a': { get: { tags: ['OAuth2'], responses: { '204': { description: 'done' } } } },
+      '/b': { get: { tags: ['OAuth 2'], responses: { '204': { description: 'done' } } } },
+    },
+  })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+  assertEquals(Object.keys(artifacts).filter((path) => path.includes('auth')), ['resources/o_auth2.py'])
+
+  const resource = artifacts['resources/o_auth2.py']
+
+  assertStringIncludes(resource, 'def get_api_a(self)')
+  assertStringIncludes(resource, 'def get_api_b(self)')
+  assertStringIncludes(artifacts['client.py'], 'def o_auth2(self) -> OAuth2Resource:')
+})

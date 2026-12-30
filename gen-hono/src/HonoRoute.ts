@@ -4,7 +4,7 @@ import type { Method } from '@skmtc/core/Method'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { toPathParams, toStringLiteral } from '@skmtc/lang-typescript'
 import { Authorize } from './Authorize.ts'
-import { DEPS_PATH, HonoBase, toRunHandlerName } from './base.ts'
+import { DEPS_PATH, HonoBase, type RouteOptions, toRunHandlerName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { HandlerType } from './HandlerType.ts'
 import { RouteAction } from './RouteAction.ts'
@@ -38,16 +38,19 @@ export class HonoRoute extends HonoBase {
   handlers: List<Authorize | Validator | RouteAction>
 
   constructor(
-    { context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>,
+    { context, operation, settings, options }: OasOperationProjectionConstructorArgs<
+      EnrichmentSchema,
+      RouteOptions
+    >,
   ) {
-    super({ context, operation, settings })
+    super({ context, operation, settings, options })
 
     this.method = operation.method
     this.path = operation.path
     this.order = operation.path.replaceAll(/\{[^}]*\}/g, '\uffff')
 
     const destinationPath = settings.exportPath
-    const handlerName = toRunHandlerName({ operation, counter: settings.counter })
+    const handlerName = toRunHandlerName({ operation, options })
     const inputs = new RouteInputs({ context, operation, handlerName, destinationPath })
     const responses = new RouteResponses({ context, operation, destinationPath })
     const fallback = new RouteFallback({ context, operation, destinationPath })
@@ -76,7 +79,7 @@ export class HonoRoute extends HonoBase {
       ],
     )
 
-    this.insert({ projection: HandlerType, operation, variant: settings.variant })
+    this.insert({ projection: HandlerType, operation, variant: settings.variant, options })
 
     this.register({
       imports: {

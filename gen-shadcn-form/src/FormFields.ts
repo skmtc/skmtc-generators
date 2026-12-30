@@ -35,6 +35,8 @@ export class FormFields extends SnippetBase {
 
       return new List(Object.entries(resolved.properties).map(([name, schema]) => {
         const override = overrides.get(name)
+        const label = Maybe.fromUndefined(override).map(({ label }) => label).or(getLabel({ schema, name }))
+
         const field = schemaToField({
           context,
           name,
@@ -42,9 +44,10 @@ export class FormFields extends SnippetBase {
           schema,
           topLevelSchema: parentSchema,
           openModels,
-          skipLabel: false,
+          // An empty label leaves the prop out.
+          skipLabel: label.map(text => text === '').valueOr(false),
           destinationPath: settings.exportPath,
-          label: Maybe.fromUndefined(override).map(({ label }) => label).or(getLabel({ schema, name })),
+          label,
           isRequired: resolved.required.includes(name),
           input: override?.moduleSelect.module
         })

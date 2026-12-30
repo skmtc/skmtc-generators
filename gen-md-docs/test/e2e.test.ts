@@ -49,12 +49,12 @@ const documentObject: OpenAPIV3.Document = {
 // page is named `….generated.md`, and the contents pages and catalog link to
 // those names. The
 // kitchen-sink golden runs with `''`, as the skmtc-md-docs stack does.
-const runFixture = () =>
+const runFixture = (document: OpenAPIV3.Document = documentObject) =>
   toArtifacts({
     traceId: 'gen-md-docs-e2e',
     spanId: 'fixture',
     startAt: Date.now(),
-    document: { type: 'oas', value: documentObject },
+    document: { type: 'oas', value: document },
     settings: { basePath: './src' },
     stackTrail: new StackTrail([]),
     silent: true,
@@ -139,4 +139,23 @@ Deno.test('e2e - the operation document renders the composed Markdown', () => {
       '`object`\n- **id** `integer`\n- **name** `string`'
     ].join('\n\n')
   )
+})
+
+// A path in another case was another file to `toDocumentPath` and the same file
+// to core, so the second document had no file of its own and the run stopped.
+Deno.test('e2e - two paths that differ only in case get a document each', () => {
+  const ping: OpenAPIV3.OperationObject = { tags: ['pets'], responses: { '200': { description: 'ok' } } }
+
+  const { artifacts, manifest } = runFixture({
+    openapi: '3.0.0',
+    info: { title: 'Case', version: '1.0.0' },
+    paths: { '/pets': { get: ping }, '/Pets': { get: ping } }
+  })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+  assertEquals(Object.keys(artifacts).filter(path => path.startsWith('src/docs/pets/')).sort(), [
+    'src/docs/pets/Pets-GET-2.generated.md',
+    'src/docs/pets/index.generated.md',
+    'src/docs/pets/pets-GET.generated.md'
+  ])
 })

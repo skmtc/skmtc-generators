@@ -176,3 +176,32 @@ export const getApiItems: GetApiItemsHandler = ({ query }) => {
 
 export const getApiItems2: GetApiItemsHandler2 = ({ query }) => ({ status: 200, body: query.limit.toFixed() })
 `
+
+/** `@/routes/handlers/a.ts`, for `/a/items` and `/a/items2`. */
+export const aHandlers =
+  `import type { GetApiAItemsHandler } from '@/routes/a/getApiAItemsRoute.generated.ts'
+import type { GetApiAItems2Handler } from '@/routes/a/getApiAItems2Route.generated.ts'
+
+export const getApiAItems: GetApiAItemsHandler = ({ query }) => {
+  query.limit.toUpperCase()
+
+  return { status: 204 }
+}
+
+export const getApiAItems2: GetApiAItems2Handler = ({ query }) => {
+  query.limit.toUpperCase()
+
+  return { status: 204 }
+}
+`
+
+/** `@/routes/handlers/aItems.ts`, for `/a-items`: its name is the one of `/a/items`, and `2` is taken. */
+export const aItemsHandlers =
+  `import type { GetApiAItemsHandler3 } from '@/routes/aItems/getApiAItemsRoute.generated.ts'
+
+export const getApiAItems3: GetApiAItemsHandler3 = ({ query }) => {
+  query.limit.toFixed()
+
+  return { status: 204 }
+}
+`

@@ -43,9 +43,11 @@ const toDocumentPaths = (document: OasDocument): Map<OasOperation, string> => {
   return new Map(
     document.operations.map(operation => {
       const path = toDocsExportPath(operation)
-      const use = (uses.get(path) ?? 0) + 1
+      // Two paths that differ only in case (`/pets` and `/Pets`) are one file on macOS and Windows.
+      const key = path.toLowerCase()
+      const use = (uses.get(key) ?? 0) + 1
 
-      uses.set(path, use)
+      uses.set(key, use)
 
       return [operation, use === 1 ? path : path.replace(/\.md$/, `-${use}.md`)]
     })

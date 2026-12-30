@@ -17,7 +17,6 @@ import {
   ApiBase,
   CLIENT_NAME,
   CLIENT_TYPE,
-  type ServiceParams,
 } from './base.ts'
 import type { Service } from './Service.ts'
 
@@ -92,6 +91,13 @@ export class Api extends ApiBase {
   }
 }
 
+type ServiceAccessorArgs = {
+  /** The method: `pets`. */
+  accessorName: string
+  /** The class of the service, by its name in the run: `PetsService`. */
+  serviceName: string
+}
+
 /**
  * The method that gives one service:
  *
@@ -102,7 +108,7 @@ export class Api extends ApiBase {
  * ```
  */
 export class ServiceAccessor extends JavaMethod {
-  constructor({ accessorName, serviceName }: ServiceParams) {
+  constructor({ accessorName, serviceName }: ServiceAccessorArgs) {
     super({
       name: accessorName,
       javadoc: nothing,

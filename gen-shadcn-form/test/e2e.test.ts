@@ -122,3 +122,42 @@ Deno.test('e2e - a table takes the x-label of its list before the one of its ite
 
   assertEquals(toTableLabels(toForm({ a: labelledList, b: { type: 'array', items: labelledItem } })), ['Tags', 'Tag'])
 })
+
+/** Two operations that give one name: `POST /orders` and `POST /orders.`. */
+const oneNameDocument: OpenAPIV3.Document = {
+  openapi: '3.0.3',
+  info: { title: 'One name', version: '1.0.0' },
+  paths: Object.fromEntries(
+    ['/orders', '/orders.'].map(path => [
+      path,
+      {
+        post: {
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { type: 'object', properties: { id: { type: 'string' } } } }
+            }
+          },
+          responses: { '200': { description: 'ok', content: { 'application/json': { schema: { type: 'string' } } } } }
+        }
+      }
+    ])
+  )
+}
+
+// The class that gives the path of the demo page claimed the name of each form again.
+Deno.test('e2e - two forms with one name give one warning, and the demo page imports both', () => {
+  const { artifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-shadcn-form',
+    entry: ShadcnFormEntry,
+    document: oneNameDocument
+  })
+
+  const claimants = manifest.parseIssues
+    .filter(({ type, location }) => type === 'DUPLICATE_NAME' && location.startsWith('@skmtc/gen-shadcn-form|'))
+    .map(({ location }) => location)
+
+  assertEquals(claimants, ['@skmtc/gen-shadcn-form|/orders.|post|main'])
+  assertStringIncludes(artifacts['src/demo.tsx'], 'CreateOrdersForm2')
+})

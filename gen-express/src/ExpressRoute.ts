@@ -17,7 +17,7 @@ import { ParamsArgument } from './ParamsArgument.ts'
 import { RequestBody } from './RequestBody.ts'
 import { Response } from './Response.ts'
 import { ResponseVoid } from './ResponseVoid.ts'
-import { toFirstSegment } from './toFirstSegment.ts'
+import { toSegmentParams } from './base.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ExpressRouteArgs = {
@@ -85,11 +85,11 @@ export class ExpressRoute extends TsSnippet {
       .valueOrElse(() => new ResponseVoid({ context, serviceName: this.serviceName, serviceArgs }))
 
     // Register imports for services
-    const firstSegment = toFirstSegment(operation)
+    const { segment } = toSegmentParams({ context, operation })
 
     this.register({
       imports: {
-        [`@/${firstSegment}/services.ts`]: [this.serviceName]
+        [`@/${segment}/services.ts`]: [this.serviceName]
       },
       destinationPath
     })

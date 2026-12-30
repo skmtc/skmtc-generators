@@ -178,3 +178,40 @@ Deno.test('e2e - `security: []` on an operation removes the auth of the document
 
   assertEquals(artifacts['src/reports/api.generated.ts'].includes('withClaims'), false)
 })
+
+// The params of the app held the segment as the path writes it, so the two
+// spellings gave one app with two params, and the run stopped.
+Deno.test('e2e - two paths whose first segments differ only in case share one app', () => {
+  const text: OpenAPIV3.ResponsesObject = {
+    '200': { description: 'ok', content: { 'application/json': { schema: { type: 'string' } } } }
+  }
+
+  const { artifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-supabase-hono',
+    entry: supabaseHonoEntry,
+    document: {
+      openapi: '3.0.3',
+      info: { title: 'Case', version: '1.0.0' },
+      paths: {
+        '/support-items': { get: { responses: text } },
+        '/support-Items/{id}': {
+          get: {
+            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+            responses: text
+          }
+        }
+      }
+    }
+  })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+  assertEquals(Object.keys(artifacts), ['src/support-items/api.generated.ts'])
+
+  const app = artifacts['src/support-items/api.generated.ts']
+
+  assertStringIncludes(app, `app.get('/support-items', `)
+  assertStringIncludes(app, `app.get('/support-Items/:id', `)
+  // The services of both are in the folder of the app too.
+  assertStringIncludes(app, `import {getSupportItemsApi, getSupportItemsIdApi} from '@/support-items/services.ts'`)
+})

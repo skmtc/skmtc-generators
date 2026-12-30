@@ -680,7 +680,8 @@ Deno.test('the two copies of the hand-written OMIT are the same file', async () 
   )
 })
 
-Deno.test('a model with the name of a service: the service has a counter, and is in the file of its name', () => {
+// The model is `Models::PetsService`, so nothing clashes.
+Deno.test('a model with the name of a service is in the module of the models, and the service keeps its name', () => {
   const { artifacts, manifest } = generate({
     openapi: '3.0.3',
     info: { title: 'Names', version: '1.0.0' },
@@ -711,20 +712,21 @@ Deno.test('a model with the name of a service: the service has a counter, and is
   assertEquals(Object.keys(artifacts).toSorted(), [
     'pet_store/models.generated.rb',
     'pet_store/models/pets_service.generated.rb',
-    'pet_store/pets_service2.generated.rb',
+    'pet_store/pets_service.generated.rb',
     'pet_store/services.generated.rb',
   ])
 
   assertStringIncludes(
-    artifacts['pet_store/pets_service2.generated.rb'],
-    'class PetsService2 < Service',
+    artifacts['pet_store/pets_service.generated.rb'],
+    'class PetsService < Service',
   )
   // The module loads the file of the class.
   assertStringIncludes(
     artifacts['pet_store/services.generated.rb'],
-    'autoload :PetsService2, ::File.expand_path("pets_service2.generated.rb", __dir__)',
+    'autoload :PetsService, ::File.expand_path("pets_service.generated.rb", __dir__)',
   )
-  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+  assertStringIncludes(artifacts['pet_store/pets_service.generated.rb'], 'Models::PetsService')
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'DUPLICATE_NAME'), [])
 })
 
 Deno.test('two operations that give one method name: the second has a number and a warning', () => {
@@ -761,4 +763,35 @@ Deno.test('two operations that give one method name: the second has a number and
   assertStringIncludes(output, 'def get_api_envelope_envelope_id(')
   assertStringIncludes(output, 'def get_api_envelope_envelope_id2(')
   assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})
+
+// The params of the service held its accessor, so two tags that give one class
+// and two accessors gave one service with two params, and the run stopped.
+const oneServiceTags = [
+  { tags: ['OAuth2', 'OAuth 2'], className: 'OAuth2Service', file: 'o_auth2_service', accessor: 'o_auth2' },
+  { tags: ['v 1', 'v1'], className: 'V1Service', file: 'v1_service', accessor: 'v_1' },
+]
+
+oneServiceTags.forEach(({ tags: [first, second], className, file, accessor }) => {
+  Deno.test(`the tags '${first}' and '${second}' share one service, with the accessor of the first tag`, () => {
+    const { artifacts, manifest } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Tags', version: '1.0.0' },
+      paths: {
+        '/a': { get: { tags: [first], responses: { '204': { description: 'done' } } } },
+        '/b': { get: { tags: [second], responses: { '204': { description: 'done' } } } },
+      },
+    })
+
+    assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+
+    const service = artifacts[`pet_store/${file}.generated.rb`]
+    const services = artifacts['pet_store/services.generated.rb']
+
+    assertStringIncludes(service, `class ${className} < Service`)
+    assertStringIncludes(service, 'def get_api_a\n')
+    assertStringIncludes(service, 'def get_api_b\n')
+    assertStringIncludes(services, `@${accessor} ||= ${className}.new(self)`)
+    assertEquals(services.match(/\.new\(self\)/g)?.length, 1)
+  })
 })

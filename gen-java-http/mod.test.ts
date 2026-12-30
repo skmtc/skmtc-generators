@@ -694,3 +694,25 @@ Deno.test('two operations that give one method name: the second has a number and
   assertStringIncludes(output, 'public void getApiAUserId2(String userId) ')
   assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })
+
+// The params of the service held its accessor, so two tags that give one class
+// and two accessors gave one service with two params, and the run stopped.
+Deno.test('two tags that give one service and two accessors share the service, with the accessor of the first tag', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Tags', version: '1.0.0' },
+    paths: {
+      '/a': { get: { tags: ['DNSSEC'], responses: { '204': { description: 'done' } } } },
+      '/b': { get: { tags: ['DNS SEC'], responses: { '204': { description: 'done' } } } },
+    },
+  })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+
+  const service = artifacts['api/DNSSECService.java']
+
+  assertStringIncludes(service, 'public void getApiA() ')
+  assertStringIncludes(service, 'public void getApiB() ')
+  assertStringIncludes(artifacts['api/Api.java'], 'public DNSSECService dnssec() ')
+  assertEquals(artifacts['api/Api.java'].includes('dnsSEC('), false)
+})

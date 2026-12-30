@@ -5,6 +5,7 @@ import { zodProjections } from '@skmtc/gen-zod'
 import denoJson from '../deno.json' with { type: 'json' }
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { HandlerInput } from './HandlerInput.ts'
+import { HandlerName } from './HandlerName.ts'
 import { HandlerResult } from './HandlerResult.ts'
 import { HandlerType } from './HandlerType.ts'
 import { HonoApp } from './HonoApp.ts'
@@ -46,6 +47,12 @@ export const honoEntry = toOasOperationEntry<EnrichmentSchema>({
   transform({ context, operation, variant }) {
     const app = context.insert({ projection: HonoApp })
 
-    app.toValue().insert({ projection: HonoRoute, operation, variant })
+    const { counter } = context.toOperationContentSettings({
+      projection: HandlerName,
+      operation,
+      variant,
+    })
+
+    app.toValue().insert({ projection: HonoRoute, operation, variant, options: { counter } })
   },
 })

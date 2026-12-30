@@ -13,7 +13,7 @@ import { ParamsArgument } from './ParamsArgument.ts'
 import { RequestBody } from './RequestBody.ts'
 import { Response } from './Response.ts'
 import { ResponseVoid } from './ResponseVoid.ts'
-import { toFirstSegment } from './toFirstSegment.ts'
+import { toSegmentParams } from './base.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type SupabaseRouteArgs = {
@@ -75,11 +75,11 @@ export class SupabaseRoute extends TsSnippet {
       .map(() => new Response({ context, serviceName, serviceArgs, destinationPath }))
       .valueOrElse(() => new ResponseVoid({ context, serviceName, serviceArgs }))
 
-    const firstSegment = toFirstSegment(operation)
+    const { segment } = toSegmentParams({ context, operation })
 
     this.register({
       imports: {
-        [`@/${firstSegment}/services.ts`]: [serviceName],
+        [`@/${segment}/services.ts`]: [serviceName],
         '@/_shared/middleware.ts': ['withSupabase']
       },
       destinationPath

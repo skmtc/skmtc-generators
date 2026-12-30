@@ -180,6 +180,20 @@ const inlineDefaultsDocument = {
   },
 }
 
+/** Two models that give one name. */
+const oneNameDocument = {
+  openapi: '3.0.3',
+  info: { title: 'One name', version: '1.0.0' },
+  paths: {},
+  components: {
+    schemas: {
+      pet_status: { type: 'object', properties: { a: { type: 'string' } } },
+      PetStatus: { type: 'object', properties: { b: { type: 'string' } } },
+      Order: { type: 'object', properties: { c: { type: 'string' } } },
+    },
+  },
+}
+
 type GenerateOptions = {
   /** The document, when a test needs one the fixture is not. */
   document?:
@@ -188,6 +202,7 @@ type GenerateOptions = {
     | typeof patternDocument
     | typeof emptyEnumDocument
     | typeof inlineDefaultsDocument
+    | typeof oneNameDocument
   /** This generator's `_generator` scope: `defaults`. */
   generator?: v.InferInput<typeof generatorSchema>
   /** Run the query-params consumer below alongside, as a route generator would. */
@@ -809,4 +824,15 @@ Deno.test('a default is decoded in only where the project asks for it', () => {
   // Off by default: a default is not decoded in.
   assertStringIncludes(without, 'quantity: Schema.Int,')
   assertEquals(without.includes('Effect'), false)
+})
+
+// The class that gives the path of the barrel claimed the name of the model again.
+Deno.test('two models with one name give one warning', () => {
+  const { manifest } = generate({ document: oneNameDocument })
+
+  const claimants = manifest.parseIssues
+    .filter(({ type }) => type === 'DUPLICATE_NAME')
+    .map(({ location }) => location)
+
+  assertEquals(claimants, ['@skmtc/gen-effect-schema|PetStatus|main'])
 })

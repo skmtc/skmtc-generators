@@ -1,9 +1,11 @@
+import type { GenerateContextType } from '@skmtc/core/generate'
 import { toEndpointName } from '@skmtc/core/naming'
 import { withVariant } from '@skmtc/core/withVariant'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { ScalaName } from '@skmtc/lang-scala/ScalaName'
 import { toScalaIndexBase } from '@skmtc/lang-scala/toScalaIndexBase'
 import { toScalaOasOperationProjectionBase } from '@skmtc/lang-scala/toScalaOasOperationProjectionBase'
+import invariant from 'tiny-invariant'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 import type { Service } from './Service.ts'
@@ -54,19 +56,35 @@ const toAccessorName = (tag: string): string => new ScalaName(tag).toTerm()
  */
 export const toServiceName = (tag: string): string => `${new ScalaName(tag).toType()}Service`
 
-/** What says which service it is: the names that its tag gives. */
+/** What says which service it is: the class that its tag gives. Two tags can give one class. */
 export type ServiceParams = {
   /** The class of the service: `PetsService`. */
   serviceName: string
-  /** The member of `Services` that holds the service: `pets`. */
-  accessorName: string
 }
 
 /** The service of an operation, as the entry asks for it. */
-export const toServiceParams = (operation: OasOperation): ServiceParams => {
-  const tag = toTag(operation)
+export const toServiceParams = (operation: OasOperation): ServiceParams => ({
+  serviceName: toServiceName(toTag(operation)),
+})
 
-  return { serviceName: toServiceName(tag), accessorName: toAccessorName(tag) }
+type ToAccessorNameArgs = {
+  context: GenerateContextType
+  serviceName: string
+}
+
+/**
+ * The accessor of a service: the one of the first tag of the document that
+ * gives the service. The tags `2` and `x2` both give
+ * `X2Service`, and their accessors are `` `2` `` and `x2`.
+ */
+export const toServiceAccessorName = ({ context, serviceName }: ToAccessorNameArgs): string => {
+  const tag = context.document.value.operations
+    .map(toTag)
+    .find((tag) => toServiceName(tag) === serviceName)
+
+  invariant(tag !== undefined, `No tag of the document gives the service '${serviceName}'`)
+
+  return toAccessorName(tag)
 }
 
 /**

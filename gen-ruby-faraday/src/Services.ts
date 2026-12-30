@@ -11,7 +11,7 @@ import {
 import { RubyMethod } from '@skmtc/lang-ruby/RubyMethod'
 import { RubyNameScope } from '@skmtc/lang-ruby/RubyNameScope'
 import { RubyYardReturn } from '@skmtc/lang-ruby/RubyYard'
-import { ServicesBase } from './base.ts'
+import { ServicesBase, toAccessor } from './base.ts'
 import type { Service } from './Service.ts'
 
 /**
@@ -58,7 +58,9 @@ export class Services extends ServicesBase {
     if (this.definitions.length > count) {
       this.accessors.push(
         new ServiceAccessor({
-          name: this.names.claim(definition.value.params.accessor),
+          name: this.names.claim(
+            toAccessor({ context: this.context, params: definition.value.params }),
+          ),
           className: definition.identifier.name,
         }),
       )

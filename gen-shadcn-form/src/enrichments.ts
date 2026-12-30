@@ -1,10 +1,14 @@
 import * as v from 'valibot'
+import { nothing } from '@skmtc/core/Nothing'
 import { setting } from '@skmtc/core/setting'
 import { lensInputModuleType, moduleSelect } from '@skmtc/core/ModuleSelect'
 
-// Text that the output shows. An empty text is a value, and it would render an
-// empty button, title or label, so the setting is refused.
-const shownText = v.pipe(v.string(), v.minLength(1, 'Give a text of one character or more, or leave the setting out.'))
+// A text that the form shows. An empty text is the same as no setting: the form
+// has no title or description, and the button has its default text.
+const shownText = v.pipe(
+  setting(v.string()),
+  v.transform(text => text.map(value => (value === '' ? nothing : value)))
+)
 
 // Per-field override carried by the form's `fields[]` enrichment.
 // `moduleSelect` is the field binding, one unit: `schemaPath` identifies the
@@ -15,7 +19,8 @@ const shownText = v.pipe(v.string(), v.minLength(1, 'Give a text of one characte
 // field into the operation-reference protocol — see gen-shadcn-select.
 export const formFieldItem = v.object({
   moduleSelect: v.pipe(moduleSelect(lensInputModuleType), v.title('Input')),
-  label: setting(shownText),
+  // An empty label is a value: the field has no label.
+  label: setting(v.string()),
   placeholder: setting(v.string()),
   references: setting(v.string())
 })
@@ -25,9 +30,9 @@ export type FieldSchema = v.InferOutput<typeof formFieldItem>
 // The subject-scoped leaf — the per-operation form override.
 export const formSchema = setting(
   v.object({
-    title: setting(shownText),
-    description: setting(shownText),
-    submitLabel: setting(shownText),
+    title: shownText,
+    description: shownText,
+    submitLabel: shownText,
     fields: setting(v.array(formFieldItem))
   })
 )

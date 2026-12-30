@@ -1210,3 +1210,21 @@ Deno.test('additionalProperties of `true` and of `{}` give the same output, alon
   assertStringIncludes(open['orders/models/cake.generated.rb'], 'additional_properties: hash.except("id")')
   assertEquals(await toOpen({}), open)
 })
+
+// The class that gives the path of `models.rb` claimed the name of the model again.
+Deno.test('two models with one name give one warning', async () => {
+  const toModel = (property: string) => ({ type: 'object', properties: { [property]: { type: 'string' } } })
+
+  const { manifest } = await generate({
+    openapi: '3.0.3',
+    info: { title: 'One name', version: '1.0.0' },
+    paths: {},
+    components: { schemas: { pet_status: toModel('a'), PetStatus: toModel('b'), Order: toModel('c') } },
+  })
+
+  const claimants = manifest.parseIssues
+    .filter(({ type }) => type === 'DUPLICATE_NAME')
+    .map(({ location }) => location)
+
+  assertEquals(claimants, ['@skmtc/gen-ruby-data|PetStatus|main'])
+})

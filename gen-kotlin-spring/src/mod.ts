@@ -4,7 +4,7 @@ import { kotlinJacksonProjections } from '@skmtc/gen-kotlin-jackson'
 import { ApiErrorHandlerValue } from './ApiErrorHandlerValue.ts'
 import { ApiErrorValue } from './ApiErrorValue.ts'
 import { isSpringMethod } from './lib.ts'
-import { toApiTag, toServiceImplementationName } from './base.ts'
+import { toApiTag, toServiceImplementationName, toTagBase } from './base.ts'
 import { assertImplementationNameFree } from './serviceNames.ts'
 import { SpringControllerClass } from './SpringControllerClass.ts'
 import { SpringServiceImplementationClass } from './SpringServiceImplementation.ts'
@@ -57,7 +57,7 @@ export default toOasOperationEntry<EnrichmentSchema>({
 
     const { basePackage } = config
     const tag = toApiTag(operation.tags)
-    const params = { tag, basePackage }
+    const params = { tag: toTagBase(tag), basePackage }
 
     // The error channel: two classes with no subject, one of each for the run.
     context.insert({ projection: ApiErrorValue, params: { basePackage } })

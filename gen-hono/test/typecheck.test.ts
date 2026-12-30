@@ -12,7 +12,16 @@ import { checkGenerated, runE2eFixture } from '@skmtc/test-support'
 import type { OpenAPIV3 } from 'openapi-types'
 import honoEntry from '../mod.ts'
 import { honoDocument } from '@skmtc/test-support/documents/fixture.hono'
-import { consumer, deps, itemsHandlers, searchHandlers, sessionsHandlers, usersHandlers } from './handwritten.ts'
+import {
+  aHandlers,
+  aItemsHandlers,
+  consumer,
+  deps,
+  itemsHandlers,
+  searchHandlers,
+  sessionsHandlers,
+  usersHandlers,
+} from './handwritten.ts'
 import { peers } from './peers.ts'
 
 /** What the generated files and the hand-written ones import. */
@@ -56,7 +65,8 @@ Deno.test({
 })
 
 Deno.test({
-  name: 'typecheck - two operations that get one name, with different requests and responses, compile',
+  name:
+    'typecheck - two operations that get one name, with different requests and responses, compile',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
     const toOperation = (
@@ -99,6 +109,50 @@ Deno.test({
           ...artifacts,
           'src/routes/deps.ts': deps,
           'src/routes/handlers/items.ts': itemsHandlers,
+        },
+        imports,
+      }),
+      [],
+    )
+  },
+})
+
+Deno.test({
+  name: 'typecheck - operations of two folders that get one name compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const toOperation = (type: 'string' | 'integer'): OpenAPIV3.PathItemObject => ({
+      get: {
+        parameters: [{ name: 'limit', in: 'query', required: true, schema: { type } }],
+        responses: { '204': { description: 'done' } },
+      },
+    })
+
+    const { artifacts } = runE2eFixture({
+      peers,
+      id: '@skmtc/gen-hono',
+      entry: honoEntry,
+      document: {
+        openapi: '3.0.3',
+        info: { title: 'One name', version: '1.0.0' },
+        paths: {
+          '/a/items': toOperation('string'),
+          '/a-items': toOperation('integer'),
+          '/a/items2': toOperation('string'),
+        },
+      },
+    })
+
+    // The files of the three routes, and the app.
+    assertEquals(Object.keys(artifacts).length, 4)
+
+    assertEquals(
+      await checkGenerated({
+        artifacts: {
+          ...artifacts,
+          'src/routes/deps.ts': deps,
+          'src/routes/handlers/a.ts': aHandlers,
+          'src/routes/handlers/aItems.ts': aItemsHandlers,
         },
         imports,
       }),

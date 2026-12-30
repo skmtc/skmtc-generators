@@ -1,6 +1,7 @@
 import { toModelName, toRefParts } from '@skmtc/core/refFns'
 import { RsName } from '@skmtc/lang-rust/RsName'
 import { toRsModelProjectionBase } from '@skmtc/lang-rust/toRsModelProjectionBase'
+import { toRsParamsProjectionBase } from '@skmtc/lang-rust/toRsParamsProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 import { ObjectShape } from './ObjectShape.ts'
@@ -70,4 +71,24 @@ export const RsSerdeBase = toRsModelProjectionBase<EnrichmentSchema>({
 
     return toWorkspacePath(`@/types/${new RsName(name).toModuleName()}.rs`)
   },
+})
+
+/**
+ * The base of the `mod.rs` of the `types` folder. It is never inserted: a
+ * model reads its path. It has no subject, so the run knows it by one name,
+ * `mod`. No model has that name: the name of a model is in upper camel case.
+ */
+export const RsSerdeModBase = toRsParamsProjectionBase({
+  id: denoJson.name,
+  toIdentifierName: () => 'mod',
+  toIdentifierType: () => ({ type: 'type' }),
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath('@/types/mod.rs', { suffix: false }),
+})
+
+/** The base of the `mod.rs` at the root of the generated files. A model reads its path too. */
+export const RsSerdeRootModBase = toRsParamsProjectionBase({
+  id: denoJson.name,
+  toIdentifierName: () => 'mod',
+  toIdentifierType: () => ({ type: 'type' }),
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath('@/mod.rs', { suffix: false }),
 })

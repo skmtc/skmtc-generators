@@ -3,7 +3,7 @@ import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core/toOasOp
 import type { Method } from '@skmtc/core/Method'
 import { zodProjections } from '@skmtc/gen-zod'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
-import { toFirstSegment } from './toFirstSegment.ts'
+import { toSegmentParams } from './base.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 /** The methods Hono has an `app.<method>` route method for. */
@@ -19,6 +19,6 @@ export const supabaseHonoEntry: OasOperationEntry<EnrichmentSchema> = toOasOpera
     return honoMethods.includes(operation.method)
   },
   transform: ({ context, operation }) => {
-    context.insert({ projection: SupabaseHono, params: { segment: toFirstSegment(operation) } }).toValue().append(operation)
+    context.insert({ projection: SupabaseHono, params: toSegmentParams({ context, operation }) }).toValue().append(operation)
   }
 })

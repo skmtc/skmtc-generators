@@ -1,11 +1,11 @@
 {
-  "functions": 27,
-  "mean": 1.26,
+  "functions": 29,
+  "mean": 1.31,
   "max": 4,
   "over": 0,
   "router": null,
   "outsideClass": {
-    "allowed": 6,
+    "allowed": 8,
     "other": [
       "toFirstSegment.ts: toFirstSegment"
     ]
@@ -19,6 +19,6 @@
   "templates": 2,
   "imports": {
     "barrel": 0,
-    "ownPath": 37
+    "ownPath": 40
   }
 }

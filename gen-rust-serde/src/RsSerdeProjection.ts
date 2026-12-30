@@ -65,8 +65,8 @@ export class RsSerdeProjection extends RsSerdeBase {
     // Rust compiles a file only when another file declares it. The model
     // declares its module in the `mod.rs` of its folder, and that folder in
     // the `mod.rs` above it.
-    const folder = context.toModelContentSettings({ projection: RsSerdeMod, ref })
-    const root = context.toModelContentSettings({ projection: RsSerdeRootMod, ref })
+    const folder = context.toParamsContentSettings({ projection: RsSerdeMod })
+    const root = context.toParamsContentSettings({ projection: RsSerdeRootMod })
 
     this.registerInto(folder.exportPath, {
       modules: [{ path: settings.exportPath, names: [settings.identifier.name] }],

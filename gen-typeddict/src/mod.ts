@@ -13,6 +13,9 @@ export const typedDictEntry = toModelEntry<EnrichmentSchema>({
   id: denoJson.name,
   toEnrichmentSchema,
   projections: typedDictProjections,
+  isSupported({ ref }) {
+    return ref.origin !== 'root'
+  },
   transform({ context, ref }) {
     context.insert({ projection: TypedDictProjection, ref })
   },

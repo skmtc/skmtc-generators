@@ -4,7 +4,7 @@ import type {
 } from '@skmtc/core/oasOperationTypes'
 import { List } from '@skmtc/core/List'
 import type { TsIdentifierType } from '@skmtc/lang-typescript'
-import { HonoBase, toResultName } from './base.ts'
+import { HonoBase, type RouteOptions, toResultName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { EmptyMember } from './EmptyMember.ts'
 import { JsonMember } from './JsonMember.ts'
@@ -23,9 +23,12 @@ export class HandlerResult extends HonoBase {
   members: List<JsonMember | RawMember | EmptyMember>
 
   constructor(
-    { context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>,
+    { context, operation, settings, options }: OasOperationProjectionConstructorArgs<
+      EnrichmentSchema,
+      RouteOptions
+    >,
   ) {
-    super({ context, operation, settings })
+    super({ context, operation, settings, options })
 
     const destinationPath = settings.exportPath
     const responses = new RouteResponses({ context, operation, destinationPath })
@@ -63,9 +66,9 @@ export class HandlerResult extends HonoBase {
   }
 
   static override toIdentifierName(
-    { operation }: ToOasOperationIdentifierNameArgs<EnrichmentSchema>,
+    { operation, options }: ToOasOperationIdentifierNameArgs<EnrichmentSchema, RouteOptions>,
   ): string {
-    return toResultName(operation)
+    return toResultName({ operation, options })
   }
 
   static override toIdentifierType(): TsIdentifierType {

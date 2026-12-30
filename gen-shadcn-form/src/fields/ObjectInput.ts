@@ -2,7 +2,7 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { List } from '@skmtc/core/List'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { schemaToField, getLabel } from '../schemaToField.ts'
 import type { OpenModels } from '../openModels.ts'
@@ -42,7 +42,9 @@ export class ObjectInput extends TsSnippet {
 
     this.name = parentName
 
-    this.label = label.map(text => new FormLabel({ context, label: text, destinationPath }))
+    this.label = label.map(text =>
+      text === '' ? nothing : new FormLabel({ context, label: text, destinationPath })
+    )
 
     this.fields = new List(Object.entries(schema.properties).map(([name, propertySchema]) => {
       return schemaToField({

@@ -1,7 +1,9 @@
 import { nothing, Present } from '@skmtc/core/Nothing'
 import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
 import { KtAnnotation, KtFunctionSignature } from '@skmtc/lang-kotlin'
+import { ApiErrorValue } from './ApiErrorValue.ts'
 import { ApiErrorHandlerBase, type PackageParams } from './base.ts'
+import { ErrorResponse, ErrorResponseType } from './ErrorResponse.ts'
 import { WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
 
 /**
@@ -12,9 +14,7 @@ import { WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
  */
 export class ApiErrorHandlerValue extends ApiErrorHandlerBase {
   annotations: KtAnnotation[]
-  description = new Present(
-    'Maps ResponseStatusException thrown by service implementations to ApiError bodies.'
-  )
+  description: Present<string>
   handler: KtFunctionSignature
 
   constructor(args: ParamsProjectionConstructorArgs<PackageParams>) {
@@ -22,6 +22,12 @@ export class ApiErrorHandlerValue extends ApiErrorHandlerBase {
 
     const { context } = args
     const destinationPath = this.settings.exportPath
+    // The class has a counter when a model of the document has its name.
+    const errorName = context.insert({ projection: ApiErrorValue, params: args.params }).toName()
+
+    this.description = new Present(
+      `Maps ResponseStatusException thrown by service implementations to ${errorName} bodies.`
+    )
 
     this.annotations = [
       new KtAnnotation({
@@ -36,7 +42,7 @@ export class ApiErrorHandlerValue extends ApiErrorHandlerBase {
     this.handler = new KtFunctionSignature({
       name: 'handleResponseStatus',
       parameters: [{ name: 'exception', type: 'ResponseStatusException', defaultValue: nothing }],
-      returnType: new Present('ResponseEntity<ApiError>'),
+      returnType: new Present(new ErrorResponseType({ context, errorName })),
       description: nothing,
       annotations: [
         new KtAnnotation({
@@ -48,9 +54,7 @@ export class ApiErrorHandlerValue extends ApiErrorHandlerBase {
           args: ['ResponseStatusException::class']
         })
       ],
-      body: new Present(
-        'ResponseEntity.status(exception.statusCode).body(ApiError(exception.statusCode.value(), exception.reason))'
-      )
+      body: new Present(new ErrorResponse({ context, errorName }))
     })
 
     // Argument/type symbols from OTHER packages than the annotations' own.

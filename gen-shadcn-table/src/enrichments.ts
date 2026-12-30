@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { nothing } from '@skmtc/core/Nothing'
 import { setting } from '@skmtc/core/setting'
 import { moduleSelect } from '@skmtc/core/ModuleSelect'
 
@@ -15,9 +16,12 @@ type Normalize<T> = [T] extends [Primitive]
 
 export type FormatterModule<F> = (props: { value: Normalize<F> }) => unknown`
 
-// Text that the output shows. An empty text is a value, and it would render an
-// empty title, description or column header, so the setting is refused.
-const shownText = v.pipe(v.string(), v.minLength(1, 'Give a text of one character or more.'))
+// A text above the table. An empty text is the same as no setting: the table
+// has no title or description.
+const shownText = v.pipe(
+  setting(v.string()),
+  v.transform(text => text.map(value => (value === '' ? nothing : value)))
+)
 
 // Per-column override, one binding unit: `schemaPath` identifies the
 // response-item property the column maps to (the accessor path is the
@@ -26,15 +30,16 @@ const shownText = v.pipe(v.string(), v.minLength(1, 'Give a text of one characte
 // the raw value.
 export const tableColumnItem = v.object({
   moduleSelect: v.pipe(moduleSelect(formatterModuleType), v.title('Formatter')),
-  label: shownText
+  // An empty label is a value: a column of actions has an empty header.
+  label: v.string()
 })
 
 export type ColumnSchema = v.InferOutput<typeof tableColumnItem>
 
 export const tablePropertiesSchema = setting(
   v.object({
-    title: setting(shownText),
-    description: setting(shownText),
+    title: shownText,
+    description: shownText,
     columns: setting(v.array(tableColumnItem))
   })
 )

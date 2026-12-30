@@ -67,7 +67,8 @@ The resource is the first segment of the path. Names come from the method and th
 
 The parser makes each object, union and enum (two values or more) of the document a model. A model gets its name from
 its place: the object of the `200` response of `GET /search` is `getApiSearchResponse`, in
-`@/types/`. The route file keeps the schema of the parameters and each array or scalar.
+`@/types/`. A JSON body or response that is an array or a scalar is a model there too. The route file
+keeps the schemas of the parameters and of a form body.
 
 For `GET /users/{id}`, with a `200` and a `404` response:
 
@@ -263,7 +264,7 @@ you want in `settings.include`. To do more, change the generator: the last colum
 | A JSON response that is a `oneOf` or `anyOf` with no discriminator            | The first member that matches is served, with its keys only       | Declare a discriminator, or put the member with the most keys first. Or serve the body unparsed. `JsonCase.ts`                 |
 | A request with a body and a `Content-Type` that is not JSON, on a JSON route  | Hono does not read the body. The validator gets `{}`              | Refuse the content type in your middleware, before `app`                                                                       |
 | A response with a `1XX` status                                                | No case. A `Response` cannot have that status                     | Nothing: Hono cannot send it                                                                                                   |
-| Two operations that get one name, such as `/items` and `/items?`              | `getApiItemsRoute2`, with a warning. It calls `getApiItems2`      | Write both handlers. The second is a `GetApiItemsHandler2`. Or skip one operation, or correct the document                     |
+| Two operations that get one name, such as `/a/items` and `/a-items`, in one folder or in two | The second in the document gets `getApiAItemsRoute2`, with a warning. It calls `getApiAItems2` | Write both handlers. The second is a `GetApiAItemsHandler2`, in the handler file of its own resource. Or skip one operation, or correct the document |
 
 A document that is not correct is common. Skmtc reads what the author meant where it can, and
 `skmtc.config.json#settings.parse` changes how it reads. The generator does not repair a document.

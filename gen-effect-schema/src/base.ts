@@ -1,5 +1,5 @@
 import { camelCase, capitalize, decapitalize } from '@skmtc/core/strings'
-import { sanitizeIdentifier, toTsModelProjectionBase } from '@skmtc/lang-typescript'
+import { sanitizeIdentifier, toTsModelProjectionBase, toTsParamsProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 import {
@@ -69,3 +69,15 @@ export const EffectBase = toTsModelProjectionBase<
  * name, so no component — `NodeType` beside `Node`, say — can be called this.
  */
 export const toTypeAlias = (schemaName: string): string => `${schemaName}$Type`
+
+/**
+ * The base of the barrel. It is never inserted: a schema reads its path. It has
+ * no subject, so the run knows it by one name, and not by the name of each
+ * schema.
+ */
+export const EffectBarrelBase = toTsParamsProjectionBase({
+  id: denoJson.name,
+  toIdentifierName: () => 'index',
+  toIdentifierType: () => ({ type: 'variable' }),
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(BARREL_PATH, { suffix: false }),
+})

@@ -63,11 +63,7 @@ export class EffectEndpoint extends EffectHttpBase {
     // generator does not have it. A body and a response are components,
     // with a name and a file of their own, and are in that barrel already.
     this.registerInto(
-      context.toOperationContentSettings({
-        projection: EffectHttpBarrel,
-        operation,
-        variant: settings.variant,
-      }).exportPath,
+      context.toParamsContentSettings({ projection: EffectHttpBarrel }).exportPath,
       {
         reExports: {
           [destinationPath]: [settings.identifier, params].map(

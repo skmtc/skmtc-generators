@@ -3,7 +3,7 @@ import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core/toOasOp
 import type { Method } from '@skmtc/core/Method'
 import { valibotProjections } from '@skmtc/gen-valibot'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
-import { toFirstSegment } from './toFirstSegment.ts'
+import { toSegmentParams } from './base.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 /** The methods Express has an `app.<method>` route method for. */
@@ -19,6 +19,6 @@ export const expressEntry: OasOperationEntry<EnrichmentSchema> = toOasOperationE
     return expressMethods.includes(operation.method)
   },
   transform: ({ context, operation }) => {
-    context.insert({ projection: ExpressApp, params: { segment: toFirstSegment(operation) } }).toValue().append(operation)
+    context.insert({ projection: ExpressApp, params: toSegmentParams({ context, operation }) }).toValue().append(operation)
   }
 })

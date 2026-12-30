@@ -358,3 +358,69 @@ Deno.test('two operations that get one name: the second route, its types, its sc
   )
   assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })
+
+/** The operations of `paths`, each with one query parameter, as gen-hono writes them. */
+const runPaths = (paths: string[]) =>
+  runE2eFixture({
+    peers,
+    id: '@skmtc/gen-hono',
+    entry: honoEntry,
+    document: {
+      openapi: '3.0.3',
+      info: { title: 'One name', version: '1.0.0' },
+      paths: Object.fromEntries(paths.map((path) => [path, {
+        get: {
+          parameters: [{ name: 'limit', in: 'query', schema: { type: 'string' } }],
+          responses: { '204': { description: 'done' } },
+        },
+      }])),
+    },
+  })
+
+// The two routes are in two files, so only the app holds both names.
+Deno.test('two operations of two folders that get one name: the names of the second have a number', () => {
+  const { artifacts, manifest } = runPaths(['/a/items', '/a-items'])
+
+  assertNoResultErrors(manifest)
+
+  const first = artifacts['src/routes/a/getApiAItemsRoute.generated.ts']
+  const second = artifacts['src/routes/aItems/getApiAItemsRoute.generated.ts']
+  const app = artifacts['src/routes/app.generated.ts']
+
+  assertStringIncludes(first, "export const getApiAItemsRoute = new Hono<AppEnv>().get('/a/items',")
+  assertStringIncludes(first, "import {getApiAItems} from '@/routes/handlers/a.ts'")
+  assertStringIncludes(
+    second,
+    "export const getApiAItemsRoute2 = new Hono<AppEnv>().get('/a-items',",
+  )
+  assertStringIncludes(second, "import {getApiAItems2} from '@/routes/handlers/aItems.ts'")
+  assertStringIncludes(second, "zValidator('query', getApiAItems2Query, invalid)")
+  assertStringIncludes(second, 'export type GetApiAItemsInput2 = ')
+  assertStringIncludes(second, 'export type GetApiAItemsResult2 = ')
+  assertStringIncludes(
+    second,
+    'export type GetApiAItemsHandler2 = (input: GetApiAItemsInput2) => GetApiAItemsResult2 | ',
+  )
+  assertStringIncludes(app, ".route('/', getApiAItemsRoute)")
+  assertStringIncludes(app, ".route('/', getApiAItemsRoute2)")
+  assertEquals(manifest.parseIssues.map(({ type, location }) => ({ type, location })), [
+    { type: 'DUPLICATE_NAME', location: '@skmtc/gen-hono|/a-items|get|main' },
+  ])
+})
+
+Deno.test('a number is never the end of the name of another operation', () => {
+  const { artifacts, manifest } = runPaths(['/a/items', '/a/items?', '/a-items', '/a/items2'])
+
+  assertNoResultErrors(manifest)
+
+  const calls = Object.values(artifacts)
+    .flatMap((file) => [...file.matchAll(/await (\w+)\(/g)])
+    .map(([, name]) => name)
+
+  assertEquals(calls.toSorted(), [
+    'getApiAItems',
+    'getApiAItems2',
+    'getApiAItems3',
+    'getApiAItems4',
+  ])
+})

@@ -50,7 +50,7 @@ export class RubyDataProjection extends RubyDataBase {
     this.description = this.value.description
 
     // The file that names the file of each model gets a line for this one.
-    this.registerInto(context.toModelContentSettings({ projection: RubyDataIndex, ref }).exportPath, {
+    this.registerInto(context.toParamsContentSettings({ projection: RubyDataIndex }).exportPath, {
       imports: [{ path: settings.exportPath, name: settings.identifier.name }],
     })
   }

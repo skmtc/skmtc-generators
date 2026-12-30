@@ -447,3 +447,35 @@ Deno.test('additionalProperties of `true` and of `{}` give the same output, alon
   assertStringIncludes(open['typed_dicts/cake_typed_dict.py'], 'class CakeTypedDict(TypedDict):')
   assertEquals(toOpen({}), open)
 })
+
+const toContent = (schema: unknown) => ({ 'application/json': { schema } })
+
+Deno.test('a response or a body that is a scalar or an array gets no module of its own', () => {
+  const { artifacts } = generate(typedDictEntry, {
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {
+      '/names': {
+        get: {
+          responses: { '200': { description: 'ok', content: toContent({ type: 'string' }) } },
+        },
+        post: {
+          requestBody: { content: toContent({ type: 'array', items: { $ref: '#/components/schemas/Name' } }) },
+          responses: {
+            '200': {
+              description: 'ok',
+              content: toContent({ type: 'object', properties: { id: { type: 'string' } } }),
+            },
+          },
+        },
+      },
+    },
+    components: { schemas: { Name: { type: 'string' } } },
+  })
+
+  // A component of the document has a module, and so does an object.
+  assertEquals(
+    Object.keys(artifacts).map((path) => path.split('/').at(-1)).toSorted(),
+    ['create_api_names_response_typed_dict.py', 'name_typed_dict.py'],
+  )
+})
