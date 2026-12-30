@@ -36,18 +36,85 @@ export type ParameterOverride = {
 
 const scalarSchema: v.GenericSchema<Scalar> = v.union([v.string(), v.number(), v.boolean()])
 
+const fromFileSchema: v.GenericSchema<FromFile> = v.picklist(['binary', 'base64', 'json'])
+
 export const parameterOverrideSchema: v.GenericSchema<ParameterOverride> = v.object({
-  name: v.optional(v.string()),
-  short: v.optional(v.pipe(v.string(), v.length(1))),
-  description: v.optional(v.string()),
-  default: v.optional(v.nullable(scalarSchema)),
-  hidden: v.optional(v.boolean()),
-  required: v.optional(v.boolean()),
-  choices: v.optional(v.array(scalarSchema)),
-  array: v.optional(v.boolean()),
-  positional: v.optional(v.boolean()),
-  fromFile: v.optional(v.picklist(['binary', 'base64', 'json'])),
-  sensitive: v.optional(v.boolean()),
+  name: v.optional(
+    v.pipe(
+      v.string(),
+      v.description(
+        'The name of the option or the positional, in place of the name of the parameter. For example `zone` gives `--zone`.',
+      ),
+    ),
+  ),
+  short: v.optional(
+    v.pipe(
+      v.pipe(v.string(), v.length(1)),
+      v.description('One letter for a short option, for example `z` gives `-z`. The default is no short option.'),
+    ),
+  ),
+  description: v.optional(
+    v.pipe(
+      v.string(),
+      v.description('The help text, in place of the description of the parameter in the API document.'),
+    ),
+  ),
+  default: v.optional(
+    v.pipe(
+      v.nullable(scalarSchema),
+      v.description(
+        'The value that the command sends when the option is not given. A default of the API document is not sent. `null` means no default: none is sent, and help shows none.',
+      ),
+    ),
+  ),
+  hidden: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description('With `true`, help does not list the option. It still works. The default is `false`.'),
+    ),
+  ),
+  required: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description('With `true`, the command needs the value, also when the API document says it is optional.'),
+    ),
+  ),
+  choices: v.optional(
+    v.pipe(
+      v.array(scalarSchema),
+      v.description('The values that the option takes, in place of the `enum` of the schema.'),
+    ),
+  ),
+  array: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description('With `true`, the option can be given more than one time, and the command sends a list.'),
+    ),
+  ),
+  positional: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        'With `true`, the value is a positional argument. With `false`, it is an option. The default: the last path parameter is the one positional, and each other parameter is an option.',
+      ),
+    ),
+  ),
+  fromFile: v.optional(
+    v.pipe(
+      fromFileSchema,
+      v.description(
+        'The value is read from a file, given as `@path`: `binary` sends the bytes, `base64` sends them as base64 text, `json` sends the parsed JSON.',
+      ),
+    ),
+  ),
+  sensitive: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        'With `true`, the value is a secret: `--dry-run` and error output show `<redacted>` in its place. The default is `false`.',
+      ),
+    ),
+  ),
 })
 
 /**
@@ -79,17 +146,81 @@ export type PropertyOverride = {
 }
 
 const propertyOverrideSchema: v.GenericSchema<PropertyOverride> = v.object({
-  name: v.optional(v.string()),
-  short: v.optional(v.pipe(v.string(), v.length(1))),
-  description: v.optional(v.string()),
-  default: v.optional(v.nullable(scalarSchema)),
-  hidden: v.optional(v.boolean()),
-  required: v.optional(v.boolean()),
-  choices: v.optional(v.array(scalarSchema)),
-  fromFile: v.optional(v.picklist(['binary', 'base64', 'json'])),
-  sensitive: v.optional(v.boolean()),
-  positional: v.optional(v.boolean()),
-  option: v.optional(v.boolean()),
+  name: v.optional(
+    v.pipe(v.string(), v.description('The name of the option, in place of the name of the body property.')),
+  ),
+  short: v.optional(
+    v.pipe(
+      v.pipe(v.string(), v.length(1)),
+      v.description('One letter for a short option. The default is no short option.'),
+    ),
+  ),
+  description: v.optional(
+    v.pipe(
+      v.string(),
+      v.description('The help text, in place of the description of the property in the API document.'),
+    ),
+  ),
+  default: v.optional(
+    v.pipe(
+      v.nullable(scalarSchema),
+      v.description(
+        'The value that the command sends when the option is not given. A default of the API document is not sent. `null` means no default: none is sent, and help shows none.',
+      ),
+    ),
+  ),
+  hidden: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        'With `true`, help does not list the option. On an object, each option inside it is hidden. The default is `false`.',
+      ),
+    ),
+  ),
+  required: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description('With `true`, the command needs the value, also when the API document says it is optional.'),
+    ),
+  ),
+  choices: v.optional(
+    v.pipe(
+      v.array(scalarSchema),
+      v.description('The values that the option takes, in place of the `enum` of the schema.'),
+    ),
+  ),
+  fromFile: v.optional(
+    v.pipe(
+      fromFileSchema,
+      v.description(
+        'The value is read from a file, given as `@path`: `binary` sends the bytes, `base64` sends them as base64 text, `json` sends the parsed JSON.',
+      ),
+    ),
+  ),
+  sensitive: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        'With `true`, the value is a secret: `--dry-run` and error output show `<redacted>` in its place. The default is `false`.',
+      ),
+    ),
+  ),
+  positional: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        'With `true`, a top-level property that is a string, a number or a list of them is a positional argument, after those of the parameters.',
+      ),
+    ),
+  ),
+  option: v.optional(
+    v.pipe(
+      v.boolean(),
+      v.description(
+        'With `false`, the property and everything inside it has no option. Its value goes in `--body`. The default is `true`.',
+      ),
+    ),
+  ),
 })
 
 /**
@@ -110,14 +241,59 @@ export type CommandEnrichment = {
 
 const commandEnrichmentSchema: v.GenericSchema<CommandEnrichment> = v.optional(
   v.object({
-    group: v.optional(v.string()),
-    name: v.optional(v.string()),
-    hidden: v.optional(v.boolean()),
-    availability: v.optional(availabilitySchema),
-    confirm: v.optional(v.string()),
-    epilogue: v.optional(v.string()),
-    parameters: v.optional(v.record(v.string(), parameterOverrideSchema)),
-    properties: v.optional(v.record(v.string(), propertyOverrideSchema)),
+    group: v.optional(
+      v.pipe(
+        v.string(),
+        v.description(
+          'The groups that the command is in, with a dot between them. `d1.time-travel` puts it under `d1 time-travel`. The default comes from the path of the operation.',
+        ),
+      ),
+    ),
+    name: v.optional(
+      v.pipe(
+        v.string(),
+        v.description(
+          'The name of the command in its group, for example `restore`. The default comes from the method and the path of the operation.',
+        ),
+      ),
+    ),
+    hidden: v.optional(
+      v.pipe(
+        v.boolean(),
+        v.description('With `true`, help does not list the command. It still works. The default is `false`.'),
+      ),
+    ),
+    availability: v.optional(
+      v.pipe(
+        availabilitySchema,
+        v.description(
+          'The stage of the command. Help shows each stage but `generally-available` as a tag, for example `[beta]`.',
+        ),
+      ),
+    ),
+    confirm: v.optional(
+      v.pipe(
+        v.string(),
+        v.description(
+          'The command asks this question before it sends the request, and `-f, --force` skips it. An empty text asks a standard question. The default: only a DELETE asks.',
+        ),
+      ),
+    ),
+    epilogue: v.optional(v.pipe(v.string(), v.description('A text that help shows after the options of the command.'))),
+    parameters: v.optional(
+      v.pipe(
+        v.record(v.string(), parameterOverrideSchema),
+        v.description('The settings of each parameter, by the name of the parameter in the API document.'),
+      ),
+    ),
+    properties: v.optional(
+      v.pipe(
+        v.record(v.string(), propertyOverrideSchema),
+        v.description(
+          'The settings of each body property, by its path in the body, with a dot between names: `from.count`.',
+        ),
+      ),
+    ),
   }),
 )
 
@@ -177,34 +353,86 @@ export type GeneratorEnrichment = {
 
 export const generatorEnrichmentSchema: v.GenericSchema<GeneratorEnrichment> = v.optional(
   v.object({
-    bin: v.optional(v.string()),
-    description: v.optional(v.string()),
-    contextParameters: v.optional(
-      v.record(
+    bin: v.optional(
+      v.pipe(
         v.string(),
-        v.object({
-          option: v.string(),
-          short: v.optional(v.pipe(v.string(), v.length(1))),
-          env: v.string(),
-          description: v.optional(v.string()),
-        }),
+        v.description(
+          'The name of the program on the command line, for example `cf`. The default comes from the title of the API document.',
+        ),
       ),
     ),
-    scopeParameters: v.optional(
+    description: v.optional(
+      v.pipe(
+        v.string(),
+        v.description('The help text of the program, in place of `info.description` of the API document.'),
+      ),
+    ),
+    contextParameters: v.optional(v.pipe(
       v.record(
         v.string(),
         v.object({
-          id: v.string(),
+          option: v.pipe(
+            v.string(),
+            v.description('The name of the global option, for example `account` gives `--account`.'),
+          ),
+          short: v.optional(v.pipe(v.pipe(v.string(), v.length(1)), v.description('One letter for a short option.'))),
+          env: v.pipe(
+            v.string(),
+            v.description('The environment variable that gives the value when the option is not on the command line.'),
+          ),
+          description: v.optional(v.pipe(v.string(), v.description('The help text of the global option.'))),
+        }),
+      ),
+      v.description(
+        'Parameters that each command fills from one global option, and then from one environment variable. The key is the name of the parameter in the API document, for example `account_id`. A command has no option of its own for such a parameter.',
+      ),
+    )),
+    scopeParameters: v.optional(v.pipe(
+      v.record(
+        v.string(),
+        v.object({
+          id: v.pipe(
+            v.string(),
+            v.description('The name of the path parameter that takes the value of the context parameter.'),
+          ),
           scopes: v.pipe(
-            v.array(v.object({ value: v.string(), context: v.string() })),
+            v.array(
+              v.object({
+                value: v.pipe(
+                  v.string(),
+                  v.description('The text that the scope sends in the path, for example `accounts`.'),
+                ),
+                context: v.pipe(
+                  v.string(),
+                  v.description(
+                    'The context parameter that gives the id of this scope, by its name in the API document.',
+                  ),
+                ),
+              }),
+            ),
             v.minLength(1),
+            v.description(
+              'The scopes, in order. The first is the default. Another is used only when its global option is on the command line.',
+            ),
           ),
         }),
       ),
-    ),
-    groups: v.optional(
-      v.record(v.string(), v.object({ description: v.string(), epilogue: v.optional(v.string()) })),
-    ),
+      v.description(
+        'A pair of path parameters that context parameters fill, such as `{account_or_zone}/{account_or_zone_id}`. The key is the name of the path parameter that takes the name of the scope.',
+      ),
+    )),
+    groups: v.optional(v.pipe(
+      v.record(
+        v.string(),
+        v.object({
+          description: v.pipe(v.string(), v.description('The help text of the group.')),
+          epilogue: v.optional(
+            v.pipe(v.string(), v.description('A text that help shows after the commands of the group.')),
+          ),
+        }),
+      ),
+      v.description('The help text of each group, by its groups with a dot between them: `d1.time-travel`.'),
+    )),
   }),
 )
 
