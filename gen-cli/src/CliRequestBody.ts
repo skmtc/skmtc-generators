@@ -12,7 +12,6 @@ import { match, P } from 'ts-pattern'
 import { CliFieldName, CliPropertyField } from './CliField.ts'
 import type { CliWords } from './CliWords.ts'
 import type { PropertyOverride, Scalar } from './enrichments.ts'
-import { SchemaKeys } from './VendorExtensions.ts'
 
 /** One property of a body schema: its name and its schema. */
 type BodyProperty = [string, OasSchema | OasRef<'schema'> | CustomValue]
@@ -417,6 +416,7 @@ type BodyContent = {
    */
   schema: Maybe<OasRef<'schema'>>
   fields: CliPropertyField[]
+  containers: CliContainer[]
   /** The multipart form a raw body can also be sent as, with its parts as field options (spec R19a). */
   parts: CliRawParts | undefined
 }
@@ -431,6 +431,9 @@ type BodyContentArgs = {
   parameterNames: Set<string>
   overrides: Record<string, PropertyOverride>
 }
+
+/** The field options of a body, and the containers they are in. */
+type BodyOptions = Pick<FieldsPart, 'fields' | 'containers'>
 
 /** Arguments for {@link toBodyFields}. */
 type BodyFieldOptionsArgs = {
@@ -455,7 +458,7 @@ const toBodyFields = ({
   parameterNames,
   overrides,
   flatten
-}: BodyFieldOptionsArgs): CliPropertyField[] => {
+}: BodyFieldOptionsArgs): BodyOptions => {
   const shape = toBodyProperties({ schema })
   const properties = shape.properties.filter(({ name }) => !parameterNames.has(name))
   const toParts = (constraints: Record<string, LeafConstraint>): FieldsPart[] =>
@@ -487,7 +490,10 @@ const toBodyFields = ({
       )
     : first
 
-  return parts.flatMap(({ fields }) => fields)
+  return {
+    fields: parts.flatMap(({ fields }) => fields),
+    containers: parts.flatMap(({ containers }) => containers)
+  }
 }
 
 /** A JSON, form or multipart body: its schema, and the field options of its properties. */
@@ -498,7 +504,7 @@ const toSchemaBodyContent = ({
   overrides
 }: BodyContentArgs): BodyContent => {
   const schema = requestBody.toSchema(media.mediaType)
-  const fields = schema
+  const options = schema
     .map(ref =>
       toBodyFields({
         schema: ref.resolve(),
@@ -508,9 +514,9 @@ const toSchemaBodyContent = ({
         flatten: media.kind !== 'multipart'
       })
     )
-    .valueOr([])
+    .valueOr({ fields: [], containers: [] })
 
-  return { schema, fields, parts: undefined }
+  return { schema, ...options, parts: undefined }
 }
 
 /** The multipart form a raw body can also be sent as (spec R19a). */
@@ -603,7 +609,7 @@ const toRawBodyContent = ({
       ])
   })
 
-  return { schema: nothing, fields, parts: form.parts }
+  return { schema: nothing, fields, containers: [], parts: form.parts }
 }
 
 /** Arguments for {@link toBodyContent}. */
@@ -629,7 +635,7 @@ const toBodyContent = ({ requestBody, media, ...rest }: BodyContentChoiceArgs): 
     .valueOr(NO_CONTENT)
 
 /** What the CLI builds for an operation with no body, or with none it can build. */
-const NO_CONTENT: BodyContent = { schema: nothing, fields: [], parts: undefined }
+const NO_CONTENT: BodyContent = { schema: nothing, fields: [], containers: [], parts: undefined }
 
 /** Arguments for {@link CliRequestBody}. */
 type CliRequestBodyArgs = {
@@ -664,6 +670,8 @@ export class CliRequestBody {
   required: boolean
   description: Maybe<string>
   fields: CliPropertyField[]
+  /** Each object or union that is flattened (spec R17, R17b). The enrichment defaults read the name that the document gives each. */
+  containers: CliContainer[]
   /** The multipart form a raw body can also be sent as, with its parts as field options (spec R19a). */
   parts: CliRawParts | undefined
   /** The schema of the default media type, for the body check (spec R36). `nothing` for a raw body or none. */
@@ -693,6 +701,7 @@ export class CliRequestBody {
     this.description = media.requestBody.map(({ description }) => description)
     this.schema = content.schema
     this.fields = content.fields
+    this.containers = content.containers
     this.parts = content.parts
   }
 }
@@ -758,45 +767,35 @@ type ObjectVersion = {
   object: OasObject
 }
 
-/** The field options of a property, and each one's leaf: what the members of a union body read. */
+/**
+ * A body property that is flattened: an object or a union whose properties
+ * are the options (spec R17, R17b). It has no option itself. Its `name`
+ * override starts the names of the options inside it.
+ */
+export type CliContainer = {
+  /** Its path in the body, joined with `.`: the key of its override. */
+  wire: string
+  /** Its schema in the first member that has it, resolved. */
+  schema: OasSchema
+}
+
+/** The field options of a property, each one's leaf (what the members of a union body read), and the containers. */
 type FieldsPart = {
   fields: CliPropertyField[]
   leaves: CliLeaf[]
+  containers: CliContainer[]
 }
 
 /** Whether `wire` is one of `wires`, or inside one of them: a conflict with `location` covers `location.lat`. */
 const isCovered = (wires: string[], wire: string): boolean =>
   wires.some(other => wire === other || wire.startsWith(`${other}.`))
 
-/** The parts of several properties, one after the other. */
-const toFieldsPart = (parts: FieldsPart[]): FieldsPart => ({
+/** The parts of the properties of one container, one after the other, with the container first. */
+const toFieldsPart = (container: CliContainer, parts: FieldsPart[]): FieldsPart => ({
   fields: parts.flatMap(({ fields }) => fields),
-  leaves: parts.flatMap(({ leaves }) => leaves)
+  leaves: parts.flatMap(({ leaves }) => leaves),
+  containers: [container, ...parts.flatMap(({ containers }) => containers)]
 })
-
-/** Arguments for {@link toNestedWords}. */
-type CliNestedWordsArgs = {
-  /** The property's name. */
-  name: string
-  /** The flag words of the object the property is in, for a nested one. */
-  prefix: CliWords | undefined
-  override: PropertyOverride | undefined
-  extensionFields: Readonly<Record<string, unknown>>
-}
-
-/**
- * The flag words of a property whose own properties are flattened: its rename
- * (the override, `x-forge-property-name` or `x-fern-property-name`), else its
- * wire name, after the words of the object it is in. The same rule as the
- * name of a field option ({@link CliFieldName}).
- */
-const toNestedWords = ({ name, prefix, override, extensionFields }: CliNestedWordsArgs): CliWords => {
-  return new CliFieldName({
-    wire: name,
-    rename: override?.name ?? new SchemaKeys({ extensionFields }).name,
-    prefix
-  }).words
-}
 
 /** Arguments for {@link toOptionSchema}. */
 type PropertyOptionSchemaArgs = {
@@ -878,7 +877,7 @@ const toSingleField = ({
   ]
   const leaves = [{ wire, path, required, versions }]
 
-  return { fields, leaves }
+  return { fields, leaves, containers: [] }
 }
 
 /** Arguments for {@link toObjectFields}. */
@@ -947,15 +946,13 @@ const toFlattenedObjectFields = ({
   objects,
   names
 }: FlattenedObjectFieldsArgs): FieldsPart => {
-  const words = toNestedWords({
-    name,
-    prefix,
-    override: overrides[path.join('.')],
-    extensionFields: object.extensionFields
-  })
+  const wire = path.join('.')
+  // The same rule as the name of a field option: the override's name, else the wire name.
+  const { words } = new CliFieldName({ wire: name, rename: overrides[wire]?.name, prefix })
   const members = objects.map(({ object: member }) => new CliObjectMember({ schema: member }))
 
   return toFieldsPart(
+    { wire, schema: object },
     names.map(
       childName =>
         toPropertyFields({
@@ -1043,12 +1040,8 @@ const toFlattenedUnionFields = ({
   const shape = toUnionProperties({
     members: members.map(schema => new CliObjectMember({ schema }))
   })
-  const words = toNestedWords({
-    name,
-    prefix,
-    override: overrides[path.join('.')],
-    extensionFields: union.extensionFields
-  })
+  const wire = path.join('.')
+  const { words } = new CliFieldName({ wire: name, rename: overrides[wire]?.name, prefix })
   const toWires = (names: string[]): string[] => names.map(other => [...path, other].join('.'))
   const withInner = mergeConstraints(
     constraints,
@@ -1056,6 +1049,7 @@ const toFlattenedUnionFields = ({
   )
 
   return toFieldsPart(
+    { wire, schema: union },
     shape.properties.map(
       child =>
         toPropertyFields({
@@ -1164,7 +1158,7 @@ const toPropertyFields = (args: CliPropertyFieldsArgs): FieldsPart => {
     // Under `system.anyOf: unknown`, an `anyOf` property is a property with no type.
     .with(
       P.union(undefined, { type: 'custom' }, { type: 'unknown' }),
-      () => ({ fields: [], leaves: [] })
+      () => ({ fields: [], leaves: [], containers: [] })
     )
     .with({ type: 'object' }, object => toObjectFields({ ...args, object }))
     .with({ type: 'union' }, union => toUnionFields({ ...args, union }))

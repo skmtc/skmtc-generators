@@ -13,9 +13,8 @@ import { isBinaryOutput } from './CliOutputKind.ts'
 import { CliRequestBody } from './CliRequestBody.ts'
 import { CommandAbout } from './CommandAbout.ts'
 import { CommandInputs } from './CommandInputs.ts'
-import { CliCommandBase, toCommandSources } from './base.ts'
+import { CliCommandBase } from './base.ts'
 import { CommandPlace } from './CommandPlace.ts'
-import { CommandSettings } from './CommandSettings.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { ProgramSettings } from './ProgramSettings.ts'
 
@@ -49,29 +48,24 @@ export class CliCommand extends CliCommandBase {
   ) {
     super({ context, operation, settings })
 
-    // The enrichment and the document's keys of this variant (spec R0, R3a).
-    const sources = toCommandSources({ operation, enrichments: settings.enrichments, variant: settings.variant })
-    const place = new CommandPlace({ operation, ...sources })
-    const commandSettings = new CommandSettings(sources)
+    // What `skmtc.config.json` sets for the command of this variant (spec R0, R3a).
+    const enrichment = settings.enrichments.subject
+    const { hidden = false, availability, epilogue, parameters = {}, properties = {} } = enrichment ?? {}
+    const place = new CommandPlace({ operation, enrichment })
     const program = new ProgramSettings({ context })
     const destinationPath = settings.exportPath
 
-    // The document's extension values are external data: a value of the
-    // wrong type was left out, and is a warning on this command, not an
-    // error that would stop generation.
-    commandSettings.problems.forEach((problem) => context.logger.warn(problem))
-
-    const about = new CommandAbout({ operation, availability: commandSettings.availability })
+    const about = new CommandAbout({ operation, availability })
     const command = place.fullName.map((name) => name.kebab).join(' ')
-    const requestBody = new CliRequestBody({ operation, overrides: commandSettings.properties })
+    const requestBody = new CliRequestBody({ operation, overrides: properties })
     const binaryOutput = isBinaryOutput({ operation })
     // Spec R21: a sentence, even `''`, or the method DELETE. `undefined` when the command does not ask.
-    const confirm = commandSettings.confirm ?? (operation.method === 'delete' ? '' : undefined)
+    const confirm = enrichment?.confirm ?? (operation.method === 'delete' ? '' : undefined)
 
     const inputs = new CommandInputs({
       context,
       operation,
-      settings: commandSettings,
+      parameters,
       program,
       requestBody,
       cliName: place.name.kebab,
@@ -80,7 +74,7 @@ export class CliCommand extends CliCommandBase {
     })
 
     this.cliName = place.name.kebab
-    this.hidden = commandSettings.hidden
+    this.hidden = hidden
     this.listed = about.listed
     this.summary = about.summary.map((text) => new CliSummary({ context, text }))
     this.about = about.description.map((text) => new CliDescription({ context, text }))
@@ -97,7 +91,7 @@ export class CliCommand extends CliCommandBase {
       path: operation.path,
       inputs,
       confirm,
-      availability: commandSettings.availability,
+      availability,
       binaryOutput,
       body: requestBody.present && requestBody.defaultMediaType !== undefined ? requestBody : null,
     })
@@ -105,7 +99,7 @@ export class CliCommand extends CliCommandBase {
       context,
       operation,
       program,
-      epilogue: commandSettings.epilogue,
+      epilogue,
       placeholders: inputs.placeholders,
       command,
     })

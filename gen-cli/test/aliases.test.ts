@@ -44,7 +44,7 @@ const pauseAndTerminate = [
  * A run with the generator's seed written into the config, as the host does:
  * the seed has one variant for each alias (spec R3a).
  */
-const runSeeded = (document: OpenAPIV3.Document) => run({ document, enrichments: defaults({ document }) })
+const runSeeded = (document: OpenAPIV3.Document) => run({ document })
 
 const commandFiles = (artifacts: Record<string, string>): string[] =>
   Object.keys(artifacts).filter((path) => path.startsWith('src/cli/a/') && !path.endsWith('index.generated.ts'))
@@ -187,12 +187,12 @@ Deno.test("an operation's own x-forge-params entry for a body property is that p
   assertStringIncludes(edit, `'--from-count <value>', "").argParser(parseInteger))\n`)
 })
 
-Deno.test('empty aliases make no command, as in Forge', () => {
+Deno.test('empty aliases give no seed, and the command is then named from the path', () => {
   const document = aliasedDocument([])
 
-  assertEquals(commandFiles(runSeeded(document).artifacts), [])
-  // The trap: with no seed, the run must not fall back to the operation's own command.
-  assertEquals(commandFiles(run({ document }).artifacts), [])
+  assertEquals(defaults({ document }), undefined)
+  // A run reads no key of the operation: to leave the operation out, the consumer skips it.
+  assertEquals(commandFiles(runSeeded(document).artifacts), ['src/cli/a/status/edit.generated.ts'])
 })
 
 Deno.test('the enrichment defaults have one variant for each alias, and the variants of the config are the commands', () => {
@@ -209,6 +209,7 @@ Deno.test('the enrichment defaults have one variant for each alias, and the vari
   // The config says which commands there are: one variant here, so one command.
   const { artifacts } = run({
     document,
+    seed: false,
     enrichments: { '/a/{id}/status': { patch: { main: { group: 'a', name: 'stop' } } } },
   })
 
@@ -217,6 +218,7 @@ Deno.test('the enrichment defaults have one variant for each alias, and the vari
   // A variant that the document does not have is a command too, with its own settings only.
   const added = run({
     document,
+    seed: false,
     enrichments: {
       '/a/{id}/status': { patch: { main: { group: 'a', name: 'stop' }, again: { group: 'a', name: 'again' } } },
     },

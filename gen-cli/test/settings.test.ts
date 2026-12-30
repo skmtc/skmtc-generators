@@ -6,7 +6,7 @@
 import { assertEquals, assertObjectMatch, assertStringIncludes } from '@std/assert'
 import { toDocumentObject, toResultTypes } from './support.ts'
 import { forgeDocument } from './settingsFixtures.ts'
-import { id, run } from './run.ts'
+import { defaults, id, run } from './run.ts'
 
 const forge = run({ document: forgeDocument })
 
@@ -42,15 +42,13 @@ Deno.test('x-forge-group-name and x-forge-method-name name the commands, not the
   assertStringIncludes(forge.artifacts['src/cli/d1/index.generated.ts'], '.description("D1 databases.")')
 })
 
-Deno.test('a wrong-typed extension is left out with a warning, and the command is still generated', () => {
-  // The document is external data: a bad value must not stop generation,
-  // where an error fails the run.
+Deno.test('a wrong-typed extension is left out of the seed, and the command is still generated', () => {
+  // The document is external data: a bad value must not stop the seed or the run.
+  assertEquals(defaults({ document: forgeDocument })?.['/broken'], undefined)
   assertEquals(toResultTypes(forge.manifest.results).includes('error'), false)
   assertObjectMatch(forge.manifest.results, {
-    generate: { [id]: { '/broken': { get: { variant: { main: 'warning' } } } } },
+    generate: { [id]: { '/broken': { get: { variant: { main: 'success' } } } } },
   })
-  const warnings = forge.logs.filter(({ level }) => level === 'WARN').map(({ message }) => message)
-  assertEquals(warnings, ['x-forge-hidden is ignored: Invalid type: Expected boolean but received "yes"'])
   // `x-forge-hidden: "yes"` is left out, so the command is not hidden.
   assertEquals(forge.artifacts['src/cli/broken/list.generated.ts'].includes('.hideHelp()'), false)
 })

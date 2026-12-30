@@ -130,8 +130,12 @@ Deno.test('the enrichment defaults, written into skmtc.config.json, give the com
 
 })
 
-Deno.test('generation reads the vendor keys itself: the CLI is the same with and without the enrichment defaults', () => {
-  assertEquals(run({ document: fernDocument }).artifacts, run({ document: fernDocument, enrichments: enrichmentDefaults }).artifacts)
+Deno.test('a run reads no key of an operation: with no seed in the config, the path names the commands', () => {
+  const unseeded = Object.keys(run({ document: fernDocument, seed: false }).artifacts)
+
+  assertEquals(unseeded.filter((path) => path.startsWith('src/cli/r2/')), [])
+  // The seed, written into the config by hand, gives what a host gives.
+  assertEquals(run({ document: fernDocument }).artifacts, run({ document: fernDocument, seed: false, enrichments: enrichmentDefaults }).artifacts)
 })
 
 Deno.test('an enrichment wins over a vendor key, setting by setting (spec R0)', () => {

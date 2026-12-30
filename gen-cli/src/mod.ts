@@ -3,7 +3,7 @@ import type { Method } from '@skmtc/core/Method'
 import { type OasOperationEntry, toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { BodyMediaTypes, sdkProjections } from '@skmtc/gen-sdk'
 import denoJson from '../deno.json' with { type: 'json' }
-import { CliCommandBase, toCommandSources } from './base.ts'
+import { CliCommandBase } from './base.ts'
 import { CliCommand } from './CliCommand.ts'
 import { CliGroup } from './CliGroup.ts'
 import type { CliParent } from './CliParent.ts'
@@ -39,16 +39,14 @@ export const commanderEntry: OasOperationEntry<EnrichmentSchema> =
     // Structure only: the operations a command can be built for. Which of them
     // to generate is the consumer's choice, in `skmtc.config.json` `include` or `skip`.
     isSupported({ operation }) {
-      const document = new CommandDocument({ operation, extensionFields: operation.extensionFields })
-
       return (
         commandMethods.includes(operation.method) &&
         // Spec R19: an operation whose body has no media type the CLI can build has no command.
-        new BodyMediaTypes({ operation }).supported &&
-        // Spec R3a: `x-forge-aliases: []` makes no command, as in Forge.
-        document.variants.main !== undefined
+        new BodyMediaTypes({ operation }).supported
       )
     },
+    // The seed only: a run reads no key of the document's operations.
+    // Its variants are the keys of the operation in the config.
     toVariants({ operation }) {
       const document = new CommandDocument({ operation, extensionFields: operation.extensionFields })
 
@@ -57,7 +55,7 @@ export const commanderEntry: OasOperationEntry<EnrichmentSchema> =
     toEnrichmentDefaults: CliCommandBase.toEnrichmentDefaults,
     transform({ context, operation, variant }) {
       const enrichments = commanderEntry.toEnrichments({ operation, context, variant })
-      const { groups } = new CommandPlace({ operation, ...toCommandSources({ operation, enrichments, variant }) })
+      const { groups } = new CommandPlace({ operation, enrichment: enrichments.subject })
       const program = context.insert({ projection: CliProgram }).toValue()
 
       groups

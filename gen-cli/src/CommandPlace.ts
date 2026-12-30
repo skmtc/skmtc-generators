@@ -3,7 +3,7 @@ import { sanitizeIdentifier } from '@skmtc/lang-typescript'
 import invariant from 'tiny-invariant'
 import { match } from 'ts-pattern'
 import { CliWords } from './CliWords.ts'
-import type { CommandSources } from './CommandSettings.ts'
+import type { CommandEnrichment } from './enrichments.ts'
 import { toGroupKey } from './GroupCatalog.ts'
 import { CLI_ROOT } from './paths.ts'
 
@@ -61,7 +61,7 @@ type PathNamingArgs = {
 
 /**
  * The groups and the name that method and path give a command (spec §5.2),
- * when no other source names them. The groups are the
+ * when the enrichment does not name them. The groups are the
  * path's static segments, and the name comes from the HTTP method: `get` for
  * one item, `list` for many. An action, a POST whose last segment is static
  * and follows a parameter (`/databases/{id}/query`), is named by that
@@ -89,9 +89,11 @@ class PathNaming {
 }
 
 /** Arguments for {@link CommandPlace}. */
-type CommandPlaceArgs = CommandSources & {
+type CommandPlaceArgs = {
   /** The operation the command calls. */
   operation: OasOperation
+  /** What `skmtc.config.json` sets for the command: the subject enrichment of its variant. */
+  enrichment: CommandEnrichment
 }
 
 /**
@@ -99,7 +101,7 @@ type CommandPlaceArgs = CommandSources & {
  * own name. `workflows instances pause` is in the groups `workflows` and
  * `instances`, and its name is `pause`.
  *
- * It follows from the operation and the sources of the variant alone. The
+ * It follows from the operation and the enrichment of the variant alone. The
  * base writes the command's identifier and file from it, and the entry
  * inserts each of its groups from it.
  */
@@ -111,16 +113,14 @@ export class CommandPlace {
   /** Each group the command is in, top level first: `workflows`, then `workflows instances`. None for a root command. */
   groups: GroupPath[]
 
-  constructor({ operation, enrichment, document }: CommandPlaceArgs) {
+  constructor({ operation, enrichment }: CommandPlaceArgs) {
     const path = new PathNaming({ operation })
     // `workflows.instances`, as the enrichment writes groups. No groups means not set.
     const written = enrichment?.group?.split('.').filter((name) => name !== '') ?? []
 
-    // The first source that names the groups wins: the enrichment, the
-    // document's keys, then the path (spec R0, §5.2). An alias always has
-    // groups and a name, so its command takes neither from the path.
-    const groups = written.length > 0 ? written : document?.group ?? path.group
-    const name = enrichment?.name ?? document?.name ?? path.name
+    // The enrichment names the groups and the command, else the path does (spec R0, §5.2).
+    const groups = written.length > 0 ? written : path.group
+    const name = enrichment?.name ?? path.name
 
     const levels = groups.map((text) => new CliWords({ text }))
 

@@ -34,30 +34,58 @@ type RunArgs = {
   sdk?: Record<string, unknown>
   /** Whole `skmtc.config.json` settings, for `include` or `skip`. They replace `enrichments`. */
   settings?: ClientSettings
+  /**
+   * `false`: the config has only what the test gives. By default the config
+   * starts as the enrichment defaults of the document, as a host writes them
+   * (spec §4.1), and what the test gives is an edit of that config.
+   */
+  seed?: boolean
 }
 
-/** One run of this generator over `document`, with `basePath: './src'`, as the CLI host runs it. */
-export const run = ({ document, enrichments, sdk, settings }: RunArgs): ReturnType<typeof toArtifacts> =>
-  toArtifacts({
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** `edits` written over `config`, key by key at each level, as a person edits a config file. */
+const withEdits = (config: Record<string, unknown>, edits: Record<string, unknown>): Record<string, unknown> => ({
+  ...config,
+  ...Object.fromEntries(
+    Object.entries(edits).map(([key, edit]) => {
+      const own = config[key]
+
+      return [key, isRecord(own) && isRecord(edit) ? withEdits(own, edit) : edit]
+    }),
+  ),
+})
+
+/**
+ * One run of this generator over `document`, with `basePath: './src'`, as a
+ * host runs it: with the enrichment defaults of the document in the config.
+ */
+export const run = ({ document, enrichments, sdk, settings, seed = true }: RunArgs): ReturnType<typeof toArtifacts> => {
+  const given = settings ??
+    {
+      basePath: './src',
+      enrichments: {
+        ...(enrichments === undefined ? {} : { [id]: enrichments }),
+        ...(sdk === undefined ? {} : { [sdkId]: sdk }),
+      },
+    }
+  const seeded = seed ? defaults({ document, settings }) ?? {} : {}
+  const own = given.enrichments?.[id]
+  const config = withEdits(seeded, isRecord(own) ? own : {})
+
+  return toArtifacts({
     traceId: 'gen-cli-test',
     spanId: 'fixture',
     startAt: Date.now(),
     document: { type: 'oas', value: document },
-    settings: withPeersSkipped(
-      settings ??
-        {
-          basePath: './src',
-          enrichments: {
-            ...(enrichments === undefined ? {} : { [id]: enrichments }),
-            ...(sdk === undefined ? {} : { [sdkId]: sdk }),
-          },
-        },
-    ),
+    settings: withPeersSkipped({ ...given, enrichments: { ...given.enrichments, [id]: config } }),
     stackTrail: new StackTrail([]),
     silent: true,
     // @ts-expect-error - the map is generic over the enrichment type; one entry is not
     toGeneratorConfigMap: (): ReturnType<ToArtifactsArgs['toGeneratorConfigMap']> => ({ [id]: commanderEntry, ...peers }),
   })
+}
 
 type EnrichmentDefaultsArgs = Parameters<typeof toEnrichmentDefaults>[0]
 
@@ -75,10 +103,10 @@ type DefaultsArgs = {
  * This generator's enrichment defaults for `document`, as `skmtc describe` reports
  * them: `path → method → 'main' → subject enrichment` (spec §4.1).
  */
-export const defaults = (
+export function defaults(
   { document, settings }: DefaultsArgs,
-): ReturnType<typeof toEnrichmentDefaults>['enrichmentDefaults'][string] =>
-  toEnrichmentDefaults({
+): ReturnType<typeof toEnrichmentDefaults>['enrichmentDefaults'][string] {
+  return toEnrichmentDefaults({
     traceId: 'gen-cli-test',
     spanId: 'defaults',
     document: { type: 'oas', value: document },
@@ -88,3 +116,4 @@ export const defaults = (
     // @ts-expect-error - the map is generic over the enrichment type; one entry is not
     toGeneratorConfigMap: (): ReturnType<EnrichmentDefaultsArgs['toGeneratorConfigMap']> => ({ [id]: commanderEntry }),
   }).enrichmentDefaults[id]
+}

@@ -291,7 +291,8 @@ const seedMs = since(start)
 
 start = performance.now()
 
-const { artifacts, manifest, logs } = run({ document, settings })
+// The settings already have the seed, with the U10 overrides folded in.
+const { artifacts, manifest, logs } = run({ document, settings, seed: false })
 const generateMs = since(start)
 const rssMb = Math.round(Deno.memoryUsage().rss / 1024 / 1024)
 

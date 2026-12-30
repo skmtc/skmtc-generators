@@ -4,7 +4,6 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import { match, P } from 'ts-pattern'
 import { CliWords } from './CliWords.ts'
 import type { FromFile, ParameterOverride, PropertyOverride, Scalar } from './enrichments.ts'
-import { ParameterKeys, SchemaKeys } from './VendorExtensions.ts'
 
 /** Where a field's value is sent. */
 export type CliLocation = 'path' | 'query' | 'header' | 'body'
@@ -34,7 +33,6 @@ type CliFieldValues = {
   conflicts: string[]
   implies: string[]
   schema: OasSchema
-  problems: string[]
 }
 
 /**
@@ -83,8 +81,6 @@ export class CliField {
   /** The wire names of the body properties a union member with this one requires, as cf's `implies` (spec R17b). */
   implies: string[]
   schema: OasSchema
-  /** A sentence for each extension value of the document left out: the command logs it as a warning. */
-  problems: string[]
 
   constructor(values: CliFieldValues) {
     this.wireName = values.wireName
@@ -110,7 +106,6 @@ export class CliField {
     this.conflicts = values.conflicts
     this.implies = values.implies
     this.schema = values.schema
-    this.problems = values.problems
   }
 }
 
@@ -118,7 +113,7 @@ export class CliField {
 type CliFieldNameArgs = {
   /** The name on the wire: a parameter's name, or a body property's own name. */
   wire: string
-  /** The name an override or an extension gives, or `undefined` when there is none. */
+  /** The name an override gives, or `undefined` when there is none. */
   rename: string | undefined
   /** The flag words of the object a nested body property is in: `location`. */
   prefix: CliWords | undefined
@@ -158,20 +153,13 @@ type SchemaDocumentArgs = {
 class SchemaDocument {
   description: Maybe<string>
   deprecated: boolean
-  /** `x-forge-sensitive`, else `x-sensitive`. */
-  sensitive: boolean
   /** Shown in help only (spec R12). `nothing` when the schema has none. */
   shownDefault: Maybe<unknown>
-  problems: string[]
 
   constructor({ schema }: SchemaDocumentArgs) {
-    const keys = new SchemaKeys({ extensionFields: schema.extensionFields })
-
     this.description = schema.description
     this.deprecated = 'deprecated' in schema && schema.deprecated === true
-    this.sensitive = keys.sensitive ?? false
     this.shownDefault = 'default' in schema ? schema.default : nothing
-    this.problems = keys.problems
   }
 }
 
@@ -181,31 +169,24 @@ type ParameterDocumentArgs = {
 }
 
 /**
- * What the document says about one parameter: the parameter, its schema, and
- * the `x-forge-*` and vendor keys on both. An override wins over each of these.
+ * What the document says about one parameter: the parameter and its schema.
+ * An override wins over each of these.
  */
 class ParameterDocument {
   /** The parameter's schema, resolved. */
   schema: OasSchema
   /** A cookie parameter is sent in the query. */
   location: CliLocation
-  /** `x-forge-parameter-name` on the parameter, else `x-fern-parameter-name`, or `undefined`. */
-  rename: string | undefined
   /** A path parameter is required when the document does not say. */
   required: boolean
   /** The parameter's description, else its schema's. */
   description: Maybe<string>
   deprecated: boolean
-  /** `x-forge-sensitive` on the schema, else `x-sensitive`. */
-  sensitive: boolean
   /** OpenAPI's default is true. */
   explode: boolean
   shownDefault: Maybe<unknown>
-  problems: string[]
 
   constructor({ parameter }: ParameterDocumentArgs) {
-    const keys = new ParameterKeys({ extensionFields: parameter.extensionFields })
-
     this.schema = parameter.toSchema().resolve()
 
     const schemaDocument = new SchemaDocument({ schema: this.schema })
@@ -215,36 +196,33 @@ class ParameterDocument {
       .with('path', () => 'path')
       .with('header', () => 'header')
       .otherwise(() => 'query')
-    this.rename = keys.name
     this.required = parameter.required ?? parameter.location === 'path'
     this.description = parameter.description.or(schemaDocument.description)
     this.deprecated = parameter.deprecated ?? false
-    this.sensitive = schemaDocument.sensitive
     this.explode = parameter.explode ?? true
     this.shownDefault = schemaDocument.shownDefault
-    this.problems = [...keys.problems, ...schemaDocument.problems]
   }
 }
 
 /** Arguments for {@link CliParameterField}. */
 type CliParameterFieldArgs = {
   parameter: OasParameter
-  /** The merged override for this parameter (spec §4), if any. */
+  /** The override for this parameter (spec §4), if any. */
   override: ParameterOverride | undefined
   /** Whether it is the command's subject, a positional unless an override says otherwise (spec R7). */
   subject: boolean
 }
 
 /**
- * One parameter. The override from the enrichment or `x-forge-params` wins
- * over what the document says (see {@link ParameterDocument}).
+ * One parameter. The override from the enrichment wins over what the
+ * document says (see {@link ParameterDocument}).
  */
 export class CliParameterField extends CliField {
   constructor({ parameter, override = {}, subject }: CliParameterFieldArgs) {
     const document = new ParameterDocument({ parameter })
     const name = new CliFieldName({
       wire: parameter.name,
-      rename: override.name ?? document.rename,
+      rename: override.name,
       prefix: undefined,
     })
     const required = override.required ?? document.required
@@ -262,7 +240,7 @@ export class CliParameterField extends CliField {
       mandatory: required,
       deprecated: document.deprecated,
       hidden: override.hidden ?? false,
-      sensitive: override.sensitive ?? document.sensitive,
+      sensitive: override.sensitive ?? false,
       // As cf: a default fills its path segment without a positional, so a parameter with one is an option.
       // deno-lint-ignore skmtc/no-undefined-maybe -- an enrichment's own optional value, not a core Maybe field
       positional: override.default === undefined && (override.positional ?? subject),
@@ -276,7 +254,6 @@ export class CliParameterField extends CliField {
       conflicts: [],
       implies: [],
       schema: document.schema,
-      problems: document.problems,
     })
   }
 }
@@ -320,12 +297,8 @@ type CliPropertyFieldArgs = {
 /**
  * One body property, as a field option (spec R17): a top-level one, or one
  * inside a nested object, whose flag adds its words to the object's
- * (`--location-lat`). The override from the `properties` enrichment wins,
- * then `x-forge-property-name` and `x-forge-sensitive` on the property's
- * schema. The name falls back to Fern's `x-fern-property-name`. The
- * enrichment defaults show the name for top-level properties only. This
- * class reads it from the schema, so it reaches a property inside a
- * flattened object too.
+ * (`--location-lat`). The override from the `properties` enrichment wins
+ * over what the schema says.
  */
 export class CliPropertyField extends CliField {
   constructor(
@@ -334,7 +307,7 @@ export class CliPropertyField extends CliField {
     const document = new SchemaDocument({ schema })
     const name = new CliFieldName({
       wire,
-      rename: override.name ?? new SchemaKeys({ extensionFields: schema.extensionFields }).name,
+      rename: override.name,
       prefix,
     })
     // Spec R17d, as cf: only a top-level string, number or list of them can be a positional.
@@ -353,7 +326,7 @@ export class CliPropertyField extends CliField {
       mandatory: false,
       deprecated: document.deprecated,
       hidden,
-      sensitive: override.sensitive ?? document.sensitive,
+      sensitive: override.sensitive ?? false,
       positional,
       explode: true,
       sentDefault: override.default,
@@ -364,7 +337,6 @@ export class CliPropertyField extends CliField {
       conflicts,
       implies,
       schema,
-      problems: document.problems,
     })
   }
 }

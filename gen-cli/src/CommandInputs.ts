@@ -6,7 +6,7 @@ import { type CliField, CliParameterField } from './CliField.ts'
 import { CliOption } from './CliOption.ts'
 import type { CliRequestBody } from './CliRequestBody.ts'
 import { CliWords } from './CliWords.ts'
-import type { CommandSettings } from './CommandSettings.ts'
+import type { ParameterOverride } from './enrichments.ts'
 import { BUILT_IN_OPTIONS, OptionNames } from './OptionNames.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
@@ -24,7 +24,8 @@ const OPTION_ORDER: readonly string[] = ['path', 'query', 'header', 'body']
 /** Arguments for {@link CommandFields}. */
 type CommandFieldsArgs = {
   operation: OasOperation
-  settings: CommandSettings
+  /** The `parameters` setting of the command: the overrides, by the name of the parameter in the document. */
+  parameters: Record<string, ParameterOverride>
   program: ProgramSettings
   requestBody: CliRequestBody
   /** The command's own name, in kebab-case. */
@@ -56,7 +57,7 @@ class CommandFields {
   /** The options: path, query and header parameters, then the field options of the body (spec R17). */
   options: CliField[]
 
-  constructor({ operation, settings, program, requestBody, cliName }: CommandFieldsArgs) {
+  constructor({ operation, parameters, program, requestBody, cliName }: CommandFieldsArgs) {
     this.placeholders = [...operation.path.matchAll(/\{([^}]+)\}/g)].map(([, name]) => name)
 
     const filledIn = program.filledIn(this.placeholders)
@@ -69,7 +70,7 @@ class CommandFields {
       .map((parameter) =>
         new CliParameterField({
           parameter,
-          override: settings.parameters[parameter.name],
+          override: parameters[parameter.name],
           subject: parameter.location === 'path' && parameter.name === subject,
         })
       )
@@ -94,7 +95,8 @@ class CommandFields {
 type CommandInputsArgs = {
   context: GenerateContextType
   operation: OasOperation
-  settings: CommandSettings
+  /** The `parameters` setting of the command: the overrides, by the name of the parameter in the document. */
+  parameters: Record<string, ParameterOverride>
   program: ProgramSettings
   requestBody: CliRequestBody
   /** The command's own name, in kebab-case. */
@@ -128,20 +130,13 @@ export class CommandInputs {
   names: OptionNames
 
   constructor(
-    { context, operation, settings, program, requestBody, cliName, binaryOutput, destinationPath }: CommandInputsArgs,
+    { context, operation, parameters, program, requestBody, cliName, binaryOutput, destinationPath }: CommandInputsArgs,
   ) {
-    const fields = new CommandFields({ operation, settings, program, requestBody, cliName })
+    const fields = new CommandFields({ operation, parameters, program, requestBody, cliName })
     const { positionals: positionalFields, options: optionFields } = fields
 
     this.placeholders = fields.placeholders
     this.sent = fields.sent
-
-    // The document's extension values are external data: a value of the
-    // wrong type was left out, and is a warning on this command, not an
-    // error that would stop generation.
-    const problems = [...this.sent, ...requestBody.fields].flatMap((field) => field.problems)
-
-    problems.forEach((problem) => context.logger.warn(problem))
 
     this.names = new OptionNames({
       fields: optionFields,

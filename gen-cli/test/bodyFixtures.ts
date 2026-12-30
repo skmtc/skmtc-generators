@@ -366,7 +366,7 @@ const bodyComponents = {
           properties: {
             address: { type: 'string' },
             key: { type: 'string', 'x-forge-sensitive': true },
-            // Fern's name, inside a flattened object, where the enrichment defaults do not reach.
+            // Fern's name, inside a flattened object: the enrichment defaults have it at `origin.weight`.
             weight: { type: 'number', 'x-fern-property-name': 'load_weight' },
             id: { type: 'string', readOnly: true },
             'v1.weight': { type: 'number' },
