@@ -1,3 +1,4 @@
+import { nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { KtFunctionValue } from '@skmtc/lang-kotlin'
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -23,10 +24,12 @@ export class SpringImplementationMethod extends SpringImplementationMethodBase {
 
     this.signature = new KtFunctionValue({
       parameters: new OperationInputs(operation).items.map(input => {
-        return new InputParameter({ context, destinationPath, input })
+        return new InputParameter({ context, destinationPath, input, defaultValue: nothing })
       }),
       returnType: toReturnType({ context, operation, destinationPath }),
-      body: `throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "${name} is not implemented")`
+      body: new Present(
+        `throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "${name} is not implemented")`
+      )
     })
 
     this.register({

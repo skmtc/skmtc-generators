@@ -1,19 +1,23 @@
-import { List, type ListArray, type ListLines } from '@skmtc/lang-typescript'
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import { List } from '@skmtc/core/List'
+import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { ExpressAppBase } from './base.ts'
+import { ExpressAppBase, type SegmentParams } from './base.ts'
 import { ExpressRoute } from './ExpressRoute.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
 
 export class ExpressApp extends ExpressAppBase {
-  methods: ListArray<string>
-  routes: ListLines<ExpressRoute>
+  /** The HTTP methods of the routes, each once. */
+  methodNames: string[] = []
+  /** The routes, in the order that the operations arrive. */
+  routeItems: ExpressRoute[] = []
+  methods: List<string>
+  routes: List<ExpressRoute>
 
-  constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
-    super({ context, operation, settings })
+  constructor(args: ParamsProjectionConstructorArgs<SegmentParams>) {
+    super(args)
 
-    this.methods = List.toArray([])
-    this.routes = List.toLines([])
+    // A list reads its items when it renders, so each one has what `append` adds.
+    this.methods = new List(this.methodNames)
+    this.routes = new List(this.routeItems, '\n')
 
     // Register imports needed across all routes
     this.register({
@@ -26,14 +30,15 @@ export class ExpressApp extends ExpressAppBase {
   append(operation: OasOperation) {
     const method = `'${operation.method.toUpperCase()}'`
 
-    if (!this.methods.values.includes(method)) {
-      this.methods.values.push(method)
+    if (!this.methodNames.includes(method)) {
+      this.methodNames.push(method)
     }
 
-    this.routes.values.push(
+    this.routeItems.push(
       new ExpressRoute({
         context: this.context,
         operation,
+        segment: this.params.segment,
         destinationPath: this.settings.exportPath
       })
     )

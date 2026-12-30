@@ -6,20 +6,13 @@ import type { OasUnion } from '@skmtc/core/OasUnion'
 
 /**
  * What an object schema says about its properties. An object with
- * properties is a case class, and one with none is a map. A case class
- * whose schema has `additionalProperties` (a schema, or `true`) also holds
- * a map of the keys that it has no property for.
+ * properties is a case class, and one with none is a map.
  */
 export class ObjectProperties {
   hasProperties: boolean
-  hasMap: boolean
 
   constructor(objectSchema: OasObject) {
-    // `properties` is `null` on a nullable object with a `null` default.
-    this.hasProperties = !isEmpty(objectSchema.properties ?? {})
-
-    this.hasMap = objectSchema.additionalProperties !== undefined &&
-      objectSchema.additionalProperties !== false
+    this.hasProperties = !isEmpty(objectSchema.properties)
   }
 }
 
@@ -51,7 +44,7 @@ export class DiscriminatorValues {
 
   constructor(member: OasRef<'schema'>, propertyName: string) {
     const target = member.resolve()
-    const property = 'properties' in target ? target.properties?.[propertyName] : undefined
+    const property = 'properties' in target ? target.properties[propertyName] : undefined
     const schema = property !== undefined && 'resolve' in property ? property.resolve() : property
 
     this.values = schema instanceof OasString ? new EnumValues(schema).values : []

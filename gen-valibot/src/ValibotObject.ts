@@ -1,4 +1,5 @@
 import { SnippetBase } from '@skmtc/core/SnippetBase'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import { handleKey, TsSnippet } from '@skmtc/lang-typescript'
 import type { GenerateContextType } from '@skmtc/core/generate'
@@ -15,11 +16,11 @@ import type {
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import { toValibotValue } from './Valibot.ts'
 import { applyModifiers } from './applyModifiers.ts'
-import { ValibotUnknown } from './ValibotUnknown.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ValibotObjectProps = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -27,8 +28,9 @@ type ValibotObjectProps = {
 
 export class ValibotObject extends TsSnippet {
   type = 'object' as const
-  recordProperties: TypeSystemRecord | null
-  objectProperties: TypeSystemObjectProperties | null
+  recordProperties: Maybe<TypeSystemRecord>
+  objectProperties: Maybe<TypeSystemObjectProperties>
+  content: ValibotPlainObject | ValibotObjectWithRest | ValibotRecord
   modifiers: Modifiers
   /**
    * The properties `v.variant` can switch on (see `isVariantOption`). None
@@ -50,78 +52,65 @@ export class ValibotObject extends TsSnippet {
 
     this.modifiers = modifiers
 
-    const { properties, required, additionalProperties } = objectSchema
+    const { properties, required } = objectSchema
 
     const hasProperties = !isEmpty(properties)
 
-    this.recordProperties = additionalProperties
-      ? new ValibotRecord({
-          context,
-          generatorKey,
-          destinationPath,
-          schema: additionalProperties
-        })
-      : null
+    const record: Maybe<ValibotRecord> = objectSchema
+      .additionalProperties
+      .map(schema => new ValibotRecord({ context, generatorKey, destinationPath, schema }))
+
+    const entries = new ValibotObjectProperties({
+      context,
+      generatorKey,
+      destinationPath,
+      properties,
+      required
+    })
+
+    this.recordProperties = record
+    this.objectProperties = hasProperties ? new Present(entries) : nothing
 
     // With properties too, the record's value becomes the object's rest.
-    const objectProperties = hasProperties
-      ? new ValibotObjectProperties({
-          context,
-          generatorKey,
-          destinationPath,
-          properties,
-          required,
-          modifiers,
-          rest: this.recordProperties?.value
-        })
-      : null
+    this.content = record
+      .map(record =>
+        hasProperties ? new ValibotObjectWithRest({ context, entries, rest: record.value }) : record
+      )
+      .valueOrElse(() => new ValibotPlainObject({ context, entries }))
 
-    this.objectProperties = objectProperties
-
-    this.variantKeys =
-      this.recordProperties || modifiers.nullable || !objectProperties ? [] : Object.keys(objectProperties.properties)
+    this.variantKeys = record.isNothing() && !modifiers.nullable ? Object.keys(entries.properties) : []
 
     this.register({ imports: { valibot: [{ '*': 'v' }] }, destinationPath })
   }
 
   override toString(): string {
-    const { objectProperties, recordProperties } = this
-
-    return applyModifiers(
-      objectProperties?.toString() ?? recordProperties?.toString() ?? 'v.object({})',
-      this.modifiers
-    )
+    return applyModifiers(`${this.content}`, this.modifiers)
   }
 }
 
 type ValibotObjectPropertiesArgs = {
-  modifiers: Modifiers
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   properties: Record<string, OasSchema | OasRef<'schema'> | CustomValue>
   required: OasObject['required']
   generatorKey: GeneratorKey
-  /** The value of `additionalProperties`, which the keys not named here must match. */
-  rest: TypeSystemValue | 'true' | undefined
 }
 
+/** The entries of an object: `{id: v.string()}`. */
 class ValibotObjectProperties extends SnippetBase {
   properties: Record<string, TypeSystemValue>
   required: readonly string[]
-  rest: TypeSystemValue | 'true' | undefined
 
   constructor({
     context,
     generatorKey,
     destinationPath,
     properties,
-    required,
-    rest
+    required
   }: ValibotObjectPropertiesArgs) {
     super({ context, generatorKey })
 
     this.required = required
-    this.rest = rest
 
     this.properties = Object.fromEntries(
       Object.entries(properties).map(([key, property]) => {
@@ -138,36 +127,78 @@ class ValibotObjectProperties extends SnippetBase {
   }
 
   override toString(): string {
-    const entries = `{${Object.entries(this.properties)
+    return `{${Object.entries(this.properties)
       // Quoted and escaped only when it is not an identifier: `'a-b'`, `'a\'b'`.
       .map(([key, value]) => `${handleKey(key)}: ${value}`)
       .join(', ')}}`
+  }
+}
 
-    // `additionalProperties` covers only the keys `properties` does not
-    // name, as `v.objectWithRest` does. `v.intersect` with `v.record`
-    // checked the record against every key, so a typed record rejected the
-    // named ones.
-    return this.rest ? `v.objectWithRest(${entries}, ${this.rest})` : `v.object(${entries})`
+type ValibotPlainObjectArgs = {
+  context: GenerateContextType
+  entries: ValibotObjectProperties
+}
+
+/** An object with only its named keys: `v.object({id: v.string()})`. */
+class ValibotPlainObject extends SnippetBase {
+  entries: ValibotObjectProperties
+
+  constructor({ context, entries }: ValibotPlainObjectArgs) {
+    super({ context })
+
+    this.entries = entries
+  }
+
+  override toString(): string {
+    return `v.object(${this.entries})`
+  }
+}
+
+type ValibotObjectWithRestArgs = {
+  context: GenerateContextType
+  entries: ValibotObjectProperties
+  /** The value of `additionalProperties`, which the keys not named in `entries` must match. */
+  rest: TypeSystemValue
+}
+
+/**
+ * An object with named keys and others: `v.objectWithRest({…}, v.string())`.
+ *
+ * `additionalProperties` covers only the keys `properties` does not name, as
+ * `v.objectWithRest` does. `v.intersect` with `v.record` checked the record
+ * against every key, so a typed record rejected the named ones.
+ */
+class ValibotObjectWithRest extends SnippetBase {
+  entries: ValibotObjectProperties
+  rest: TypeSystemValue
+
+  constructor({ context, entries, rest }: ValibotObjectWithRestArgs) {
+    super({ context })
+
+    this.entries = entries
+    this.rest = rest
+  }
+
+  override toString(): string {
+    return `v.objectWithRest(${this.entries}, ${this.rest})`
   }
 }
 
 type ValibotRecordArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<'schema'>
   generatorKey: GeneratorKey
 }
 
 class ValibotRecord extends SnippetBase {
-  value: TypeSystemValue | 'true'
+  value: TypeSystemValue
 
   constructor({ context, generatorKey, destinationPath, schema }: ValibotRecordArgs) {
     super({ context, generatorKey })
 
-    this.value =
-      schema === true || isEmpty(schema)
-        ? new ValibotUnknown({ context, destinationPath, generatorKey })
-        : toValibotValue({ destinationPath, schema, required: true, context })
+    this.value = toValibotValue({ destinationPath, schema, required: true, context })
   }
 
   override toString(): string {

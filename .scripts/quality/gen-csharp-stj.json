@@ -1,11 +1,11 @@
 {
   "functions": 48,
-  "mean": 1.88,
-  "max": 7,
+  "mean": 1.75,
+  "max": 5,
   "over": 0,
   "router": {
     "name": "CsStj.ts: toCsStjValue",
-    "score": 19
+    "score": 17
   },
   "outsideClass": {
     "allowed": 9,
@@ -20,6 +20,6 @@
   "templates": 0,
   "imports": {
     "barrel": 0,
-    "ownPath": 61
+    "ownPath": 74
   }
 }

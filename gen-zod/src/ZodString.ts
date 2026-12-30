@@ -7,12 +7,13 @@ import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { OasString } from '@skmtc/core/OasString'
 import { ZodConstraint } from "./ZodConstraints.ts";
 import { formatSchemas } from "./formats.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodStringArgs = {
   context: GenerateContextType;
   stringSchema: OasString;
   modifiers: ZodModifiers;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   generatorKey: GeneratorKey;
 };
 

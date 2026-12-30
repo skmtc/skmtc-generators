@@ -1,19 +1,20 @@
 import { toRegExpLiteral, toStringLiteral, TsSnippet, withDescription } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
 import { formatActions } from './formats.ts'
-import { ValibotAction, ValibotPipe } from './ValibotPipe.ts'
+import { ValibotAction, ValibotFormatAction, ValibotPipe } from './ValibotPipe.ts'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasString } from '@skmtc/core/OasString'
 import { List } from '@skmtc/core/List'
 import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ValibotStringArgs = {
   context: GenerateContextType
   stringSchema: OasString
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
@@ -42,7 +43,7 @@ export class ValibotString extends TsSnippet {
     // A format valibot has no action for stays a plain string.
     const format = this.format
       .map(format => formatActions.get(format) ?? nothing)
-      .map(name => new ValibotAction({ context, name }))
+      .map(name => new ValibotFormatAction({ context, name }))
     const minLength = stringSchema.minLength.map(
       value => new ValibotAction({ context, name: 'minLength', value })
     )
@@ -67,7 +68,7 @@ export class ValibotString extends TsSnippet {
 
     this.pipe = new ValibotPipe({
       schema: 'v.string()',
-      actions: new List([format, minLength, maxLength, regex])
+      actions: new List<ValibotAction | ValibotFormatAction>([format, minLength, maxLength, regex])
     })
 
     this.register({ imports: { valibot: [{ '*': 'v' }] }, destinationPath })

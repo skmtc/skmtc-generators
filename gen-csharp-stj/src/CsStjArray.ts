@@ -7,10 +7,11 @@ import { CsGeneric } from '@skmtc/lang-csharp/CsGeneric'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import { toCsStjType } from './CsStj.ts'
 import { CsStjOptional } from './CsStjOptional.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type CsStjArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasArray
   modifiers: Modifiers
   generatorKey: GeneratorKey

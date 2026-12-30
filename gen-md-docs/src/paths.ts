@@ -16,32 +16,39 @@ type ToDocumentPathArgs = {
  * document's order, as in `@/docs/pets-GET-2.md`. No path ends in a digit
  * otherwise, as the method comes last, so the suffix makes every path unique.
  *
- * It depends only on the document, so an operation's path is the same on
- * every run. The paths are worked out once per document.
+ * That number depends only on the document, so `settings.skip` does not change
+ * it. Two paths that differ only in case (`/pets` and `/Pets`) are one file on
+ * macOS and Windows. When the run writes both, the second one gets the next
+ * number that is free. An operation that the run leaves out takes no path.
  */
 export const toDocumentPath = ({ context, operation }: ToDocumentPathArgs): string => {
-  if (context.document.type !== 'oas') {
-    throw new Error('gen-md-docs documents the operations of an OpenAPI document only')
-  }
-
   const document = context.document.value
-  const paths = documentPaths.get(document) ?? toDocumentPaths(document)
-  const path = paths.get(operation)
+  const uses = documentUses.get(document) ?? toDocumentUses(document)
+  const written = runPaths.get(context) ?? new Map<string, OasOperation>()
+  const use = uses.get(operation)
 
-  documentPaths.set(document, paths)
+  documentUses.set(document, uses)
+  runPaths.set(context, written)
 
-  if (path === undefined) {
+  if (use === undefined) {
     throw new Error(`${operation.method.toUpperCase()} ${operation.path} is not one of the document's operations`)
   }
+
+  const path = toFreePath({ written, operation, use })
+
+  written.set(path.toLowerCase(), operation)
 
   return path
 }
 
-/** Each parsed document's document paths, by operation. */
-const documentPaths = new WeakMap<OasDocument, Map<OasOperation, string>>()
+/** For each parsed document, by operation: 1 for the first one of its path, 2 for the second, and so on. */
+const documentUses = new WeakMap<OasDocument, Map<OasOperation, number>>()
 
-/** The document paths of every operation in `document`, made unique in the document's order. */
-const toDocumentPaths = (document: OasDocument): Map<OasOperation, string> => {
+/** For each run, by the path of a document in lower case: the operation that has it. */
+const runPaths = new WeakMap<GenerateContextType, Map<string, OasOperation>>()
+
+/** How many operations of `document`, up to and with each one, have its path. */
+const toDocumentUses = (document: OasDocument): Map<OasOperation, number> => {
   const uses = new Map<string, number>()
 
   return new Map(
@@ -51,9 +58,25 @@ const toDocumentPaths = (document: OasDocument): Map<OasOperation, string> => {
 
       uses.set(path, use)
 
-      return [operation, use === 1 ? path : path.replace(/\.md$/, `-${use}.md`)]
+      return [operation, use]
     })
   )
+}
+
+type ToFreePathArgs = {
+  written: ReadonlyMap<string, OasOperation>
+  operation: OasOperation
+  /** The first number to try. `1` is the path with no number. */
+  use: number
+}
+
+/** The path with the first number from `use` that no other operation of the run has. */
+const toFreePath = ({ written, operation, use }: ToFreePathArgs): string => {
+  const base = toDocsExportPath(operation)
+  const path = use === 1 ? base : base.replace(/\.md$/, `-${use}.md`)
+  const holder = written.get(path.toLowerCase())
+
+  return holder === undefined || holder === operation ? path : toFreePath({ written, operation, use: use + 1 })
 }
 
 /**
@@ -66,7 +89,7 @@ const toDocumentPaths = (document: OasDocument): Map<OasOperation, string> => {
  */
 export const toDocsExportPath = (operation: OasOperation): string => {
   const name = `${toPathName(operation.path) || 'root'}-${operation.method.toUpperCase()}.md`
-  const tag = operation.tags?.[0]
+  const tag = operation.tags[0]
 
   return tag ? `@/docs/${toKebabCase(tag)}/${name}` : `@/docs/${name}`
 }

@@ -1,7 +1,8 @@
+import { List } from '@skmtc/core/List'
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -12,7 +13,6 @@ import type { SwiftDefinition } from '@skmtc/lang-swift/SwiftDefinition'
 import { SwiftIndented } from '@skmtc/lang-swift/SwiftIndented'
 import { SwiftInheritance } from '@skmtc/lang-swift/SwiftInheritance'
 import { SwiftInitializer } from '@skmtc/lang-swift/SwiftInitializer'
-import { SwiftList } from '@skmtc/lang-swift/SwiftList'
 import { SwiftNameScope } from '@skmtc/lang-swift/SwiftNameScope'
 import { SwiftParameter } from '@skmtc/lang-swift/SwiftParameter'
 import { SwiftProperty } from '@skmtc/lang-swift/SwiftProperty'
@@ -32,10 +32,11 @@ import {
   toTypeName,
 } from './base.ts'
 import { toSwiftCodableValue } from './SwiftCodable.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type SwiftCodableStructArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   generatorKey: GeneratorKey
 }
@@ -88,11 +89,11 @@ export class SwiftCodableStruct extends SwiftSnippet {
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
   // The five parts of the body, in the order that the body has them.
-  storedProperties: SwiftList<SwiftCodableField>
+  storedProperties: List<SwiftCodableField>
   initializer: SwiftInitializer
   nestedDeclarations: SwiftDefinition[]
   codingKeys: SwiftCodableCodingKeys
-  encoder: SwiftCodableEncoder | undefined
+  encoder: Maybe<SwiftCodableEncoder>
   body: SwiftTypeBody
 
   constructor(
@@ -133,7 +134,7 @@ export class SwiftCodableStruct extends SwiftSnippet {
       this.fields.map((field) => [field.key, field.type]),
     )
 
-    this.storedProperties = SwiftList.toLines(this.fields)
+    this.storedProperties = new List(this.fields, '\n')
 
     this.initializer = new SwiftInitializer({
       parameters: this.fields.map((field) => field.parameter),
@@ -150,8 +151,8 @@ export class SwiftCodableStruct extends SwiftSnippet {
     // With no such property, the struct keeps the encoder that Swift
     // writes.
     this.encoder = this.fields.some((field) => field.writesNull)
-      ? new SwiftCodableEncoder(this.fields.map((field) => field.write))
-      : undefined
+      ? new Present(new SwiftCodableEncoder(this.fields.map((field) => field.write)))
+      : nothing
 
     this.body = new SwiftTypeBody({
       inherits: PROTOCOLS,
@@ -172,7 +173,7 @@ export class SwiftCodableStruct extends SwiftSnippet {
 
 type SwiftCodableFieldArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   key: string
   /** The Swift name: from `toMemberName`, and unique in its struct. */
   name: string
@@ -228,7 +229,7 @@ class SwiftCodableField extends SwiftSnippet {
     this.property = new SwiftProperty({
       name,
       type: this.type,
-      description: new SwiftCodableFieldDoc(property),
+      description: new Present(new SwiftCodableFieldDoc(property)),
     })
 
     this.parameter = new SwiftParameter({
@@ -244,7 +245,7 @@ class SwiftCodableField extends SwiftSnippet {
     // The type holds the nullable of a `$ref` too. A fallback type has no
     // modifiers.
     this.writesNull = required && 'modifiers' in this.type &&
-      this.type.modifiers.nullable === true
+      this.type.modifiers.nullable
 
     this.write = required
       ? new SwiftCodableKeyWrite(name)
@@ -272,25 +273,28 @@ class SwiftCodableField extends SwiftSnippet {
  */
 class SwiftCodableFieldDoc {
   description: Maybe<string>
-  deprecation: string | undefined
+  deprecation: Maybe<SwiftCodableDeprecationNote>
 
   constructor(property: OasSchema | OasRef<'schema'> | CustomValue) {
-    // A `$ref` holds the description beside it as plain text. A custom
-    // value has none.
-    this.description = property.isRef()
-      ? Maybe.fromUndefined(property.description)
-      : 'description' in property
-      ? property.description
-      : nothing
+    // A custom value has no description.
+    this.description = 'description' in property ? property.description : nothing
+
     this.deprecation = 'deprecated' in property && property.deprecated === true
-      ? DEPRECATION_NOTE
-      : undefined
+      ? new Present(new SwiftCodableDeprecationNote())
+      : nothing
   }
 
   toString(): string {
     return `${this.description}
 
-${this.deprecation ?? ''}`
+${this.deprecation}`
+  }
+}
+
+/** The line in the comment of a property that the document marks `deprecated`. */
+class SwiftCodableDeprecationNote {
+  toString(): string {
+    return DEPRECATION_NOTE
   }
 }
 
@@ -338,7 +342,7 @@ class SwiftCodableEncoder {
   constructor(
     writes: (SwiftCodableKeyWrite | SwiftCodableKeyWriteIfPresent)[],
   ) {
-    this.writes = new SwiftIndented(SwiftList.toLines(writes))
+    this.writes = new SwiftIndented(new List(writes, '\n'))
   }
 
   toString(): string {

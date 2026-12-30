@@ -1,7 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasUnion } from '@skmtc/core/OasUnion'
@@ -15,10 +15,11 @@ import { toVariantName } from './base.ts'
 import { toRsSerdeType } from './RsSerde.ts'
 import { RsSerdeDerive, VALUE_TRAITS } from './RsSerdeDerive.ts'
 import { RsSerdeDerivedDecode, RsSerdeTagDecode } from './RsSerdeUnionDecode.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RsSerdeUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   unionSchema: OasUnion
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -31,7 +32,8 @@ type RsSerdeUnionArgs = {
 export class RsSerdeDeclaredUnion extends RsSnippet {
   type = 'union' as const
   members: TypeSystemValue[]
-  discriminator: string | undefined
+  // The TypeSystemUnion contract that peers read.
+  discriminator: Maybe<string>
   modifiers: Modifiers
   // The attributes above the declaration and the blocks after it: the
   // projection reads them here.
@@ -44,7 +46,8 @@ export class RsSerdeDeclaredUnion extends RsSnippet {
   ) {
     super({ context, generatorKey, stackTrail: unionSchema.stackTrail.clone() })
 
-    this.discriminator = unionSchema.discriminator?.propertyName
+    this.discriminator = unionSchema.discriminator
+      .map(({ propertyName }) => propertyName)
     this.modifiers = modifiers
 
     this.value = new RsSerdeUnionEnum({ context, generatorKey, destinationPath, unionSchema })
@@ -62,7 +65,7 @@ export class RsSerdeDeclaredUnion extends RsSnippet {
 type RsSerdeUnionEnumArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  destinationPath: string
+  destinationPath: WorkspacePath
   unionSchema: OasUnion
 }
 
@@ -122,9 +125,9 @@ export class RsSerdeUnionEnum extends RsSnippet {
       })
     )
 
-    const decode = discriminator === undefined
-      ? new RsSerdeDerivedDecode()
-      : new RsSerdeTagDecode({ discriminator, variants: this.variants })
+    const decode = discriminator
+      .map((tag) => new RsSerdeTagDecode({ discriminator: tag, variants: this.variants }))
+      .valueOrElse(() => new RsSerdeDerivedDecode())
 
     this.attributes = [
       new RsSerdeDerive({
@@ -150,7 +153,7 @@ export class RsSerdeUnionEnum extends RsSnippet {
 
 type RsSerdeUnionVariantArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   member: OasSchema | OasRef<'schema'>
   name: string
 }
@@ -175,7 +178,7 @@ export class RsSerdeUnionVariant extends RsSnippet {
       context,
     })
 
-    this.variant = new RsTupleVariant({ name, type: this.type })
+    this.variant = new RsTupleVariant({ name, type: this.type, description: nothing })
   }
 
   override toString(): string {

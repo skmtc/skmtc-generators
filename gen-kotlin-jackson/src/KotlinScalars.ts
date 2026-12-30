@@ -9,12 +9,13 @@ import type { OasNumber } from '@skmtc/core/OasNumber'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { applyModifiers } from './modifiers.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ScalarArgs<Schema> = {
   context: GenerateContextType
   schema: Schema
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
@@ -88,15 +89,11 @@ export class KotlinBoolean extends KtSnippet {
 
 type KotlinUnknownArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
-  modifiers?: Modifiers
-  /**
-   * The originating schema node — for fine-grained attribution.
-   * Optional: also built internally (e.g. a record's unknown value) with
-   * no originating node, in which case the pointer is inherited.
-   */
-  schema?: OasSchema | OasRef<'schema'>
+  modifiers: Modifiers
+  /** The originating schema node, for fine-grained attribution. */
+  schema: OasSchema | OasRef<'schema'>
 }
 
 export class KotlinUnknown extends KtSnippet {
@@ -106,9 +103,9 @@ export class KotlinUnknown extends KtSnippet {
   constructor(
     { context, generatorKey, modifiers, schema }: KotlinUnknownArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
-    this.modifiers = modifiers ?? { required: true }
+    this.modifiers = modifiers
   }
 
   override toString(): string {
@@ -127,7 +124,7 @@ export class KotlinUnknown extends KtSnippet {
 type KotlinVoidArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 export class KotlinVoid extends KtSnippet {

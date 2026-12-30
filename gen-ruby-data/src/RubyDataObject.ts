@@ -1,10 +1,8 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import { isEmpty } from '@skmtc/core/isEmpty'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
-import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { RubyHash } from '@skmtc/lang-ruby/RubyHash'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
@@ -17,14 +15,17 @@ import {
   type RubyDataValue,
 } from './RubyDataConversion.ts'
 import { RubyDataUnknown } from './RubyDataScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RubyDataObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
   subject: RubyDataSubject
+  /** The pointer of each component that is written in place on the way to the schema. */
+  inPlace: readonly string[]
 }
 
 /**
@@ -54,6 +55,7 @@ export class RubyDataObject extends RubySnippet {
       objectSchema,
       modifiers,
       subject,
+      inPlace,
     }: RubyDataObjectArgs,
   ) {
     super({
@@ -66,12 +68,26 @@ export class RubyDataObject extends RubySnippet {
 
     const presence = new RubyDataPresence(modifiers)
 
-    this.values = new RubyDataMapValues({
-      context,
-      generatorKey,
-      destinationPath,
-      schema: objectSchema.additionalProperties,
-    }).value
+    this.values = objectSchema
+      .additionalProperties
+      .map((schema): RubyDataValue =>
+        toRubyDataValue({
+          context,
+          destinationPath,
+          schema,
+          required: true,
+          subject: VALUE,
+          inPlace,
+        })
+      )
+      .valueOrElse(() =>
+        new RubyDataUnknown({
+          context,
+          generatorKey,
+          modifiers: { required: true, nullable: false },
+          subject: VALUE,
+        })
+      )
 
     this.yard = new RubyYardNilable({
       type: new RubyYardHash(this.values),
@@ -84,7 +100,7 @@ export class RubyDataObject extends RubySnippet {
       method: 'transform_values',
       elementSubject: VALUE,
       element: this.values,
-      empty: new RubyHash([]),
+      empty: new Present(new RubyHash([])),
     })
 
     this.decode = elements.decode
@@ -94,42 +110,5 @@ export class RubyDataObject extends RubySnippet {
 
   override toString(): string {
     return `${this.yard}`
-  }
-}
-
-type RubyDataMapValuesArgs = {
-  context: GenerateContextType
-  generatorKey: GeneratorKey
-  destinationPath: string
-  /** `additionalProperties` of the object. */
-  schema: boolean | OasSchema | OasRef<'schema'> | undefined
-}
-
-/**
- * The value of each key of a map, inside the block of
- * `transform_values`. An object that says nothing about its values
- * (`additionalProperties: true`, an empty schema, or none) gives
- * `Object`.
- */
-export class RubyDataMapValues {
-  value: RubyDataValue
-
-  constructor(
-    { context, generatorKey, destinationPath, schema }: RubyDataMapValuesArgs,
-  ) {
-    this.value = typeof schema !== 'object' || isEmpty(schema)
-      ? new RubyDataUnknown({
-        context,
-        generatorKey,
-        modifiers: { required: true },
-        subject: VALUE,
-      })
-      : toRubyDataValue({
-        context,
-        destinationPath,
-        schema,
-        required: true,
-        subject: VALUE,
-      })
   }
 }

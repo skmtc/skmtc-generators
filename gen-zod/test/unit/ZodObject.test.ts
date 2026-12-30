@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from "@std/assert";
 import { ZodObject } from "../../src/ZodObject.ts";
 import { OasNumber } from "@skmtc/core/OasNumber";
@@ -5,7 +6,7 @@ import { OasObject } from "@skmtc/core/OasObject";
 import { OasString } from "@skmtc/core/OasString";
 import { toGenerateContext } from "../helpers/toGenerateContext.ts";
 import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
-import { nothing } from "@skmtc/core/Nothing";
+import { nothing, Present } from "@skmtc/core/Nothing";
 import { fillers } from '@skmtc/core/testing'
 
 Deno.test("ZodObject - simple object with required properties", () => {
@@ -18,11 +19,11 @@ Deno.test("ZodObject - simple object with required properties", () => {
         name: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
       },
       required: ["id", "name"],
-      additionalProperties: undefined,
+      additionalProperties: nothing,
     }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(
@@ -41,11 +42,11 @@ Deno.test("ZodObject - object with optional properties", () => {
         description: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
       },
       required: ["id"],
-      additionalProperties: undefined,
+      additionalProperties: nothing,
     }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(
@@ -61,11 +62,11 @@ Deno.test("ZodObject - empty object", () => {
       ...fillers.OasObject,
       properties: {},
       required: [],
-      additionalProperties: undefined,
+      additionalProperties: nothing,
     }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodObject.toString(), "z.object({})");
@@ -78,15 +79,15 @@ Deno.test("ZodObject - object with additionalProperties", () => {
       ...fillers.OasObject,
       properties: {},
       required: [],
-      additionalProperties: new OasString({
+      additionalProperties: new Present(new OasString({
         ...fillers.OasString,
         enums: nothing,
         format: nothing,
-      }),
+      })),
     }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodObject.toString(), "z.record(z.string(), z.string())");
@@ -101,11 +102,11 @@ Deno.test("ZodObject - object with properties and additionalProperties", () => {
         id: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
       },
       required: ["id"],
-      additionalProperties: new OasNumber(fillers.OasNumber),
+      additionalProperties: new Present(new OasNumber(fillers.OasNumber)),
     }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(
@@ -123,11 +124,11 @@ Deno.test("ZodObject - nullable object", () => {
         id: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
       },
       required: ["id"],
-      additionalProperties: undefined,
+      additionalProperties: nothing,
     }),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodObject.toString(), "z.object({id: z.string()}).nullable()");
@@ -142,11 +143,11 @@ Deno.test("ZodObject - optional object", () => {
         id: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
       },
       required: ["id"],
-      additionalProperties: undefined,
+      additionalProperties: nothing,
     }),
-    modifiers: { required: false },
+    modifiers: { required: false, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodObject.toString(), "z.object({id: z.string()}).optional()");

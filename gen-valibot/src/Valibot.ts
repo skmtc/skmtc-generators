@@ -27,8 +27,9 @@ export const toValibotValue: SchemaToValueFn = ({
   const schema: SchemaType = schemaNode
 
   const modifiers: Modifiers = {
+    // `undefined` is a caller that does not say it: the value can be absent.
     required,
-    nullable: 'nullable' in schema ? schema.nullable : undefined
+    nullable: 'nullable' in schema && schema.nullable
   }
 
   const generatorKey = toGeneratorOnlyKey({ generatorId: denoJson.name })
@@ -42,15 +43,13 @@ export const toValibotValue: SchemaToValueFn = ({
         destinationPath,
         ref: schema,
         modifiers,
-        generatorKey,
-        schema
+        generatorKey
       })
     case 'array':
       return new ValibotArray({
         context,
         destinationPath,
         modifiers,
-        items: schema.items,
         generatorKey,
         schema
       })
@@ -66,8 +65,6 @@ export const toValibotValue: SchemaToValueFn = ({
       return new ValibotUnion({
         context,
         destinationPath,
-        members: schema.members,
-        discriminator: schema.discriminator,
         modifiers,
         generatorKey,
         schema

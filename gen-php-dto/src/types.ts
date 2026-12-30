@@ -2,12 +2,13 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { Stringable } from '@skmtc/core/Stringable'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** What the router gives to the class of each schema type. */
 export type PhpDtoValueArgs<Schema> = {
   context: GenerateContextType
   /** The file that writes the type. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: Schema
   modifiers: Modifiers
   generatorKey: GeneratorKey

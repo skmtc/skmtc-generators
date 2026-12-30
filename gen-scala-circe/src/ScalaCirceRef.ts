@@ -7,10 +7,11 @@ import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
 import { ScalaCirceOptional } from './ScalaCirceOptional.ts'
 import { ScalaCirceProjection } from './ScalaCirceProjection.ts'
 import { scalaCirceEntry } from './mod.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ScalaCirceRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   ref: OasRef<'schema'>
 }
@@ -57,8 +58,7 @@ export class ScalaCirceRef extends ScalaSnippet {
 
     this.modifiers = {
       ...modifiers,
-      nullable: modifiers.nullable === true ||
-        ('nullable' in target && target.nullable === true),
+      nullable: modifiers.nullable || ('nullable' in target && target.nullable),
     }
 
     this.annotation = new ScalaCirceOptional({ type: this.name, modifiers: this.modifiers })
@@ -71,7 +71,7 @@ export class ScalaCirceRef extends ScalaSnippet {
 
 type ScalaCirceDeclaredRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   ref: OasRef<'schema'>
 }

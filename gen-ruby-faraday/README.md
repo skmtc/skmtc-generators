@@ -258,6 +258,10 @@ end
   Its accessor gets the suffix `_api`: `client.request_api`.
 - Two tags that give one accessor both get a service, and the second accessor
   gets a number (`request_api2`).
+- Two tags that give one class (`v 1` and `v1` both give `V1Service`) share one
+  service. Its accessor is that of the first one that the run generates (`v_1`).
+- A model can have the name of a service (`PetsService`). Each keeps its name:
+  the model is `Models::PetsService`.
 - The parser makes an inline body or response a component. Its name comes from
   the method and the path: the body of `POST /pets` is `CreateApiPetsBody`, and
   the response of `GET /store/inventory` is `GetApiStoreInventoryResponse`. It
@@ -266,11 +270,12 @@ end
   `CreateApiPetsBody2`.
 - A method name comes from the method and the path (`get_api_pets_pet_id`), in
   snake case. Two paths of one service can differ only in what snake case
-  removes. They give one name, and the run fails with
-  `Registered definition mismatch`. Examples are `/orders` beside `/orders.` or
-  `/orders/`, `{envelope_id}` beside `{envelopeID}`, and
-  `/application.changeStage` beside `/application.change_stage`. Such a document
-  has the same path twice. Remove one of the two with an overlay.
+  removes. They give one name. Both get a method, the second one has a number
+  (`get_api_orders2`), and the run gives a `DUPLICATE_NAME` warning. Examples
+  are `/orders` beside `/orders.` or `/orders/`, `{envelope_id}` beside
+  `{envelopeID}`, and `/application.changeStage` beside
+  `/application.change_stage`. Such a document has the same path twice. To keep
+  one method only, remove one of the two with an overlay.
 - To use other method names, clone the generator and change `toIdentifierName`
   of `toServiceMethodBase` in `src/base.ts`.
 

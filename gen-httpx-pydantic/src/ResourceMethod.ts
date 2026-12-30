@@ -4,13 +4,11 @@ import denoJson from '../deno.json' with { type: 'json' }
 import { ASYNC, SYNC, toMethodName } from './base.ts'
 import { ClientMethod } from './ClientMethod.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { AsyncResource, Resource } from './Resource.ts'
 
 const ResourceMethodBase = toPyOasOperationProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
   toIdentifierName: ({ operation, variant }) => toMethodName(operation, variant),
   toIdentifierType: () => ({ type: SYNC.functionType }),
-  toIndex: () => Resource,
 })
 
 /** The blocking method of an operation: a member of its resource class. */
@@ -39,7 +37,6 @@ const AsyncResourceMethodBase = toPyOasOperationProjectionBase<
   id: denoJson.name,
   toIdentifierName: ({ operation, variant }) => toMethodName(operation, variant),
   toIdentifierType: () => ({ type: ASYNC.functionType }),
-  toIndex: () => AsyncResource,
 })
 
 /** The `async def` method of an operation: a member of its async resource class. */

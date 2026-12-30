@@ -1,20 +1,20 @@
-import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { DefinitionBase } from '@skmtc/core/Definition'
+import { nothing, Present } from '@skmtc/core/Nothing'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { PhpPropertyAccess } from '@skmtc/lang-php/PhpAccess'
 import { PhpNew } from '@skmtc/lang-php/PhpCall'
 import { PhpClassValue } from '@skmtc/lang-php/PhpClassValue'
-import { PhpList } from '@skmtc/lang-php/PhpList'
 import { PhpMethod } from '@skmtc/lang-php/PhpMethod'
 import { PhpMethodSet } from '@skmtc/lang-php/PhpMethodSet'
 import { PhpReturn } from '@skmtc/lang-php/PhpReturn'
-import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import {
-  OperationService,
-  toClientPath,
+  ClientBase,
+  type ServiceParams,
   TRANSPORT_NAME,
   TRANSPORT_PATH,
   TRANSPORT_PROPERTY,
 } from './base.ts'
+import type { Service } from './Service.ts'
 import { TransportConstructor } from './TransportConstructor.ts'
 
 /**
@@ -40,52 +40,47 @@ import { TransportConstructor } from './TransportConstructor.ts'
  * }
  * ```
  *
- * Many operations share a tag, so this is an accumulator: the entry finds
- * or makes it (`transform` in `mod.ts`), and gives it each operation. The
- * first operation of a tag adds the service.
+ * It is an Index: the entry inserts the service of each tag into it
+ * (`transform` in `mod.ts`), and the file of the client imports the
+ * service.
  */
-export class Client extends PhpSnippet {
+export class Client extends ClientBase {
   // The doc comment above the declaration: PHP's definition reads it here.
-  description = 'The client of the API. It has one method for each service.'
-  destinationPath: string
-  /** The method of each service that the client has, by its name. */
-  accessors: Map<string, ServiceAccessor> = new Map()
+  description = new Present(
+    'The client of the API. It has one method for each service.',
+  )
+  /** The method of each service, in the order that the services arrive. */
+  accessors: ServiceAccessor[] = []
   value: PhpClassValue
 
-  constructor({ context }: { context: GenerateContextType }) {
-    super({ context })
+  constructor(args: IndexConstructorArgs) {
+    super(args)
 
-    this.destinationPath = toClientPath(context)
-
+    // The method set reads the array when it renders: the services arrive
+    // after this constructor.
     this.value = new PhpClassValue({
       members: [
         new PhpMethodSet({
           members: [new TransportConstructor()],
-          methods: [new ServiceAccessors(this.accessors)],
+          methods: this.accessors,
         }),
       ],
     })
 
     this.register({
       imports: [{ name: TRANSPORT_NAME, path: TRANSPORT_PATH }],
-      destinationPath: this.destinationPath,
     })
   }
 
-  /**
-   * Adds the service of the operation's tag. The method and the class of
-   * a service come from the same words of the tag, so one method is always
-   * one class, and a second operation of the tag changes nothing.
-   */
-  add(operation: OasOperation): void {
-    const service = new OperationService(operation)
+  /** Adds a service, and its method the first time. */
+  override addDefinition(definition: DefinitionBase<Service>): void {
+    const count = this.definitions.length
 
-    this.accessors.set(service.accessor, new ServiceAccessor(service))
+    super.addDefinition(definition)
 
-    this.register({
-      imports: [{ name: service.className, path: service.path }],
-      destinationPath: this.destinationPath,
-    })
+    if (this.definitions.length > count) {
+      this.accessors.push(definition.value.accessor)
+    }
   }
 
   override toString(): string {
@@ -103,13 +98,14 @@ export class Client extends PhpSnippet {
  * }
  * ```
  */
-class ServiceAccessor extends PhpMethod {
-  constructor({ accessor, className }: OperationService) {
+export class ServiceAccessor extends PhpMethod {
+  constructor({ accessor, className }: ServiceParams) {
     super({
       name: accessor,
       modifiers: ['public'],
       parameters: [],
       returnType: className,
+      description: nothing,
       statements: [
         new PhpReturn(
           new PhpNew({
@@ -119,21 +115,5 @@ class ServiceAccessor extends PhpMethod {
         ),
       ],
     })
-  }
-}
-
-/**
- * The methods of the client, with a blank line between them. It reads the
- * services when it renders: they arrive after the client is made.
- */
-class ServiceAccessors {
-  accessors: Map<string, ServiceAccessor>
-
-  constructor(accessors: Map<string, ServiceAccessor>) {
-    this.accessors = accessors
-  }
-
-  toString(): string {
-    return `${PhpList.toParagraphs(Array.from(this.accessors.values()))}`
   }
 }

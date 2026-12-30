@@ -5,7 +5,8 @@ import { TsProjection } from '@skmtc/gen-typescript'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasRef } from '@skmtc/core/OasRef'
-import type { RefParts } from '@skmtc/core/refFns'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
 import { applyModifiers } from './modifiers.ts'
 import { EffectProjection } from './EffectProjection.ts'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -13,14 +14,13 @@ import { LIB, LIB_MODULE } from './lib.ts'
 import { needsCoercion } from './coercion.ts'
 import { toOptions } from './options.ts'
 import { toTypeAlias } from './base.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type EffectRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
-  ref: RefParts
-  /** The ref node — attribution, and whether the target needs a twin. */
-  schema: OasRef<'schema'>
+  ref: OasRef<'schema'>
   /** Query-string mode, as the enclosing parameter object passes it down. */
   coerce?: boolean
 }
@@ -42,12 +42,8 @@ export class EffectRef extends TsSnippet {
   type = 'ref' as const
   modifiers: Modifiers
   name: string
-  /**
-   * Set only on a reference inside a cycle: gen-typescript's type, under
-   * an alias, annotating the `Schema.suspend` callback so the enclosing
-   * `export const` escapes circular inference.
-   */
-  typeName: string | null
+  /** The lazy form: only for a reference inside a cycle. */
+  suspend: Maybe<EffectSuspend>
 
   constructor(
     {
@@ -55,7 +51,6 @@ export class EffectRef extends TsSnippet {
       ref,
       destinationPath,
       modifiers,
-      schema,
       coerce = false,
     }: EffectRefArgs,
   ) {
@@ -66,12 +61,12 @@ export class EffectRef extends TsSnippet {
         ref,
         variant: 'main',
       }),
-      stackTrail: schema.stackTrail.clone(),
+      stackTrail: ref.stackTrail.clone(),
     })
 
     this.modifiers = modifiers
 
-    const coerced = coerce && needsCoercion(schema)
+    const coerced = coerce && needsCoercion(ref)
 
     // A reference back to a model whose projection is being constructed
     // comes back `suspended`; any other reference inside a cycle comes back
@@ -122,9 +117,7 @@ export class EffectRef extends TsSnippet {
 
       // Inserted with no destination so the engine stitches no import: the
       // type is imported under its alias (base.ts).
-      const tsType = context.insertModel(TsProjection, ref, {
-        variant: 'main',
-      })
+      const tsType = context.insert({ projection: TsProjection, ref, variant: 'main' })
 
       const alias = toTypeAlias(settings.identifier.name)
 
@@ -138,17 +131,43 @@ export class EffectRef extends TsSnippet {
         destinationPath,
       })
 
-      this.typeName = alias
+      this.suspend = new EffectSuspend({ context, name: this.name, typeName: alias })
     } else {
-      this.typeName = null
+      this.suspend = nothing
     }
   }
 
   override toString(): string {
-    const content = this.typeName === null
-      ? this.name
-      : `${LIB}.suspend((): ${LIB}.Codec<${this.typeName}> => ${this.name})`
+    return applyModifiers(this.suspend.valueOr(this.name), this.modifiers)
+  }
+}
 
-    return applyModifiers(content, this.modifiers)
+type EffectSuspendArgs = {
+  context: GenerateContextType
+  name: string
+  typeName: string
+}
+
+/**
+ * A reference that is read when the schema decodes, and not when its module
+ * loads: `Schema.suspend((): Schema.Codec<Node$Type> => Node)`.
+ */
+class EffectSuspend extends SnippetBase {
+  name: string
+  /**
+   * gen-typescript's type, under an alias. It annotates the callback so the
+   * enclosing `export const` escapes circular inference.
+   */
+  typeName: string
+
+  constructor({ context, name, typeName }: EffectSuspendArgs) {
+    super({ context })
+
+    this.name = name
+    this.typeName = typeName
+  }
+
+  override toString(): string {
+    return `${LIB}.suspend((): ${LIB}.Codec<${this.typeName}> => ${this.name})`
   }
 }

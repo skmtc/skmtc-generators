@@ -88,10 +88,10 @@ export const UpdateCakesCakeIdForm = (props: UpdateCakesCakeIdFormProps) => {
     />
 <NumberField 
       lens={lens.focus(`rating`).defined()}
-      
+      label="rating"
     />
 <ListInput
-      label="undefined"
+      label="tags"
       lens={lens.focus(`tags`).defined()}
       headers={['temp']}
       itemName="tags"

@@ -1,9 +1,10 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ResponseReadArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The Effect schema the response body is decoded with. */
   schemaName: string
 }

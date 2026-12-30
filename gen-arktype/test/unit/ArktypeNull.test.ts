@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { ArktypeNull } from '@skmtc/gen-arktype'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
@@ -8,7 +9,7 @@ Deno.test('ArktypeNull - basic null type', () => {
   const arktypeNull = new ArktypeNull({
     context: toGenerateContext(),
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeNull.toString(), '"null"')

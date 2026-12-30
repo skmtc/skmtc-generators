@@ -1,5 +1,6 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import type { Stringable } from '@skmtc/core/Stringable'
@@ -41,7 +42,7 @@ import { ServiceModule } from './ServiceModule.ts'
  * function with one argument less: `WithoutOptions`.
  */
 export class ServiceFunction extends ServiceFunctionBase {
-  description: FunctionDoc
+  description: Maybe<FunctionDoc>
   arguments: Arguments
   request: Request
   response: Response
@@ -56,7 +57,7 @@ export class ServiceFunction extends ServiceFunctionBase {
     const names = new OperationNames(name)
     const service = new Service(operation)
 
-    this.description = new FunctionDoc(operation)
+    this.description = new Present(new FunctionDoc(operation))
 
     this.arguments = new Arguments({
       context,
@@ -71,7 +72,10 @@ export class ServiceFunction extends ServiceFunctionBase {
     this.function = new ErlangFunction({
       name,
       description: this.description,
-      parameters: [...this.arguments.required.values, this.arguments.options],
+      parameters: [
+        ...this.arguments.required,
+        ...this.arguments.options.map((options) => [options]).valueOr([]),
+      ],
       result: this.response.result,
       expressions: [this.request, this.response],
     })
@@ -81,7 +85,7 @@ export class ServiceFunction extends ServiceFunctionBase {
       inputs: new OperationInputs(operation),
       name,
       description: this.description,
-      parameters: this.arguments.required.values,
+      parameters: this.arguments.required,
       result: this.response.result,
     })
 
@@ -93,6 +97,7 @@ export class ServiceFunction extends ServiceFunctionBase {
           context,
           identifier: createModule(service.name),
           value: new ServiceModule({ context, service }),
+          description: nothing,
         }),
         ...withoutOptions.definitions,
       ],
@@ -109,7 +114,7 @@ type WithoutOptionsArgs = {
   inputs: OperationInputs
   /** The name of the function of the operation. */
   name: string
-  description: Stringable
+  description: Maybe<Stringable>
   /** Each argument of the function of the operation but its options. */
   parameters: ErlangParameter[]
   /** The type that the function of the operation gives. */
@@ -158,6 +163,8 @@ class WithoutOptions {
           context,
           identifier: this.function.identifier,
           value: this.function,
+          // The function renders its own documentation.
+          description: nothing,
         }),
       ]
       : []
@@ -175,19 +182,31 @@ class WithoutOptions {
  * ```
  */
 class FunctionDoc {
-  summary: Maybe<string>
+  paragraphs: List
+
+  constructor(operation: OasOperation) {
+    this.paragraphs = new List<Stringable>([
+      operation.summary.or(operation.description),
+      new Route(operation),
+    ], '\n\n')
+  }
+
+  toString(): string {
+    return `${this.paragraphs}`
+  }
+}
+
+/** The method and the path of an operation, as the document writes them: `GET /pets/{petId}`. */
+class Route {
   method: string
   path: string
 
   constructor(operation: OasOperation) {
-    this.summary = operation.summary.or(operation.description)
     this.method = operation.method.toUpperCase()
     this.path = operation.path
   }
 
   toString(): string {
-    return this.summary
-      .map((summary) => `${summary}\n\n${this.method} ${this.path}`)
-      .valueOr(`${this.method} ${this.path}`)
+    return `${this.method} ${this.path}`
   }
 }

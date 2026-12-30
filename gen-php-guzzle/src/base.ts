@@ -1,15 +1,14 @@
-import type { GenerateContextType } from '@skmtc/core/generate'
 import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import type { OasOperationIndexProjection } from '@skmtc/core/oasOperationTypes'
 import { withVariant } from '@skmtc/core/withVariant'
 import { finalReadonlyClass } from '@skmtc/lang-php/createIdentifier'
 import { PhpName } from '@skmtc/lang-php/PhpName'
-import { toGeneratedPath } from '@skmtc/lang-php/toGeneratedPath'
-import { toPhpOasOperationIndexBase } from '@skmtc/lang-php/toPhpOasOperationIndexBase'
+import { toPhpIndexBase } from '@skmtc/lang-php/toPhpIndexBase'
 import { toPhpOasOperationProjectionBase } from '@skmtc/lang-php/toPhpOasOperationProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { Service } from './Service.ts'
+import type { ServiceMethod } from './ServiceMethod.ts'
 
 /** The id of this generator: the `name` in its `deno.json`. */
 export const GENERATOR_ID = denoJson.name
@@ -24,12 +23,6 @@ const API_FOLDER = 'Api'
 /** The class that has one method for each service: `$client->pets()`. */
 export const CLIENT_NAME = 'Client'
 
-/**
- * The file of the client. The engine adds the suffix of generated files to
- * the path of a service, and `toGeneratedPath` adds it to this one.
- */
-export const toClientPath = (context: GenerateContextType): string =>
-  toGeneratedPath(context, `@/${API_FOLDER}/${CLIENT_NAME}.php`)
 
 /**
  * The hand-written class that sends each request. Its name starts with
@@ -85,9 +78,8 @@ export const DATA_NAME = 'data'
 export const RESERVED_NAMES: readonly string[] = [BODY_NAME, DATA_NAME]
 
 /**
- * The service of an operation: what its first tag gives to the class of
- * the service, to its file, and to the method of the client that returns
- * it. An operation with no tag is in the service `default`.
+ * The service of a tag: what the tag gives to the class of the service and
+ * to the method of the client that returns it.
  *
  * The suffix `Service` keeps the class apart from the client and from the
  * two hand-written classes.
@@ -96,46 +88,64 @@ export class OperationService {
   tag: string
   /** The class: `PetsService`. */
   className: string
-  /** The file, named after the class, as PSR-4 wants. */
-  path: string
   /** The method of the client: `$client->pets()`. */
   accessor: string
 
-  constructor(operation: OasOperation) {
-    this.tag = operation.tags?.[0] ?? 'default'
+  constructor(tag: string) {
+    this.tag = tag
     this.className = new PhpName(this.tag).with('service').toClassName()
-    this.path = `@/${API_FOLDER}/${this.className}.php`
     this.accessor = new PhpName(this.tag).toVariableName()
   }
+}
+
+/** The tag of an operation: its first tag. An operation with no tag is in the service `default`. */
+export const toTag = (operation: OasOperation): string => operation.tags[0] ?? 'default'
+
+/** What says which service it is: the names that its tag gives. */
+export type ServiceParams = {
+  /** The class: `PetsService`. */
+  className: string
+  /** The method of the client: `$client->pets()`. */
+  accessor: string
+}
+
+/** The service of an operation, as the entry asks for it. */
+export const toServiceParams = (operation: OasOperation): ServiceParams => {
+  const { className, accessor } = new OperationService(toTag(operation))
+
+  return { className, accessor }
 }
 
 /**
  * The base of the service of a tag: the Index that holds the method of
  * each operation of the tag. `OperationService` has its name and its file.
  */
-export const ServiceBase = toPhpOasOperationIndexBase<EnrichmentSchema>({
+export const ServiceBase = toPhpIndexBase<ServiceMethod, ServiceParams>({
   id: GENERATOR_ID,
-  toIdentifierName: ({ operation }) =>
-    new OperationService(operation).className,
+  toIdentifierName: ({ params }) => params.className,
   toIdentifierType: () => finalReadonlyClass,
-  toExportPath: ({ operation }) => new OperationService(operation).path,
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${API_FOLDER}/${name}.php`),
+})
+
+/** The base of the client: the Index that holds the service of each tag. */
+export const ClientBase = toPhpIndexBase<Service>({
+  id: GENERATOR_ID,
+  toIdentifierName: () => CLIENT_NAME,
+  toIdentifierType: () => finalReadonlyClass,
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${API_FOLDER}/${name}.php`),
 })
 
 /**
- * The base of the method of an operation, as a member of `index`.
+ * The base of the method of an operation. It has no file of its own: the
+ * entry inserts it into the service of its tag.
  *
  * The method is named from the HTTP method and the path, never from
  * `operationId`: `GET /pets/{petId}` is `getApiPetsPetId`.
- *
- * It takes the Index as an argument, so this file does not import the
- * class of the service, which is built on `ServiceBase` above.
  */
-export const toServiceMethodBase = (index: OasOperationIndexProjection) =>
-  toPhpOasOperationProjectionBase<EnrichmentSchema>({
-    id: GENERATOR_ID,
-    toIdentifierName: ({ operation, variant }) =>
-      new PhpName(withVariant(toEndpointName(operation), variant))
-        .toVariableName(),
-    toIdentifierType: () => ({ type: 'method', typeName: 'public' }),
-    toIndex: () => index,
-  })
+export const ServiceMethodBase = toPhpOasOperationProjectionBase<EnrichmentSchema>({
+  id: GENERATOR_ID,
+  toIdentifierName: ({ operation, variant }) =>
+    new PhpName(withVariant(toEndpointName(operation), variant))
+      .toVariableName(),
+  toIdentifierType: () => ({ type: 'method', typeName: 'public' }),
+})

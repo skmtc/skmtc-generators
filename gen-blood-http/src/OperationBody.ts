@@ -1,15 +1,18 @@
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe, Nothing, nothing, Present } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
 import { toBloodJsonType } from '@skmtc/gen-blood-json'
 import { BloodAttribute, BloodNamedArgument } from '@skmtc/lang-blood/BloodAttribute'
 import { BODY_PARAMETER, CONTENT_TYPE_PARAMETER } from './base.ts'
 
+/** The media type that Blood sends for a body when the function names none. */
+const DEFAULT_MEDIA_TYPE = /^application\/json\s*(;|$)/i
+
 type OperationBodyArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
 }
 
@@ -24,27 +27,22 @@ type OperationBodyArgs = {
  * - no body: none.
  */
 export class OperationBody {
-  contentType: Maybe<ContentTypeArgument> = nothing
-  body: Maybe<BodyArgument> = nothing
+  contentType: Maybe<ContentTypeArgument>
+  body: Maybe<BodyArgument>
 
   constructor({ context, destinationPath, operation }: OperationBodyArgs) {
-    const requestBody = operation.requestBody?.resolve()
+    const schema = operation.toRequestBodySchema()
 
-    if (requestBody === undefined) {
-      return
-    }
+    // The media type of a JSON body, or each one that the document has.
+    this.contentType = schema.isNothing()
+      ? operation.requestBody
+        .map((body) => new ContentTypeArgument(Object.keys(body.resolve().content)))
+      : operation.toRequestBody(({ contentType }) =>
+        DEFAULT_MEDIA_TYPE.test(contentType) ? nothing : new ContentTypeArgument([contentType])
+      )
 
-    const json = requestBody.toJsonContent()
-
-    if (json?.schema === undefined) {
-      this.contentType = new Present(new ContentTypeArgument(Object.keys(requestBody.content)))
-    } else if (!/^application\/json\s*(;|$)/i.test(json.contentType)) {
-      this.contentType = new Present(new ContentTypeArgument([json.contentType]))
-    }
-
-    this.body = new Present(
-      new BodyArgument({ context, destinationPath, schema: Maybe.fromUndefined(json?.schema) }),
-    )
+    this.body = operation.requestBody
+      .map(() => new BodyArgument({ context, destinationPath, schema }))
   }
 }
 
@@ -67,9 +65,9 @@ export class ContentTypeArgument {
 
 type BodyArgumentArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The schema of a JSON body. With none, the body is bytes. */
-  schema: Maybe<OasSchema | OasRef<'schema'>>
+  schema: Maybe<OasRef<'schema'>>
 }
 
 /**
@@ -85,14 +83,21 @@ export class BodyArgument {
 
   constructor({ context, destinationPath, schema }: BodyArgumentArgs) {
     this.attribute = new BloodAttribute({
-      name: Nothing.is(schema) ? 'http.raw_body' : 'http.body',
+      name: schema.isNothing() ? 'http.raw_body' : 'http.body',
       arguments: [BODY_PARAMETER],
     })
 
     this.parameter = new BloodNamedArgument({
       name: BODY_PARAMETER,
       value: schema
-        .map((json) => toBloodJsonType({ context, destinationPath, schema: json, required: true }))
+        .map((ref) =>
+          toBloodJsonType({
+            context,
+            destinationPath,
+            schema: ref.origin === 'root' ? ref.resolve() : ref,
+            required: true,
+          })
+        )
         .valueOr('[u8]'),
     })
   }

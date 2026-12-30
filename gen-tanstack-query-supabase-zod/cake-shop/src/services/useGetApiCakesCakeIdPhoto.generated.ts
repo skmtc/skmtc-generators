@@ -1,10 +1,7 @@
-import {z} from 'zod'
 import {supabase} from '@/lib/supabase'
 import {useQuery} from '@tanstack/react-query'
 
 export type UseGetApiCakesCakeIdPhotoArgs = {cakeId: string};
-
-export const useGetApiCakesCakeIdPhotoResponse = z.void();
 
 export const useGetApiCakesCakeIdPhoto = ({cakeId}: UseGetApiCakesCakeIdPhotoArgs) => {
       const result = useQuery({
@@ -18,7 +15,7 @@ export const useGetApiCakesCakeIdPhoto = ({cakeId}: UseGetApiCakesCakeIdPhotoArg
         throw error
       }
 
-      return useGetApiCakesCakeIdPhotoResponse.parse(data)
+      return
     }
       })
 

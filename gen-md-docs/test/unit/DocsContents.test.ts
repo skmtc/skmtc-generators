@@ -16,7 +16,7 @@ const entry = (over: Partial<ContentsEntry>): ContentsEntry => ({
   title: 'List pets',
   method: 'GET',
   path: '/pets',
-  operationId: undefined,
+  operationId: nothing,
   ...over
 })
 
@@ -79,11 +79,11 @@ Deno.test('TopHeader - renders version, description, servers and external docs',
   const top = new TopHeader({
     context: toGenerateContext(),
     title: 'Pet API',
-    version: '2.0.0',
+    version: new Present('2.0.0'),
     description: new Present('A store for pets.'),
     servers: [{ url: 'https://api.pets.example.com', description: new Present('Production') }],
-    externalDocs: { url: 'https://docs.pets.example.com', description: new Present('Full docs') },
-    securitySchemes: undefined
+    externalDocs: new Present({ url: 'https://docs.pets.example.com', description: new Present('Full docs') }),
+    securitySchemes: {}
   })
 
   assertEquals(
@@ -103,7 +103,7 @@ Deno.test('TagHeader - renders the tag and its description', () => {
     context: toGenerateContext(),
     tag: 'pets',
     description: new Present('Everything about pets.'),
-    externalDocs: undefined
+    externalDocs: nothing
   })
 
   assertEquals(tag.toString(), ['# pets', 'Everything about pets.'].join('\n\n'))
@@ -116,7 +116,7 @@ Deno.test('Catalog - renders servers and a structured record per operation', () 
     servers: [{ url: 'https://api.pets.example.com', description: nothing }]
   })
 
-  catalog.add(entry({ operationId: 'listPets' }))
+  catalog.add(entry({ operationId: new Present('listPets') }))
 
   assertEquals(
     catalog.toString(),

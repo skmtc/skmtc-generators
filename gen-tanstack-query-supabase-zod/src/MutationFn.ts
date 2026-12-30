@@ -1,16 +1,19 @@
+import type { Stringable } from '@skmtc/core/Stringable'
+import { ResponseParse } from './ResponseParse.ts'
+import { ResponseVoid } from './ResponseVoid.ts'
 import { FunctionParameter, toPathTemplate } from '@skmtc/lang-typescript'
-import { capitalize, decapitalize } from '@skmtc/core/strings'
-import { OasVoid } from '@skmtc/core/OasVoid'
+import { capitalize } from '@skmtc/core/strings'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
-import { TsProjection } from '@skmtc/gen-typescript'
+import { TsProjection, TsVoid } from '@skmtc/gen-typescript'
 import { TanstackQueryBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { ZodProjection } from '@skmtc/gen-zod'
 
 export class MutationFn extends TanstackQueryBase {
   parameter: FunctionParameter
-  zodResponseName: string
-  tsResponseName: string
+  read: ResponseParse | ResponseVoid
+  /** The type of what the mutation gives: the model of the success response, or `void`. */
+  responseType: Stringable
   tsArgsName: string
 
   constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
@@ -18,37 +21,32 @@ export class MutationFn extends TanstackQueryBase {
 
     const parametersObject = operation.toParametersObject()
 
-    const parametersWithBody = operation.toRequestBody(({ schema }) => {
-      return parametersObject.addProperty({ name: 'body', schema, required: true })
-    })
+    const argsObject = operation
+      .toRequestBodySchema()
+      .map(schema => parametersObject.addProperty({ name: 'body', schema, required: true }))
+      .valueOr(parametersObject)
 
-    const typeDefinition = this.insertNormalizedModel(TsProjection, {
-      schema: parametersWithBody ?? parametersObject,
-      fallbackName: `${capitalize(settings.identifier.name)}Args`
-    })
+    const typeDefinition = this.insert({ projection: TsProjection, schema: argsObject, name: `${capitalize(settings.identifier.name)}Args` })
 
-    this.tsArgsName = typeDefinition.identifier.name
+    this.tsArgsName = typeDefinition.toName()
 
     this.parameter = new FunctionParameter({
-      typeDefinition,
+      typeDefinition: typeDefinition.definition,
       destructure: true,
       required: true,
       skipEmpty: true
     })
 
-    const zodResponse = this.insertNormalizedModel(ZodProjection, {
-      schema: operation.toSuccessResponse()?.resolve().toSchema() ?? OasVoid.empty(),
-      fallbackName: `${decapitalize(settings.identifier.name)}Response`
-    })
+    this.read = operation
+      .toSuccessSchema()
+      .map(ref => this.insert({ projection: ZodProjection, ref }))
+      .map(model => new ResponseParse({ context, schemaName: model.toName() }))
+      .valueOr(new ResponseVoid({ context }))
 
-    this.zodResponseName = zodResponse.identifier.name
-
-    const tsResponse = this.insertNormalizedModel(TsProjection, {
-      schema: operation.toSuccessResponse()?.resolve().toSchema() ?? OasVoid.empty(),
-      fallbackName: `${capitalize(settings.identifier.name)}Response`
-    })
-
-    this.tsResponseName = tsResponse.identifier.name
+    this.responseType = operation
+      .toSuccessSchema()
+      .map(ref => this.insert({ projection: TsProjection, ref }).toIdentifier())
+      .valueOr(new TsVoid({ context }))
 
     this.register({
       imports: { '@/lib/supabase': ['supabase'] }
@@ -68,7 +66,7 @@ export class MutationFn extends TanstackQueryBase {
         throw error
       }
 
-      return ${this.zodResponseName}.parse(data)
+      ${this.read}
     }`
   }
 }

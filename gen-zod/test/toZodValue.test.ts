@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import {
   assertEquals,
   assertInstanceOf,
@@ -34,7 +35,7 @@ function schemaToZod(
 
   const result = toZodValue({
     schema: parsedSchema,
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
     required,
     context: toGenerateContext({ oasDocument }),
   });
@@ -54,11 +55,11 @@ function componentsToZod(
   const context = toGenerateContext({ oasDocument });
 
   return Object.fromEntries(
-    Object.entries(oasDocument.value.components?.schemas ?? {}).map((
+    Object.entries(oasDocument.value.components.schemas).map((
       [name, component],
     ) => [
       name,
-      `${toZodValue({ schema: component, destinationPath: "/test", required: true, context })}`,
+      `${toZodValue({ schema: component, destinationPath: normalizeWorkspacePath("/test"), required: true, context })}`,
     ]),
   );
 }
@@ -431,7 +432,7 @@ Deno.test("toZodValue - schema reference", () => {
 
   const result = toZodValue({
     schema: parsedSchema,
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
     required: true,
     context: toGenerateContext({ oasDocument }),
   });
@@ -564,7 +565,7 @@ Deno.test("toZodValue - a schema type it has no case for fails and names the typ
     () =>
       toZodValue({
         context: toGenerateContext(),
-        destinationPath: "/test",
+        destinationPath: normalizeWorkspacePath("/test"),
         schema,
         required: true,
       }),
@@ -578,7 +579,7 @@ Deno.test("toZodValue - a custom value passes through", () => {
   const custom = new CustomValue({ context, value: "Custom" });
 
   assertStrictEquals(
-    toZodValue({ context, destinationPath: "/test", schema: custom, required: true }),
+    toZodValue({ context, destinationPath: normalizeWorkspacePath("/test"), schema: custom, required: true }),
     custom,
   );
 });
@@ -586,7 +587,7 @@ Deno.test("toZodValue - a custom value passes through", () => {
 Deno.test("toZodValue - void has its own snippet", () => {
   const value = toZodValue({
     context: toGenerateContext(),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
     schema: OasVoid.empty(),
     required: true,
   });

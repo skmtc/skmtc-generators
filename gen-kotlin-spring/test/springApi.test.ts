@@ -6,9 +6,11 @@
  */
 import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
 import * as v from 'valibot'
+import { Present } from '@skmtc/core/Nothing'
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toArtifacts } from '@skmtc/core/toArtifacts'
 import type { GeneratorEnrichments } from '@skmtc/core/Enrichments'
+import type { SkipPaths } from '@skmtc/core/Settings'
 import type { OpenAPIV3 } from 'openapi-types'
 import springEntry from '../src/mod.ts'
 import kotlinJacksonEntry from '@skmtc/gen-kotlin-jackson'
@@ -99,12 +101,15 @@ type RunFixtureOptions = {
    * dependency they never installed.
    */
   withoutJacksonConfig?: boolean
+  /** The operations that the run leaves out. */
+  skip?: SkipPaths
 }
 
 const runFixture = ({
   document = documentObject,
   springEnrichment,
-  withoutJacksonConfig = false
+  withoutJacksonConfig = false,
+  skip = {}
 }: RunFixtureOptions = {}) => {
   const springConfig = springEnrichment ?? { _generator: { basePackage: 'com.example.spring' } }
 
@@ -127,7 +132,7 @@ const runFixture = ({
       basePath: './server/src/main/kotlin',
       // gen-kotlin-jackson's entry is in the stack, as core needs it, and
       // skipped, so the run writes only the DTOs that the API refers to.
-      skip: ['@skmtc/gen-kotlin-jackson'],
+      skip: ['@skmtc/gen-kotlin-jackson', { '@skmtc/gen-kotlin-spring': skip }],
       enrichments
     },
     stackTrail: new StackTrail([]),
@@ -492,8 +497,8 @@ Deno.test('a routePrefix that is not a path prefix fails the config schema', () 
   const parse = (routePrefix: string) =>
     v.parse(generatorConfigSchema, { basePackage: 'com.example.spring', routePrefix })
 
-  assertEquals(parse('/api').routePrefix, '/api')
-  assertEquals(parse('/api/v2').routePrefix, '/api/v2')
+  assertEquals(parse('/api').routePrefix, new Present('/api'))
+  assertEquals(parse('/api/v2').routePrefix, new Present('/api/v2'))
   // A trailing slash would double the separator; a bare segment is not a path.
   assertThrows(() => parse('/api/'))
   assertThrows(() => parse('api'))
@@ -505,4 +510,112 @@ Deno.test('a routePrefix that is not a path prefix fails the config schema', () 
   assertThrows(() => parse('/api\\'))
   assertThrows(() => parse('/api" , path = "/elsewhere'))
   assertThrows(() => parse('/a b'))
+})
+
+/** A document with one operation for each tag. */
+const toTagsDocument = (tags: string[]): OpenAPIV3.Document => ({
+  openapi: '3.0.0',
+  info: { title: 'Tags', version: '1.0.0' },
+  paths: Object.fromEntries(
+    tags.map((tag, index) => [
+      `/p${index}`,
+      { get: { tags: [tag], responses: { '200': { description: 'ok' } } } }
+    ])
+  )
+})
+
+// The params of the service held the tag as the document writes it, so two
+// tags that give one name gave one service with two params, and the run stopped.
+const oneServiceTags: [string, string, string][] = [
+  ['pets', 'Pets', 'Pets'],
+  ['Default', 'default', 'Default'],
+  ['OAuth2', 'OAuth 2', 'OAuth2'],
+  ['user-items', 'user_items', 'UserItems'],
+  // A name keeps no letter of these tags.
+  ['用户', '订单', '']
+]
+
+oneServiceTags.forEach(([first, second, base]) => {
+  Deno.test(`the tags '${first}' and '${second}' give one service, with the operations of both`, () => {
+    const { artifacts, manifest } = runFixture({
+      document: toTagsDocument([first, second]),
+      springEnrichment: {
+        _generator: { basePackage: 'com.example.spring', emitServiceImplementations: true }
+      }
+    })
+
+    assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+
+    const folder = 'server/src/main/kotlin/com/example/spring'
+
+    assertEquals(Object.keys(artifacts).sort(), [
+      `${folder}/ApiError.generated.kt`,
+      `${folder}/Default${base}Service.generated.kt`,
+      `${folder}/${base}Api.generated.kt`
+    ].sort())
+
+    const api = artifacts[`${folder}/${base}Api.generated.kt`]
+
+    assertStringIncludes(api, `interface ${base}Service {\nfun getP0()\n\nfun getP1()\n}`)
+    assertEquals(api.match(/^class /gm)?.length, 1)
+  })
+})
+
+// The trap: the class got the counter, and the handler wrote the name of the
+// model of the document, which has no such constructor.
+Deno.test('a model named ApiError: the error class has a counter, and the handler names that class', () => {
+  const { artifacts, manifest } = toArtifacts({
+    traceId: 'gen-kotlin-spring-api-error',
+    spanId: 'fixture',
+    startAt: Date.now(),
+    document: {
+      type: 'oas',
+      value: {
+        ...toTagsDocument(['pets']),
+        components: { schemas: { ApiError: { type: 'object', properties: { code: { type: 'string' } } } } }
+      }
+    },
+    settings: {
+      basePath: './server/src/main/kotlin',
+      enrichments: {
+        '@skmtc/gen-kotlin-spring': { _generator: { basePackage: 'com.example.api' } },
+        // The models are in the package of the services.
+        '@skmtc/gen-kotlin-jackson': { _generator: { basePackage: 'com.example.api' } }
+      }
+    },
+    stackTrail: new StackTrail([]),
+    silent: true,
+    toGeneratorConfigMap: () => ({
+      // @ts-expect-error - entry vs the generic config map (the known variance gap)
+      '@skmtc/gen-kotlin-spring': springEntry,
+      // @ts-expect-error - entry vs the generic config map (the known variance gap)
+      '@skmtc/gen-kotlin-jackson': kotlinJacksonEntry
+    })
+  })
+
+  assertNoResultErrors(manifest)
+
+  const output = Object.values(artifacts).join('\n')
+
+  assertStringIncludes(output, 'data class ApiError(\n    val code: String? = null\n)')
+  assertStringIncludes(output, 'data class ApiError2(\n    val status: Int,')
+  assertStringIncludes(
+    output,
+    'ResponseEntity<ApiError2> = ResponseEntity.status(exception.statusCode).body(ApiError2(exception.statusCode.value(), exception.reason))'
+  )
+  assertStringIncludes(output, 'to ApiError2 bodies.')
+})
+
+Deno.test('a tag that the run leaves out changes no name of the tag that shares its service', () => {
+  const { artifacts, manifest } = runFixture({
+    document: toTagsDocument(['PETS store', 'PETSStore']),
+    skip: { '/p0': { get: [] } }
+  })
+
+  assertEquals(manifest.parseIssues, [])
+
+  assertStringIncludes(
+    artifacts['server/src/main/kotlin/com/example/spring/PETSStoreApi.generated.kt'],
+    'interface PETSStoreService {\nfun getP1()\n}'
+  )
 })

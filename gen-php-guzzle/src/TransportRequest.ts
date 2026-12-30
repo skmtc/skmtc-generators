@@ -1,3 +1,4 @@
+import { nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { PhpPropertyAccess } from '@skmtc/lang-php/PhpAccess'
 import { PhpArray, PhpArrayEntry } from '@skmtc/lang-php/PhpArray'
@@ -62,11 +63,11 @@ export class TransportRequest extends PhpMethodCall {
           name: REQUEST_ARGUMENTS.path,
           value: new RequestPath({ operation, parameters: parameters.path }),
         }),
-        parameters.query.length === 0 ? undefined : new PhpNamedArgument({
+        parameters.query.length === 0 ? nothing : new PhpNamedArgument({
           name: REQUEST_ARGUMENTS.query,
           value: new RequestValues(parameters.query),
         }),
-        parameters.header.length === 0 ? undefined : new PhpNamedArgument({
+        parameters.header.length === 0 ? nothing : new PhpNamedArgument({
           name: REQUEST_ARGUMENTS.headers,
           value: new RequestValues(parameters.header),
         }),

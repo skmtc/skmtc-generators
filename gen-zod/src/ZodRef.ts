@@ -3,19 +3,16 @@ import { toModelRef } from '@skmtc/core/ModelDriver'
 import { TsSnippet } from "@skmtc/lang-typescript";
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { RefParts } from '@skmtc/core/refFns'
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
 import { ZodProjection } from "./ZodProjection.ts";
 import type { ZodOptions } from "./base.ts";
 import denoJson from "../deno.json" with { type: "json" };
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 type ConstructorProps = {
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   modifiers: ZodModifiers;
-  ref: RefParts;
-  /** The originating ref schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<"schema">;
+  ref: OasRef<"schema">;
   /** The reference names the twin of the model that reads text. */
   coerce?: boolean;
 };
@@ -43,7 +40,7 @@ export class ZodRef extends TsSnippet {
    */
   lazyModel: boolean;
   constructor(
-    { context, ref, destinationPath, modifiers, schema, coerce = false }:
+    { context, ref, destinationPath, modifiers, coerce = false }:
       ConstructorProps,
   ) {
     super({
@@ -53,7 +50,7 @@ export class ZodRef extends TsSnippet {
         ref,
         variant: "main",
       }),
-      stackTrail: schema?.stackTrail.clone(),
+      stackTrail: ref.stackTrail.clone(),
     });
 
     // A reference back to a model whose projection is being constructed

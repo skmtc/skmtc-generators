@@ -9,17 +9,18 @@ import {
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toFieldName } from './base.ts'
 import { toGoJsonType } from './GoJson.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type GoJsonStructArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   generatorKey: GeneratorKey
 }
@@ -45,7 +46,7 @@ export class GoJsonStruct extends GoSnippet {
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
   // The comment above the declaration: Go's definition reads it here.
-  description: string | undefined
+  description: Maybe<string>
   value: GoStruct
 
   constructor(
@@ -59,8 +60,7 @@ export class GoJsonStruct extends GoSnippet {
 
     const { properties, required } = objectSchema
 
-    // Go's definition reads a string, or `undefined` for none.
-    this.description = objectSchema.description.valueOr(undefined)
+    this.description = objectSchema.description
 
     // `encoding/json` reads a name from a tag only when it has letters,
     // digits, spaces and common signs. For any other name it uses the Go
@@ -108,7 +108,7 @@ export class GoJsonStruct extends GoSnippet {
 
 type GoJsonFieldArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   key: string
   /** The Go name: from `toFieldName`, and unique in its struct. */
   name: string
@@ -151,14 +151,8 @@ class GoJsonField extends GoSnippet {
     this.field = new GoField({
       name,
       type: this.type,
-      // A reference holds the text that the document gives next to it, and a
-      // schema holds a `Maybe`. A custom value has no description. `GoField`
-      // takes a string, or `undefined` for none.
-      description: (property.isRef()
-        ? Maybe.fromUndefined(property.description)
-        : 'description' in property
-        ? property.description
-        : nothing).valueOr(undefined),
+      // A custom value has no description.
+      description: 'description' in property ? property.description : nothing,
       tags: [
         new GoTag({ key: 'json', name: key, options: required ? [] : ['omitzero'] }),
       ],

@@ -1,22 +1,27 @@
-import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { DefinitionBase } from '@skmtc/core/Definition'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import {
-  createType,
-  defineAndRegister,
   GoBlock,
   GoField,
   GoFunctionValue,
   GoParameter,
-  GoSnippet,
   GoStruct,
+  toGoIndexBase,
 } from '@skmtc/lang-go'
-import {
-  SERVICE_BASE,
-  SERVICES_NAME,
-  SERVICES_PATH,
-  toAccessorName,
-  toServiceName,
-} from './base.ts'
+import denoJson from '../deno.json' with { type: 'json' }
+import { SERVICE_BASE, SERVICES_NAME, SERVICES_PATH } from './base.ts'
+import type { Service } from './Service.ts'
+
+// The Index of the services. There is one for the run, so it has no params.
+const ServicesBase = toGoIndexBase<Service>({
+  id: denoJson.name,
+  toIdentifierName: () => SERVICES_NAME,
+  toIdentifierType: () => ({ type: 'type' }),
+  // The name of the file is fixed, as it was: it does not get the suffix of
+  // generated files.
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(SERVICES_PATH, { suffix: false }),
+})
 
 /**
  * The services of the client: a struct with one field for each tag, and
@@ -36,12 +41,12 @@ import {
  * }
  * ```
  *
- * Many operations share a tag, so this is an accumulator: the entry finds
- * or makes it, and gives it each operation. The first operation of a tag
- * adds the service.
+ * It is an Index: the entry inserts the service of each tag into it.
  */
-export class Services extends GoSnippet {
-  description = `${SERVICES_NAME} has one service for each tag of the API. A Client embeds it.`
+export class Services extends ServicesBase {
+  description: Maybe<string> = new Present(
+    `${SERVICES_NAME} has one service for each tag of the API. A Client embeds it.`,
+  )
   /** The type of each service, by its field. */
   services: Map<string, string> = new Map()
   fields: GoField[] = []
@@ -49,8 +54,8 @@ export class Services extends GoSnippet {
   struct: GoStruct
   constructorValue: GoFunctionValue
 
-  constructor({ context }: { context: GenerateContextType }) {
-    super({ context })
+  constructor(args: IndexConstructorArgs) {
+    super(args)
 
     // Both read their array when they render: the services arrive later.
     this.struct = new GoStruct(this.fields)
@@ -63,14 +68,13 @@ export class Services extends GoSnippet {
   }
 
   /**
-   * Adds the service of the operation's tag, unless the struct has it.
-   * Two tags can give one field (`Services` and `services API` both give
-   * `ServicesAPI`), and the struct can hold one of them only, so that
-   * stops the run.
+   * Adds a service, unless the struct has it. Two tags can give one field
+   * (`Services` and `services API` both give `ServicesAPI`), and the
+   * struct can hold one of them only, so that stops the run.
    */
-  add(operation: OasOperation): void {
-    const name = toAccessorName(operation)
-    const serviceName = toServiceName(operation)
+  override addDefinition(definition: DefinitionBase<Service>): void {
+    const name = definition.value.accessor
+    const serviceName = definition.identifier.name
     const existing = this.services.get(name)
 
     if (existing !== undefined && existing !== serviceName) {
@@ -81,9 +85,11 @@ export class Services extends GoSnippet {
       )
     }
 
+    super.addDefinition(definition)
+
     if (existing === undefined) {
       this.services.set(name, serviceName)
-      this.fields.push(new GoField({ name, type: `*${serviceName}` }))
+      this.fields.push(new GoField({ name, type: `*${serviceName}`, description: nothing }))
       this.entries.push(new ServiceEntry({ name, serviceName }))
     }
   }
@@ -130,19 +136,4 @@ class ServiceEntry {
   toString(): string {
     return `${this.name}: (*${this.serviceName})(common),`
   }
-}
-
-/** The services of this run: found, or made on the first call. */
-export const toServices = (context: GenerateContextType): Services => {
-  const existing = context.findDefinition({ name: SERVICES_NAME, exportPath: SERVICES_PATH })
-
-  if (existing?.value instanceof Services) {
-    return existing.value
-  }
-
-  return defineAndRegister(context, {
-    identifier: createType(SERVICES_NAME),
-    value: new Services({ context }),
-    destinationPath: SERVICES_PATH,
-  }).value
 }

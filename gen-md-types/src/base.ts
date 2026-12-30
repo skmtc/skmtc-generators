@@ -1,3 +1,4 @@
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { toModelKey, toModelName } from '@skmtc/core/refFns'
 import { toModelProjectionBase } from '@skmtc/core/toModelProjectionBase'
 import type { IdentifierType } from '@skmtc/core/IdentifierType'
@@ -8,7 +9,7 @@ import denoJson from '../deno.json' with { type: 'json' }
 /** The options a referenced type is inserted with. */
 export type TypeDefinitionOptions = {
   /** The document that links to the type, where its definition is written. */
-  documentPath: string
+  documentPath: WorkspacePath
 }
 
 /**
@@ -28,7 +29,7 @@ export const TypeDefinitionBase = toModelProjectionBase<EnrichmentSchema, Identi
     id: denoJson.name,
     toIdentifierName: ({ ref }) => toModelKey(ref),
     toIdentifierType: (): IdentifierType => ({ type: 'section' }),
-    toExportPath: ({ options }) => options.documentPath
+    toExportPath: ({ options, toWorkspacePath }) => toWorkspacePath(options.documentPath)
   }
 )
 
@@ -43,5 +44,5 @@ export const ObjectPageBase = toModelProjectionBase<EnrichmentSchema, Identifier
   id: denoJson.name,
   toIdentifierName: ({ ref }) => toModelKey(ref),
   toIdentifierType: (): IdentifierType => ({ type: 'document' }),
-  toExportPath: ({ ref }) => `@/docs/_types/${toModelName(ref)}.md`
+  toExportPath: ({ ref, toWorkspacePath }) => toWorkspacePath(`@/docs/_types/${toModelName(ref)}.md`)
 })

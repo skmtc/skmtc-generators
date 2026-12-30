@@ -1,9 +1,9 @@
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import { ErlangJsonType, toErlangJsonValue } from '@skmtc/gen-erlang-json'
 import { ErlangParameter } from '@skmtc/lang-erlang/ErlangFunction'
-import { ErlangList } from '@skmtc/lang-erlang/ErlangList'
 import { ErlangRemoteType } from '@skmtc/lang-erlang/ErlangRemoteType'
 import {
   BODY_VARIABLE,
@@ -15,10 +15,11 @@ import {
   toPathVariable,
 } from './base.ts'
 import { OperationInputs } from './OperationInputs.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ArgumentsArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
   /** The names of the types of the function, for a schema with no name. */
   names: OperationNames
@@ -43,8 +44,8 @@ type ArgumentsArgs = {
  * a type of the service for a body or an options map with no name.
  */
 export class Arguments {
-  required: ErlangList<ErlangParameter>
-  options: ErlangParameter | undefined
+  required: ErlangParameter[]
+  options: Maybe<ErlangParameter>
 
   constructor({ context, destinationPath, operation, names }: ArgumentsArgs) {
     const inputs = new OperationInputs(operation)
@@ -64,32 +65,34 @@ export class Arguments {
         type: new ErlangJsonType({
           context,
           destinationPath,
-          schema,
+          schema: schema.origin === 'root' ? schema.resolve() : schema,
           fallbackName: names.body,
         }),
       })
     )
 
-    // An operation with no body has no `Body`: the list leaves it out.
-    this.required = ErlangList.toArguments([client, ...path, body])
+    // An operation with no body has no `Body`.
+    this.required = [client, ...path, ...body.map((present) => [present]).valueOr([])]
 
     this.options = inputs.hasOptions
-      ? new ErlangParameter({
-        name: OPTIONS_VARIABLE,
-        type: new ErlangJsonType({
-          context,
-          destinationPath,
-          schema: operation.toParametersObject(OPTION_LOCATIONS),
-          fallbackName: names.options,
+      ? new Present(
+        new ErlangParameter({
+          name: OPTIONS_VARIABLE,
+          type: new ErlangJsonType({
+            context,
+            destinationPath,
+            schema: operation.toParametersObject(OPTION_LOCATIONS),
+            fallbackName: names.options,
+          }),
         }),
-      })
-      : undefined
+      )
+      : nothing
   }
 }
 
 type PathArgumentArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   parameter: OasParameter
 }
 

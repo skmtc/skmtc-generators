@@ -1,6 +1,7 @@
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe } from '@skmtc/core/Nothing'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { RefParts } from '@skmtc/core/refFns'
 import type { Stringable } from '@skmtc/core/Stringable'
 import type { BloodAttribute } from '@skmtc/lang-blood/BloodAttribute'
@@ -13,7 +14,7 @@ import type { EnrichmentSchema } from './enrichments.ts'
 
 type ConstructorArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: RefParts
   settings: ContentSettings<EnrichmentSchema>
 }
@@ -37,10 +38,7 @@ export class BloodJsonProjection extends BloodJsonBase {
 
     const schema = context.resolveSchemaRefOnce(ref)
 
-    // A `$ref` holds the description beside it as plain text.
-    this.description = schema.isRef()
-      ? Maybe.fromUndefined(schema.description)
-      : schema.description
+    this.description = schema.description
 
     const declared = toBloodJsonDeclaration({ context, destinationPath, schema, required: true })
     const value = isBloodAttributed(declared)

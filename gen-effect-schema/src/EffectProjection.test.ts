@@ -30,7 +30,8 @@ import {
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import effectSchemaEntry, { EffectObject } from '../mod.ts'
 import typescriptEntry from '@skmtc/gen-typescript'
-import type { EnrichmentSchema } from './enrichments.ts'
+import type { generatorSchema } from './enrichments.ts'
+import type * as v from 'valibot'
 import { formatChecks } from './formats.ts'
 import type { OpenAPIV3 } from 'openapi-types'
 
@@ -179,6 +180,20 @@ const inlineDefaultsDocument = {
   },
 }
 
+/** Two models that give one name. */
+const oneNameDocument = {
+  openapi: '3.0.3',
+  info: { title: 'One name', version: '1.0.0' },
+  paths: {},
+  components: {
+    schemas: {
+      pet_status: { type: 'object', properties: { a: { type: 'string' } } },
+      PetStatus: { type: 'object', properties: { b: { type: 'string' } } },
+      Order: { type: 'object', properties: { c: { type: 'string' } } },
+    },
+  },
+}
+
 type GenerateOptions = {
   /** The document, when a test needs one the fixture is not. */
   document?:
@@ -187,8 +202,9 @@ type GenerateOptions = {
     | typeof patternDocument
     | typeof emptyEnumDocument
     | typeof inlineDefaultsDocument
+    | typeof oneNameDocument
   /** This generator's `_generator` scope: `defaults`. */
-  generator?: EnrichmentSchema['generator']
+  generator?: v.InferInput<typeof generatorSchema>
   /** Run the query-params consumer below alongside, as a route generator would. */
   withQuery?: boolean
 }
@@ -204,7 +220,7 @@ const QueryBase = toTsOasOperationProjectionBase<Enrichments>({
   id: '@test/query',
   toIdentifierName: ({ operation }) => `${toEndpointName(operation)}Query`,
   toIdentifierType: () => ({ type: 'variable' }),
-  toExportPath: () => '@/api/query.generated.ts',
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath('@/api/query.generated.ts'),
 })
 
 class QueryProjection extends QueryBase {
@@ -221,7 +237,7 @@ class QueryProjection extends QueryBase {
       context,
       destinationPath: settings.exportPath,
       objectSchema: operation.toParametersObject(['query']),
-      modifiers: { required: true },
+      modifiers: { required: true, nullable: false },
       generatorKey: toGeneratorOnlyKey({ generatorId: '@test/query' }),
       coerce: true,
     })
@@ -236,7 +252,7 @@ const queryEntry = toOasOperationEntry({
   id: '@test/query',
   toEnrichmentSchema: () => emptyEnrichmentSchema,
   transform({ context, operation, variant }) {
-    context.insertOperation({ projection: QueryProjection, operation, variant })
+    context.insert({ projection: QueryProjection, operation, variant })
   },
 })
 
@@ -808,4 +824,15 @@ Deno.test('a default is decoded in only where the project asks for it', () => {
   // Off by default: a default is not decoded in.
   assertStringIncludes(without, 'quantity: Schema.Int,')
   assertEquals(without.includes('Effect'), false)
+})
+
+// The class that gives the path of the barrel claimed the name of the model again.
+Deno.test('two models with one name give one warning', () => {
+  const { manifest } = generate({ document: oneNameDocument })
+
+  const claimants = manifest.parseIssues
+    .filter(({ type }) => type === 'DUPLICATE_NAME')
+    .map(({ location }) => location)
+
+  assertEquals(claimants, ['@skmtc/gen-effect-schema|PetStatus|main'])
 })

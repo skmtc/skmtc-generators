@@ -1,11 +1,12 @@
+import { Present } from '@skmtc/core/Nothing'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
-import { KtAnnotation, KtFunctionValue } from '@skmtc/lang-kotlin'
+import { type KtAnnotation, KtFunctionValue } from '@skmtc/lang-kotlin'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { HTTP_PACKAGE, isSpringMethod, WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
+import { isSpringMethod } from './lib.ts'
 import { ControllerParameter } from './ControllerParameter.ts'
 import { SpringControllerMethodBase } from './methodBase.ts'
 import { OperationInputs } from './OperationInputs.ts'
-import { toMappingAnnotation, toResponseStatusName, toReturnType } from './operationParts.ts'
+import { toMappingAnnotation, toResponseStatus, toReturnType } from './operationParts.ts'
 
 /**
  * One delegating `fun` on the `<Tag>Controller`: the mapping annotation, the
@@ -31,30 +32,19 @@ export class SpringControllerMethod extends SpringControllerMethodBase {
     const parameters = inputs.items.map(input => {
       return new ControllerParameter({ context, destinationPath, input })
     })
-    const statusName = toResponseStatusName(operation.toSuccessResponseCode())
+    const status = toResponseStatus({ context, destinationPath, operation })
 
-    this.annotations = [toMappingAnnotation({ context, destinationPath, method, path: operation.path })]
-
-    if (statusName) {
-      this.annotations.push(
-        new KtAnnotation({
-          context,
-          destinationPath,
-          name: 'ResponseStatus',
-          packageName: WEB_BIND_ANNOTATION_PACKAGE,
-          args: [`HttpStatus.${statusName}`]
-        })
-      )
-
-      this.register({ imports: { [HTTP_PACKAGE]: ['HttpStatus'] } })
-    }
+    this.annotations = [
+      toMappingAnnotation({ context, destinationPath, method, path: operation.path }),
+      ...status.map(annotation => [annotation]).valueOr([])
+    ]
 
     const names = inputs.items.map(input => input.name)
 
     this.signature = new KtFunctionValue({
       parameters,
       returnType: toReturnType({ context, operation, destinationPath }),
-      body: `service.${this.settings.identifier.name}(${names.join(', ')})`
+      body: new Present(`service.${this.settings.identifier.name}(${names.join(', ')})`)
     })
   }
 

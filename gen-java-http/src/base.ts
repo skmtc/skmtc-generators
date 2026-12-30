@@ -1,12 +1,13 @@
 import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import type { OasOperationIndexProjection } from '@skmtc/core/oasOperationTypes'
 import { withVariant } from '@skmtc/core/withVariant'
 import { JavaName } from '@skmtc/lang-java/JavaName'
-import { toJavaOasOperationIndexBase } from '@skmtc/lang-java/toJavaOasOperationIndexBase'
+import { toJavaIndexBase } from '@skmtc/lang-java/toJavaIndexBase'
 import { toJavaOasOperationProjectionBase } from '@skmtc/lang-java/toJavaOasOperationProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { Service } from './Service.ts'
+import type { ServiceMethod } from './ServiceMethod.ts'
 
 // '@/' is the project's basePath: the folder of the Java package. Every
 // generated file is in that one folder, with the hand-written files of
@@ -15,9 +16,6 @@ import type { EnrichmentSchema } from './enrichments.ts'
 
 /** The class that gives one service for each tag: `new Api(client).pets()`. */
 export const API_NAME = 'Api'
-
-/** The file of the class that gives the services. A public type is in the file of its name. */
-export const API_PATH = `@/${API_NAME}.java`
 
 /** The doc comment of the class that gives the services. */
 export const API_DESCRIPTION = 'The services of the API: one for each tag.'
@@ -89,47 +87,57 @@ export const toBodyParameterName = (modelName: string): string =>
   new JavaName(modelName).toMemberName()
 
 /**
- * The service of an operation, from its first tag: each name that the
- * tag gives.
+ * The service of a tag: each name that the tag gives.
  *
  * | Field | `pet store` |
  * |---|---|
  * | `accessorName` | `petStore`, the method of `Api` that gives the service |
  * | `serviceName` | `PetStoreService`, the class |
- * | `servicePath` | `@/PetStoreService.java`, the file of the class |
  */
 export class ServiceTag {
   tag: string
   accessorName: string
   serviceName: string
-  servicePath: string
 
-  constructor(operation: OasOperation) {
-    this.tag = operation.tags?.[0] ?? DEFAULT_TAG
+  constructor(tag: string) {
+    this.tag = tag
     this.accessorName = new JavaName(this.tag).toMemberName()
     this.serviceName = new JavaName(this.tag, SERVICE).toTypeName()
-    this.servicePath = `@/${this.serviceName}.java`
   }
 }
 
-/** The base of the service of a tag: an Index, a class that holds a method for each operation. */
-export const ServiceBase = toJavaOasOperationIndexBase<EnrichmentSchema>({
+/** The tag of an operation: its first tag. */
+export const toTag = (operation: OasOperation): string => operation.tags[0] ?? DEFAULT_TAG
+
+/** What says which service it is: the class that its tag gives. Two tags can give one class. */
+export type ServiceParams = {
+  /** The class of the service: `PetStoreService`. */
+  serviceName: string
+}
+
+/** The base of the class that gives the services: an Index that holds the service of each tag. */
+export const ApiBase = toJavaIndexBase<Service>({
   id: denoJson.name,
-  toIdentifierName: ({ operation }) => new ServiceTag(operation).serviceName,
+  toIdentifierName: () => API_NAME,
   toIdentifierType: () => ({ type: 'type' }),
-  toExportPath: ({ operation }) => new ServiceTag(operation).servicePath,
+  // A public type is in the file of its name, so the file gets no suffix.
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${name}.java`, { suffix: false }),
+})
+
+/** The base of the service of a tag: an Index, a class that holds a method for each operation. */
+export const ServiceBase = toJavaIndexBase<ServiceMethod, ServiceParams>({
+  id: denoJson.name,
+  toIdentifierName: ({ params }) => params.serviceName,
+  toIdentifierType: () => ({ type: 'type' }),
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${name}.java`),
 })
 
 /**
- * The base of the method of an operation: a member of `index`, the
- * service of its tag. The service class is an argument because its file
- * reads this one.
+ * The base of the method of an operation. It has no file of its own: the
+ * entry inserts it into the service of its tag.
  */
-export const toServiceMethodBase = (index: OasOperationIndexProjection) =>
-  toJavaOasOperationProjectionBase<EnrichmentSchema>({
-    id: denoJson.name,
-    toIdentifierName: ({ operation, variant }) =>
-      toMethodName(operation, variant),
-    toIdentifierType: () => ({ type: 'method' }),
-    toIndex: () => index,
-  })
+export const ServiceMethodBase = toJavaOasOperationProjectionBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation, variant }) => toMethodName(operation, variant),
+  toIdentifierType: () => ({ type: 'method' }),
+})

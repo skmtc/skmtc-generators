@@ -13,6 +13,6 @@ export const phpDtoEntry = toModelEntry<EnrichmentSchema>({
       undefined
   },
   transform({ context, ref }) {
-    context.insertModel(PhpDtoProjection, ref)
+    context.insert({ projection: PhpDtoProjection, ref })
   },
 })

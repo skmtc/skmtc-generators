@@ -11,6 +11,7 @@
  *
  * `test/typecheck.test.ts` compiles this same output with `erlc`.
  */
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { CustomValue } from '@skmtc/core/CustomValue'
 import { GenerateContext } from '@skmtc/core/GenerateContext'
@@ -326,13 +327,12 @@ Deno.test('an object reads its required keys, and fails for JSON that has not al
   )
 })
 
-Deno.test('additionalProperties: false allows no other key', () => {
+Deno.test('additionalProperties: false gives what no additionalProperties gives', () => {
   const { artifacts } = generate()
 
-  // The trap: `false` read as absent gives `binary() => json:decode_value()`.
   assertStringIncludes(
     artifacts['orders/src/closed_model.erl'],
-    '-type t() :: #{}.',
+    '-type t() :: #{\n    binary() => json:decode_value()\n}.',
   )
   assertStringIncludes(
     artifacts['orders/src/sealed_model.erl'],
@@ -479,7 +479,7 @@ Deno.test('a property that another generator gave as a custom value has no comme
 
   const value = toErlangJsonValue({
     context,
-    destinationPath: '@/holder_model.erl',
+    destinationPath: normalizeWorkspacePath('@/holder_model.erl'),
     schema: new OasObject({
       ...fillers.OasObject,
       properties: { extra: new CustomValue({ context, value: 'custom()' }) },
@@ -712,4 +712,55 @@ Deno.test('the default suffix of generated files fails the run, and names the se
     JSON.stringify(manifest),
     'set settings.generatedSuffix to',
   )
+})
+
+/** An object with each form of `additionalProperties`, with no property and with one. */
+const mapFixture = {
+  openapi: '3.1.0',
+  info: { title: 'Map fixture', version: '0.0.1' },
+  paths: {},
+  components: {
+    schemas: {
+      Absent: { type: 'object' },
+      Closed: { type: 'object', additionalProperties: false },
+      Open: { type: 'object', additionalProperties: true },
+      Empty: { type: 'object', additionalProperties: {} },
+      Counts: { type: 'object', additionalProperties: { type: 'integer' } },
+      ClosedFields: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties: false },
+      OpenFields: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties: true },
+      EmptyFields: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties: {} },
+      PlainFields: { type: 'object', properties: { id: { type: 'string' } } },
+    },
+  },
+}
+
+Deno.test('each form of additionalProperties says which other keys a map can have', () => {
+  const { artifacts, manifest } = generate(mapFixture)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const anyMap = '-type t() :: #{\n    binary() => json:decode_value()\n}.'
+
+  // With no property and no schema, the map is of any value.
+  assertStringIncludes(artifacts['orders/src/absent_model.erl'], anyMap)
+  assertStringIncludes(artifacts['orders/src/closed_model.erl'], anyMap)
+  assertStringIncludes(artifacts['orders/src/open_model.erl'], anyMap)
+  assertStringIncludes(artifacts['orders/src/empty_model.erl'], anyMap)
+  assertStringIncludes(
+    artifacts['orders/src/counts_model.erl'],
+    '-type t() :: #{\n    binary() => integer()\n}.',
+  )
+
+  // With a property, the document must say that there are other keys.
+  const idOnly = '-type t() :: #{\n    id => binary()\n}.'
+
+  assertStringIncludes(artifacts['orders/src/plain_fields_model.erl'], idOnly)
+  assertStringIncludes(artifacts['orders/src/closed_fields_model.erl'], idOnly)
+  // `true` and `{}` mean the same.
+  for (const name of ['open_fields', 'empty_fields']) {
+    assertStringIncludes(
+      artifacts[`orders/src/${name}_model.erl`],
+      '-type t() :: #{\n    id => binary(),\n    binary() => json:decode_value()\n}.',
+    )
+  }
 })

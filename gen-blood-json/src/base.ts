@@ -66,7 +66,7 @@ export const BloodJsonBase = toBloodModelProjectionBase<EnrichmentSchema>({
     }
   },
 
-  toExportPath({ ref }): string {
-    return `@/${new BloodName(toModelName(ref)).toFileName()}.blood`
+  toExportPath({ ref, toWorkspacePath }) {
+    return toWorkspacePath(`@/${new BloodName(toModelName(ref)).toFileName()}.blood`)
   },
 })

@@ -11,12 +11,13 @@ import { toItemTypeName } from './base.ts'
 import { toScalaCirceValue } from './ScalaCirce.ts'
 import { ScalaCirceOptional } from './ScalaCirceOptional.ts'
 import { ScalaCircePlace } from './ScalaCircePlace.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ScalaCirceArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   items: OasSchema | OasRef<'schema'>
-  schema?: OasSchema | OasRef<'schema'>
+  schema: OasSchema | OasRef<'schema'>
   modifiers: Modifiers
   generatorKey: GeneratorKey
   place: ScalaCircePlace
@@ -37,7 +38,7 @@ export class ScalaCirceArray extends ScalaSnippet {
     { context, generatorKey, destinationPath, items, modifiers, schema, place }:
       ScalaCirceArrayArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
 

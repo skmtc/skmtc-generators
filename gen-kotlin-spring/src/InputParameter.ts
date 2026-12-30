@@ -1,13 +1,21 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
+import type { Stringable } from '@skmtc/core/Stringable'
 import { toKotlinValue } from '@skmtc/gen-kotlin-jackson'
 import { KtFunctionParameter } from '@skmtc/lang-kotlin'
 import type { OperationInput } from './OperationInputs.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
-export type InputParameterArgs = {
+export type OperationInputArgs = {
   context: GenerateContextType
   /** The file the parameter renders into. Its type registers its imports there. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   input: OperationInput
+}
+
+export type InputParameterArgs = OperationInputArgs & {
+  /** The value that the parameter has when the caller gives none. */
+  defaultValue: Maybe<Stringable>
 }
 
 /**
@@ -19,7 +27,7 @@ export type InputParameterArgs = {
  * against `destinationPath`, so each file builds its own parameters.
  */
 export class InputParameter extends KtFunctionParameter {
-  constructor({ context, destinationPath, input }: InputParameterArgs) {
+  constructor({ context, destinationPath, input, defaultValue }: InputParameterArgs) {
     super({
       name: input.name,
       type: toKotlinValue({
@@ -27,7 +35,8 @@ export class InputParameter extends KtFunctionParameter {
         destinationPath,
         required: input.required,
         context
-      })
+      }),
+      defaultValue
     })
   }
 }

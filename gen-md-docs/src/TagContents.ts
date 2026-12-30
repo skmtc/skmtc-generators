@@ -1,18 +1,17 @@
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
-import { nothing } from '@skmtc/core/Nothing'
-import { toMdOasOperationIndexBase } from '@skmtc/gen-md-types'
-import type { EnrichmentSchema } from './enrichments.ts'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
+import { toMdIndexBase } from '@skmtc/gen-md-types'
+import type { TagEntry } from './ContentsEntry.ts'
 import { TagHeader } from './snippets/DocsContents.ts'
-import { toTagFolder } from './toContentsEntry.ts'
+import { type TagParams, toTagName } from './toContentsEntry.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
-const TagContentsBase = toMdOasOperationIndexBase<EnrichmentSchema>({
+const TagContentsBase = toMdIndexBase<TagEntry, TagParams>({
   id: denoJson.name,
   // Named by the folder, as its file is, so two tags that share a folder
   // (`Pets` and `pets`) share one page.
-  toIdentifierName: ({ operation }) => toTagFolder(operation),
+  toIdentifierName: ({ params }) => params.folder,
   toIdentifierType: () => ({ type: 'document' }),
-  toExportPath: ({ operation }) => `@/docs/${toTagFolder(operation)}/index.md`
+  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(`@/docs/${params.folder}/index.md`)
 })
 
 /**
@@ -25,20 +24,19 @@ const TagContentsBase = toMdOasOperationIndexBase<EnrichmentSchema>({
 export class TagContents extends TagContentsBase {
   header: TagHeader
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs<TagParams>) {
     super(args)
 
     const { context } = this
-    // The first tag to reach the folder names the page.
-    const tagName = args.operation.tags?.[0] ?? this.settings.identifier.name
-    const document = context.document.type === 'oas' ? context.document.value : undefined
-    const tag = document?.tags?.find(candidate => candidate.name === tagName)
+    // The first tag of the document in the folder names the page.
+    const tagName = toTagName(context, args.params.folder)
+    const tag = context.document.value.toTag(tagName)
 
     this.header = new TagHeader({
       context,
       tag: tagName,
-      description: tag?.description ?? nothing,
-      externalDocs: tag?.externalDocs
+      description: tag.map(({ description }) => description),
+      externalDocs: tag.map(({ externalDocs }) => externalDocs)
     })
   }
 

@@ -1,25 +1,25 @@
-import { List, type ListArray } from '@skmtc/lang-typescript'
-import type { Stringable } from '@skmtc/core/Stringable'
-import type { GenerateContextType } from '@skmtc/core/generate'
-import { SnippetBase } from '@skmtc/core/SnippetBase'
+import { List } from '@skmtc/core/List'
+import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
+import { MockRoutesListBase } from './base.ts'
 
-type ConstructorArgs = {
-  context: GenerateContextType
-}
+/** `() => [getCakesHandler, …]`: every handler of the file, for MSW's `setupServer`. */
+export class MockRoutesList extends MockRoutesListBase {
+  /** The names of the handlers, in the order that the operations arrive. */
+  routes: string[] = []
+  list: List<string>
 
-export class MockRoutesList extends SnippetBase {
-  list: ListArray<Stringable>
-  constructor({ context }: ConstructorArgs) {
-    super({ context })
+  constructor(args: ParamsProjectionConstructorArgs) {
+    super(args)
 
-    this.list = List.toArray([])
+    // The list reads its items when it renders, so it has what `add` adds.
+    this.list = new List(this.routes)
   }
 
-  add(route: Stringable) {
-    this.list.values.push(route)
+  add(route: string) {
+    this.routes.push(route)
   }
 
   override toString(): string {
-    return `() => ${this.list}`
+    return `() => [${this.list}]`
   }
 }

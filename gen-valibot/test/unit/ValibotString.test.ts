@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { ValibotString } from '../../src/ValibotString.ts'
 import { OasString } from '@skmtc/core/OasString'
@@ -12,9 +13,9 @@ Deno.test('ValibotString - basic string type', () => {
   const valibotString = new ValibotString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotString.toString(), 'v.string()')
@@ -24,9 +25,9 @@ Deno.test('ValibotString - single enum value', () => {
   const valibotString = new ValibotString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: new Present(['value1']), format: nothing }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotString.toString(), "v.literal('value1')")
@@ -36,9 +37,9 @@ Deno.test('ValibotString - multiple enum values', () => {
   const valibotString = new ValibotString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: new Present(['val1', 'val2', 'val3']), format: nothing }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotString.toString(), "v.picklist(['val1', 'val2', 'val3'])")
@@ -50,7 +51,7 @@ Deno.test('ValibotString - nullable string', () => {
     stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotString.toString(), 'v.nullable(v.string())')
@@ -60,9 +61,9 @@ Deno.test('ValibotString - optional string', () => {
   const valibotString = new ValibotString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
-    modifiers: { required: false },
+    modifiers: { required: false, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotString.toString(), 'v.optional(v.string())')
@@ -74,19 +75,19 @@ Deno.test('ValibotString - optional and nullable string', () => {
     stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
     modifiers: { required: false, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotString.toString(), 'v.optional(v.nullable(v.string()))')
 })
 
-const toValibotString = (stringSchema: OasString, modifiers: Modifiers = { required: true }) =>
+const toValibotString = (stringSchema: OasString, modifiers: Modifiers = { required: true, nullable: false }) =>
   new ValibotString({
     context: toGenerateContext(),
     stringSchema,
     modifiers,
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
 // Written out, not read from `formatActions`, so a wrong entry there fails.

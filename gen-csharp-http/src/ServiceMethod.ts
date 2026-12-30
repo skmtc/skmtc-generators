@@ -1,5 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import type { OasRef } from '@skmtc/core/OasRef'
@@ -14,13 +14,13 @@ import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import {
   BODY_PARAMETER,
   CANCELLATION_PARAMETER,
-  toServiceMethodBase,
+  ServiceMethodBase,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { RequestStatement } from './RequestSteps.ts'
 import { ResponseRead, ResponseVoid } from './ResponseSteps.ts'
-import { Service } from './Service.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /**
  * The method of an operation: a member of its service.
@@ -40,16 +40,15 @@ import { Service } from './Service.ts'
  * }
  * ```
  *
- * `base.ts` has the name of the method. The service is given here, where
- * its class is in scope.
+ * `base.ts` has the name of the method.
  */
-export class ServiceMethod extends toServiceMethodBase(() => Service)
+export class ServiceMethod extends ServiceMethodBase
   implements CsDeclared {
   // The comment above the declaration and the type before the name of
   // the method: C#'s definition reads them here.
-  description: MethodSummary
+  description: Maybe<MethodSummary>
   remarks: Maybe<string>
-  returnType: Stringable
+  returnType: Maybe<Stringable>
   value: CsMethodValue
 
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
@@ -59,26 +58,21 @@ export class ServiceMethod extends toServiceMethodBase(() => Service)
     const destinationPath = this.settings.exportPath
 
     const parameters = new OperationParameters(operation)
-    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
 
-    const response = responseSchema === undefined
-      ? new ResponseVoid({ context, destinationPath })
-      : new ResponseRead({
-        context,
-        destinationPath,
-        schema: responseSchema,
-      })
+    const response = operation
+      .toSuccessSchema()
+      .map((schema) => new ResponseRead({ context, destinationPath, schema }))
+      .valueOrElse(() => new ResponseVoid({ context, destinationPath }))
 
     const text = new OperationText(operation)
 
-    this.description = new MethodSummary({
-      summary: text.summary,
-      route: new Route(operation),
-    })
+    this.description = new Present(
+      new MethodSummary({ summary: text.summary, route: new Route(operation) }),
+    )
 
     this.remarks = text.remarks
 
-    this.returnType = response.returnType
+    this.returnType = new Present(response.returnType)
 
     this.value = new CsMethodValue({
       parameters: [
@@ -158,28 +152,37 @@ type MethodSummaryArgs = {
  * ```
  */
 class MethodSummary {
-  summary: Maybe<string>
+  summary: Maybe<SummaryText>
   route: Route
 
   constructor({ summary, route }: MethodSummaryArgs) {
-    this.summary = summary
+    this.summary = summary.map((text) => new SummaryText(text))
     this.route = route
   }
 
   toString(): string {
-    return this.summary
-      .map((summary) =>
-        `${summary}
+    return `${this.summary}${this.route}`
+  }
+}
 
-${this.route}`
-      )
-      .valueOr(`${this.route}`)
+/** The text of an operation, and a blank line before its route. */
+class SummaryText {
+  text: string
+
+  constructor(text: string) {
+    this.text = text
+  }
+
+  toString(): string {
+    return `${this.text}
+
+`
   }
 }
 
 type MethodInputsArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
   parameters: OperationParameters
 }
@@ -194,7 +197,7 @@ type MethodInputsArgs = {
  * that cannot, so the required ones come first.
  */
 class MethodInputs {
-  parameters: (TypedParameter | undefined)[]
+  parameters: TypedParameter[]
 
   constructor(
     { context, destinationPath, operation, parameters }: MethodInputsArgs,
@@ -209,15 +212,15 @@ class MethodInputs {
           required: true,
         })
       ),
-      operation.toRequestBody(({ schema, requestBody }) =>
+      ...operation.toRequestBody(({ schema, requestBody }) => [
         new TypedParameter({
           context,
           destinationPath,
           name: BODY_PARAMETER,
           schema,
-          required: requestBody.required === true,
-        })
-      ),
+          required: requestBody.required,
+        }),
+      ]).valueOr([]),
       ...[...parameters.query, ...parameters.header].map((
         { parameter, name },
       ) =>
@@ -226,21 +229,21 @@ class MethodInputs {
           destinationPath,
           name,
           schema: parameter.toSchema(),
-          required: parameter.required === true,
+          required: parameter.required,
         })
       ),
     ]
 
     this.parameters = [
-      ...inputs.filter((input) => input?.required === true),
-      ...inputs.filter((input) => input?.required === false),
+      ...inputs.filter((input) => input.required),
+      ...inputs.filter((input) => !input.required),
     ]
   }
 }
 
 type TypedParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The final C# name. */
   name: string
   schema: OasSchema | OasRef<'schema'>
@@ -272,7 +275,7 @@ class TypedParameter extends CsSnippet {
     this.parameter = new CsParameter({
       name,
       type: this.type,
-      defaultValue: required ? undefined : 'null',
+      defaultValue: required ? nothing : new Present('null'),
     })
   }
 
@@ -283,7 +286,7 @@ class TypedParameter extends CsSnippet {
 
 type CancellationParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /**
@@ -299,7 +302,7 @@ class CancellationParameter extends CsSnippet {
     this.parameter = new CsParameter({
       name: CANCELLATION_PARAMETER,
       type: 'CancellationToken',
-      defaultValue: 'default',
+      defaultValue: new Present('default'),
     })
 
     // `CancellationToken` is a type of this namespace.

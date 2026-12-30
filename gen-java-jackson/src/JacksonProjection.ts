@@ -1,5 +1,5 @@
 import type { ModelProjectionConstructorArgs } from '@skmtc/core/modelTypes'
-import { Maybe } from '@skmtc/core/Nothing'
+import { Present } from '@skmtc/core/Nothing'
 import { toModelKey } from '@skmtc/core/refFns'
 import { toJacksonValue } from './Jackson.ts'
 import { JacksonBase } from './base.ts'
@@ -41,7 +41,7 @@ export class JacksonProjection extends JacksonBase {
       context,
       destinationPath,
       schema,
-      model: { name, schemaName: toModelKey(ref) },
+      model: new Present({ name, schemaName: toModelKey(ref) }),
     })
 
     // An object, a string and a union render their own declaration. Java
@@ -52,8 +52,7 @@ export class JacksonProjection extends JacksonBase {
         context,
         destinationPath,
         name,
-        // A reference gives its sibling `description` as a string or `undefined`.
-        description: schema.isRef() ? Maybe.fromUndefined(schema.description) : schema.description,
+        description: schema.description,
         type: value,
       })
   }

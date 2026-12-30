@@ -1,5 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe } from '@skmtc/core/Nothing'
+import { nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { toJacksonValue } from '@skmtc/gen-java-jackson'
@@ -10,7 +10,7 @@ import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
 import {
   DEPRECATED,
   EXCEPTIONS,
-  toServiceMethodBase,
+  ServiceMethodBase,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import {
@@ -24,9 +24,8 @@ import {
   Requirement,
 } from './RequestSteps.ts'
 import { ResponseDecode, ResponseDiscard } from './ResponseSteps.ts'
-import { Service } from './Service.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
-const ServiceMethodBase = toServiceMethodBase(Service)
 
 /**
  * The method of an operation: a member of its service.
@@ -72,54 +71,53 @@ export class ServiceMethod extends ServiceMethodBase {
         context,
         destinationPath,
         names: parameters.names,
-        schema,
-        required: requestBody.required === true,
+        schema: schema.origin === 'root' ? schema.resolve() : schema,
+        required: requestBody.required,
         contentType,
       })
     )
 
-    const success = operation.toSuccessResponse()?.resolve()
-    const responseSchema = success?.toSchema()
-
-    const response = responseSchema === undefined
-      ? new ResponseDiscard()
-      : new ResponseDecode({
-        context,
-        destinationPath,
-        schema: responseSchema,
-        description: Maybe.fromUndefined(success?.description),
-      })
+    const response = operation
+      .toSuccessSchema()
+      .map((ref) =>
+        new ResponseDecode({
+          context,
+          destinationPath,
+          schema: ref.origin === 'root' ? ref.resolve() : ref,
+          description: operation.toSuccessResponse().map((success) => success.resolve().description),
+        })
+      )
+      .valueOrElse(() => new ResponseDiscard())
 
     this.method = new JavaMethod({
       name: methodName,
-      javadoc: new JavaDoc({
-        text: operation.summary.or(operation.description),
-        paragraphs: [new Route(operation)],
-        params: [
-          ...parameters.all.map(({ parameter, name }) =>
-            new JavaDocParam({
-              name,
-              text: new Requirement(
-                parameter.required === true,
-                parameter.description,
-              ),
-            })
-          ),
-          body?.description,
-        ],
-        returns: response.description,
-      }),
+      javadoc: new Present(
+        new JavaDoc({
+          text: operation.summary.or(operation.description),
+          paragraphs: [new Present(new Route(operation))],
+          params: [
+            ...parameters.all.map(({ parameter, name }) =>
+              new JavaDocParam({
+                name,
+                text: new Present(new Requirement(parameter)),
+              })
+            ),
+            body.map(({ description }) => description),
+          ],
+          returns: response.description,
+        }),
+      ),
       annotations: [
-        operation.deprecated === true
-          ? new JavaAnnotation({ name: DEPRECATED })
-          : undefined,
+        operation.deprecated
+          ? new JavaAnnotation({ name: DEPRECATED, arguments: nothing })
+          : nothing,
       ],
-      returnType: response.type,
+      returnType: new Present(response.type),
       parameters: [
         ...parameters.all.map((named) =>
           new MethodParameter({ context, destinationPath, named })
         ),
-        body?.parameter,
+        body.map(({ parameter }) => parameter),
       ],
       exceptions: EXCEPTIONS.map((qualifiedName) =>
         new JavaTypeName({ context, destinationPath, qualifiedName })
@@ -129,7 +127,7 @@ export class ServiceMethod extends ServiceMethodBase {
           operation,
           steps: [
             ...parameters.all.map((named) => new ParameterStep(named)),
-            body?.step,
+            body.map(({ step }) => step),
           ],
         }),
         response,
@@ -159,7 +157,7 @@ class Route {
 
 type MethodParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   named: NamedParameter
 }
 
@@ -181,6 +179,7 @@ class MethodParameter extends JavaParameter {
         context,
         destinationPath,
         schema: named.parameter.toSchema(),
+        model: nothing,
       }),
     })
   }

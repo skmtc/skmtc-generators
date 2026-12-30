@@ -6,19 +6,21 @@ import type { OasLink } from '@skmtc/core/OasLink'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { List } from '@skmtc/core/List'
 import { nothing, Present } from '@skmtc/core/Nothing'
+import { StackTrail } from '@skmtc/core/StackTrail'
 import { Bullet } from './Bullet.ts'
 import { Name, Schema, DocumentSchema, DescriptionClause, Heading, InlineCode, UnresolvedMarker, safeResolve } from '@skmtc/gen-md-types'
 import { toExampleBlock, type InlineExample, type JsonExample } from './Example.ts'
 import { MediaTypes } from './MediaTypes.ts'
 import { toExample } from '../toExample.ts'
 import { toContent } from '../toContent.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ResponsesArgs = {
   context: GenerateContextType
   /** The operation's responses: at least one. */
   responses: Record<string, OasResponse | OasRef<'response'>>
   /** The document the responses are written in. */
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /**
@@ -37,13 +39,11 @@ export class Responses extends SnippetBase {
     this.blocks = new List<Heading | ResponseEntry | UnresolvedResponseEntry>(
       [
         new Heading({ context, level: 2, text: 'Responses' }),
-        ...Object.entries(responses).map(([code, response]) => {
-          const resolved = safeResolve(response)
-
-          return resolved !== undefined
-            ? new ResponseEntry({ context, code, response: resolved, destinationPath })
-            : new UnresolvedResponseEntry({ context, code })
-        })
+        ...Object.entries(responses).map(([code, response]) =>
+          safeResolve(response)
+            .map(response => new ResponseEntry({ context, code, response, destinationPath }))
+            .valueOrElse(() => new UnresolvedResponseEntry({ context, code }))
+        )
       ],
       '\n\n'
     )
@@ -58,7 +58,7 @@ type ResponseEntryArgs = {
   context: GenerateContextType
   code: string
   response: OasResponse
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /** One block of a {@link ResponseEntry}. */
@@ -81,11 +81,14 @@ class ResponseEntry extends SnippetBase {
   constructor({ context, code, response, destinationPath }: ResponseEntryArgs) {
     const content = toContent(response.content)
 
-    super({ context, stackTrail: content.schema?.stackTrail.clone() })
+    super({
+      context,
+      stackTrail: content.schema.map(({ stackTrail }) => stackTrail.clone()).valueOrElse(StackTrail.empty)
+    })
 
     const { description } = response
-    const headers = Object.entries(response.headers ?? {})
-    const links = Object.entries(response.links ?? {})
+    const headers = Object.entries(response.headers)
+    const links = Object.entries(response.links)
 
     this.blocks = new List<ResponseBlock>(
       [
@@ -103,40 +106,37 @@ class ResponseEntry extends SnippetBase {
         content.listedMediaTypes.length > 0
           ? new MediaTypes({ context, mediaTypes: content.listedMediaTypes })
           : nothing,
-        content.schema !== undefined
-          ? new DocumentSchema({
+        content.schema.map(
+          schema =>
+            new DocumentSchema({
               context,
-              schema: new Schema({ context, name: undefined, schema: content.schema, required: undefined }),
+              schema: new Schema({ context, name: nothing, schema, required: false, description: nothing, note: nothing }),
               documentPath: destinationPath
             })
-          : nothing,
+        ),
         headers.length > 0
           ? new LabeledList({
               context,
               label: 'Headers',
-              items: headers.map(([name, header]) => {
-                const resolved = safeResolve(header)
-
-                return resolved !== undefined
-                  ? new Header({ context, name, header: resolved, destinationPath })
-                  : new UnresolvedEntry({ context, name })
-              })
+              items: headers.map(([name, header]) =>
+                safeResolve(header)
+                  .map(header => new Header({ context, name, header, destinationPath }))
+                  .valueOrElse(() => new UnresolvedEntry({ context, name }))
+              )
             })
           : nothing,
         links.length > 0
           ? new LabeledList({
               context,
               label: 'Links',
-              items: links.map(([name, link]) => {
-                const resolved = safeResolve(link)
-
-                return resolved !== undefined
-                  ? new Link({ context, name, link: resolved })
-                  : new UnresolvedEntry({ context, name })
-              })
+              items: links.map(([name, link]) =>
+                safeResolve(link)
+                  .map(link => new Link({ context, name, link }))
+                  .valueOrElse(() => new UnresolvedEntry({ context, name }))
+              )
             })
           : nothing,
-        toExampleBlock({ context, example: toExample(content.schema) })
+        toExampleBlock({ context, example: content.schema.map(toExample) })
       ],
       '\n\n'
     )
@@ -234,7 +234,7 @@ type HeaderArgs = {
   context: GenerateContextType
   name: string
   header: OasHeader
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /** One part of a {@link Header}. */
@@ -249,19 +249,25 @@ class Header extends SnippetBase {
   content: DocumentSchema | List<HeaderPart>
 
   constructor({ context, name, header, destinationPath }: HeaderArgs) {
-    super({ context, stackTrail: header.schema?.stackTrail.clone() })
+    const { schema } = header
+
+    super({
+      context,
+      stackTrail: schema.map(({ stackTrail }) => stackTrail.clone()).valueOrElse(StackTrail.empty)
+    })
 
     const { description } = header
-    const note = header.deprecated === true ? new Present(new DeprecatedNote({ context })) : nothing
+    const note = header.deprecated ? new Present(new DeprecatedNote({ context })) : nothing
 
-    this.content =
-      header.schema !== undefined
-        ? new DocumentSchema({
+    this.content = schema
+      .map(
+        schema =>
+          new DocumentSchema({
             context,
             schema: new Schema({
               context,
-              name,
-              schema: header.schema,
+              name: new Present(name),
+              schema,
               required: header.required,
               description,
               note,
@@ -269,7 +275,10 @@ class Header extends SnippetBase {
             }),
             documentPath: destinationPath
           })
-        : new List<HeaderPart>(
+      )
+      .valueOrElse(
+        () =>
+          new List<HeaderPart>(
             [
               new Name({ context, name }),
               description.map(description => new DescriptionClause({ context, description })),
@@ -277,6 +286,7 @@ class Header extends SnippetBase {
             ],
             ' '
           )
+      )
   }
 
   override toString(): string {
@@ -315,13 +325,13 @@ class Link extends SnippetBase {
   constructor({ context, name, link }: LinkArgs) {
     super({ context })
 
-    const target = link.operationId ?? link.operationRef
+    const target = link.operationId.or(link.operationRef)
     const { description } = link
 
     this.parts = new List<Name | LinkTarget | DescriptionClause>(
       [
         new Name({ context, name }),
-        target !== undefined ? new LinkTarget({ context, target }) : nothing,
+        target.map(target => new LinkTarget({ context, target })),
         description.map(description => new DescriptionClause({ context, description }))
       ],
       ' '

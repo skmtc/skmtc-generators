@@ -1,10 +1,11 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { TsSnippet } from '@skmtc/lang-typescript'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type JsonMemberArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** A status, or `OtherStatus` for the `default` response. */
   status: Stringable
   schemaName: string

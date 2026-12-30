@@ -1,18 +1,18 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation } from '@skmtc/core/OasOperation'
+import { nothing } from '@skmtc/core/Nothing'
 import {
   PyFunctionValue,
   PyParameter,
   PyParameters,
   PySnippet,
 } from '@skmtc/lang-python'
-import { type Flavor, toResourceName, toResourcePath } from './base.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ResourceAccessorArgs = {
   context: GenerateContextType
-  operation: OasOperation
-  destinationPath: string
-  flavor: Flavor
+  /** The class of the resource, as the engine names it. */
+  resourceName: string
+  destinationPath: WorkspacePath
 }
 
 /**
@@ -30,26 +30,24 @@ export class ResourceAccessor extends PySnippet {
   resourceName: string
   value: PyFunctionValue
 
-  constructor(
-    { context, operation, destinationPath, flavor }: ResourceAccessorArgs,
-  ) {
+  constructor({ context, resourceName, destinationPath }: ResourceAccessorArgs) {
     super({ context })
 
-    this.resourceName = `${flavor.prefix}${toResourceName(operation)}`
+    this.resourceName = resourceName
 
     this.value = new PyFunctionValue({
       parameters: new PyParameters({
-        positional: [new PyParameter({ name: 'self' })],
+        positional: [
+          new PyParameter({ name: 'self', type: nothing, defaultValue: nothing }),
+        ],
       }),
       returnType: this.resourceName,
+      description: nothing,
       statements: [new ResourceConstruction(this.resourceName)],
     })
 
     this.register({
-      imports: {
-        functools: ['cached_property'],
-        [toResourcePath(operation)]: [this.resourceName],
-      },
+      imports: { functools: ['cached_property'] },
       destinationPath,
     })
   }

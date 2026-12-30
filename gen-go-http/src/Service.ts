@@ -1,15 +1,23 @@
 import { Maybe } from '@skmtc/core/Nothing'
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
-import { GoMethodSet, toGoOasOperationIndexBase } from '@skmtc/lang-go'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
+import { GoMethodSet, toGoIndexBase } from '@skmtc/lang-go'
 import denoJson from '../deno.json' with { type: 'json' }
-import { SERVICE_BASE, toServiceName, toServicePath, toTag } from './base.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
+import {
+  SERVICE_BASE,
+  type ServiceParams,
+  toAccessorName,
+  toServiceName,
+  toServicePath,
+  toTagName,
+} from './base.ts'
+import type { ServiceMethod } from './ServiceMethod.ts'
 
-const ServiceBase = toGoOasOperationIndexBase<EnrichmentSchema>({
+// The Index of the methods of one tag. Its params say which tag.
+const ServiceBase = toGoIndexBase<ServiceMethod, ServiceParams>({
   id: denoJson.name,
-  toIdentifierName: ({ operation }) => toServiceName(operation),
+  toIdentifierName: ({ params }) => toServiceName(params.name),
   toIdentifierType: () => ({ type: 'type' }),
-  toExportPath: ({ operation }) => toServicePath(operation),
+  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(toServicePath(params.name)),
 })
 
 /**
@@ -28,22 +36,21 @@ const ServiceBase = toGoOasOperationIndexBase<EnrichmentSchema>({
  */
 export class Service extends ServiceBase {
   // The comment above the declaration: Go's definition reads it here.
-  description: string | undefined
+  description: Maybe<string>
+  /** The field of the client that holds the service: `client.Pets`. */
+  accessor: string
   value: GoMethodSet
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs<ServiceParams>) {
     super(args)
 
-    const { context, operation } = args
+    const { context, params } = args
 
-    const document = context.document.type === 'oas' ? context.document.value : undefined
+    this.accessor = toAccessorName(params.name)
 
-    const tag = document?.tags?.find((tag) => tag.name === toTag(operation))
+    const tag = context.document.value.tags.find((tag) => toTagName(tag.name) === params.name)
 
-    // Go's definition reads a string, or `undefined` for none.
-    this.description = Maybe.fromUndefined(tag)
-      .map((tag) => tag.description)
-      .valueOr(undefined)
+    this.description = Maybe.fromUndefined(tag).map((tag) => tag.description)
 
     // The method set reads `definitions` when it renders: the methods
     // arrive after this constructor.

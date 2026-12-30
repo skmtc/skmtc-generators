@@ -7,12 +7,13 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toTypedDictType } from './TypedDict.ts'
 import { applyModifiers } from './modifiers.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TypedDictArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   items: OasSchema | OasRef<'schema'>
-  schema?: OasSchema | OasRef<'schema'>
+  schema: OasSchema | OasRef<'schema'>
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -27,7 +28,7 @@ export class TypedDictArray extends PySnippet {
     { context, generatorKey, destinationPath, items, modifiers, schema }:
       TypedDictArrayArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
 

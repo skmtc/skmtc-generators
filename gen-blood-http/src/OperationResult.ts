@@ -1,5 +1,5 @@
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { isEmpty } from '@skmtc/core/isEmpty'
@@ -9,7 +9,7 @@ import { SuccessStatus } from './SuccessStatus.ts'
 
 type OperationResultArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
 }
 
@@ -31,12 +31,21 @@ export class OperationResult extends BloodSnippet {
 
     this.status = new SuccessStatus(operation)
 
-    const response = operation.toSuccessResponse()?.resolve()
+    const hasContent = operation.toSuccessResponse()
+      .map((response) => !isEmpty(response.resolve().content))
+      .valueOr(false)
 
-    this.type = this.status.isEmpty || isEmpty(response?.content ?? {})
+    this.type = this.status.isEmpty || !hasContent
       ? '()'
-      : Maybe.fromUndefined(response?.toSchema())
-        .map((schema) => toBloodJsonType({ context, destinationPath, schema, required: true }))
+      : operation.toSuccessSchema()
+        .map((ref) =>
+          toBloodJsonType({
+            context,
+            destinationPath,
+            schema: ref.origin === 'root' ? ref.resolve() : ref,
+            required: true,
+          })
+        )
         // The result `str` is plain text in `http.Api`, so the quotes of a
         // JSON string would stay in it.
         .map((value) => value instanceof BloodJsonString && value.isText ? 'std.json.Value' : value)

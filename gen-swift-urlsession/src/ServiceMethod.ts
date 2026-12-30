@@ -1,5 +1,5 @@
 import { List } from '@skmtc/core/List'
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { nothing, type Maybe, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { SwiftCodableType } from '@skmtc/gen-swift-codable'
@@ -8,29 +8,16 @@ import {
   SwiftAttributes,
   SwiftDeprecated,
 } from '@skmtc/lang-swift/SwiftAttributes'
-import { SwiftComment } from '@skmtc/lang-swift/SwiftComment'
-import type { SwiftDocumented } from '@skmtc/lang-swift/SwiftDefinition'
 import { SwiftFunctionValue } from '@skmtc/lang-swift/SwiftFunctionValue'
-import { toSwiftOasOperationProjectionBase } from '@skmtc/lang-swift/toSwiftOasOperationProjectionBase'
-import denoJson from '../deno.json' with { type: 'json' }
 import {
   DEPRECATED_MESSAGE,
-  toMethodIdentifierName,
-  toMethodIdentifierType,
-  toMethodIndex,
+  ServiceMethodBase,
   toResponseTypeName,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodErrors } from './MethodErrors.ts'
 import { MethodParameters, type ParameterDoc } from './MethodParameters.ts'
 import { SendStatement } from './SendStatement.ts'
-
-const ServiceMethodBase = toSwiftOasOperationProjectionBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: toMethodIdentifierName,
-  toIdentifierType: toMethodIdentifierType,
-  toIndex: toMethodIndex,
-})
 
 /**
  * The method of an operation: a member of its service.
@@ -64,10 +51,10 @@ const ServiceMethodBase = toSwiftOasOperationProjectionBase<EnrichmentSchema>({
  * above the method.
  */
 export class ServiceMethod extends ServiceMethodBase
-  implements SwiftDocumented, SwiftAttributed {
+  implements SwiftAttributed {
   // The comment and the attributes above the declaration: Swift's
   // definition reads them here.
-  comment: SwiftComment
+  description: Present<MethodComment>
   attributes: SwiftAttributes
   value: SwiftFunctionValue
 
@@ -86,9 +73,9 @@ export class ServiceMethod extends ServiceMethodBase
       methodName,
     })
 
-    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
+    const responseSchema = operation.toSuccessSchema().map((ref) => ref.origin === 'root' ? ref.resolve() : ref)
 
-    this.comment = new SwiftComment(
+    this.description = new Present(
       new MethodComment({
         operation,
         docs: parameters.signature.map(({ doc }) => doc),
@@ -102,22 +89,25 @@ export class ServiceMethod extends ServiceMethodBase
     )
 
     this.attributes = new SwiftAttributes([
-      operation.deprecated === true
-        ? new SwiftDeprecated(DEPRECATED_MESSAGE)
-        : undefined,
+      operation.deprecated
+        ? new SwiftDeprecated(new Present(DEPRECATED_MESSAGE))
+        : nothing,
     ])
 
     this.value = new SwiftFunctionValue({
       parameters: parameters.signature,
       isAsync: true,
       throws: true,
-      result: responseSchema === undefined ? undefined : new SwiftCodableType({
-        context,
-        destinationPath,
-        schema: responseSchema,
-        required: true,
-        name: toResponseTypeName(methodName),
-      }),
+      result: responseSchema
+        .map((schema) =>
+          new SwiftCodableType({
+            context,
+            destinationPath,
+            schema,
+            required: true,
+            name: toResponseTypeName(methodName),
+          })
+        ),
       statements: [
         new SendStatement({
           operation,
@@ -170,7 +160,7 @@ class MethodComment {
     this.path = operation.path
     this.sections = new List<ParameterDoc | MethodErrors>([
       ...docs,
-      errors.bodies.values.length === 0 ? nothing : errors,
+      errors.bodies.isNothing() ? nothing : errors,
     ], '\n')
   }
 

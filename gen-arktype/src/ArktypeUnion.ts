@@ -1,48 +1,44 @@
-import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
-import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers, applyValueModifiers } from './applyModifiers.ts'
-import { toAtomicSyntax } from './toAtomicSyntax.ts'
+import { ArktypeSyntax } from './ArktypeSyntax.ts'
 import { type ArktypeValue, toArktypeValue } from './Arktype.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ArktypeUnionArgs = {
-  /** Originating schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
+  schema: OasUnion
   context: GenerateContextType
-  members: (OasSchema | OasRef<'schema'>)[]
-  discriminator?: OasDiscriminator
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
 export class ArktypeUnion extends TsSnippet {
   type = 'union' as const
   members: ArktypeValue[]
-  discriminator: string | undefined
+  /** Kept for the `TypeSystemUnion` contract of core; not rendered. */
+  discriminator: Maybe<string>
   modifiers: Modifiers
-  stringSyntax: string | undefined
-  atomicStringSyntax: string | undefined
+  syntax: Maybe<ArktypeSyntax>
 
   constructor({
     context,
-    members,
-    discriminator,
     modifiers,
     destinationPath,
     generatorKey,
     schema
   }: ArktypeUnionArgs) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
-    this.discriminator = discriminator?.propertyName
+    this.discriminator = schema.discriminator.map(({ propertyName }) => propertyName)
     this.modifiers = modifiers
 
-    this.members = members.map(member =>
+    this.members = schema.members.map(member =>
       toArktypeValue({
         schema: member,
         required: true,
@@ -52,22 +48,16 @@ export class ArktypeUnion extends TsSnippet {
     )
 
     // A union is spellable in string syntax only when every member is.
-    const memberSyntaxes = this.members.flatMap(member => member.stringSyntax ?? [])
+    const syntaxes = this.members.map(({ syntax }) => syntax)
+    const spellable = syntaxes.length > 0 && !syntaxes.some(syntax => syntax.isNothing())
+    const texts = new List<string>(syntaxes.map(syntax => syntax.map(({ text }) => text)), ' | ')
 
-    this.stringSyntax =
-      memberSyntaxes.length === this.members.length && memberSyntaxes.length > 0
-        ? applyModifiers(memberSyntaxes.join(' | '), modifiers)
-        : undefined
-
-    this.atomicStringSyntax =
-      this.stringSyntax === undefined ? undefined : toAtomicSyntax(this.stringSyntax)
+    this.syntax = spellable
+      ? new ArktypeSyntax({ context, text: applyModifiers(`${texts}`, modifiers) })
+      : nothing
   }
 
   override toString(): string {
-    if (this.stringSyntax !== undefined) {
-      return JSON.stringify(this.stringSyntax)
-    }
-
     // Arktype's union tuple is binary, so members fold left into nested pairs:
     // `[[a, "|", b], "|", c]`. A flat `[a, "|", b, "|", c]` silently drops
     // everything past the first pair.
@@ -78,6 +68,6 @@ export class ArktypeUnion extends TsSnippet {
         ? '"never"'
         : memberValues.reduce((left, right) => `[${left}, "|", ${right}]`)
 
-    return applyValueModifiers(folded, this.modifiers)
+    return `${this.syntax.valueOrElse(() => applyValueModifiers(folded, this.modifiers))}`
   }
 }

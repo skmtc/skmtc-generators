@@ -268,6 +268,9 @@ such as `None`, raises `TypeError`.
 - A multipart body gets no method, but its model is in `types/`.
 - A tag named `request` or `close` gives the accessor `request_` or
   `close_`: the base client has those two members.
+- Two tags that give one class (`OAuth2` and `OAuth 2` both give
+  `OAuth2Resource`) share one resource. Its accessor and its module have
+  the name of the first one that the run generates (`o_auth2`).
 - A method name comes from the method and the path
   (`get_api_pets_pet_id`). Clone the generator and change `toMethodName`
   in `src/base.ts` to use other names.
@@ -401,7 +404,7 @@ Cookies work as before: they belong to the `httpx` client.
 ## Changed in 0.2.0
 
 0.2.0 uses `@skmtc/gen-pydantic` 0.2.0. Some inline classes have a new
-name, and a document with two inline objects of one class name in one
-resource now fails the run. With 0.1.1, the second object got the class
-of the first, with its fields, and no error. The README of
-`@skmtc/gen-pydantic` lists each changed name.
+name. With 0.1.1, the second of two inline objects with one class name got
+the class of the first, with its fields, and no error. Now each object
+gets a class of its own. The README of `@skmtc/gen-pydantic` lists each
+changed name.

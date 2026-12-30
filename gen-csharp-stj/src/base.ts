@@ -6,6 +6,7 @@ import { CsName } from '@skmtc/lang-csharp/CsName'
 import { toCsModelProjectionBase } from '@skmtc/lang-csharp/toCsModelProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 // '@/' is the project's basePath: the folder of the C# project. Every
 // generated file is in that one folder, and so in one namespace, where a
@@ -132,7 +133,9 @@ export const CsStjBase = toCsModelProjectionBase<EnrichmentSchema>({
   },
 
   // One file for each model, named after its type, at the top of the project.
-  toExportPath({ ref, enrichments, variant }): string {
-    return `@/${this.toIdentifierName({ ref, enrichments, variant })}.cs`
+  toExportPath({ ref, enrichments, variant, toWorkspacePath }): WorkspacePath {
+    const name = this.toIdentifierName({ ref, enrichments, variant })
+
+    return toWorkspacePath(`@/${name}.cs`)
   },
 })

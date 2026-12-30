@@ -1,3 +1,4 @@
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -8,10 +9,11 @@ import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
 import { DATA_NAME } from './base.ts'
 import type { TransportRequest } from './TransportRequest.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ResponseReadArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
   request: TransportRequest
 }
@@ -34,7 +36,7 @@ export class ResponseRead extends PhpSnippet {
   /** What the method returns: `Pet`, `array`. */
   returnType: PhpDtoValue
   /** What an array holds: `@return list<Pet>`. */
-  tag: PhpDocTag | undefined
+  tag: Maybe<PhpDocTag>
   data: PhpVariable
   request: TransportRequest
   value: PhpReturn
@@ -55,9 +57,9 @@ export class ResponseRead extends PhpSnippet {
       expression: this.data,
     })
 
-    this.tag = this.returnType.doc === undefined
-      ? undefined
-      : new PhpDocTag({ name: 'return', value: this.returnType.doc })
+    this.tag = this.returnType.doc.map((value) =>
+      new PhpDocTag({ name: 'return', value })
+    )
 
     this.value = new PhpReturn(this.returnType.read)
   }
@@ -79,7 +81,7 @@ ${this.value}`
  */
 export class ResponseVoid {
   returnType = 'void'
-  tag = undefined
+  tag = nothing
   request: TransportRequest
 
   constructor(request: TransportRequest) {
@@ -102,7 +104,7 @@ export class ResponseVoid {
  */
 export class ResponseOpen {
   returnType = 'mixed'
-  tag = undefined
+  tag = nothing
   value: PhpReturn
 
   constructor(request: TransportRequest) {

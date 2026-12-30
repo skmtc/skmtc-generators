@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { setting } from '@skmtc/core/setting'
 import { isKtIdentifierName, ktHardKeywords } from '@skmtc/lang-kotlin'
 
 /** Every dotted segment is a valid, non-keyword Kotlin package part. */
@@ -40,9 +41,9 @@ export type GeneratorConfig = v.InferOutput<typeof generatorConfigSchema>
  *   Two models whose default names are the same fail the run with
  *   `Registered definition mismatch`; name one of them here.
  */
-export const subjectSchema = v.optional(
+export const subjectSchema = setting(
   v.object({
-    name: v.optional(
+    name: setting(
       v.pipe(
         v.string(),
         v.check(

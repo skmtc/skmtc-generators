@@ -1,5 +1,7 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assert, assertEquals } from '@std/assert'
 import { ValibotProjection } from '../../src/ValibotProjection.ts'
+import { nothing, Present } from '@skmtc/core/Nothing'
 import type { RefName } from '@skmtc/core/RefName'
 import { toSchemaComponentRef } from '@skmtc/core/refFns'
 import { StackTrail } from '@skmtc/core/StackTrail'
@@ -23,7 +25,7 @@ Deno.test('ValibotProjection - simple object type', () => {
   const oasDocument = parseContext.parse(stackTrail)
   const context = toGenerateContext({ oasDocument })
 
-  const valibotProjection = context.insertModel(ValibotProjection, toSchemaComponentRef('User' as RefName))
+  const valibotProjection = context.insert({ projection: ValibotProjection, ref: toSchemaComponentRef('User' as RefName) })
 
   // Should generate an object with required properties
   assertEquals(`${valibotProjection.toValue()}`, 'v.object({id: v.string(), name: v.string()})')
@@ -47,7 +49,7 @@ Deno.test('ValibotProjection - object with optional properties', () => {
   const oasDocument = parseContext.parse(stackTrail)
   const context = toGenerateContext({ oasDocument })
 
-  const valibotProjection = context.insertModel(ValibotProjection, toSchemaComponentRef('Product' as RefName))
+  const valibotProjection = context.insert({ projection: ValibotProjection, ref: toSchemaComponentRef('Product' as RefName) })
 
   assertEquals(
     `${valibotProjection.toValue()}`,
@@ -67,7 +69,7 @@ Deno.test('ValibotProjection - primitive string type', () => {
   const oasDocument = parseContext.parse(stackTrail)
   const context = toGenerateContext({ oasDocument })
 
-  const valibotProjection = context.insertModel(ValibotProjection, toSchemaComponentRef('UserId' as RefName))
+  const valibotProjection = context.insert({ projection: ValibotProjection, ref: toSchemaComponentRef('UserId' as RefName) })
 
   assertEquals(`${valibotProjection.toValue()}`, 'v.string()')
 })
@@ -87,7 +89,7 @@ Deno.test('ValibotProjection - array type', () => {
   const oasDocument = parseContext.parse(stackTrail)
   const context = toGenerateContext({ oasDocument })
 
-  const valibotProjection = context.insertModel(ValibotProjection, toSchemaComponentRef('UserList' as RefName))
+  const valibotProjection = context.insert({ projection: ValibotProjection, ref: toSchemaComponentRef('UserList' as RefName) })
 
   assertEquals(`${valibotProjection.toValue()}`, 'v.array(v.string())')
 })
@@ -104,7 +106,7 @@ Deno.test('ValibotProjection - union type', () => {
   const oasDocument = parseContext.parse(stackTrail)
   const context = toGenerateContext({ oasDocument })
 
-  const valibotProjection = context.insertModel(ValibotProjection, toSchemaComponentRef('StringOrNumber' as RefName))
+  const valibotProjection = context.insert({ projection: ValibotProjection, ref: toSchemaComponentRef('StringOrNumber' as RefName) })
 
   assertEquals(`${valibotProjection.toValue()}`, 'v.union([v.string(), v.number()])')
 })
@@ -133,8 +135,8 @@ Deno.test('ValibotProjection - every reference in a cycle of two models is lazy;
   const oasDocument = parseContext.parse(stackTrail)
   const context = toGenerateContext({ oasDocument })
 
-  const employee = context.insertModel(ValibotProjection, toSchemaComponentRef('Employee' as RefName))
-  const team = context.insertModel(ValibotProjection, toSchemaComponentRef('Team' as RefName))
+  const employee = context.insert({ projection: ValibotProjection, ref: toSchemaComponentRef('Employee' as RefName) })
+  const team = context.insert({ projection: ValibotProjection, ref: toSchemaComponentRef('Team' as RefName) })
 
   // The trap: a plain `team` in employee's file reads Team before its module
   // has run when team's file loads first. Any model of a cycle can be first.
@@ -148,10 +150,10 @@ Deno.test('ValibotProjection - every reference in a cycle of two models is lazy;
   // the other (TS7022). Every cycle passes through the model referred back
   // to, so annotating that one breaks it; the type is gen-typescript's, in
   // the file gen-valibot and gen-typescript share.
-  assertEquals(employee.toIdentifier().typeName, 'v.GenericSchema<Employee>')
-  assertEquals(team.toIdentifier().typeName, undefined)
+  assertEquals(employee.toIdentifier().typeName, new Present('v.GenericSchema<Employee>'))
+  assertEquals(team.toIdentifier().typeName, nothing)
   assert(
-    context.findDefinition({ name: 'Employee', exportPath: '@/types/employee.generated.ts' }),
+    context.findDefinition({ name: 'Employee', exportPath: normalizeWorkspacePath('@/types/employee.generated.ts') }),
     "gen-typescript's Employee type should be beside the schema"
   )
 })

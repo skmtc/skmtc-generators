@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { toSchemaV3 } from '@skmtc/core/toSchemasV3'
 import { StackTrail } from '@skmtc/core/StackTrail'
@@ -20,7 +21,7 @@ function schemaToValibot(
 
   const result = toValibotValue({
     schema: parsedSchema,
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     required,
     context: toGenerateContext({ oasDocument })
   })
@@ -38,9 +39,9 @@ function componentsToValibot(schema: OpenAPIV3.SchemaObject): Record<string, str
   const context = toGenerateContext({ oasDocument })
 
   return Object.fromEntries(
-    Object.entries(oasDocument.value.components?.schemas ?? {}).map(([name, component]) => [
+    Object.entries(oasDocument.value.components.schemas).map(([name, component]) => [
       name,
-      `${toValibotValue({ schema: component, destinationPath: '/test', required: true, context })}`
+      `${toValibotValue({ schema: component, destinationPath: normalizeWorkspacePath('/test'), required: true, context })}`
     ])
   )
 }
@@ -407,7 +408,7 @@ Deno.test('toValibotValue - schema reference', () => {
 
   const result = toValibotValue({
     schema: parsedSchema,
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     required: true,
     context: toGenerateContext({ oasDocument })
   })

@@ -425,7 +425,9 @@ The columns:
     `src`;
   - a type guard that takes an `unknown`;
   - the router;
-  - the static `schemaToValueFn` that core calls.
+  - a static that core calls: `schemaToValueFn`, and the three that a
+    projection class overrides (`toIdentifierName`, `toIdentifierType` and
+    `toExportPath`).
 - **`+`, `+=`, `.join(`, `.push(`**: code built by concatenation. `.join(`
   also counts a `.reduce(` whose callback returns a string and a
   `.concat(` of a string. `.push(` counts for a string in a function that

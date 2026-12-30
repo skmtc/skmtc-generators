@@ -25,12 +25,11 @@ export const needsCoercion = (
     case 'array':
       return true
     case 'object': {
-      const properties = Object.values(schema.properties ?? {})
-      const additional = schema.additionalProperties
+      const properties = Object.values(schema.properties)
 
       return (
         properties.some((property) => needsCoercion(property, seen)) ||
-        (typeof additional === 'object' && needsCoercion(additional, seen))
+        schema.additionalProperties.map((value) => needsCoercion(value, seen)).valueOr(false)
       )
     }
     case 'union':

@@ -5,16 +5,14 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { applyModifiers } from './applyModifiers.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ValibotUnknownArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
-  /**
-   * The originating schema node — for fine-grained attribution. Optional:
-   * `ValibotUnknown` may also be built internally with no originating node.
-   */
-  schema?: OasSchema | OasRef<'schema'>
+  /** The originating schema node, for fine-grained attribution. */
+  schema: OasSchema | OasRef<'schema'>
   /**
    * Valibot requires the key of a `v.unknown()` property to be present, so an
    * optional property needs `v.optional` like any other. Without modifiers
@@ -32,9 +30,9 @@ export class ValibotUnknown extends TsSnippet {
     generatorKey,
     destinationPath,
     schema,
-    modifiers = { required: true }
+    modifiers = { required: true, nullable: false }
   }: ValibotUnknownArgs) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
 

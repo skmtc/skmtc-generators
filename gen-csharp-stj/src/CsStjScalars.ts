@@ -21,10 +21,11 @@ import {
   STRING_FORMATS,
 } from './base.ts'
 import { CsStjLeaf } from './CsStjLeaf.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ScalarArgs<Schema> = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: Schema
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -153,7 +154,7 @@ export class CsStjBoolean extends CsSnippet {
 
 type CsStjUnknownArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   generatorKey: GeneratorKey
   schema?: OasSchema | OasRef<'schema'>
@@ -191,8 +192,8 @@ export class CsStjUnknown extends CsSnippet {
 
 type CsStjUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
-  discriminator?: OasDiscriminator
+  destinationPath: WorkspacePath
+  discriminator: Maybe<OasDiscriminator>
   modifiers: Modifiers
   generatorKey: GeneratorKey
   schema: OasSchema | OasRef<'schema'>
@@ -211,7 +212,7 @@ export class CsStjUnion extends CsSnippet {
   type = 'union' as const
   // The two fields of the TypeSystemUnion contract that peers read.
   members: never[] = []
-  discriminator: string | undefined
+  discriminator: Maybe<string>
   modifiers: Modifiers
   annotation: CsStjLeaf
 
@@ -227,7 +228,7 @@ export class CsStjUnion extends CsSnippet {
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
-    this.discriminator = discriminator?.propertyName
+    this.discriminator = discriminator.map(({ propertyName }) => propertyName)
     this.modifiers = modifiers
 
     this.annotation = new CsStjLeaf({

@@ -20,6 +20,6 @@ export const zodEntry = toModelEntry<EnrichmentSchema>({
   toEnrichmentSchema,
   projections: zodProjections,
   transform({ context, ref }) {
-    context.insertModel(ZodProjection, ref);
+    context.insert({ projection: ZodProjection, ref });
   },
 });

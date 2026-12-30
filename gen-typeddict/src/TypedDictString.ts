@@ -6,12 +6,13 @@ import type { OasString } from '@skmtc/core/OasString'
 import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { applyModifiers } from './modifiers.ts'
 import { TypedDictLiteral } from './TypedDictLiteral.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TypedDictStringArgs = {
   context: GenerateContextType
   stringSchema: OasString
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 

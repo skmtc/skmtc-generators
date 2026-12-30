@@ -1,4 +1,5 @@
 import { isEmpty } from '@skmtc/core/isEmpty'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -24,7 +25,7 @@ export class SuccessResponses {
   /** In the order that gives the type: each status from the lowest, then the range. */
   all: SuccessResponse[]
   /** The JSON schema of the first response that has one. */
-  schema: OasSchema | OasRef<'schema'> | undefined
+  schema: Maybe<OasSchema | OasRef<'schema'>>
   /** A method returns a value for one status, and `None` for another one. */
   canBeEmpty: boolean
   /** Each success response is JSON, or has no body. A method can then return what the document says. */
@@ -51,18 +52,19 @@ export class SuccessResponses {
 
     this.all = responses.map(({ status, response }) => ({
       status,
-      hasBody: !isEmpty(response.content ?? {}),
+      hasBody: !isEmpty(response.content),
     }))
 
     this.isJson = responses.every(({ response }) =>
-      isEmpty(response.content ?? {}) || response.toSchema() !== undefined
+      isEmpty(response.content) || !response.toSchema().isNothing()
     )
 
     this.schema = responses
       .map(({ response }) => response.toSchema())
-      .find((schema) => schema !== undefined)
+      .reduce<Maybe<OasRef<'schema'>>>((first, schema) => first.or(schema), nothing)
+      .map((ref) => ref.origin === 'root' ? ref.resolve() : ref)
 
-    this.canBeEmpty = this.schema !== undefined &&
+    this.canBeEmpty = !this.schema.isNothing() &&
       this.all.some(({ hasBody }) => !hasBody)
   }
 }

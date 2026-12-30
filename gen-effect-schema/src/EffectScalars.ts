@@ -17,12 +17,13 @@ import { Group } from '@skmtc/core/Group'
 import { List } from '@skmtc/core/List'
 import { LIB, LIB_MODULE } from './lib.ts'
 import { toLiterals, withNullMember } from './literals.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ScalarArgs<Schema> = {
   context: GenerateContextType
   schema: Schema
   modifiers: EffectModifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
   /** Query-string mode: decode from the string a URL carries. */
   coerce?: boolean
@@ -223,14 +224,10 @@ export class EffectBoolean extends TsSnippet {
 
 type EffectUnknownArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
-  /**
-   * The originating schema node — for fine-grained attribution.
-   * Optional: also built internally (a record's untyped value) with no
-   * originating node, in which case the pointer is inherited.
-   */
-  schema?: OasSchema | OasRef<'schema'>
+  /** The originating schema node, for fine-grained attribution. */
+  schema: OasSchema | OasRef<'schema'>
   /**
    * Effect requires the key of a `Schema.Unknown` property to be present, so
    * an optional property needs `Schema.optional` like any other. Without
@@ -244,10 +241,10 @@ export class EffectUnknown extends TsSnippet {
   modifiers: EffectModifiers
 
   constructor(
-    { context, destinationPath, generatorKey, schema, modifiers = { required: true } }:
+    { context, destinationPath, generatorKey, schema, modifiers = { required: true, nullable: false } }:
       EffectUnknownArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
 
@@ -265,7 +262,7 @@ export class EffectUnknown extends TsSnippet {
 type EffectVoidArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 export class EffectVoid extends TsSnippet {

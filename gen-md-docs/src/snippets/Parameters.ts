@@ -3,19 +3,22 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import type { OasParameterLocation } from '@skmtc/core/OasParameterTypes'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { List } from '@skmtc/core/List'
-import { nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import { Name, Schema, DocumentSchema, DescriptionClause, Heading, InlineCode, UnresolvedMarker, safeResolve, toSiteSchema } from '@skmtc/gen-md-types'
 import { toExampleBlock, type InlineExample, type JsonExample } from './Example.ts'
 import { MediaTypes } from './MediaTypes.ts'
 import { toExample } from '../toExample.ts'
 import { toContent } from '../toContent.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type OperationParametersArgs = {
   context: GenerateContextType
   operation: OasOperation
   /** The document the parameters are written in. */
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /** A group of parameters: its heading and the location it holds. */
@@ -47,9 +50,11 @@ export class OperationParameters extends SnippetBase {
     super({ context })
 
     const parameters = operation.toEffectiveParameters()
-    const resolved = parameters.flatMap(parameter => safeResolve(parameter) ?? [])
+    const resolved = parameters.flatMap(parameter =>
+      safeResolve(parameter).map(parameter => [parameter]).valueOr([])
+    )
     const unresolvedRefs = parameters.flatMap(parameter =>
-      parameter.isRef() && safeResolve(parameter) === undefined ? [parameter.$ref] : []
+      parameter.isRef() && safeResolve(parameter).isNothing() ? [parameter.$ref] : []
     )
 
     this.sections = new List<Parameters | UnresolvedParameters>(
@@ -76,7 +81,7 @@ type ParametersArgs = {
   /** The group's parameters: at least one. */
   parameters: OasParameter[]
   /** The document the parameters are written in. */
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /**
@@ -159,7 +164,7 @@ type ParameterArgs = {
   context: GenerateContextType
   parameter: OasParameter
   /** The document the parameters are written in. */
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /** One block of a {@link Parameter}. */
@@ -183,50 +188,46 @@ type ParameterBlock =
 class Parameter extends SnippetBase {
   blocks: List<ParameterBlock>
 
-  // deno-lint-ignore skmtc/complexity -- predates the rule (lint-plugin 0.1.3); split it in its own change
   constructor({ context, parameter, destinationPath }: ParameterArgs) {
     super({ context, stackTrail: parameter.stackTrail.clone() })
 
-    const content =
-      parameter.schema === undefined && parameter.content !== undefined
-        ? toContent(parameter.content)
-        : undefined
-    const schema = parameter.schema ?? content?.schema
-    const { description } = parameter
-    const site = schema !== undefined ? toSiteSchema(schema) : undefined
-    const type = site?.type === 'schema' ? site.schema.type : undefined
+    const { name, required, description } = parameter
+    const ownSchema: Maybe<OasSchema | OasRef<'schema'>> = parameter.schema
+    // A parameter with a schema of its own has no media type to list.
+    const content = toContent(ownSchema.isNothing() ? parameter.content : {})
+    const schema = ownSchema.or(content.schema)
     const note = new ParameterNote({
       context,
       parameter,
-      serializes: content === undefined && (type === 'array' || type === 'object')
+      serializes: ownSchema.map(isContainer).valueOr(false)
     })
 
     this.blocks = new List<ParameterBlock>(
       [
-        schema !== undefined
-          ? new DocumentSchema({
-              context,
-              schema: new Schema({
+        schema
+          .map(
+            schema =>
+              new DocumentSchema({
                 context,
-                name: parameter.name,
-                schema,
-                required: parameter.required,
-                description: parameter.description
-              }),
-              documentPath: destinationPath
-            })
-          : new List<Name | DescriptionClause>(
-              [
-                new Name({ context, name: parameter.name }),
-                description.map(description => new DescriptionClause({ context, description }))
-              ],
-              ' '
-            ),
-        content !== undefined && content.listedMediaTypes.length > 0
+                schema: new Schema({ context, name: new Present(name), schema, required, description, note: nothing }),
+                documentPath: destinationPath
+              })
+          )
+          .valueOrElse(
+            () =>
+              new List<Name | DescriptionClause>(
+                [
+                  new Name({ context, name }),
+                  description.map(description => new DescriptionClause({ context, description }))
+                ],
+                ' '
+              )
+          ),
+        content.listedMediaTypes.length > 0
           ? new MediaTypes({ context, mediaTypes: content.listedMediaTypes })
           : nothing,
         note.parts.isNothing() ? nothing : note,
-        toExampleBlock({ context, example: toExample(schema) })
+        toExampleBlock({ context, example: schema.map(toExample) })
       ],
       '\n\n'
     )
@@ -235,6 +236,13 @@ class Parameter extends SnippetBase {
   override toString(): string {
     return `${this.blocks}`
   }
+}
+
+/** Whether a schema is an array or an object, so that style and explode apply to it. */
+const isContainer = (schema: OasSchema | OasRef<'schema'>): boolean => {
+  const site = toSiteSchema(schema)
+
+  return site.type === 'schema' && (site.schema.type === 'array' || site.schema.type === 'object')
 }
 
 type ParameterNoteArgs = {
@@ -254,22 +262,21 @@ type ParameterNoteArgs = {
 class ParameterNote extends SnippetBase {
   parts: List<string | ParameterStyle | Explode>
 
-  // deno-lint-ignore skmtc/complexity -- predates the rule (lint-plugin 0.1.3); split it in its own change
   constructor({ context, parameter, serializes }: ParameterNoteArgs) {
     super({ context })
 
     const defaultStyle =
       parameter.location === 'query' || parameter.location === 'cookie' ? 'form' : 'simple'
-    const defaultExplode = (parameter.style ?? defaultStyle) === 'form'
-    const style = serializes && parameter.style !== defaultStyle ? parameter.style : undefined
-    const explode = serializes && parameter.explode !== defaultExplode ? parameter.explode : undefined
+    const defaultExplode = parameter.style.valueOr(defaultStyle) === 'form'
+    const style = serializes ? parameter.style.map(style => (style === defaultStyle ? nothing : style)) : nothing
+    const explode = serializes && parameter.explode !== defaultExplode ? new Present(parameter.explode) : nothing
 
     this.parts = new List<string | ParameterStyle | Explode>(
       [
-        parameter.deprecated === true ? 'deprecated' : nothing,
-        style !== undefined ? new ParameterStyle({ context, style }) : nothing,
-        explode !== undefined ? new Explode({ context, exploded: explode }) : nothing,
-        parameter.allowReserved === true ? 'allows reserved characters' : nothing
+        parameter.deprecated ? 'deprecated' : nothing,
+        style.map(style => new ParameterStyle({ context, style })),
+        explode.map(exploded => new Explode({ context, exploded })),
+        parameter.allowReserved ? 'allows reserved characters' : nothing
       ],
       ', '
     )

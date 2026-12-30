@@ -1,5 +1,5 @@
 /**
- * The caller options this projection accepts, on `insertModel` and on a
+ * The caller options this projection accepts, on `insert` and on a
  * `$ref` followed under `coerce` (EffectRef).
  *
  * `{ coerce: true }` asks for the target's string-decoding twin — number,
@@ -9,7 +9,7 @@
  * cache hit's options equal to the call's.
  *
  * Reachable only through a named model: for a schema with no `$ref`,
- * `insertNormalizedModel` calls `schemaToValueFn` without the caller's
+ * `insert` calls `schemaToValueFn` without the caller's
  * options. The parser makes each object of the document a component, so
  * such an object is the one that `operation.toParametersObject()` builds.
  * Asked for with `{ coerce: true }`, it is built as the JSON reading,

@@ -112,6 +112,10 @@ the type that the document gives the values is not in the C# type. A property of
 the document with the name `AdditionalProperties` keeps it, and the member gets
 a number.
 
+`additionalProperties: true` and `additionalProperties: {}` mean the same and
+give the same output. With no properties, that is
+`IReadOnlyDictionary<string, JsonElement>`.
+
 ### An inline object
 
 C# has no record that a property can declare in place. The parser of Skmtc

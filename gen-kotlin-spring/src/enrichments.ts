@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { setting } from '@skmtc/core/setting'
 import { isKtIdentifierName, ktHardKeywords } from '@skmtc/lang-kotlin'
 
 /** Every dotted segment is a valid, non-keyword Kotlin package part. */
@@ -22,8 +23,8 @@ const isRoutePrefix = (value: string): boolean => /^(?:\/[\w\-.~%]+)+$/.test(val
  * `enrichments[id][path][method].main.serviceMethodName` renames BOTH the
  * service-seam signature and the controller delegation in lockstep.
  */
-export const springOperationSchema = v.optional(
-  v.object({ serviceMethodName: v.optional(v.string()) })
+export const springOperationSchema = setting(
+  v.object({ serviceMethodName: setting(v.string()) })
 )
 
 /** What a run without `basePackage` reports, so the setting is named. */
@@ -64,7 +65,7 @@ export const generatorConfigSchema = v.object({
    * Absent means no prefix, which is right for the common document whose
    * server URL carries no path.
    */
-  routePrefix: v.optional(
+  routePrefix: setting(
     v.pipe(
       v.string(),
       v.check(
@@ -81,12 +82,9 @@ export const generatorConfigSchema = v.object({
    * already has implementations would add a second bean per interface.
    * Copy a scaffold out, and turn this off, before writing logic into it.
    *
-   * Absent reads as off — `v.optional` WITHOUT a valibot default, so the
-   * schema's input and output types stay identical (a default makes the
-   * key optional on the way in and required on the way out, which the
-   * entry's `GenericSchema<EnrichmentType>` slot rejects).
+   * The parsed value is a `Maybe`, and `nothing` reads as off.
    */
-  emitServiceImplementations: v.optional(v.boolean())
+  emitServiceImplementations: setting(v.boolean())
 }, basePackageRequired)
 
 export type GeneratorConfig = v.InferOutput<typeof generatorConfigSchema>

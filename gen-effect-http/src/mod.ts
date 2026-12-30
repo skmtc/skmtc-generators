@@ -23,7 +23,7 @@ export const effectHttpEntry = toOasOperationEntry<EnrichmentSchema>({
   transform({ context, operation, variant }) {
     // The projection registers itself and its co-located schemas into the
     // barrel; see EffectEndpoint.
-    context.insertOperation({ projection: EffectEndpoint, operation, variant })
+    context.insert({ projection: EffectEndpoint, operation, variant })
   },
   // A project scopes a large document with `include` to the endpoints it
   // calls, so the only capability question is the method.

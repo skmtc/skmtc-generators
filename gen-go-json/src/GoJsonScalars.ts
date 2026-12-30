@@ -94,7 +94,7 @@ export class GoJsonBoolean extends GoSnippet {
 type GoJsonUnknownArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  schema?: OasSchema | OasRef<'schema'>
+  schema: OasSchema | OasRef<'schema'>
 }
 
 /**
@@ -105,7 +105,7 @@ export class GoJsonUnknown extends GoSnippet {
   type = 'unknown' as const
 
   constructor({ context, generatorKey, schema }: GoJsonUnknownArgs) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
   }
 
   override toString(): string {

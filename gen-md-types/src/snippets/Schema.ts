@@ -6,8 +6,7 @@ import type { OasObject } from '@skmtc/core/OasObject'
 import type { RefParts } from '@skmtc/core/refFns'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { List } from '@skmtc/core/List'
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
-import { toProse } from '@skmtc/core/toProse'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import { Name } from './Name.ts'
 import { AliasTypeInfo, TypeInfo, UnresolvedTypeInfo } from './TypeInfo.ts'
 import { DescriptionClause } from './Description.ts'
@@ -16,13 +15,14 @@ import { Placement } from '../Placement.ts'
 
 type SchemaArgs = {
   context: GenerateContextType
-  name: string | undefined
+  /** `nothing` for a row with no name, such as a response body. */
+  name: Maybe<string>
   schema: OasSchema | OasRef<'schema'>
-  required: boolean | undefined
+  required: boolean
   /** An external description (e.g. a parameter's), used in place of the schema's own when present. */
-  description?: Maybe<string>
+  description: Maybe<string>
   /** What the row's owner adds at the end of the row, such as the note that a header is deprecated. */
-  note?: Maybe<Stringable>
+  note: Maybe<Stringable>
   /** The number of bullets that the row is inside: 0 for a row that is no bullet. */
   depth?: number
   /** The keys (`toModelKey`) of the extracted schemas that the row is written inside. */
@@ -55,7 +55,7 @@ export class Schema extends SnippetBase {
   /** The component schemas the rows link to, in order; a type linked twice is listed twice. */
   links: RefParts[]
 
-  constructor({ context, name, schema, required, description = nothing, note = nothing, depth = 0, open = new Set() }: SchemaArgs) {
+  constructor({ context, name, schema, required, description, note, depth = 0, open = new Set() }: SchemaArgs) {
     super({ context, stackTrail: schema.stackTrail.clone() })
 
     const site = toSiteSchema(schema)
@@ -63,9 +63,7 @@ export class Schema extends SnippetBase {
     // What the row reads its title and description from: the schema it shows,
     // or, for an alias or a `$ref` that names nothing, the keywords next to the `$ref`.
     const shown = site.type === 'schema' ? site.schema : schema
-    // Core keeps the keywords next to a `$ref` as the document has them.
-    const title = shown.isRef() ? toProse(shown.title) : shown.title
-    const text = description.or(shown.isRef() ? toProse(shown.description) : shown.description)
+    const text = description.or(shown.description)
     const expansion = toExpansion(placement)
     const typeInfo = toSiteTypeInfo({ context, placement, required, site })
     const properties =
@@ -76,9 +74,9 @@ export class Schema extends SnippetBase {
       [
         new List<SchemaRowPart>(
           [
-            name ? new Name({ context, name }) : nothing,
+            name.map(name => (name === '' ? nothing : new Name({ context, name }))),
             typeInfo,
-            title.map(title => new Title({ context, title })),
+            shown.title.map(title => new Title({ context, title })),
             text.map(description => new DescriptionClause({ context, description, depth })),
             note
           ],
@@ -116,9 +114,10 @@ class Title extends SnippetBase {
 }
 
 type Property = {
-  name: string | undefined
+  /** `nothing` for a member of a union, or the items of an array. */
+  name: Maybe<string>
   schema: OasSchema | OasRef<'schema'>
-  required: boolean | undefined
+  required: boolean
 }
 
 type PropertiesArgs = {
@@ -142,7 +141,10 @@ class Properties extends SnippetBase {
   constructor({ context, properties, depth, open }: PropertiesArgs) {
     super({ context })
 
-    const schemas = properties.map(property => new Schema({ context, ...property, depth: depth + 1, open }))
+    const schemas = properties.map(
+      property =>
+        new Schema({ context, ...property, description: nothing, note: nothing, depth: depth + 1, open })
+    )
 
     this.links = schemas.flatMap(schema => schema.links)
     this.rows = new List(
@@ -182,7 +184,7 @@ class PropertyRow extends SnippetBase {
 type ToSiteTypeInfoArgs = {
   context: GenerateContextType
   placement: Placement
-  required: boolean | undefined
+  required: boolean
   site: SiteSchema
 }
 
@@ -225,11 +227,11 @@ const toExpansion = ({ target, arrays }: Placement): Property[] => {
       return [...toObjectProperties(target), ...toAdditionalProperties(target)]
     case 'union':
     case 'intersection':
-      return target.members.map(member => ({ name: undefined, schema: member, required: undefined }))
+      return target.members.map(member => ({ name: nothing, schema: member, required: false }))
     case 'string':
     case 'number':
     case 'integer':
-      return arrays > 0 && !target.enums.isNothing() ? [{ name: undefined, schema: target, required: undefined }] : []
+      return arrays > 0 && !target.enums.isNothing() ? [{ name: nothing, schema: target, required: false }] : []
     case 'boolean':
     case 'unknown':
       return []
@@ -241,12 +243,22 @@ const toExpansion = ({ target, arrays }: Placement): Property[] => {
 }
 
 const toObjectProperties = (object: OasObject): Property[] =>
-  Object.entries(object.properties ?? {}).flatMap(([name, schema]) =>
-    schema.type === 'custom' ? [] : [{ name, schema, required: object.required?.includes(name) }]
+  Object.entries(object.properties).flatMap(([name, schema]) =>
+    schema.type === 'custom' ? [] : [{ name: new Present(name), schema, required: object.required.includes(name) }]
   )
 
-/** A map's value type, as an `«additional properties»` row, when it is a schema (not a boolean). */
+/**
+ * A map's value type, as an `«additional properties»` row. None for a map of
+ * any value (`additionalProperties: true`, or an empty schema): there is
+ * nothing to show. A schema with no type and a title or a description keeps
+ * its row, for that text.
+ */
 const toAdditionalProperties = (object: OasObject): Property[] =>
-  object.additionalProperties !== undefined && typeof object.additionalProperties !== 'boolean'
-    ? [{ name: '«additional properties»', schema: object.additionalProperties, required: undefined }]
-    : []
+  object
+    .additionalProperties
+    .map(schema => (saysNothing(schema) ? [] : [{ name: new Present('«additional properties»'), schema, required: false }]))
+    .valueOr([])
+
+/** True for a schema with no type, no title and no description. */
+const saysNothing = (schema: OasSchema | OasRef<'schema'>): boolean =>
+  schema.type === 'unknown' && schema.title.isNothing() && schema.description.isNothing()

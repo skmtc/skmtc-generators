@@ -6,12 +6,13 @@ import { ErlangRemoteType } from '@skmtc/lang-erlang/ErlangRemoteType'
 import { ErlangSnippet } from '@skmtc/lang-erlang/ErlangSnippet'
 import { TYPE_NAME } from './base.ts'
 import { ErlangJsonProjection } from './ErlangJsonProjection.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Constructor arguments for {@link ErlangJsonType}. */
 export type ErlangJsonTypeArgs = {
   context: GenerateContextType
   /** The file of the generator that reads the type. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
   /** The name of the type when the document gives the schema none. */
   fallbackName: string
@@ -39,11 +40,11 @@ export class ErlangJsonType extends ErlangSnippet {
   ) {
     super({ context })
 
-    const { name } = context.insertNormalizedModel(ErlangJsonProjection, {
-      schema,
-      fallbackName,
-      destinationPath,
-    }).identifier
+    const inserted = schema.isRef()
+      ? context.insert({ projection: ErlangJsonProjection, ref: schema, destinationPath })
+      : context.insert({ projection: ErlangJsonProjection, schema, name: fallbackName, destinationPath })
+
+    const name = inserted.toName()
 
     this.reference = schema.isRef()
       ? new ErlangRemoteType({ module: name, name: TYPE_NAME })

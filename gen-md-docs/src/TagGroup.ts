@@ -1,17 +1,16 @@
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
-import { toMdOasOperationIndexBase } from '@skmtc/gen-md-types'
-import type { EnrichmentSchema } from './enrichments.ts'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
+import { toMdIndexBase } from '@skmtc/gen-md-types'
+import type { TopEntry } from './ContentsEntry.ts'
 import { OperationCount } from './snippets/DocsContents.ts'
-import { toTagFolder } from './toContentsEntry.ts'
-import { TopContents } from './TopContents.ts'
+import { type TagParams, toTagName } from './toContentsEntry.ts'
 import { TagContents } from './TagContents.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
-const TagGroupBase = toMdOasOperationIndexBase<EnrichmentSchema>({
+// It has no file of its own: the entry inserts it into the top contents page.
+const TagGroupBase = toMdIndexBase<TopEntry, TagParams>({
   id: denoJson.name,
-  toIdentifierName: ({ operation }) => toTagFolder(operation),
-  toIdentifierType: () => ({ type: 'section' }),
-  toIndex: () => TopContents
+  toIdentifierName: ({ params }) => params.folder,
+  toIdentifierType: () => ({ type: 'section' })
 })
 
 /**
@@ -26,16 +25,16 @@ export class TagGroup extends TagGroupBase {
   href: string
   count: OperationCount
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs<TagParams>) {
     super(args)
 
-    const { context, settings } = this
-    const { operation } = args
+    const { context } = this
+    const { params } = args
 
-    this.tag = operation.tags?.[0] ?? settings.identifier.name
+    this.tag = toTagName(context, params.folder)
     // The tag's contents page as the engine places it, generated suffix included.
     this.href = context
-      .toOperationContentSettings({ operation, projection: TagContents, variant: settings.variant })
+      .toParamsContentSettings({ projection: TagContents, params })
       .exportPath.replace('@/docs/', '')
     this.count = new OperationCount({ context, definitions: this.definitions })
   }

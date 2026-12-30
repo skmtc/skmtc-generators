@@ -1,3 +1,6 @@
+import { Group } from '@skmtc/core/Group'
+import { List } from '@skmtc/core/List'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { camelCase, decapitalize } from '@skmtc/core/strings'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
@@ -5,32 +8,35 @@ import {
   TsSnippet,
   toParameterVariable,
   toPathParams,
-  toStringLiteral,
-  List,
-  type ListObject
+  toStringLiteral
 } from '@skmtc/lang-typescript'
+import { BodyArgument } from './BodyArgument.ts'
+import { DestructuredParams } from './DestructuredParams.ts'
 import { ParamEntry } from './ParamEntry.ts'
+import { ParamsArgument } from './ParamsArgument.ts'
 import { RequestBody } from './RequestBody.ts'
 import { Response } from './Response.ts'
 import { ResponseVoid } from './ResponseVoid.ts'
-import { toFirstSegment } from './toFirstSegment.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ExpressRouteArgs = {
   context: GenerateContextType
   operation: OasOperation
-  destinationPath: string
+  /** The folder of the app, which holds the hand-written services too. */
+  segment: string
+  destinationPath: WorkspacePath
 }
 
 export class ExpressRoute extends TsSnippet {
   operation: OasOperation
-  pathParams: ListObject<string>
-  queryParams: ListObject<ParamEntry>
-  requestBody: RequestBody
+  pathParams: Maybe<DestructuredParams>
+  queryParams: Maybe<DestructuredParams>
+  requestBody: Maybe<RequestBody>
   response: Response | ResponseVoid
   withAuth: boolean
   serviceName: string
 
-  constructor({ context, operation, destinationPath }: ExpressRouteArgs) {
+  constructor({ context, operation, segment, destinationPath }: ExpressRouteArgs) {
     super({ context })
 
     this.operation = operation
@@ -43,20 +49,20 @@ export class ExpressRoute extends TsSnippet {
     const queryParams = operation.toParams(['query']).map(({ name }) => new ParamEntry({ context, name }))
 
     // The route names each path parameter by its variable, so `req.params` does too
-    this.pathParams = List.toObject(pathParams.map(({ variable }) => variable))
-    this.queryParams = List.toObject(queryParams)
+    this.pathParams = Group.from(
+      new List(pathParams.map(({ variable }) => variable)),
+      '{',
+      '}'
+    ).map(params => new DestructuredParams({ context, params, source: 'params' }))
 
-    const combinedParams = List.toObject(pathParams.concat(queryParams))
+    this.queryParams = Group.from(new List(queryParams), '{', '}').map(
+      params => new DestructuredParams({ context, params, source: 'query' })
+    )
 
     // Handle request body
-    const requestBodySchema = operation.toRequestBody(({ schema }) => schema)
-
-    this.requestBody = new RequestBody({
-      context,
-      serviceName: this.serviceName,
-      destinationPath,
-      requestBodySchema
-    })
+    this.requestBody = operation
+      .toRequestBodySchema()
+      .map(schema => new RequestBody({ context, destinationPath, schema }))
 
     // An operation with no `security` of its own has the document's.
     // `security: []` on the operation removes it.
@@ -66,32 +72,23 @@ export class ExpressRoute extends TsSnippet {
       .some(sc => sc.type === 'http' && sc.scheme.toLowerCase() === 'bearer')
 
     // Build service arguments
-    const args = []
-
-    if (requestBodySchema) {
-      args.push(`body`)
-    }
-
-    if (combinedParams.values.length > 0) {
-      args.push(`params: ${combinedParams}`)
-    }
-
-    const serviceArgs = List.toObject(args)
+    const serviceArgs = new List<BodyArgument | ParamsArgument>([
+      this.requestBody.map(() => new BodyArgument({ context })),
+      Group.from(new List(pathParams.concat(queryParams)), '{', '}').map(
+        params => new ParamsArgument({ context, params })
+      )
+    ])
 
     // Handle response
-    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
-    const hasResponse = Boolean(responseSchema)
-
-    this.response = hasResponse
-      ? new Response({ context, serviceName: this.serviceName, serviceArgs })
-      : new ResponseVoid({ context, serviceName: this.serviceName, serviceArgs })
+    this.response = operation
+      .toSuccessSchema()
+      .map(() => new Response({ context, serviceName: this.serviceName, serviceArgs }))
+      .valueOrElse(() => new ResponseVoid({ context, serviceName: this.serviceName, serviceArgs }))
 
     // Register imports for services
-    const firstSegment = toFirstSegment(operation)
-
     this.register({
       imports: {
-        [`@/${firstSegment}/services.ts`]: [this.serviceName]
+        [`@/${segment}/services.ts`]: [this.serviceName]
       },
       destinationPath
     })
@@ -117,8 +114,8 @@ export class ExpressRoute extends TsSnippet {
       this.withAuth ? 'authMiddleware,' : ''
     } async (req: Request, res: Response, next: NextFunction) => {
   try {
-    ${this.pathParams.values.length > 0 ? `const ${this.pathParams} = req.params` : ''}
-    ${this.queryParams.values.length > 0 ? `const ${this.queryParams} = req.query` : ''}
+    ${this.pathParams}
+    ${this.queryParams}
 
     ${this.requestBody}
 

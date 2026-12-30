@@ -1,8 +1,10 @@
-import type { GenerateContextType } from '@skmtc/core/generate'
+import type { DefinitionBase } from '@skmtc/core/Definition'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { CsDocComment } from '@skmtc/lang-csharp/CsDocComment'
 import { CsRecord } from '@skmtc/lang-csharp/CsRecord'
-import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
-import type { OperationTag, TagDescription } from './base.ts'
+import { ClientServicesBase, type ServiceParams } from './base.ts'
+import type { Service } from './Service.ts'
 
 /**
  * The generated part of the client: one property for each service. The
@@ -20,17 +22,28 @@ import type { OperationTag, TagDescription } from './base.ts'
  * }
  * ```
  *
- * It is an accumulator: each service adds its property when it is made.
+ * It is an Index: the entry inserts the service of each tag into it.
  */
-export class ClientServices extends CsSnippet {
+export class ClientServices extends ClientServicesBase {
   accessors: ServiceAccessor[] = []
   body: CsRecord
 
-  constructor({ context }: { context: GenerateContextType }) {
-    super({ context })
+  constructor(args: IndexConstructorArgs) {
+    super(args)
 
     // The body reads its array when it renders: the services arrive later.
     this.body = new CsRecord(this.accessors)
+  }
+
+  /** Adds a service, and its property of the client the first time. */
+  override addDefinition(definition: DefinitionBase<Service>): void {
+    const count = this.definitions.length
+
+    super.addDefinition(definition)
+
+    if (this.definitions.length > count) {
+      this.accessors.push(definition.value.accessor)
+    }
   }
 
   override toString(): string {
@@ -39,10 +52,11 @@ export class ClientServices extends CsSnippet {
 }
 
 type ServiceAccessorArgs = {
-  tag: OperationTag
+  tag: ServiceParams
   /** The class of the service as the engine names it: a counter follows the name when a model has it too. */
   serviceName: string
-  description: TagDescription
+  /** What the document says about the tag of the service. */
+  description: Maybe<string>
 }
 
 /**
@@ -66,7 +80,7 @@ export class ServiceAccessor {
     this.name = tag.accessorName
     this.fieldName = tag.fieldName
     this.serviceName = serviceName
-    this.comment = new CsDocComment(description)
+    this.comment = new CsDocComment({ summary: description, remarks: nothing })
   }
 
   toString(): string {

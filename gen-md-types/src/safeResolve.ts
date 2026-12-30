@@ -1,4 +1,5 @@
 import { DanglingRefError } from '@skmtc/core/DanglingRefError'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasRef, ResolvedRef } from '@skmtc/core/OasRef'
 import type { OasRefData } from '@skmtc/core/OasRefData'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -7,23 +8,23 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 type Resolvable<K extends OasRefData['refType']> = OasRef<K> | ResolvedRef<K>
 
 /**
- * Resolve a reference, or `undefined` when it names nothing in the document:
+ * Resolve a reference: `nothing` when it names nothing in the document:
  * a `$ref` to no component, or a chain of `$ref`s that comes back to one it
  * has passed (`R1` is a `$ref` to `R2`, and `R2` to `R1`). `resolve()` throws
  * `DanglingRefError` for either one, and the parser keeps either one only
  * when `settings.parse.danglingRefs` lists its kind. The docs mark it with an
  * `UnresolvedMarker` instead of failing the whole run. Any other error throws.
  */
-export const safeResolve = <K extends OasRefData['refType']>(ref: Resolvable<K>): ResolvedRef<K> | undefined => {
+export const safeResolve = <K extends OasRefData['refType']>(ref: Resolvable<K>): Maybe<ResolvedRef<K>> => {
   if (!ref.isRef()) {
-    return ref
+    return new Present(ref)
   }
 
   try {
-    return ref.resolve()
+    return new Present(ref.resolve())
   } catch (error) {
     if (DanglingRefError.is(error)) {
-      return undefined
+      return nothing
     }
 
     throw error

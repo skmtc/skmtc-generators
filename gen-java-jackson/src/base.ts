@@ -126,5 +126,5 @@ export const JacksonBase = toJavaModelProjectionBase<EnrichmentSchema>({
   // One file for each model, named after its type, at the top of the
   // package. `name` is the name that the run gave the model, with its
   // counter when two schemas ask for one type (`PetStatus2`).
-  toExportPath: ({ name }): string => `@/${name}.java`,
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${name}.java`),
 })

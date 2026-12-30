@@ -19,17 +19,24 @@ import {
 } from './RubyDataScalars.ts'
 import { RubyDataString } from './RubyDataString.ts'
 import { RubyDataUnion } from './RubyDataUnion.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 export type RubyDataValueArgs = {
   context: GenerateContextType
   /** The file of the code that holds the value. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: SchemaType
-  required: boolean | undefined
+  required: boolean
   /** Whether the place of the schema says `nullable`: a `$ref` can, for the model it names. */
   nullable?: boolean
   /** The two expressions that hold the value: its JSON form and its Ruby form. */
   subject: RubyDataSubject
+  /**
+   * The pointer of each component with no declaration that is written in
+   * place on the way to the schema. The router adds to it, and a caller
+   * gives none.
+   */
+  inPlace?: readonly string[]
 }
 
 /**
@@ -45,12 +52,19 @@ export type RubyDataValueArgs = {
  * own, such as the body and the result of a client method.
  */
 export const toRubyDataValue = (
-  { schema, destinationPath, required, nullable, context, subject }:
-    RubyDataValueArgs,
+  {
+    schema,
+    destinationPath,
+    required,
+    nullable,
+    context,
+    subject,
+    inPlace = [],
+  }: RubyDataValueArgs,
 ): RubyDataValue => {
   const modifiers: Modifiers = {
     required,
-    nullable: nullable ?? ('nullable' in schema ? schema.nullable : undefined),
+    nullable: nullable ?? ('nullable' in schema && schema.nullable),
   }
 
   const generatorKey = toGeneratorOnlyKey({ generatorId: rubyDataEntry.id })
@@ -71,6 +85,7 @@ export const toRubyDataValue = (
         ref: schema,
         modifiers,
         subject,
+        inPlace,
       })
     case 'array':
       return new RubyDataArray({
@@ -80,6 +95,7 @@ export const toRubyDataValue = (
         generatorKey,
         schema,
         subject,
+        inPlace,
       })
     case 'object':
       if (!isEmpty(schema.properties)) {
@@ -95,6 +111,7 @@ export const toRubyDataValue = (
         modifiers,
         generatorKey,
         subject,
+        inPlace,
       })
     case 'union':
       return new RubyDataUnion({
@@ -104,6 +121,7 @@ export const toRubyDataValue = (
         schema,
         modifiers,
         subject,
+        inPlace,
       })
     case 'intersection':
       throw new Error(

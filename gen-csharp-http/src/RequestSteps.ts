@@ -1,7 +1,8 @@
+import { nothing } from '@skmtc/core/Nothing'
+import { List } from '@skmtc/core/List'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { CsCallChain } from '@skmtc/lang-csharp/CsCallChain'
-import { CsList } from '@skmtc/lang-csharp/CsList'
 import { CsName } from '@skmtc/lang-csharp/CsName'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import { CsStringLiteral } from '@skmtc/lang-csharp/CsStringLiteral'
@@ -10,10 +11,11 @@ import type {
   NamedParameter,
   OperationParameters,
 } from './OperationParameters.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RequestStatementArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
   parameters: OperationParameters
 }
@@ -44,7 +46,7 @@ export class RequestStatement extends CsSnippet {
         ...parameters.header.map((named) => new ParameterStep(named)),
         operation.toRequestBody(({ requestBody, contentType }) =>
           new BodyStep({
-            required: requestBody.required === true,
+            required: requestBody.required,
             contentType,
           })
         ),
@@ -123,15 +125,15 @@ type BodyStepArgs = {
  */
 class BodyStep {
   required: boolean
-  arguments: CsList
+  arguments: List
 
   constructor({ required, contentType }: BodyStepArgs) {
     this.required = required
 
-    this.arguments = CsList.toArguments([
+    this.arguments = new List([
       BODY_PARAMETER,
       contentType === 'application/json'
-        ? undefined
+        ? nothing
         : new CsStringLiteral(contentType),
     ])
   }

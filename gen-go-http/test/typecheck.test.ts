@@ -101,3 +101,54 @@ Deno.test({
     assertEquals(await checkGo({ name: 'api', artifacts, baseFiles }), [])
   },
 })
+
+Deno.test({
+  name: 'typecheck - two operations that give one method name compile',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const limit = { name: 'limit', in: 'query', schema: { type: 'string' } }
+    const id = { name: 'id', in: 'path', required: true, schema: { type: 'string' } }
+    const toOperation = (parameters: unknown[]) => ({
+      get: { tags: ['pets'], parameters, responses: { '204': { description: 'done' } } },
+    })
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'One name', version: '1.0.0' },
+      paths: { '/pets/{id}': toOperation([id, limit]), '/pets/id': toOperation([limit]) },
+    })
+
+    // A failed run renders no files, and nothing then fails the check.
+    assertEquals(Object.keys(artifacts).length, 2)
+
+    assertEquals(await checkGo({ name: 'api', artifacts, baseFiles }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - a tag beside a model of the service name compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const schema = { $ref: '#/components/schemas/WebService' }
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'One name', version: '1.0.0' },
+      paths: {
+        '/w': {
+          get: {
+            tags: ['web'],
+            parameters: [{ name: 'limit', in: 'query', schema: { type: 'string' } }],
+            responses: { '200': { description: 'ok', content: { 'application/json': { schema } } } },
+          },
+        },
+      },
+      components: {
+        schemas: { WebService: { type: 'object', properties: { a: { type: 'string' } } } },
+      },
+    })
+
+    // The model and the service are in one file. A failed run renders no files.
+    assertEquals(Object.keys(artifacts).toSorted(), ['api/services.go', 'api/web_service.generated.go'])
+
+    assertEquals(await checkGo({ name: 'api', artifacts, baseFiles }), [])
+  },
+})

@@ -1,9 +1,9 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
+import { nothing } from '@skmtc/core/Nothing'
 import type { Stringable } from '@skmtc/core/Stringable'
-import { createType } from '@skmtc/lang-erlang/createIdentifier'
-import { ErlangDefinition } from '@skmtc/lang-erlang/ErlangDefinition'
+import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
 import {
   ErlangFunction,
   ErlangParameter,
@@ -14,17 +14,23 @@ import {
 } from '@skmtc/lang-erlang/ErlangFunRef'
 import { ErlangLocalType } from '@skmtc/lang-erlang/ErlangLocalType'
 import type { ErlangRemoteType } from '@skmtc/lang-erlang/ErlangRemoteType'
-import { register } from '@skmtc/lang-erlang/register'
-import { FROM_JSON, JSON_VARIABLE, toFromJsonName } from './base.ts'
-import { toErlangJsonValue } from './ErlangJson.ts'
+import {
+  FROM_JSON,
+  InlineDecoderBase,
+  type InlineSchemaParams,
+  InlineTypeBase,
+  JSON_VARIABLE,
+} from './base.ts'
+import { type ErlangJsonValue, toErlangJsonValue } from './ErlangJson.ts'
 import { ErlangJsonRef } from './ErlangJsonRef.ts'
 import { ErlangJsonDecodeValue } from './ErlangJsonScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Constructor arguments for {@link ErlangJsonReader}. */
 export type ErlangJsonReaderArgs = {
   context: GenerateContextType
   /** The file of the generator that reads the value. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
   /** The name of the type when the document gives the schema none. */
   fallbackName: string
@@ -63,7 +69,7 @@ export class ErlangJsonReader {
 
 type ErlangJsonModelReaderArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: OasRef<'schema'>
 }
 
@@ -77,7 +83,7 @@ class ErlangJsonModelReader {
       context,
       destinationPath,
       ref,
-      modifiers: { required: true },
+      modifiers: { required: true, nullable: false },
       subject: JSON_VARIABLE,
     })
 
@@ -91,9 +97,66 @@ class ErlangJsonModelReader {
   }
 }
 
+/**
+ * The type of a schema with no name, in the file of the generator that
+ * reads the value.
+ */
+class ErlangJsonInlineType extends InlineTypeBase {
+  value: ErlangJsonValue
+
+  constructor(args: ParamsProjectionConstructorArgs<InlineSchemaParams>) {
+    super(args)
+
+    const { schema, destinationPath } = args.params
+
+    this.value = toErlangJsonValue({
+      context: args.context,
+      destinationPath,
+      schema,
+      required: true,
+      subject: JSON_VARIABLE,
+      depth: 0,
+    })
+  }
+
+  override toString(): string {
+    return `${this.value}`
+  }
+}
+
+/** The function that reads a value of an {@link ErlangJsonInlineType}, beside the type. */
+class ErlangJsonInlineDecoder extends InlineDecoderBase {
+  value: ErlangFunction
+
+  constructor(args: ParamsProjectionConstructorArgs<InlineSchemaParams>) {
+    super(args)
+
+    // An insert is made once: this is the type that the reader has.
+    const type = args.context.insert({ projection: ErlangJsonInlineType, params: args.params })
+
+    this.value = new ErlangFunction({
+      name: this.settings.identifier.name,
+      description: nothing,
+      parameters: [
+        new ErlangParameter({
+          name: JSON_VARIABLE,
+          type: new ErlangJsonDecodeValue(),
+        }),
+      ],
+      result: new ErlangLocalType(type.toName()),
+      expressions: [type.toValue().value.decoder],
+      exported: false,
+    })
+  }
+
+  override toString(): string {
+    return `${this.value}`
+  }
+}
+
 type ErlangJsonInlineReaderArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema
   fallbackName: string
 }
@@ -121,58 +184,15 @@ class ErlangJsonInlineReader {
     { context, destinationPath, schema, fallbackName }:
       ErlangJsonInlineReaderArgs,
   ) {
-    const value = toErlangJsonValue({
-      context,
-      destinationPath,
-      schema,
-      required: true,
-      subject: JSON_VARIABLE,
-      depth: 0,
-    })
+    const params: InlineSchemaParams = { name: fallbackName, schema, destinationPath }
 
-    const fromJson = new ErlangFunction({
-      name: toFromJsonName(fallbackName),
-      parameters: [
-        new ErlangParameter({
-          name: JSON_VARIABLE,
-          type: new ErlangJsonDecodeValue(),
-        }),
-      ],
-      result: new ErlangLocalType(fallbackName),
-      expressions: [value.decoder],
-      exported: false,
-    })
-
-    this.type = new ErlangLocalType(fallbackName)
+    this.type = new ErlangLocalType(
+      context.insert({ projection: ErlangJsonInlineType, params }).toName(),
+    )
 
     this.decoder = new ErlangFunRef({
-      name: fromJson.identifier.name,
+      name: context.insert({ projection: ErlangJsonInlineDecoder, params }).toName(),
       arity: 1,
-    })
-
-    // These lines do what the inline branch of core's
-    // `insertNormalizedModel` does: the router gives the value, and the
-    // value is registered as a type under `fallbackName`. They are here
-    // because of a gap in core. `insertNormalizedModel` gives the value
-    // back as `TypeSystemOutput`, so its `decoder` cannot be read with no
-    // cast, and it has no way to register the function beside the type.
-    // It also looks the definition up first (`findDefinition`), and this
-    // code does not: the name comes from one operation, so nothing else
-    // asks for it.
-    register(context, {
-      destinationPath,
-      definitions: [
-        new ErlangDefinition({
-          context,
-          identifier: createType(fallbackName),
-          value,
-        }),
-        new ErlangDefinition({
-          context,
-          identifier: fromJson.identifier,
-          value: fromJson,
-        }),
-      ],
     })
   }
 }

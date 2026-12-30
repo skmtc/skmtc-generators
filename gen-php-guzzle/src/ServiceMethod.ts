@@ -1,3 +1,4 @@
+import { type Maybe, Present } from '@skmtc/core/Nothing'
 import { List } from '@skmtc/core/List'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
@@ -5,25 +6,20 @@ import type { Stringable } from '@skmtc/core/Stringable'
 import { PhpClassName } from '@skmtc/lang-php/PhpClassName'
 import { PhpDocTag } from '@skmtc/lang-php/PhpDocBlock'
 import { PhpFunctionValue } from '@skmtc/lang-php/PhpFunctionValue'
-import type { PhpListItem } from '@skmtc/lang-php/PhpList'
 import {
   API_EXCEPTION_NAME,
   API_EXCEPTION_PATH,
   GUZZLE_EXCEPTION,
   JSON_EXCEPTION,
-  toServiceMethodBase,
+  ServiceMethodBase,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodSignature } from './MethodSignature.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { OperationResult } from './OperationSupport.ts'
 import { ResponseOpen, ResponseRead, ResponseVoid } from './Response.ts'
-import { Service } from './Service.ts'
 import { TransportRequest } from './TransportRequest.ts'
 
-// `base.ts` has the name of a method. It takes the Index here, so it does
-// not import the class of the service.
-const ServiceMethodBase = toServiceMethodBase(Service)
 
 /**
  * The method of an operation: a member of its service.
@@ -56,8 +52,8 @@ const ServiceMethodBase = toServiceMethodBase(Service)
  */
 export class ServiceMethod extends ServiceMethodBase {
   // The doc comment above the declaration: PHP's definition reads both here.
-  description: MethodDescription
-  tags: PhpListItem<PhpDocTag>[]
+  description: Maybe<MethodDescription>
+  tags: (PhpDocTag | Maybe<PhpDocTag>)[]
   value: PhpFunctionValue
 
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
@@ -83,14 +79,13 @@ export class ServiceMethod extends ServiceMethodBase {
       ? new ResponseOpen(request)
       : new ResponseVoid(request)
 
-    const response = schema === undefined ? unread : new ResponseRead({
-      context,
-      destinationPath,
-      schema,
-      request,
-    })
+    const response = schema
+      .map((schema) =>
+        new ResponseRead({ context, destinationPath, schema, request })
+      )
+      .valueOr(unread)
 
-    this.description = new MethodDescription(operation)
+    this.description = new Present(new MethodDescription(operation))
 
     this.tags = [
       ...signature.tags,

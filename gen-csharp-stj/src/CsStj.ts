@@ -1,4 +1,5 @@
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import { GENERATOR_ID, toIdentifierType } from './base.ts'
@@ -26,16 +27,19 @@ import {
  *   type. Only an object with properties and a string with an `enum` have
  *   a declaration (`isSupported` of the entry).
  */
-type Position = { declares: string } | undefined
+type Position = {
+  /** The name of the type that the schema is the declaration of, or `nothing` where a type is written. */
+  declares: Maybe<string>
+}
 
 /**
  * The router for one position. It is the one place where the type of a
  * schema chooses its producer.
  *
- * `toCsStjValue({ declares: 'Order' })` is the router for a schema as the
+ * `toCsStjValue({ declares: new Present('Order') })` is the router for a schema as the
  * value of the declaration of `Order`.
  */
-export const toCsStjValue = (position: Position): SchemaToValueFn =>
+export const toCsStjValue = ({ declares }: Position): SchemaToValueFn =>
 (
   { schema: schemaNode, destinationPath, required, context },
 ) => {
@@ -44,8 +48,9 @@ export const toCsStjValue = (position: Position): SchemaToValueFn =>
   const schema: SchemaType = schemaNode
 
   const modifiers: Modifiers = {
+    // `undefined` is a caller that does not say it: the value can be absent.
     required,
-    nullable: 'nullable' in schema ? schema.nullable : undefined,
+    nullable: 'nullable' in schema ? schema.nullable : false,
   }
 
   const generatorKey = toGeneratorOnlyKey({ generatorId: GENERATOR_ID })
@@ -85,30 +90,32 @@ export const toCsStjValue = (position: Position): SchemaToValueFn =>
         generatorKey,
       })
     case 'object':
-      if (position !== undefined) {
-        return new CsStjRecord({
-          context,
-          destinationPath,
-          objectSchema: schema,
-          typeName: position.declares,
-          generatorKey,
-        })
-      }
-
-      // A map is no model, so a `$ref` to one renders it here.
-      if (toIdentifierType(schema) === 'record') {
-        throw new Error(
-          `${schema.stackTrail.toSchemaPointer()} is an object with properties where a type is written, which gen-csharp-stj cannot render: C# can only name a record there. The parser makes each object of the document a component, so such a position has a $ref.`,
+      return declares
+        .map((typeName) =>
+          new CsStjRecord({
+            context,
+            destinationPath,
+            objectSchema: schema,
+            typeName,
+            generatorKey,
+          })
         )
-      }
+        .valueOrElse(() => {
+          // A map is no model, so a `$ref` to one renders it here.
+          if (toIdentifierType(schema) === 'record') {
+            throw new Error(
+              `${schema.stackTrail.toSchemaPointer()} is an object with properties where a type is written, which gen-csharp-stj cannot render: C# can only name a record there. The parser makes each object of the document a component, so such a position has a $ref.`,
+            )
+          }
 
-      return new CsStjObject({
-        context,
-        destinationPath,
-        objectSchema: schema,
-        modifiers,
-        generatorKey,
-      })
+          return new CsStjObject({
+            context,
+            destinationPath,
+            objectSchema: schema,
+            modifiers,
+            generatorKey,
+          })
+        })
     case 'union':
       return new CsStjUnion({
         context,
@@ -123,22 +130,26 @@ export const toCsStjValue = (position: Position): SchemaToValueFn =>
         `${schema.stackTrail.toSchemaPointer()} is an allOf that keeps a $ref, which gen-csharp-stj cannot render: C# has no intersection of types. Set settings.parse.intersections to "merge" in skmtc.config.json, and the parser merges each allOf into one schema.`,
       )
     case 'string':
-      return position === undefined
-        ? new CsStjString({
-          context,
-          destinationPath,
-          schema,
-          modifiers,
-          generatorKey,
-        })
-        : new CsStjEnum({
-          context,
-          destinationPath,
-          schema,
-          modifiers,
-          typeName: position.declares,
-          generatorKey,
-        })
+      return declares
+        .map((typeName) =>
+          new CsStjEnum({
+            context,
+            destinationPath,
+            schema,
+            modifiers,
+            typeName,
+            generatorKey,
+          })
+        )
+        .valueOrElse(() =>
+          new CsStjString({
+            context,
+            destinationPath,
+            schema,
+            modifiers,
+            generatorKey,
+          })
+        )
     case 'number':
       return new CsStjNumber({
         context,
@@ -192,4 +203,4 @@ export const toCsStjValue = (position: Position): SchemaToValueFn =>
  * It is exported for generators that write types of their own, such as
  * the parameters of a client method.
  */
-export const toCsStjType: SchemaToValueFn = toCsStjValue(undefined)
+export const toCsStjType: SchemaToValueFn = toCsStjValue({ declares: nothing })

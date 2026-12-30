@@ -2,9 +2,8 @@ import { SnippetBase } from '@skmtc/core/SnippetBase'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { Group } from '@skmtc/core/Group'
 import { List } from '@skmtc/core/List'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { OasVoid } from '@skmtc/core/OasVoid'
 import { toPathTemplate } from '@skmtc/lang-typescript'
 import { FetchBody } from './FetchBody.ts'
 import { FetchHeaders } from './FetchHeaders.ts'
@@ -12,14 +11,14 @@ import { FetchQuery } from './FetchQuery.ts'
 import { HeaderEntry } from './HeaderEntry.ts'
 import { JsonContentType } from './JsonContentType.ts'
 import { QueryEntry } from './QueryEntry.ts'
-import { ResponseParse } from './ResponseParse.ts'
+import type { ResponseParse } from './ResponseParse.ts'
 import { ResponseVoid } from './ResponseVoid.ts'
 
 type FetchRequestArgs = {
   context: GenerateContextType
   operation: OasOperation
-  /** The zod schema of the success response. */
-  responseName: string
+  /** The read of the success response. `nothing` for an operation with no response schema. */
+  read: Maybe<ResponseParse>
 }
 
 /**
@@ -38,13 +37,13 @@ export class FetchRequest extends SnippetBase {
   body: Maybe<FetchBody>
   response: ResponseParse | ResponseVoid
 
-  constructor({ context, operation, responseName }: FetchRequestArgs) {
+  constructor({ context, operation, read }: FetchRequestArgs) {
     super({ context })
 
     this.path = toPathTemplate(operation.path)
     this.method = operation.method.toUpperCase()
 
-    const requestBody = Maybe.fromUndefined(operation.toRequestBody(({ schema }) => schema))
+    const requestBody = operation.toRequestBodySchema()
 
     this.query = Group.from(
       new List(operation.toParams(['query']).map(({ name }) => new QueryEntry({ context, name })), ',\n        '),
@@ -63,9 +62,7 @@ export class FetchRequest extends SnippetBase {
 
     this.body = requestBody.map(() => new FetchBody({ context }))
 
-    this.response = Maybe.fromUndefined(operation.toSuccessResponse()?.resolve().toSchema())
-      .map(schema => schema instanceof OasVoid ? nothing : new ResponseParse({ context, schemaName: responseName }))
-      .valueOr(new ResponseVoid({ context }))
+    this.response = read.valueOr(new ResponseVoid({ context }))
   }
 
   override toString(): string {

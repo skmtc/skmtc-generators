@@ -65,6 +65,9 @@ Its style follows the Swift API Design Guidelines:
 | A `description`                                        | A documentation comment (`///`) above the declaration or the property                                                                        |
 | A property with `deprecated`                           | The line `- Important: Deprecated in the API document.` in the comment of the property. It gets no attribute: the initializer sets each property, and an attribute gives a warning there |
 
+`additionalProperties: true` and `additionalProperties: {}` mean the same and
+give the same output: `T` is `JSONValue`.
+
 Each model is in a file with its name (`Order.generated.swift`). The files of a
 module read each other's types with no import.
 

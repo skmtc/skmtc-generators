@@ -1,13 +1,15 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasResponse } from '@skmtc/core/OasResponse'
 import { ZodProjection } from '@skmtc/gen-zod'
-import { toResponseSchemaName } from './base.ts'
 import { isContentlessStatus, isExactStatus } from './status.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RouteResponsesArgs = {
   context: GenerateContextType
   operation: OasOperation
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /** A response with a JSON body, and the gen-zod schema of that body. */
@@ -29,7 +31,7 @@ export type EmptyResponse = { status: string }
  * The `default` response is read by `RouteFallback`.
  *
  * Each response is in two places of the output, the route's `switch` and the
- * handler's result type. This class reads the operation once for both. It
+ * handler's result type. This class is how both read the operation. It
  * renders nothing.
  */
 export class RouteResponses {
@@ -41,32 +43,34 @@ export class RouteResponses {
     const responses = Object.entries(operation.responses)
       .filter(([status]) => isExactStatus(status))
       .map(([status, response]) => {
-        const body = isContentlessStatus(status) ? undefined : response.resolve()
+        const body: Maybe<OasResponse> = isContentlessStatus(status)
+          ? nothing
+          : new Present(response.resolve())
 
         return {
           status,
-          schema: body?.toSchema(),
-          contentType: Object.keys(body?.content ?? {}).at(0),
+          schema: body.map((resolved) => resolved.toSchema()),
+          contentType: body.map(({ content }) => Maybe.fromUndefined(Object.keys(content).at(0))),
         }
       })
 
     this.json = responses.flatMap(({ status, schema }) =>
-      schema === undefined ? [] : [{
-        status,
-        schemaName: context.insertNormalizedModel(ZodProjection, {
-          schema,
-          fallbackName: toResponseSchemaName(operation, status),
-          destinationPath,
-        }).identifier.name,
-      }]
+      schema
+        .map((ref) => [{
+          status,
+          schemaName: context.insert({ projection: ZodProjection, ref, destinationPath }).toName(),
+        }])
+        .valueOr([])
     )
 
     this.raw = responses.flatMap(({ status, schema, contentType }) =>
-      schema === undefined && contentType !== undefined ? [{ status, contentType }] : []
+      schema.isNothing()
+        ? contentType.map((mediaType) => [{ status, contentType: mediaType }]).valueOr([])
+        : []
     )
 
     this.empty = responses.flatMap(({ status, contentType }) =>
-      contentType === undefined ? [{ status }] : []
+      contentType.isNothing() ? [{ status }] : []
     )
   }
 }

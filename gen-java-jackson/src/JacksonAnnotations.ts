@@ -1,3 +1,5 @@
+import { List } from '@skmtc/core/List'
+import { nothing, Present } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Stringable } from '@skmtc/core/Stringable'
 import {
@@ -5,7 +7,6 @@ import {
   JavaElementArray,
   JavaElementValue,
 } from '@skmtc/lang-java/JavaAnnotation'
-import { JavaList } from '@skmtc/lang-java/JavaList'
 import { JavaStringLiteral } from '@skmtc/lang-java/JavaStringLiteral'
 import { JavaMember, JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
 import {
@@ -21,11 +22,12 @@ import {
   JSON_TYPE_NAME,
   JSON_VALUE,
 } from './lib.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type AnnotationArgs = {
   context: GenerateContextType
   /** The file that writes the annotation, which imports its type. */
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /**
@@ -42,7 +44,7 @@ export class JacksonProperty extends JavaAnnotation {
         destinationPath,
         qualifiedName: JSON_PROPERTY,
       }),
-      arguments: new JavaStringLiteral(key),
+      arguments: new Present(new JavaStringLiteral(key)),
     })
   }
 }
@@ -62,10 +64,9 @@ export class JacksonOmitNull extends JavaAnnotation {
 
     super({
       name: jsonInclude,
-      arguments: new JavaMember({
-        owner: jsonInclude,
-        name: 'Include.NON_NULL',
-      }),
+      arguments: new Present(
+        new JavaMember({ owner: jsonInclude, name: 'Include.NON_NULL' }),
+      ),
     })
   }
 }
@@ -83,7 +84,9 @@ export class JacksonIgnoreUnknown extends JavaAnnotation {
         destinationPath,
         qualifiedName: JSON_IGNORE_PROPERTIES,
       }),
-      arguments: new JavaElementValue({ name: 'ignoreUnknown', value: true }),
+      arguments: new Present(
+        new JavaElementValue({ name: 'ignoreUnknown', value: true }),
+      ),
     })
   }
 }
@@ -97,6 +100,7 @@ export class JacksonValue extends JavaAnnotation {
         destinationPath,
         qualifiedName: JSON_VALUE,
       }),
+      arguments: nothing,
     })
   }
 }
@@ -116,10 +120,15 @@ export class JacksonDelegatingCreator extends JavaAnnotation {
 
     super({
       name: jsonCreator,
-      arguments: new JavaElementValue({
-        name: 'mode',
-        value: new JavaMember({ owner: jsonCreator, name: 'Mode.DELEGATING' }),
-      }),
+      arguments: new Present(
+        new JavaElementValue({
+          name: 'mode',
+          value: new JavaMember({
+            owner: jsonCreator,
+            name: 'Mode.DELEGATING',
+          }),
+        }),
+      ),
     })
   }
 }
@@ -136,6 +145,7 @@ export class JacksonEnumDefault extends JavaAnnotation {
         destinationPath,
         qualifiedName: JSON_ENUM_DEFAULT_VALUE,
       }),
+      arguments: nothing,
     })
   }
 }
@@ -156,7 +166,9 @@ export class JacksonAlwaysInclude extends JavaAnnotation {
 
     super({
       name: jsonInclude,
-      arguments: new JavaMember({ owner: jsonInclude, name: 'Include.ALWAYS' }),
+      arguments: new Present(
+        new JavaMember({ owner: jsonInclude, name: 'Include.ALWAYS' }),
+      ),
     })
   }
 }
@@ -170,6 +182,7 @@ export class JacksonAnySetter extends JavaAnnotation {
         destinationPath,
         qualifiedName: JSON_ANY_SETTER,
       }),
+      arguments: nothing,
     })
   }
 }
@@ -183,6 +196,7 @@ export class JacksonAnyGetter extends JavaAnnotation {
         destinationPath,
         qualifiedName: JSON_ANY_GETTER,
       }),
+      arguments: nothing,
     })
   }
 }
@@ -202,7 +216,7 @@ export class JacksonTypeName extends JavaAnnotation {
         destinationPath,
         qualifiedName: JSON_TYPE_NAME,
       }),
-      arguments: new JavaStringLiteral(value),
+      arguments: new Present(new JavaStringLiteral(value)),
     })
   }
 }
@@ -233,20 +247,22 @@ export class JacksonTypeInfo extends JavaAnnotation {
 
     super({
       name: jsonTypeInfo,
-      arguments: JavaList.toArguments([
-        new JavaElementValue({
-          name: 'use',
-          value: new JavaMember({ owner: jsonTypeInfo, name: 'Id.NAME' }),
-        }),
-        new JavaElementValue({
-          name: 'property',
-          value: new JavaStringLiteral(property),
-        }),
-        new JavaElementValue({
-          name: 'defaultImpl',
-          value: new JavaMember({ owner: defaultType, name: 'class' }),
-        }),
-      ]),
+      arguments: new Present(
+        new List([
+          new JavaElementValue({
+            name: 'use',
+            value: new JavaMember({ owner: jsonTypeInfo, name: 'Id.NAME' }),
+          }),
+          new JavaElementValue({
+            name: 'property',
+            value: new JavaStringLiteral(property),
+          }),
+          new JavaElementValue({
+            name: 'defaultImpl',
+            value: new JavaMember({ owner: defaultType, name: 'class' }),
+          }),
+        ]),
+      ),
     })
   }
 }
@@ -274,21 +290,25 @@ export class JacksonSubTypes extends JavaAnnotation {
 
     super({
       name: jsonSubTypes,
-      arguments: new JavaElementArray(
-        variants.map(({ type, value }) =>
-          new JavaAnnotation({
-            name: new JavaMember({ owner: jsonSubTypes, name: 'Type' }),
-            arguments: JavaList.toArguments([
-              new JavaElementValue({
-                name: 'value',
-                value: new JavaMember({ owner: type, name: 'class' }),
-              }),
-              new JavaElementValue({
-                name: 'name',
-                value: new JavaStringLiteral(value),
-              }),
-            ]),
-          })
+      arguments: new Present(
+        new JavaElementArray(
+          variants.map(({ type, value }) =>
+            new JavaAnnotation({
+              name: new JavaMember({ owner: jsonSubTypes, name: 'Type' }),
+              arguments: new Present(
+                new List([
+                  new JavaElementValue({
+                    name: 'value',
+                    value: new JavaMember({ owner: type, name: 'class' }),
+                  }),
+                  new JavaElementValue({
+                    name: 'name',
+                    value: new JavaStringLiteral(value),
+                  }),
+                ]),
+              ),
+            })
+          ),
         ),
       ),
     })

@@ -47,7 +47,7 @@ export class PhpDtoRefTarget {
       ref,
     })
 
-    const nullable = modifiers.nullable === true || isNullable
+    const nullable = modifiers.nullable || isNullable
     const pointer = toRefPointer(ref)
 
     // One step from the `$ref`: the component as the document writes it. A

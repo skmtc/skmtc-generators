@@ -158,11 +158,11 @@ Deno.test("dangling refs - the contents page's Authentication list marks a secur
   const index = new TopHeader({
     context: toGenerateContext({ oasDocument: parsed }),
     title: 'Dangling',
-    version: undefined,
+    version: nothing,
     description: nothing,
     servers: [],
-    externalDocs: undefined,
-    securitySchemes: parsed.value.components?.securitySchemes
+    externalDocs: nothing,
+    securitySchemes: parsed.value.components.securitySchemes
   })
 
   assertStringIncludes(`${index}`, '## Authentication\n\n- `key` (unresolved $ref)\n- `bearer` — HTTP bearer')

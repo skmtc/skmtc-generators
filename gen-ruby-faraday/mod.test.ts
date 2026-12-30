@@ -679,3 +679,135 @@ Deno.test('the two copies of the hand-written OMIT are the same file', async () 
     ),
   )
 })
+
+// The model is `Models::PetsService`, so nothing clashes.
+Deno.test('a model with the name of a service is in the module of the models, and the service keeps its name', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        get: {
+          tags: ['pets'],
+          responses: {
+            '200': {
+              description: 'ok',
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/PetsService' } },
+              },
+            },
+          },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        PetsService: { type: 'object', properties: { name: { type: 'string' } } },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
+
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'pet_store/models.generated.rb',
+    'pet_store/models/pets_service.generated.rb',
+    'pet_store/pets_service.generated.rb',
+    'pet_store/services.generated.rb',
+  ])
+
+  assertStringIncludes(
+    artifacts['pet_store/pets_service.generated.rb'],
+    'class PetsService < Service',
+  )
+  // The module loads the file of the class.
+  assertStringIncludes(
+    artifacts['pet_store/services.generated.rb'],
+    'autoload :PetsService, ::File.expand_path("pets_service.generated.rb", __dir__)',
+  )
+  assertStringIncludes(artifacts['pet_store/pets_service.generated.rb'], 'Models::PetsService')
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'DUPLICATE_NAME'), [])
+})
+
+Deno.test('two operations that give one method name: the second has a number and a warning', () => {
+  const toPath = (...names: string[]) => ({
+    get: {
+      tags: ['things'],
+      parameters: names.map((name) => ({
+        name,
+        in: 'path',
+        required: true,
+        schema: { type: 'string' },
+      })),
+      responses: { '204': { description: 'done' } },
+    },
+  })
+
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'One name', version: '1.0.0' },
+    paths: {
+      '/orders': toPath(),
+      '/orders.': toPath(),
+      '/envelope/{envelope_id}': toPath('envelope_id'),
+      '/envelope/{envelopeID}': toPath('envelopeID'),
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const output = Object.values(artifacts).join('\n')
+
+  assertStringIncludes(output, 'def get_api_orders\n')
+  assertStringIncludes(output, 'def get_api_orders2\n')
+  assertStringIncludes(output, 'def get_api_envelope_envelope_id(')
+  assertStringIncludes(output, 'def get_api_envelope_envelope_id2(')
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})
+
+// The params of the service held its accessor, so two tags that give one class
+// and two accessors gave one service with two params, and the run stopped.
+const oneServiceTags = [
+  { tags: ['OAuth2', 'OAuth 2'], className: 'OAuth2Service', file: 'o_auth2_service', accessor: 'o_auth2' },
+  { tags: ['v 1', 'v1'], className: 'V1Service', file: 'v1_service', accessor: 'v_1' },
+]
+
+oneServiceTags.forEach(({ tags: [first, second], className, file, accessor }) => {
+  Deno.test(`the tags '${first}' and '${second}' share one service, with the accessor of the first tag`, () => {
+    const { artifacts, manifest } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Tags', version: '1.0.0' },
+      paths: {
+        '/a': { get: { tags: [first], responses: { '204': { description: 'done' } } } },
+        '/b': { get: { tags: [second], responses: { '204': { description: 'done' } } } },
+      },
+    })
+
+    assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+
+    const service = artifacts[`pet_store/${file}.generated.rb`]
+    const services = artifacts['pet_store/services.generated.rb']
+
+    assertStringIncludes(service, `class ${className} < Service`)
+    assertStringIncludes(service, 'def get_api_a\n')
+    assertStringIncludes(service, 'def get_api_b\n')
+    assertStringIncludes(services, `@${accessor} ||= ${className}.new(self)`)
+    assertEquals(services.match(/\.new\(self\)/g)?.length, 1)
+  })
+})
+
+// The accessor was the one of the first tag of the document, also when the run
+// leaves out each operation of that tag.
+Deno.test('the tag of an operation that the run leaves out does not name the accessor', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Tags', version: '1.0.0' },
+    paths: {
+      '/a': { get: { tags: ['v 1'], responses: { '204': { description: 'done' } } } },
+      '/b': { get: { tags: ['v1'], responses: { '204': { description: 'done' } } } },
+    },
+  }, { '/a': { get: [] } })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+  assertStringIncludes(artifacts['pet_store/services.generated.rb'], '@v1 ||= V1Service.new(self)')
+})

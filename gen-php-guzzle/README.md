@@ -231,10 +231,11 @@ method has a `@throws` line for each of the three.
   names both classes. Give the model another name in the document or with an
   overlay. Or change the name of the hand-written class in `src/base.ts` of a
   clone.
-- Two paths that give one method name fail the run with
-  `Registered definition mismatch`: `/orders` beside `/orders/`, or
-  `/application.changeStage` beside `/application.change_stage`. Give one of the
-  two another path with an overlay, or change the name in a clone.
+- Two paths that give one method name both get a method: `/orders` beside
+  `/orders/`, or `/application.changeStage` beside
+  `/application.change_stage`. The second one has a number (`getApiOrders2`),
+  and the run gives a `DUPLICATE_NAME` warning. To choose the names, give one of
+  the two another path with an overlay, or change the name in a clone.
 - PHP reads the name of a class and of a method in any case. Two tags that
   differ in case only (`petStore` and `petstore`) give two methods of the
   client. PHP reads them as one, and reports `Cannot redeclare`. Give one of the

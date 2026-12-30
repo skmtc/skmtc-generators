@@ -37,6 +37,9 @@ pointer for a value that can be absent.
 | A `oneOf` or an `anyOf` | `json.RawMessage` |
 | A `$ref` | The name of the model |
 
+`additionalProperties: true` and `additionalProperties: {}` mean the same
+and give the same output: `T` is `any`.
+
 Each model is in a file of its own (`order.generated.go`), and every file
 is in one folder. The files of one folder are one Go package, so a model
 refers to another one with no import.

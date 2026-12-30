@@ -6,10 +6,11 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasIntersection } from '@skmtc/core/OasIntersection'
 import { toValibotValue } from './Valibot.ts'
 import { applyModifiers } from './applyModifiers.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ValibotIntersectionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasIntersection
   modifiers: Modifiers
   generatorKey: GeneratorKey

@@ -1,6 +1,6 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
 import type { OasInteger } from '@skmtc/core/OasInteger'
 import type { OasNumber } from '@skmtc/core/OasNumber'
@@ -24,14 +24,14 @@ import type { PhpDtoValueArgs } from './types.ts'
 export class PhpDtoString extends PhpSnippet {
   type = 'string' as const
   /** The PHP type with no `?`. A union of scalars names it. */
-  scalar = 'string'
+  scalar = new Present('string')
   // format + enums are part of the TypeSystemString contract peers rely on.
   format: Maybe<string>
   enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   annotation: PhpDtoNullable
   /** The PHP type says all there is. */
-  doc = undefined
+  doc = nothing
   read: PhpDtoPlainRead
   write: Stringable
 
@@ -58,10 +58,10 @@ export class PhpDtoString extends PhpSnippet {
 export class PhpDtoNumber extends PhpSnippet {
   type = 'number' as const
   /** The PHP type with no `?`. A union of scalars names it. */
-  scalar = 'float'
+  scalar = new Present('float')
   modifiers: Modifiers
   annotation: PhpDtoNullable
-  doc = undefined
+  doc = nothing
   read: PhpDtoPlainRead
   write: Stringable
 
@@ -90,10 +90,10 @@ export class PhpDtoNumber extends PhpSnippet {
 export class PhpDtoInteger extends PhpSnippet {
   type = 'integer' as const
   /** The PHP type with no `?`. A union of scalars names it. */
-  scalar = 'int'
+  scalar = new Present('int')
   modifiers: Modifiers
   annotation: PhpDtoNullable
-  doc = undefined
+  doc = nothing
   read: PhpDtoPlainRead
   write: Stringable
 
@@ -118,10 +118,10 @@ export class PhpDtoInteger extends PhpSnippet {
 export class PhpDtoBoolean extends PhpSnippet {
   type = 'boolean' as const
   /** The PHP type with no `?`. A union of scalars names it. */
-  scalar = 'bool'
+  scalar = new Present('bool')
   modifiers: Modifiers
   annotation: PhpDtoNullable
-  doc = undefined
+  doc = nothing
   read: PhpDtoPlainRead
   write: Stringable
 
@@ -153,8 +153,8 @@ export class PhpDtoBoolean extends PhpSnippet {
 export class PhpDtoUnknown extends PhpSnippet {
   type = 'unknown' as const
   /** Not a scalar: a union with this member is `mixed`. */
-  scalar = undefined
-  doc = undefined
+  scalar = nothing
+  doc = nothing
   read: PhpDtoPlainRead
   write: Stringable
 
@@ -177,8 +177,8 @@ export class PhpDtoUnknown extends PhpSnippet {
 export class PhpDtoVoid extends PhpSnippet {
   type = 'void' as const
   /** Not a scalar: a union with this member is `mixed`. */
-  scalar = undefined
-  doc = undefined
+  scalar = nothing
+  doc = nothing
   read: PhpDtoPlainRead
   write: Stringable
 
@@ -205,9 +205,9 @@ export class PhpDtoVoid extends PhpSnippet {
 export class PhpDtoCustom extends PhpSnippet {
   type = 'custom' as const
   /** Not a scalar: a union with this member is `mixed`. */
-  scalar = undefined
+  scalar = nothing
   value: CustomValue
-  doc = undefined
+  doc = nothing
   read: PhpDtoPlainRead
   write: Stringable
 

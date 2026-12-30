@@ -1,25 +1,26 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
+import type { SchemaToValueFn } from '@skmtc/core/TypeSystem'
 import { createEnum } from '@skmtc/lang-rust/createIdentifier'
-import { defineAndRegister } from '@skmtc/lang-rust/register'
 import { RsAttribute, RsNameValue } from '@skmtc/lang-rust/RsAttribute'
 import { RsEnum, RsUnitVariant } from '@skmtc/lang-rust/RsEnum'
-import { rust } from '@skmtc/lang-rust/RsLang'
 import { RsNameScope } from '@skmtc/lang-rust/RsNameScope'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
 import { RsOption } from '@skmtc/lang-rust/RsType'
-import { toInlineEnumName, toVariantName } from './base.ts'
+import { RsSerdeBase, toInlineEnumName, toVariantName } from './base.ts'
+import { toRsSerdeDeclaration } from './RsSerde.ts'
 import { ENUM_TRAITS, RsSerdeDerive } from './RsSerdeDerive.ts'
 import { StringEnum } from './StringEnum.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RsSerdeStringArgs = {
   context: GenerateContextType
   stringSchema: OasString
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
@@ -56,12 +57,12 @@ export class RsSerdeString extends RsSnippet {
     this.enums = stringSchema.enums
     this.modifiers = modifiers
 
-    const { values, isEmpty } = new StringEnum(stringSchema)
+    const { isEmpty } = new StringEnum(stringSchema)
 
     this.annotation = new RsOption({
       type: isEmpty
         ? 'String'
-        : new RsSerdeInlineEnum({ context, generatorKey, destinationPath, stringSchema, values }),
+        : new RsSerdeInlineEnum({ context, destinationPath, stringSchema }),
       modifiers,
     })
   }
@@ -85,7 +86,9 @@ export class RsSerdeDeclaredString extends RsSnippet {
   format: Maybe<string>
   enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
-  // The attributes above the declaration: the projection reads them here.
+  // The comment and the attributes above the declaration: the projection
+  // and Rust's definition read them here.
+  description: Maybe<string>
   attributes: RsSerdeEnum['attributes']
   value: RsSerdeEnum | 'String'
 
@@ -105,12 +108,15 @@ export class RsSerdeDeclaredString extends RsSnippet {
 
     const { values, isEmpty } = new StringEnum(stringSchema)
 
-    const declared = isEmpty
-      ? undefined
-      : new RsSerdeEnum({ context, generatorKey, destinationPath, stringSchema, values })
+    const declared: Maybe<RsSerdeEnum> = isEmpty
+      ? nothing
+      : new Present(
+        new RsSerdeEnum({ context, generatorKey, destinationPath, stringSchema, values }),
+      )
 
-    this.attributes = declared?.attributes ?? []
-    this.value = declared ?? 'String'
+    this.description = stringSchema.description
+    this.attributes = declared.map(({ attributes }) => attributes).valueOr([])
+    this.value = declared.valueOr('String')
   }
 
   override toString(): string {
@@ -121,7 +127,7 @@ export class RsSerdeDeclaredString extends RsSnippet {
 type RsSerdeEnumArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  destinationPath: string
+  destinationPath: WorkspacePath
   stringSchema: OasString
   values: string[]
 }
@@ -143,9 +149,6 @@ type RsSerdeEnumArgs = {
  * serde refuses a value that is not a variant.
  */
 export class RsSerdeEnum extends RsSnippet {
-  // The comment and the attributes above the declaration: Rust's
-  // definition reads them here.
-  description: Maybe<string>
   attributes: RsSerdeDerive[]
   variants: RsSerdeEnumVariant[]
   value: RsEnum
@@ -154,8 +157,6 @@ export class RsSerdeEnum extends RsSnippet {
     { context, generatorKey, destinationPath, stringSchema, values }: RsSerdeEnumArgs,
   ) {
     super({ context, generatorKey, stackTrail: stringSchema.stackTrail.clone() })
-
-    this.description = stringSchema.description
 
     this.attributes = [
       new RsSerdeDerive({ context, destinationPath, traits: ENUM_TRAITS }),
@@ -174,6 +175,23 @@ export class RsSerdeEnum extends RsSnippet {
   override toString(): string {
     return `${this.value}`
   }
+}
+
+/**
+ * The enum of an inline string, as `insert` declares it in the file that
+ * has the string. The router is read when it is called: it imports this
+ * file.
+ */
+class RsSerdeInlineEnumModel extends RsSerdeBase {
+  static schemaToValueFn: SchemaToValueFn = (args) => toRsSerdeDeclaration(args)
+
+  static createIdentifier = createEnum
+}
+
+type RsSerdeInlineEnumArgs = {
+  context: GenerateContextType
+  destinationPath: WorkspacePath
+  stringSchema: OasString
 }
 
 /**
@@ -199,40 +217,29 @@ export class RsSerdeEnum extends RsSnippet {
 class RsSerdeInlineEnum extends RsSnippet {
   name: string
 
-  constructor(
-    { context, generatorKey, destinationPath, stringSchema, values }: RsSerdeEnumArgs,
-  ) {
-    super({ context, generatorKey })
+  constructor({ context, destinationPath, stringSchema }: RsSerdeInlineEnumArgs) {
+    super({ context })
 
     const pointer = stringSchema.stackTrail.toSchemaPointer()
     const asked = toInlineEnumName(pointer)
 
-    // A second walk of the string gets the declaration of the first. Two
-    // places can ask for one name (`kind` and `Kind` are both `…Kind`), and
-    // `claimInlineName` gives them one name. The second place then takes
+    // `insert` declares the enum once, and a second walk of the string gets
+    // that one. Two places can ask for one name (`kind` and `Kind` are both
+    // `…Kind`), and the second then gets the enum of the first. So it takes
     // the next name that is free or that is its own.
     const toName = (counter: number): string => {
-      const name = context.claimInlineName({
+      const inserted = context.insert({
+        projection: RsSerdeInlineEnumModel,
+        schema: stringSchema,
         name: counter === 1 ? asked : `${asked}${counter}`,
         destinationPath,
-        lang: rust,
       })
 
-      const found = context.findDefinition({ name, exportPath: destinationPath })
+      const value = inserted.toValue()
 
-      if (found === undefined) {
-        defineAndRegister(context, {
-          identifier: createEnum(name),
-          value: new RsSerdeEnum({ context, generatorKey, destinationPath, stringSchema, values }),
-          destinationPath,
-        })
-
-        return name
-      }
-
-      return found.value instanceof RsSerdeEnum &&
-          found.value.stackTrail.toSchemaPointer() === pointer
-        ? name
+      return value instanceof RsSerdeDeclaredString &&
+          value.stackTrail.toSchemaPointer() === pointer
+        ? inserted.toName()
         : toName(counter + 1)
     }
 
@@ -258,6 +265,7 @@ class RsSerdeEnumVariant {
   constructor({ name, value }: RsSerdeEnumVariantArgs) {
     this.variant = new RsUnitVariant({
       name,
+      description: nothing,
       attributes: [
         new RsAttribute({
           name: 'serde',

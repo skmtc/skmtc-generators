@@ -1,9 +1,12 @@
 import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { withVariant } from '@skmtc/core/withVariant'
-import type { SwiftIdentifierType } from '@skmtc/lang-swift/SwiftIdentifier'
+import { toSwiftIndexBase } from '@skmtc/lang-swift/toSwiftIndexBase'
+import { toSwiftOasOperationProjectionBase } from '@skmtc/lang-swift/toSwiftOasOperationProjectionBase'
+import denoJson from '../deno.json' with { type: 'json' }
+import type { EnrichmentSchema } from './enrichments.ts'
+import type { ServiceMethod } from './ServiceMethod.ts'
 import { SwiftName } from '@skmtc/lang-swift/SwiftName'
-import { Service } from './Service.ts'
 
 // '@/' is the project's basePath: the folder of the Swift module. Every
 // generated file is in that module, with the hand-written
@@ -64,7 +67,7 @@ export const RESPONSE_TYPE = 'Response'
 
 /** The service of an operation: its first tag. */
 export const toTag = (operation: OasOperation): string =>
-  operation.tags?.[0] ?? 'default'
+  operation.tags[0] ?? 'default'
 
 /**
  * The members of the hand-written `APIClient`, which a service of the
@@ -87,8 +90,8 @@ const clientMembers: ReadonlySet<string> = new Set([
  * named as a member of the client gets the suffix `API`:
  * `client.sessionAPI`.
  */
-export const toAccessorName = (operation: OasOperation): string => {
-  const name = new SwiftName(toTag(operation)).toMember()
+const toAccessorName = (tag: string): string => {
+  const name = new SwiftName(tag).toMember()
 
   return clientMembers.has(name) ? `${name}API` : name
 }
@@ -99,12 +102,22 @@ export const toAccessorName = (operation: OasOperation): string => {
  * too (`EvaluationServiceService`): real documents have a model with the
  * name of such a tag, and one name for both fails the run.
  */
-export const toServiceName = (operation: OasOperation): string =>
-  `${new SwiftName(toTag(operation)).toType()}Service`
+export const toServiceName = (tag: string): string => `${new SwiftName(tag).toType()}Service`
 
-/** The file of a service, which holds its struct, its methods and its property of the client. */
-export const toServicePath = (operation: OasOperation): string =>
-  `@/${toServiceName(operation)}.swift`
+/** What says which service it is: the names that its tag gives. */
+export type ServiceParams = {
+  /** The type of the service: `PetsService`. */
+  serviceName: string
+  /** The property of the client that gives the service: `pets`. */
+  accessorName: string
+}
+
+/** The service of an operation, as the entry asks for it. */
+export const toServiceParams = (operation: OasOperation): ServiceParams => {
+  const tag = toTag(operation)
+
+  return { serviceName: toServiceName(tag), accessorName: toAccessorName(tag) }
+}
 
 /**
  * The method of an operation, from its method and path, never from
@@ -116,46 +129,6 @@ export const toMethodName = (
 ): string =>
   new SwiftName(withVariant(toEndpointName(operation), variant)).toMember()
 
-// The config of the two bases. `Service.ts` and this file import each
-// other, so these are function declarations: a declaration is ready
-// before either file runs.
-
-type IdentityArgs = {
-  operation: OasOperation
-  variant: string
-}
-
-/** The name of the Index: the service of the operation's tag. */
-export function toServiceIdentifierName({ operation }: IdentityArgs): string {
-  return toServiceName(operation)
-}
-
-/** A service is a struct. */
-export function toServiceIdentifierType(): SwiftIdentifierType {
-  return { type: 'struct' }
-}
-
-/** The file of the Index. */
-export function toServiceExportPath({ operation }: IdentityArgs): string {
-  return toServicePath(operation)
-}
-
-/** The name of a member of the Index: the method of the operation. */
-export function toMethodIdentifierName(
-  { operation, variant }: IdentityArgs,
-): string {
-  return toMethodName(operation, variant)
-}
-
-/** A method is a function. */
-export function toMethodIdentifierType(): SwiftIdentifierType {
-  return { type: 'func' }
-}
-
-/** The Index that gets each method: the service. */
-export function toMethodIndex(): typeof Service {
-  return Service
-}
 
 /** The Swift name of a parameter of a method: `X-Request-Id` is `xRequestId`. */
 export const toParameterName = (name: string): string =>
@@ -222,3 +195,18 @@ export const RESERVED_NAMES: readonly string[] = [
   toParameterName(BODY_TYPE),
   toParameterName(RESPONSE_TYPE),
 ]
+
+// The Index of the methods of one tag. Its params say which tag.
+export const ServiceBase = toSwiftIndexBase<ServiceMethod, ServiceParams>({
+  id: denoJson.name,
+  toIdentifierName: ({ params }) => params.serviceName,
+  toIdentifierType: () => ({ type: 'struct' }),
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${name}.swift`),
+})
+
+/** The base of the method of an operation. It has no file of its own: the entry inserts it into its service. */
+export const ServiceMethodBase = toSwiftOasOperationProjectionBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation, variant }) => toMethodName(operation, variant),
+  toIdentifierType: () => ({ type: 'func' }),
+})

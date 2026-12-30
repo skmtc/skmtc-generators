@@ -463,8 +463,12 @@ type AllowedArgs = {
   router: Unit | undefined
 }
 
-/** The static of a model projection that core calls for the value of a schema. */
-const CORE_STATIC = /\.schemaToValueFn$/
+/**
+ * A static of a projection class that core calls: the one for the value of a
+ * schema, and the three that a class overrides to change the name, the kind
+ * or the file of its definition.
+ */
+const CORE_STATIC = /\.(schemaToValueFn|toIdentifierName|toIdentifierType|toExportPath)$/
 
 /**
  * Whether a function outside a class has a reason that a class cannot give:

@@ -1,5 +1,5 @@
 import { List } from '@skmtc/core/List'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { NamedParameter } from './OperationParameters.ts'
 
@@ -28,7 +28,8 @@ export class MethodDescription {
   summary: Maybe<Paragraph>
   description: Maybe<Paragraph>
   route: Route
-  arguments: Arguments | NoArguments
+  /** `nothing` when the document describes no argument: the comment ends with the request. */
+  arguments: Maybe<Arguments>
 
   constructor({ operation, parameters }: MethodDescriptionArgs) {
     const described = new List<Argument>(
@@ -41,7 +42,7 @@ export class MethodDescription {
     this.summary = operation.summary.map((text) => new Paragraph(text))
     this.description = operation.description.map((text) => new Paragraph(text))
     this.route = new Route(operation)
-    this.arguments = described.isNothing() ? new NoArguments() : new Arguments(described)
+    this.arguments = described.isNothing() ? nothing : new Present(new Arguments(described))
   }
 
   toString(): string {
@@ -101,12 +102,6 @@ ${this.lines}`
   }
 }
 
-/** The document describes no argument of the method: the comment ends with the request. */
-class NoArguments {
-  toString(): string {
-    return ''
-  }
-}
 
 type ArgumentArgs = {
   /** The name of the parameter in the method. */

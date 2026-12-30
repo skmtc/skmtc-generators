@@ -1,12 +1,12 @@
 import { toJsonContent } from '@skmtc/core/jsonMediaType'
 import type { OasMediaType } from '@skmtc/core/OasMediaType'
-import type { OasSchema } from '@skmtc/core/OasSchema'
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 
 type Content = {
   /** The media types worth listing: none for no content, or for the plain single `application/json`. */
   listedMediaTypes: string[]
-  schema: OasSchema | OasRef<'schema'> | undefined
+  schema: Maybe<OasRef<'schema'>>
 }
 
 /**
@@ -17,13 +17,12 @@ type Content = {
  * (form uploads, binary, custom types); the schema still renders once (rare
  * per-media-type schema divergence is not expanded).
  */
-export const toContent = (content: Record<string, OasMediaType> | undefined): Content => {
-  const mediaTypes = Object.keys(content ?? {})
-  const first = mediaTypes[0]
-  const schema =
-    toJsonContent(content)?.schema ??
-    (first !== undefined ? content?.[first]?.schema : undefined)
+export const toContent = (content: Readonly<Record<string, OasMediaType>>): Content => {
+  const mediaTypes = Object.keys(content)
+  const [first] = mediaTypes
+  const jsonSchema = toJsonContent(content).map(({ schema }) => schema)
+  const firstSchema = Maybe.fromUndefined(Object.values(content)[0]).map(({ schema }) => schema)
   const plainJson = mediaTypes.length === 1 && first === 'application/json'
 
-  return { listedMediaTypes: plainJson ? [] : mediaTypes, schema }
+  return { listedMediaTypes: plainJson ? [] : mediaTypes, schema: jsonSchema.or(firstSchema) }
 }

@@ -9,10 +9,11 @@ import { ScalaGeneric } from '@skmtc/lang-scala/ScalaGeneric'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
 import { scalaTypes } from '@skmtc/lang-scala/scalaTypes'
 import { API_ERROR_NAME, REQUEST_TYPE } from './base.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ResponseReadArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
   /** Where the type is written: the file of the service declares an inline enum of one value. */
   place: ScalaCircePlace

@@ -2,10 +2,8 @@ import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { bloodJsonProjections } from '@skmtc/gen-blood-json'
 import denoJson from '../deno.json' with { type: 'json' }
-// The first file of the generator to load: `base.ts` and `ApiService.ts`
-// import each other, and `ApiService.ts` must load first (see
-// `ApiOperationBase` in `base.ts`).
-import './ApiService.ts'
+import { ApiService } from './ApiService.ts'
+import { toServiceParams } from './base.ts'
 import { ApiOperation } from './ApiOperation.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 
@@ -22,7 +20,12 @@ export const bloodHttpEntry = toOasOperationEntry<EnrichmentSchema>({
   projections: bloodHttpProjections,
   // Each operation gives a function of the service of its tag.
   transform({ context, operation, variant }) {
-    context.insertOperation({ projection: ApiOperation, operation, variant })
+    const service = context.insert({
+      projection: ApiService,
+      params: toServiceParams(operation, variant),
+    })
+
+    service.toValue().insert({ projection: ApiOperation, operation, variant })
   },
   // Blood allows one parameter between two slashes. It refuses the whole
   // service for a path such as `/{from}-{to}.json`, so leave that one out.

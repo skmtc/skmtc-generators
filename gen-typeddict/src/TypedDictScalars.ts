@@ -10,6 +10,7 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { applyModifiers } from './modifiers.ts'
 import { TypedDictLiteral } from './TypedDictLiteral.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ScalarArgs<Schema> = {
   context: GenerateContextType
@@ -18,7 +19,7 @@ type ScalarArgs<Schema> = {
   generatorKey: GeneratorKey
 }
 
-type EnumScalarArgs<Schema> = ScalarArgs<Schema> & { destinationPath: string }
+type EnumScalarArgs<Schema> = ScalarArgs<Schema> & { destinationPath: WorkspacePath }
 
 export class TypedDictNumber extends PySnippet {
   type = 'number' as const
@@ -115,7 +116,7 @@ export class TypedDictBoolean extends PySnippet {
 type TypedDictUnknownArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  schema?: OasSchema | OasRef<'schema'>
+  schema: OasSchema | OasRef<'schema'>
 }
 
 /** A schema that says nothing about its value. It never throws. */
@@ -123,7 +124,7 @@ export class TypedDictUnknown extends PySnippet {
   type = 'unknown' as const
 
   constructor({ context, generatorKey, schema }: TypedDictUnknownArgs) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
   }
 
   override toString(): string {

@@ -1,7 +1,8 @@
+import { List } from '@skmtc/core/List'
+import { type Maybe, Present } from '@skmtc/core/Nothing'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { RsBlock } from '@skmtc/lang-rust/RsBlock'
 import { RsReceiver } from '@skmtc/lang-rust/RsFunction'
-import { RsList } from '@skmtc/lang-rust/RsList'
 import { BODY_PARAMETER, ClientMethodBase } from './base.ts'
 import { ClientRequest } from './ClientRequest.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -38,9 +39,9 @@ import { OperationParameters } from './OperationParameters.ts'
  */
 export class ClientMethod extends ClientMethodBase {
   // The comment above the declaration: Rust's definition reads it here.
-  description: MethodDescription
+  description: Maybe<MethodDescription>
   /** `&self`, then one parameter for each value of the request. */
-  parameters: RsList<RsReceiver | MethodParameter>
+  parameters: List<RsReceiver | MethodParameter>
   result: MethodResult
   request: ClientRequest
   /** The braces of the method, around the request. */
@@ -54,9 +55,9 @@ export class ClientMethod extends ClientMethodBase {
 
     const parameters = new OperationParameters(operation).all
 
-    this.description = new MethodDescription({ operation, parameters })
+    this.description = new Present(new MethodDescription({ operation, parameters }))
 
-    this.parameters = RsList.toArguments([
+    this.parameters = new List([
       new RsReceiver(),
       ...parameters.map(({ parameter, name, required }) =>
         new MethodParameter({
@@ -72,8 +73,8 @@ export class ClientMethod extends ClientMethodBase {
           context,
           destinationPath,
           name: BODY_PARAMETER,
-          schema,
-          required: requestBody.required === true,
+          schema: schema.origin === 'root' ? schema.resolve() : schema,
+          required: requestBody.required,
         })
       ),
     ])

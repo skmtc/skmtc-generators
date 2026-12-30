@@ -16,7 +16,7 @@ type ToOperationDocumentArgs = {
  */
 export const toOperationDocument = ({ parsed, operation }: ToOperationDocumentArgs): string => {
   const context = toGenerateContext({ oasDocument: parsed })
-  const document = context.insertOperation({
+  const document = context.insert({
     projection: OperationDoc,
     operation,
     options: { documentPath: toDocumentPath({ context, operation }) }

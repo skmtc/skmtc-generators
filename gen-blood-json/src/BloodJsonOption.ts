@@ -10,7 +10,7 @@ export class BloodJsonOption {
   type: Stringable
 
   constructor(type: Stringable, { required, nullable }: Modifiers) {
-    this.type = required && nullable !== true ? type : new BloodOption(type)
+    this.type = required && !nullable ? type : new BloodOption(type)
   }
 
   toString(): string {

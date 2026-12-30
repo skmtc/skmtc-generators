@@ -179,6 +179,9 @@ The same service is the contract of a server: write a `layer` for
   `std.json.decode_bytes`.
 - Two parameters that give one Blood name get a number (`id`, `id2`). So
   does a parameter named `body` or `content_type`.
+- A model can have the name of a service (`CakesApi`). The service then gets a
+  number and a file of that name (`CakesApi2` in `cakes_api2.blood`). The run
+  gives a `DUPLICATE_NAME` warning.
 
 ## Change what it writes
 

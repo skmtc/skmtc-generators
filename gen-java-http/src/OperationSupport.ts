@@ -31,18 +31,21 @@ export class OperationSupport {
   hasDeclaredPath: boolean
 
   constructor(operation: OasOperation) {
-    const body = operation.requestBody?.resolve()
-    const response = operation.toSuccessResponse()?.resolve()
+    const hasResponseBody = operation
+      .toSuccessResponse()
+      .map((response) => !isEmpty(response.resolve().content))
+      .valueOr(false)
 
     const pathNames = new Set(
       operation.toParams(['path']).map(({ name }) => name),
     )
 
     this.hasMethod = METHODS.has(operation.method)
-    this.hasJsonBody = body === undefined || body.toSchema() !== undefined
+    this.hasJsonBody = operation.requestBody.isNothing() ||
+      !operation.toRequestBodySchema().isNothing()
 
-    this.hasJsonResponse = isEmpty(response?.content ?? {}) ||
-      response?.toSchema() !== undefined
+    this.hasJsonResponse = !hasResponseBody ||
+      !operation.toSuccessSchema().isNothing()
 
     this.hasDeclaredPath = new JavaPathTemplate(operation.path).placeholders
       .every((name) => pathNames.has(name))

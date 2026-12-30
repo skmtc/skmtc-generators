@@ -1,10 +1,10 @@
+import { List } from '@skmtc/core/List'
 import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { OasString } from '@skmtc/core/OasString'
 import { RsBlock } from '@skmtc/lang-rust/RsBlock'
-import { RsList } from '@skmtc/lang-rust/RsList'
 import { RsStringLiteral } from '@skmtc/lang-rust/RsStringLiteral'
 import { RsTraitImpl } from '@skmtc/lang-rust/RsTraitImpl'
 import { SERDE_TRAITS } from './RsSerdeDerive.ts'
@@ -123,14 +123,12 @@ class TagMatch {
 
 /** The arm of one member: the values of the property that name it, and its variant. */
 class TagArm {
-  values: RsList<RsStringLiteral>
+  values: List<RsStringLiteral>
   variant: string
 
   constructor({ values, variant }: DiscriminatorValues) {
-    this.values = new RsList(
-      values.map((value) => new RsStringLiteral(value)),
-      { separator: ' | ' },
-    )
+    this.values = new List(
+      values.map((value) => new RsStringLiteral(value)), ' | ')
 
     this.variant = variant
   }
@@ -198,7 +196,7 @@ class DiscriminatorValues {
 
     // A target is a `$ref` or the name of a schema. Some documents write
     // an object there: as text it names no member, so the run goes on.
-    const mapped = Object.entries(discriminator.mapping ?? {})
+    const mapped = Object.entries(discriminator.mapping)
       .filter(([, target]) =>
         names.some((name) => target === name || `${target}`.endsWith(`/${name}`))
       )
@@ -207,7 +205,7 @@ class DiscriminatorValues {
     const target = member.resolve()
 
     const property = target instanceof OasObject
-      ? target.properties?.[discriminator.propertyName]?.resolve()
+      ? target.properties[discriminator.propertyName]?.resolve()
       : undefined
 
     const own = property instanceof OasString

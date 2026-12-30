@@ -1,10 +1,13 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
+import { ArktypeSyntax } from './ArktypeSyntax.ts'
 
 type ArktypeNullArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
@@ -15,14 +18,15 @@ type ArktypeNullArgs = {
  */
 export class ArktypeNull extends TsSnippet {
   type = 'null' as const
-  stringSyntax = 'null'
-  atomicStringSyntax = 'null'
+  syntax: Maybe<ArktypeSyntax>
 
   constructor({ context, generatorKey }: ArktypeNullArgs) {
     super({ context, generatorKey })
+
+    this.syntax = new ArktypeSyntax({ context, text: 'null' })
   }
 
   override toString(): string {
-    return JSON.stringify(this.stringSyntax)
+    return `${this.syntax}`
   }
 }

@@ -6,12 +6,13 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasString } from '@skmtc/core/OasString'
 import { applyModifiers } from './modifiers.ts'
 import { JAVA_TIME_PACKAGE, STRING_FORMAT_TYPES } from './lib.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type KotlinStringArgs = {
   context: GenerateContextType
   stringSchema: OasString
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 

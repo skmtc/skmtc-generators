@@ -22,7 +22,7 @@ export class CsStjOptional {
   constructor({ type, modifiers }: CsStjOptionalArgs) {
     this.type = new CsNullable({
       type,
-      nullable: !modifiers.required || modifiers.nullable === true,
+      nullable: !modifiers.required || modifiers.nullable,
     })
   }
 

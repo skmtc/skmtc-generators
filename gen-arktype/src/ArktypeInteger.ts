@@ -1,23 +1,24 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers } from './applyModifiers.ts'
-import { toAtomicSyntax } from './toAtomicSyntax.ts'
+import { ArktypeSyntax } from './ArktypeSyntax.ts'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasInteger } from '@skmtc/core/OasInteger'
+import type { Maybe } from '@skmtc/core/Nothing'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ArktypeIntegerArgs = {
   context: GenerateContextType
   integerSchema: OasInteger
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
 export class ArktypeInteger extends TsSnippet {
   type = 'integer' as const
-  stringSyntax: string
-  atomicStringSyntax: string
+  syntax: Maybe<ArktypeSyntax>
   modifiers: Modifiers
 
   constructor({ context, integerSchema, generatorKey, modifiers }: ArktypeIntegerArgs) {
@@ -27,11 +28,10 @@ export class ArktypeInteger extends TsSnippet {
     // `integer` is not an arktype keyword — the integrality constraint would be
     // `number.integer`. Plain `number` is what this generator has always
     // emitted; tightening it is a separate change.
-    this.stringSyntax = applyModifiers('number', modifiers)
-    this.atomicStringSyntax = toAtomicSyntax(this.stringSyntax)
+    this.syntax = new ArktypeSyntax({ context, text: applyModifiers('number', modifiers) })
   }
 
   override toString(): string {
-    return JSON.stringify(this.stringSyntax)
+    return `${this.syntax}`
   }
 }

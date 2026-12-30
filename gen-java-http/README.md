@@ -216,12 +216,19 @@ Jackson throws one when it cannot read a body. The `HttpClient` throws an
   number too.
 - A parameter that is a word of Java gets an underscore at its end (`class_`).
   The method of `Api` for such a tag gets one too (`api.default_()`).
-- Two operations whose method and path give one method name fail the run. The
-  message is `Registered definition mismatch`.
+- Two operations whose method and path give one method name both get a method.
+  The second one has a number (`getApiOrders2`), and the run gives a
+  `DUPLICATE_NAME` warning.
 - `/orders` beside `/orders/` is such a pair. `/a/{user_id}` beside
   `/a/{user-id}` is one too.
-- A component named `Api`, `ApiClient`, `ApiRequest`, `ApiException` or as a
-  service (`PetsService`) has the file of that class.
+- Two tags that give one class (`DNSSEC` and `DNS SEC` both give
+  `DNSSECService`) share one service. Its method of `Api` is the one of the
+  first one that the run generates (`api.dnssec()`).
+- A component can have the name of a service (`PetsService`) or the name `Api`.
+  The class of the SDK then gets a number and a file of that name
+  (`PetsService2.java`, `Api2.java`). The run gives a `DUPLICATE_NAME` warning.
+- A component named `ApiClient`, `ApiRequest` or `ApiException` has the file of
+  that hand-written class.
 - See the limits of `@skmtc/gen-java-jackson` for the names of models.
 
 ## Change what it writes

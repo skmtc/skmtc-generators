@@ -22,7 +22,7 @@ export type ContentsEntry = {
   title: string
   method: string
   path: string
-  operationId: string | undefined
+  operationId: Maybe<string>
 }
 
 export type Server = {
@@ -30,15 +30,16 @@ export type Server = {
   description: Maybe<string>
 }
 
-type SecuritySchemes = Record<string, OasSecurityScheme | OasRef<'securityScheme'>> | undefined
+/** The security schemes of the document, by name. */
+type SecuritySchemes = Record<string, OasSecurityScheme | OasRef<'securityScheme'>>
 
 type TopHeaderArgs = {
   context: GenerateContextType
   title: string
-  version: string | undefined
+  version: Maybe<string>
   description: Maybe<string>
   servers: Server[]
-  externalDocs: ExternalDocsData | undefined
+  externalDocs: Maybe<ExternalDocsData>
   securitySchemes: SecuritySchemes
 }
 
@@ -56,14 +57,14 @@ export class TopHeader extends SnippetBase {
   constructor({ context, title, version, description, servers, externalDocs, securitySchemes }: TopHeaderArgs) {
     super({ context })
 
-    const schemes = Object.entries(securitySchemes ?? {})
+    const schemes = Object.entries(securitySchemes)
 
     this.blocks = new List<TopHeaderBlock>(
       [
         new Heading({ context, level: 1, text: title }),
-        version !== undefined ? new VersionNote({ context, version }) : nothing,
+        version.map(version => new VersionNote({ context, version })),
         description.map(description => new Description({ context, description })),
-        externalDocs !== undefined ? new ExternalDocs({ context, externalDocs }) : nothing,
+        externalDocs.map(externalDocs => new ExternalDocs({ context, externalDocs })),
         servers.length > 0 ? new ServersSection({ context, servers }) : nothing,
         schemes.length > 0 ? new AuthSection({ context, schemes }) : nothing
       ],
@@ -80,7 +81,7 @@ type TagHeaderArgs = {
   context: GenerateContextType
   tag: string
   description: Maybe<string>
-  externalDocs: ExternalDocsData | undefined
+  externalDocs: Maybe<ExternalDocsData>
 }
 
 /**
@@ -97,7 +98,7 @@ export class TagHeader extends SnippetBase {
       [
         new Heading({ context, level: 1, text: tag }),
         description.map(description => new Description({ context, description })),
-        externalDocs !== undefined ? new ExternalDocs({ context, externalDocs }) : nothing
+        externalDocs.map(externalDocs => new ExternalDocs({ context, externalDocs }))
       ],
       '\n\n'
     )
@@ -304,17 +305,15 @@ class AuthSection extends SnippetBase {
 
     this.heading = new Heading({ context, level: 2, text: 'Authentication' })
     this.schemes = new List(
-      schemes.map(([name, entry]) => {
-        const scheme = safeResolve(entry)
-
-        return new Bullet({
-          context,
-          item:
-            scheme !== undefined
-              ? new AuthScheme({ context, name, scheme })
-              : new UnresolvedAuthScheme({ context, name })
-        })
-      }),
+      schemes.map(
+        ([name, entry]) =>
+          new Bullet({
+            context,
+            item: safeResolve(entry)
+              .map(scheme => new AuthScheme({ context, name, scheme }))
+              .valueOrElse(() => new UnresolvedAuthScheme({ context, name }))
+          })
+      ),
       '\n'
     )
   }

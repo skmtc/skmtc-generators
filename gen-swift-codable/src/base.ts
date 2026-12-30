@@ -6,6 +6,7 @@ import { SwiftName } from '@skmtc/lang-swift/SwiftName'
 import { toSwiftModelProjectionBase } from '@skmtc/lang-swift/toSwiftModelProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 // '@/' is the project's basePath: the folder of the Swift module. Every
 // file of a module reads each type of the module with no import.
@@ -120,7 +121,9 @@ export const SwiftCodableBase = toSwiftModelProjectionBase<EnrichmentSchema>({
   toIdentifierType: () => ({ type: 'typealias' }),
 
   // One file for each model, named after its type.
-  toExportPath({ ref, enrichments, variant }): string {
-    return `@/${this.toIdentifierName({ ref, enrichments, variant })}.swift`
+  toExportPath({ ref, enrichments, variant, toWorkspacePath }): WorkspacePath {
+    const name = this.toIdentifierName({ ref, enrichments, variant })
+
+    return toWorkspacePath(`@/${name}.swift`)
   },
 })

@@ -1,14 +1,14 @@
 {
-  "functions": 78,
-  "mean": 1.56,
-  "max": 6,
+  "functions": 89,
+  "mean": 1.43,
+  "max": 4,
   "over": 0,
   "router": {
     "name": "ErlangJson.ts: toErlangJsonValue",
     "score": 14
   },
   "outsideClass": {
-    "allowed": 8,
+    "allowed": 15,
     "other": []
   },
   "concatenation": {
@@ -20,6 +20,6 @@
   "templates": 0,
   "imports": {
     "barrel": 0,
-    "ownPath": 68
+    "ownPath": 86
   }
 }

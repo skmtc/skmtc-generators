@@ -279,3 +279,58 @@ pub use client::{Client, Error};
 `,
   )
 })
+
+Deno.test('two operations that give one method name: the second has a number and a warning', () => {
+  const toPath = (...names: string[]) => ({
+    get: {
+      tags: ['things'],
+      parameters: names.map((name) => ({
+        name,
+        in: 'path',
+        required: true,
+        schema: { type: 'string' },
+      })),
+      responses: { '204': { description: 'done' } },
+    },
+  })
+
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'One name', version: '1.0.0' },
+    paths: {
+      '/orders': toPath(),
+      '/orders.': toPath(),
+      '/a.changeStage': toPath(),
+      '/a.change_stage': toPath(),
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const output = Object.values(artifacts).join('\n')
+
+  assertStringIncludes(output, 'fn get_api_orders(')
+  assertStringIncludes(output, 'fn get_api_orders2(')
+  assertStringIncludes(output, 'fn get_api_a_change_stage(')
+  assertStringIncludes(output, 'fn get_api_a_change_stage2(')
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})
+
+// The class that gives the path of `mod.rs` claimed the name of the methods.
+Deno.test('a run with no clash gives no warning of a duplicate name', () => {
+  const { manifest } = generate(petstore)
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'DUPLICATE_NAME'), [])
+})
+
+Deno.test('a model named ClientMethods is in types, so the methods of the client keep their name', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: { '/a': { get: { tags: ['a'], responses: { '204': { description: 'done' } } } } },
+    components: { schemas: { ClientMethods: { type: 'object', properties: { a: { type: 'string' } } } } },
+  })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'DUPLICATE_NAME'), [])
+  assertStringIncludes(Object.values(artifacts).join('\n'), 'pub struct ClientMethods {')
+})

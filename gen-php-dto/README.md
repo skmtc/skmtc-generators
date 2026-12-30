@@ -89,6 +89,9 @@ You read a class and an enum in one form: `Order::from(…)`,
 | A schema with no type, and each other `oneOf` or `anyOf` | `mixed`                                                                                                                             |
 | A `$ref` to a class or an enum                           | The name of the model                                                                                                               |
 
+`additionalProperties: true` and `additionalProperties: {}` mean the same and
+give the same output: `array<string, mixed>`.
+
 Each class and each enum is in a file of its own, named after it
 (`Model/Order.php`). Every file is in the folder `Model`, which is one
 namespace, so a model refers to another one with no `use` line.

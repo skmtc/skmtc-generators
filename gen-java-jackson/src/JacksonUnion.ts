@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasUnion } from '@skmtc/core/OasUnion'
 import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
 import { GENERATOR_KEY, toSealedUnions } from './base.ts'
@@ -7,12 +8,13 @@ import { JacksonDeclarable } from './JacksonDeclarable.ts'
 import { JacksonSealedUnion } from './JacksonSealedUnion.ts'
 import { JacksonValueRecord } from './JacksonValueRecord.ts'
 import { JSON_NODE } from './lib.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type JacksonUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasUnion
-  model: JacksonModel | undefined
+  model: Maybe<JacksonModel>
 }
 
 /**
@@ -40,9 +42,9 @@ export class JacksonUnion extends JacksonDeclarable {
       stackTrail: schema.stackTrail.clone(),
     })
 
-    this.type = model === undefined
-      ? new JsonNodeType({ context, destinationPath })
-      : new ModelUnion({ context, destinationPath, schema, model })
+    this.type = model
+      .map((model) => new ModelUnion({ context, destinationPath, schema, model }))
+      .valueOrElse(() => new JsonNodeType({ context, destinationPath }))
   }
 
   override toString(): string {
@@ -52,7 +54,7 @@ export class JacksonUnion extends JacksonDeclarable {
 
 type JsonNodeTypeArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /** `JsonNode`, with its import. */
@@ -64,7 +66,7 @@ class JsonNodeType extends JavaTypeName {
 
 type ModelUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasUnion
   model: JacksonModel
 }
@@ -77,23 +79,25 @@ class ModelUnion {
   declaration: JacksonSealedUnion | JacksonValueRecord
 
   constructor({ context, destinationPath, schema, model }: ModelUnionArgs) {
-    const sealed = toSealedUnions(context).unions.get(model.schemaName)
-
-    this.declaration = sealed === undefined
-      ? new JacksonValueRecord({
-        context,
-        destinationPath,
-        name: model.name,
-        description: schema.description,
-        type: new JsonNodeType({ context, destinationPath }),
-      })
-      : new JacksonSealedUnion({
-        context,
-        destinationPath,
-        name: model.name,
-        description: schema.description,
-        sealed,
-      })
+    this.declaration = Maybe.fromUndefined(toSealedUnions(context).unions.get(model.schemaName))
+      .map((sealed) =>
+        new JacksonSealedUnion({
+          context,
+          destinationPath,
+          name: model.name,
+          description: schema.description,
+          sealed,
+        })
+      )
+      .valueOrElse(() =>
+        new JacksonValueRecord({
+          context,
+          destinationPath,
+          name: model.name,
+          description: schema.description,
+          type: new JsonNodeType({ context, destinationPath }),
+        })
+      )
   }
 
   toString(): string {

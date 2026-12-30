@@ -234,6 +234,9 @@ the backend, in the effect of the backend.
 - `Client.scala` extends `Services`. A document with no operation that
   gets a method gives no `Services.generated.scala`, and `Client.scala`
   then does not compile. Remove `extends Services` from your copy.
+- Two tags that give one class (`2` and `x2` both give `X2Service`) share
+  one service. The client gives it by the name of the first one that the
+  run generates (`` client.`2` ``).
 - Every name is in one Scala package. `@skmtc/gen-scala-circe` gives a
   model named as a type of the SDK (`Client`, `ApiError`, `ApiRequest`,
   `Services`, `Request`, `Method`) the suffix `Model`. These clashes

@@ -7,10 +7,11 @@ import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
 import { RsBox, RsOption } from '@skmtc/lang-rust/RsType'
 import { rsSerdeEntry } from './mod.ts'
 import { RsSerdeProjection } from './RsSerdeProjection.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RsSerdeRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   ref: OasRef<'schema'>
   /**
@@ -68,8 +69,7 @@ export class RsSerdeRef extends RsSnippet {
 
     this.modifiers = {
       ...modifiers,
-      nullable: modifiers.nullable === true ||
-        ('nullable' in target && target.nullable === true),
+      nullable: modifiers.nullable || ('nullable' in target && target.nullable),
     }
 
     const boxed = !onHeap && (modelRef.suspended || modelRef.inCycle)
@@ -87,7 +87,7 @@ export class RsSerdeRef extends RsSnippet {
 
 type RsSerdeDeclaredRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   ref: OasRef<'schema'>
 }

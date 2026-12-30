@@ -6,11 +6,12 @@ import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
 import { SwiftFileTypes } from '@skmtc/lang-swift/SwiftTypeScope'
 import { toTypeName } from './base.ts'
 import { toSwiftCodableValue } from './SwiftCodable.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type SwiftCodableTypeArgs = {
   context: GenerateContextType
   /** The file of the declaration that writes the type. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
   /** Whether the place always has a value. */
   required: boolean

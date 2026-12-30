@@ -17,7 +17,7 @@ export class ErlangJsonNull {
   nullable: boolean
 
   constructor({ nullable }: Modifiers) {
-    this.nullable = nullable === true
+    this.nullable = nullable
   }
 
   toString(): string {
@@ -57,7 +57,7 @@ export class ErlangJsonNullable {
 
     const none = new ErlangAtom('null')
 
-    this.value = modifiers.nullable === true && !decoder.identity
+    this.value = modifiers.nullable && !decoder.identity
       ? new ErlangCase({
         subject,
         clauses: [

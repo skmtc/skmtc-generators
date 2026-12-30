@@ -1,19 +1,21 @@
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
-import { blood } from '@skmtc/lang-blood/BloodLang'
+import type { SchemaToValueFn } from '@skmtc/core/TypeSystem'
 import { BloodSnippet } from '@skmtc/lang-blood/BloodSnippet'
 import { createEnum } from '@skmtc/lang-blood/createIdentifier'
-import { toInlineEnumName } from './base.ts'
+import { BloodJsonBase, toInlineEnumName } from './base.ts'
+import { toBloodJsonDeclaration } from './BloodJson.ts'
 import { BloodJsonEnum } from './BloodJsonEnum.ts'
 import { BloodJsonOption } from './BloodJsonOption.ts'
 import { StringEnum } from './StringEnum.ts'
 
 type BloodJsonStringArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasString
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -48,7 +50,7 @@ export class BloodJsonString extends BloodSnippet {
     this.annotation = new BloodJsonOption(
       this.isText
         ? 'str'
-        : new BloodJsonInlineEnum({ context, destinationPath, schema, generatorKey }),
+        : new BloodJsonInlineEnum({ context, destinationPath, schema }),
       modifiers,
     )
   }
@@ -60,9 +62,19 @@ export class BloodJsonString extends BloodSnippet {
 
 type BloodJsonInlineEnumArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasString
-  generatorKey: GeneratorKey
+}
+
+/**
+ * The enum of an inline string, as `insert` declares it in the file that
+ * has the string. The routers are read when it is called: they import this
+ * file.
+ */
+class BloodJsonInlineEnumModel extends BloodJsonBase {
+  static schemaToValueFn: SchemaToValueFn = (args) => toBloodJsonDeclaration(args)
+
+  static createIdentifier = createEnum
 }
 
 /**
@@ -86,42 +98,28 @@ type BloodJsonInlineEnumArgs = {
 class BloodJsonInlineEnum extends BloodSnippet {
   name: string
 
-  constructor({ context, destinationPath, schema, generatorKey }: BloodJsonInlineEnumArgs) {
+  constructor({ context, destinationPath, schema }: BloodJsonInlineEnumArgs) {
     super({ context })
 
     const pointer = schema.stackTrail.toSchemaPointer()
     const asked = toInlineEnumName(pointer)
 
-    // A second walk of the string gets the declaration of the first. Two
-    // places can ask for one name (`kind` and `Kind`), so the second place
-    // takes the next name that is free or that is its own.
+    // `insert` declares the enum once, and a second walk of the string gets
+    // that one. Two places can ask for one name (`kind` and `Kind`), and
+    // the second then gets the enum of the first. So it takes the next name
+    // that is free or that is its own.
     const toName = (counter: number): string => {
-      const name = context.claimInlineName({
+      const inserted = context.insert({
+        projection: BloodJsonInlineEnumModel,
+        schema,
         name: counter === 1 ? asked : `${asked}${counter}`,
         destinationPath,
-        lang: blood,
       })
 
-      const found = context.findDefinition({ name, exportPath: destinationPath })
+      const value = inserted.toValue()
 
-      if (found === undefined) {
-        this.defineAndRegister({
-          identifier: createEnum(name),
-          value: new BloodJsonEnum({
-            context,
-            schema,
-            modifiers: { required: true },
-            generatorKey,
-          }),
-          destinationPath,
-        })
-
-        return name
-      }
-
-      return found.value instanceof BloodJsonEnum &&
-          found.value.stackTrail.toSchemaPointer() === pointer
-        ? name
+      return value instanceof BloodJsonEnum && value.stackTrail.toSchemaPointer() === pointer
+        ? inserted.toName()
         : toName(counter + 1)
     }
 

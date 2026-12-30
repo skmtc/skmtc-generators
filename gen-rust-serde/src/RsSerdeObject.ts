@@ -1,6 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, type Nothing, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -12,10 +13,11 @@ import { ObjectShape } from './ObjectShape.ts'
 import { toRsSerdeElement } from './RsSerde.ts'
 import { RsSerdeUnknown } from './RsSerdeScalars.ts'
 import { RsSerdeStruct } from './RsSerdeStruct.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RsSerdeObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -33,8 +35,8 @@ export class RsSerdeObject extends RsSnippet {
   type = 'object' as const
   // The two fields of the TypeSystemObject contract that peers read. A
   // struct has no form here, so there are no properties.
-  objectProperties: null = null
-  recordProperties: RsSerdeMap
+  objectProperties: Nothing = nothing
+  recordProperties: Present<RsSerdeMap>
   modifiers: Modifiers
 
   constructor(
@@ -54,13 +56,15 @@ export class RsSerdeObject extends RsSnippet {
 
     this.modifiers = modifiers
 
-    this.recordProperties = new RsSerdeMap({
-      context,
-      generatorKey,
-      destinationPath,
-      schema: objectSchema.additionalProperties,
-      modifiers,
-    })
+    this.recordProperties = new Present(
+      new RsSerdeMap({
+        context,
+        generatorKey,
+        destinationPath,
+        schema: objectSchema.additionalProperties,
+        modifiers,
+      }),
+    )
   }
 
   override toString(): string {
@@ -78,11 +82,13 @@ export class RsSerdeObject extends RsSnippet {
  */
 export class RsSerdeDeclaredObject extends RsSnippet {
   type = 'object' as const
-  objectProperties: RsSerdeStruct | null
-  recordProperties: RsSerdeMap | null
+  // The two fields of the TypeSystemObject contract that peers read.
+  objectProperties: Maybe<RsSerdeStruct>
+  recordProperties: Maybe<RsSerdeMap>
   modifiers: Modifiers
   // The attributes above the declaration: the projection reads them here.
   attributes: RsSerdeStruct['attributes']
+  value: Maybe<RsSerdeStruct | RsSerdeMap>
 
   constructor(
     { context, generatorKey, destinationPath, objectSchema, modifiers }: RsSerdeObjectArgs,
@@ -97,30 +103,36 @@ export class RsSerdeDeclaredObject extends RsSnippet {
 
     const { isStruct } = new ObjectShape(objectSchema)
 
-    this.objectProperties = isStruct
-      ? new RsSerdeStruct({ context, generatorKey, destinationPath, objectSchema })
-      : null
+    const struct: Maybe<RsSerdeStruct> = isStruct
+      ? new Present(new RsSerdeStruct({ context, generatorKey, destinationPath, objectSchema }))
+      : nothing
 
-    this.attributes = this.objectProperties?.attributes ?? []
+    const map: Maybe<RsSerdeMap> = isStruct ? nothing : new Present(
+      new RsSerdeMap({
+        context,
+        generatorKey,
+        destinationPath,
+        schema: objectSchema.additionalProperties,
+        modifiers,
+      }),
+    )
 
-    this.recordProperties = isStruct ? null : new RsSerdeMap({
-      context,
-      generatorKey,
-      destinationPath,
-      schema: objectSchema.additionalProperties,
-      modifiers,
-    })
+    this.objectProperties = struct
+    this.recordProperties = map
+    this.attributes = struct.map(({ attributes }) => attributes).valueOr([])
+    this.value = struct.or(map)
   }
 
   override toString(): string {
-    return `${this.objectProperties ?? this.recordProperties}`
+    return `${this.value}`
   }
 }
 
 type RsSerdeMapArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: boolean | OasSchema | OasRef<'schema'> | undefined
+  destinationPath: WorkspacePath
+  /** The schema of each value, when the document gives one. */
+  schema: Maybe<OasSchema | OasRef<'schema'>>
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -142,9 +154,13 @@ export class RsSerdeMap extends RsSnippet {
   ) {
     super({ context, generatorKey })
 
-    this.value = typeof schema !== 'object'
-      ? new RsSerdeUnknown({ context, generatorKey, modifiers: { required: true } })
-      : toRsSerdeElement({ destinationPath, schema, required: true, context })
+    const value: Maybe<TypeSystemValue> = schema.map((schema) =>
+      toRsSerdeElement({ destinationPath, schema, required: true, context })
+    )
+
+    this.value = value.valueOrElse(() =>
+      new RsSerdeUnknown({ context, generatorKey, modifiers: { required: true, nullable: false } })
+    )
 
     this.annotation = new RsOption({
       type: new RsGeneric({ name: 'HashMap', arguments: ['String', this.value] }),

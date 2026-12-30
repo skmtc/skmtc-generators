@@ -1,34 +1,20 @@
-import { Maybe } from '@skmtc/core/Nothing'
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
+import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { SwiftArgument, SwiftCall } from '@skmtc/lang-swift/SwiftCall'
-import { SwiftComment } from '@skmtc/lang-swift/SwiftComment'
 import { SwiftComputedProperty } from '@skmtc/lang-swift/SwiftComputedProperty'
-import type { SwiftDocumented } from '@skmtc/lang-swift/SwiftDefinition'
 import { SwiftExtension } from '@skmtc/lang-swift/SwiftExtension'
 import { SwiftMemberSet } from '@skmtc/lang-swift/SwiftMemberSet'
 import { SwiftProperty } from '@skmtc/lang-swift/SwiftProperty'
 import { SwiftTypeBody } from '@skmtc/lang-swift/SwiftTypeBody'
-import { toSwiftOasOperationIndexBase } from '@skmtc/lang-swift/toSwiftOasOperationIndexBase'
-import denoJson from '../deno.json' with { type: 'json' }
 import {
   CLIENT,
   CLIENT_PROPERTY,
   SELF,
   SERVICE_PROTOCOLS,
-  toAccessorName,
-  toServiceExportPath,
-  toServiceIdentifierName,
-  toServiceIdentifierType,
-  toTag,
+  ServiceBase,
+  type ServiceParams,
+  toServiceName,
 } from './base.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
-
-const ServiceBase = toSwiftOasOperationIndexBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: toServiceIdentifierName,
-  toIdentifierType: toServiceIdentifierType,
-  toExportPath: toServiceExportPath,
-})
 
 /**
  * The service of one tag: a struct with one method for each of its
@@ -53,28 +39,22 @@ const ServiceBase = toSwiftOasOperationIndexBase<EnrichmentSchema>({
  * module, where the client makes the service. A caller writes
  * `client.pets.getApiPets()`.
  */
-export class Service extends ServiceBase implements SwiftDocumented {
+export class Service extends ServiceBase {
   // The comment above the declaration: Swift's definition reads it here.
-  comment: SwiftComment
+  description: Maybe<string>
   body: SwiftTypeBody
   accessor: SwiftExtension
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs<ServiceParams>) {
     super(args)
 
-    const { context, operation } = args
+    const { context, params } = args
 
-    const document = context.document.type === 'oas'
-      ? context.document.value
-      : undefined
-
-    const description = Maybe.fromUndefined(
-      document?.tags.find((tag) => tag.name === toTag(operation)),
+    this.description = Maybe.fromUndefined(
+      context.document.value.tags.find((tag) => toServiceName(tag.name) === params.serviceName),
     ).map((tag) => tag.description)
 
     const serviceName = this.settings.identifier.name
-
-    this.comment = new SwiftComment(description)
 
     // The member set reads `definitions` when it renders: the methods
     // arrive after this constructor.
@@ -86,6 +66,7 @@ export class Service extends ServiceBase implements SwiftDocumented {
           type: CLIENT,
           exported: false,
           constant: true,
+          description: nothing,
         }),
         new SwiftMemberSet(this.definitions),
       ],
@@ -95,15 +76,18 @@ export class Service extends ServiceBase implements SwiftDocumented {
       type: CLIENT,
       members: [
         new SwiftComputedProperty({
-          name: toAccessorName(operation),
+          name: params.accessorName,
           type: serviceName,
           value: new SwiftCall({
             callee: serviceName,
             arguments: [
-              new SwiftArgument({ label: CLIENT_PROPERTY, value: SELF }),
+              new SwiftArgument({
+                label: new Present(CLIENT_PROPERTY),
+                value: SELF,
+              }),
             ],
           }),
-          description,
+          description: this.description,
         }),
       ],
     })

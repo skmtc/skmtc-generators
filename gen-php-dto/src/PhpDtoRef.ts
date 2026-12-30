@@ -1,6 +1,7 @@
 import { toModelGeneratorKey } from '@skmtc/core/GeneratorKeys'
 import { toModelRef } from '@skmtc/core/ModelDriver'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { nothing } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { PhpStaticCall } from '@skmtc/lang-php/PhpCall'
@@ -34,14 +35,14 @@ import type { PhpDtoValueArgs } from './types.ts'
 export class PhpDtoRef extends PhpSnippet {
   type = 'ref' as const
   /** Not a scalar: a union with this member is `mixed`. */
-  scalar = undefined
+  scalar = nothing
   /** The `$ref`, as the document writes it. A discriminator names its target. */
   ref: OasRef<'schema'>
   modifiers: Modifiers
   name: string
   annotation: PhpDtoNullable
   /** The PHP type says all there is. */
-  doc = undefined
+  doc = nothing
   read: PhpDtoDecodedRead
   write: Stringable
 

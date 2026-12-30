@@ -18,9 +18,8 @@ import denoJson from '../deno.json' with { type: 'json' }
 /**
  * Every value the router produces. Snippets that nest other values hold this
  * union rather than core's `TypeSystemValue`, so they can read a child's
- * `stringSyntax` / `atomicStringSyntax` directly — annotating the router
- * `SchemaToValueFn` instead would widen each value back to `TypeSystemValue`,
- * which carries neither field.
+ * `syntax` directly — annotating the router `SchemaToValueFn` instead would
+ * widen each value back to `TypeSystemValue`, which does not have the field.
  */
 export type ArktypeValue =
   | ArktypeCustom
@@ -47,8 +46,9 @@ export const toArktypeValue = ({
   context
 }: TypeSystemArgs<SchemaType>): ArktypeValue => {
   const modifiers: Modifiers = {
+    // `undefined` is a caller that does not say it: the value can be absent.
     required,
-    nullable: 'nullable' in schema ? schema.nullable : undefined
+    nullable: 'nullable' in schema && schema.nullable
   }
 
   const generatorKey = toGeneratorOnlyKey({ generatorId: denoJson.name })
@@ -61,15 +61,13 @@ export const toArktypeValue = ({
         context,
         destinationPath,
         ref: schema,
-        modifiers,
-        schema
+        modifiers
       })
     case 'array':
       return new ArktypeArray({
         context,
         destinationPath,
         modifiers,
-        items: schema.items,
         generatorKey,
         schema
       })
@@ -85,8 +83,6 @@ export const toArktypeValue = ({
       return new ArktypeUnion({
         context,
         destinationPath,
-        members: schema.members,
-        discriminator: schema.discriminator,
         modifiers,
         generatorKey,
         schema

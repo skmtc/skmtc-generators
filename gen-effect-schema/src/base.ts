@@ -1,5 +1,5 @@
 import { camelCase, capitalize, decapitalize } from '@skmtc/core/strings'
-import { sanitizeIdentifier, toTsModelProjectionBase } from '@skmtc/lang-typescript'
+import { sanitizeIdentifier, toTsModelProjectionBase, toTsParamsProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 import {
@@ -7,6 +7,7 @@ import {
   coerceSuffix,
   type EffectSchemaOptions,
 } from './options.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /**
  * The folder every schema and its barrel are written to, in a folder of its
@@ -35,9 +36,10 @@ export const EffectBase = toTsModelProjectionBase<
   // The model's `name` enrichment, or a name from `refName`. `ref.refPath` is
   // passed too and is not read by default.
   toIdentifierName({ ref, enrichments, options }): string {
-    const name = enrichments.subject?.name ?? sanitizeIdentifier(capitalize(camelCase(ref.refName)))
+    const setName = enrichments.subject.map(({ name }) => name)
+    const name = setName.valueOrElse(() => sanitizeIdentifier(capitalize(camelCase(ref.refName))))
 
-    assertNotReserved(name, enrichments.subject?.name ?? ref.refName)
+    assertNotReserved(name, setName.valueOr(ref.refName))
 
     return `${name}${coerceSuffix(options)}`
   },
@@ -47,7 +49,7 @@ export const EffectBase = toTsModelProjectionBase<
   // One file per model under SCHEMA_ROOT. `this` is this base's config, so
   // the file follows the base's own name. A projection that overrides
   // toIdentifierName keeps this file unless it overrides toExportPath too.
-  toExportPath({ ref, enrichments, variant, options }): string {
+  toExportPath({ ref, enrichments, variant, options, toWorkspacePath }): WorkspacePath {
     const name = this.toIdentifierName({
       ref,
       enrichments,
@@ -55,7 +57,7 @@ export const EffectBase = toTsModelProjectionBase<
       options,
     })
 
-    return `${SCHEMA_ROOT}/${decapitalize(name)}.generated.ts`
+    return toWorkspacePath(`${SCHEMA_ROOT}/${decapitalize(name)}.generated.ts`)
   },
 })
 
@@ -67,3 +69,15 @@ export const EffectBase = toTsModelProjectionBase<
  * name, so no component — `NodeType` beside `Node`, say — can be called this.
  */
 export const toTypeAlias = (schemaName: string): string => `${schemaName}$Type`
+
+/**
+ * The base of the barrel. It is never inserted: a schema reads its path. It has
+ * no subject, so the run knows it by one name, and not by the name of each
+ * schema.
+ */
+export const EffectBarrelBase = toTsParamsProjectionBase({
+  id: denoJson.name,
+  toIdentifierName: () => 'index',
+  toIdentifierType: () => ({ type: 'variable' }),
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(BARREL_PATH, { suffix: false }),
+})

@@ -1,5 +1,7 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assert, assertEquals } from "@std/assert";
 import { ZodProjection } from "../../src/ZodProjection.ts";
+import { nothing, Present } from "@skmtc/core/Nothing";
 import type { RefName } from "@skmtc/core/RefName";
 import { toSchemaComponentRef } from "@skmtc/core/refFns";
 import { StackTrail } from "@skmtc/core/StackTrail";
@@ -23,7 +25,7 @@ Deno.test("ZodProjection - simple object type", () => {
   const oasDocument = parseContext.parse(stackTrail);
   const context = toGenerateContext({ oasDocument });
 
-  const zodProjection = context.insertModel(ZodProjection, toSchemaComponentRef("User" as RefName));
+  const zodProjection = context.insert({ projection: ZodProjection, ref: toSchemaComponentRef("User" as RefName) });
 
   // Should generate an object with required properties
   assertEquals(
@@ -50,10 +52,7 @@ Deno.test("ZodProjection - object with optional properties", () => {
   const oasDocument = parseContext.parse(stackTrail);
   const context = toGenerateContext({ oasDocument });
 
-  const zodProjection = context.insertModel(
-    ZodProjection,
-    toSchemaComponentRef("Product" as RefName),
-  );
+  const zodProjection = context.insert({ projection: ZodProjection, ref: toSchemaComponentRef("Product" as RefName) });
 
   assertEquals(
     `${zodProjection.toValue()}`,
@@ -73,7 +72,7 @@ Deno.test("ZodProjection - primitive string type", () => {
   const oasDocument = parseContext.parse(stackTrail);
   const context = toGenerateContext({ oasDocument });
 
-  const zodProjection = context.insertModel(ZodProjection, toSchemaComponentRef("UserId" as RefName));
+  const zodProjection = context.insert({ projection: ZodProjection, ref: toSchemaComponentRef("UserId" as RefName) });
 
   assertEquals(`${zodProjection.toValue()}`, "z.string()");
 });
@@ -93,10 +92,7 @@ Deno.test("ZodProjection - array type", () => {
   const oasDocument = parseContext.parse(stackTrail);
   const context = toGenerateContext({ oasDocument });
 
-  const zodProjection = context.insertModel(
-    ZodProjection,
-    toSchemaComponentRef("UserList" as RefName),
-  );
+  const zodProjection = context.insert({ projection: ZodProjection, ref: toSchemaComponentRef("UserList" as RefName) });
 
   assertEquals(`${zodProjection.toValue()}`, "z.array(z.string())");
 });
@@ -113,10 +109,7 @@ Deno.test("ZodProjection - union type", () => {
   const oasDocument = parseContext.parse(stackTrail);
   const context = toGenerateContext({ oasDocument });
 
-  const zodProjection = context.insertModel(
-    ZodProjection,
-    toSchemaComponentRef("StringOrNumber" as RefName),
-  );
+  const zodProjection = context.insert({ projection: ZodProjection, ref: toSchemaComponentRef("StringOrNumber" as RefName) });
 
   assertEquals(
     `${zodProjection.toValue()}`,
@@ -144,7 +137,7 @@ Deno.test("ZodProjection - a model that refers to itself reads the reference in 
   const oasDocument = parseContext.parse(stackTrail);
   const context = toGenerateContext({ oasDocument });
 
-  const inserted = context.insertModel(ZodProjection, toSchemaComponentRef("TreeNode" as RefName));
+  const inserted = context.insert({ projection: ZodProjection, ref: toSchemaComponentRef("TreeNode" as RefName) });
 
   // zod 4 reads a getter when it parses and infers the type through it, so
   // the export needs no annotation and keeps its full object type.
@@ -152,7 +145,7 @@ Deno.test("ZodProjection - a model that refers to itself reads the reference in 
     `${inserted.toValue()}`,
     "z.object({value: z.string(), get children() { return z.array(treeNode).optional() }})",
   );
-  assertEquals(inserted.toIdentifier().typeName, undefined);
+  assertEquals(inserted.toIdentifier().typeName, nothing);
 });
 
 Deno.test("ZodProjection - non-recursive model carries no type annotation", () => {
@@ -172,9 +165,9 @@ Deno.test("ZodProjection - non-recursive model carries no type annotation", () =
   const oasDocument = parseContext.parse(stackTrail);
   const context = toGenerateContext({ oasDocument });
 
-  const inserted = context.insertModel(ZodProjection, toSchemaComponentRef("User" as RefName));
+  const inserted = context.insert({ projection: ZodProjection, ref: toSchemaComponentRef("User" as RefName) });
 
-  assertEquals(inserted.toIdentifier().typeName, undefined);
+  assertEquals(inserted.toIdentifier().typeName, nothing);
 });
 
 Deno.test("ZodProjection - every property holding a reference in a cycle of two models is a getter", () => {
@@ -204,8 +197,8 @@ Deno.test("ZodProjection - every property holding a reference in a cycle of two 
   const oasDocument = parseContext.parse(stackTrail);
   const context = toGenerateContext({ oasDocument });
 
-  const employee = context.insertModel(ZodProjection, toSchemaComponentRef("Employee" as RefName));
-  const team = context.insertModel(ZodProjection, toSchemaComponentRef("Team" as RefName));
+  const employee = context.insert({ projection: ZodProjection, ref: toSchemaComponentRef("Employee" as RefName) });
+  const team = context.insert({ projection: ZodProjection, ref: toSchemaComponentRef("Team" as RefName) });
 
   // The trap: a plain `team` in employee's file reads Team before its module
   // has run when team's file loads first. Any model of a cycle can be first.
@@ -217,8 +210,8 @@ Deno.test("ZodProjection - every property holding a reference in a cycle of two 
     `${team.toValue()}`,
     "z.object({get members() { return z.array(employee) }})",
   );
-  assertEquals(employee.toIdentifier().typeName, undefined);
-  assertEquals(team.toIdentifier().typeName, undefined);
+  assertEquals(employee.toIdentifier().typeName, nothing);
+  assertEquals(team.toIdentifier().typeName, nothing);
 });
 
 Deno.test("ZodProjection - a union that refers to itself with no property on the way is lazy, typed by gen-typescript", () => {
@@ -239,7 +232,7 @@ Deno.test("ZodProjection - a union that refers to itself with no property on the
   const oasDocument = parseContext.parse(stackTrail);
   const context = toGenerateContext({ oasDocument });
 
-  const inserted = context.insertModel(ZodProjection, toSchemaComponentRef("JsonValue" as RefName));
+  const inserted = context.insert({ projection: ZodProjection, ref: toSchemaComponentRef("JsonValue" as RefName) });
 
   // A getter needs an object property; a union has none, so the whole model
   // is deferred, and TypeScript needs the type spelled out to infer it.
@@ -247,12 +240,12 @@ Deno.test("ZodProjection - a union that refers to itself with no property on the
     `${inserted.toValue()}`,
     "z.lazy(() => z.union([z.string(), z.array(jsonValue)]))",
   );
-  assertEquals(inserted.toIdentifier().typeName, "z.ZodType<JsonValue>");
+  assertEquals(inserted.toIdentifier().typeName, new Present("z.ZodType<JsonValue>"));
   // The type is gen-typescript's, in the file gen-zod and gen-typescript share.
   assert(
     context.findDefinition({
       name: "JsonValue",
-      exportPath: "@/types/jsonValue.generated.ts",
+      exportPath: normalizeWorkspacePath("@/types/jsonValue.generated.ts"),
     }),
     "gen-typescript's JsonValue type should be beside the schema",
   );

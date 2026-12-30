@@ -1,6 +1,6 @@
 {
-  "functions": 50,
-  "mean": 2.24,
+  "functions": 55,
+  "mean": 1.87,
   "max": 12,
   "over": 1,
   "router": {
@@ -18,7 +18,6 @@
       "ArktypeString.ts: tryRegExpLiteral",
       "applyModifiers.ts: applyModifiers",
       "applyModifiers.ts: applyValueModifiers",
-      "toAtomicSyntax.ts: toAtomicSyntax",
       "withNullable.ts: withNullable",
       "withNullable.ts: withNullableValue",
       "withOptional.ts: withOptional",
@@ -28,12 +27,12 @@
   "concatenation": {
     "plus": 0,
     "plusEquals": 0,
-    "join": 5,
-    "push": 1
+    "join": 3,
+    "push": 0
   },
-  "templates": 14,
+  "templates": 15,
   "imports": {
     "barrel": 0,
-    "ownPath": 77
+    "ownPath": 104
   }
 }

@@ -8,6 +8,7 @@ import {
 } from '@skmtc/lang-go'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 // '@/' is the project's basePath: the folder of the Go package. Every
 // generated file is in that one folder, because the files of one folder
@@ -114,9 +115,9 @@ export const GoJsonBase = toGoModelProjectionBase<EnrichmentSchema>({
   toIdentifierType,
 
   // One file for each model, at the top of the package.
-  toExportPath({ ref, enrichments, variant }): string {
+  toExportPath({ ref, enrichments, variant, toWorkspacePath }): WorkspacePath {
     const name = this.toIdentifierName({ ref, enrichments, variant })
 
-    return `@/${new GoName(name).toFileName()}.go`
+    return toWorkspacePath(`@/${new GoName(name).toFileName()}.go`)
   },
 })

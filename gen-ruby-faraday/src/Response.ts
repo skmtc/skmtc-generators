@@ -7,10 +7,11 @@ import { RubyAssignment, RubyNil } from '@skmtc/lang-ruby/RubyExpression'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
 import { RESPONSE } from './base.ts'
 import type { RequestCall } from './Request.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ResponseValueArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
   request: RequestCall
 }

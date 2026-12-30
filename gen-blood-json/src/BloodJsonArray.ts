@@ -1,3 +1,4 @@
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
@@ -10,7 +11,7 @@ import { BloodJsonOption } from './BloodJsonOption.ts'
 
 type BloodJsonArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasArray
   modifiers: Modifiers
   generatorKey: GeneratorKey

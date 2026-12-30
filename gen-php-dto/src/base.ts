@@ -1,8 +1,10 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { isEmpty } from '@skmtc/core/isEmpty'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasInteger } from '@skmtc/core/OasInteger'
 import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasString } from '@skmtc/core/OasString'
 import {
   isDefaultRefPath,
@@ -19,6 +21,7 @@ import { PhpString } from '@skmtc/lang-php/PhpString'
 import { toPhpModelProjectionBase } from '@skmtc/lang-php/toPhpModelProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** The id of this generator: the `name` in its `deno.json`. */
 export const GENERATOR_ID = denoJson.name
@@ -115,7 +118,7 @@ export class PhpDtoClassDeclaration {
   schema: OasObject
 
   constructor(schema: OasObject) {
-    this.isNullable = schema.nullable === true
+    this.isNullable = schema.nullable
     this.schema = schema
   }
 }
@@ -138,7 +141,7 @@ export class PhpDtoEnumDeclaration {
   schema: OasString | OasInteger
 
   constructor({ schema, backing, members }: PhpDtoEnumDeclarationArgs) {
-    this.isNullable = schema.nullable === true
+    this.isNullable = schema.nullable
     this.description = schema.description
     this.backing = backing
     this.members = members
@@ -157,7 +160,7 @@ export class PhpDtoNoDeclaration {
   isNullable: boolean
 
   constructor(schema: SchemaType) {
-    this.isNullable = 'nullable' in schema && schema.nullable === true
+    this.isNullable = 'nullable' in schema && schema.nullable
   }
 }
 
@@ -229,12 +232,14 @@ type PhpDtoModelArgs = {
  * The component that `ref` names, as the document writes it: a component
  * that is a `$ref` stays a `$ref`. `context.resolveSchemaRefOnce` takes one
  * step through such a component, so it cannot say that the component is
- * one. A `ref` to a place that is not a component gives `undefined`.
+ * one. A `ref` to a place that is not a component gives `nothing`.
  */
-const toWrittenComponent = ({ context, ref }: PhpDtoModelArgs) =>
+const toWrittenComponent = (
+  { context, ref }: PhpDtoModelArgs,
+): Maybe<OasSchema | OasRef<'schema'>> =>
   isDefaultRefPath({ refPath: ref.refPath, refType: 'schema' })
-    ? context.document.value.components?.schemas?.[ref.refName]
-    : undefined
+    ? Maybe.fromUndefined(context.document.value.components.schemas[ref.refName])
+    : nothing
 
 /**
  * The declaration of the schema that `ref` names, or none.
@@ -245,13 +250,14 @@ const toWrittenComponent = ({ context, ref }: PhpDtoModelArgs) =>
  */
 export const toPhpDtoRefDeclaration = (
   { context, ref }: PhpDtoModelArgs,
-): PhpDtoDeclaration => {
-  const written = toWrittenComponent({ context, ref })
-
-  return written?.isRef() === true && !written.hasSiblings()
-    ? new PhpDtoNoDeclaration(written)
-    : toPhpDtoDeclarationValue(context.resolveSchemaRefOnce(ref))
-}
+): PhpDtoDeclaration =>
+  toWrittenComponent({ context, ref })
+    .map((written) =>
+      written.isRef() && !written.hasSiblings()
+        ? new PhpDtoNoDeclaration(written)
+        : nothing
+    )
+    .valueOrElse(() => toPhpDtoDeclarationValue(context.resolveSchemaRefOnce(ref)))
 
 /**
  * The declaration of the model that `ref` names: a class or an enum.
@@ -288,9 +294,9 @@ export const PhpDtoBase = toPhpModelProjectionBase<EnrichmentSchema>({
   },
 
   // One file for each model, named after its class, as PSR-4 wants.
-  toExportPath({ ref, enrichments, variant }): string {
+  toExportPath({ ref, enrichments, variant, toWorkspacePath }): WorkspacePath {
     const name = this.toIdentifierName({ ref, enrichments, variant })
 
-    return `@/${MODEL_FOLDER}/${name}.php`
+    return toWorkspacePath(`@/${MODEL_FOLDER}/${name}.php`)
   },
 })

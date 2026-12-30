@@ -1,7 +1,9 @@
 import { toEndpointName } from '@skmtc/core/naming'
 import { withVariant } from '@skmtc/core/withVariant'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { GoName } from '@skmtc/lang-go'
+import { GoName, toGoParamsProjectionBase } from '@skmtc/lang-go'
+import denoJson from '../deno.json' with { type: 'json' }
+import type { OperationParameters } from './OperationParameters.ts'
 
 // '@/' is the project's basePath: the folder of the Go package. Every
 // generated file is in that one folder, with the hand-written
@@ -19,11 +21,21 @@ export const SERVICES_NAME = 'Services'
 export const SERVICE_BASE = 'service'
 
 /** The service of an operation: its first tag. */
-export const toTag = (operation: OasOperation): string => operation.tags?.[0] ?? 'default'
+export const toTag = (operation: OasOperation): string => operation.tags[0] ?? 'default'
 
-/** The exported name of the tag of an operation: `Pets`. */
-const toTagName = (operation: OasOperation): string =>
-  new GoName(toTag(operation)).toExported()
+/** The exported name of a tag: `Pets`. */
+export const toTagName = (tag: string): string => new GoName(tag).toExported()
+
+/** What says which service it is: the exported name of its tag. */
+export type ServiceParams = {
+  /** The exported name of the tag: `Pets`. */
+  name: string
+}
+
+/** The service of an operation, as the entry asks for it. */
+export const toServiceParams = (operation: OasOperation): ServiceParams => ({
+  name: toTagName(toTag(operation)),
+})
 
 /**
  * The members of the hand-written `Client` that a field of `Services`
@@ -42,22 +54,18 @@ const clientMembers: ReadonlySet<string> = new Set([
  * named as a member of the client gets the suffix `API`:
  * `client.ServicesAPI`.
  */
-export const toAccessorName = (operation: OasOperation): string => {
-  const name = toTagName(operation)
-
-  return clientMembers.has(name) ? `${name}API` : name
-}
+export const toAccessorName = (name: string): string =>
+  clientMembers.has(name) ? `${name}API` : name
 
 /**
  * The type of a service: `PetsService`. The suffix keeps it apart from a
  * model of the tag's name.
  */
-export const toServiceName = (operation: OasOperation): string =>
-  `${toTagName(operation)}Service`
+export const toServiceName = (name: string): string => `${name}Service`
 
 /** The file of a service, which holds its type, its methods and their options. */
-export const toServicePath = (operation: OasOperation): string =>
-  `@/${new GoName(toServiceName(operation)).toFileName()}.go`
+export const toServicePath = (name: string): string =>
+  `@/${new GoName(toServiceName(name)).toFileName()}.go`
 
 /**
  * The method of an operation, from its method and path, never from
@@ -68,6 +76,24 @@ export const toMethodName = (operation: OasOperation, variant: string): string =
 
 /** The struct of the query parameters and headers of a method: `GetAPIPetsOptions`. */
 export const toOptionsName = (methodName: string): string => `${methodName}Options`
+
+/** What says which options struct it is. */
+export type RequestOptionsParams = {
+  /** The service of the method. */
+  service: ServiceParams
+  /** The name of the method in the run: `GetAPIPets`. */
+  methodName: string
+  parameters: OperationParameters
+}
+
+/** The base of the options struct of a method, in the file of its service. */
+export const RequestOptionsBase = toGoParamsProjectionBase<RequestOptionsParams>({
+  id: denoJson.name,
+  toIdentifierName: ({ params }) => toOptionsName(params.methodName),
+  toIdentifierType: () => ({ type: 'type' }),
+  toExportPath: ({ params, toWorkspacePath }) =>
+    toWorkspacePath(toServicePath(params.service.name)),
+})
 
 /** The Go name of a parameter of a method: `petId` is `petID`. */
 export const toParameterName = (name: string): string => new GoName(name).toUnexported()

@@ -1,6 +1,5 @@
-import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
-import type { GenerateContextType } from '@skmtc/core/generate'
 import { isEmpty } from '@skmtc/core/isEmpty'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasString } from '@skmtc/core/OasString'
 import { toModelName } from '@skmtc/core/refFns'
@@ -9,8 +8,11 @@ import type { Stringable } from '@skmtc/core/Stringable'
 import { RubyLocal } from '@skmtc/lang-ruby/RubyExpression'
 import { RubyName } from '@skmtc/lang-ruby/RubyName'
 import { toRubyModelProjectionBase } from '@skmtc/lang-ruby/toRubyModelProjectionBase'
+import { toRubyIndexBase } from '@skmtc/lang-ruby/toRubyIndexBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { RubyDataProjection } from './RubyDataProjection.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 // '@/' is the project's basePath: the folder of the root module of the
 // SDK. Every model is in the folder `models` below it, which is the
@@ -52,7 +54,7 @@ export type FormatType = {
    * The digits of the fraction of a second that `encode` writes:
    * `iso8601(6)`. With none, `encode` has no argument.
    */
-  digits: number | undefined
+  digits: Maybe<number>
 }
 
 /**
@@ -69,14 +71,14 @@ export const FORMAT_TYPES: ReadonlyMap<string, FormatType> = new Map([
     library: 'time',
     decode: 'iso8601',
     encode: 'iso8601',
-    digits: 6,
+    digits: new Present(6),
   }],
   ['date', {
     name: 'Date',
     library: 'date',
     decode: 'iso8601',
     encode: 'iso8601',
-    digits: undefined,
+    digits: nothing,
   }],
 ])
 
@@ -114,22 +116,7 @@ export const OMIT = 'OMIT'
 export const OMIT_PATH = '@/omit.rb'
 
 /** The folder of the models, which is the module `Models`. */
-const MODELS_FOLDER = 'models'
-
-/**
- * The file that names the file of each model, so that a program loads
- * one file and reads any model: `models.generated.rb`.
- */
-export class RubyDataIndexFile {
-  path: string
-
-  constructor(context: GenerateContextType) {
-    this.path = applyGeneratedSuffix(
-      `@/${MODELS_FOLDER}.rb`,
-      context.settings?.generatedSuffix ?? '.generated',
-    )
-  }
-}
+export const MODELS_FOLDER = 'models'
 
 /**
  * The declaration that Ruby has for a model.
@@ -145,30 +132,30 @@ export class RubyDataIndexFile {
  * rule here.
  */
 export class RubyDataDeclaration {
-  object: OasObject | undefined = undefined
-  enumeration: OasString | undefined = undefined
+  object: Maybe<OasObject> = nothing
+  enumeration: Maybe<OasString> = nothing
   /** Whether the model says `nullable` itself. */
   nullable: boolean
 
   constructor(schema: SchemaType) {
-    this.nullable = 'nullable' in schema && schema.nullable === true
+    this.nullable = 'nullable' in schema && schema.nullable
 
     // The lint rule allows this choice in a function named `isSupported`
     // or `toIdentifierType`. Both read it here, so the rule is in one place.
     // deno-lint-ignore skmtc/single-dispatch
     switch (schema.type) {
       case 'object':
-        this.object = isEmpty(schema.properties) ? undefined : schema
+        this.object = isEmpty(schema.properties) ? nothing : new Present(schema)
         break
       case 'string':
-        this.enumeration = schema.enums.isNothing() ? undefined : schema
+        this.enumeration = schema.enums.isNothing() ? nothing : new Present(schema)
         break
       default:
     }
   }
 
   get isSupported(): boolean {
-    return this.object !== undefined || this.enumeration !== undefined
+    return !this.object.isNothing() || !this.enumeration.isNothing()
   }
 }
 
@@ -189,13 +176,26 @@ export const RubyDataBase = toRubyModelProjectionBase<EnrichmentSchema>({
       context.resolveSchemaRefOnce(ref),
     )
 
-    return { type: object === undefined ? 'module' : 'constant' }
+    return { type: object.isNothing() ? 'module' : 'constant' }
   },
 
   // One file for each model, in the folder of the models.
-  toExportPath({ ref, enrichments, variant }): string {
+  toExportPath({ ref, enrichments, variant, toWorkspacePath }): WorkspacePath {
     const name = this.toIdentifierName({ ref, enrichments, variant })
 
-    return `@/${MODELS_FOLDER}/${new RubyName(name).toFileName()}.rb`
+    return toWorkspacePath(`@/${MODELS_FOLDER}/${new RubyName(name).toFileName()}.rb`)
   },
+})
+
+/**
+ * The base of the file that names the file of each model. It is never
+ * inserted: a model reads its path. It has no subject, so the run knows it
+ * by one name, `models`. A Ruby constant starts with a capital, so no class
+ * and no module has that name.
+ */
+export const RubyDataIndexBase = toRubyIndexBase<RubyDataProjection>({
+  id: denoJson.name,
+  toIdentifierName: () => MODELS_FOLDER,
+  toIdentifierType: () => ({ type: 'module' }),
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(`@/${MODELS_FOLDER}.rb`),
 })

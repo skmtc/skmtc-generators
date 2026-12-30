@@ -1,3 +1,4 @@
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasRef } from '@skmtc/core/OasRef'
@@ -12,10 +13,11 @@ import type {
   NamedParameter,
   OperationParameters,
 } from './OperationParameters.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type MethodSignatureArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
   parameters: OperationParameters
 }
@@ -31,7 +33,7 @@ type MethodSignatureArgs = {
  */
 export class MethodSignature {
   parameters: MethodParameter[]
-  tags: (PhpDocTag | undefined)[]
+  tags: Maybe<PhpDocTag>[]
 
   constructor(
     { context, destinationPath, operation, parameters }: MethodSignatureArgs,
@@ -51,16 +53,16 @@ export class MethodSignature {
         destinationPath,
         name: BODY_NAME,
         schema,
-        required: requestBody.required === true,
+        required: requestBody.required,
       })
     )
 
     const inDocumentOrder = [
       ...parameters.path.map(toParameter),
-      body,
+      ...body.map((body) => [body]).valueOr([]),
       ...parameters.query.map(toParameter),
       ...parameters.header.map(toParameter),
-    ].filter((parameter) => parameter !== undefined)
+    ]
 
     this.parameters = [
       ...inDocumentOrder.filter(({ required }) => required),
@@ -73,7 +75,7 @@ export class MethodSignature {
 
 type MethodParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The final PHP name, with no `$`. */
   name: string
   schema: OasSchema | OasRef<'schema'>
@@ -93,7 +95,7 @@ export class MethodParameter extends PhpSnippet {
   required: boolean
   type: PhpDtoValue
   parameter: PhpParameter
-  tag: PhpDocTag | undefined
+  tag: Maybe<PhpDocTag>
 
   constructor(
     { context, destinationPath, name, schema, required }: MethodParameterArgs,
@@ -114,12 +116,13 @@ export class MethodParameter extends PhpSnippet {
       name,
       type: this.type,
       optional: !required,
+      defaultValue: nothing,
+      description: nothing,
     })
 
-    this.tag = this.type.doc === undefined ? undefined : new PhpDocTag({
-      name: 'param',
-      value: new PhpDocParam({ type: this.type.doc, name }),
-    })
+    this.tag = this.type.doc.map((type) =>
+      new PhpDocTag({ name: 'param', value: new PhpDocParam({ type, name }) })
+    )
   }
 
   override toString(): string {

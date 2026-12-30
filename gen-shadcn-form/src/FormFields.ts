@@ -1,6 +1,6 @@
-import { List, type ListLines } from '@skmtc/lang-typescript'
+import { List } from '@skmtc/core/List'
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
-import type { Stringable } from '@skmtc/core/Stringable'
 import { SnippetBase } from '@skmtc/core/SnippetBase'
 import invariant from 'tiny-invariant'
 import { schemaToField, getLabel } from './schemaToField.ts'
@@ -8,7 +8,7 @@ import { openModel } from './openModels.ts'
 import { toProperties, type EnrichmentSchema } from './enrichments.ts'
 
 export class FormFields extends SnippetBase {
-  fields: ListLines<Stringable> | undefined
+  fields: Maybe<List>
   /** The top-level properties that have a field. */
   keptNames: string[] = []
   /** The top-level properties that have none, as each repeats a model. */
@@ -20,39 +20,43 @@ export class FormFields extends SnippetBase {
     // property of the binding's schemaPath. Carries the consumer-assigned
     // component + `label`.
     const overrides = new Map(
-      (settings.enrichments.subject?.fields ?? []).map(field => [
+      settings.enrichments.subject.map(({ fields }) => fields).valueOr([]).map(field => [
         toProperties(field.moduleSelect.schemaPath)[0],
         field
       ])
     )
 
-    this.fields = operation.toRequestBody(({ schema: parentSchema }) => {
+    this.fields = operation.toRequestBodySchema().map(parentSchema => {
       const resolved = parentSchema.resolve()
 
       invariant(resolved.type === 'object', 'Operation must have a body with type object')
 
       const openModels = openModel({ schema: parentSchema, openModels: new Set() })
 
-      return List.fromEntries(resolved.properties ?? {}).toLines(([name, schema]) => {
+      return new List(Object.entries(resolved.properties).map(([name, schema]) => {
         const override = overrides.get(name)
+        const label = Maybe.fromUndefined(override).map(({ label }) => label).or(getLabel({ schema, name }))
+
         const field = schemaToField({
           context,
           name,
+          propertyName: name,
           schema,
           topLevelSchema: parentSchema,
           openModels,
-          skipLabel: false,
+          // An empty label leaves the prop out.
+          skipLabel: label.map(text => text === '').valueOr(false),
           destinationPath: settings.exportPath,
-          label: override?.label ?? getLabel({ schema, name }),
-          isRequired: Boolean(resolved.required?.includes(name)),
+          label,
+          isRequired: resolved.required.includes(name),
           input: override?.moduleSelect.module
         })
 
-        const names = field === undefined ? this.cutNames : this.keptNames
+        const names = field.isNothing() ? this.cutNames : this.keptNames
         names.push(name)
 
         return field
-      })
+      }), '\n')
     })
   }
 

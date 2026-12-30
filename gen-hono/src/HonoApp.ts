@@ -1,16 +1,14 @@
-import type { GenerateContextType } from '@skmtc/core/generate'
-import { List, TsSnippet } from '@skmtc/lang-typescript'
-import { APP_PATH, DEPS_PATH } from './base.ts'
-import { Mount, type MountArgs } from './Mount.ts'
-
-type HonoAppArgs = {
-  context: GenerateContextType
-}
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
+import { List } from '@skmtc/core/List'
+import { DEPS_PATH, HonoAppBase } from './base.ts'
 
 /**
  * The whole server: `export const app = new Hono<AppEnv>().route('/', …)`,
  * with one mount for each operation. Each route keeps its full path, so
  * every one mounts at the root.
+ *
+ * It is the Index of the generator: the entry inserts the route of each
+ * operation into it, and the file of the app imports each route.
  *
  * The mounts are chained, so the app carries the type of every route, and
  * `hc<typeof app>` (Hono's RPC client) reads it.
@@ -19,33 +17,30 @@ type HonoAppArgs = {
  * with a literal segment matches before one with a parameter there. So the
  * mounts are sorted: `/users/me` comes before `/users/{id}`.
  */
-export class HonoApp extends TsSnippet {
-  mounts: Mount[]
-
-  constructor({ context }: HonoAppArgs) {
-    super({ context })
-
-    this.mounts = []
+export class HonoApp extends HonoAppBase {
+  constructor(args: IndexConstructorArgs) {
+    super(args)
 
     this.register({
       imports: {
         hono: ['Hono'],
         [DEPS_PATH]: [{ name: 'AppEnv', type: 'type' }],
       },
-      destinationPath: APP_PATH,
     })
   }
 
-  mount({ routeName, routePath, path }: Omit<MountArgs, 'context'>): void {
-    this.mounts.push(new Mount({ context: this.context, routeName, routePath, path }))
-  }
-
   override toString(): string {
-    const sorted = this.mounts.toSorted((a, b) =>
-      a.order < b.order ? -1 : Number(a.order > b.order)
-    )
+    const mounts = this.definitions
+      .map(({ value }) => value)
+      .toSorted((a, b) => a.order < b.order ? -1 : Number(a.order > b.order))
+      .map((route) => `  .route('/', ${route.settings.identifier.name})`)
+
+    // The list is made here because its order is that of all the routes, and
+    // they arrive after the constructor.
+    // deno-lint-ignore skmtc/tostring-purity
+    const lines = new List(mounts, '\n')
 
     return `new Hono<AppEnv>()
-${List.toLines(sorted)}`
+${lines}`
   }
 }

@@ -1,6 +1,8 @@
+import { List } from '@skmtc/core/List'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasUnion } from '@skmtc/core/OasUnion'
@@ -9,7 +11,6 @@ import { createEnum } from '@skmtc/lang-swift/createIdentifier'
 import type { SwiftDefinition } from '@skmtc/lang-swift/SwiftDefinition'
 import { SwiftEnumCase } from '@skmtc/lang-swift/SwiftEnumCase'
 import { SwiftIndented } from '@skmtc/lang-swift/SwiftIndented'
-import { SwiftList } from '@skmtc/lang-swift/SwiftList'
 import { SwiftNameScope } from '@skmtc/lang-swift/SwiftNameScope'
 import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
 import { SwiftTypeBody } from '@skmtc/lang-swift/SwiftTypeBody'
@@ -26,10 +27,11 @@ import {
 } from './base.ts'
 import { toSwiftCodableValue } from './SwiftCodable.ts'
 import { SwiftCodableOptional } from './SwiftCodableOptional.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type SwiftCodableUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasUnion
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -55,9 +57,10 @@ export class SwiftCodableUnion extends SwiftSnippet {
   type = 'union' as const
   /** The one form that the union has. */
   shape: SwiftCodableInlineUnion | SwiftCodableOpenUnion
-  // The two fields of the TypeSystemUnion contract that peers read.
+  // The two fields of the TypeSystemUnion contract that peers read. The
+  // discriminator is `nothing` for a union that has none.
   members: TypeSystemValue[]
-  discriminator: string | undefined
+  discriminator: Maybe<string>
   modifiers: Modifiers
   annotation: SwiftCodableOptional
 
@@ -78,7 +81,8 @@ export class SwiftCodableUnion extends SwiftSnippet {
       : new SwiftCodableOpenUnion()
 
     this.members = this.shape.members
-    this.discriminator = schema.discriminator?.propertyName
+    this.discriminator = schema.discriminator.map(({ propertyName }) => propertyName)
+
     this.modifiers = modifiers
     this.annotation = new SwiftCodableOptional({ type: this.shape, modifiers })
   }
@@ -99,7 +103,7 @@ class SwiftCodableOpenUnion {
 
 type SwiftCodableInlineUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasUnion
   generatorKey: GeneratorKey
   scope: SwiftTypeScope
@@ -139,7 +143,7 @@ class SwiftCodableInlineUnion extends SwiftSnippet {
 
 type SwiftCodableUnionEnumArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasUnion
   generatorKey: GeneratorKey
 }
@@ -182,7 +186,7 @@ type SwiftCodableUnionEnumArgs = {
 class SwiftCodableUnionEnum extends SwiftSnippet {
   members: SwiftCodableUnionMember[]
   // The four parts of the body, in the order that the body has them.
-  cases: SwiftList<SwiftCodableUnionMember>
+  cases: List<SwiftCodableUnionMember>
   decoder: SwiftCodableUnionDecoder
   encoder: SwiftCodableUnionEncoder
   nestedDeclarations: SwiftDefinition[]
@@ -210,7 +214,7 @@ class SwiftCodableUnionEnum extends SwiftSnippet {
       })
     )
 
-    this.cases = SwiftList.toLines(this.members)
+    this.cases = new List(this.members, '\n')
 
     this.decoder = new SwiftCodableUnionDecoder(
       this.members.map((member) => member.read),
@@ -241,7 +245,7 @@ class SwiftCodableUnionEnum extends SwiftSnippet {
 
 type SwiftCodableUnionMemberArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   member: OasSchema | OasRef<'schema'>
   /** What names the member: from `toUnionMemberPart`. */
   part: string
@@ -278,7 +282,11 @@ class SwiftCodableUnionMember extends SwiftSnippet {
       scope: nestedTypes.toChild(part),
     })
 
-    this.enumCase = new SwiftEnumCase({ name, payload: this.type })
+    this.enumCase = new SwiftEnumCase({
+      name,
+      rawValue: nothing,
+      payload: new Present(this.type),
+    })
     this.read = new SwiftCodableUnionRead({ name, type: this.type })
     this.write = new SwiftCodableUnionWrite(name)
   }
@@ -332,7 +340,7 @@ class SwiftCodableUnionDecoder {
 
   constructor(reads: SwiftCodableUnionRead[]) {
     this.reads = new SwiftIndented(
-      new SwiftList(reads, { separator: ' else ' }),
+      new List(reads, ' else '),
     )
   }
 
@@ -358,7 +366,7 @@ class SwiftCodableUnionEncoder {
   writes: SwiftIndented
 
   constructor(writes: SwiftCodableUnionWrite[]) {
-    this.writes = new SwiftIndented(SwiftList.toLines(writes))
+    this.writes = new SwiftIndented(new List(writes, '\n'))
   }
 
   toString(): string {

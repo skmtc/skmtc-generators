@@ -5,6 +5,8 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { assertNoResultErrors, queryDocument, runE2eFixture } from '@skmtc/test-support'
+import type { SkipPaths } from '@skmtc/core/Settings'
+import type { OpenAPIV3 } from 'openapi-types'
 import honoEntry from '../mod.ts'
 import { edgeDocument, honoDocument } from '@skmtc/test-support/documents/fixture.hono'
 import { peers } from './peers.ts'
@@ -35,6 +37,7 @@ Deno.test('e2e - one file for each operation, the app, and each model once', () 
     'src/types/getApiSearchModeParam.generated.ts',
     'src/types/getApiSearchQParamFromString.generated.ts',
     'src/types/getApiSearchResponse.generated.ts',
+    'src/types/getApiUsersResponse.generated.ts',
     'src/types/newUser.generated.ts',
     'src/types/pageSizeFromString.generated.ts',
     'src/types/problem.generated.ts',
@@ -313,4 +316,125 @@ Deno.test('e2e - a 3.2 query operation gives no artifact and no error', () => {
 
   assertEquals(Object.keys(artifacts), [])
   assertNoResultErrors(manifest)
+})
+
+Deno.test('two operations that get one name: the second route, its types, its schemas and its handler have a number', () => {
+  const toOperation = (type: 'string' | 'integer'): OpenAPIV3.PathItemObject => ({
+    get: {
+      tags: ['items'],
+      parameters: [{ name: 'limit', in: 'query', schema: { type } }],
+      responses: { '204': { description: 'done' } },
+    },
+  })
+
+  const { artifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-hono',
+    entry: honoEntry,
+    document: {
+      openapi: '3.0.3',
+      info: { title: 'One name', version: '1.0.0' },
+      paths: { '/items': toOperation('string'), '/items?': toOperation('integer') },
+    },
+  })
+
+  assertNoResultErrors(manifest)
+
+  const output = artifacts['src/routes/items/getApiItemsRoute.generated.ts']
+
+  assertStringIncludes(output, "export const getApiItemsRoute = new Hono<AppEnv>().get('/items',")
+  assertStringIncludes(output, "export const getApiItemsRoute2 = new Hono<AppEnv>().get('/items?',")
+  assertStringIncludes(output, "import {getApiItems, getApiItems2} from '@/routes/handlers/items.ts'")
+  assertEquals(output.split('await getApiItems({').length, 2)
+  assertEquals(output.split('await getApiItems2({').length, 2)
+  assertStringIncludes(output, 'export const getApiItemsQuery = ')
+  assertStringIncludes(output, "zValidator('query', getApiItems2Query, invalid)")
+  assertStringIncludes(
+    output,
+    'export type GetApiItemsInput2 = { context: Context<AppEnv>, query: z.output<typeof getApiItems2Query> }',
+  )
+  assertStringIncludes(
+    output,
+    'export type GetApiItemsHandler2 = (input: GetApiItemsInput2) => GetApiItemsResult2 | ',
+  )
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})
+
+/** The operations of `paths`, each with one query parameter, as gen-hono writes them. */
+const runPaths = (paths: string[], skip: SkipPaths = {}) =>
+  runE2eFixture({
+    peers,
+    id: '@skmtc/gen-hono',
+    entry: honoEntry,
+    document: {
+      openapi: '3.0.3',
+      info: { title: 'One name', version: '1.0.0' },
+      paths: Object.fromEntries(paths.map((path) => [path, {
+        get: {
+          parameters: [{ name: 'limit', in: 'query', schema: { type: 'string' } }],
+          responses: { '204': { description: 'done' } },
+        },
+      }])),
+    },
+    skip,
+  })
+
+// The two routes are in two files, so only the app holds both names.
+Deno.test('two operations of two folders that get one name: the names of the second have a number', () => {
+  const { artifacts, manifest } = runPaths(['/a/items', '/a-items'])
+
+  assertNoResultErrors(manifest)
+
+  const first = artifacts['src/routes/a/getApiAItemsRoute.generated.ts']
+  const second = artifacts['src/routes/aItems/getApiAItemsRoute.generated.ts']
+  const app = artifacts['src/routes/app.generated.ts']
+
+  assertStringIncludes(first, "export const getApiAItemsRoute = new Hono<AppEnv>().get('/a/items',")
+  assertStringIncludes(first, "import {getApiAItems} from '@/routes/handlers/a.ts'")
+  assertStringIncludes(
+    second,
+    "export const getApiAItemsRoute2 = new Hono<AppEnv>().get('/a-items',",
+  )
+  assertStringIncludes(second, "import {getApiAItems2} from '@/routes/handlers/aItems.ts'")
+  assertStringIncludes(second, "zValidator('query', getApiAItems2Query, invalid)")
+  assertStringIncludes(second, 'export type GetApiAItemsInput2 = ')
+  assertStringIncludes(second, 'export type GetApiAItemsResult2 = ')
+  assertStringIncludes(
+    second,
+    'export type GetApiAItemsHandler2 = (input: GetApiAItemsInput2) => GetApiAItemsResult2 | ',
+  )
+  assertStringIncludes(app, ".route('/', getApiAItemsRoute)")
+  assertStringIncludes(app, ".route('/', getApiAItemsRoute2)")
+  assertEquals(manifest.parseIssues.map(({ type, location }) => ({ type, location })), [
+    { type: 'DUPLICATE_NAME', location: '@skmtc/gen-hono|/a-items|get|main' },
+  ])
+})
+
+Deno.test('a number is never the end of the name of another operation', () => {
+  const { artifacts, manifest } = runPaths(['/a/items', '/a/items?', '/a-items', '/a/items2'])
+
+  assertNoResultErrors(manifest)
+
+  const calls = Object.values(artifacts)
+    .flatMap((file) => [...file.matchAll(/await (\w+)\(/g)])
+    .map(([, name]) => name)
+
+  assertEquals(calls.toSorted(), [
+    'getApiAItems',
+    'getApiAItems2',
+    'getApiAItems3',
+    'getApiAItems4',
+  ])
+})
+
+Deno.test('an operation that the run leaves out takes no name and no number', () => {
+  const { artifacts, manifest } = runPaths(['/a/items', '/a-items'], { '/a/items': { get: [] } })
+
+  assertNoResultErrors(manifest)
+  assertEquals(manifest.parseIssues, [])
+
+  assertStringIncludes(
+    artifacts['src/routes/aItems/getApiAItemsRoute.generated.ts'],
+    "export const getApiAItemsRoute = new Hono<AppEnv>().get('/a-items',",
+  )
 })

@@ -10,14 +10,15 @@ import { applyModifiers } from './modifiers.ts'
 import { KotlinProjection } from './KotlinProjection.ts'
 import { toModelShape } from './shape.ts'
 import denoJson from '../deno.json' with { type: 'json' }
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type KotlinRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   ref: RefParts
   /** The originating ref schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
+  schema: OasSchema | OasRef<'schema'>
 }
 
 /**
@@ -44,7 +45,7 @@ export class KotlinRef extends KtSnippet {
         ref,
         variant: 'main',
       }),
-      stackTrail: schema?.stackTrail.clone(),
+      stackTrail: schema.stackTrail.clone(),
     })
 
     // A reference back to a model whose projection is being constructed
@@ -69,11 +70,11 @@ export class KotlinRef extends KtSnippet {
     const target = context.resolveSchemaRefOnce(ref)
 
     const targetNullable = toModelShape(context, ref) !== 'typealias' &&
-      'nullable' in target && target.nullable === true
+      'nullable' in target && target.nullable
 
     this.modifiers = {
       ...modifiers,
-      nullable: modifiers.nullable === true || targetNullable,
+      nullable: modifiers.nullable || targetNullable,
     }
     this.terminal = modelRef.suspended
   }

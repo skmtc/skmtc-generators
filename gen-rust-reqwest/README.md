@@ -259,10 +259,10 @@ for each other error, and for a body that is not the JSON of `E`.
 - A method name comes from the method and the path
   (`get_api_pets_pet_id`). Two paths that differ only by signs or by
   case give one name. Examples are `/orders` and `/orders.`, and
-  `/a.changeStage` and `/a.change_stage`. The run then fails with
-  `Registered definition mismatch`. Clone the generator and change
-  `toIdentifierName` of `ClientMethodBase` in `src/base.ts` to use
-  other names.
+  `/a.changeStage` and `/a.change_stage`. Both get a method, the second one
+  has a number (`get_api_orders2`), and the run gives a `DUPLICATE_NAME`
+  warning. Clone the generator and change `toIdentifierName` of
+  `ClientMethodBase` in `src/base.ts` to use other names.
 - `rustdoc` reads a doc comment as Markdown: see the limits of
   `@skmtc/gen-rust-serde`. The description of an argument is one line
   of the list `Arguments:`, so its lines join with a space. A code block

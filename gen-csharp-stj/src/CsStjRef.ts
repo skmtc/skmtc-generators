@@ -7,10 +7,11 @@ import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import { GENERATOR_ID } from './base.ts'
 import { CsStjOptional } from './CsStjOptional.ts'
 import { CsStjProjection } from './CsStjProjection.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type CsStjRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   ref: OasRef<'schema'>
 }
@@ -56,8 +57,7 @@ export class CsStjRef extends CsSnippet {
 
     this.modifiers = {
       ...modifiers,
-      nullable: modifiers.nullable === true ||
-        ('nullable' in target && target.nullable === true),
+      nullable: modifiers.nullable || ('nullable' in target && target.nullable),
     }
 
     this.annotation = new CsStjOptional({

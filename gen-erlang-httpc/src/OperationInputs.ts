@@ -27,11 +27,11 @@ export class OperationInputs {
     const options = operation.toParams(OPTION_LOCATIONS)
 
     this.path = operation.toParams(['path'])
-    this.hasBody = operation.toRequestBody(() => true) === true
+    this.hasBody = !operation.toRequestBodySchema().isNothing()
     this.hasOptions = options.length > 0
 
     this.hasOptionalOptions = this.hasOptions &&
-      options.every(({ required }) => required !== true)
+      options.every(({ required }) => !required)
 
     this.arity = 1 + this.path.length + Number(this.hasBody) +
       Number(this.hasOptions)

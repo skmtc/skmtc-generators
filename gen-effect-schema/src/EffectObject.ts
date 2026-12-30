@@ -1,3 +1,7 @@
+import { Group } from '@skmtc/core/Group'
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import {
   handleKey,
@@ -18,12 +22,14 @@ import {
   type EffectModifiers,
   libImports,
 } from './modifiers.ts'
+import { EffectCheck } from './EffectCheck.ts'
 import { EffectUnknown } from './EffectScalars.ts'
 import { LIB, LIB_MODULE } from './lib.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type EffectObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   modifiers: EffectModifiers
   generatorKey: GeneratorKey
@@ -32,8 +38,9 @@ type EffectObjectArgs = {
 
 export class EffectObject extends TsSnippet {
   type = 'object' as const
-  objectProperties: EffectObjectProperties | null
-  recordProperties: EffectRecord | null
+  objectProperties: Maybe<EffectObjectProperties>
+  recordProperties: Maybe<EffectRecord>
+  content: EffectObjectProperties | EffectStructWithRest | EffectRecord
   modifiers: EffectModifiers
 
   constructor(
@@ -54,34 +61,41 @@ export class EffectObject extends TsSnippet {
 
     this.modifiers = modifiers
 
-    const { properties, required, additionalProperties } = objectSchema
+    const { properties, required } = objectSchema
 
-    const hasProperties = properties && !isEmpty(properties)
+    const hasProperties = !isEmpty(properties)
 
-    this.recordProperties = additionalProperties
-      ? new EffectRecord({
+    const record: Maybe<EffectRecord> = objectSchema.additionalProperties.map((schema) =>
+      new EffectRecord({
         context,
         generatorKey,
         destinationPath,
-        schema: additionalProperties,
-        namedKeys: hasProperties ? Object.keys(properties) : [],
+        schema,
+        namedKeys: Object.keys(properties),
         coerce,
       })
-      : null
+    )
 
-    this.objectProperties = hasProperties
-      ? new EffectObjectProperties({
-        context,
-        generatorKey,
-        destinationPath,
-        properties,
-        // 'required' lists which PROPERTIES are required — it is not
-        // about the object itself. Each property's optionality renders
-        // at that property's own leaf via its modifiers.
-        required,
-        coerce,
-      })
-      : null
+    const struct = new EffectObjectProperties({
+      context,
+      generatorKey,
+      destinationPath,
+      properties,
+      // 'required' lists which PROPERTIES are required — it is not
+      // about the object itself. Each property's optionality renders
+      // at that property's own leaf via its modifiers.
+      required,
+      coerce,
+    })
+
+    this.recordProperties = record
+    this.objectProperties = hasProperties ? new Present(struct) : nothing
+
+    this.content = record
+      .map((record) =>
+        hasProperties ? new EffectStructWithRest({ context, struct, record }) : record
+      )
+      .valueOr(struct)
 
     this.register({
       imports: { [LIB_MODULE]: libImports(modifiers) },
@@ -90,23 +104,34 @@ export class EffectObject extends TsSnippet {
   }
 
   override toString(): string {
-    const { objectProperties, recordProperties } = this
+    return applyModifiers(this.content, this.modifiers)
+  }
+}
 
-    // Properties plus additionalProperties: the struct with an index
-    // signature. The record's key leaves out the named keys (see
-    // EffectRecordKey), so it checks only the other keys.
-    if (objectProperties && recordProperties) {
-      return applyModifiers(
-        `${LIB}.StructWithRest(${objectProperties}, [${recordProperties}])`,
-        this.modifiers,
-      )
-    }
+type EffectStructWithRestArgs = {
+  context: GenerateContextType
+  struct: EffectObjectProperties
+  record: EffectRecord
+}
 
-    return applyModifiers(
-      recordProperties?.toString() ?? objectProperties?.toString() ??
-        `${LIB}.Struct({})`,
-      this.modifiers,
-    )
+/**
+ * Properties plus additionalProperties: the struct with an index signature.
+ * The record's key leaves out the named keys (see `EffectRecord.keyChecks`),
+ * so it checks only the other keys.
+ */
+class EffectStructWithRest extends SnippetBase {
+  struct: EffectObjectProperties
+  record: EffectRecord
+
+  constructor({ context, struct, record }: EffectStructWithRestArgs) {
+    super({ context })
+
+    this.struct = struct
+    this.record = record
+  }
+
+  override toString(): string {
+    return `${LIB}.StructWithRest(${this.struct}, [${this.record}])`
   }
 }
 
@@ -117,7 +142,7 @@ type Visibility = {
 
 type EffectObjectPropertiesArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   properties: Record<string, OasSchema | OasRef<'schema'> | CustomValue>
   required: OasObject['required']
   generatorKey: GeneratorKey
@@ -163,8 +188,8 @@ class EffectObjectProperties extends TsSnippet {
       Object.entries(properties).map(([key, property]) => [
         key,
         {
-          readOnly: 'readOnly' in property && property.readOnly === true,
-          writeOnly: 'writeOnly' in property && property.writeOnly === true,
+          readOnly: 'readOnly' in property && property.readOnly,
+          writeOnly: 'writeOnly' in property && property.writeOnly,
         },
       ]),
     )
@@ -182,8 +207,9 @@ class EffectObjectProperties extends TsSnippet {
 
 type EffectRecordArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<'schema'>
   generatorKey: GeneratorKey
   /** The keys `properties` names beside the record, which the record must not check. */
   namedKeys: string[]
@@ -192,12 +218,12 @@ type EffectRecordArgs = {
 
 class EffectRecord extends TsSnippet {
   /**
-   * The regex literal for "any string except the named keys", or
-   * `undefined` for a plain string key. `additionalProperties` covers only
-   * the keys `properties` does not name, but `Schema.Record` beside a struct
-   * checks every key, so a typed record rejected the named ones (#101).
+   * The check that a key is none of the named keys: `nothing` for a plain
+   * string key. `additionalProperties` covers only the keys `properties`
+   * does not name, but `Schema.Record` beside a struct checks every key, so
+   * a typed record rejected the named ones (#101).
    */
-  keyPattern: string | undefined
+  keyChecks: Maybe<Group<EffectCheck>>
   value: TypeSystemValue
 
   constructor(
@@ -212,32 +238,29 @@ class EffectRecord extends TsSnippet {
   ) {
     super({ context, generatorKey })
 
-    // additionalProperties: true (or an empty schema) means untyped
-    // values — route to the unknown fallback, never throw.
-    const untyped = schema === true || isEmpty(schema)
+    this.value = toEffectValueImpl({
+      destinationPath,
+      schema,
+      required: true,
+      context,
+      coerce,
+    })
 
-    // An untyped record accepts the named keys' values too, so it needs no
-    // pattern: the plain string key renders as before.
-    this.keyPattern = untyped || namedKeys.length === 0
-      ? undefined
-      : toRegExpLiteral(toAnyStringExceptPattern({ names: namedKeys }))
-
-    this.value = untyped
-      ? new EffectUnknown({ context, destinationPath, generatorKey })
-      : toEffectValueImpl({
-        destinationPath,
-        schema,
-        required: true,
+    // An untyped record (`additionalProperties: true`, or an empty schema)
+    // accepts the named keys' values too, so it needs no pattern: its key is
+    // a plain string.
+    const pattern = this.value instanceof EffectUnknown || namedKeys.length === 0
+      ? nothing
+      : new EffectCheck({
         context,
-        coerce,
+        name: 'isPattern',
+        value: toRegExpLiteral(toAnyStringExceptPattern({ names: namedKeys })),
       })
+
+    this.keyChecks = Group.from(new List<EffectCheck>([pattern]), '.check(', ')')
   }
 
   override toString(): string {
-    const key = this.keyPattern === undefined
-      ? `${LIB}.String`
-      : `${LIB}.String.check(${LIB}.isPattern(${this.keyPattern}))`
-
-    return `${LIB}.Record(${key}, ${this.value})`
+    return `${LIB}.Record(${LIB}.String${this.keyChecks}, ${this.value})`
   }
 }

@@ -45,7 +45,7 @@ export class OperationDoc extends OperationDocBase {
 
     const { context, operation, settings } = args
     const destinationPath = settings.exportPath
-    const document = context.document.type === 'oas' ? context.document.value : undefined
+    const { securitySchemes } = context.document.value.components
     const { summary, description } = operation
     const security = operation.toEffectiveSecurity()
     const servers = operation.toEffectiveServers()
@@ -56,11 +56,9 @@ export class OperationDoc extends OperationDocBase {
         new Frontmatter({ context, operation, servers: servers.map(server => server.url) }),
         summary.isNothing() && description.isNothing() ? nothing : new Summary({ context, summary, description }),
         new PathMethod({ context, method: operation.method, path: operation.path }),
-        operation.externalDocs !== undefined
-          ? new ExternalDocs({ context, externalDocs: operation.externalDocs })
-          : nothing,
+        operation.externalDocs.map(externalDocs => new ExternalDocs({ context, externalDocs })),
         security.length > 0
-          ? new Security({ context, security, securitySchemes: document?.components?.securitySchemes })
+          ? new Security({ context, security, securitySchemes })
           : nothing,
         parameters.sections.isNothing() ? nothing : parameters,
         toRequestBodySection({ context, requestBody: operation.requestBody, destinationPath }),

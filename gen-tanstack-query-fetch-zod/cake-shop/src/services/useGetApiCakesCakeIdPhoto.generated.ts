@@ -1,9 +1,6 @@
-import {z} from 'zod'
 import {useQuery} from '@tanstack/react-query'
 
 export type UseGetApiCakesCakeIdPhotoArgs = {cakeId: string};
-
-export const useGetApiCakesCakeIdPhotoResponse = z.void();
 
 export const useGetApiCakesCakeIdPhoto = ({cakeId}: UseGetApiCakesCakeIdPhotoArgs) => {
       const result = useQuery({

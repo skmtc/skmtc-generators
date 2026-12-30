@@ -21,6 +21,6 @@ export const OperationDocBase = toOasOperationProjectionBase<EnrichmentSchema, I
     id: denoJson.name,
     toIdentifierName: ({ operation }) => `${operation.method.toUpperCase()} ${operation.path}`,
     toIdentifierType: (): IdentifierType => ({ type: 'document' }),
-    toExportPath: ({ options }) => options.documentPath
+    toExportPath: ({ options, toWorkspacePath }) => toWorkspacePath(options.documentPath)
   }
 )

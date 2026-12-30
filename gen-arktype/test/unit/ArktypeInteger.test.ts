@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { ArktypeInteger } from '@skmtc/gen-arktype'
 import { OasInteger } from '@skmtc/core/OasInteger'
@@ -11,9 +12,9 @@ Deno.test('ArktypeInteger - basic integer type', () => {
   const arktypeInteger = new ArktypeInteger({
     context: toGenerateContext(),
     integerSchema: new OasInteger({ ...fillers.OasInteger, format: nothing }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeInteger.toString(), '"number"')
@@ -23,9 +24,9 @@ Deno.test('ArktypeInteger - with format', () => {
   const arktypeInteger = new ArktypeInteger({
     context: toGenerateContext(),
     integerSchema: new OasInteger({ ...fillers.OasInteger, format: new Present('int64') }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeInteger.toString(), '"number"')
@@ -37,7 +38,7 @@ Deno.test('ArktypeInteger - nullable integer', () => {
     integerSchema: new OasInteger({ ...fillers.OasInteger, format: nothing }),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeInteger.toString(), '"number | null"')
@@ -47,9 +48,9 @@ Deno.test('ArktypeInteger - optional integer', () => {
   const arktypeInteger = new ArktypeInteger({
     context: toGenerateContext(),
     integerSchema: new OasInteger({ ...fillers.OasInteger, format: nothing }),
-    modifiers: { required: false },
+    modifiers: { required: false, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeInteger.toString(), '"number | undefined"')

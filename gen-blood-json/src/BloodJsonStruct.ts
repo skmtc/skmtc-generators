@@ -1,8 +1,9 @@
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import { type Nothing, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -19,7 +20,7 @@ import { MODEL_DERIVE } from './BloodJsonDerive.ts'
 
 type BloodJsonStructArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -40,8 +41,8 @@ type BloodJsonStructArgs = {
 export class BloodJsonStruct extends BloodSnippet {
   type = 'object' as const
   // The two fields of the TypeSystemObject contract that peers read.
-  objectProperties: null = null
-  recordProperties: null = null
+  objectProperties: Nothing = nothing
+  recordProperties: Nothing = nothing
   modifiers: Modifiers
   // The attributes above the declaration: Blood's definition reads them here.
   attributes: BloodAttribute[] = [MODEL_DERIVE]
@@ -81,7 +82,7 @@ export class BloodJsonStruct extends BloodSnippet {
 
 type BloodJsonFieldArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   key: string
   /** The Blood name: unique in its struct. */
   name: string
@@ -107,30 +108,25 @@ class BloodJsonField extends BloodSnippet {
 
     this.type = toBloodJsonType({ context, destinationPath, schema: property, required })
 
-    // A `$ref` holds the description beside it as plain text. A custom
-    // value has none.
-    const description = property.isRef()
-      ? Maybe.fromUndefined(property.description)
-      : 'description' in property
-      ? property.description
-      : nothing
-
     // A keyword is written `r#match`, which is the name `match`.
     const isNamedAsKey = name.replace(/^r#/, '') === key
 
     this.field = new BloodField({
       name,
       type: this.type,
-      description,
-      attribute: new BloodAttribute({
-        name: 'std.Json',
-        arguments: [
-          isNamedAsKey
-            ? nothing
-            : new BloodNamedArgument({ name: 'rename', value: new BloodStringLiteral(key) }),
-          required ? nothing : 'omit_empty',
-        ],
-      }),
+      // A custom value has no description.
+      description: 'description' in property ? property.description : nothing,
+      attribute: new Present(
+        new BloodAttribute({
+          name: 'std.Json',
+          arguments: [
+            isNamedAsKey
+              ? nothing
+              : new BloodNamedArgument({ name: 'rename', value: new BloodStringLiteral(key) }),
+            required ? nothing : 'omit_empty',
+          ],
+        }),
+      ),
       defaultValue: required ? nothing : new Present('.None'),
     })
   }

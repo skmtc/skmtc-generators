@@ -2,10 +2,11 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { DEPS_PATH } from './base.ts'
 import type { ValidationTarget } from './RouteInputs.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ValidatorArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   target: ValidationTarget
   schemaName: string
 }

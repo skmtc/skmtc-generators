@@ -1,5 +1,7 @@
 import { FunctionParameter, createVariable } from '@skmtc/lang-typescript'
 import invariant from 'tiny-invariant'
+import { List } from '@skmtc/core/List'
+import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { TanstackQuery, toListKeyAndItem } from '@skmtc/gen-tanstack-query-supabase-zod'
 import { ShadcnSelectApiBase } from './base.ts'
@@ -7,38 +9,48 @@ import { toProperties, type EnrichmentSchema } from './enrichments.ts'
 import { PathParams } from './PathParams.ts'
 import { CustomValue } from '@skmtc/core/CustomValue'
 import { TsProjection } from '@skmtc/gen-typescript'
+import { FormattedOption } from './FormattedOption.ts'
 import { InputOption } from './InputOption.ts'
+import { ListAccess } from './ListAccess.ts'
+
 export class ShadcnSelectInput extends ShadcnSelectApiBase {
   clientName: string
   pathParams: PathParams
   parameter: FunctionParameter
-  option: InputOption
+  option: InputOption | FormattedOption
   itemName: string
-  listKey: string
+  /** `nothing` when the response is the list. */
+  listAccess: Maybe<ListAccess>
 
   constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
     super({ context, operation, settings })
 
     const { schema, key } = toListKeyAndItem(operation)
 
-    // @TODO: This should use safe path keys. IE ensure invalid names are escaped and arrays are handled properly
-    this.listKey = key.join('.')
+    this.listAccess = key.length > 0 ? new Present(new ListAccess({ context, key })) : nothing
 
     const listItem = schema.resolve()
 
     invariant(listItem.type === 'object', 'Expected object type')
 
-    this.clientName = this.insertOperation(TanstackQuery, operation).toName()
+    this.clientName = this.insert({ projection: TanstackQuery, operation }).toName()
 
     this.itemName = 'item'
 
-    this.option = new InputOption({
-      context,
-      itemName: this.itemName,
-      formatter: settings.enrichments.subject?.input.moduleSelect.module,
-      accessorPath: toProperties(settings.enrichments.subject?.input.moduleSelect.schemaPath ?? []),
-      destinationPath: settings.exportPath
-    })
+    const moduleSelect = settings.enrichments.subject.map(({ input }) => input.moduleSelect)
+
+    const properties = moduleSelect.map(({ schemaPath }) => toProperties(schemaPath)).valueOr([])
+
+    // TODO: Create helper function to safely serialize the accessor path
+    const accessor = new List([this.itemName, ...(properties.length > 0 ? properties : ['id'])], '.')
+
+    this.option = moduleSelect
+      .map(({ module }) => Maybe.fromUndefined(module))
+      .map(
+        formatter =>
+          new FormattedOption({ context, formatter, accessor, destinationPath: settings.exportPath })
+      )
+      .valueOrElse(() => new InputOption({ context, accessor }))
 
     const inputPropsSchema = operation
       .toParametersObject(['path'])
@@ -58,12 +70,9 @@ export class ShadcnSelectInput extends ShadcnSelectApiBase {
         required: false
       })
 
-    const typeDefinition = this.insertNormalizedModel(TsProjection, {
-      schema: inputPropsSchema,
-      fallbackName: `${settings.identifier.name}Props`
-    })
+    const typeDefinition = this.insert({ projection: TsProjection, schema: inputPropsSchema, name: `${settings.identifier.name}Props` })
 
-    this.parameter = new FunctionParameter({ name: 'props', typeDefinition, required: true })
+    this.parameter = new FunctionParameter({ name: 'props', typeDefinition: typeDefinition.definition, required: true })
 
     this.pathParams = new PathParams({
       context,
@@ -91,14 +100,14 @@ export class ShadcnSelectInput extends ShadcnSelectApiBase {
     return `(${this.parameter}) => {
 
 
-  const { data } = ${this.clientName}(${this.pathParams.destructuredPathParams})
+  const { data } = ${this.clientName}({${this.pathParams.destructuredPathParams}})
 
   return (
     <Select onValueChange={props.onChange} defaultValue={props.value}>
       <SelectTrigger className="w-full">
         <SelectValue placeholder={props.placeholder} />
       </SelectTrigger>
-      <SelectContent>{data${this.listKey ? `?.${this.listKey}` : ''}?.map(item => (
+      <SelectContent>{data${this.listAccess}?.map(item => (
         <SelectItem key={item.id} value={item.id}>
           ${this.option}
         </SelectItem>

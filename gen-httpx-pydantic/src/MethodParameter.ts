@@ -1,12 +1,14 @@
+import { nothing, Present } from '@skmtc/core/Nothing'
 import { PyParameter, PySnippet } from '@skmtc/lang-python'
 import { toPydanticType } from '@skmtc/gen-pydantic'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type MethodParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The final Python name. */
   name: string
   schema: OasSchema | OasRef<'schema'>
@@ -30,8 +32,10 @@ export class MethodParameter extends PySnippet {
 
     this.parameter = new PyParameter({
       name,
-      type: toPydanticType({ schema, required, destinationPath, context }),
-      defaultValue: required ? undefined : 'None',
+      type: new Present(
+        toPydanticType({ schema, required, destinationPath, context }),
+      ),
+      defaultValue: required ? nothing : new Present('None'),
     })
   }
 

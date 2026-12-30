@@ -2,6 +2,7 @@ import { camelCase } from '@skmtc/core/strings'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import type { EnrichmentSchema } from './enrichments.ts'
 import denoJson from '../deno.json' with { type: 'json' }
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 export const ShadcnTableBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
@@ -16,9 +17,9 @@ export const ShadcnTableBase = toTsOasOperationProjectionBase<EnrichmentSchema>(
 
   // `this` is this base's config, so the file follows the base's own name. A projection
   // that overrides toIdentifierName keeps this file unless it overrides toExportPath too.
-  toExportPath({ operation, enrichments, variant }): string {
+  toExportPath({ operation, enrichments, variant, toWorkspacePath }): WorkspacePath {
     const name = this.toIdentifierName({ operation, enrichments, variant })
 
-    return `@/tables/${name}.generated.tsx`
+    return toWorkspacePath(`@/tables/${name}.generated.tsx`)
   }
 })

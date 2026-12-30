@@ -24,7 +24,9 @@ imports it.
   has no check that keeps the value a string for the other formats, so they
   stay `Schema.String`. `src/formats.ts` lists each format.
 - **Composites**: object (`Schema.Struct`), array, `additionalProperties`
-  (`Schema.Record`), union
+  (`Schema.Record`), union. `additionalProperties: true` and
+  `additionalProperties: {}` mean the same, and both give
+  `Schema.Record(Schema.String, Schema.Unknown)`, alone or beside named keys
 - **Enums**: `Schema.Literals`
 - **Modifiers**: optional, nullable
 - **References**: `$ref` lands as an import of the target schema, never an
@@ -44,7 +46,7 @@ error names the schema. To have the parser merge each `allOf`, set
 ## Coerced readings
 
 A peer generator can ask for a model's query-string reading with
-`context.insertModel(EffectProjection, refName, { options: { coerce: true } })`.
+`context.insert({ projection: EffectProjection, ref, options: { coerce: true } })`.
 That writes `<Name>FromString` beside the JSON reading: number and boolean
 leaves decode from strings, and arrays accept a lone value. A component name
 ending in `FromString` is refused, because it would collide with a twin.

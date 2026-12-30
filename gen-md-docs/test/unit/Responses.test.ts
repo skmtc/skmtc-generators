@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assert, assertEquals, assertStringIncludes } from '@std/assert'
 import type { OpenAPIV3 } from 'openapi-types'
 import { Responses } from '../../src/snippets/Responses.ts'
@@ -5,7 +6,7 @@ import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
 
 /** The document the snippets are written in, suffixed as the engine names a projection's file. */
-const DOC = '@/docs/test.generated.md'
+const DOC = normalizeWorkspacePath('@/docs/test.generated.md')
 
 Deno.test('Responses - renders every status code with description and schema', () => {
   const parsed = toParsedDocument({

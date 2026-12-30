@@ -19,7 +19,7 @@ export const erlangHttpcEntry = toOasOperationEntry<EnrichmentSchema>({
   projections: erlangHttpcProjections,
   // Each operation gives a function of the module of its tag.
   transform({ context, operation, variant }) {
-    context.insertOperation({ projection: ServiceFunction, operation, variant })
+    context.insert({ projection: ServiceFunction, operation, variant })
   },
   // A function is written only when it can do its job: `OperationSupport`
   // has each rule.

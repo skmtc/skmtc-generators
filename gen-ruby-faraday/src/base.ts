@@ -1,17 +1,16 @@
-import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
-import type { GenerateContextType } from '@skmtc/core/generate'
 import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import type { OasOperationIndexProjection } from '@skmtc/core/oasOperationTypes'
 import { withVariant } from '@skmtc/core/withVariant'
 import type { RubyDataSubject } from '@skmtc/gen-ruby-data'
 import { rubyObjectMethods } from '@skmtc/lang-ruby/keywords'
 import { RubyLocal } from '@skmtc/lang-ruby/RubyExpression'
 import { RubyName } from '@skmtc/lang-ruby/RubyName'
-import { toRubyOasOperationIndexBase } from '@skmtc/lang-ruby/toRubyOasOperationIndexBase'
+import { toRubyIndexBase } from '@skmtc/lang-ruby/toRubyIndexBase'
 import { toRubyOasOperationProjectionBase } from '@skmtc/lang-ruby/toRubyOasOperationProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { Service } from './Service.ts'
+import type { ServiceMethod } from './ServiceMethod.ts'
 
 // '@/' is the project's basePath: the folder of the root module of the
 // SDK. The services and the hand-written `client.rb`
@@ -50,20 +49,9 @@ export const RESERVED_NAMES: readonly string[] = ['body', 'response', 'escape']
 
 /**
  * The file of the module that has one method for each service:
- * `services.generated.rb`. The hand-written client names this file. The
- * engine adds the suffix of generated files to the path of a service.
- * This path gets the same one.
+ * `services.generated.rb`. The hand-written client names this file.
  */
-export class ServicesFile {
-  path: string
-
-  constructor(context: GenerateContextType) {
-    this.path = applyGeneratedSuffix(
-      '@/services.rb',
-      context.settings?.generatedSuffix ?? '.generated',
-    )
-  }
-}
+const SERVICES_PATH = '@/services.rb'
 
 /**
  * The names that an accessor of a service cannot have: the methods of
@@ -79,8 +67,7 @@ const clientMembers: ReadonlySet<string> = new Set([
 ])
 
 /**
- * The service of an operation, which is its first tag: the names that
- * the tag gives.
+ * The service of a tag: the names that the tag gives.
  */
 export class OperationService {
   /** The tag as the document has it. */
@@ -93,45 +80,55 @@ export class OperationService {
   accessor: string
   /** The class: `PetsService`. No hand-written class ends with `Service`. */
   className: string
-  /** The file of the class, which holds its methods. */
-  path: string
 
-  constructor(operation: OasOperation) {
-    this.tag = operation.tags?.[0] ?? 'default'
+  constructor(tag: string) {
+    this.tag = tag
 
     const accessor = new RubyName(this.tag).toSnake()
 
     this.accessor = clientMembers.has(accessor) ? `${accessor}_api` : accessor
     this.className = `${new RubyName(this.tag).toConstant()}Service`
-    this.path = `@/${new RubyName(this.className).toFileName()}.rb`
   }
+}
+
+/** The tag of an operation: its first tag. */
+export const toTag = (operation: OasOperation): string => operation.tags[0] ?? 'default'
+
+/** What says which service it is: the class that its tag gives. Two tags can give one class. */
+export type ServiceParams = {
+  /** The class: `PetsService`. */
+  className: string
 }
 
 /**
  * The base of a service: the class of one tag, in a file of its own. Its
  * superclass is the hand-written class that holds the client.
  */
-export const ServiceBase = toRubyOasOperationIndexBase<EnrichmentSchema>({
+export const ServiceBase = toRubyIndexBase<ServiceMethod, ServiceParams>({
   id: denoJson.name,
-  toIdentifierName: ({ operation }) =>
-    new OperationService(operation).className,
+  toIdentifierName: ({ params }) => params.className,
   toIdentifierType: () => ({ type: 'class', typeName: SERVICE_BASE }),
-  toExportPath: ({ operation }) => new OperationService(operation).path,
+  toExportPath: ({ name, toWorkspacePath }) =>
+    toWorkspacePath(`@/${new RubyName(name).toFileName()}.rb`),
+})
+
+/** The base of the module of the services: the Index that holds the service of each tag. */
+export const ServicesBase = toRubyIndexBase<Service>({
+  id: denoJson.name,
+  toIdentifierName: () => SERVICES_NAME,
+  toIdentifierType: () => ({ type: 'module' }),
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(SERVICES_PATH),
 })
 
 /**
- * The base of the method of an operation: a member of `index`, the
- * service of its tag. The name is from the method and the path, never
- * from `operationId`: `GET /pets/{petId}` is `get_api_pets_pet_id`.
- *
- * The service class is an argument because its file reads this one. So
- * this file imports no projection, and any file can load first.
+ * The base of the method of an operation. It has no file of its own: the
+ * entry inserts it into the service of its tag. The name is from the
+ * method and the path, never from `operationId`: `GET /pets/{petId}` is
+ * `get_api_pets_pet_id`.
  */
-export const toServiceMethodBase = (index: OasOperationIndexProjection) =>
-  toRubyOasOperationProjectionBase<EnrichmentSchema>({
-    id: denoJson.name,
-    toIdentifierName: ({ operation, variant }) =>
-      new RubyName(withVariant(toEndpointName(operation), variant)).toSnake(),
-    toIdentifierType: () => ({ type: 'method' }),
-    toIndex: () => index,
-  })
+export const ServiceMethodBase = toRubyOasOperationProjectionBase<EnrichmentSchema>({
+  id: denoJson.name,
+  toIdentifierName: ({ operation, variant }) =>
+    new RubyName(withVariant(toEndpointName(operation), variant)).toSnake(),
+  toIdentifierType: () => ({ type: 'method' }),
+})

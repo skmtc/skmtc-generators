@@ -9,6 +9,10 @@ Generates Express.js route handlers from OpenAPI operations with:
 - External service function calls
 - Type-safe parameter extraction
 
+Two paths whose first segments differ only in case (`/support-items` and
+`/support-Items/{id}`) share one file. Its folder has the spelling of the first
+one that the run generates.
+
 ## Stack
 
 gen-express inserts definitions of `@skmtc/gen-valibot`, which inserts types

@@ -1,6 +1,7 @@
+import { ResponseParse } from './ResponseParse.ts'
+import { ResponseVoid } from './ResponseVoid.ts'
 import { toPathTemplate, FunctionParameter } from '@skmtc/lang-typescript'
-import { capitalize, decapitalize } from '@skmtc/core/strings'
-import { OasVoid } from '@skmtc/core/OasVoid'
+import { capitalize } from '@skmtc/core/strings'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { TanstackQueryBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -8,30 +9,26 @@ import { TsProjection } from '@skmtc/gen-typescript'
 import { ZodProjection } from '@skmtc/gen-zod'
 
 export class QueryFn extends TanstackQueryBase {
-  zodResponseName: string
+  read: ResponseParse | ResponseVoid
   parameter: FunctionParameter
 
   constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
     super({ context, operation, settings })
 
-    const typeDefinition = this.insertNormalizedModel(TsProjection, {
-      schema: operation.toParametersObject(),
-      fallbackName: `${capitalize(settings.identifier.name)}Args`
-    })
+    const typeDefinition = this.insert({ projection: TsProjection, schema: operation.toParametersObject(), name: `${capitalize(settings.identifier.name)}Args` })
 
     this.parameter = new FunctionParameter({
-      typeDefinition,
+      typeDefinition: typeDefinition.definition,
       destructure: true,
       required: true,
       skipEmpty: true
     })
 
-    const zodResponse = this.insertNormalizedModel(ZodProjection, {
-      schema: operation.toSuccessResponse()?.resolve().toSchema() ?? OasVoid.empty(),
-      fallbackName: `${decapitalize(settings.identifier.name)}Response`
-    })
-
-    this.zodResponseName = zodResponse.identifier.name
+    this.read = operation
+      .toSuccessSchema()
+      .map(ref => this.insert({ projection: ZodProjection, ref }))
+      .map(model => new ResponseParse({ context, schemaName: model.toName() }))
+      .valueOr(new ResponseVoid({ context }))
 
     this.register({
       imports: { '@/lib/supabase': ['supabase'] }
@@ -50,7 +47,7 @@ export class QueryFn extends TanstackQueryBase {
         throw error
       }
 
-      return ${this.zodResponseName}.parse(data)
+      ${this.read}
     }`
   }
 }

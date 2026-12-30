@@ -1,18 +1,19 @@
 import { toRegExpLiteral, toStringLiteral, TsSnippet, withDescription } from '@skmtc/lang-typescript'
 import { applyModifiers, applyValueModifiers } from './applyModifiers.ts'
 import { ArktypeStringBounds } from './ArktypeStringBounds.ts'
-import { toAtomicSyntax } from './toAtomicSyntax.ts'
+import { ArktypeSyntax } from './ArktypeSyntax.ts'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasString } from '@skmtc/core/OasString'
 import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ArktypeStringArgs = {
   context: GenerateContextType
   stringSchema: OasString
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
@@ -28,9 +29,8 @@ export class ArktypeString extends TsSnippet {
   pattern: Maybe<string>
   /** A `pattern` JavaScript rejects, left unchecked and named in a comment. */
   skippedPattern: Maybe<string>
-  /** The string syntax, or `undefined` when a pattern, checked or skipped, needs the value form. */
-  stringSyntax: string | undefined
-  atomicStringSyntax: string | undefined
+  /** The string syntax: `nothing` when a pattern, checked or skipped, needs the value form. */
+  syntax: Maybe<ArktypeSyntax>
   modifiers: Modifiers
   /** Carried for the core `TypeSystemString` contract. */
   format: Maybe<string>
@@ -69,8 +69,9 @@ export class ArktypeString extends TsSnippet {
 
     // A parent that reads the string syntax never calls `toString()`, so a
     // skipped pattern takes the value form too, and keeps its comment.
-    this.stringSyntax = pattern.isNothing() ? applyModifiers(this.content, modifiers) : undefined
-    this.atomicStringSyntax = this.stringSyntax === undefined ? undefined : toAtomicSyntax(this.stringSyntax)
+    this.syntax = pattern.isNothing()
+      ? new ArktypeSyntax({ context, text: applyModifiers(this.content, modifiers) })
+      : nothing
   }
 
   override toString(): string {
@@ -78,9 +79,7 @@ export class ArktypeString extends TsSnippet {
       .map(pattern => `[${JSON.stringify(this.content)}, "&", ${pattern}]`)
       .valueOr(JSON.stringify(this.content))
 
-    const content = this.stringSyntax === undefined
-      ? applyValueModifiers(value, this.modifiers)
-      : JSON.stringify(this.stringSyntax)
+    const content = this.syntax.valueOrElse(() => applyValueModifiers(value, this.modifiers))
 
     // The trap: a pattern written for another engine (`(?i)`) makes the
     // whole file fail to parse, and throwing fails the whole run. So the

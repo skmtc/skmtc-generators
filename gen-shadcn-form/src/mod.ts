@@ -29,7 +29,10 @@ export const ShadcnFormEntry: OasOperationEntry<EnrichmentSchema> = toOasOperati
   isSupported({ operation }: IsSupportedOasOperationArgs) {
     return (
       ['post', 'put', 'patch'].includes(operation.method) &&
-      Boolean(operation.requestBody?.resolve()?.toSchema()?.resolve().type === 'object')
+      operation
+        .toRequestBodySchema()
+        .map(schema => schema.resolve().type === 'object')
+        .valueOr(false)
     )
   },
 
@@ -38,15 +41,13 @@ export const ShadcnFormEntry: OasOperationEntry<EnrichmentSchema> = toOasOperati
     // ContentSettings carries it. Without this, every variant would
     // construct as `'main'` and collide on the second variant via the
     // `Registered definition mismatch` integrity check.
-    context.insertOperation({ projection: ShadcnForm, operation, variant })
+    context.insert({ projection: ShadcnForm, operation, variant })
   },
 
   toPreviewModule: ({ context, operation, variant }) => {
-    const enrichments = ShadcnFormEntry.toEnrichments({ context, operation, variant })
-    return {
-      name: ShadcnForm.toIdentifierName({ operation, enrichments, variant }),
-      exportPath: ShadcnForm.toExportPath({ operation, enrichments, variant })
-    }
+    const settings = context.toOperationContentSettings({ projection: ShadcnForm, operation, variant })
+
+    return { name: settings.identifier.name, exportPath: settings.exportPath }
   },
 
   toEnrichmentSchema

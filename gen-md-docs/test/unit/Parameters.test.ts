@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assert, assertEquals } from '@std/assert'
 import { OasArray } from '@skmtc/core/OasArray'
 import { OasInteger } from '@skmtc/core/OasInteger'
@@ -10,7 +11,7 @@ import { Present } from '@skmtc/core/Nothing'
 import { fillers } from '@skmtc/core/testing'
 
 /** The document the snippets are written in, suffixed as the engine names a projection's file. */
-const DOC = '@/docs/test.generated.md'
+const DOC = normalizeWorkspacePath('@/docs/test.generated.md')
 
 Deno.test('Parameters - renders a heading and a parameter with its description', () => {
   const snippet = new Parameters({
@@ -23,7 +24,7 @@ Deno.test('Parameters - renders a heading and a parameter with its description',
         location: 'path',
         required: true,
         description: new Present('The pet identifier'),
-        schema: new OasString(fillers.OasString)
+        schema: new Present(new OasString(fillers.OasString))
       })
     ]
   })
@@ -40,8 +41,8 @@ Deno.test('Parameters - separates multiple parameters with a blank line', () => 
     destinationPath: DOC,
     title: 'Query parameters',
     parameters: [
-      new OasParameter({ ...fillers.OasParameter, name: 'page', location: 'query', schema: new OasInteger(fillers.OasInteger) }),
-      new OasParameter({ ...fillers.OasParameter, name: 'limit', location: 'query', schema: new OasInteger(fillers.OasInteger) })
+      new OasParameter({ ...fillers.OasParameter, name: 'page', location: 'query', schema: new Present(new OasInteger(fillers.OasInteger)) }),
+      new OasParameter({ ...fillers.OasParameter, name: 'limit', location: 'query', schema: new Present(new OasInteger(fillers.OasInteger)) })
     ]
   })
 
@@ -115,10 +116,10 @@ Deno.test('Parameters - notes deprecated, a non-default style and explode, and a
         ...fillers.OasParameter, name: 'tags',
         location: 'query',
         deprecated: true,
-        style: 'pipeDelimited',
+        style: new Present('pipeDelimited'),
         explode: true,
         allowReserved: true,
-        schema: new OasArray({ ...fillers.OasArray, items: new OasString(fillers.OasString) })
+        schema: new Present(new OasArray({ ...fillers.OasArray, items: new OasString(fillers.OasString) }))
       })
     ]
   })

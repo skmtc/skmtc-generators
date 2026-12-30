@@ -390,9 +390,12 @@ get_api_store_report(Client) ->
     },
     api_client:request(Client, Request, fun(Json) -> Json end, none).`,
   )
+  // One more is a model: the array of a response, which the parser makes a
+  // component. The model generator does not take it, and the type of the
+  // array is written in place.
   assertEquals(
     JSON.stringify(manifest.results).split('"notSupported"').length - 1,
-    1,
+    2,
   )
 })
 
@@ -535,4 +538,40 @@ Deno.test('the default suffix of generated files fails the run, and names the se
     JSON.stringify(manifest.parseIssues),
     'set settings.generatedSuffix to',
   )
+})
+
+Deno.test('two operations that give one function name: the second has a number and a warning', () => {
+  const toPath = (...names: string[]) => ({
+    get: {
+      tags: ['things'],
+      parameters: names.map((name) => ({
+        name,
+        in: 'path',
+        required: true,
+        schema: { type: 'string' },
+      })),
+      responses: { '204': { description: 'done' } },
+    },
+  })
+
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'One name', version: '1.0.0' },
+    paths: {
+      '/orders': toPath(),
+      '/orders.': toPath(),
+      '/pets/{pet_id}': toPath('pet_id'),
+      '/pets/{petID}': toPath('petID'),
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const output = Object.values(artifacts).join('\n')
+
+  assertStringIncludes(output, '-spec get_api_orders(')
+  assertStringIncludes(output, '-spec get_api_orders2(')
+  assertStringIncludes(output, '-spec get_api_pets_pet_id(')
+  assertStringIncludes(output, '-spec get_api_pets_pet_id2(')
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })

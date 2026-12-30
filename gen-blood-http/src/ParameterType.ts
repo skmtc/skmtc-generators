@@ -1,5 +1,5 @@
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe } from '@skmtc/core/Nothing'
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -12,7 +12,7 @@ import { EnumParameter } from './EnumParameter.ts'
 
 type ParameterTypeArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   parameter: OasParameter
   required: boolean
 }
@@ -34,9 +34,9 @@ export class ParameterType extends BloodSnippet {
     const { schema, location, style, explode } = parameter
 
     // An array in the query is `tags=a&tags=b` by default.
-    const repeats = location === 'query' && (style ?? 'form') === 'form' && explode !== false
+    const repeats = location === 'query' && style.valueOr('form') === 'form' && explode
 
-    const type = Maybe.fromUndefined(schema)
+    const type = schema
       .map((present) =>
         toParameterValue({ context, destinationPath, schema: present, repeats })
       )
@@ -53,7 +53,7 @@ export class ParameterType extends BloodSnippet {
 
 type ToParameterValueArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
   /** Whether a list is a parameter for each of its items. */
   repeats: boolean
@@ -84,7 +84,7 @@ const toParameterValue = (
 
 type StringParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
   /** The string that `schema` is, or refers to. */
   target: OasString

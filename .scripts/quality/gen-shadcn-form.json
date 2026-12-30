@@ -1,14 +1,12 @@
 {
-  "functions": 46,
-  "mean": 2.85,
-  "max": 23,
+  "functions": 54,
+  "mean": 1.91,
+  "max": 16,
   "over": 1,
   "router": null,
   "outsideClass": {
-    "allowed": 8,
+    "allowed": 11,
     "other": [
-      "ShadcnForm.ts: pathToOptions",
-      "ShadcnForm.ts: subtractPathFromSchema",
       "ShadcnForm.ts: toFormValuesType",
       "ShadcnForm.ts: toRequiredMask",
       "openModels.ts: openModel",
@@ -24,9 +22,9 @@
     "join": 1,
     "push": 0
   },
-  "templates": 23,
+  "templates": 16,
   "imports": {
     "barrel": 0,
-    "ownPath": 57
+    "ownPath": 84
   }
 }

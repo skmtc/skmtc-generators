@@ -1,13 +1,12 @@
 {
-  "functions": 63,
-  "mean": 1.48,
-  "max": 5,
+  "functions": 70,
+  "mean": 1.29,
+  "max": 4,
   "over": 0,
   "router": null,
   "outsideClass": {
-    "allowed": 23,
+    "allowed": 29,
     "other": [
-      "apiErrorSupport.ts: ensureApiErrorSupport",
       "lib.ts: isSpringMethod",
       "methodBase.ts: toIdentifierName",
       "methodBase.ts: toIdentifierName",
@@ -15,13 +14,10 @@
       "methodBase.ts: toIdentifierType",
       "methodBase.ts: toIdentifierType",
       "methodBase.ts: toIdentifierType",
-      "methodBase.ts: toIndex",
-      "methodBase.ts: toIndex",
-      "methodBase.ts: toIndex",
       "operationParts.ts: toAnnotation",
       "operationParts.ts: toDescription",
       "operationParts.ts: toMappingAnnotation",
-      "operationParts.ts: toResponseStatusName",
+      "operationParts.ts: toResponseStatus",
       "operationParts.ts: toReturnType",
       "serviceNames.ts: assertImplementationNameFree",
       "serviceNames.ts: toServiceNames"
@@ -33,9 +29,9 @@
     "join": 4,
     "push": 0
   },
-  "templates": 13,
+  "templates": 14,
   "imports": {
     "barrel": 0,
-    "ownPath": 23
+    "ownPath": 42
   }
 }

@@ -2,6 +2,11 @@
 
 Supabase Hono generator for [Skmtc](https://skm.tc)
 
+The first segment of a path names the folder of its routes. Two paths whose
+first segments differ only in case (`/support-items` and
+`/support-Items/{id}`) share one file. Its folder has the spelling of the first
+one that the run generates.
+
 ## Stack
 
 gen-supabase-hono inserts definitions of `@skmtc/gen-zod`, which inserts

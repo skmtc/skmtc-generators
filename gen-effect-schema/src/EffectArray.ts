@@ -14,10 +14,11 @@ import { Group } from '@skmtc/core/Group'
 import { List } from '@skmtc/core/List'
 import type { Maybe } from '@skmtc/core/Nothing'
 import { LIB, LIB_MODULE } from './lib.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type EffectArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   arraySchema: OasArray
   modifiers: EffectModifiers
   generatorKey: GeneratorKey

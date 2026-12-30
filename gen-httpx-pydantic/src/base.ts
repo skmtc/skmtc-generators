@@ -52,15 +52,15 @@ export const ASYNC: Flavor = {
 
 /** The resource of an operation: its first tag. */
 export const toTag = (operation: OasOperation): string =>
-  operation.tags?.[0] ?? 'default'
+  operation.tags[0] ?? 'default'
 
 /**
  * The class of a resource: `PetsResource`. A flavor puts its prefix
  * before it. The suffix keeps it apart from a model of the tag's name: the
  * `Batch` tag of the OpenAI document has a `Batch` model.
  */
-export const toResourceName = (operation: OasOperation): string =>
-  `${sanitizeIdentifier(camelCase(toTag(operation), { upperFirst: true }))}Resource`
+export const toResourceName = (tag: string): string =>
+  `${sanitizeIdentifier(camelCase(tag, { upperFirst: true }))}Resource`
 
 /** The members of the hand-written base client. An accessor cannot replace one. */
 const clientMembers: ReadonlySet<string> = new Set(['request', 'close'])
@@ -70,15 +70,28 @@ const clientMembers: ReadonlySet<string> = new Set(['request', 'close'])
  * named as a member of the base client gets a trailing underscore: each
  * generated method calls `self._client.request`.
  */
-export const toAccessorName = (operation: OasOperation): string => {
-  const name = sanitizeIdentifier(snakeCase(toTag(operation)))
+export const toAccessorName = (tag: string): string => {
+  const name = sanitizeIdentifier(snakeCase(tag))
 
   return clientMembers.has(name) ? `${name}_` : name
 }
 
+/** What says which resource it is: the names that its tag gives. */
+export type ResourceParams = {
+  /** The class of the resource, with no prefix of a flavor: `PetsResource`. */
+  resourceName: string
+  /** The attribute of the client that gives the resource: `pets`. */
+  accessorName: string
+}
+
 /** The module of a resource, which holds both of its classes. */
-export const toResourcePath = (operation: OasOperation): string =>
-  `${RESOURCES_ROOT}/${toAccessorName(operation)}.py`
+export const toResourcePath = ({ accessorName }: ResourceParams): string =>
+  `${RESOURCES_ROOT}/${accessorName}.py`
+
+/** What says which client it is: its flavor. */
+export type ClientParams = {
+  flavor: Flavor
+}
 
 /**
  * The method of an operation, from its method and path, never from

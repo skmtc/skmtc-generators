@@ -1,15 +1,16 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import { JavaDoc } from '@skmtc/lang-java/JavaDoc'
 import { JavaEnum, JavaEnumConstant } from '@skmtc/lang-java/JavaEnum'
 import { JavaName } from '@skmtc/lang-java/JavaName'
 import { JavaNameScope } from '@skmtc/lang-java/JavaNameScope'
 import { UNDEFINED_NAME } from './base.ts'
 import { JacksonEnumDefault, JacksonProperty } from './JacksonAnnotations.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type JacksonEnumArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The name of the enum. */
   name: string
   values: string[]
@@ -41,7 +42,7 @@ export class JacksonEnum extends JavaEnum {
 
     super({
       name,
-      javadoc: new JavaDoc({ text: description }),
+      javadoc: new Present(new JavaDoc({ text: description, returns: nothing })),
       constants: [
         ...values.map((value) =>
           new JavaEnumConstant({

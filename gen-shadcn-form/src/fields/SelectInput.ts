@@ -1,48 +1,47 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { Stringable } from '@skmtc/core/Stringable'
-import { TsSnippet, List, type ListLines } from '@skmtc/lang-typescript'
+import { List } from '@skmtc/core/List'
+import { TsSnippet } from '@skmtc/lang-typescript'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
+import { LabelProp } from './LabelProp.ts'
 
 type SelectInputArgs = {
   context: GenerateContextType
   name: string
-  label: string | undefined
-  placeholder?: string
+  label: Maybe<string>
   skipLabel?: boolean
-  destinationPath: string
+  destinationPath: WorkspacePath
   enums: string[]
   /** The originating property schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
+  schema: OasSchema | OasRef<'schema'>
 }
 
 export class SelectInput extends TsSnippet {
   name: string
-  label: string | undefined
-
-  placeholder?: string
-  skipLabel?: boolean
-  options: ListLines<Stringable>
+  label: Maybe<LabelProp>
+  options: List<string>
   constructor({
     context,
     name,
     label,
-    placeholder,
     destinationPath,
     skipLabel,
     enums,
     schema
   }: SelectInputArgs) {
-    super({ context, stackTrail: schema?.stackTrail.clone() })
+    super({ context, stackTrail: schema.stackTrail.clone() })
 
     this.name = name
-    this.label = label ?? name
-    this.placeholder = placeholder
-    this.skipLabel = skipLabel
-    this.options = List.toLines(
+    this.label = skipLabel
+      ? nothing
+      : label.or(new Present(name)).map(text => new LabelProp({ context, label: text }))
+    this.options = new List(
       enums.map(enumValue => {
         return `<SelectItem value="${enumValue}">${enumValue}</SelectItem>`
-      })
+      }),
+      '\n'
     )
 
     this.register({
@@ -57,7 +56,7 @@ export class SelectInput extends TsSnippet {
   override toString() {
     return `<SelectField       ${
       this.name ? `lens={lens.focus(\`${this.name}\`).defined()}` : 'lens={lens}'
-    } ${this.label && !this.skipLabel ? `label="${this.label}"` : ''}>
+    } ${this.label}>
     ${this.options}
     </SelectField>`
   }

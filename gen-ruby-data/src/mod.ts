@@ -1,8 +1,7 @@
 import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toModelEntry } from '@skmtc/core/toModelEntry'
-import { register } from '@skmtc/lang-ruby/register'
 import denoJson from '../deno.json' with { type: 'json' }
-import { RubyDataDeclaration, RubyDataIndexFile } from './base.ts'
+import { RubyDataDeclaration } from './base.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { RubyDataProjection } from './RubyDataProjection.ts'
 
@@ -24,11 +23,6 @@ export const rubyDataEntry = toModelEntry<EnrichmentSchema>({
   // Each model gets its file, and a line in the file that names the file
   // of every model.
   transform({ context, ref }) {
-    const model = context.insertModel(RubyDataProjection, ref)
-
-    register(context, {
-      imports: [{ path: model.toExportPath(), name: model.toName() }],
-      destinationPath: new RubyDataIndexFile(context).path,
-    })
+    context.insert({ projection: RubyDataProjection, ref })
   },
 })

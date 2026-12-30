@@ -109,3 +109,44 @@ Deno.test({
     assertEquals(await checkJava({ name: 'api', artifacts, baseFiles }), [])
   },
 })
+
+Deno.test({
+  name: 'typecheck - an SDK with a model named as a service and one named Api compiles',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate({
+      openapi: '3.0.3',
+      info: { title: 'Names', version: '1.0.0' },
+      paths: {
+        '/pets': {
+          get: {
+            tags: ['pets'],
+            responses: {
+              '200': {
+                description: 'ok',
+                content: {
+                  'application/json': { schema: { $ref: '#/components/schemas/PetsService' } },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          PetsService: { type: 'object', properties: { name: { type: 'string' } } },
+          Api: { type: 'object', properties: { name: { type: 'string' } } },
+        },
+      },
+    })
+
+    assertEquals(Object.keys(artifacts).toSorted(), [
+      'api/Api.java',
+      'api/Api2.java',
+      'api/PetsService.java',
+      'api/PetsService2.java',
+    ])
+
+    assertEquals(await checkJava({ name: 'api', artifacts, baseFiles }), [])
+  },
+})

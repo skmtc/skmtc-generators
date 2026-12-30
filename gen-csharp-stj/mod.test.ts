@@ -524,3 +524,28 @@ Deno.test('the source turns off no lint rule of Skmtc', async () => {
 
   assertEquals(ignores, [])
 })
+
+Deno.test('additionalProperties of `true` and of `{}` give the same output, alone and beside properties', () => {
+  const toOpen = (additionalProperties: true | Record<string, never>) => {
+    const { artifacts } = generate({
+      openapi: '3.1.0',
+      info: { title: 'Open objects', version: '0.0.1' },
+      paths: {},
+      components: {
+        schemas: {
+          Labels: { type: 'object', additionalProperties },
+          Cake: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties },
+          Holder: { type: 'object', properties: { labels: { $ref: '#/components/schemas/Labels' } } },
+        },
+      },
+    })
+
+    return artifacts
+  }
+
+  const open = toOpen(true)
+
+  assertStringIncludes(open['Orders/Holder.generated.cs'], 'IReadOnlyDictionary<string, JsonElement>? Labels')
+  assertStringIncludes(open['Orders/Cake.generated.cs'], 'IDictionary<string, JsonElement>? AdditionalProperties')
+  assertEquals(toOpen({}), open)
+})

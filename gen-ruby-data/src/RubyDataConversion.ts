@@ -1,4 +1,5 @@
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { RubyFallback } from '@skmtc/lang-ruby/RubyControl'
 import { RubyBlockCall } from '@skmtc/lang-ruby/RubyExpression'
@@ -27,7 +28,7 @@ export class RubyDataPresence {
   nilable: boolean
 
   constructor(modifiers: Modifiers) {
-    this.nilable = !modifiers.required || modifiers.nullable === true
+    this.nilable = !modifiers.required || modifiers.nullable
   }
 }
 
@@ -42,10 +43,10 @@ type RubyDataElementsArgs = {
   element: RubyDataValue
   /**
    * The empty value that stands in for a JSON value of `null`, when the
-   * document says that the value is always there: `[]`, `{}`. With none,
-   * the JSON value is read as it is.
+   * document says that the value is always there: `[]`, `{}`. With
+   * `nothing`, the JSON value is read as it is.
    */
-  empty?: Stringable
+  empty: Maybe<Stringable>
 }
 
 /**
@@ -69,9 +70,9 @@ export class RubyDataElements {
   ) {
     this.converts = element.converts
 
-    const json = presence.nilable || empty === undefined
-      ? subject.json
-      : new RubyFallback({ subject: subject.json, fallback: empty })
+    const json = presence.nilable ? subject.json : empty
+      .map((fallback) => new RubyFallback({ subject: subject.json, fallback }))
+      .valueOr(subject.json)
 
     this.decode = element.converts
       ? new RubyBlockCall({

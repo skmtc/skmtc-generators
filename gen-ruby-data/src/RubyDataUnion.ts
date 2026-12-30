@@ -1,7 +1,10 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { nothing, Present } from '@skmtc/core/Nothing'
+import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { Stringable } from '@skmtc/core/Stringable'
 import {
@@ -27,14 +30,17 @@ import { AS_JSON, type RubyDataSubject } from './base.ts'
 import { toRubyDataValue } from './RubyData.ts'
 import { RubyDataPresence, type RubyDataValue } from './RubyDataConversion.ts'
 import { RubyDataPlain } from './RubyDataScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RubyDataUnionArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasUnion
   modifiers: Modifiers
   subject: RubyDataSubject
+  /** The pointer of each component that is written in place on the way to the schema. */
+  inPlace: readonly string[]
 }
 
 /**
@@ -66,24 +72,31 @@ export class RubyDataUnion extends RubySnippet {
       schema,
       modifiers,
       subject,
+      inPlace,
     }: RubyDataUnionArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
 
-    const { key, entries } = new RubyDataDiscriminator(schema)
-
-    this.value = entries.length === 0
-      ? new RubyDataPlain({ context, modifiers, subject, name: 'Object' })
-      : new RubyDataTaggedUnion({
-        context,
-        destinationPath,
-        key,
-        entries,
-        modifiers,
-        subject,
-      })
+    this.value = schema.discriminator
+      .map((discriminator) =>
+        new RubyDataDiscriminator({ discriminator, members: schema.members })
+      )
+      .map(({ key, entries }) =>
+        entries.length === 0 ? nothing : new RubyDataTaggedUnion({
+          context,
+          destinationPath,
+          key,
+          entries,
+          modifiers,
+          subject,
+          inPlace,
+        })
+      )
+      .valueOrElse(() =>
+        new RubyDataPlain({ context, modifiers, subject, name: 'Object' })
+      )
 
     this.decode = this.value.decode
     this.encode = this.value.encode
@@ -102,6 +115,11 @@ type RubyDataDiscriminatorEntry = {
   member: OasRef<'schema'>
 }
 
+type RubyDataDiscriminatorArgs = {
+  discriminator: OasDiscriminator
+  members: (OasSchema | OasRef<'schema'>)[]
+}
+
 /**
  * What the document says about the discriminator of a union: the
  * property that holds the value, and each entry of the mapping that
@@ -117,15 +135,13 @@ class RubyDataDiscriminator {
   key: string
   entries: RubyDataDiscriminatorEntry[]
 
-  constructor(schema: OasUnion) {
-    this.key = schema.discriminator?.propertyName ?? ''
+  constructor({ discriminator, members }: RubyDataDiscriminatorArgs) {
+    this.key = discriminator.propertyName
 
-    const mapping = schema.discriminator?.mapping ?? {}
+    const refs = members.filter((member) => member.isRef())
 
-    const members = schema.members.filter((member) => member.isRef())
-
-    this.entries = Object.entries(mapping).flatMap(([tag, target]) =>
-      members
+    this.entries = Object.entries(discriminator.mapping).flatMap(([tag, target]) =>
+      refs
         .filter((member) => [member.$ref, member.refName].includes(target))
         .slice(0, 1)
         .map((member) => ({ tag, member }))
@@ -135,12 +151,14 @@ class RubyDataDiscriminator {
 
 type RubyDataTaggedUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The property that holds the discriminator value. */
   key: string
   entries: RubyDataDiscriminatorEntry[]
   modifiers: Modifiers
   subject: RubyDataSubject
+  /** The pointer of each component that is written in place on the way to the schema. */
+  inPlace: readonly string[]
 }
 
 /**
@@ -162,8 +180,15 @@ class RubyDataTaggedUnion extends RubySnippet {
   converts = true
 
   constructor(
-    { context, destinationPath, key, entries, modifiers, subject }:
-      RubyDataTaggedUnionArgs,
+    {
+      context,
+      destinationPath,
+      key,
+      entries,
+      modifiers,
+      subject,
+      inPlace,
+    }: RubyDataTaggedUnionArgs,
   ) {
     super({ context })
 
@@ -174,6 +199,7 @@ class RubyDataTaggedUnion extends RubySnippet {
         tag,
         member,
         subject,
+        inPlace,
       })
     )
 
@@ -201,9 +227,15 @@ class RubyDataTaggedUnion extends RubySnippet {
       condition: new RubySend({
         subject: subject.ruby,
         method: 'respond_to?',
-        arguments: new RubyInlineArguments([new RubySymbol(AS_JSON)]),
+        arguments: new Present(
+          new RubyInlineArguments([new RubySymbol(AS_JSON)]),
+        ),
       }),
-      whenTrue: new RubySend({ subject: subject.ruby, method: AS_JSON }),
+      whenTrue: new RubySend({
+        subject: subject.ruby,
+        method: AS_JSON,
+        arguments: nothing,
+      }),
       whenFalse: subject.ruby,
     })
   }
@@ -215,11 +247,13 @@ class RubyDataTaggedUnion extends RubySnippet {
 
 type RubyDataVariantArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The discriminator value. */
   tag: string
   member: OasRef<'schema'>
   subject: RubyDataSubject
+  /** The pointer of each component that is written in place on the way to the schema. */
+  inPlace: readonly string[]
 }
 
 /**
@@ -231,7 +265,7 @@ class RubyDataVariant {
   branch: RubyWhen
 
   constructor(
-    { context, destinationPath, tag, member, subject }:
+    { context, destinationPath, tag, member, subject, inPlace }:
       RubyDataVariantArgs,
   ) {
     this.value = toRubyDataValue({
@@ -242,6 +276,7 @@ class RubyDataVariant {
       // The union says whether the value can be `nil`, once for all members.
       nullable: false,
       subject,
+      inPlace,
     })
 
     this.branch = new RubyWhen({

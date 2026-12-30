@@ -1,5 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import { JavaDoc } from '@skmtc/lang-java/JavaDoc'
 import { JavaRecord } from '@skmtc/lang-java/JavaRecord'
 import { JavaSealedInterface } from '@skmtc/lang-java/JavaSealedInterface'
@@ -12,10 +12,11 @@ import {
 } from './JacksonAnnotations.ts'
 import { JacksonRef } from './JacksonRef.ts'
 import type { SealedUnion, SealedVariant } from './SealedUnions.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type JacksonSealedUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The name of the interface. */
   name: string
   description: Maybe<string>
@@ -53,7 +54,7 @@ export class JacksonSealedUnion extends JavaSealedInterface {
 
     super({
       name,
-      javadoc: new JavaDoc({ text: description }),
+      javadoc: new Present(new JavaDoc({ text: description, returns: nothing })),
       annotations: [
         new JacksonTypeInfo({
           context,
@@ -67,6 +68,7 @@ export class JacksonSealedUnion extends JavaSealedInterface {
       members: [
         new JavaRecord({
           name: UNKNOWN_NAME,
+          javadoc: nothing,
           annotations: [new JacksonIgnoreUnknown({ context, destinationPath })],
           components: [],
           interfaces: [name],
@@ -78,7 +80,7 @@ export class JacksonSealedUnion extends JavaSealedInterface {
 
 type JacksonVariantArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   variant: SealedVariant
 }
 

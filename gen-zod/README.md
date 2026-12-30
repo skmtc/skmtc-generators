@@ -24,7 +24,7 @@ zod 3 cannot type.
 - **Integer validation**: Uses `z.number().int()` for integer types
 - **Objects**: Nested objects, properties with special characters
 - **Additional properties**: Record types (`z.record()`), mixed with regular
-  properties using `.and()`
+  properties using `.catchall()`
 - **Arrays**: Typed arrays, nested arrays, arrays of objects
 - **Unions**: Simple unions and discriminated unions (`z.discriminatedUnion()`).
   A union with a discriminator is `z.union()` when one of its members is
@@ -502,6 +502,9 @@ export const petOneOf1 = z.object({
 <details>
 <summary><h3>Record Types (Additional Properties)</h3></summary>
 
+`additionalProperties: true` and `additionalProperties: {}` mean the same and
+give the same output: the value of each other key is `z.unknown()`.
+
 <table>
 <tr>
 <th>Input (OpenAPI Schema)</th>
@@ -533,9 +536,7 @@ export const petOneOf1 = z.object({
 ```typescript
 export const metadata = z.record(z.string(), z.string());
 
-export const config = z.object({ id: z.string() }).and(
-  z.record(z.string(), z.number()),
-);
+export const config = z.object({ id: z.string() }).catchall(z.number());
 ```
 
 </td>
@@ -778,5 +779,5 @@ const value = toZodValue({ schema, required: true, destinationPath, context, coe
   option `coerce`:
 
   ```ts
-  context.insertModel(ZodProjection, ref, { destinationPath, options: { coerce: true } })
+  context.insert({ projection: ZodProjection, ref, destinationPath, options: { coerce: true } })
   ```

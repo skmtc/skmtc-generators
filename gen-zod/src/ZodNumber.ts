@@ -6,12 +6,13 @@ import { List } from '@skmtc/core/List'
 import type { Maybe } from '@skmtc/core/Nothing'
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
 import { ZodConstraint } from "./ZodConstraints.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodNumberArgs = {
   context: GenerateContextType;
   modifiers: ZodModifiers;
   schema: OasNumber;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   generatorKey: GeneratorKey;
   /** See `ToZodValue`. */
   coerce?: boolean;

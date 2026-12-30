@@ -1,10 +1,14 @@
 import { toGeneratorEnrichment } from '@skmtc/core/readEnrichments'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { kotlinJacksonProjections } from '@skmtc/gen-kotlin-jackson'
-import { ensureApiErrorSupport } from './apiErrorSupport.ts'
+import { ApiErrorHandlerValue } from './ApiErrorHandlerValue.ts'
+import { ApiErrorValue } from './ApiErrorValue.ts'
 import { isSpringMethod } from './lib.ts'
-import { toApiTag, toServiceImplementationName } from './base.ts'
+import { toApiTag, toServiceImplementationName, toTagBase } from './base.ts'
 import { assertImplementationNameFree } from './serviceNames.ts'
+import { SpringControllerClass } from './SpringControllerClass.ts'
+import { SpringServiceImplementationClass } from './SpringServiceImplementation.ts'
+import { SpringServiceInterface } from './SpringServiceInterface.ts'
 import { SpringServiceMethod } from './SpringServiceMethod.ts'
 import { SpringControllerMethod } from './SpringControllerMethod.ts'
 import { SpringImplementationMethod } from './SpringImplementationMethod.ts'
@@ -35,10 +39,10 @@ import denoJson from '../deno.json' with { type: 'json' }
 export default toOasOperationEntry<EnrichmentSchema>({
   id: denoJson.name,
   toEnrichmentSchema,
-  // Each method finds its file through its Index, so the plan knows which
-  // operations hold each tag file and releases it after the last one. The
-  // ApiError file is registered directly and stays to the end. The types of
-  // an operation come from gen-kotlin-jackson's router.
+  // A method has no file of its own: the entry inserts it into an Index.
+  // The file plan does not know the files of the Indexes or the ApiError
+  // file, so they stay to the end. The types of an operation come from
+  // gen-kotlin-jackson's router.
   projections: [
     SpringServiceMethod,
     SpringControllerMethod,
@@ -51,18 +55,28 @@ export default toOasOperationEntry<EnrichmentSchema>({
   transform({ context, operation }) {
     const config = toGeneratorEnrichment(context, denoJson.name, generatorConfigSchema)
 
-    // Once per run (the error channel), deduplicated by the cache.
-    ensureApiErrorSupport(context, config.basePackage)
+    const { basePackage } = config
+    const tag = toApiTag(operation.tags)
+    const params = { tag: toTagBase(tag), basePackage }
 
-    // Each method names the Index it belongs in. The engine creates the
-    // tag's interface, controller and scaffold on the first operation of
-    // the tag and reuses them for the rest.
-    context.insertOperation({ projection: SpringServiceMethod, operation })
-    context.insertOperation({ projection: SpringControllerMethod, operation })
+    // The error channel: two classes with no subject, one of each for the run.
+    context.insert({ projection: ApiErrorValue, params: { basePackage } })
+    context.insert({ projection: ApiErrorHandlerValue, params: { basePackage } })
 
-    if (config.emitServiceImplementations) {
-      const tag = toApiTag(operation.tags)
+    // The interface, the controller and the scaffold of a tag are Indexes.
+    // The first operation of the tag makes each, and each operation
+    // inserts its method.
+    context
+      .insert({ projection: SpringServiceInterface, params })
+      .toValue()
+      .insert({ projection: SpringServiceMethod, operation })
 
+    context
+      .insert({ projection: SpringControllerClass, params })
+      .toValue()
+      .insert({ projection: SpringControllerMethod, operation })
+
+    if (config.emitServiceImplementations.valueOr(false)) {
       // Checked before the scaffold's first import registers: a registration
       // alone emits the file, so a later throw would leave an import-only
       // shell behind.
@@ -72,7 +86,10 @@ export default toOasOperationEntry<EnrichmentSchema>({
         tag
       })
 
-      context.insertOperation({ projection: SpringImplementationMethod, operation })
+      context
+        .insert({ projection: SpringServiceImplementationClass, params })
+        .toValue()
+        .insert({ projection: SpringImplementationMethod, operation })
     }
   }
 })

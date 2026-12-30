@@ -8,6 +8,7 @@ import {
 } from '@skmtc/core/refFns'
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { type Maybe, Nothing } from '@skmtc/core/Nothing'
 import type { OasMediaType } from '@skmtc/core/OasMediaType'
 import type { OasRequestBody } from '@skmtc/core/OasRequestBody'
 import type { OasParameter } from '@skmtc/core/OasParameter'
@@ -71,7 +72,7 @@ export type SealedParent = {
  * absent from the output rather than mis-declared.
  *
  * Membership derives from the DOCUMENT, not the post-`skip`/`include`
- * set — dependency edges are filter-blind (the `insertOperation`
+ * set — dependency edges are filter-blind (the `insert`
  * precedent). Skipping a qualifying parent while generating its members
  * leaves a dangling `: Pet` that fails the consumer compile loudly.
  */
@@ -81,9 +82,9 @@ const membershipCache = new WeakMap<object, Map<string, SealedParent[]>>()
 export const toSealedMembership = (
   context: GenerateContextType,
 ): Map<string, SealedParent[]> => {
-  const { document } = context
+  const document = context.document.value
 
-  const cached = membershipCache.get(document.value)
+  const cached = membershipCache.get(document)
 
   if (cached) {
     return cached
@@ -91,71 +92,67 @@ export const toSealedMembership = (
 
   const membership = new Map<string, SealedParent[]>()
 
-  if (document.type === 'oas') {
-    const seen = new Set<OasSchema>()
+  const seen = new Set<OasSchema>()
 
-    const visitedTargets = new Set<string>()
+  const visitedTargets = new Set<string>()
 
-    // A ref that does not point at a component: its target is a model of its
-    // own, which no component's walk reaches as one (and a `$defs` entry no
-    // walk reaches at all).
-    const visitRef = (ref: OasRef<'schema'>): void => {
-      const pointer = toRefPointer(ref)
+  // A ref that does not point at a component: its target is a model of its
+  // own, which no component's walk reaches as one (and a `$defs` entry no
+  // walk reaches at all).
+  const visitRef = (ref: OasRef<'schema'>): void => {
+    const pointer = toRefPointer(ref)
 
-      if (isDefaultRefPath({ refPath: ref.refPath, refType: 'schema' }) || visitedTargets.has(pointer)) {
-        return
-      }
-
-      visitedTargets.add(pointer)
-
-      const target = document.value.toRefTarget(pointer)
-
-      if (target?.isRef()) {
-        if (target.isSchemaRef()) {
-          visitRef(target)
-        }
-        return
-      }
-
-      if (target?.oasType !== 'schema') {
-        return
-      }
-
-      if (isSealedUnion(context, target)) {
-        collectParentClaims({ refName: ref.refName, refPath: ref.refPath }, target, membership)
-      }
-
-      walkSchema(target, seen, visitRef)
+    if (isDefaultRefPath({ refPath: ref.refPath, refType: 'schema' }) || visitedTargets.has(pointer)) {
+      return
     }
 
-    const schemas = document.value.components?.schemas ?? {}
+    visitedTargets.add(pointer)
 
-    for (const [key, schema] of Object.entries(schemas)) {
-      if (schema.isRef()) {
-        visitRef(schema)
-        continue
+    const target = document.toRefTarget(pointer)
+
+    if (target?.isRef()) {
+      if (target.isSchemaRef()) {
+        visitRef(target)
       }
-
-      if (isSealedUnion(context, schema)) {
-        // The key IS a real component refName — parsed, not fabricated.
-        collectParentClaims(fromModelKey(key), schema, membership)
-      }
-
-      walkSchema(schema, seen, visitRef)
+      return
     }
 
-    // Operations AND webhooks — core keeps them in SEPARATE arrays, and
-    // both carry the same parameters/requestBody/responses surface. The
-    // scan must cover everything generation can walk: a position the
-    // walk reaches but the scan never claimed yields a sealed interface
-    // whose members never declare the supertype — uncompilable Kotlin,
-    // emitted silently.
-    for (const subject of [...document.value.operations, ...document.value.webhooks]) {
-      walkRequestSurface(subject, seen, visitRef)
+    if (target?.oasType !== 'schema') {
+      return
     }
+
+    if (isSealedUnion(context, target)) {
+      collectParentClaims({ refName: ref.refName, refPath: ref.refPath, origin: ref.origin }, target, membership)
+    }
+
+    walkSchema(target, seen, visitRef)
   }
 
-  membershipCache.set(document.value, membership)
+  for (const [key, schema] of Object.entries(document.components.schemas)) {
+    if (schema.isRef()) {
+      visitRef(schema)
+      continue
+    }
+
+    if (isSealedUnion(context, schema)) {
+      // The key IS a real component refName — parsed, not fabricated.
+      collectParentClaims(fromModelKey(key), schema, membership)
+    }
+
+    walkSchema(schema, seen, visitRef)
+  }
+
+  // Operations AND webhooks — core keeps them in SEPARATE arrays, and
+  // both carry the same parameters/requestBody/responses surface. The
+  // scan must cover everything generation can walk: a position the
+  // walk reaches but the scan never claimed yields a sealed interface
+  // whose members never declare the supertype — uncompilable Kotlin,
+  // emitted silently.
+  for (const subject of [...document.operations, ...document.webhooks]) {
+    walkRequestSurface(subject, seen, visitRef)
+  }
+
+  membershipCache.set(document, membership)
 
   return membership
 }
@@ -167,7 +164,6 @@ export const toSealedMembership = (
  * stop the walk (see `toSealedMembership`); the `seen` set guards
  * against parse-level node sharing.
  */
-// deno-lint-ignore skmtc/complexity -- predates the rule (lint-plugin 0.1.3); split it in its own change
 const walkSchema = (
   root: OasSchema,
   seen: Set<OasSchema>,
@@ -179,30 +175,24 @@ const walkSchema = (
     }
   }
 
-  if ('properties' in root && root.properties) {
+  if ('properties' in root) {
     for (const property of Object.values(root.properties)) {
       if (isWalkable(property)) {
         walkSchemaOrRef(property, seen, visit)
       }
     }
+
+    root.additionalProperties.map((schema) => walkSchemaOrRef(schema, seen, visit))
   }
 
-  if (
-    'additionalProperties' in root &&
-    root.additionalProperties !== undefined &&
-    typeof root.additionalProperties !== 'boolean'
-  ) {
-    walkSchemaOrRef(root.additionalProperties, seen, visit)
-  }
-
-  if ('items' in root && root.items !== undefined) {
+  if ('items' in root) {
     walkSchemaOrRef(root.items, seen, visit)
   }
 }
 
 type RequestSurface = {
-  parameters?: readonly (OasParameter | OasRef<'parameter'>)[] | undefined
-  requestBody?: OasRequestBody | OasRef<'requestBody'> | undefined
+  parameters: readonly (OasParameter | OasRef<'parameter'>)[]
+  requestBody: Maybe<OasRequestBody | OasRef<'requestBody'>>
   responses: Record<string, OasResponse | OasRef<'response'>>
 }
 
@@ -217,37 +207,31 @@ const walkRequestSurface = (
   seen: Set<OasSchema>,
   visit: (ref: OasRef<'schema'>) => void,
 ): void => {
-  const walkMediaTypes = (content: Record<string, OasMediaType> | undefined): void => {
-    for (const mediaType of Object.values(content ?? {})) {
-      if (mediaType.schema !== undefined) {
-        walkSchemaOrRef(mediaType.schema, seen, visit)
-      }
+  const walkMediaTypes = (content: Readonly<Record<string, OasMediaType>>): void => {
+    for (const mediaType of Object.values(content)) {
+      mediaType.schema.map((schema) => walkSchemaOrRef(schema, seen, visit))
     }
   }
 
-  for (const parameter of parameters ?? []) {
+  for (const parameter of parameters) {
     const resolved = parameter.resolve()
 
-    if (resolved.schema !== undefined) {
-      walkSchemaOrRef(resolved.schema, seen, visit)
-    }
+    resolved.schema.map((schema) => walkSchemaOrRef(schema, seen, visit))
 
     walkMediaTypes(resolved.content)
   }
 
-  walkMediaTypes(requestBody?.resolve().content)
+  walkMediaTypes(requestBody.map((body) => body.resolve().content).valueOr({}))
 
   for (const response of Object.values(responses)) {
     const resolved = response.resolve()
 
     walkMediaTypes(resolved.content)
 
-    for (const header of Object.values(resolved.headers ?? {})) {
+    for (const header of Object.values(resolved.headers)) {
       const resolvedHeader = header.resolve()
 
-      if (resolvedHeader.schema !== undefined) {
-        walkSchemaOrRef(resolvedHeader.schema, seen, visit)
-      }
+      resolvedHeader.schema.map((schema) => walkSchemaOrRef(schema, seen, visit))
 
       walkMediaTypes(resolvedHeader.content)
     }
@@ -285,12 +269,12 @@ const collectParentClaims = (
   membership: Map<string, SealedParent[]>,
 ): void => {
   // isSealedUnion guarantees a discriminator and all-ref members; the
-  // destructure narrows rather than asserts.
-  const { propertyName } = union.discriminator ?? {}
-
-  if (propertyName === undefined) {
+  // guard narrows rather than asserts.
+  if (Nothing.is(union.discriminator)) {
     return
   }
+
+  const { propertyName } = union.discriminator.inner
 
   for (const member of union.members) {
     if (!member.isRef()) {

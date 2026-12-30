@@ -1,4 +1,5 @@
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { nothing } from '@skmtc/core/Nothing'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { PhpCall } from '@skmtc/lang-php/PhpCall'
 import {
@@ -121,7 +122,14 @@ export class PhpDtoItemsRead {
       callee: 'array_map',
       arguments: [
         new PhpArrowFunction({
-          parameters: [new PhpParameter({ name: ITEM, type: 'mixed' })],
+          parameters: [
+            new PhpParameter({
+              name: ITEM,
+              type: 'mixed',
+              defaultValue: nothing,
+              description: nothing,
+            }),
+          ],
           returnType: items,
           body: items.read,
         }),

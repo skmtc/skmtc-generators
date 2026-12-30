@@ -7,13 +7,13 @@ type ValibotActionArgs = {
   /** The valibot action, without the `v.` prefix. */
   name: string
   /** Numbers render as-is; strings render verbatim (e.g. a `/regex/` literal). */
-  value?: number | string
+  value: number | string
 }
 
 /** One `v.action(value)` of a pipe. */
 export class ValibotAction extends SnippetBase {
   name: string
-  value: number | string | undefined
+  value: number | string
 
   constructor({ context, name, value }: ValibotActionArgs) {
     super({ context })
@@ -23,7 +23,28 @@ export class ValibotAction extends SnippetBase {
   }
 
   override toString(): string {
-    return `v.${this.name}(${this.value ?? ''})`
+    return `v.${this.name}(${this.value})`
+  }
+}
+
+type ValibotFormatActionArgs = {
+  context: GenerateContextType
+  /** The valibot action of the format, without the `v.` prefix. */
+  name: string
+}
+
+/** One `v.action()` of a pipe: a format, which takes no argument. */
+export class ValibotFormatAction extends SnippetBase {
+  name: string
+
+  constructor({ context, name }: ValibotFormatActionArgs) {
+    super({ context })
+
+    this.name = name
+  }
+
+  override toString(): string {
+    return `v.${this.name}()`
   }
 }
 
@@ -31,7 +52,7 @@ type ValibotPipeArgs = {
   /** The schema the actions check, such as `v.string()`. */
   schema: string
   /** The actions. One that the schema does not ask for is `nothing`. */
-  actions: List<ValibotAction>
+  actions: List<ValibotAction | ValibotFormatAction>
 }
 
 /**
@@ -40,7 +61,7 @@ type ValibotPipeArgs = {
  */
 export class ValibotPipe {
   schema: string
-  actions: List<ValibotAction>
+  actions: List<ValibotAction | ValibotFormatAction>
 
   constructor({ schema, actions }: ValibotPipeArgs) {
     this.schema = schema

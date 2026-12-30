@@ -96,7 +96,7 @@ export class RubyDataVoid extends RubyDataPlain {
   type = 'void' as const
 
   constructor(args: RubyDataPlainArgs) {
-    super({ ...args, name: 'nil', modifiers: { required: true } })
+    super({ ...args, name: 'nil', modifiers: { required: true, nullable: false } })
   }
 }
 

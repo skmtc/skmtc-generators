@@ -12,10 +12,11 @@ import {
 import type { EnrichmentSchema } from './enrichments.ts'
 import { PhpDtoClass } from './PhpDtoClass.ts'
 import { PhpDtoEnum } from './PhpDtoEnum.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: RefParts
   settings: ContentSettings<EnrichmentSchema>
 }

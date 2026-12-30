@@ -4,6 +4,7 @@ import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 import { toModelExportPathInPackage } from './lib.ts'
 import { toModelShape } from './shape.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 // SLOT(naming): PascalCase from refName ONLY — deterministic, never
 // construction-dependent. Kotlin declarations are PascalCase.
@@ -16,7 +17,9 @@ export const KotlinJacksonBase = toKtModelProjectionBase<EnrichmentSchema>({
   // The model's `name` enrichment, or a name from `refName`. `ref.refPath` is
   // passed too and is not read by default.
   toIdentifierName({ ref, enrichments }): string {
-    return enrichments.subject?.name ?? toModelClassName(ref.refName)
+    return enrichments.subject
+      .map(({ name }) => name)
+      .valueOrElse(() => toModelClassName(ref.refName))
   },
 
   // SLOT(identifier-kind): unlike TypeScript, Kotlin's kind depends on the
@@ -31,10 +34,12 @@ export const KotlinJacksonBase = toKtModelProjectionBase<EnrichmentSchema>({
   // Same formula as gen-kotlin-spring's files (lib.ts `toExportPathInPackage`).
   // `this` is this base's config, so the file follows the base's own name. A projection
   // that overrides toIdentifierName keeps this file unless it overrides toExportPath too.
-  toExportPath({ ref, enrichments, variant }): string {
-    return toModelExportPathInPackage(
-      enrichments.generator.basePackage,
-      this.toIdentifierName({ ref, enrichments, variant }),
+  toExportPath({ ref, enrichments, variant, toWorkspacePath }): WorkspacePath {
+    return toWorkspacePath(
+      toModelExportPathInPackage(
+        enrichments.generator.basePackage,
+        this.toIdentifierName({ ref, enrichments, variant }),
+      ),
     )
   },
 })

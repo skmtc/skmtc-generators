@@ -789,3 +789,51 @@ Deno.test('an allOf that keeps a $ref fails the run, and names the setting', () 
     'settings.parse.intersections',
   )
 })
+
+Deno.test('additionalProperties of `true` and of `{}` give the same output, alone and beside properties', () => {
+  const toOpen = (additionalProperties: true | Record<string, never>) => {
+    const { artifacts } = generate({
+      openapi: '3.1.0',
+      info: { title: 'Open objects', version: '0.0.1' },
+      paths: {},
+      components: {
+        schemas: {
+          Labels: { type: 'object', additionalProperties },
+          Cake: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties },
+          Holder: { type: 'object', properties: { labels: { $ref: '#/components/schemas/Labels' } } },
+        },
+      },
+    })
+
+    return artifacts
+  }
+
+  const open = toOpen(true)
+
+  assertStringIncludes(open['orders/Labels.java'], 'Map<String, Object> value')
+  assertStringIncludes(open['orders/Cake.java'], 'Map<String, Object> additionalProperties')
+  assertEquals(toOpen({}), open)
+})
+
+Deno.test('fileCase strict: two components whose names differ in case only fail the run', () => {
+  const { artifacts, manifest } = generate(
+    {
+      openapi: '3.0.3',
+      info: { title: 'Names', version: '1.0.0' },
+      paths: {},
+      components: {
+        schemas: {
+          Pet: { type: 'object', properties: { a: { type: 'string' } } },
+          PET: { type: 'object', properties: { b: { type: 'string' } } },
+        },
+      },
+    },
+    { ...settings, generate: { fileCase: 'strict' } },
+  )
+
+  assertEquals(Object.keys(artifacts), [])
+  assertStringIncludes(
+    JSON.stringify(manifest),
+    "File '@/PET.java' differs from '@/Pet.java' only in case",
+  )
+})

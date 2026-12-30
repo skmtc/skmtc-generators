@@ -16,13 +16,14 @@ export class OperationSupport {
   hasKnownMethod: boolean
 
   constructor(operation: OasOperation) {
-    const body = operation.requestBody?.resolve()
-    const response = operation.toSuccessResponse()?.resolve()
+    this.hasJsonBody = operation.requestBody
+      .map((body) => !body.resolve().toSchema().isNothing())
+      .valueOr(true)
 
-    this.hasJsonBody = body === undefined || body.toSchema() !== undefined
-
-    this.hasJsonResponse = isEmpty(response?.content ?? {}) ||
-      response?.toSchema() !== undefined
+    this.hasJsonResponse = operation.toSuccessResponse()
+      .map((response) => response.resolve())
+      .map((response) => isEmpty(response.content) || !response.toSchema().isNothing())
+      .valueOr(true)
 
     this.hasKnownMethod = operation.method !== 'query'
   }

@@ -1,20 +1,18 @@
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toModelRef } from '@skmtc/core/ModelDriver'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { BloodJsonProjection } from '@skmtc/gen-blood-json'
 import { BloodStringLiteral } from '@skmtc/lang-blood/BloodStringLiteral'
 import { BloodSnippet } from '@skmtc/lang-blood/BloodSnippet'
-import { createImpl } from '@skmtc/lang-blood/createIdentifier'
-import { toParameterValuesPath } from './base.ts'
+import { EnumParameterValueBase, type EnumParameterValueParams } from './base.ts'
+import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
 
 type EnumParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: OasRef<'schema'>
 }
-
-/** The trait of a type that a URL or a header can hold. */
-const PARAMETER_TRAIT = 'http.ParamValue'
 
 /**
  * An enum of the document as the type of a parameter: the name of its model.
@@ -36,21 +34,8 @@ export class EnumParameter extends BloodSnippet {
       variant: 'main',
     }).settings.identifier.name
 
-    const exportPath = toParameterValuesPath(context)
-    const identifier = createImpl(PARAMETER_TRAIT, this.name)
-
-    const found = context.findDefinition({
-      name: identifier.declarationKey(),
-      exportPath,
-    })
-
-    if (found === undefined) {
-      this.defineAndRegister({
-        identifier,
-        value: new EnumParameterValue({ context, name: this.name }),
-        destinationPath: exportPath,
-      })
-    }
+    // The first parameter of an enum makes its text form. An insert is made once.
+    context.insert({ projection: EnumParameterValue, params: { name: this.name } })
   }
 
   override toString(): string {
@@ -58,23 +43,18 @@ export class EnumParameter extends BloodSnippet {
   }
 }
 
-type EnumParameterValueArgs = {
-  context: GenerateContextType
-  name: string
-}
-
 /**
  * How an enum is read from the text of a parameter and written to it. The
  * text is the JSON string of the value with no quotes, so the model stays
  * the one place that names the values.
  */
-class EnumParameterValue extends BloodSnippet {
+class EnumParameterValue extends EnumParameterValueBase {
   expected: BloodStringLiteral
 
-  constructor({ context, name }: EnumParameterValueArgs) {
-    super({ context })
+  constructor(args: ParamsProjectionConstructorArgs<EnumParameterValueParams>) {
+    super(args)
 
-    this.expected = new BloodStringLiteral(name)
+    this.expected = new BloodStringLiteral(args.params.name)
   }
 
   override toString(): string {

@@ -29,3 +29,23 @@ Deno.test('e2e - generated imports name workspace paths with forward slashes', (
     `import {status} from '@/types/status.generated.ts'\n`
   )
 })
+
+Deno.test('e2e - the name setting can be left out, with its subject or in it', () => {
+  const toFiles = (User: Record<string, unknown>) =>
+    Object.keys(
+      runE2eFixture({
+        peers,
+        id: '@skmtc/gen-valibot',
+        entry: valibotEntry,
+        document: modelDocument,
+        enrichments: { User }
+      }).artifacts
+    ).sort()
+
+  assertEquals(toFiles({}), ['src/types/status.generated.ts', 'src/types/user.generated.ts'])
+  assertEquals(toFiles({ main: {} }), ['src/types/status.generated.ts', 'src/types/user.generated.ts'])
+  assertEquals(toFiles({ main: { name: 'account' } }), [
+    'src/types/account.generated.ts',
+    'src/types/status.generated.ts'
+  ])
+})

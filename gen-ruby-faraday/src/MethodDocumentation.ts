@@ -1,7 +1,7 @@
-import type { Maybe } from '@skmtc/core/Nothing'
+import { List } from '@skmtc/core/List'
+import { nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { Stringable } from '@skmtc/core/Stringable'
-import { RubyList } from '@skmtc/lang-ruby/RubyList'
 import { type RubyYardParam, RubyYardReturn } from '@skmtc/lang-ruby/RubyYard'
 import type { MethodSignature } from './MethodSignature.ts'
 
@@ -26,33 +26,23 @@ type MethodDocumentationArgs = {
  * ```
  */
 export class MethodDocumentation {
-  /** `nothing` for an operation that says nothing about itself. */
-  summary: Maybe<string>
-  route: Route
-  tags: RubyList<RubyYardParam | RubyYardReturn>
+  paragraphs: List
 
   constructor({ operation, signature, returns }: MethodDocumentationArgs) {
-    this.summary = operation.summary.or(operation.description)
-    this.route = new Route(operation)
-
-    this.tags = RubyList.toLines([
+    const tags = new List<RubyYardParam | RubyYardReturn>([
       ...signature.tags,
-      new RubyYardReturn({ type: returns }),
-    ])
+      new RubyYardReturn({ type: returns, description: nothing }),
+    ], '\n')
+
+    this.paragraphs = new List<Stringable>([
+      operation.summary.or(operation.description),
+      new Route(operation),
+      tags,
+    ], '\n\n')
   }
 
   toString(): string {
-    return this.summary
-      .map((summary) =>
-        `${summary}
-
-${this.route}
-
-${this.tags}`
-      )
-      .valueOr(`${this.route}
-
-${this.tags}`)
+    return `${this.paragraphs}`
   }
 }
 

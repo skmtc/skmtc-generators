@@ -1,6 +1,6 @@
 {
-  "functions": 107,
-  "mean": 2.08,
+  "functions": 110,
+  "mean": 1.95,
   "max": 10,
   "over": 0,
   "router": {
@@ -23,11 +23,12 @@
       "lang/markdown.ts: toDefinition",
       "lang/markdown.ts: toIdentifier",
       "lang/markdown.ts: toImport",
-      "lang/toMdOasOperationIndexBase.ts: acceptsContents",
-      "lang/toMdOasOperationIndexBase.ts: toMdOasOperationIndexBase",
+      "lang/toMdIndexBase.ts: toMdIndexBase",
+      "lang/toMdIndexBase.ts: toMdParamsProjectionBase",
       "safeResolve.ts: safeResolve",
       "safeResolve.ts: toSiteSchema",
       "snippets/ObjectPage.ts: isPageOf",
+      "snippets/Schema.ts: saysNothing",
       "snippets/Schema.ts: toAdditionalProperties",
       "snippets/Schema.ts: toExpansion",
       "snippets/Schema.ts: toObjectProperties",
@@ -45,6 +46,6 @@
   "templates": 3,
   "imports": {
     "barrel": 0,
-    "ownPath": 103
+    "ownPath": 108
   }
 }

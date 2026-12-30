@@ -34,7 +34,7 @@ export class OperationParameters {
     this.all = [
       ...operation.toParams(['path']).map((parameter) => ({ parameter, required: true })),
       ...[...operation.toParams(['query']), ...operation.toParams(['header'])].map(
-        (parameter) => ({ parameter, required: parameter.required === true }),
+        (parameter) => ({ parameter, required: parameter.required }),
       ),
     ].map(({ parameter, required }) => ({
       parameter,

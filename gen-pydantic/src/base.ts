@@ -9,6 +9,7 @@ import {
 } from '@skmtc/lang-python'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 // '@/' is the project's basePath: the folder of the Python package.
 
@@ -143,9 +144,9 @@ export const PydanticBase = toPyModelProjectionBase<EnrichmentSchema>({
 
   // One module for each model. A module name is `snake_case`, and a
   // keyword cannot be one (`class.py`).
-  toExportPath({ ref, enrichments, variant }): string {
+  toExportPath({ ref, enrichments, variant, toWorkspacePath }): WorkspacePath {
     const name = this.toIdentifierName({ ref, enrichments, variant })
 
-    return `${MODELS_ROOT}/${sanitizeIdentifier(snakeCase(name))}.py`
+    return toWorkspacePath(`${MODELS_ROOT}/${sanitizeIdentifier(snakeCase(name))}.py`)
   },
 })

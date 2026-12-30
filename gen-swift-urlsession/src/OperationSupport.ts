@@ -25,14 +25,18 @@ export class OperationSupport {
   hasJsonResponse: boolean
 
   constructor(operation: OasOperation) {
-    const body = operation.requestBody?.resolve()
-    const response = operation.toSuccessResponse()?.resolve()
-
     this.hasMethod = METHODS.has(operation.method)
-    this.hasJsonBody = body === undefined || body.toSchema() !== undefined
 
-    this.hasJsonResponse = isEmpty(response?.content ?? {}) ||
-      response?.toSchema() !== undefined
+    this.hasJsonBody = operation.requestBody
+      .map((body) => !body.resolve().toSchema().isNothing())
+      .valueOr(true)
+
+    this.hasJsonResponse = operation.toSuccessResponse()
+      .map((response) => response.resolve())
+      .map((response) =>
+        isEmpty(response.content) || !response.toSchema().isNothing()
+      )
+      .valueOr(true)
   }
 
   /** Whether the operation gets a method. */

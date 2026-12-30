@@ -1,7 +1,6 @@
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
-import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
 import { PhpDocMap } from '@skmtc/lang-php/PhpDocType'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpVariable } from '@skmtc/lang-php/PhpVariable'
@@ -15,23 +14,9 @@ import {
 } from './PhpDtoRead.ts'
 import type { PhpDtoValueArgs } from './types.ts'
 
-/**
- * What the document says about the keys of an object that are not its
- * properties.
- */
-export class PhpDtoMapValues {
-  /** The schema of each value. `additionalProperties` that is a boolean, and none, say nothing. */
-  schema: OasSchema | OasRef<'schema'> | undefined
-  /** Whether the document says that the object has such keys: `true`, or a schema. */
-  isDeclared: boolean
-
-  constructor({ additionalProperties }: OasObject) {
-    this.schema = typeof additionalProperties === 'object'
-      ? additionalProperties
-      : undefined
-
-    this.isDeclared = additionalProperties === true || this.schema !== undefined
-  }
+/** The value of each key of a map: the TypeSystemRecord contract that peers read. */
+type PhpDtoMapRecord = {
+  value: PhpDtoValue
 }
 
 /**
@@ -47,13 +32,15 @@ export class PhpDtoMapValues {
 export class PhpDtoMap extends PhpSnippet {
   type = 'object' as const
   /** Not a scalar: a union with this member is `mixed`. */
-  scalar = undefined
-  objectProperties = null
-  recordProperties: { value: PhpDtoValue | 'true' }
+  scalar = nothing
+  objectProperties = nothing
+  /** `nothing` when the document gives no schema for the values. */
+  recordProperties: Maybe<PhpDtoMapRecord>
   modifiers: Modifiers
-  values: PhpDtoValue | undefined
+  /** `nothing` when the document gives no schema for the values. */
+  values: Maybe<PhpDtoValue>
   annotation: PhpDtoNullable
-  doc: PhpDtoNullable
+  doc: Present<PhpDtoNullable>
   read: PhpDtoPlainRead | PhpDtoItemsRead
   write: PhpDtoMapWrite
 
@@ -78,33 +65,32 @@ export class PhpDtoMap extends PhpSnippet {
     this.modifiers = modifiers
     this.annotation = new PhpDtoNullable({ type: 'array', modifiers })
 
-    const { schema } = new PhpDtoMapValues(objectSchema)
-
-    this.values = schema === undefined ? undefined : toPhpDtoValue({
-      context,
-      destinationPath,
-      schema,
-      required: true,
-      expression: new PhpVariable(ITEM),
-      inPlace,
-    })
-
-    this.recordProperties = { value: this.values ?? 'true' }
-
-    this.doc = new PhpDtoNullable({
-      type: new PhpDocMap(this.values?.doc ?? this.values),
-      modifiers,
-      union: true,
-    })
-
-    this.read = this.values === undefined
-      ? new PhpDtoPlainRead({ expression, modifiers })
-      : new PhpDtoItemsRead({
-        expression,
-        items: this.values,
-        modifiers,
-        list: false,
+    this.values = objectSchema.additionalProperties.map((schema) =>
+      toPhpDtoValue({
+        context,
+        destinationPath,
+        schema,
+        required: true,
+        expression: new PhpVariable(ITEM),
+        inPlace,
       })
+    )
+
+    this.recordProperties = this.values.map((value) => ({ value }))
+
+    this.doc = new Present(
+      new PhpDtoNullable({
+        type: new PhpDocMap(this.values.map((value) => value.doc.valueOr(value))),
+        modifiers,
+        union: true,
+      }),
+    )
+
+    this.read = this.values
+      .map((items) =>
+        new PhpDtoItemsRead({ expression, items, modifiers, list: false })
+      )
+      .valueOrElse(() => new PhpDtoPlainRead({ expression, modifiers }))
 
     this.write = new PhpDtoMapWrite({ output, modifiers })
   }

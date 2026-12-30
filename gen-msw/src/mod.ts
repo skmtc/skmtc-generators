@@ -1,6 +1,5 @@
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import type { Method } from '@skmtc/core/Method'
-import { defineAndRegister, createVariable } from '@skmtc/lang-typescript'
 import { typescriptProjections } from '@skmtc/gen-typescript'
 import { MockRoute } from './MockRoute.ts'
 import { MockRoutesList } from './MockRoutesList.ts'
@@ -16,6 +15,7 @@ export const MswEntry = toOasOperationEntry<EnrichmentSchema>({
   toEnrichmentSchema,
 
   // gen-typescript's are here because a mock's type is rendered with `toTsValue`.
+  // The list has no subject, so it is not here.
   projections: [MockRoute, ...typescriptProjections],
 
   isSupported({ operation }) {
@@ -23,29 +23,8 @@ export const MswEntry = toOasOperationEntry<EnrichmentSchema>({
   },
 
   transform: ({ context, operation }) => {
-    const insertedRoute = context.insertOperation({ projection: MockRoute, operation: operation })
+    const route = context.insert({ projection: MockRoute, operation }).toName()
 
-    const { exportPath } = insertedRoute.settings
-
-    const route = insertedRoute.toName()
-
-    if (!route) {
-      return
-    }
-
-    const existingRoutesList = context.findDefinition({ name: 'toRoutesList', exportPath })
-
-    if (existingRoutesList?.value instanceof MockRoutesList) {
-      existingRoutesList.value.add(route)
-      return
-    }
-
-    const routesList = defineAndRegister(context, {
-      identifier: createVariable('toRoutesList'),
-      value: new MockRoutesList({ context }),
-      destinationPath: exportPath
-    })
-
-    routesList.value.add(route)
+    context.insert({ projection: MockRoutesList }).toValue().add(route)
   }
 })

@@ -1,31 +1,16 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { type Maybe, Present } from '@skmtc/core/Nothing'
 import type { OasParameter } from '@skmtc/core/OasParameter'
+import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
 import { toGoJsonType } from '@skmtc/gen-go-json'
-import {
-  createType,
-  GoField,
-  GoOmitTag,
-  GoParameter,
-  GoSnippet,
-  GoStruct,
-  GoTag,
-} from '@skmtc/lang-go'
-import type { NamedParameter, OperationParameters } from './OperationParameters.ts'
-
-type RequestOptionsArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  /** The name of the struct: `GetAPIPetsOptions`. */
-  name: string
-  /** The method that takes the struct, as a reader writes it: `PetsService.GetAPIPets`. */
-  methodName: string
-  parameters: OperationParameters
-}
+import { GoField, GoOmitTag, GoSnippet, GoStruct, GoTag } from '@skmtc/lang-go'
+import { RequestOptionsBase, type RequestOptionsParams, toServiceName } from './base.ts'
+import type { NamedParameter } from './OperationParameters.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /**
  * The options of a method: a struct with a field for each query parameter
- * and each header, declared beside the method. It renders the parameter
- * that takes it.
+ * and each header, declared beside the method.
  *
  * ```go
  * // GetAPIPetsOptions has the query parameters and the headers of PetsService.GetAPIPets.
@@ -37,58 +22,33 @@ type RequestOptionsArgs = {
  *
  * The method takes a pointer, and `nil` sends no parameter.
  */
-export class RequestOptions extends GoSnippet {
-  parameter: GoParameter
-
-  constructor(
-    { context, destinationPath, name, methodName, parameters }: RequestOptionsArgs,
-  ) {
-    super({ context })
-
-    this.parameter = new GoParameter({ name: 'opts', type: `*${name}` })
-
-    this.defineAndRegister({
-      identifier: createType(name),
-      value: new OptionsStruct({
-        context,
-        description:
-          `${name} has the query parameters and the headers of ${methodName}.`,
-        fields: [
-          ...parameters.query.map((named) =>
-            new OptionField({ context, destinationPath, named, inQuery: true })
-          ),
-          // A header is not in the query: the method sets it on the request.
-          ...parameters.header.map((named) =>
-            new OptionField({ context, destinationPath, named, inQuery: false })
-          ),
-        ],
-      }),
-      destinationPath,
-    })
-  }
-
-  override toString(): string {
-    return `${this.parameter}`
-  }
-}
-
-type OptionsStructArgs = {
-  context: GenerateContextType
-  description: string
-  fields: OptionField[]
-}
-
-/** What follows the name of an options struct, and the comment above it. */
-class OptionsStruct extends GoSnippet {
+export class RequestOptions extends RequestOptionsBase {
   // The comment above the declaration: Go's definition reads it here.
-  description: string
+  description: Maybe<string>
   value: GoStruct
 
-  constructor({ context, description, fields }: OptionsStructArgs) {
-    super({ context })
+  constructor(args: ParamsProjectionConstructorArgs<RequestOptionsParams>) {
+    super(args)
 
-    this.description = description
-    this.value = new GoStruct(fields)
+    const { context, params } = args
+    const { service, methodName, parameters } = params
+    const { identifier, exportPath: destinationPath } = this.settings
+
+    this.description = new Present(
+      `${identifier.name} has the query parameters and the headers of ${
+        toServiceName(service.name)
+      }.${methodName}.`,
+    )
+
+    this.value = new GoStruct([
+      ...parameters.query.map((named) =>
+        new OptionField({ context, destinationPath, named, inQuery: true })
+      ),
+      // A header is not in the query: the method sets it on the request.
+      ...parameters.header.map((named) =>
+        new OptionField({ context, destinationPath, named, inQuery: false })
+      ),
+    ])
   }
 
   override toString(): string {
@@ -98,7 +58,7 @@ class OptionsStruct extends GoSnippet {
 
 type OptionFieldArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   named: NamedParameter
   /** Whether the package that writes the query reads the field. */
   inQuery: boolean
@@ -121,12 +81,11 @@ class OptionField extends GoSnippet {
       name: named.name,
       type: toGoJsonType({
         schema: parameter.toSchema(),
-        required: parameter.required === true,
+        required: parameter.required,
         destinationPath,
         context,
       }),
-      // `GoField` takes a string, or `undefined` for none.
-      description: parameter.description.valueOr(undefined),
+      description: parameter.description,
       // A header is not in the query: the method sets it on the request.
       tags: [
         inQuery

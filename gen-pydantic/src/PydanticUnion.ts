@@ -1,20 +1,23 @@
-import { PyList, PySnippet } from '@skmtc/lang-python'
+import { List } from '@skmtc/core/List'
+import { PySnippet } from '@skmtc/lang-python'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toPydanticType } from './Pydantic.ts'
 import { applyModifiers } from './modifiers.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type PydanticUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   members: (OasSchema | OasRef<'schema'>)[]
-  schema?: OasSchema | OasRef<'schema'>
-  discriminator?: OasDiscriminator
+  schema: OasSchema | OasRef<'schema'>
+  discriminator: Maybe<OasDiscriminator>
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -31,10 +34,10 @@ type PydanticUnionArgs = {
 export class PydanticUnion extends PySnippet {
   type = 'union' as const
   members: TypeSystemValue[]
-  // Part of the TypeSystemUnion contract that peers read.
-  discriminator: string | undefined
+  // Part of the TypeSystemUnion contract that peers read: `nothing` for none.
+  discriminator: Maybe<string>
   modifiers: Modifiers
-  union: PyList<TypeSystemValue>
+  union: List<TypeSystemValue>
 
   constructor(
     {
@@ -47,7 +50,7 @@ export class PydanticUnion extends PySnippet {
       schema,
     }: PydanticUnionArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.members = members.map((member) =>
       toPydanticType({
@@ -58,9 +61,9 @@ export class PydanticUnion extends PySnippet {
       })
     )
 
-    this.discriminator = discriminator?.propertyName
+    this.discriminator = discriminator.map(({ propertyName }) => propertyName)
     this.modifiers = modifiers
-    this.union = PyList.toUnion(this.members)
+    this.union = new List(this.members, ' | ')
   }
 
   override toString(): string {

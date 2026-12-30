@@ -1,7 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import { BloodAttribute, BloodNamedArgument } from '@skmtc/lang-blood/BloodAttribute'
 import { BloodBlock } from '@skmtc/lang-blood/BloodBlock'
@@ -57,12 +57,15 @@ export class BloodJsonEnum extends BloodSnippet {
       new StringEnum(schema).values.map((value) =>
         new BloodVariant({
           name: names.claim(toVariantName(value)),
-          attribute: new BloodAttribute({
-            name: 'std.Json',
-            arguments: [
-              new BloodNamedArgument({ name: 'rename', value: new BloodStringLiteral(value) }),
-            ],
-          }),
+          attribute: new Present(
+            new BloodAttribute({
+              name: 'std.Json',
+              arguments: [
+                new BloodNamedArgument({ name: 'rename', value: new BloodStringLiteral(value) }),
+              ],
+            }),
+          ),
+          type: nothing,
         })
       ),
     )

@@ -9,10 +9,11 @@ import type { SwiftTypeScope } from '@skmtc/lang-swift/SwiftTypeScope'
 import { ITEM } from './base.ts'
 import { toSwiftCodableValue } from './SwiftCodable.ts'
 import { SwiftCodableOptional } from './SwiftCodableOptional.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type SwiftCodableArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasArray
   modifiers: Modifiers
   generatorKey: GeneratorKey

@@ -2,6 +2,7 @@ import { isEmpty } from '@skmtc/core/isEmpty'
 import { GoSnippet } from '@skmtc/lang-go'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
@@ -10,14 +11,14 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toGoJsonType } from './GoJson.ts'
 import { GoJsonOptional } from './GoJsonOptional.ts'
 import { GoJsonStruct } from './GoJsonStruct.ts'
-import { GoJsonUnknown } from './GoJsonScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** An object that names no property and no value type. */
 const EMPTY_OBJECT = 'map[string]any'
 
 type GoJsonObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -36,8 +37,8 @@ type GoJsonObjectArgs = {
  */
 export class GoJsonObject extends GoSnippet {
   type = 'object' as const
-  objectProperties: GoJsonStruct | null
-  recordProperties: GoJsonMap | null
+  objectProperties: Maybe<GoJsonStruct>
+  recordProperties: Maybe<GoJsonMap>
   modifiers: Modifiers
   value: GoJsonOptional | GoJsonDeclaredObject
 
@@ -65,8 +66,8 @@ export class GoJsonObject extends GoSnippet {
     this.recordProperties = declared.recordProperties
 
     this.value = declared.objectProperties
-      ? new GoJsonOptional({ type: declared, modifiers })
-      : declared
+      .map(() => new GoJsonOptional({ type: declared, modifiers }))
+      .valueOr(declared)
   }
 
   override toString(): string {
@@ -84,9 +85,11 @@ export class GoJsonObject extends GoSnippet {
  */
 export class GoJsonDeclaredObject extends GoSnippet {
   type = 'object' as const
-  objectProperties: GoJsonStruct | null
-  recordProperties: GoJsonMap | null
+  // The two fields of the TypeSystemObject contract that peers read.
+  objectProperties: Maybe<GoJsonStruct>
+  recordProperties: Maybe<GoJsonMap>
   modifiers: Modifiers
+  value: GoJsonStruct | GoJsonMap | typeof EMPTY_OBJECT
 
   constructor(
     { context, generatorKey, destinationPath, objectSchema, modifiers }:
@@ -100,32 +103,33 @@ export class GoJsonDeclaredObject extends GoSnippet {
 
     this.modifiers = modifiers
 
-    const { additionalProperties } = objectSchema
     const hasProperties = !isEmpty(objectSchema.properties)
 
-    this.objectProperties = hasProperties
-      ? new GoJsonStruct({ context, generatorKey, destinationPath, objectSchema })
-      : null
+    const struct: Maybe<GoJsonStruct> = hasProperties
+      ? new Present(new GoJsonStruct({ context, generatorKey, destinationPath, objectSchema }))
+      : nothing
 
-    this.recordProperties = !hasProperties && additionalProperties
-      ? new GoJsonMap({
-        context,
-        generatorKey,
-        destinationPath,
-        schema: additionalProperties,
-      })
-      : null
+    const map: Maybe<GoJsonMap> = hasProperties
+      ? nothing
+      : objectSchema.additionalProperties.map((schema) =>
+        new GoJsonMap({ context, generatorKey, destinationPath, schema })
+      )
+
+    this.objectProperties = struct
+    this.recordProperties = map
+    this.value = struct.or(map).valueOr(EMPTY_OBJECT)
   }
 
   override toString(): string {
-    return `${this.objectProperties ?? this.recordProperties ?? EMPTY_OBJECT}`
+    return `${this.value}`
   }
 }
 
 type GoJsonMapArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<'schema'>
   generatorKey: GeneratorKey
 }
 
@@ -142,9 +146,7 @@ export class GoJsonMap extends GoSnippet {
   ) {
     super({ context, generatorKey })
 
-    this.value = schema === true || isEmpty(schema)
-      ? new GoJsonUnknown({ context, generatorKey })
-      : toGoJsonType({ destinationPath, schema, required: true, context })
+    this.value = toGoJsonType({ destinationPath, schema, required: true, context })
   }
 
   override toString(): string {

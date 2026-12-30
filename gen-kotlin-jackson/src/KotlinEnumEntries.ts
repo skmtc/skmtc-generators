@@ -3,12 +3,14 @@ import { KtAnnotation, KtSnippet, sanitize } from '@skmtc/lang-kotlin'
 import type { KtSanitizedName } from '@skmtc/lang-kotlin'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import { nothing, Present } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import { JACKSON_ANNOTATION_PACKAGE, JSON_PROPERTY } from './lib.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type KotlinEnumEntriesArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   stringSchema: OasString
   generatorKey: GeneratorKey
 }
@@ -73,7 +75,8 @@ export class KotlinEnumEntries extends KtSnippet {
               context,
               destinationPath,
               name: JSON_PROPERTY,
-              packageName: JACKSON_ANNOTATION_PACKAGE,
+              target: nothing,
+              packageName: new Present(JACKSON_ANNOTATION_PACKAGE),
               args: [`"${value}"`],
             }),
           ],

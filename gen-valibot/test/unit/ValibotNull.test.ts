@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { ValibotNull } from '../../src/ValibotNull.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
@@ -7,7 +8,7 @@ Deno.test('ValibotNull - basic null type', () => {
   const valibotNull = new ValibotNull({
     context: toGenerateContext(),
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotNull.toString(), 'v.null()')

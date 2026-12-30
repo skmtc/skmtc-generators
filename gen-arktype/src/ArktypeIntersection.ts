@@ -2,15 +2,18 @@ import type { OasIntersection } from '@skmtc/core/OasIntersection'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyValueModifiers } from './applyModifiers.ts'
+import type { ArktypeSyntax } from './ArktypeSyntax.ts'
 import { type ArktypeValue, toArktypeValue } from './Arktype.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ArktypeIntersectionArgs = {
   schema: OasIntersection
   context: GenerateContextType
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
@@ -18,8 +21,7 @@ export class ArktypeIntersection extends TsSnippet {
   type = 'intersection' as const
   // An intersection holds a ref, which string syntax cannot spell (see
   // ArktypeRef), so it is a definition value.
-  stringSyntax = undefined
-  atomicStringSyntax = undefined
+  syntax: Maybe<ArktypeSyntax> = nothing
   members: ArktypeValue[]
   modifiers: Modifiers
 

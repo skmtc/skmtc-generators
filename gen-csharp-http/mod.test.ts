@@ -579,8 +579,10 @@ Deno.test('a service and a model of one name: the service has a counter, and the
     },
   })
 
+  // The model has the name first, and each class is in the file of its name.
+  assertStringIncludes(artifacts['Api/PetsService.generated.cs'], 'record PetsService')
   assertStringIncludes(
-    artifacts['Api/PetsService.generated.cs'],
+    artifacts['Api/PetsService2.generated.cs'],
     'public sealed partial class PetsService2(ApiClient client)',
   )
   assertStringIncludes(

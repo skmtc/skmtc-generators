@@ -1,9 +1,10 @@
-import type { OasOperation } from '@skmtc/core/OasOperation'
+import { List } from '@skmtc/core/List'
+import { nothing, Present } from '@skmtc/core/Nothing'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { JavaClass } from '@skmtc/lang-java/JavaClass'
 import { JavaConstructor } from '@skmtc/lang-java/JavaConstructor'
 import { JavaDoc } from '@skmtc/lang-java/JavaDoc'
 import { JavaField } from '@skmtc/lang-java/JavaField'
-import { JavaList } from '@skmtc/lang-java/JavaList'
 import { JavaMethod, JavaParameter } from '@skmtc/lang-java/JavaMethod'
 import {
   JavaAssignment,
@@ -12,10 +13,9 @@ import {
 } from '@skmtc/lang-java/JavaStatement'
 import {
   API_DESCRIPTION,
-  API_NAME,
+  ApiBase,
   CLIENT_NAME,
   CLIENT_TYPE,
-  ServiceTag,
 } from './base.ts'
 
 /**
@@ -39,22 +39,29 @@ import {
  * }
  * ```
  *
- * Many operations share a tag, so this is an accumulator: the entry finds
- * or makes it, and gives it each operation.
+ * It is an Index: the entry inserts the service of each tag into it, and
+ * adds the method that gives it.
  */
-export class Api extends JavaClass {
-  accessors: ServiceAccessors
+export class Api extends ApiBase {
+  /** The services that the class has a method for. */
+  serviceNames: Set<string> = new Set()
+  accessors: ServiceAccessor[] = []
+  declaration: JavaClass
 
-  constructor() {
-    const accessors = new ServiceAccessors()
+  constructor(args: IndexConstructorArgs) {
+    super(args)
 
-    super({
-      name: API_NAME,
-      javadoc: new JavaDoc({ text: API_DESCRIPTION }),
+    const { name } = this.settings.identifier
+
+    this.declaration = new JavaClass({
+      name,
+      javadoc: new Present(
+        new JavaDoc({ text: new Present(API_DESCRIPTION), returns: nothing }),
+      ),
       members: [
         new JavaField({ name: CLIENT_NAME, type: CLIENT_TYPE }),
         new JavaConstructor({
-          name: API_NAME,
+          name,
           parameters: [
             new JavaParameter({ name: CLIENT_NAME, type: CLIENT_TYPE }),
           ],
@@ -62,28 +69,36 @@ export class Api extends JavaClass {
             new JavaAssignment({ field: CLIENT_NAME, value: CLIENT_NAME }),
           ],
         }),
-        accessors,
+        // The class reads this list when it renders: the services arrive
+        // after this constructor.
+        new List(this.accessors, '\n\n'),
       ],
     })
-
-    this.accessors = accessors
   }
 
-  /** Adds the method that gives the service of the operation's tag. A tag has one method. */
-  add(operation: OasOperation): void {
-    const tag = new ServiceTag(operation)
+  /**
+   * Adds the method that gives a service, unless the class has one for that
+   * service. The tags `DNSSEC` and `DNS SEC` both give `DNSSECService`: the
+   * method is that of the first one that the run generates (`dnssec`).
+   */
+  addAccessor(args: ServiceAccessorArgs): void {
+    if (!this.serviceNames.has(args.serviceName)) {
+      this.serviceNames.add(args.serviceName)
+      this.accessors.push(new ServiceAccessor(args))
+    }
+  }
 
-    this.accessors.byService.set(tag.serviceName, new ServiceAccessor(tag))
+  override toString(): string {
+    return `${this.declaration}`
   }
 }
 
-/** The methods of `Api`, one for each service. They arrive after the class is made. */
-class ServiceAccessors {
-  byService: Map<string, ServiceAccessor> = new Map()
-
-  toString(): string {
-    return `${JavaList.toParagraphs(Array.from(this.byService.values()))}`
-  }
+/** One service, and the method that gives it. */
+type ServiceAccessorArgs = {
+  /** The method: `pets`. */
+  accessorName: string
+  /** The class of the service, by its name in the run: `PetsService`. */
+  serviceName: string
 }
 
 /**
@@ -96,10 +111,11 @@ class ServiceAccessors {
  * ```
  */
 class ServiceAccessor extends JavaMethod {
-  constructor({ accessorName, serviceName }: ServiceTag) {
+  constructor({ accessorName, serviceName }: ServiceAccessorArgs) {
     super({
       name: accessorName,
-      returnType: serviceName,
+      javadoc: nothing,
+      returnType: new Present(serviceName),
       statements: [
         new JavaReturn(
           new JavaNew({ type: serviceName, arguments: [CLIENT_NAME] }),

@@ -1,50 +1,24 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { ModuleExport } from '@skmtc/core/ModuleExport'
-import { TsSnippet } from '@skmtc/lang-typescript'
+import type { List } from '@skmtc/core/List'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
 
-type InputOptionProps = {
+type InputOptionArgs = {
   context: GenerateContextType
-  itemName: string
-  formatter: ModuleExport | undefined
-  accessorPath: string[]
-  destinationPath: string
+  /** The path from the item to the value that the option shows. */
+  accessor: List<string>
 }
 
-export class InputOption extends TsSnippet {
-  formatter: ModuleExport | undefined
-  accessorPath: string
-  constructor({ context, itemName, formatter, accessorPath, destinationPath }: InputOptionProps) {
+/** `{item.name}`: an option that shows a value of the item as it is. */
+export class InputOption extends SnippetBase {
+  accessor: List<string>
+
+  constructor({ context, accessor }: InputOptionArgs) {
     super({ context })
 
-    this.formatter = formatter
-    // TODO: Create helper function to safely serialize the accessor path
-
-    this.accessorPath =
-      accessorPath?.length > 0 ? [itemName, ...accessorPath].join('.') : [itemName, 'id'].join('.')
-
-    // if (columnOption) {
-    //   this.register({
-    //     imports: {
-    //       [columnOption.exportPath]: [columnOption.name],
-    //     },
-    //     destinationPath,
-    //   })
-    // }
-    if (this.formatter) {
-      this.register({
-        imports: {
-          [this.formatter.exportPath]: [this.formatter.exportName]
-        },
-        destinationPath
-      })
-    }
+    this.accessor = accessor
   }
 
   override toString(): string {
-    return this.formatter
-      ? `<${this.formatter.exportName}
-        value={${this.accessorPath}}
-      />`
-      : `{${this.accessorPath}}`
+    return `{${this.accessor}}`
   }
 }

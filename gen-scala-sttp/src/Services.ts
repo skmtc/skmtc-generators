@@ -1,9 +1,7 @@
-import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation } from '@skmtc/core/OasOperation'
-import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
-import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
+import { Present } from '@skmtc/core/Nothing'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { ScalaTrait } from '@skmtc/lang-scala/ScalaTrait'
-import { CLIENT_NAME, toAccessorName } from './base.ts'
+import { CLIENT_NAME, ServicesBase } from './base.ts'
 
 /**
  * The services of the client: a trait with one member for each tag. The
@@ -18,32 +16,43 @@ import { CLIENT_NAME, toAccessorName } from './base.ts'
  *   lazy val pets: PetsService = PetsService(this)
  * ```
  *
- * Many operations share a tag, so this is an accumulator: the entry finds
- * or makes it, and gives it each operation. The first operation of a tag
- * adds the service.
+ * It is an Index: the entry inserts the service of each tag into it, and
+ * adds the member that gives it.
  */
-export class Services extends ScalaSnippet {
+export class Services extends ServicesBase {
   // The comment above the declaration: Scala's definition reads it here.
-  doc: ScalaDoc = new ScalaDoc({ description: new ServicesSummary() })
+  description: Present<ServicesSummary> = new Present(new ServicesSummary())
+  /** The services that the trait has a member for. */
+  serviceNames: Set<string> = new Set()
   /** The members that the trait has. */
   names: Set<string> = new Set()
   accessors: ServiceAccessor[] = []
   value: ScalaTrait
 
-  constructor({ context }: { context: GenerateContextType }) {
-    super({ context })
+  constructor(args: IndexConstructorArgs) {
+    super(args)
 
     // The trait reads the array when it renders: the services arrive later.
-    this.value = new ScalaTrait({ selfType: CLIENT_NAME, members: this.accessors })
+    this.value = new ScalaTrait({ selfType: new Present(CLIENT_NAME), members: this.accessors })
   }
 
-  /** Adds the service of the operation's tag, unless the trait has its member. */
-  add({ operation, serviceName }: { operation: OasOperation; serviceName: string }): void {
-    const name = toAccessorName(operation)
+  /**
+   * Adds the member that gives a service, unless the trait has one for that
+   * service, or one of that name. The tags `2` and `x2` both give
+   * `X2Service`: the member is that of the first one that the run generates
+   * (`` `2` ``). The service has the name that the engine gave it: a model of
+   * the same name gives the service a number (`PetsService2`).
+   */
+  addAccessor(args: ServiceAccessorArgs): void {
+    if (this.serviceNames.has(args.serviceName)) {
+      return
+    }
 
-    if (!this.names.has(name)) {
-      this.names.add(name)
-      this.accessors.push(new ServiceAccessor({ name, serviceName }))
+    this.serviceNames.add(args.serviceName)
+
+    if (!this.names.has(args.name)) {
+      this.names.add(args.name)
+      this.accessors.push(new ServiceAccessor(args))
     }
   }
 
@@ -59,6 +68,7 @@ class ServicesSummary {
   }
 }
 
+/** One service, and the member that gives it. */
 type ServiceAccessorArgs = {
   name: string
   serviceName: string

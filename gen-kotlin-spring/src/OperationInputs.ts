@@ -1,3 +1,4 @@
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import type { OasRef } from '@skmtc/core/OasRef'
@@ -25,36 +26,37 @@ type ParameterInputArgs = {
 /** What the document says about one parameter of an operation. */
 export class ParameterInput {
   name: string
-  wireName: string
+  wireName: Maybe<string>
   binding: BindingName
   schema: OasSchema | OasRef<'schema'>
   required: boolean
 
   constructor({ parameter, binding }: ParameterInputArgs) {
     this.name = toParameterName(parameter.name)
-    this.wireName = parameter.name
+    this.wireName = new Present(parameter.name)
     this.binding = binding
     this.schema = parameter.toSchema()
-    this.required = parameter.required ?? false
+    this.required = parameter.required
   }
 }
 
 type BodyInputArgs = {
   schema: OasSchema | OasRef<'schema'>
-  required: boolean | undefined
+  required: boolean
 }
 
 /** What the document says about the request body of an operation. */
 export class BodyInput {
   name = 'body'
-  wireName = undefined
+  /** A body has no name in the request. */
+  wireName: Maybe<string> = nothing
   binding: BindingName = 'RequestBody'
   schema: OasSchema | OasRef<'schema'>
   required: boolean
 
   constructor({ schema, required }: BodyInputArgs) {
     this.schema = schema
-    this.required = required ?? false
+    this.required = required
   }
 }
 
@@ -87,9 +89,9 @@ export class OperationInputs {
       .map(parameter => new ParameterInput({ parameter, binding: 'RequestHeader' }))
 
     const body = operation.toRequestBody(({ schema, requestBody }) => {
-      return new BodyInput({ schema, required: requestBody.required })
+      return new BodyInput({ schema: schema.origin === 'root' ? schema.resolve() : schema, required: requestBody.required })
     })
 
-    this.items = [...path, ...query, ...header, ...(body === undefined ? [] : [body])]
+    this.items = [...path, ...query, ...header, ...body.map(input => [input]).valueOr([])]
   }
 }

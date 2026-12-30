@@ -1,12 +1,11 @@
 import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { rubyDataProjections } from '@skmtc/gen-ruby-data'
-import { createModule } from '@skmtc/lang-ruby/createIdentifier'
-import { defineAndRegister } from '@skmtc/lang-ruby/register'
 import denoJson from '../deno.json' with { type: 'json' }
-import { SERVICES_NAME, ServicesFile } from './base.ts'
+import { OperationService, toTag } from './base.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { OperationSupport } from './OperationSupport.ts'
+import { Service } from './Service.ts'
 import { ServiceMethod } from './ServiceMethod.ts'
 import { Services } from './Services.ts'
 
@@ -23,32 +22,20 @@ export const rubyFaradayEntry = toOasOperationEntry<EnrichmentSchema>({
   toEnrichmentSchema,
   projections: rubyFaradayProjections,
   // Each operation gives a method of the service of its tag. The module
-  // of the services is one definition for the whole run: the first
-  // operation makes it, and each later one finds it. It gets the service,
-  // with the file that the engine gave it.
+  // of the services is one Index for the whole run, and it holds the
+  // service of each tag, with its accessor the first time.
   transform({ context, operation, variant }) {
-    const method = context.insertOperation({
-      projection: ServiceMethod,
-      operation,
-      variant,
+    const { accessor, className } = new OperationService(toTag(operation))
+    const services = context.insert({ projection: Services })
+
+    const service = services.toValue().insert({
+      projection: Service,
+      params: { className },
     })
 
-    const { path } = new ServicesFile(context)
+    services.toValue().addAccessor({ name: accessor, className: service.toName() })
 
-    const existing = context.findDefinition({
-      name: SERVICES_NAME,
-      exportPath: path,
-    })
-
-    const services = existing?.value instanceof Services
-      ? existing.value
-      : defineAndRegister(context, {
-        identifier: createModule(SERVICES_NAME),
-        value: new Services({ context }),
-        destinationPath: path,
-      }).value
-
-    services.add({ operation, path: method.toExportPath() })
+    service.toValue().insert({ projection: ServiceMethod, operation, variant })
   },
   // A method is written only when it can do its job: `OperationSupport`
   // has each rule.

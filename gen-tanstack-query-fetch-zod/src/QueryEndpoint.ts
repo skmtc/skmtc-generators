@@ -14,9 +14,9 @@ export class QueryEndpoint extends TanstackQueryBase {
 
     this.queryFn = new QueryFn({ context, operation, settings })
 
-    const operationTags: Stringable[] = operation.tags?.map(tag => toStringLiteral(tag)) ?? []
+    const operationTags: Stringable[] = operation.tags.map(tag => toStringLiteral(tag))
 
-    this.queryTags = new List(operationTags.concat(this.queryFn.parameter.toPropertyList().values), ', ')
+    this.queryTags = new List(operationTags.concat(this.queryFn.parameter.toPropertyNames()))
 
     this.register({
       imports: {

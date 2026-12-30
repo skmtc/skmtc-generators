@@ -12,7 +12,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { formsFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.php-dto'
-import { generate } from './test/generate.ts'
+import { generate, settings } from './test/generate.ts'
 
 const intersectionFixture = {
   openapi: '3.0.3',
@@ -899,4 +899,49 @@ Deno.test('a map is written as an object, and a class gives an object to json_en
     generate().artifacts['src/Model/Order.php'],
     "            'metadata' => isset($this->metadata) ? (object) $this->metadata : null,\n",
   )
+})
+
+Deno.test('additionalProperties of `true` and of `{}` give the same output, alone and beside properties', () => {
+  const toOpen = (additionalProperties: true | Record<string, never>) => {
+    const { artifacts } = generate({
+      openapi: '3.1.0',
+      info: { title: 'Open objects', version: '0.0.1' },
+      paths: {},
+      components: {
+        schemas: {
+          Labels: { type: 'object', additionalProperties },
+          Cake: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties },
+          Holder: { type: 'object', properties: { labels: { $ref: '#/components/schemas/Labels' } } },
+        },
+      },
+    })
+
+    return artifacts
+  }
+
+  const open = toOpen(true)
+
+  assertStringIncludes(open['src/Model/Holder.php'], '@var array<string, mixed>')
+  assertStringIncludes(open['src/Model/Cake.php'], '@var array<string, mixed>')
+  assertEquals(toOpen({}), open)
+})
+
+Deno.test('deduplicate none: two components that give one class name fail the run', () => {
+  const { artifacts, manifest } = generate(
+    {
+      openapi: '3.0.3',
+      info: { title: 'Names', version: '1.0.0' },
+      paths: {},
+      components: {
+        schemas: {
+          Order: { type: 'object', properties: { a: { type: 'string' } } },
+          order: { type: 'object', properties: { b: { type: 'string' } } },
+        },
+      },
+    },
+    { ...settings, generate: { deduplicate: 'none' } },
+  )
+
+  assertEquals(artifacts, {})
+  assertStringIncludes(JSON.stringify(manifest), "Registered definition mismatch: 'Order'")
 })

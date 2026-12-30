@@ -1,3 +1,4 @@
+import { nothing, Present } from '@skmtc/core/Nothing'
 import type { Stringable } from '@skmtc/core/Stringable'
 import {
   RubyGuarded,
@@ -41,7 +42,7 @@ export class RubyDataInstance {
       value: new RubySend({
         subject: name,
         method: FROM_HASH,
-        arguments: new RubyInlineArguments([subject.json]),
+        arguments: new Present(new RubyInlineArguments([subject.json])),
       }),
     })
 
@@ -49,6 +50,7 @@ export class RubyDataInstance {
       subject: subject.ruby,
       nilable: presence.nilable,
       method: AS_JSON,
+      arguments: nothing,
     })
   }
 

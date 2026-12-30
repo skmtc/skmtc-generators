@@ -7,7 +7,7 @@
  * that it resolves is the `import { … }` line the engine stitched in beside it.
  */
 import { assertEquals } from '@std/assert'
-import { runE2eFixture, toResultTypes } from '@skmtc/test-support'
+import { modelDocument, runE2eFixture, toResultTypes } from '@skmtc/test-support'
 import type { OpenAPIV3 } from 'openapi-types'
 import { arktypeEntry } from '../src/mod.ts'
 import { runFixture } from './helpers/fixture.ts'
@@ -156,4 +156,23 @@ Deno.test('e2e - a key arktype cannot spell is left out, with a warning', () => 
   )
   // The model's generate result warns; its file still renders.
   assertEquals(toResultTypes(manifest.results), ['warning', 'success'])
+})
+
+Deno.test('e2e - the name setting can be left out, with its subject or in it', () => {
+  const toFiles = (User: Record<string, unknown>) =>
+    Object.keys(
+      runE2eFixture({
+        id: '@skmtc/gen-arktype',
+        entry: arktypeEntry,
+        document: modelDocument,
+        enrichments: { User }
+      }).artifacts
+    ).sort()
+
+  assertEquals(toFiles({}), ['src/types/status.generated.ts', 'src/types/user.generated.ts'])
+  assertEquals(toFiles({ main: {} }), ['src/types/status.generated.ts', 'src/types/user.generated.ts'])
+  assertEquals(toFiles({ main: { name: 'account' } }), [
+    'src/types/account.generated.ts',
+    'src/types/status.generated.ts'
+  ])
 })

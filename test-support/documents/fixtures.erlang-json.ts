@@ -166,7 +166,7 @@ export const fixture = {
           mapping: { cat: '#/components/schemas/Cat' },
         },
       },
-      // An object that allows no key.
+      // An object with no property, and `false` for the other keys.
       Closed: { type: 'object', additionalProperties: false },
       Sealed: {
         type: 'object',

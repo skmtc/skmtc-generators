@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertInstanceOf, assertStrictEquals, assertThrows } from '@std/assert'
 import { CustomValue } from '@skmtc/core/CustomValue'
 import { OasString } from '@skmtc/core/OasString'
@@ -12,7 +13,7 @@ Deno.test('toValibotValue - a schema type it has no case for fails and names the
   const schema = Object.assign(new OasString(fillers.OasString), { type: 'tuple' })
 
   assertThrows(
-    () => toValibotValue({ context: toGenerateContext(), destinationPath: '@/a.generated.ts', schema, required: true }),
+    () => toValibotValue({ context: toGenerateContext(), destinationPath: normalizeWorkspacePath('@/a.generated.ts'), schema, required: true }),
     Error,
     'Unhandled schema type: tuple'
   )
@@ -22,13 +23,13 @@ Deno.test('toValibotValue - a custom value passes through', () => {
   const context = toGenerateContext()
   const custom = new CustomValue({ context, value: 'Custom' })
 
-  assertStrictEquals(toValibotValue({ context, destinationPath: '@/a.generated.ts', schema: custom, required: true }), custom)
+  assertStrictEquals(toValibotValue({ context, destinationPath: normalizeWorkspacePath('@/a.generated.ts'), schema: custom, required: true }), custom)
 })
 
 Deno.test('toValibotValue - void has its own snippet', () => {
   const value = toValibotValue({
     context: toGenerateContext(),
-    destinationPath: '@/a.generated.ts',
+    destinationPath: normalizeWorkspacePath('@/a.generated.ts'),
     schema: OasVoid.empty(),
     required: true,
   })

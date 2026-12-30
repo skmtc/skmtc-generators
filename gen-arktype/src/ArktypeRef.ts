@@ -1,21 +1,20 @@
 import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
 import { toModelGeneratorKey } from '@skmtc/core/GeneratorKeys'
 import { toModelRef } from '@skmtc/core/ModelDriver'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyValueModifiers } from './applyModifiers.ts'
+import type { ArktypeSyntax } from './ArktypeSyntax.ts'
 import { ArktypeProjection } from './ArktypeProjection.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { RefParts } from '@skmtc/core/refFns'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ArktypeRefArgs = {
-  /** Originating schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
   context: GenerateContextType
-  destinationPath: string
-  ref: RefParts
+  destinationPath: WorkspacePath
+  ref: OasRef<'schema'>
   modifiers: Modifiers
 }
 
@@ -24,12 +23,11 @@ export class ArktypeRef extends TsSnippet {
   // A name only resolves inside an arktype scope, so a ref can never be spelled
   // in string syntax: `type("user")` reports `'user' is unresolvable`. It is
   // referenced as the `Type` value itself.
-  stringSyntax = undefined
-  atomicStringSyntax = undefined
+  syntax: Maybe<ArktypeSyntax> = nothing
   modifiers: Modifiers
   name: string
 
-  constructor({ context, ref, destinationPath, modifiers, schema }: ArktypeRefArgs) {
+  constructor({ context, ref, destinationPath, modifiers }: ArktypeRefArgs) {
     super({
       context,
       generatorKey: toModelGeneratorKey({
@@ -37,7 +35,7 @@ export class ArktypeRef extends TsSnippet {
         ref,
         variant: 'main'
       }),
-      stackTrail: schema?.stackTrail.clone()
+      stackTrail: ref.stackTrail.clone()
     })
 
     // A reference back to a model whose projection is being constructed

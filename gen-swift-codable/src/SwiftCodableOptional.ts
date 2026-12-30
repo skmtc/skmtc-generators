@@ -21,7 +21,7 @@ export class SwiftCodableOptional {
   constructor({ type, modifiers }: SwiftCodableOptionalArgs) {
     this.type = new SwiftOptional({
       type,
-      optional: !modifiers.required || modifiers.nullable === true,
+      optional: !modifiers.required || modifiers.nullable,
     })
   }
 

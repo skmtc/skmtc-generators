@@ -1,6 +1,6 @@
 import { type RefParts, toModelName } from '@skmtc/core/refFns'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { ClientSettings } from '@skmtc/core/Settings'
+import type { RunSettings } from '@skmtc/core/Settings'
 import type { ScalaIdentifierType } from '@skmtc/lang-scala/ScalaIdentifier'
 import { ScalaName } from '@skmtc/lang-scala/ScalaName'
 import { toPackageName } from '@skmtc/lang-scala/toPackageName'
@@ -8,6 +8,7 @@ import { toScalaModelProjectionBase } from '@skmtc/lang-scala/toScalaModelProjec
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 import { EnumValues, ObjectProperties, UnionMembers } from './SchemaFacts.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 // '@/' is the project's basePath: the folder of the Scala package. Every
 // generated file is in that one folder, because the files of one folder
@@ -58,7 +59,7 @@ const ROOT_PACKAGE = '_root_'
  * of the model: `orders.Cat`. A case has the name of its model, so the
  * name alone is the case there.
  */
-export const toPackageQualifier = (path: string, settings: ClientSettings | undefined): string => {
+export const toPackageQualifier = (path: string, settings: RunSettings): string => {
   const name = toPackageName(path, settings)
 
   return name === '' ? ROOT_PACKAGE : name
@@ -182,9 +183,9 @@ export const ScalaCirceBase = toScalaModelProjectionBase<EnrichmentSchema>({
   toIdentifierType,
 
   // One file for each model, named after the model, at the top of the package.
-  toExportPath({ ref, enrichments, variant }): string {
+  toExportPath({ ref, enrichments, variant, toWorkspacePath }): WorkspacePath {
     const name = this.toIdentifierName({ ref, enrichments, variant })
 
-    return `@/${name}.scala`
+    return toWorkspacePath(`@/${name}.scala`)
   },
 })

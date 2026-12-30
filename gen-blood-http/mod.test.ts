@@ -132,3 +132,36 @@ Deno.test('every file has the suffix of generated files by default', () => {
   assertEquals(files.includes('shop/parameter_values.generated.blood'), true)
   assertEquals(files.filter((file) => !file.endsWith('.generated.blood')), [])
 })
+
+Deno.test('a model with the name of a service: the service has a counter, and is in the file of its name', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        get: {
+          tags: ['pets'],
+          responses: {
+            '200': {
+              description: 'ok',
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/PetsApi' } },
+              },
+            },
+          },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        PetsApi: { type: 'object', properties: { name: { type: 'string' } } },
+      },
+    },
+  })
+
+  assertNoResultErrors(manifest)
+  assertEquals(Object.keys(artifacts).toSorted(), ['shop/pets_api.blood', 'shop/pets_api2.blood'])
+  assertStringIncludes(artifacts['shop/pets_api.blood'], 'pub struct PetsApi ')
+  assertStringIncludes(artifacts['shop/pets_api2.blood'], 'pub service PetsApi2 {')
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})

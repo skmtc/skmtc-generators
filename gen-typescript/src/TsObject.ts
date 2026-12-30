@@ -1,4 +1,6 @@
 import { SnippetBase } from '@skmtc/core/SnippetBase'
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import { TsSnippet, handleKey } from '@skmtc/lang-typescript'
 import type { GenerateContextType } from '@skmtc/core/generate'
@@ -16,10 +18,11 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import { applyModifiers } from './applyModifiers.ts'
 import { toTsValue } from './Ts.ts'
 import { TsUnknown } from './TsUnknown.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TsObjectProps = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   value: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -27,8 +30,10 @@ type TsObjectProps = {
 
 export class TsObject extends TsSnippet {
   type = 'object' as const
-  recordProperties: TypeSystemRecord | null
-  objectProperties: TypeSystemObjectProperties | null
+  recordProperties: Maybe<TypeSystemRecord>
+  objectProperties: Maybe<TypeSystemObjectProperties>
+  /** The object literal: `nothing` for an object that allows no key. */
+  content: Maybe<TsObjectProperties | TsRecord>
   modifiers: Modifiers
 
   constructor({
@@ -42,7 +47,7 @@ export class TsObject extends TsSnippet {
 
     this.modifiers = modifiers
 
-    const { properties, required, additionalProperties } = value
+    const { properties, required } = value
 
     const hasProperties = properties && !isEmpty(properties)
 
@@ -52,44 +57,42 @@ export class TsObject extends TsSnippet {
 
     // The record builds the object's one index signature, which takes in
     // the type of each named property beside it.
-    const record = additionalProperties
-      ? new TsRecord({
+    const record: Maybe<TsRecord> = value.additionalProperties.map(
+      schema =>
+        new TsRecord({
           context,
           generatorKey,
           destinationPath,
-          schema: additionalProperties,
+          schema,
           propertyValues: Object.values(propertyValues)
         })
-      : null
-
-    this.recordProperties = record
+    )
 
     // With named properties too, the record goes into the same object
     // literal as its index signature.
-    this.objectProperties = hasProperties
+    const named: Maybe<TsObjectProperties> = hasProperties
       ? new TsObjectProperties({
           context,
           generatorKey,
           properties: propertyValues,
           required,
-          indexSignature: record?.indexSignature ?? null
+          indexSignature: record.map(({ indexSignature }) => indexSignature)
         })
-      : null
+      : nothing
+
+    this.recordProperties = record
+    this.objectProperties = named
+    this.content = named.or(record)
   }
 
   override toString(): string {
-    const { objectProperties, recordProperties } = this
-
-    return applyModifiers(
-      objectProperties?.toString() ?? recordProperties?.toString() ?? 'Record<string, never>',
-      this.modifiers
-    )
+    return applyModifiers(`${this.content.valueOr('Record<string, never>')}`, this.modifiers)
   }
 }
 
 type ToPropertyValuesArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   properties: Record<string, OasSchema | OasRef<'schema'> | CustomValue>
   required: OasObject['required']
 }
@@ -119,55 +122,75 @@ type TsObjectPropertiesArgs = {
   generatorKey: GeneratorKey
   properties: Record<string, TypeSystemValue>
   required: OasObject['required']
-  indexSignature: TsIndexSignature | null
+  indexSignature: Maybe<TsIndexSignature>
 }
 
 class TsObjectProperties extends SnippetBase {
   properties: Record<string, TypeSystemValue>
   required: readonly string[]
-  indexSignature: TsIndexSignature | null
+  /** One entry for each property, then the index signature. */
+  entries: List<TsObjectEntry | TsIndexSignature>
 
   constructor({ context, generatorKey, properties, required, indexSignature }: TsObjectPropertiesArgs) {
     super({ context, generatorKey })
 
     this.required = required
     this.properties = properties
-    this.indexSignature = indexSignature
+    this.entries = new List<TsObjectEntry | TsIndexSignature>([
+      ...Object.entries(properties).map(([key, value]) => new TsObjectEntry({ context, key, value })),
+      indexSignature
+    ])
   }
 
   override toString(): string {
-    const entries = Object.entries(this.properties).map(([key, value]) => {
-      const optionality = 'modifiers' in value ? (value.modifiers.required ? '' : '?') : ''
+    return `{${this.entries}}`
+  }
+}
 
-      return `${key}${optionality}: ${value}`
-    })
+type TsObjectEntryArgs = {
+  context: GenerateContextType
+  /** The key as it renders. */
+  key: string
+  value: TypeSystemValue
+}
 
-    const indexEntries = this.indexSignature ? [`${this.indexSignature}`] : []
+/** One property of an object literal: `name?: string`. */
+class TsObjectEntry extends SnippetBase {
+  key: string
+  value: TypeSystemValue
+  optional: boolean
 
-    return `{${[...entries, ...indexEntries].join(', ')}}`
+  constructor({ context, key, value }: TsObjectEntryArgs) {
+    super({ context })
+
+    this.key = key
+    this.value = value
+    this.optional = 'modifiers' in value && !value.modifiers.required
+  }
+
+  override toString(): string {
+    return `${this.key}${this.optional ? '?' : ''}: ${this.value}`
   }
 }
 
 type TsRecordArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<'schema'>
   generatorKey: GeneratorKey
   /** The values of the named properties beside the record; none for a record alone. */
   propertyValues: TypeSystemValue[]
 }
 
 class TsRecord extends SnippetBase {
-  value: TypeSystemValue | 'true'
+  value: TypeSystemValue
   indexSignature: TsIndexSignature
 
   constructor({ context, generatorKey, destinationPath, schema, propertyValues }: TsRecordArgs) {
     super({ context, generatorKey })
 
-    this.value =
-      schema === true || isEmpty(schema)
-        ? new TsUnknown({ context, generatorKey })
-        : toTsValue({ destinationPath, schema, required: true, context })
+    this.value = toTsValue({ destinationPath, schema, required: true, context })
 
     this.indexSignature = new TsIndexSignature({
       context,
@@ -190,12 +213,12 @@ class TsRecord extends SnippetBase {
 type TsIndexSignatureArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  value: TypeSystemValue | 'true'
+  value: TypeSystemValue
   propertyValues: TypeSystemValue[]
 }
 
 class TsIndexSignature extends SnippetBase {
-  valueTypes: Array<TypeSystemValue | 'true'>
+  valueTypes: TypeSystemValue[]
 
   constructor({ context, generatorKey, value, propertyValues }: TsIndexSignatureArgs) {
     super({ context, generatorKey })

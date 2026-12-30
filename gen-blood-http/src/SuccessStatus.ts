@@ -13,7 +13,7 @@ export class SuccessStatus {
   isEmpty: boolean
 
   constructor(operation: OasOperation) {
-    const code = operation.toSuccessResponseCode() ?? 'default'
+    const code = operation.toSuccessResponseCode().valueOr('default')
 
     this.argument = /^2\d\d$/.test(code) && code !== '200'
       ? new Present(new BloodNamedArgument({ name: 'status', value: code }))

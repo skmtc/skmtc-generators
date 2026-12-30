@@ -1,18 +1,22 @@
-import { List, type ListArray, type ListLines } from '@skmtc/lang-typescript'
-import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import { List } from '@skmtc/core/List'
+import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { SupabaseHonoBase } from './base.ts'
+import { SupabaseHonoBase, type SegmentParams } from './base.ts'
 import { SupabaseRoute } from './SupabaseRoute.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
 
 export class SupabaseHono extends SupabaseHonoBase {
-  methods: ListArray<string>
-  routes: ListLines<SupabaseRoute>
-  constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
-    super({ context, operation, settings })
+  /** The HTTP methods of the routes, each once. */
+  methodNames: string[] = []
+  /** The routes, in the order that the operations arrive. */
+  routeItems: SupabaseRoute[] = []
+  methods: List<string>
+  routes: List<SupabaseRoute>
+  constructor(args: ParamsProjectionConstructorArgs<SegmentParams>) {
+    super(args)
 
-    this.methods = List.toArray([])
-    this.routes = List.toLines([])
+    // A list reads its items when it renders, so each one has what `append` adds.
+    this.methods = new List(this.methodNames)
+    this.routes = new List(this.routeItems, '\n')
 
     this.register({
       imports: {
@@ -26,14 +30,15 @@ export class SupabaseHono extends SupabaseHonoBase {
   append(operation: OasOperation) {
     const method = `'${operation.method.toUpperCase()}'`
 
-    if (!this.methods.values.includes(method)) {
-      this.methods.values.push(method)
+    if (!this.methodNames.includes(method)) {
+      this.methodNames.push(method)
     }
 
-    this.routes.values.push(
+    this.routeItems.push(
       new SupabaseRoute({
         context: this.context,
         operation,
+        segment: this.params.segment,
         destinationPath: this.settings.exportPath
       })
     )
@@ -62,7 +67,7 @@ app.use(
   '*',
   cors({
     origin: '*',
-    allowMethods: ${this.methods},
+    allowMethods: [${this.methods}],
     maxAge: 600,
     allowHeaders: [
       'authorization',

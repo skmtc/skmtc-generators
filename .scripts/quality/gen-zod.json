@@ -1,7 +1,7 @@
 {
-  "functions": 48,
-  "mean": 2.83,
-  "max": 8,
+  "functions": 54,
+  "mean": 2.43,
+  "max": 7,
   "over": 0,
   "router": {
     "name": "Zod.ts: toZodValue",
@@ -26,12 +26,12 @@
   "concatenation": {
     "plus": 0,
     "plusEquals": 0,
-    "join": 6,
+    "join": 5,
     "push": 0
   },
   "templates": 10,
   "imports": {
     "barrel": 0,
-    "ownPath": 71
+    "ownPath": 88
   }
 }

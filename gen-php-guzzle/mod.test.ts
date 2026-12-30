@@ -8,8 +8,10 @@
  * `test/sdk.php` and `test/wire.php` call this same output against a fake
  * server.
  */
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { edge } from '@skmtc/test-support/documents/edge.php-guzzle'
+import { Service } from './src/Service.ts'
 import { generate } from './test/generate.ts'
 import { petstore } from '@skmtc/test-support/documents/petstore'
 
@@ -655,4 +657,85 @@ Deno.test('a JSON response with no schema gives a method that returns the decode
     }
 `,
   )
+})
+
+Deno.test('a model with the name of a service is in another namespace, and each class is in the file of its name', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        get: {
+          tags: ['pets'],
+          responses: {
+            '200': {
+              description: 'ok',
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/PetsService' } },
+              },
+            },
+          },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        PetsService: { type: 'object', properties: { name: { type: 'string' } } },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
+
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'src/Api/Client.php',
+    'src/Api/PetsService.php',
+    'src/Model/PetsService.php',
+  ])
+
+  // A name with a counter gives the file of that name.
+  assertEquals(
+    Service.toExportPath({
+      params: { className: 'PetsService', accessor: 'pets' },
+      toWorkspacePath: (path) => normalizeWorkspacePath(path),
+      name: 'PetsService2',
+    }),
+    '@/Api/PetsService2.php',
+  )
+})
+
+Deno.test('two operations that give one method name: the second has a number and a warning', () => {
+  const toPath = (...names: string[]) => ({
+    get: {
+      tags: ['things'],
+      parameters: names.map((name) => ({
+        name,
+        in: 'path',
+        required: true,
+        schema: { type: 'string' },
+      })),
+      responses: { '204': { description: 'done' } },
+    },
+  })
+
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'One name', version: '1.0.0' },
+    paths: {
+      '/orders': toPath(),
+      '/orders/': toPath(),
+      '/application.changeStage': toPath(),
+      '/application.change_stage': toPath(),
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const output = artifacts['src/Api/ThingsService.php']
+
+  assertStringIncludes(output, 'function getApiOrders()')
+  assertStringIncludes(output, 'function getApiOrders2()')
+  assertStringIncludes(output, 'function getApiApplicationChangeStage()')
+  assertStringIncludes(output, 'function getApiApplicationChangeStage2()')
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })

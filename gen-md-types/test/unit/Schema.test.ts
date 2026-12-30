@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assert, assertEquals, assertExists, assertThrows } from '@std/assert'
 import { OasArray } from '@skmtc/core/OasArray'
 import { OasIntersection } from '@skmtc/core/OasIntersection'
@@ -12,19 +13,21 @@ import { MdFile } from '../../src/lang/MdFile.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
 import { docsSystem } from '../helpers/docsSystem.ts'
-import { Present } from '@skmtc/core/Nothing'
+import { nothing, Present } from '@skmtc/core/Nothing'
 import type { OpenAPIV3 } from 'openapi-types'
 import { fillers } from '@skmtc/core/testing'
 
 /** The document the snippets are written in, suffixed as the engine names a projection's file. */
-const DOC = '@/docs/test.generated.md'
+const DOC = normalizeWorkspacePath('@/docs/test.generated.md')
 
 Deno.test('Schema - renders a named scalar with its description', () => {
   const snippet = new Schema({
     context: toGenerateContext(),
-    name: 'id',
+    name: new Present('id'),
     schema: new OasString({ ...fillers.OasString, description: new Present('The pet identifier') }),
-    required: true
+    required: true,
+    description: nothing,
+    note: nothing
   })
 
   assertEquals(snippet.toString(), '**id** `string` required — The pet identifier')
@@ -33,9 +36,11 @@ Deno.test('Schema - renders a named scalar with its description', () => {
 Deno.test('Schema - renders the format modifier from the schema', () => {
   const snippet = new Schema({
     context: toGenerateContext(),
-    name: 'createdAt',
+    name: new Present('createdAt'),
     schema: new OasString({ ...fillers.OasString, format: new Present('date-time') }),
-    required: true
+    required: true,
+    description: nothing,
+    note: nothing
   })
 
   assertEquals(snippet.toString(), '**createdAt** `string` date-time required')
@@ -44,9 +49,11 @@ Deno.test('Schema - renders the format modifier from the schema', () => {
 Deno.test('Schema - renders enum values and omits required when optional', () => {
   const snippet = new Schema({
     context: toGenerateContext(),
-    name: 'status',
+    name: new Present('status'),
     schema: new OasString({ ...fillers.OasString, enums: new Present(['active', 'inactive']) }),
-    required: false
+    required: false,
+    description: nothing,
+    note: nothing
   })
 
   assertEquals(snippet.toString(), '**status** `string` (`active`, `inactive`)')
@@ -55,9 +62,11 @@ Deno.test('Schema - renders enum values and omits required when optional', () =>
 Deno.test('Schema - drops the bold name for a root schema', () => {
   const snippet = new Schema({
     context: toGenerateContext(),
-    name: undefined,
+    name: nothing,
     schema: new OasString(fillers.OasString),
-    required: true
+    required: true,
+    description: nothing,
+    note: nothing
   })
 
   assertEquals(snippet.toString(), '`string` required')
@@ -66,12 +75,14 @@ Deno.test('Schema - drops the bold name for a root schema', () => {
 Deno.test('Schema - renders object properties as a nested bullet list', () => {
   const snippet = new Schema({
     context: toGenerateContext(),
-    name: undefined,
+    name: nothing,
     schema: new OasObject({
       ...fillers.OasObject, properties: { id: new OasString(fillers.OasString), name: new OasString(fillers.OasString) },
       required: ['id']
     }),
-    required: false
+    required: false,
+    description: nothing,
+    note: nothing
   })
 
   assertEquals(snippet.toString(), '`object`\n- **id** `string` required\n- **name** `string`')
@@ -96,10 +107,10 @@ const toPetSections = (pet: OpenAPIV3.SchemaObject) => {
   assert(parsed.type === 'oas')
 
   const bodyRef = parsed.value.operations[0].toRequestBody(({ schema }) => schema)
-  assertExists(bodyRef)
+  assert(Present.is(bodyRef))
 
   const context = toGenerateContext({ oasDocument: parsed })
-  const body = new Schema({ context, name: undefined, schema: bodyRef, required: false })
+  const body = new Schema({ context, name: nothing, schema: bodyRef.inner, required: false, description: nothing, note: nothing })
 
   new DocumentSchema({ context, schema: body, documentPath: DOC })
   const file = context.getFile(DOC)
@@ -125,9 +136,11 @@ Deno.test('Schema - an inline nested object has its rows below its property, and
 Deno.test('Schema - renders an array of scalars as a leaf', () => {
   const snippet = new Schema({
     context: toGenerateContext(),
-    name: 'tags',
+    name: new Present('tags'),
     schema: new OasArray({ ...fillers.OasArray, items: new OasString(fillers.OasString) }),
-    required: false
+    required: false,
+    description: nothing,
+    note: nothing
   })
 
   assertEquals(snippet.toString(), '**tags** `string[]`')
@@ -286,11 +299,11 @@ const toColourRow = (colour: OpenAPIV3.SchemaObject, siblings: { enum?: string[]
 
   assert(parsed.type === 'oas')
 
-  const [, pet] = Object.entries(parsed.value.components?.schemas ?? {}).find(([name]) => name === 'Pet') ?? []
+  const [, pet] = Object.entries(parsed.value.components.schemas).find(([name]) => name === 'Pet') ?? []
   assertExists(pet)
 
   const context = toGenerateContext({ oasDocument: parsed })
-  const schema = new Schema({ context, name: undefined, schema: pet, required: undefined })
+  const schema = new Schema({ context, name: nothing, schema: pet, required: false, description: nothing, note: nothing })
 
   new DocumentSchema({ context, schema, documentPath: DOC })
   const file = context.getFile(DOC)
@@ -336,9 +349,11 @@ Deno.test('Schema - an array with a long enum of its own keeps those values on i
 Deno.test('Schema - renders union members as bullets', () => {
   const snippet = new Schema({
     context: toGenerateContext(),
-    name: undefined,
+    name: nothing,
     schema: new OasUnion({ ...fillers.OasUnion, members: [new OasString(fillers.OasString), new OasNumber(fillers.OasNumber)] }),
-    required: false
+    required: false,
+    description: nothing,
+    note: nothing
   })
 
   assertEquals(snippet.toString(), '`union`\n- `string`\n- `number`')
@@ -347,7 +362,7 @@ Deno.test('Schema - renders union members as bullets', () => {
 Deno.test('Schema - renders intersection members as bullets', () => {
   const snippet = new Schema({
     context: toGenerateContext(),
-    name: undefined,
+    name: nothing,
     schema: new OasIntersection({
       ...fillers.OasIntersection, members: [
         new OasObject({ ...fillers.OasObject, properties: { kind: new OasString(fillers.OasString) }, required: ['kind'] }),
@@ -355,7 +370,9 @@ Deno.test('Schema - renders intersection members as bullets', () => {
       ],
       nullable: true
     }),
-    required: false
+    required: false,
+    description: nothing,
+    note: nothing
   })
 
   assertEquals(
@@ -367,9 +384,11 @@ Deno.test('Schema - renders intersection members as bullets', () => {
 Deno.test('Schema - renders string length, pattern and default constraints', () => {
   const snippet = new Schema({
     context: toGenerateContext(),
-    name: 'username',
+    name: new Present('username'),
     schema: new OasString({ ...fillers.OasString, minLength: new Present(3), maxLength: new Present(20), pattern: new Present('^[a-z]+$'), default: new Present('guest') }),
-    required: true
+    required: true,
+    description: nothing,
+    note: nothing
   })
 
   assertEquals(
@@ -381,9 +400,11 @@ Deno.test('Schema - renders string length, pattern and default constraints', () 
 Deno.test('Schema - renders numeric range with read-only and deprecated flags', () => {
   const snippet = new Schema({
     context: toGenerateContext(),
-    name: 'age',
+    name: new Present('age'),
     schema: new OasNumber({ ...fillers.OasNumber, minimum: new Present(0), maximum: new Present(120), readOnly: true, deprecated: true }),
-    required: false
+    required: false,
+    description: nothing,
+    note: nothing
   })
 
   assertEquals(snippet.toString(), '**age** `number` deprecated read-only (minimum: 0, maximum: 120)')
@@ -409,12 +430,12 @@ Deno.test('Schema - a $ref that names nothing renders its name, marked unresolve
   assert(parsed.type === 'oas')
 
   const bodyRef = parsed.value.operations[0].toRequestBody(({ schema }) => schema)
-  assertExists(bodyRef)
+  assert(Present.is(bodyRef))
 
   const context = toGenerateContext({ oasDocument: parsed })
 
   // No crash: the dangling ref renders its name, marked, with no anchor link.
-  const body = new Schema({ context, name: undefined, schema: bodyRef, required: false })
+  const body = new Schema({ context, name: nothing, schema: bodyRef.inner, required: false, description: nothing, note: nothing })
   assertEquals(body.toString(), '`Missing` (unresolved $ref)')
   assertEquals(body.links, [])
 
@@ -451,12 +472,12 @@ Deno.test('Schema - renders a $ref by name, linked to its definition in the same
   assert(parsed.type === 'oas')
 
   const bodyRef = parsed.value.operations[0].toRequestBody(({ schema }) => schema)
-  assertExists(bodyRef)
+  assert(Present.is(bodyRef))
 
   const context = toGenerateContext({ oasDocument: parsed })
 
   // In the body, the ref is a leaf — its name, linked to its definition.
-  const body = new Schema({ context, name: undefined, schema: bodyRef, required: false })
+  const body = new Schema({ context, name: nothing, schema: bodyRef.inner, required: false, description: nothing, note: nothing })
   assertEquals(body.toString(), '[`Node`](#type-Node)')
   assertEquals(body.links.map(ref => ref.refName), ['Node'])
 
@@ -476,7 +497,7 @@ Deno.test('Schema - a schema type it has no case for fails and names the type', 
   const schema = Object.assign(new OasString(fillers.OasString), { type: 'tuple' })
 
   assertThrows(
-    () => new Schema({ context: toGenerateContext(), name: 'id', schema, required: true }),
+    () => new Schema({ context: toGenerateContext(), name: new Present('id'), schema, required: true, description: nothing, note: nothing }),
     Error,
     'Unhandled schema type: tuple'
   )
@@ -497,9 +518,11 @@ Deno.test('toSiteTypeInfo - a site it has no case for fails and names its type',
 Deno.test('Schema - writes the title in italics before the description', () => {
   const snippet = new Schema({
     context: toGenerateContext(),
-    name: 'name',
+    name: new Present('name'),
     schema: new OasString({ ...fillers.OasString, title: new Present('Pet name'), description: new Present('What the pet is called') }),
-    required: false
+    required: false,
+    description: nothing,
+    note: nothing
   })
 
   assertEquals(snippet.toString(), '**name** `string` _Pet name_ — What the pet is called')
@@ -530,13 +553,12 @@ Deno.test('Schema - a required $ref that names nothing, and an array of one, are
   assert(parsed.type === 'oas')
 
   const [one, many] = parsed.value.operations.map(operation => operation.toRequestBody(({ schema }) => schema))
-  assertExists(one)
-  assertExists(many)
+  assert(Present.is(one) && Present.is(many))
 
   const context = toGenerateContext({ oasDocument: parsed })
 
-  assertEquals(`${new Schema({ context, name: undefined, schema: one, required: true })}`, '`Missing` required (unresolved $ref)')
-  assertEquals(`${new Schema({ context, name: undefined, schema: many, required: true })}`, '`Missing[]` required (unresolved $ref)')
+  assertEquals(`${new Schema({ context, name: nothing, schema: one.inner, required: true, description: nothing, note: nothing })}`, '`Missing` required (unresolved $ref)')
+  assertEquals(`${new Schema({ context, name: nothing, schema: many.inner, required: true, description: nothing, note: nothing })}`, '`Missing[]` required (unresolved $ref)')
 })
 
 Deno.test('Schema - a $ref to an alias links to the alias, required when it is, and its definition shows the external docs', () => {
@@ -566,13 +588,13 @@ Deno.test('Schema - a $ref to an alias links to the alias, required when it is, 
   assert(parsed.type === 'oas')
 
   const bodyRef = parsed.value.operations[0].toRequestBody(({ schema }) => schema)
-  assertExists(bodyRef)
+  assert(Present.is(bodyRef))
 
   const context = toGenerateContext({ oasDocument: parsed })
-  const body = new Schema({ context, name: undefined, schema: bodyRef, required: true })
+  const body = new Schema({ context, name: nothing, schema: bodyRef.inner, required: true, description: nothing, note: nothing })
 
   assertEquals(body.toString(), '[`PetAlias`](#type-PetAlias) required')
-  assertEquals(`${new Schema({ context, name: undefined, schema: bodyRef, required: false })}`, '[`PetAlias`](#type-PetAlias)')
+  assertEquals(`${new Schema({ context, name: nothing, schema: bodyRef.inner, required: false, description: nothing, note: nothing })}`, '[`PetAlias`](#type-PetAlias)')
 
   new DocumentSchema({ context, schema: body, documentPath: DOC })
   const file = context.getFile(DOC)
@@ -580,5 +602,39 @@ Deno.test('Schema - a $ref to an alias links to the alias, required when it is, 
   assertEquals(
     `${file.index.sections.get('Pet')}`,
     '### <a id="type-Pet"></a>Pet\n\n`object`\n- **name** `string`\n\n**See also:** [Pet docs](https://example.com/pets)'
+  )
+})
+
+const toLabels = (
+  additionalProperties: boolean | OpenAPIV3.SchemaObject,
+  properties: OpenAPIV3.SchemaObject['properties'] = { id: { type: 'string' } }
+): string => {
+  const parsed = toParsedDocument({
+    openapi: '3.0.0',
+    info: { title: 'Test', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: { Labels: { type: 'object', properties, additionalProperties } }
+    }
+  })
+
+  assert(parsed.type === 'oas')
+
+  const [labels] = Object.values(parsed.value.components.schemas)
+  const context = toGenerateContext({ oasDocument: parsed })
+
+  return `${new Schema({ context, name: nothing, schema: labels, required: true, description: nothing, note: nothing })}`
+}
+
+// The trap: `{}` gave a row that said only `unknown`, and `true` gave none.
+Deno.test('Schema - a map of any value has no row for its values, from `true` and from `{}`', () => {
+  assertEquals(toLabels(true), '`object` required\n- **id** `string`')
+  assertEquals(toLabels({}), toLabels(true))
+  assertEquals(toLabels(true, {}), '`object` required')
+  assertEquals(toLabels({}, {}), toLabels(true, {}))
+  assert(toLabels({ description: 'Any JSON value' }).includes('«additional properties»'))
+  assertEquals(
+    toLabels({ type: 'number' }),
+    '`object` required\n- **id** `string`\n- **«additional properties»** `number`'
   )
 })

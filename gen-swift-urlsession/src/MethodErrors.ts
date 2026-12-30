@@ -1,13 +1,15 @@
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { SwiftCodableType } from '@skmtc/gen-swift-codable'
-import { SwiftList } from '@skmtc/lang-swift/SwiftList'
 import { ERROR, isErrorStatus, toErrorTypeName } from './base.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type MethodErrorsArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
   /** The name of the method. */
   methodName: string
@@ -29,28 +31,29 @@ type MethodErrorsArgs = {
  * has a model.
  */
 export class MethodErrors {
-  bodies: SwiftList<ErrorBodyDoc>
+  bodies: List<ErrorBodyDoc>
 
   constructor(
     { context, destinationPath, operation, methodName }: MethodErrorsArgs,
   ) {
-    this.bodies = new SwiftList(
-      Object.entries(operation.responses).flatMap(([status, response]) => {
-        const schema = response.resolve().toSchema()
-
-        return isErrorStatus(status) && schema?.isRef()
-          ? [
-            new ErrorBodyDoc({
-              context,
-              destinationPath,
-              status,
-              schema,
-              methodName,
-            }),
-          ]
-          : []
-      }),
-      { separator: ', ' },
+    this.bodies = new List<ErrorBodyDoc>(
+      Object.entries(operation.responses)
+        .filter(([status]) => isErrorStatus(status))
+        .map(([status, response]): Maybe<ErrorBodyDoc> =>
+          response.resolve().toSchema()
+            .map((ref) => ref.origin === 'root' ? ref.resolve() : ref)
+            .map((schema) =>
+              schema.isRef()
+                ? new ErrorBodyDoc({
+                  context,
+                  destinationPath,
+                  status,
+                  schema,
+                  methodName,
+                })
+                : nothing
+            )
+        ),
     )
   }
 
@@ -61,7 +64,7 @@ export class MethodErrors {
 
 type ErrorBodyDocArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The status of the response, as the document writes it: `404`, `4XX`, `default`. */
   status: string
   schema: OasRef<'schema'>

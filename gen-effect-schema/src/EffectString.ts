@@ -13,18 +13,19 @@ import {
   type EffectModifiers,
   libImports,
 } from './modifiers.ts'
-import { EffectCheck } from './EffectCheck.ts'
+import { EffectCheck, EffectFormatCheck } from './EffectCheck.ts'
 import { Group } from '@skmtc/core/Group'
 import { List } from '@skmtc/core/List'
 import { formatChecks } from './formats.ts'
 import { LIB, LIB_MODULE } from './lib.ts'
 import { toLiterals, withNullMember } from './literals.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type EffectStringArgs = {
   context: GenerateContextType
   stringSchema: OasString
   modifiers: EffectModifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
@@ -34,7 +35,7 @@ export class EffectString extends TsSnippet {
   format: Maybe<string>
   enums: Maybe<string[] | (string | null)[]>
   /** The filters as one `.check(a, b)` call: `nothing` when there are none. */
-  checks: Maybe<Group<EffectCheck>>
+  checks: Maybe<Group<EffectCheck | EffectFormatCheck>>
   /** A `pattern` JavaScript rejects, left unchecked and named in a comment. */
   skippedPattern: Maybe<string>
   modifiers: EffectModifiers
@@ -56,7 +57,7 @@ export class EffectString extends TsSnippet {
     // A format Effect 4 has no check for stays a plain string.
     const format = this.format
       .map((format) => formatChecks.get(format) ?? nothing)
-      .map((name) => new EffectCheck({ context, name }))
+      .map((name) => new EffectFormatCheck({ context, name }))
     const minLength = stringSchema.minLength.map((value) =>
       new EffectCheck({ context, name: 'isMinLength', value })
     )
@@ -81,7 +82,9 @@ export class EffectString extends TsSnippet {
       new EffectCheck({ context, name: 'isPattern', value })
     )
 
-    this.checks = Group.from(new List([format, minLength, maxLength, regex]), '.check(', ')')
+    const checks = new List<EffectCheck | EffectFormatCheck>([format, minLength, maxLength, regex])
+
+    this.checks = Group.from(checks, '.check(', ')')
 
     this.register({
       imports: { [LIB_MODULE]: libImports(modifiers) },

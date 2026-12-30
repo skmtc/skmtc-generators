@@ -6,7 +6,7 @@ export { ObjectPage } from './src/snippets/ObjectPage.ts'
 
 // The Markdown language, for a generator that writes Markdown files.
 export { MdSnippet } from './src/lang/MdSnippet.ts'
-export { toMdOasOperationIndexBase } from './src/lang/toMdOasOperationIndexBase.ts'
+export { toMdIndexBase, toMdParamsProjectionBase } from './src/lang/toMdIndexBase.ts'
 
 // A schema's rows, and the same rows in a document, with each type they link to.
 export { Schema } from './src/snippets/Schema.ts'

@@ -1,4 +1,5 @@
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { KtFunctionValue } from '@skmtc/lang-kotlin'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { SpringServiceMethodBase } from './methodBase.ts'
@@ -12,7 +13,7 @@ import { ServiceParameter } from './ServiceParameter.ts'
  * success body as the return type. KDoc from the summary.
  */
 export class SpringServiceMethod extends SpringServiceMethodBase {
-  description: string | undefined
+  description: Maybe<string>
   signature: KtFunctionValue
 
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
@@ -26,7 +27,8 @@ export class SpringServiceMethod extends SpringServiceMethodBase {
       parameters: new OperationInputs(operation).items.map(input => {
         return new ServiceParameter({ context, destinationPath, input })
       }),
-      returnType: toReturnType({ context, operation, destinationPath })
+      returnType: toReturnType({ context, operation, destinationPath }),
+      body: nothing
     })
   }
 

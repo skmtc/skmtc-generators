@@ -2,9 +2,10 @@
  * Pins how `applyDefaults` renders a schema's `default`. The typecheck task
  * checks that the files compile and parse; this runs in the default task.
  */
-import { assertEquals, assertThrows } from "@std/assert";
+import { assertEquals, assertStringIncludes, assertThrows } from "@std/assert";
 import * as v from "valibot";
-import { defaultDocument, runE2eFixture } from "@skmtc/test-support";
+import { nothing, Present } from "@skmtc/core/Nothing";
+import { defaultDocument, modelDocument, runE2eFixture } from "@skmtc/test-support";
 import { peers } from "./helpers/peers.ts";
 import { zodEntry } from "../src/mod.ts";
 import { enrichmentSchema } from "../src/enrichments.ts";
@@ -141,11 +142,38 @@ Deno.test("defaults - the generator scope takes applyDefaults, and is optional",
   const subject = undefined;
   const stack = undefined;
 
-  assertEquals(v.parse(enrichmentSchema, { subject, stack }).generator, undefined);
-  assertEquals(v.parse(enrichmentSchema, { subject, stack, generator: {} }).generator, {});
+  assertEquals(v.parse(enrichmentSchema, { subject, stack }).generator, nothing);
+  assertEquals(
+    v.parse(enrichmentSchema, { subject, stack, generator: {} }).generator,
+    new Present({ applyDefaults: nothing }),
+  );
   assertEquals(
     v.parse(enrichmentSchema, { subject, stack, generator: { applyDefaults: true } }).generator,
-    { applyDefaults: true },
+    new Present({ applyDefaults: new Present(true) }),
   );
   assertThrows(() => v.parse(enrichmentSchema, { subject, stack, generator: { applyDefaults: "yes" } }));
+});
+
+// The walk to the target's default followed the loop until the stack was full.
+Deno.test("defaults - a loop of refs fails the run with an error that names the loop", () => {
+  const { manifest } = runE2eFixture({
+    peers,
+    id: "@skmtc/gen-zod",
+    entry: zodEntry,
+    document: {
+      ...modelDocument,
+      components: {
+        schemas: {
+          LoopA: { $ref: "#/components/schemas/LoopB" },
+          LoopB: { $ref: "#/components/schemas/LoopA" },
+        },
+      },
+    },
+    // Keeps the loop. By default the parser removes it.
+    system: { danglingRefs: ["schema"] },
+  });
+  const failures = manifest.parseIssues.filter(({ type }) => type === "RUN_FAILED");
+
+  assertEquals(failures.length, 1);
+  assertStringIncludes(failures[0].message, "leads into a loop of $refs");
 });

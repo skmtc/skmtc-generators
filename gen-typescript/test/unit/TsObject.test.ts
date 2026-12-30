@@ -1,9 +1,12 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { TsObject } from '../../src/TsObject.ts'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import { OasString } from '@skmtc/core/OasString'
 import { OasNumber } from '@skmtc/core/OasNumber'
 import { OasObject } from '@skmtc/core/OasObject'
+import { OasUnknown } from '@skmtc/core/OasUnknown'
+import { Present } from '@skmtc/core/Nothing'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { fillers } from '@skmtc/core/testing'
 
@@ -19,9 +22,9 @@ Deno.test('TsObject - simple object with required properties', () => {
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
 
@@ -41,9 +44,9 @@ Deno.test('TsObject - object with optional properties', () => {
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
 
@@ -58,9 +61,9 @@ Deno.test('TsObject - empty object', () => {
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
 
@@ -70,14 +73,14 @@ Deno.test('TsObject - empty object', () => {
 Deno.test('TsObject - object with additionalProperties', () => {
   const oasObject = new OasObject({
     ...fillers.OasObject,
-    additionalProperties: new OasString(fillers.OasString)
+    additionalProperties: new Present(new OasString(fillers.OasString))
   })
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
 
@@ -94,14 +97,14 @@ Deno.test('TsObject - an open object keeps each named property readable as its o
       app_id: new OasString(fillers.OasString)
     },
     required: ['app_id'],
-    additionalProperties: true
+    additionalProperties: new Present(new OasUnknown(fillers.OasUnknown))
   })
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
 
@@ -119,14 +122,14 @@ Deno.test('TsObject - a typed record takes in the type of each named property', 
       name: new OasString(fillers.OasString)
     },
     required: ['id', 'name'],
-    additionalProperties: new OasNumber(fillers.OasNumber)
+    additionalProperties: new Present(new OasNumber(fillers.OasNumber))
   })
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
 
@@ -146,14 +149,14 @@ Deno.test('TsObject - a typed record takes in undefined from an optional propert
       age: new OasNumber(fillers.OasNumber)
     },
     required: ['id'],
-    additionalProperties: new OasString(fillers.OasString)
+    additionalProperties: new Present(new OasString(fillers.OasString))
   })
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
 
@@ -173,14 +176,14 @@ Deno.test('TsObject - a typed record takes in null from a nullable property', ()
       note: new OasString({ ...fillers.OasString, nullable: true })
     },
     required: ['id', 'note'],
-    additionalProperties: new OasNumber(fillers.OasNumber)
+    additionalProperties: new Present(new OasNumber(fillers.OasNumber))
   })
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
 
@@ -201,7 +204,7 @@ Deno.test('TsObject - nullable object', () => {
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
@@ -221,9 +224,9 @@ Deno.test('TsObject - optional object', () => {
 
   const tsObject = new TsObject({
     context: toGenerateContext(),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     value: oasObject,
-    modifiers: { required: false },
+    modifiers: { required: false, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
   })
 

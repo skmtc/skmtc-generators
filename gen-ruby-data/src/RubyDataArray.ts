@@ -1,6 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { Present } from '@skmtc/core/Nothing'
 import type { OasArray } from '@skmtc/core/OasArray'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { RubyArray } from '@skmtc/lang-ruby/RubyArray'
@@ -13,14 +14,17 @@ import {
   RubyDataPresence,
   type RubyDataValue,
 } from './RubyDataConversion.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RubyDataArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasArray
   modifiers: Modifiers
   generatorKey: GeneratorKey
   subject: RubyDataSubject
+  /** The pointer of each component that is written in place on the way to the schema. */
+  inPlace: readonly string[]
 }
 
 /**
@@ -44,6 +48,7 @@ export class RubyDataArray extends RubySnippet {
       schema,
       modifiers,
       subject,
+      inPlace,
     }: RubyDataArrayArgs,
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
@@ -58,6 +63,7 @@ export class RubyDataArray extends RubySnippet {
       schema: schema.items,
       required: true,
       subject: ITEM,
+      inPlace,
     })
 
     this.yard = new RubyYardNilable({
@@ -71,7 +77,7 @@ export class RubyDataArray extends RubySnippet {
       method: 'map',
       elementSubject: ITEM,
       element: this.items,
-      empty: new RubyArray([]),
+      empty: new Present(new RubyArray([])),
     })
 
     this.decode = elements.decode

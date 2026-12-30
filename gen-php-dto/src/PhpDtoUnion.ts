@@ -1,4 +1,6 @@
+import { List } from '@skmtc/core/List'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
@@ -13,7 +15,6 @@ import {
   PhpOrNull,
   PhpThrow,
 } from '@skmtc/lang-php/PhpExpression'
-import { PhpList } from '@skmtc/lang-php/PhpList'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
 import { PhpString } from '@skmtc/lang-php/PhpString'
 import { toUnknownTagMessage, UNEXPECTED_VALUE } from './base.ts'
@@ -37,14 +38,15 @@ import type { PhpDtoValueArgs } from './types.ts'
 export class PhpDtoUnion extends PhpSnippet {
   type = 'union' as const
   /** Not a scalar: a union in a union is `mixed`. */
-  scalar = undefined
-  // The two fields of the TypeSystemUnion contract that peers read.
+  scalar = nothing
+  // The two fields of the TypeSystemUnion contract that peers read. The
+  // discriminator is `nothing` for a union that has none.
   members: PhpDtoValue[]
-  discriminator: string | undefined
+  discriminator: Maybe<string>
   modifiers: Modifiers
   form: PhpDtoTaggedUnion | PhpDtoScalarUnion | PhpDtoOpenUnion
   /** The PHP type says all there is. */
-  doc = undefined
+  doc = nothing
   read: PhpDtoDecodedRead | PhpDtoPlainRead
   write: Stringable
 
@@ -75,20 +77,20 @@ export class PhpDtoUnion extends PhpSnippet {
     )
 
     const classes = this.members.filter((member) => member instanceof PhpDtoRef)
-    const scalars = new Set(this.members.map((member) => member.scalar))
+    const scalars = this.members.map((member) => member.scalar)
     const args = { modifiers, expression }
 
-    this.discriminator = schema.discriminator?.propertyName
+    this.discriminator = schema.discriminator.map(({ propertyName }) => propertyName)
+
     this.modifiers = modifiers
 
-    this.form = schema.discriminator !== undefined &&
+    this.form = schema.discriminator
+      .map((discriminator) =>
         classes.length === this.members.length
-      ? new PhpDtoTaggedUnion({
-        ...args,
-        members: classes,
-        discriminator: schema.discriminator,
-      })
-      : new PhpDtoUntaggedUnion({ ...args, scalars }).form
+          ? new PhpDtoTaggedUnion({ ...args, members: classes, discriminator })
+          : nothing
+      )
+      .valueOrElse(() => new PhpDtoUntaggedUnion({ ...args, scalars }).form)
 
     this.read = this.form.read
     this.write = output
@@ -125,7 +127,7 @@ class PhpDtoMemberTags {
   tags: string[]
 
   constructor({ ref, discriminator }: PhpDtoMemberTagsArgs) {
-    const { propertyName, mapping = {} } = discriminator
+    const { propertyName, mapping } = discriminator
 
     const mapped = Object.entries(mapping)
       .filter(([, target]) => target === ref.$ref || target === ref.refName)
@@ -134,7 +136,7 @@ class PhpDtoMemberTags {
     const target = ref.resolve()
 
     const property = target instanceof OasObject
-      ? target.properties?.[propertyName]?.resolve()
+      ? target.properties[propertyName]?.resolve()
       : undefined
 
     const own = property instanceof OasString
@@ -177,7 +179,7 @@ class PhpDtoTaggedUnion {
     const { propertyName } = discriminator
 
     this.annotation = new PhpDtoNullable({
-      type: PhpList.toUnion(members.map((member) => member.name)),
+      type: new List(members.map((member) => member.name), '|'),
       modifiers,
       union: true,
     })
@@ -217,8 +219,8 @@ class PhpDtoTaggedUnion {
 }
 
 type PhpDtoUntaggedUnionArgs = PhpDtoUnionArgs & {
-  /** The PHP type of each member that is a scalar, and `undefined` for a member that is not. */
-  scalars: Set<string | undefined>
+  /** The PHP type of each member that is a scalar, and `nothing` for a member that is not. */
+  scalars: Maybe<string>[]
 }
 
 /**
@@ -229,9 +231,11 @@ class PhpDtoUntaggedUnion {
   form: PhpDtoScalarUnion | PhpDtoOpenUnion
 
   constructor({ scalars, modifiers, expression }: PhpDtoUntaggedUnionArgs) {
-    const types = Array.from(scalars).filter((scalar) => scalar !== undefined)
+    const types = Array.from(
+      new Set(scalars.flatMap((scalar) => scalar.map((type) => [type]).valueOr([]))),
+    )
 
-    this.form = types.length === 0 || scalars.has(undefined)
+    this.form = types.length === 0 || scalars.some((scalar) => scalar.isNothing())
       ? new PhpDtoOpenUnion({ modifiers, expression })
       : new PhpDtoScalarUnion({ types, modifiers, expression })
   }
@@ -253,7 +257,7 @@ class PhpDtoScalarUnion {
 
   constructor({ types, modifiers, expression }: PhpDtoScalarUnionArgs) {
     this.annotation = new PhpDtoNullable({
-      type: PhpList.toUnion(types),
+      type: new List(types, '|'),
       modifiers,
       union: true,
     })

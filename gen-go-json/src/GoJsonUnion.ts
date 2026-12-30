@@ -2,16 +2,18 @@ import { GoSnippet } from '@skmtc/lang-go'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type GoJsonUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   members: (OasSchema | OasRef<'schema'>)[]
-  schema?: OasSchema | OasRef<'schema'>
-  discriminator?: OasDiscriminator
+  schema: OasSchema | OasRef<'schema'>
+  discriminator: Maybe<OasDiscriminator>
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -32,16 +34,17 @@ export class GoJsonUnion extends GoSnippet {
   type = 'union' as const
   // The two fields of the TypeSystemUnion contract that peers read.
   members: never[] = []
-  discriminator: string | undefined
+  discriminator: Maybe<string>
   modifiers: Modifiers
 
   constructor(
     { context, generatorKey, destinationPath, discriminator, modifiers, schema }:
       GoJsonUnionArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
-    this.discriminator = discriminator?.propertyName
+    this.discriminator = discriminator
+      .map(({ propertyName }) => propertyName)
     this.modifiers = modifiers
 
     this.register({ imports: ['encoding/json'], destinationPath })

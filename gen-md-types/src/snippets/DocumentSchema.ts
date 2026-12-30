@@ -2,6 +2,7 @@ import { SnippetBase } from '@skmtc/core/SnippetBase'
 import { toModelKey } from '@skmtc/core/refFns'
 import { toModelRef } from '@skmtc/core/ModelDriver'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { isPageOf } from './ObjectPage.ts'
 import type { Schema } from './Schema.ts'
 import { TypeDefinition } from './TypeDefinition.ts'
@@ -10,7 +11,7 @@ type DocumentSchemaArgs = {
   context: GenerateContextType
   schema: Schema
   /** The document the schema is written in. */
-  documentPath: string
+  documentPath: WorkspacePath
 }
 
 /**

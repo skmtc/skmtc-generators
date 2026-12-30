@@ -1,14 +1,15 @@
 import { Maybe } from '@skmtc/core/Nothing'
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { PhpClassValue } from '@skmtc/lang-php/PhpClassValue'
 import { PhpMethodSet } from '@skmtc/lang-php/PhpMethodSet'
 import {
   OperationService,
   ServiceBase,
+  type ServiceParams,
   TRANSPORT_NAME,
   TRANSPORT_PATH,
 } from './base.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
+import { ServiceAccessor } from './Client.ts'
 import { TransportConstructor } from './TransportConstructor.ts'
 
 /**
@@ -37,17 +38,24 @@ export class Service extends ServiceBase {
   // The doc comment above the declaration: PHP's definition reads it here.
   description: Maybe<string>
   value: PhpClassValue
+  /** The method of the client that gives the service. */
+  accessor: ServiceAccessor
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs<ServiceParams>) {
     super(args)
 
-    const { context, operation } = args
-    const { tag } = new OperationService(operation)
+    const { context, params } = args
+
+    this.accessor = new ServiceAccessor({
+      accessor: params.accessor,
+      className: this.settings.identifier.name,
+    })
 
     this.description = Maybe.fromUndefined(
-      context.document.value.tags?.find(({ name }) => name === tag)
-        ?.description,
-    )
+      context.document.value.tags.find(({ name }) =>
+        new OperationService(name).className === params.className
+      ),
+    ).map((tag) => tag.description)
 
     // The method set reads `definitions` when it renders: the methods
     // arrive after this constructor.

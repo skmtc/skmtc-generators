@@ -223,9 +223,12 @@ the response can be read.
 
   | Clash | Example | What happens |
   |---|---|---|
-  | A service and a model | The tag `web` beside a model `WebService` | The run fails: `Registered definition mismatch` |
-  | Two options structs | `GET /pets/{id}` and `GET /pets/id`, each with a query parameter | The Go compiler reports `GetAPIPetsIDOptions redeclared` |
+  | A service and a model | The tag `web` beside a model `WebService` | The service type is `WebService2`, and `client.Web` gives it. The run gives a `DUPLICATE_NAME` warning |
   | Two tags and one field of the client | The tags `Services` and `services API` | The run fails: `both give the field 'ServicesAPI'` |
+- Two operations that give one method name both get a method: `GET /pets/{id}`
+  and `GET /pets/id`. The second method and its options struct have a number
+  (`GetAPIPetsID2`, `GetAPIPetsID2Options`), and the run gives a
+  `DUPLICATE_NAME` warning.
 - A method name comes from the method and the path (`GetAPIPetsPetID`).
   Clone the generator and change `toMethodName` in `src/base.ts` to use
   other names.

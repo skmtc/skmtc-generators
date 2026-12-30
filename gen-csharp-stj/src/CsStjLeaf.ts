@@ -3,10 +3,11 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import type { LeafType } from './base.ts'
 import { CsStjOptional } from './CsStjOptional.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type CsStjLeafArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   leaf: LeafType
   modifiers: Modifiers
 }

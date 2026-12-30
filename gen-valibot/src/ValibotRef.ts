@@ -4,27 +4,24 @@ import { applyModifiers } from './applyModifiers.ts'
 import { ValibotProjection } from './ValibotProjection.ts'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import type { RefParts } from '@skmtc/core/refFns'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ValibotRefArgs = {
   context: GenerateContextType
-  destinationPath: string
-  ref: RefParts
+  destinationPath: WorkspacePath
+  ref: OasRef<'schema'>
   modifiers: Modifiers
   generatorKey: GeneratorKey
-  /** The originating ref schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
 }
 
 export class ValibotRef extends TsSnippet {
   type = 'ref' as const
   name: string
-  ref: RefParts
+  ref: OasRef<'schema'>
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   terminal: boolean
   /** The model's `variantKeys` (see `isVariantOption`); none for a `v.lazy` or nullable reference. */
   variantKeys: string[]
@@ -34,10 +31,9 @@ export class ValibotRef extends TsSnippet {
     ref,
     destinationPath,
     modifiers,
-    generatorKey,
-    schema
+    generatorKey
   }: ValibotRefArgs) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: ref.stackTrail.clone() })
 
     this.ref = ref
     this.modifiers = modifiers

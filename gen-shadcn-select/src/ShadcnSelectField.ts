@@ -4,9 +4,9 @@ import type {
   ToOasOperationIdentifierNameArgs
 } from '@skmtc/core/oasOperationTypes'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { CustomValue } from '@skmtc/core/CustomValue'
-import { defineAndRegister, createType } from '@skmtc/lang-typescript'
+import { ShadcnSelectFieldProps } from './ShadcnSelectFieldProps.ts'
 import { ShadcnSelectInput } from './ShadcnSelectInput.ts'
+
 export class ShadcnSelectField extends ShadcnSelectApiBase {
   propsTypeName: string
 
@@ -15,21 +15,9 @@ export class ShadcnSelectField extends ShadcnSelectApiBase {
   constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
     super({ context, operation, settings })
 
-    this.propsTypeName = `${this.settings.identifier.name}Props`
+    this.selectName = this.insert({ projection: ShadcnSelectInput, operation }).toName()
 
-    const propsTypeValue = `{
-  lens: Lens<string>
-  label?: string
-  placeholder?: string
-}`
-
-    this.selectName = this.insertOperation(ShadcnSelectInput, operation).toName()
-
-    defineAndRegister(context, {
-      identifier: createType(this.propsTypeName),
-      value: new CustomValue({ context, value: propsTypeValue }),
-      destinationPath: settings.exportPath
-    })
+    this.propsTypeName = this.insert({ projection: ShadcnSelectFieldProps, operation }).toName()
 
     this.register({
       imports: {

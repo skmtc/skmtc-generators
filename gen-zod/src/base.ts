@@ -2,6 +2,7 @@ import { camelCase, decapitalize } from '@skmtc/core/strings'
 import { sanitizeIdentifier, toTsModelProjectionBase } from '@skmtc/lang-typescript'
 import type { EnrichmentSchema } from "./enrichments.ts";
 import denoJson from "../deno.json" with { type: "json" };
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /**
  * The options of a model. `{ coerce: true }` asks for the twin of the model
@@ -25,7 +26,9 @@ export const ZodBase = toTsModelProjectionBase<EnrichmentSchema, ZodOptions>({
   // The model's `name` enrichment, or a name from `refName`. `ref.refPath` is
   // passed too and is not read by default.
   toIdentifierName({ ref, enrichments, options }): string {
-    const name = enrichments.subject?.name ?? sanitizeIdentifier(decapitalize(camelCase(ref.refName)));
+    const name = enrichments.subject
+      .map(({ name }) => name)
+      .valueOrElse(() => sanitizeIdentifier(decapitalize(camelCase(ref.refName))));
 
     return options?.coerce ? `${name}${COERCE_SUFFIX}` : name;
   },
@@ -34,9 +37,9 @@ export const ZodBase = toTsModelProjectionBase<EnrichmentSchema, ZodOptions>({
 
   // `this` is this base's config, so the file follows the base's own name. A projection
   // that overrides toIdentifierName keeps this file unless it overrides toExportPath too.
-  toExportPath({ ref, enrichments, variant, options }): string {
+  toExportPath({ ref, enrichments, variant, options, toWorkspacePath }): WorkspacePath {
     const name = this.toIdentifierName({ ref, enrichments, variant, options });
 
-    return `@/types/${decapitalize(name)}.generated.ts`;
+    return toWorkspacePath(`@/types/${decapitalize(name)}.generated.ts`);
   },
 });

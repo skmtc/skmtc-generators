@@ -1,7 +1,7 @@
 import { withOptional } from "./withOptional.ts";
 import { withNullable } from "./withNullable.ts";
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 
 /**
  * The engine's modifiers plus the schema's `default`, which the router
@@ -27,8 +27,9 @@ export type ZodModifiers = Modifiers & { defaultValue?: Maybe<unknown> };
  * its default out.
  */
 export const applyModifiers = (content: string, modifiers: ZodModifiers, cyclic = false) => {
+  const { defaultValue = nothing } = modifiers;
   const postNullable = withNullable(content, modifiers);
-  const withDefault = cyclic ? nothing : Maybe.fromUndefined(modifiers.defaultValue).map((value) => {
+  const withDefault = cyclic ? nothing : defaultValue.map((value) => {
     const method = typeof value === "object" && value !== null ? "prefault" : "default";
 
     return `${postNullable}.${method}(${JSON.stringify(value)})`;

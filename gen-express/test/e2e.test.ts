@@ -161,3 +161,63 @@ Deno.test('e2e - `security: []` on an operation removes the auth of the document
 
   assertEquals(artifacts['src/reports/routes.generated.ts'].includes('authMiddleware'), false)
 })
+
+// The params of the app held the segment as the path writes it, so the two
+// spellings gave one app with two params, and the run stopped.
+Deno.test('e2e - two paths whose first segments differ only in case share one app', () => {
+  const text: OpenAPIV3.ResponsesObject = {
+    '200': { description: 'ok', content: { 'application/json': { schema: { type: 'string' } } } }
+  }
+
+  const { artifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-express',
+    entry: expressEntry,
+    document: {
+      openapi: '3.0.3',
+      info: { title: 'Case', version: '1.0.0' },
+      paths: {
+        '/support-items': { get: { responses: text } },
+        '/support-Items/{id}': {
+          get: {
+            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+            responses: text
+          }
+        }
+      }
+    }
+  })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+  assertEquals(Object.keys(artifacts), ['src/support-items/routes.generated.ts'])
+
+  const app = artifacts['src/support-items/routes.generated.ts']
+
+  assertStringIncludes(app, `app.get('/support-items', `)
+  assertStringIncludes(app, `app.get('/support-Items/:id', `)
+  // The services of both are in the folder of the app too.
+  assertStringIncludes(app, `import {getSupportItemsService, getSupportItemsIdService} from '@/support-items/services.ts'`)
+})
+
+// The folder was the first spelling of the document, also when the run leaves
+// out each operation of that spelling. The import then lost the hand-written
+// `users/services.ts`.
+Deno.test('e2e - an operation that `settings.skip` names does not spell the folder', () => {
+  const responses: OpenAPIV3.ResponsesObject = { '204': { description: 'done' } }
+
+  const { artifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-express',
+    entry: expressEntry,
+    document: {
+      openapi: '3.0.3',
+      info: { title: 'Case', version: '1.0.0' },
+      paths: { '/Users': { get: { responses } }, '/users/list': { get: { responses } } }
+    },
+    skip: { '/Users': { get: [] } }
+  })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+  assertEquals(Object.keys(artifacts), ['src/users/routes.generated.ts'])
+  assertStringIncludes(artifacts['src/users/routes.generated.ts'], `import {getUsersListService} from '@/users/services.ts'`)
+})

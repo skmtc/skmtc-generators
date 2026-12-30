@@ -6,6 +6,7 @@
  * `@skmtc/cake-shop`). What only this generator must handle is in
  * `fixtures.pydantic` of the test documents.
  */
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { OasString } from '@skmtc/core/OasString'
 import { toRefParts } from '@skmtc/core/refFns'
 import type { GenerateContextType } from '@skmtc/core/generate'
@@ -159,7 +160,7 @@ Deno.test('a schema type with no case fails and names the type', () => {
     () =>
       toPydanticType({
         context,
-        destinationPath: '@/types/tuple.py',
+        destinationPath: normalizeWorkspacePath('@/types/tuple.py'),
         schema,
         required: true,
       }),
@@ -360,6 +361,26 @@ Deno.test('an inline object in an array is a class, and the field is a list of i
   assertStringIncludes(artifacts['types/order.py'], 'field_: list[OrderProperties1cadmz3Items] | None = Field(')
 })
 
+Deno.test('a closed object has no extra fields, and any value is `object` for `true` and an empty schema', () => {
+  const properties = { id: { type: 'string' } }
+  const { artifacts } = generate(
+    pydanticEntry,
+    toDocument({
+      Closed: { type: 'object', properties, additionalProperties: false },
+      Open: { type: 'object', properties, additionalProperties: true },
+      Loose: { type: 'object', properties, additionalProperties: {} },
+      Map: { type: 'object', additionalProperties: true },
+      LooseMap: { type: 'object', additionalProperties: {} },
+    }),
+  )
+
+  assertEquals(artifacts['types/closed.py'].includes('__pydantic_extra__'), false)
+  assertStringIncludes(artifacts['types/open.py'], '__pydantic_extra__: dict[str, object] = ')
+  assertStringIncludes(artifacts['types/loose.py'], '__pydantic_extra__: dict[str, object] = ')
+  assertStringIncludes(artifacts['types/map.py'], 'type Map = dict[str, object]\n')
+  assertStringIncludes(artifacts['types/loose_map.py'], 'type LooseMap = dict[str, object]\n')
+})
+
 Deno.test('an inline map, an empty object and an enum are type aliases of their own', () => {
   const { artifacts } = generate(
     pydanticEntry,
@@ -394,7 +415,7 @@ Deno.test('an object with properties where a type is written fails and names its
   const schema = context.resolveSchemaRefOnce(toRefParts({ $ref: '#/components/schemas/Money' }))
 
   assertThrows(
-    () => toPydanticType({ context, destinationPath: '@/types/money.py', schema, required: true }),
+    () => toPydanticType({ context, destinationPath: normalizeWorkspacePath('@/types/money.py'), schema, required: true }),
     Error,
     '#/components/schemas/Money is an object with properties where a type is written',
   )
@@ -421,7 +442,7 @@ Deno.test('a map and an empty object that another generator gives with no $ref a
     `${
       toPydanticType({
         context,
-        destinationPath: '@/types/holder.py',
+        destinationPath: normalizeWorkspacePath('@/types/holder.py'),
         schema: context.resolveSchemaRefOnce(toRefParts({ $ref: `#/components/schemas/${name}` })),
         required: true,
       })
@@ -453,4 +474,49 @@ Deno.test('the description next to a reference is prose: an empty one gives no d
 
   assertEquals(pet.includes('""""""'), false)
   assertStringIncludes(pet, '    blank: Owner\n\n    owner: Owner\n    """Override"""\n')
+})
+
+const inlineObject = (key: string) => ({ type: 'object', properties: { [key]: { type: 'string' } } })
+
+Deno.test('two inline objects of one class name: each has its own class, one with a hash', () => {
+  const { artifacts, manifest } = generate(pydanticEntry, {
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {},
+    components: {
+      schemas: {
+        Order: {
+          type: 'object',
+          properties: { line_item: inlineObject('a'), lineItem: inlineObject('b') },
+        },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const output = Object.values(artifacts).join('\n')
+
+  assertStringIncludes(output, 'class OrderPropertiesLineItem(BaseModel):')
+  assertStringIncludes(output, 'class OrderPropertiesLineItem1f7g95j(BaseModel):')
+})
+
+Deno.test('two response components that give one class name: the second has a number', () => {
+  const toResponse = (key: string) => ({
+    description: 'ok',
+    content: { 'application/json': { schema: inlineObject(key) } },
+  })
+  const toPath = (name: string) => ({
+    get: { tags: ['t'], responses: { '200': { $ref: `#/components/responses/${name}` } } },
+  })
+
+  const { artifacts, manifest } = generate(pydanticEntry, {
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: { '/a': toPath('schema'), '/b': toPath('Schema') },
+    components: { responses: { schema: toResponse('a'), Schema: toResponse('b') } },
+  })
+
+  assertStringIncludes(Object.values(artifacts).join('\n'), 'class SchemaResponse2(BaseModel):')
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })

@@ -1,11 +1,11 @@
 {
-  "functions": 26,
-  "mean": 1.58,
-  "max": 10,
+  "functions": 31,
+  "mean": 1.16,
+  "max": 4,
   "over": 0,
   "router": null,
   "outsideClass": {
-    "allowed": 6,
+    "allowed": 9,
     "other": []
   },
   "concatenation": {
@@ -17,6 +17,6 @@
   "templates": 1,
   "imports": {
     "barrel": 0,
-    "ownPath": 27
+    "ownPath": 39
   }
 }

@@ -1,14 +1,14 @@
 {
-  "functions": 62,
-  "mean": 3.05,
-  "max": 12,
-  "over": 1,
+  "functions": 66,
+  "mean": 2.45,
+  "max": 9,
+  "over": 0,
   "router": {
     "name": "Kotlin.ts: toKotlinValue",
     "score": 14
   },
   "outsideClass": {
-    "allowed": 9,
+    "allowed": 10,
     "other": [
       "KotlinEnumEntries.ts: toEnumEntryName",
       "KotlinProjection.ts: toParentName",
@@ -27,6 +27,7 @@
       "sealedMembership.ts: walkSchemaOrRef",
       "shape.ts: isDataClassSchema",
       "shape.ts: isEnumClassSchema",
+      "shape.ts: isSealedMember",
       "shape.ts: isSealedUnion",
       "shape.ts: peekSchema",
       "shape.ts: toModelShape"
@@ -41,6 +42,6 @@
   "templates": 5,
   "imports": {
     "barrel": 0,
-    "ownPath": 88
+    "ownPath": 104
   }
 }

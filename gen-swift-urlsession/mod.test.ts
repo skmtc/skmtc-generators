@@ -414,10 +414,13 @@ Deno.test('a model named as a service: the service gets a number, and the client
   const { artifacts, manifest } = generate(document)
 
   // The README has this as a limit: core gives the second definition of
-  // the name a number.
-  const service = artifacts['Sources/PetStore/PetsService.generated.swift']
+  // the name a number, and each type is in the file of its name.
+  const service = artifacts['Sources/PetStore/PetsService2.generated.swift']
 
-  assertStringIncludes(service, 'public struct PetsService: Codable')
+  assertStringIncludes(
+    artifacts['Sources/PetStore/PetsService.generated.swift'],
+    'public struct PetsService: Codable',
+  )
   assertStringIncludes(service, 'public struct PetsService2: Sendable')
   assertStringIncludes(
     service,

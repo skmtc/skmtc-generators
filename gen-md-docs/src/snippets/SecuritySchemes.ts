@@ -1,8 +1,9 @@
 import { SnippetBase } from '@skmtc/core/SnippetBase'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasSecurityScheme } from '@skmtc/core/OasSecurityScheme'
+import { Group } from '@skmtc/core/Group'
 import { List } from '@skmtc/core/List'
-import { nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { InlineCode } from '@skmtc/gen-md-types'
 
 /** A security scheme of one type, by the `type` it declares. */
@@ -16,19 +17,18 @@ type HttpSchemeArgs = {
 /** An HTTP authentication scheme: `HTTP bearer (JWT)`. */
 export class HttpScheme extends SnippetBase {
   scheme: string
-  bearerFormat: string | undefined
+  /** The format of a bearer token, in brackets: ` (JWT)`. */
+  bearerFormat: Maybe<Group<string>>
 
   constructor({ context, scheme }: HttpSchemeArgs) {
     super({ context })
 
     this.scheme = scheme.scheme
-    this.bearerFormat = scheme.bearerFormat
+    this.bearerFormat = Group.from(new List<string>([scheme.bearerFormat]), ' (', ')')
   }
 
   override toString(): string {
-    return this.bearerFormat !== undefined
-      ? `HTTP ${this.scheme} (${this.bearerFormat})`
-      : `HTTP ${this.scheme}`
+    return `HTTP ${this.scheme}${this.bearerFormat}`
   }
 }
 
@@ -189,17 +189,18 @@ type OAuth2ScopeArgs = {
 /** One OAuth2 scope and what it grants: ``\`read:pets\` (Read your pets)``. */
 class OAuth2Scope extends SnippetBase {
   name: InlineCode
-  detail: string | undefined
+  /** What the scope grants, in brackets: ` (Read your pets)`. */
+  detail: Maybe<Group<string>>
 
   constructor({ context, name, detail }: OAuth2ScopeArgs) {
     super({ context })
 
     this.name = new InlineCode({ context, value: name })
-    this.detail = detail === '' ? undefined : detail
+    this.detail = Group.from(new List<string>([detail === '' ? nothing : detail]), ' (', ')')
   }
 
   override toString(): string {
-    return this.detail !== undefined ? `${this.name} (${this.detail})` : `${this.name}`
+    return `${this.name}${this.detail}`
   }
 }
 
@@ -247,28 +248,24 @@ export class OAuth2Detail extends SnippetBase {
 
     const { flows } = scheme
     const scopes = {
-      ...flows.implicit?.scopes,
-      ...flows.password?.scopes,
-      ...flows.clientCredentials?.scopes,
-      ...flows.authorizationCode?.scopes
+      ...flows.implicit.map(({ scopes }) => scopes).valueOr({}),
+      ...flows.password.map(({ scopes }) => scopes).valueOr({}),
+      ...flows.clientCredentials.map(({ scopes }) => scopes).valueOr({}),
+      ...flows.authorizationCode.map(({ scopes }) => scopes).valueOr({})
     }
 
     this.parts = new List<OAuth2Part>(
       [
-        flows.authorizationCode !== undefined
-          ? new AuthorizationCodeFlow({
-              context,
-              authorizationUrl: flows.authorizationCode.authorizationUrl,
-              tokenUrl: flows.authorizationCode.tokenUrl
-            })
-          : nothing,
-        flows.clientCredentials !== undefined
-          ? new ClientCredentialsFlow({ context, url: flows.clientCredentials.tokenUrl })
-          : nothing,
-        flows.implicit !== undefined
-          ? new ImplicitFlow({ context, url: flows.implicit.authorizationUrl })
-          : nothing,
-        flows.password !== undefined ? new PasswordFlow({ context, url: flows.password.tokenUrl }) : nothing,
+        flows.authorizationCode.map(
+          ({ authorizationUrl, tokenUrl }) => new AuthorizationCodeFlow({ context, authorizationUrl, tokenUrl })
+        ),
+        flows.clientCredentials.map(
+          ({ tokenUrl }) => new ClientCredentialsFlow({ context, url: tokenUrl })
+        ),
+        flows.implicit.map(
+          ({ authorizationUrl }) => new ImplicitFlow({ context, url: authorizationUrl })
+        ),
+        flows.password.map(({ tokenUrl }) => new PasswordFlow({ context, url: tokenUrl })),
         Object.keys(scopes).length > 0 ? new OAuth2Scopes({ context, scopes }) : nothing
       ],
       '; '
