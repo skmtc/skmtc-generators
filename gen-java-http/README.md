@@ -216,8 +216,9 @@ Jackson throws one when it cannot read a body. The `HttpClient` throws an
   number too.
 - A parameter that is a word of Java gets an underscore at its end (`class_`).
   The method of `Api` for such a tag gets one too (`api.default_()`).
-- Two operations whose method and path give one method name fail the run. The
-  message is `Registered definition mismatch`.
+- Two operations whose method and path give one method name both get a method.
+  The second one has a number (`getApiOrders2`), and the run gives a
+  `DUPLICATE_NAME` warning.
 - `/orders` beside `/orders/` is such a pair. `/a/{user_id}` beside
   `/a/{user-id}` is one too.
 - A component can have the name of a service (`PetsService`) or the name `Api`.

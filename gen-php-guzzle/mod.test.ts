@@ -703,3 +703,39 @@ Deno.test('a model with the name of a service is in another namespace, and each 
     '@/Api/PetsService2.php',
   )
 })
+
+Deno.test('two operations that give one method name: the second has a number and a warning', () => {
+  const toPath = (...names: string[]) => ({
+    get: {
+      tags: ['things'],
+      parameters: names.map((name) => ({
+        name,
+        in: 'path',
+        required: true,
+        schema: { type: 'string' },
+      })),
+      responses: { '204': { description: 'done' } },
+    },
+  })
+
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'One name', version: '1.0.0' },
+    paths: {
+      '/orders': toPath(),
+      '/orders/': toPath(),
+      '/application.changeStage': toPath(),
+      '/application.change_stage': toPath(),
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const output = artifacts['src/Api/ThingsService.php']
+
+  assertStringIncludes(output, 'function getApiOrders()')
+  assertStringIncludes(output, 'function getApiOrders2()')
+  assertStringIncludes(output, 'function getApiApplicationChangeStage()')
+  assertStringIncludes(output, 'function getApiApplicationChangeStage2()')
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})

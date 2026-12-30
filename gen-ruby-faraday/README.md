@@ -269,11 +269,12 @@ end
   `CreateApiPetsBody2`.
 - A method name comes from the method and the path (`get_api_pets_pet_id`), in
   snake case. Two paths of one service can differ only in what snake case
-  removes. They give one name, and the run fails with
-  `Registered definition mismatch`. Examples are `/orders` beside `/orders.` or
-  `/orders/`, `{envelope_id}` beside `{envelopeID}`, and
-  `/application.changeStage` beside `/application.change_stage`. Such a document
-  has the same path twice. Remove one of the two with an overlay.
+  removes. They give one name. Both get a method, the second one has a number
+  (`get_api_orders2`), and the run gives a `DUPLICATE_NAME` warning. Examples
+  are `/orders` beside `/orders.` or `/orders/`, `{envelope_id}` beside
+  `{envelopeID}`, and `/application.changeStage` beside
+  `/application.change_stage`. Such a document has the same path twice. To keep
+  one method only, remove one of the two with an overlay.
 - To use other method names, clone the generator and change `toIdentifierName`
   of `toServiceMethodBase` in `src/base.ts`.
 

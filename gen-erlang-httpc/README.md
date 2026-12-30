@@ -259,9 +259,10 @@ of the document. The client reads the body of each error with that one schema.
 - The name of a module is one name in the whole Erlang system. A service has the
   suffix `_api`, and a model of `@skmtc/gen-erlang-json` has the suffix
   `_model`. A tag named `api_client` gives `api_client_api`.
-- Two operations that give one function name fail the run:
-  `Registered definition mismatch`. The paths `/orders` and `/orders.` give one
-  name, and so do `/pets/{pet_id}` and `/pets/{petID}`. Give one of the two
+- Two operations that give one function name both get a function. The second
+  one has a number (`get_api_orders2`), and the run gives a `DUPLICATE_NAME`
+  warning. The paths `/orders` and `/orders.` give one name, and so do
+  `/pets/{pet_id}` and `/pets/{petID}`. To choose the names, give one of the two
   paths another name in the document or with an overlay. You can also change the
   name in a clone of the generator (`src/base.ts`).
 - A function name comes from the method and the path (`get_api_pets_pet_id`).

@@ -726,3 +726,39 @@ Deno.test('a model with the name of a service: the service has a counter, and is
   )
   assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
 })
+
+Deno.test('two operations that give one method name: the second has a number and a warning', () => {
+  const toPath = (...names: string[]) => ({
+    get: {
+      tags: ['things'],
+      parameters: names.map((name) => ({
+        name,
+        in: 'path',
+        required: true,
+        schema: { type: 'string' },
+      })),
+      responses: { '204': { description: 'done' } },
+    },
+  })
+
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'One name', version: '1.0.0' },
+    paths: {
+      '/orders': toPath(),
+      '/orders.': toPath(),
+      '/envelope/{envelope_id}': toPath('envelope_id'),
+      '/envelope/{envelopeID}': toPath('envelopeID'),
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  const output = Object.values(artifacts).join('\n')
+
+  assertStringIncludes(output, 'def get_api_orders\n')
+  assertStringIncludes(output, 'def get_api_orders2\n')
+  assertStringIncludes(output, 'def get_api_envelope_envelope_id(')
+  assertStringIncludes(output, 'def get_api_envelope_envelope_id2(')
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})
