@@ -1,4 +1,4 @@
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { GenerateContextType } from '@skmtc/core/generate'
@@ -134,15 +134,15 @@ class CliParsedValue extends CliValue {
 
 /**
  * The parser that collects a repeatable option, by the type of the array's
- * resolved `items`, or `undefined` when the items are not scalars (spec R11).
+ * resolved `items`. Items of another type are not scalars: the option takes
+ * JSON (spec R11).
  */
-const toListParser = (items: OasSchema): string | undefined =>
-  match(items)
-    .returnType<string | undefined>()
-    .with({ type: 'integer' }, () => 'collectIntegers')
-    .with({ type: 'number' }, () => 'collectNumbers')
-    .with({ type: P.union('string', 'boolean') }, () => 'collectStrings')
-    .otherwise(() => undefined)
+const LIST_PARSERS: Readonly<Partial<Record<string, string>>> = {
+  integer: 'collectIntegers',
+  number: 'collectNumbers',
+  string: 'collectStrings',
+  boolean: 'collectStrings',
+}
 
 /** The kind of a parsed value, and its parser's name in the base file `parse.ts`. */
 type ParsedKind = {
@@ -172,57 +172,71 @@ type ToCliValueArgs = {
 }
 
 /**
- * The router of value kinds: how one field takes its value (spec R11). The
- * overrides `fromFile`, `choices` and `array` come first, then the resolved
- * schema.
+ * How one field takes its value (spec R11). The overrides `fromFile`,
+ * `choices` and `array` come first, then the schema decides
+ * ({@link toSchemaValue}).
  */
 export const toCliValue = ({ context, destinationPath, field }: ToCliValueArgs): CliValue => {
   const at = { context, destinationPath }
-
   const fromFile = field.fromFile.map((format): CliValue => new CliParsedValue({ ...at, ...FROM_FILE[format] }))
   const choices = field.choices.map((values): CliValue => new CliEnumValue({ context, values }))
 
-  return fromFile.or(choices).valueOrElse(() => toSchemaValue({ context, destinationPath, field }))
+  return fromFile.or(choices).valueOrElse(() =>
+    field.array
+      ? new CliParsedValue({ ...at, kind: 'list', parser: 'collectStrings' })
+      : toSchemaValue({ ...at, schema: field.schema, inBody: field.location === 'body' })
+  )
 }
 
-/** How a field with no `fromFile` and no `choices` override takes its value: by `array`, then by its schema. */
-const toSchemaValue = ({ context, destinationPath, field }: ToCliValueArgs): CliValue => {
+/** Arguments for {@link toSchemaValue}. */
+type ToSchemaValueArgs = {
+  context: GenerateContextType
+  /** The command file. */
+  destinationPath: WorkspacePath
+  /** The field's schema, resolved. */
+  schema: OasSchema
+  /** Whether the field is a body property: a binary one then takes a file path (spec R19). */
+  inBody: boolean
+}
+
+/** The router of value kinds: how a value of one schema type is read on the command line (spec R11). */
+const toSchemaValue = ({ context, destinationPath, schema, inBody }: ToSchemaValueArgs): CliValue => {
   const at = { context, destinationPath }
 
-  return match(field)
-    .returnType<CliValue>()
-    .with({ array: true }, () => new CliParsedValue({ ...at, kind: 'list', parser: 'collectStrings' }))
-    .with(
-      { schema: { type: 'string', enums: { inner: P.array() } } },
-      ({ schema }) => new CliEnumValue({ context, values: schema.enums.inner }),
-    )
-    // Spec R19: a `format: binary` body property takes `@path`. The body base
-    // file reads it, so `--dry-run` can show the path without reading.
-    .with(
-      { location: 'body', schema: { type: 'string', format: { inner: 'binary' } } },
-      () => new CliParsedValue({ ...at, kind: 'file', parser: 'parseFilePath' }),
-    )
-    .with({ schema: { type: 'string' } }, () => STRING_VALUE)
-    .with(
-      { schema: { type: P.union('integer', 'number') } },
-      ({ schema }) => new CliParsedValue({ ...at, ...NUMBERS[schema.type] }),
-    )
-    .with({ schema: { type: 'boolean' } }, () => BOOLEAN_VALUE)
-    .with({ schema: { type: 'array' } }, ({ schema }) => {
-      const parser = toListParser(schema.items.resolve())
+  switch (schema.type) {
+    case 'string': {
+      // Spec R19: a `format: binary` body property takes `@path`. The body base
+      // file reads it, so `--dry-run` can show the path without reading.
+      const binary = inBody && schema.format.map((format) => format === 'binary').valueOr(false)
 
+      return schema.enums
+        .map((values): CliValue => new CliEnumValue({ context, values }))
+        .valueOrElse(() => binary ? new CliParsedValue({ ...at, kind: 'file', parser: 'parseFilePath' }) : STRING_VALUE)
+    }
+    case 'integer':
+    case 'number':
+      return new CliParsedValue({ ...at, ...NUMBERS[schema.type] })
+    case 'boolean':
+      return BOOLEAN_VALUE
+    case 'array':
       // Spec R11: an array of objects, of arrays or of unions takes JSON text, as an object does.
-      return parser === undefined
-        ? new CliParsedValue({ ...at, kind: 'json', parser: 'parseJson' })
-        : new CliParsedValue({ ...at, kind: 'list', parser })
-    })
-    // Spec R11: a value with no type can be a string, so text that is not JSON is the string.
-    .with(
-      { schema: { type: 'unknown' } },
-      () => new CliParsedValue({ ...at, kind: 'json', parser: 'parseJsonOrText' }),
-    )
-    .with({ schema: { type: 'union' } }, ({ schema }) => toUnionValue({ ...at, union: schema }))
-    .otherwise(() => new CliParsedValue({ ...at, kind: 'json', parser: 'parseJson' }))
+      return Maybe.fromUndefined(LIST_PARSERS[schema.items.resolve().type])
+        .map((parser): CliValue => new CliParsedValue({ ...at, kind: 'list', parser }))
+        .valueOrElse(() => new CliParsedValue({ ...at, kind: 'json', parser: 'parseJson' }))
+    case 'unknown':
+      // Spec R11: a value with no type can be a string, so text that is not JSON is the string.
+      return new CliParsedValue({ ...at, kind: 'json', parser: 'parseJsonOrText' })
+    case 'union':
+      return toUnionValue({ ...at, union: schema })
+    case 'object':
+    case 'intersection':
+      return new CliParsedValue({ ...at, kind: 'json', parser: 'parseJson' })
+    default: {
+      const unhandled: never = schema
+
+      throw new Error(`no value kind for the schema ${JSON.stringify(unhandled)}`)
+    }
+  }
 }
 
 /** Arguments for {@link toUnionValue}. */
