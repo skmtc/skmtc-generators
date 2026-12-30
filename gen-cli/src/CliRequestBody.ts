@@ -9,32 +9,20 @@ import type { OasUnion } from '@skmtc/core/OasUnion'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import { type BodyMedia, BodyMediaTypes } from '@skmtc/gen-sdk'
 import { match, P } from 'ts-pattern'
+import {
+  BodyProperties,
+  type BodyPropertiesShape,
+  type BodyProperty,
+  type BodyPropertyShape,
+  MergedChoices,
+  ObjectMember,
+  type PropertyVersion,
+  UnionMembers,
+  UnionProperties,
+} from './BodyShape.ts'
 import { CliFieldName, CliPropertyField } from './CliField.ts'
 import type { CliWords } from './CliWords.ts'
 import type { PropertyOverride, Scalar } from './enrichments.ts'
-
-/** One property of a body schema: its name and its schema. */
-type BodyProperty = [string, OasSchema | OasRef<'schema'> | CustomValue]
-
-/**
- * A property's schema in one member of a union body (spec R17a), or in an
- * object body (member 0), and, for each step of its path from the body,
- * whether that member's object requires the key there.
- */
-type PropertyVersion = {
-  /** The index of the member in the union body. */
-  member: number
-  schema: OasSchema | OasRef<'schema'> | CustomValue
-  steps: boolean[]
-  /**
-   * The schemas an object child takes its properties from: `schema` alone, or,
-   * in a union property (R17b), the property's schema in each of that union's
-   * members, together, as cf's `deepMergeObjects` does:
-   * `--source-secret-client-email` in `r2 super-slurper jobs create` is in the
-   * GCS member's `secret` only.
-   */
-  alternatives: (OasSchema | OasRef<'schema'> | CustomValue)[]
-}
 
 /** One field option, with its property's version in each member that has its whole path. */
 type CliLeaf = {
@@ -51,232 +39,6 @@ type LeafConstraint = {
   conflicts: string[]
   /** The wire names of the options every member with this one requires (cf's `implies`). */
   implies: string[]
-}
-
-/** One property of a body schema, and what the members of the body say about it. */
-type BodyPropertyShape = {
-  name: string
-  /** Its schema in the first member that has it. */
-  schema: OasSchema | OasRef<'schema'> | CustomValue
-  /** Whether every member requires it. */
-  required: boolean
-  /** The properties that no member has together with it (spec R17). */
-  conflicts: string[]
-  /** The enum values that the members of a union give the property, merged, if any. */
-  choices: Scalar[] | undefined
-  /**
-   * The properties that every member with it requires, when not every member
-   * requires them (cf's `implies`): Cloudflare's automatic platform
-   * optimization setting needs all six of its values.
-   */
-  implies: string[]
-  /** Its schema in each member that has it. */
-  versions: PropertyVersion[]
-}
-
-/** The properties of a body schema, with what it requires and what cannot go together. */
-type BodyPropertiesShape = {
-  properties: BodyPropertyShape[]
-  /** Whether the body is a union: its options then conflict and imply by their members (spec R17a). */
-  union: boolean
-  /** Whether a member requires a property, so the members are distinct shapes whose options conflict. */
-  distinct: boolean
-}
-
-/** Arguments for {@link CliObjectMember}. */
-type CliObjectMemberArgs = {
-  /** A member of a union body, or the body itself, resolved. */
-  schema: OasSchema
-}
-
-/** The properties of one object schema, and the names it requires. */
-type ObjectMemberShape = {
-  properties: BodyProperty[]
-  required: readonly string[]
-}
-
-/** The properties and required names of an object schema. Any other schema has none. */
-class CliObjectMember {
-  properties: BodyProperty[]
-  required: readonly string[]
-
-  constructor({ schema }: CliObjectMemberArgs) {
-    const shape = match(schema)
-      .returnType<ObjectMemberShape>()
-      .with({ type: 'object' }, object => ({
-        properties: Object.entries(object.properties),
-        required: object.required
-      }))
-      .otherwise(() => ({ properties: [], required: [] }))
-
-    this.properties = shape.properties
-    this.required = shape.required
-  }
-}
-
-/** Arguments for {@link toUnionMembers}. */
-type CliUnionMembersArgs = {
-  union: OasUnion
-  /** How many unions this one is inside. */
-  depth: number
-}
-
-/**
- * The members of a union body, with each nested union replaced by its own
- * members: a `oneOf` of `oneOf`s is one choice among all of them, as in
- * Cloudflare's DNS record bodies. The depth stops at 3, as cf's generator
- * stops, so a schema that refers to itself ends.
- */
-export const toUnionMembers = ({ union, depth }: CliUnionMembersArgs): OasSchema[] => {
-  return union.members.flatMap(member =>
-    match(member.resolve())
-      .returnType<OasSchema[]>()
-      .with({ type: 'union' }, nested =>
-        depth < 3 ? toUnionMembers({ union: nested, depth: depth + 1 }) : []
-      )
-      .otherwise(schema => [schema])
-  )
-}
-
-/** Arguments for {@link toMergedChoices}. */
-type CliMergedChoicesArgs = {
-  /** The property's name. */
-  name: string
-  members: CliObjectMember[]
-}
-
-/**
- * The enum values of one property across the members of a union, merged, as
- * cf's `mergeEnumSchemas` merges them: Cloudflare's DNS record `type` is `A`
- * in one member and `AAAA` in another. `undefined` when fewer than two
- * members have the property, or when one of them does not give a string enum.
- */
-const toMergedChoices = ({ name, members }: CliMergedChoicesArgs): Scalar[] | undefined => {
-  const enums = members
-    .flatMap(member => member.properties.filter(([property]) => property === name))
-    .map(([, schema]) =>
-      match(schema.resolve())
-        .returnType<Scalar[] | undefined>()
-        .with({ type: 'string', enums: { inner: P.array() } }, string =>
-          string.enums.inner.flatMap(value => (value === null ? [] : [value]))
-        )
-        .otherwise(() => undefined)
-    )
-
-  return enums.length > 1 && enums.every(values => values !== undefined)
-    ? [...new Set(enums.flatMap(values => values ?? []))]
-    : undefined
-}
-
-/** Arguments for {@link toUnionProperties}. */
-type CliUnionPropertiesArgs = {
-  /** The members of a `oneOf` or `anyOf` body: core parses both as one union. */
-  members: CliObjectMember[]
-}
-
-/**
- * The properties of a union body, as cf's generator reads them: every
- * property of every object member, with the schema of the first member that
- * has it, and the enum values of all of them. A property is required only
- * when every member requires it. When a member requires a property, the
- * members are distinct shapes, so two properties that no member has together
- * conflict.
- */
-const toUnionProperties = ({ members }: CliUnionPropertiesArgs): BodyPropertiesShape => {
-  const properties = members
-    .flatMap(member => member.properties)
-    .filter(([name], index, all) => all.findIndex(([other]) => other === name) === index)
-  const names = properties.map(([name]) => name)
-  const distinct = members.some(member => member.required.length > 0)
-  const required = names.filter(name => members.every(member => member.required.includes(name)))
-  const containing = (name: string): CliObjectMember[] =>
-    members.filter(member => member.properties.some(([property]) => property === name))
-
-  return {
-    properties: properties.map(([name, schema]) => {
-      const together = containing(name)
-
-      return {
-        name,
-        schema,
-        required: required.includes(name),
-        conflicts: distinct
-          ? names.filter(
-              other =>
-                other !== name &&
-                !together.some(member =>
-                  member.properties.some(([property]) => property === other)
-                )
-            )
-          : [],
-        choices: toMergedChoices({ name, members }),
-        implies: names.filter(
-          other =>
-            other !== name &&
-            !required.includes(other) &&
-            together.every(member => member.required.includes(other))
-        ),
-        versions: members.flatMap((member, index) =>
-          member.properties
-            .filter(([property]) => property === name)
-            .map(([, version]) => ({
-              member: index,
-              schema: version,
-              steps: [member.required.includes(name)],
-              alternatives: [version]
-            }))
-        )
-      }
-    }),
-    union: true,
-    distinct
-  }
-}
-
-/** Arguments for {@link toBodyProperties}. */
-type CliBodyPropertiesArgs = {
-  /** The body schema of the default media type, resolved, or `undefined` for a raw body. */
-  schema: OasSchema | undefined
-}
-
-/**
- * The properties of an object body, or of a union of objects. Any other body
- * has none, so it takes `--body` only (spec R18).
- */
-const toBodyProperties = ({ schema }: CliBodyPropertiesArgs): BodyPropertiesShape => {
-  return match(schema)
-    .returnType<BodyPropertiesShape>()
-    .with(
-      { type: 'union' },
-      union =>
-        toUnionProperties({
-          members: toUnionMembers({ union, depth: 0 }).map(
-            schema => new CliObjectMember({ schema })
-          )
-        })
-    )
-    .with({ type: 'object' }, object => {
-      const member = new CliObjectMember({ schema: object })
-
-      return {
-        properties: member.properties.map(([name, schema]) => {
-          const required = member.required.includes(name)
-
-          return {
-            name,
-            schema,
-            required,
-            conflicts: [],
-            choices: undefined,
-            implies: [],
-            versions: [{ member: 0, schema, steps: [required], alternatives: [schema] }]
-          }
-        }),
-        union: false,
-        distinct: false
-      }
-    })
-    .otherwise(() => ({ properties: [], union: false, distinct: false }))
 }
 
 /** Arguments for {@link toLeafConstraints}. */
@@ -338,7 +100,7 @@ const toSharedSteps = (path: string[], other: string[]): number => {
  * Only an option in fewer members than its top-level property gets them, or
  * one whose top-level property only some members have (`from` in Cloudflare's
  * workflow restart: `--from-count` needs `--from-name`). The top-level
- * property gives the others their conflicts (toUnionProperties). An option
+ * property gives the others their conflicts (`UnionProperties`). An option
  * inside an object that each member has alike needs the object's required
  * options by the body check (R36: "required when any --viewport-* flag is
  * set"), as cf's group check does, not by `implies`.
@@ -438,7 +200,7 @@ type BodyOptions = Pick<FieldsPart, 'fields' | 'containers'>
 /** Arguments for {@link toBodyFields}. */
 type BodyFieldOptionsArgs = {
   /** The body schema of the default media type, resolved. */
-  schema: OasSchema | undefined
+  schema: OasSchema
   parameterNames: Set<string>
   overrides: Record<string, PropertyOverride>
   /** Whether an object property gets an option for each property inside it. */
@@ -459,7 +221,7 @@ const toBodyFields = ({
   overrides,
   flatten
 }: BodyFieldOptionsArgs): BodyOptions => {
-  const shape = toBodyProperties({ schema })
+  const shape = new BodyProperties({ schema })
   const properties = shape.properties.filter(({ name }) => !parameterNames.has(name))
   const toParts = (constraints: Record<string, LeafConstraint>): FieldsPart[] =>
     properties.map(
@@ -604,7 +366,7 @@ const toRawBodyContent = ({
           hidden: overrides[name]?.hidden.valueOr(false) ?? false,
           conflicts: [],
           implies: [],
-          choices: undefined
+          choices: nothing
         })
       ])
   })
@@ -751,7 +513,7 @@ type CliPropertyFieldsArgs = {
   /** The wire names of the properties a union member with this one requires (cf's `implies`). */
   implies: string[]
   /** The merged enum values across a union's members, for a property of a member. */
-  choices: Scalar[] | undefined
+  choices: Maybe<Scalar[]>
   /** By wire name: what the members of a union body give each option, from {@link toLeafConstraints}. */
   constraints: Record<string, LeafConstraint>
   /**
@@ -949,7 +711,7 @@ const toFlattenedObjectFields = ({
   const wire = path.join('.')
   // The same rule as the name of a field option: the override's name, else the wire name.
   const { words } = new CliFieldName({ wire: name, rename: overrides[wire]?.name ?? nothing, prefix })
-  const members = objects.map(({ object: member }) => new CliObjectMember({ schema: member }))
+  const members = objects.map(({ object: member }) => new ObjectMember({ schema: member }))
 
   return toFieldsPart(
     { wire, schema: object },
@@ -976,7 +738,7 @@ const toFlattenedObjectFields = ({
           conflicts,
           implies,
           // As at the top level: the enum values that each version gives the property, together.
-          choices: toMergedChoices({ name: childName, members }),
+          choices: new MergedChoices({ name: childName, members }).values,
           constraints,
           flatten
         })
@@ -998,7 +760,7 @@ type UnionPropertyFieldsArgs = CliPropertyFieldsArgs & {
  */
 const toUnionFields = ({ union, ...args }: UnionPropertyFieldsArgs): FieldsPart => {
   const { path, flatten } = args
-  const members = toUnionMembers({ union, depth: 0 })
+  const members = new UnionMembers({ union, depth: 0 }).schemas
   const objects = members.filter(member =>
     match(member)
       .returnType<boolean>()
@@ -1037,8 +799,8 @@ const toFlattenedUnionFields = ({
   union,
   members
 }: FlattenedUnionFieldsArgs): FieldsPart => {
-  const shape = toUnionProperties({
-    members: members.map(schema => new CliObjectMember({ schema }))
+  const shape = new UnionProperties({
+    members: members.map(schema => new ObjectMember({ schema }))
   })
   const wire = path.join('.')
   const { words } = new CliFieldName({ wire: name, rename: overrides[wire]?.name ?? nothing, prefix })

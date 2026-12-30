@@ -5,7 +5,7 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { match, P } from 'ts-pattern'
 import type { CliField } from './CliField.ts'
-import { toUnionMembers } from './CliRequestBody.ts'
+import { UnionMembers } from './BodyShape.ts'
 import type { FromFile, Scalar } from './enrichments.ts'
 import { LIB_PARSE } from './paths.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
@@ -255,7 +255,7 @@ type ToUnionValueArgs = {
  */
 const toUnionValue = ({ context, destinationPath, union }: ToUnionValueArgs): CliValue => {
   const at = { context, destinationPath }
-  const members = toUnionMembers({ union, depth: 0 })
+  const members = new UnionMembers({ union, depth: 0 }).schemas
   const every = (types: readonly string[]): boolean =>
     members.length > 0 && members.every(({ type }) => types.includes(type))
   const enums = members.map((member) =>

@@ -1,4 +1,4 @@
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { match, P } from 'ts-pattern'
@@ -297,7 +297,7 @@ type CliPropertyFieldArgs = {
   /** The properties a union member with this one requires (spec R17b). */
   implies: string[]
   /** The enum values of the property across the members of a union, merged, if any. */
-  choices: Scalar[] | undefined
+  choices: Maybe<Scalar[]>
 }
 
 /**
@@ -337,7 +337,7 @@ export class CliPropertyField extends CliField {
       explode: true,
       sentDefault: override.default,
       shownDefault: document.shownDefault,
-      choices: override.choices.or(Maybe.fromUndefined(choices)),
+      choices: override.choices.or(choices),
       array: false,
       fromFile: override.fromFile,
       conflicts,
