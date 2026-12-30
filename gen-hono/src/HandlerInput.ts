@@ -1,15 +1,15 @@
-import type { GenerateContextType } from '@skmtc/core/generate'
-import { List, TsSnippet } from '@skmtc/lang-typescript'
-import { DEPS_PATH } from './base.ts'
-import type { RouteInputs } from './RouteInputs.ts'
+import type {
+  OasOperationProjectionConstructorArgs,
+  ToOasOperationIdentifierNameArgs,
+} from '@skmtc/core/oasOperationTypes'
+import { List } from '@skmtc/core/List'
+import { nothing } from '@skmtc/core/Nothing'
+import type { TsIdentifierType } from '@skmtc/lang-typescript'
+import { DEPS_PATH, HonoBase, toInputName } from './base.ts'
+import type { EnrichmentSchema } from './enrichments.ts'
+import { RouteInputs } from './RouteInputs.ts'
 import { StreamProperty } from './StreamProperty.ts'
 import { ValidatedProperty } from './ValidatedProperty.ts'
-
-type HandlerInputArgs = {
-  context: GenerateContextType
-  destinationPath: string
-  inputs: RouteInputs
-}
 
 /**
  * `{ context: Context<AppEnv>, params: …, body: … }`: the one argument of a
@@ -17,20 +17,24 @@ type HandlerInputArgs = {
  * properties are the parts of the request the operation declares, each
  * checked before the handler runs.
  */
-export class HandlerInput extends TsSnippet {
-  properties: List<(ValidatedProperty | StreamProperty)[], ', '>
+export class HandlerInput extends HonoBase {
+  properties: List<ValidatedProperty | StreamProperty>
 
-  constructor({ context, destinationPath, inputs }: HandlerInputArgs) {
-    super({ context })
+  constructor(
+    { context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>,
+  ) {
+    super({ context, operation, settings })
+
+    const destinationPath = settings.exportPath
+    const inputs = new RouteInputs({ context, operation, destinationPath })
 
     this.properties = new List(
       [
         ...inputs.validated.map(({ key, schemaName }) =>
           new ValidatedProperty({ context, destinationPath, key, schemaName })
         ),
-        inputs.streamed ? new StreamProperty({ context }) : undefined,
+        inputs.streamed ? new StreamProperty({ context }) : nothing,
       ],
-      { separator: ', ' },
     )
 
     this.register({
@@ -38,8 +42,17 @@ export class HandlerInput extends TsSnippet {
         hono: [{ name: 'Context', type: 'type' }],
         [DEPS_PATH]: [{ name: 'AppEnv', type: 'type' }],
       },
-      destinationPath,
     })
+  }
+
+  static override toIdentifierName(
+    { operation }: ToOasOperationIdentifierNameArgs<EnrichmentSchema>,
+  ): string {
+    return toInputName(operation)
+  }
+
+  static override toIdentifierType(): TsIdentifierType {
+    return { type: 'type' }
   }
 
   override toString(): string {

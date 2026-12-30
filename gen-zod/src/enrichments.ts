@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { setting } from '@skmtc/core/setting'
 import { sanitizeIdentifier } from '@skmtc/lang-typescript'
 
 /**
@@ -11,9 +12,9 @@ import { sanitizeIdentifier } from '@skmtc/lang-typescript'
  *   stays as it is. Where each key with a default is optional, the type
  *   equals `z.input`.
  */
-export const generatorSchema = v.optional(
+export const generatorSchema = setting(
   v.object({
-    applyDefaults: v.optional(v.boolean())
+    applyDefaults: setting(v.boolean())
   })
 )
 
@@ -27,9 +28,9 @@ export const generatorSchema = v.optional(
  *   Two models whose default names are the same fail the run with
  *   `Registered definition mismatch`; name one of them here.
  */
-export const subjectSchema = v.optional(
+export const subjectSchema = setting(
   v.object({
-    name: v.optional(
+    name: setting(
       v.pipe(
         v.string(),
         v.check(

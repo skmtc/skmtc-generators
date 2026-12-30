@@ -6,18 +6,19 @@ import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toKotlinValue } from './Kotlin.ts'
 import { applyModifiers, isNullish } from './modifiers.ts'
-import { KotlinUnknown } from './KotlinScalars.ts'
 import { JACKSON_ANNOTATION_PACKAGE, JSON_PROPERTY } from './lib.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type KotlinObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -39,8 +40,9 @@ type KotlinObjectArgs = {
 export class KotlinObject extends KtSnippet {
   type = 'object' as const
   /** Part of the TypeSystemObject contract. A type position has no properties to declare. */
-  objectProperties: KotlinObjectProperties | null = null
-  recordProperties: KotlinRecord | null
+  objectProperties: Maybe<KotlinObjectProperties> = nothing
+  /** The type of a map. `nothing` for an object that says nothing about its keys. */
+  recordProperties: Maybe<KotlinRecord>
   modifiers: Modifiers
 
   constructor(
@@ -60,28 +62,21 @@ export class KotlinObject extends KtSnippet {
 
     this.modifiers = modifiers
 
-    const { properties, additionalProperties } = objectSchema
-
-    if (properties && !isEmpty(properties)) {
+    if (!isEmpty(objectSchema.properties)) {
       throw new Error(
         `${objectSchema.stackTrail.toSchemaPointer()} is an object where a type is written, which gen-kotlin-jackson cannot render: Kotlin can only name a data class there. The parser makes each object of the document a component, so such a position has a $ref.`,
       )
     }
 
-    this.recordProperties = additionalProperties
-      ? new KotlinRecord({
-        context,
-        generatorKey,
-        destinationPath,
-        schema: additionalProperties,
-      })
-      : null
+    this.recordProperties = objectSchema.additionalProperties.map((schema) =>
+      new KotlinRecord({ context, generatorKey, destinationPath, schema })
+    )
   }
 
   override toString(): string {
     // SLOT(object-empty): an unconstrained object schema means "any
     // object", so `Map<String, Any?>` is its type.
-    return applyModifiers(this.recordProperties ?? 'Map<String, Any?>', this.modifiers)
+    return applyModifiers(this.recordProperties.valueOr('Map<String, Any?>'), this.modifiers)
   }
 }
 
@@ -92,7 +87,7 @@ type Visibility = {
 
 type KotlinObjectPropertiesArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   properties: Record<string, OasSchema | OasRef<'schema'> | CustomValue>
   required: OasObject['required']
   generatorKey: GeneratorKey
@@ -102,7 +97,7 @@ type KotlinObjectPropertiesArgs = {
    * catch-all map parameter appended to the primary constructor, so the
    * mixed form loses neither channel.
    */
-  additionalPropertiesRecord?: KotlinRecord
+  additionalPropertiesRecord: Maybe<KotlinRecord>
   /**
    * The claiming sealed parents' class names — renders as the inline
    * ` : Pet` clause after the parameter list (`KtDefinition`'s value
@@ -137,6 +132,7 @@ export class KotlinObjectProperties extends KtSnippet {
   parameterList: KtParameterList
   /** The claiming sealed parents' names — the inline ` : Pet` clause. */
   supertypes: string[]
+  supertypeClause: Maybe<SupertypeClause>
 
   constructor(
     {
@@ -144,21 +140,24 @@ export class KotlinObjectProperties extends KtSnippet {
       generatorKey,
       destinationPath,
       properties,
-      required = [],
+      required,
       additionalPropertiesRecord,
       supertypes = [],
-      omittedProperties,
+      omittedProperties = new Set(),
     }: KotlinObjectPropertiesArgs,
   ) {
     super({ context, generatorKey })
 
     this.required = required
     this.supertypes = supertypes
+    this.supertypeClause = supertypes.length === 0
+      ? nothing
+      : new Present(new SupertypeClause(supertypes))
 
     // Discriminator omission happens BEFORE the walk: a walked
     // discriminator schema would insert the model of its enum.
     const propertyEntries = Object.entries(properties).filter(
-      ([key]) => !omittedProperties?.has(key),
+      ([key]) => !omittedProperties.has(key),
     )
 
     // The property loop: every value comes from the router — a snippet,
@@ -179,8 +178,8 @@ export class KotlinObjectProperties extends KtSnippet {
       propertyEntries.map(([key, property]) => [
         key,
         {
-          readOnly: 'readOnly' in property && property.readOnly === true,
-          writeOnly: 'writeOnly' in property && property.writeOnly === true,
+          readOnly: 'readOnly' in property && property.readOnly,
+          writeOnly: 'writeOnly' in property && property.writeOnly,
         },
       ]),
     )
@@ -202,7 +201,7 @@ export class KotlinObjectProperties extends KtSnippet {
 
         const modifiers: Modifiers = 'modifiers' in value ? value.modifiers : {
           required: required.includes(key),
-          nullable: 'nullable' in property ? property.nullable : undefined,
+          nullable: 'nullable' in property ? property.nullable : false,
         }
 
         const name = sanitize(camelCase(key), { type: 'identifier' })
@@ -214,7 +213,8 @@ export class KotlinObjectProperties extends KtSnippet {
             context,
             destinationPath,
             name: JSON_PROPERTY,
-            packageName: JACKSON_ANNOTATION_PACKAGE,
+            target: nothing,
+            packageName: new Present(JACKSON_ANNOTATION_PACKAGE),
             args: [`"${key}"`],
           }),
         ]
@@ -225,64 +225,74 @@ export class KotlinObjectProperties extends KtSnippet {
           // would strand the imports it registered. It also already owns
           // the `?`, so `nullable` stays unset here.
           type: this.properties[key],
-          defaultValue: isNullish(modifiers) ? 'null' : undefined,
+          defaultValue: isNullish(modifiers) ? new Present('null') : nothing,
+          visibility: nothing,
           annotations,
         }
       },
     )
 
-    if (additionalPropertiesRecord) {
-      // The mixed form: declared properties AND arbitrary extra keys in one
-      // class. Jackson's catch-all pair must sit on the backing field
-      // (@field:JsonAnySetter — deserialization writes into the map) and
-      // the getter (@get:JsonAnyGetter — serialization flattens it back);
-      // on a bare constructor val the annotations would land on the
-      // parameter, where Jackson never looks.
-      const catchAllName = 'additionalProperties' in properties
-        ? 'additionalPropertyValues'
-        : 'additionalProperties'
-
-      parameters.push({
-        name: catchAllName,
-        type: additionalPropertiesRecord,
-        defaultValue: 'mutableMapOf()',
+    // The mixed form: declared properties AND arbitrary extra keys in one
+    // class. Jackson's catch-all pair must sit on the backing field
+    // (@field:JsonAnySetter — deserialization writes into the map) and
+    // the getter (@get:JsonAnyGetter — serialization flattens it back);
+    // on a bare constructor val the annotations would land on the
+    // parameter, where Jackson never looks.
+    const catchAll = additionalPropertiesRecord
+      .map((record): KtParameterArgs[] => [{
+        name: 'additionalProperties' in properties
+          ? 'additionalPropertyValues'
+          : 'additionalProperties',
+        type: record,
+        defaultValue: new Present('mutableMapOf()'),
+        visibility: nothing,
         annotations: [
           new KtAnnotation({
             context,
             destinationPath,
             name: 'JsonAnySetter',
-            target: 'field',
-            packageName: JACKSON_ANNOTATION_PACKAGE,
+            target: new Present('field'),
+            packageName: new Present(JACKSON_ANNOTATION_PACKAGE),
           }),
           new KtAnnotation({
             context,
             destinationPath,
             name: 'JsonAnyGetter',
-            target: 'get',
-            packageName: JACKSON_ANNOTATION_PACKAGE,
+            target: new Present('get'),
+            packageName: new Present(JACKSON_ANNOTATION_PACKAGE),
           }),
         ],
-      })
-    }
+      }])
+      .valueOr([])
 
-    this.parameterList = new KtParameterList(parameters)
+    this.parameterList = new KtParameterList([...parameters, ...catchAll])
   }
 
   override toString(): string {
     // The value renders everything after the declaration head: the
     // parameter list, then the inline supertype clause (` : Pet`).
-    const supertypeClause = this.supertypes.length > 0
-      ? ` : ${this.supertypes.join(', ')}`
-      : ''
+    return `${this.parameterList}${this.supertypeClause}`
+  }
+}
 
-    return `${this.parameterList}${supertypeClause}`
+/** The sealed interfaces that a data class implements: ` : Pet, Animal`. */
+class SupertypeClause {
+  supertypes: string[]
+
+  constructor(supertypes: string[]) {
+    this.supertypes = supertypes
+  }
+
+  toString(): string {
+    return ` : ${this.supertypes.join(', ')}`
   }
 }
 
 type KotlinRecordArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<'schema'>
   generatorKey: GeneratorKey
   /**
    * Render `MutableMap` instead of `Map` — set when this record is a
@@ -304,16 +314,7 @@ export class KotlinRecord extends KtSnippet {
 
     this.mutable = mutable
 
-    // additionalProperties: true (or an empty schema) means untyped
-    // values — route to the unknown fallback, never throw.
-    this.value = schema === true || isEmpty(schema)
-      ? new KotlinUnknown({ context, destinationPath, generatorKey })
-      : toKotlinValue({
-        destinationPath,
-        schema,
-        required: true,
-        context,
-      })
+    this.value = toKotlinValue({ destinationPath, schema, required: true, context })
   }
 
   override toString(): string {

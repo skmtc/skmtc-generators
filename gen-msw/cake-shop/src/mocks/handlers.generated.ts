@@ -3,7 +3,7 @@ import {http, HttpResponse} from 'msw'
 import type {Cake} from '@/types/cake.generated.ts'
 import type {PatchApiCakesCakeIdBody} from '@/types/patchApiCakesCakeIdBody.generated.ts'
 import type {UpdateApiCakesCakeIdPhotoResponse} from '@/types/updateApiCakesCakeIdPhotoResponse.generated.ts'
-import type {Category} from '@/types/category.generated.ts'
+import type {GetApiCategoriesResponse} from '@/types/getApiCategoriesResponse.generated.ts'
 import type {NewOrder} from '@/types/newOrder.generated.ts'
 import type {Order} from '@/types/order.generated.ts'
 import type {Customer} from '@/types/customer.generated.ts'
@@ -56,7 +56,7 @@ export const putCakesCakeIdPhotoHandler = http.put<{cakeId: string}, never, Upda
   return HttpResponse.json(undefined)
 });
 
-export const getCategoriesHandler = http.get<never, never, Array<Category>>('/categories', () => {
+export const getCategoriesHandler = http.get<never, never, GetApiCategoriesResponse>('/categories', () => {
   return HttpResponse.json(undefined)
 });
 

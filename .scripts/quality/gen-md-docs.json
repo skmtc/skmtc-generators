@@ -1,23 +1,20 @@
 {
-  "functions": 170,
-  "mean": 1.78,
-  "max": 12,
-  "over": 2,
+  "functions": 172,
+  "mean": 1.45,
+  "max": 9,
+  "over": 0,
   "router": null,
   "outsideClass": {
-    "allowed": 6,
+    "allowed": 9,
     "other": [
       "ContentsEntry.ts: toEntryName",
       "ContentsEntry.ts: toIdentifierType",
       "ContentsEntry.ts: toIdentifierType",
-      "ContentsEntry.ts: toIndex",
-      "ContentsEntry.ts: toIndex",
       "TagContents.ts: toExportPath",
       "TagContents.ts: toIdentifierName",
       "TagContents.ts: toIdentifierType",
       "TagGroup.ts: toIdentifierName",
       "TagGroup.ts: toIdentifierType",
-      "TagGroup.ts: toIndex",
       "TopContents.ts: toExportPath",
       "TopContents.ts: toIdentifierName",
       "TopContents.ts: toIdentifierType",
@@ -27,12 +24,14 @@
       "paths.ts: toKebabCase",
       "paths.ts: toPathName",
       "snippets/Example.ts: toExampleBlock",
+      "snippets/Parameters.ts: isContainer",
       "snippets/Section.ts: toRequestBodySection",
       "snippets/SecuritySchemes.ts: toSchemeDetail",
       "snippets/SecuritySchemes.ts: toSchemeKind",
       "toContent.ts: toContent",
       "toContentsEntry.ts: toContentsEntry",
       "toContentsEntry.ts: toTagFolder",
+      "toContentsEntry.ts: toTagName",
       "toExample.ts: toExample"
     ]
   },
@@ -45,6 +44,6 @@
   "templates": 5,
   "imports": {
     "barrel": 0,
-    "ownPath": 95
+    "ownPath": 104
   }
 }

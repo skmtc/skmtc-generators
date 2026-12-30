@@ -1,3 +1,4 @@
+import { Present } from '@skmtc/core/Nothing'
 import type { Stringable } from '@skmtc/core/Stringable'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import {
@@ -47,11 +48,11 @@ export class SendStatement {
           callee: REQUEST,
           arguments: [
             new SwiftArgument({
-              label: METHOD_LABEL,
+              label: new Present(METHOD_LABEL),
               value: new SwiftStringLiteral(operation.method.toUpperCase()),
             }),
             new SwiftArgument({
-              label: PATH_LABEL,
+              label: new Present(PATH_LABEL),
               value: new SwiftStringLiteral(operation.path),
             }),
           ],

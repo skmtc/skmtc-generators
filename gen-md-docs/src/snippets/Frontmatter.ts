@@ -31,18 +31,15 @@ export class Frontmatter extends SnippetBase {
         operation.summary.map(
           summary => new YamlField({ context, key: 'title', value: new YamlString({ context, value: summary }) })
         ),
-        operation.operationId !== undefined
-          ? new YamlField({
-              context,
-              key: 'operationId',
-              value: new YamlString({ context, value: operation.operationId })
-            })
-          : nothing,
+        operation.operationId.map(
+          operationId =>
+            new YamlField({ context, key: 'operationId', value: new YamlString({ context, value: operationId }) })
+        ),
         new YamlField({ context, key: 'method', value: operation.method.toUpperCase() }),
         new YamlField({ context, key: 'path', value: new YamlString({ context, value: operation.path }) }),
         servers.length > 0 ? new YamlList({ context, key: 'servers', values: servers }) : nothing,
         tags.length > 0 ? new YamlList({ context, key: 'tags', values: tags }) : nothing,
-        operation.deprecated === true ? new YamlField({ context, key: 'deprecated', value: 'true' }) : nothing
+        operation.deprecated ? new YamlField({ context, key: 'deprecated', value: 'true' }) : nothing
       ],
       '\n'
     )

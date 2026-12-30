@@ -1,5 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { toScalaCirceValue } from '@skmtc/gen-scala-circe/ScalaCirce'
@@ -9,10 +9,11 @@ import { ScalaParameter } from '@skmtc/lang-scala/ScalaParameter'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
 import { toParameterTypeName } from './base.ts'
 import type { NamedParameter } from './OperationParameters.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type MethodParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The final Scala name. */
   name: string
   schema: OasSchema | OasRef<'schema'>
@@ -35,8 +36,7 @@ type MethodParameterArgs = {
 export class MethodParameter extends ScalaSnippet {
   name: string
   required: boolean
-  /** `ScalaDoc` leaves out a parameter whose description is `undefined`, so `nothing` becomes `undefined` here. */
-  description: string | undefined
+  description: Maybe<string>
   parameter: ScalaParameter
 
   constructor(
@@ -46,12 +46,13 @@ export class MethodParameter extends ScalaSnippet {
 
     this.name = name
     this.required = required
-    this.description = description.valueOr(undefined)
+    this.description = description
 
     this.parameter = new ScalaParameter({
       name,
       type: toScalaCirceValue(place)({ schema, required, destinationPath, context }),
       required,
+      defaultValue: nothing,
     })
   }
 
@@ -62,7 +63,7 @@ export class MethodParameter extends ScalaSnippet {
 
 type OperationInputArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   scope: ScalaCirceScope
   /** The name of the method, which the name of an inline enum of one value starts with. */
   methodName: string
@@ -80,7 +81,7 @@ export class OperationInput extends MethodParameter {
       destinationPath,
       name: named.name,
       schema: named.parameter.toSchema(),
-      required: named.parameter.location === 'path' || named.parameter.required === true,
+      required: named.parameter.location === 'path' || named.parameter.required,
       description: named.parameter.description,
       place: new ScalaCircePlace({
         scope,

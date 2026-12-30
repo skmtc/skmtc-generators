@@ -7,6 +7,7 @@ import {
   coerceSuffix,
   type EffectSchemaOptions,
 } from './options.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /**
  * The folder every schema and its barrel are written to, in a folder of its
@@ -35,9 +36,10 @@ export const EffectBase = toTsModelProjectionBase<
   // The model's `name` enrichment, or a name from `refName`. `ref.refPath` is
   // passed too and is not read by default.
   toIdentifierName({ ref, enrichments, options }): string {
-    const name = enrichments.subject?.name ?? sanitizeIdentifier(capitalize(camelCase(ref.refName)))
+    const setName = enrichments.subject.map(({ name }) => name)
+    const name = setName.valueOrElse(() => sanitizeIdentifier(capitalize(camelCase(ref.refName))))
 
-    assertNotReserved(name, enrichments.subject?.name ?? ref.refName)
+    assertNotReserved(name, setName.valueOr(ref.refName))
 
     return `${name}${coerceSuffix(options)}`
   },
@@ -47,7 +49,7 @@ export const EffectBase = toTsModelProjectionBase<
   // One file per model under SCHEMA_ROOT. `this` is this base's config, so
   // the file follows the base's own name. A projection that overrides
   // toIdentifierName keeps this file unless it overrides toExportPath too.
-  toExportPath({ ref, enrichments, variant, options }): string {
+  toExportPath({ ref, enrichments, variant, options, toWorkspacePath }): WorkspacePath {
     const name = this.toIdentifierName({
       ref,
       enrichments,
@@ -55,7 +57,7 @@ export const EffectBase = toTsModelProjectionBase<
       options,
     })
 
-    return `${SCHEMA_ROOT}/${decapitalize(name)}.generated.ts`
+    return toWorkspacePath(`${SCHEMA_ROOT}/${decapitalize(name)}.generated.ts`)
   },
 })
 

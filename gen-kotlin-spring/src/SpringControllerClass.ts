@@ -1,7 +1,10 @@
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
+import { toGeneratorEnrichment } from '@skmtc/core/readEnrichments'
+import { nothing, Present } from '@skmtc/core/Nothing'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { KtAnnotation, KtParameterList } from '@skmtc/lang-kotlin'
-import { SpringControllerClassBase, toApiTag, toServiceName } from './base.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
+import { SpringControllerClassBase, type TagParams, toServiceName } from './base.ts'
+import { generatorConfigSchema } from './enrichments.ts'
+import denoJson from '../deno.json' with { type: 'json' }
 import { WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
 
 /**
@@ -15,38 +18,40 @@ export class SpringControllerClass extends SpringControllerClassBase {
   annotations: KtAnnotation[]
   constructorParameters: KtParameterList
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs<TagParams>) {
     super(args)
 
     const destinationPath = this.settings.exportPath
-    const { routePrefix } = this.settings.enrichments.generator
+    // An Index has no subject, so it reads the settings of the generator itself.
+    const { routePrefix } = toGeneratorEnrichment(this.context, denoJson.name, generatorConfigSchema)
+
+    // Spring joins a class-level mapping to each method's, so the prefix
+    // is stated once per controller and every method's mapping stays exactly
+    // the path the document declares.
+    const requestMapping = routePrefix.map(prefix =>
+      new KtAnnotation({
+        context: this.context,
+        destinationPath,
+        name: 'RequestMapping',
+        target: nothing,
+        packageName: new Present(WEB_BIND_ANNOTATION_PACKAGE),
+        args: [`"${prefix}"`]
+      })
+    )
 
     this.annotations = [
       new KtAnnotation({
         context: this.context,
         destinationPath,
         name: 'RestController',
-        packageName: WEB_BIND_ANNOTATION_PACKAGE
-      })
+        target: nothing,
+        packageName: new Present(WEB_BIND_ANNOTATION_PACKAGE)
+      }),
+      ...requestMapping.map(annotation => [annotation]).valueOr([])
     ]
 
-    // Spring joins a class-level mapping to each method's, so the prefix
-    // is stated once per controller and every method's mapping stays exactly
-    // the path the document declares.
-    if (routePrefix) {
-      this.annotations.push(
-        new KtAnnotation({
-          context: this.context,
-          destinationPath,
-          name: 'RequestMapping',
-          packageName: WEB_BIND_ANNOTATION_PACKAGE,
-          args: [`"${routePrefix}"`]
-        })
-      )
-    }
-
     this.constructorParameters = new KtParameterList([
-      { name: 'service', type: toServiceName(toApiTag(args.operation.tags)), visibility: 'private' }
+      { name: 'service', type: toServiceName(args.params.tag), defaultValue: nothing, visibility: new Present('private') }
     ])
   }
 

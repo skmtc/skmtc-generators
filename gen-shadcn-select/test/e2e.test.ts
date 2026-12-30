@@ -20,6 +20,7 @@ Deno.test('e2e - artifact keys are forward-slash paths under basePath', () => {
   assertEquals(Object.keys(artifacts).sort(), [
     'src/inputs/UsersSelect.generated.tsx',
     'src/services/useGetApiUsers.generated.ts',
+    'src/types/getApiUsersResponse.generated.ts',
     'src/types/user.generated.ts'
   ])
 })
@@ -46,4 +47,29 @@ Deno.test('e2e - an operation whose list items are not objects is skipped', () =
     Object.keys(listArtifacts).filter(path => path.startsWith('src/inputs/')),
     ['src/inputs/UsersSelect.generated.tsx']
   )
+})
+
+const toSelect = (input: unknown): string => {
+  const { artifacts } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-shadcn-select',
+    entry: ShadcnSelectApiEntry,
+    document: operationDocument,
+    enrichments: { '/users': { get: { main: { input } } } }
+  })
+
+  return artifacts['src/inputs/UsersSelect.generated.tsx']
+}
+
+Deno.test('e2e - the input setting picks the value of an option, and the component that renders it', () => {
+  const schemaPath = ['SuccessResponse', 'name']
+  const module = { exportName: 'UserName', exportPath: '@/formatters/UserName.tsx' }
+
+  assertStringIncludes(artifacts['src/inputs/UsersSelect.generated.tsx'], '{item.id}\n')
+  assertStringIncludes(toSelect({ moduleSelect: { schemaPath } }), '{item.name}\n')
+
+  const formatted = toSelect({ moduleSelect: { schemaPath, module } })
+
+  assertStringIncludes(formatted, "import {UserName} from '@/formatters/UserName.tsx'")
+  assertStringIncludes(formatted, '<UserName\n        value={item.name}\n      />')
 })

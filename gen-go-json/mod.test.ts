@@ -8,6 +8,7 @@
  *
  * `test/typecheck.test.ts` compiles this same output with `go vet`.
  */
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { CustomValue } from '@skmtc/core/CustomValue'
 import { GenerateContext } from '@skmtc/core/GenerateContext'
@@ -255,7 +256,7 @@ Deno.test('an object that another generator gives with no $ref is a struct in pl
     toGeneratorConfigMap: () => ({ [goJsonEntry.id]: goJsonEntry }),
   })
 
-  const destinationPath = '@/orders/holder.generated.go'
+  const destinationPath = normalizeWorkspacePath('@/orders/holder.generated.go')
 
   // The parser gives no such schema where a type is written: each object of
   // a document is a component.
@@ -311,4 +312,39 @@ Deno.test('a property name that encoding/json does not read stops the run', () =
 
   assertStringIncludes(report, '#/components/schemas/Reading has the property')
   assertStringIncludes(report, 'encoding/json cannot read from a struct tag')
+})
+
+/** An object with each form of `additionalProperties`, with no property and with one. */
+const mapFixture = {
+  openapi: '3.1.0',
+  info: { title: 'Map fixture', version: '0.0.1' },
+  paths: {},
+  components: {
+    schemas: {
+      Absent: { type: 'object' },
+      Closed: { type: 'object', additionalProperties: false },
+      Open: { type: 'object', additionalProperties: true },
+      Empty: { type: 'object', additionalProperties: {} },
+      Counts: { type: 'object', additionalProperties: { type: 'integer' } },
+      ClosedFields: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties: false },
+      OpenFields: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties: true },
+      EmptyFields: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties: {} },
+      PlainFields: { type: 'object', properties: { id: { type: 'string' } } },
+    },
+  },
+}
+
+Deno.test('each form of additionalProperties gives its map, and a struct has none', () => {
+  const { artifacts, manifest } = generate(mapFixture)
+
+  assertNoResultErrors(manifest)
+
+  assertStringIncludes(artifacts['orders/absent.generated.go'], 'type Absent = map[string]any\n')
+  assertStringIncludes(artifacts['orders/closed.generated.go'], 'type Closed = map[string]any\n')
+  assertStringIncludes(artifacts['orders/open.generated.go'], 'type Open = map[string]any\n')
+  assertStringIncludes(artifacts['orders/empty.generated.go'], 'type Empty = map[string]any\n')
+  assertStringIncludes(artifacts['orders/counts.generated.go'], 'type Counts = map[string]int64\n')
+  // `true` and `{}` mean the same.
+  assertEquals(artifacts['orders/open_fields.generated.go'].includes('map['), false)
+  assertEquals(artifacts['orders/empty_fields.generated.go'].includes('map['), false)
 })

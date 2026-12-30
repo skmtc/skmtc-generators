@@ -3,14 +3,14 @@ import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasParameterLocation } from '@skmtc/core/OasParameterTypes'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import { toZodValue, ZodProjection } from '@skmtc/gen-zod'
-import { createVariable, defineAndRegister } from '@skmtc/lang-typescript'
-import { toInputSchemaName } from './base.ts'
+import { ZodProjection } from '@skmtc/gen-zod'
+import { InputSchema } from './InputSchema.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RouteInputsArgs = {
   context: GenerateContextType
   operation: OasOperation
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /** The parts of a request `@hono/zod-validator` can check. */
@@ -44,8 +44,7 @@ const parameterParts: { location: OasParameterLocation; target: ValidationTarget
  * each location that has any, and the body.
  *
  * - Parameters and the fields of a URL-encoded form arrive as text. Their
- *   schema is gen-zod's with `coerce`, which reads a number and a boolean
- *   from text. It is defined in the route's file.
+ *   schema is an `InputSchema`, defined in the route's file.
  * - A JSON body is a model of gen-zod. A body that offers JSON is read as
  *   JSON.
  * - A body under any other media type has no parser, so it is `streamed`:
@@ -53,20 +52,17 @@ const parameterParts: { location: OasParameterLocation; target: ValidationTarget
  *   them: its parts can be files, which a schema of gen-zod refuses.
  *
  * Each part is in three places of the output: the route's validators, the
- * handler's input type and the call of the handler. This class reads the
- * operation once for the three. It renders nothing.
+ * handler's input type and the call of the handler. This class is how each
+ * of them reads the operation. An insert is made once, so a second read
+ * defines nothing. It renders nothing.
  */
 export class RouteInputs {
   validated: ValidatedPart[]
   streamed: boolean
 
   constructor({ context, operation, destinationPath }: RouteInputsArgs) {
-    const json = operation.toRequestBody(({ schema }) => schema)
-
-    const form = operation.toRequestBody(
-      ({ schema }) => schema,
-      'application/x-www-form-urlencoded',
-    )
+    const json = operation.toRequestBodySchema()
+    const form = operation.toRequestBodySchema('application/x-www-form-urlencoded')
 
     const parameters: TextPart[] = parameterParts
       .filter(({ location }) => operation.toParams([location]).length > 0)
@@ -76,41 +72,29 @@ export class RouteInputs {
         schema: operation.toParametersObject([location]),
       }))
 
-    const forms: TextPart[] = json === undefined && form !== undefined
-      ? [{ target: 'form', key: 'body', schema: form }]
+    const forms = json.isNothing()
+      ? form.map((schema): TextPart[] => [{ target: 'form', key: 'body', schema }]).valueOr([])
       : []
 
     const text: ValidatedPart[] = [...parameters, ...forms].map(({ target, key, schema }) => ({
       target,
       key,
-      schemaName: defineAndRegister(context, {
-        identifier: createVariable(toInputSchemaName(operation, key)),
-        // A form body is often a `$ref`, and a reference to a model does not
-        // coerce. So the schema is resolved and defined here.
-        value: toZodValue({
-          schema: schema.resolve(),
-          required: true,
-          destinationPath,
-          context,
-          coerce: true,
-        }),
-        destinationPath,
-      }).identifier.name,
+      schemaName: context.insert({
+        projection: InputSchema,
+        params: { operation, key, schema, exportPath: destinationPath },
+      }).toName(),
     }))
 
-    const body: ValidatedPart[] = json === undefined ? [] : [{
-      target: 'json',
-      key: 'body',
-      schemaName: context.insertNormalizedModel(ZodProjection, {
-        schema: json,
-        fallbackName: toInputSchemaName(operation, 'body'),
-        destinationPath,
-      }).identifier.name,
-    }]
+    const body = json
+      .map((ref): ValidatedPart[] => [{
+        target: 'json',
+        key: 'body',
+        schemaName: context.insert({ projection: ZodProjection, ref, destinationPath }).toName(),
+      }])
+      .valueOr([])
 
     this.validated = [...text, ...body]
 
-    this.streamed = json === undefined && form === undefined &&
-      operation.requestBody !== undefined
+    this.streamed = json.isNothing() && form.isNothing() && !operation.requestBody.isNothing()
   }
 }

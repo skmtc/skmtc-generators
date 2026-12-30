@@ -7,12 +7,13 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toPydanticType } from './Pydantic.ts'
 import { applyModifiers } from './modifiers.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type PydanticArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   items: OasSchema | OasRef<'schema'>
-  schema?: OasSchema | OasRef<'schema'>
+  schema: OasSchema | OasRef<'schema'>
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -27,7 +28,7 @@ export class PydanticArray extends PySnippet {
     { context, generatorKey, destinationPath, items, modifiers, schema }:
       PydanticArrayArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
 

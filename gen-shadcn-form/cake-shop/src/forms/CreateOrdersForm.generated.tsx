@@ -50,7 +50,7 @@ export const CreateOrdersForm = (props: CreateOrdersFormProps) => {
       label="customerId"
     />
 <ListInput
-      label="undefined"
+      label="items"
       lens={lens.focus(`items`).defined()}
       headers={['cakeId', 'quantity', 'message']}
       itemName="items"

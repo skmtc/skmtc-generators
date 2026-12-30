@@ -6,12 +6,13 @@ import type { OasString } from '@skmtc/core/OasString'
 import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { applyModifiers } from './modifiers.ts'
 import { PydanticLiteral } from './PydanticLiteral.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type PydanticStringArgs = {
   context: GenerateContextType
   stringSchema: OasString
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
@@ -70,7 +71,7 @@ const formatTypes: ReadonlyMap<string, { module: string; name: string }> =
 
 type PydanticStringFormatArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   format: Maybe<string>
 }
 

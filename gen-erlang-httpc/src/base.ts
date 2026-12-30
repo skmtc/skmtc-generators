@@ -55,7 +55,7 @@ export class Service {
   path: string
 
   constructor(operation: OasOperation) {
-    this.tag = operation.tags?.[0] ?? 'default'
+    this.tag = operation.tags[0] ?? 'default'
     this.name = `${new ErlangName(this.tag).toAtom()}_api`
     this.path = `@/${this.name}.erl`
   }
@@ -97,5 +97,5 @@ export const ServiceFunctionBase = toErlangOasOperationProjectionBase<
   }),
 
   // Each function of a service is in the file of that service.
-  toExportPath: ({ operation }) => new Service(operation).path,
+  toExportPath: ({ operation, toWorkspacePath }) => toWorkspacePath(new Service(operation).path),
 })

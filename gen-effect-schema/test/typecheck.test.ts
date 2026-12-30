@@ -308,7 +308,7 @@ Deno.test({
     })
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 32)
+    assertEquals(Object.keys(artifacts).length, 34)
 
     assertEquals(await checkGenerated({ artifacts, imports: { effect: EFFECT } }), [])
   },

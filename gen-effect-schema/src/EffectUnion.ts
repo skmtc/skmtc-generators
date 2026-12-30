@@ -1,9 +1,8 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
-import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { Maybe } from '@skmtc/core/Nothing'
+import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toEffectValueImpl } from './Effect.ts'
 import {
@@ -12,14 +11,12 @@ import {
   libImports,
 } from './modifiers.ts'
 import { LIB, LIB_MODULE } from './lib.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type EffectUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
-  members: (OasSchema | OasRef<'schema'>)[]
-  /** The originating union schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
-  discriminator?: OasDiscriminator
+  destinationPath: WorkspacePath
+  schema: OasUnion
   modifiers: EffectModifiers
   generatorKey: GeneratorKey
   coerce?: boolean
@@ -33,7 +30,7 @@ export class EffectUnion extends TsSnippet {
    * has no discriminated form — it picks the member by decoding, and
    * a literal tag on each member narrows the type the same way.
    */
-  discriminator: string | undefined
+  discriminator: Maybe<string>
   modifiers: EffectModifiers
 
   constructor(
@@ -41,16 +38,14 @@ export class EffectUnion extends TsSnippet {
       context,
       generatorKey,
       destinationPath,
-      members,
-      discriminator,
       modifiers,
       coerce = false,
       schema,
     }: EffectUnionArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
-    this.members = members.map((member) =>
+    this.members = schema.members.map((member) =>
       toEffectValueImpl({
         destinationPath,
         schema: member,
@@ -60,7 +55,7 @@ export class EffectUnion extends TsSnippet {
       })
     )
 
-    this.discriminator = discriminator?.propertyName
+    this.discriminator = schema.discriminator.map(({ propertyName }) => propertyName)
     this.modifiers = modifiers
 
     this.register({

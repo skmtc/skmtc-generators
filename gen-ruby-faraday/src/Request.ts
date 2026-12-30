@@ -1,5 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -21,10 +21,11 @@ import { RubySymbol } from '@skmtc/lang-ruby/RubySymbol'
 import { toStringLiteral } from '@skmtc/lang-ruby/toStringLiteral'
 import { BODY } from './base.ts'
 import type { OperationParameters, Parameter } from './OperationParameters.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RequestBodyArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
   required: boolean
   description: Maybe<string>
@@ -48,7 +49,7 @@ export class RequestBody extends RubySnippet {
   /** The argument of the call that sends the body: `body: body.as_json`. */
   argument: RubyKeywordArgument
   /** The argument that names a media type other than the client's own. */
-  contentType: RubyKeywordArgument | undefined
+  contentType: Maybe<RubyKeywordArgument>
 
   constructor(
     { context, destinationPath, schema, required, description, contentType }:
@@ -74,11 +75,13 @@ export class RequestBody extends RubySnippet {
 
     // The client sends `application/json` when a method names no type.
     this.contentType = contentType === 'application/json'
-      ? undefined
-      : new RubyKeywordArgument({
-        name: 'content_type',
-        value: new ContentType(contentType),
-      })
+      ? nothing
+      : new Present(
+        new RubyKeywordArgument({
+          name: 'content_type',
+          value: new ContentType(contentType),
+        }),
+      )
   }
 
   override toString(): string {
@@ -102,7 +105,7 @@ class ContentType {
 type RequestCallArgs = {
   operation: OasOperation
   parameters: OperationParameters
-  body: RequestBody | undefined
+  body: Maybe<RequestBody>
 }
 
 /**
@@ -128,7 +131,7 @@ export class RequestCall {
     this.call = new RubySend({
       subject: new RubyInstanceVariable('client'),
       method: 'request',
-      arguments: new RubyArguments([
+      arguments: new Present(new RubyArguments([
         new RubyKeywordArgument({
           name: 'method',
           value: new RubySymbol(operation.method),
@@ -144,13 +147,11 @@ export class RequestCall {
             ),
           }),
         }),
-        new SentValues({ name: 'query', parameters: parameters.query })
-          .argument,
-        new SentValues({ name: 'headers', parameters: parameters.header })
-          .argument,
-        body?.argument,
-        body?.contentType,
-      ]),
+        new SentValues({ name: 'query', parameters: parameters.query }).argument,
+        new SentValues({ name: 'headers', parameters: parameters.header }).argument,
+        body.map(({ argument }) => argument),
+        body.map(({ contentType }) => contentType),
+      ])),
     })
   }
 
@@ -191,18 +192,20 @@ type SentValuesArgs = {
  * argument.
  */
 class SentValues {
-  argument: RubyKeywordArgument | undefined
+  argument: Maybe<RubyKeywordArgument>
 
   constructor({ name, parameters }: SentValuesArgs) {
     this.argument = parameters.length === 0
-      ? undefined
-      : new RubyKeywordArgument({
-        name,
-        value: new RubyHash(
-          parameters.map(({ key, value }) =>
-            new RubyPair({ key, value: value.encode })
+      ? nothing
+      : new Present(
+        new RubyKeywordArgument({
+          name,
+          value: new RubyHash(
+            parameters.map(({ key, value }) =>
+              new RubyPair({ key, value: value.encode })
+            ),
           ),
-        ),
-      })
+        }),
+      )
   }
 }

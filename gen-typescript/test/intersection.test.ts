@@ -2,6 +2,7 @@
  * An `allOf` that keeps a `$ref` reaches the router as an intersection. It
  * renders each member, joined with `&`.
  */
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { OasIntersection } from '@skmtc/core/OasIntersection'
 import { OasObject } from '@skmtc/core/OasObject'
@@ -22,7 +23,7 @@ import { fillers } from '@skmtc/core/testing'
 const renderIntersection = (members: OasIntersection['members']): string =>
   `${toTsValue({
     schema: new OasIntersection({ ...fillers.OasIntersection, members }),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     required: true,
     context: toGenerateContext()
   })}`
@@ -30,7 +31,7 @@ const renderIntersection = (members: OasIntersection['members']): string =>
 // skmtc-generators#151: core keeps a `oneOf` member that closes a cycle as
 // the parent's empty object and the ref. The empty object rendered as
 // `Record<string, never>` and turned each property of the ref into `never`.
-Deno.test('an open empty object beside a oneOf member that closes a cycle is left out', () => {
+Deno.test('an empty object beside a oneOf member that closes a cycle is left out', () => {
   const { artifacts } = runE2eFixture({
     id: '@skmtc/gen-typescript',
     entry: typescriptEntry,
@@ -49,7 +50,7 @@ Deno.test('an open empty object beside a oneOf member that closes a cycle is lef
   )
 })
 
-Deno.test('a closed empty object beside a oneOf member that closes a cycle stays', () => {
+Deno.test('an empty object with additionalProperties: false beside a oneOf member that closes a cycle is left out too', () => {
   const { artifacts } = runE2eFixture({
     id: '@skmtc/gen-typescript',
     entry: typescriptEntry,
@@ -58,7 +59,7 @@ Deno.test('a closed empty object beside a oneOf member that closes a cycle stays
 
   assertStringIncludes(
     artifacts['src/types/closedFieldOneOfMerged1.generated.ts'],
-    `export type ClosedFieldOneOfMerged1 = (Record<string, never>) & (ClosedArrayField);`
+    `export type ClosedFieldOneOfMerged1 = ClosedArrayField;`
   )
 })
 
@@ -67,8 +68,8 @@ Deno.test('a closed empty object beside a oneOf member that closes a cycle stays
 Deno.test('TsIntersection without members renders each member of the schema', () => {
   const intersection = new TsIntersection({
     context: toGenerateContext(),
-    destinationPath: '/test',
-    modifiers: { required: true },
+    destinationPath: normalizeWorkspacePath('/test'),
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' }),
     schema: new OasIntersection({ ...fillers.OasIntersection, members: [new OasObject({ ...fillers.OasObject, properties: {} })] })
   })

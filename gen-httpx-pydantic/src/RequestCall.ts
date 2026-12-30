@@ -1,3 +1,4 @@
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import {
   PyCall,
   PyDict,
@@ -10,6 +11,7 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasParameterLocation } from '@skmtc/core/OasParameterTypes'
 import type { Stringable } from '@skmtc/core/Stringable'
+import type { MethodParameter } from './MethodParameter.ts'
 import type { NamedParameter, OperationParameters } from './OperationParameters.ts'
 import type { SuccessResponses } from './SuccessResponses.ts'
 
@@ -26,7 +28,7 @@ type RequestCallArgs = {
   parameters: OperationParameters
   /** `return`, or `return await` in an `async def`. */
   returns: string
-  hasBody: boolean
+  body: Maybe<MethodParameter>
   /** The type that the response is parsed into. */
   responseType: Stringable
   responses: SuccessResponses
@@ -60,7 +62,7 @@ export class RequestCall extends PySnippet {
       operation,
       parameters,
       returns,
-      hasBody,
+      body,
       responseType,
       responses,
     }: RequestCallArgs,
@@ -77,11 +79,9 @@ export class RequestCall extends PySnippet {
         ...parameterGroups.map(({ location, keyword }) =>
           new ParameterGroup({ keyword, parameters: parameters.in(location) })
         ).filter((group) => group.parameters.length > 0),
-        hasBody
-          ? new PyKeywordArgument({ name: 'body', value: 'body' })
-          : undefined,
+        body.map(() => new PyKeywordArgument({ name: 'body', value: 'body' })),
         new PyKeywordArgument({ name: 'cast_to', value: responseType }),
-        responses.canBeEmpty ? new ResponseBodies(responses) : undefined,
+        responses.canBeEmpty ? new ResponseBodies(responses) : nothing,
       ],
     })
   }

@@ -398,6 +398,11 @@ Deno.test('the other keys of an object are changed when their values have two fo
           properties: { id: { type: 'string' } },
           additionalProperties: false,
         },
+        Open: {
+          type: 'object',
+          properties: { id: { type: 'string' } },
+          additionalProperties: true,
+        },
       },
     },
   })
@@ -420,6 +425,11 @@ Deno.test('the other keys of an object are changed when their values have two fo
   assertStringIncludes(
     artifacts['orders/models/closed.generated.rb'],
     'Closed = ::Data.define(:id) do',
+  )
+  // `true` says nothing about the values, which stay as they are.
+  assertStringIncludes(
+    artifacts['orders/models/open.generated.rb'],
+    'additional_properties: hash.except("id")\n',
   )
 })
 
@@ -1034,7 +1044,7 @@ Deno.test('a class whose members are all required has no initialize', async () =
   )
 })
 
-Deno.test('a component that is an array of itself fails the run, and the message names the model that refers to it', async () => {
+Deno.test('a component that is an array or a map of itself ends at the reference that closes the cycle', async () => {
   const { artifacts, manifest } = await generate({
     openapi: '3.0.3',
     info: { title: 'Tree fixture', version: '0.0.1' },
@@ -1042,22 +1052,65 @@ Deno.test('a component that is an array of itself fails the run, and the message
     components: {
       schemas: {
         Tree: { type: 'array', items: { $ref: '#/components/schemas/Tree' } },
+        // A cycle of two components, with a map in it.
+        Shelf: { type: 'object', additionalProperties: { $ref: '#/components/schemas/Row' } },
+        Row: { type: 'array', items: { $ref: '#/components/schemas/Shelf' } },
+        // A class has a name, so a cycle through one renders in full.
+        Forest: { type: 'array', items: { $ref: '#/components/schemas/Holder' } },
         Holder: {
           type: 'object',
-          properties: { tree: { $ref: '#/components/schemas/Tree' } },
+          properties: {
+            tree: { $ref: '#/components/schemas/Tree' },
+            shelf: { $ref: '#/components/schemas/Shelf' },
+            forest: { $ref: '#/components/schemas/Forest' },
+          },
         },
       },
     },
   })
 
-  // The README has this as a limit. This test fails when the engine starts
-  // to end such a cycle.
-  assertEquals(Object.keys(artifacts), [])
+  // The trap: Ruby has no name for `Tree`, so each reference to it is
+  // written in place, and a cycle of those followed itself until the stack
+  // was full.
+  assertEquals(manifest.parseIssues, [])
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
 
-  const issues = JSON.stringify(manifest.parseIssues)
+  const holder = artifacts['orders/models/holder.generated.rb']
 
-  assertStringIncludes(issues, 'Maximum call stack size exceeded')
-  assertStringIncludes(issues, 'Holder')
+  assertStringIncludes(holder, '[r] tree\n    #   @return [Array<Object>, nil]')
+  assertStringIncludes(holder, '[r] shelf\n    #   @return [Hash{String => Array<Object>}, nil]')
+  assertStringIncludes(holder, '[r] forest\n    #   @return [Array<Holder>, nil]')
+
+  // `JSON.parse` gives the arrays inside `Tree` as they are.
+  assertStringIncludes(holder, 'tree: hash["tree"]')
+})
+
+Deno.test('two components that only refer to each other give Object, and the parse warning names the loop', async () => {
+  const { artifacts, manifest } = await generate({
+    openapi: '3.0.3',
+    info: { title: 'Loop fixture', version: '0.0.1' },
+    paths: {},
+    components: {
+      schemas: {
+        LoopA: { $ref: '#/components/schemas/LoopB' },
+        LoopB: { $ref: '#/components/schemas/LoopA' },
+        Holder: {
+          type: 'object',
+          properties: { loop: { $ref: '#/components/schemas/LoopA' } },
+        },
+      },
+    },
+  }, {
+    // Keeps the loop. By default the parser removes it.
+    parse: { danglingRefs: ['schema'] },
+  })
+
+  assertEquals(manifest.parseIssues.map(({ type }) => type), ['DANGLING_REF', 'DANGLING_REF'])
+  assertStringIncludes(manifest.parseIssues[0].message, 'leads into a loop of $refs')
+  assertStringIncludes(
+    artifacts['orders/models/holder.generated.rb'],
+    '[r] loop\n    #   @return [Object, nil]',
+  )
 })
 
 Deno.test('an optional member can send the null of its inline object', async () => {
@@ -1131,4 +1184,29 @@ Deno.test('a union does not render a member that Ruby has no form for', async ()
     artifacts['orders/models/holder.generated.rb'],
     '@!attribute [r] json\n    #   @return [Object, nil]',
   )
+})
+
+Deno.test('additionalProperties of `true` and of `{}` give the same output, alone and beside properties', async () => {
+  const toOpen = async (additionalProperties: true | Record<string, never>) => {
+    const { artifacts } = await generate({
+      openapi: '3.1.0',
+      info: { title: 'Open objects', version: '0.0.1' },
+      paths: {},
+      components: {
+        schemas: {
+          Labels: { type: 'object', additionalProperties },
+          Cake: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties },
+          Holder: { type: 'object', properties: { labels: { $ref: '#/components/schemas/Labels' } } },
+        },
+      },
+    })
+
+    return artifacts
+  }
+
+  const open = await toOpen(true)
+
+  assertStringIncludes(open['orders/models/holder.generated.rb'], 'Hash{String => Object}')
+  assertStringIncludes(open['orders/models/cake.generated.rb'], 'additional_properties: hash.except("id")')
+  assertEquals(await toOpen({}), open)
 })

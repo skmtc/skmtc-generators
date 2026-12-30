@@ -9,10 +9,11 @@ import { type ErlangJsonValue, toErlangJsonValue } from './ErlangJson.ts'
 import type { ErlangJsonDecoder } from './ErlangJsonDecoder.ts'
 import { ErlangJsonNull, ErlangJsonNullable } from './ErlangJsonNullable.ts'
 import { ErlangJsonPass } from './ErlangJsonScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ErlangJsonArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasArray
   modifiers: Modifiers
   generatorKey: GeneratorKey

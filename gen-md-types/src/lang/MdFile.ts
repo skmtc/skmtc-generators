@@ -2,10 +2,11 @@ import { CodeFileBase } from '@skmtc/core/CodeFileBase'
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { ImportBase } from '@skmtc/core/ImportBase'
 import type { ReExportBase } from '@skmtc/core/ReExportBase'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { MdFileIndex } from './MdFileIndex.ts'
 
 type MdFileArgs = {
-  path: string
+  path: WorkspacePath
 }
 
 /**

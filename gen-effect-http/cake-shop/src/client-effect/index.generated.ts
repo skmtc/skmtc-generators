@@ -6,7 +6,7 @@ export  { patchApiCakesCakeId, PatchApiCakesCakeIdParams } from '@/client-effect
 export  { deleteApiCakesCakeId, DeleteApiCakesCakeIdParams } from '@/client-effect/deleteApiCakesCakeId.generated.ts'
 export  { getApiCakesCakeIdPhoto, GetApiCakesCakeIdPhotoParams } from '@/client-effect/getApiCakesCakeIdPhoto.generated.ts'
 export  { updateApiCakesCakeIdPhoto, UpdateApiCakesCakeIdPhotoParams } from '@/client-effect/updateApiCakesCakeIdPhoto.generated.ts'
-export  { getApiCategories, GetApiCategoriesParams, GetApiCategoriesResponse } from '@/client-effect/getApiCategories.generated.ts'
+export  { getApiCategories, GetApiCategoriesParams } from '@/client-effect/getApiCategories.generated.ts'
 export  { createApiOrders, CreateApiOrdersParams } from '@/client-effect/createApiOrders.generated.ts'
 export  { getApiOrdersOrderId, GetApiOrdersOrderIdParams } from '@/client-effect/getApiOrdersOrderId.generated.ts'
 export  { createApiOrdersOrderIdCancel, CreateApiOrdersOrderIdCancelParams } from '@/client-effect/createApiOrdersOrderIdCancel.generated.ts'

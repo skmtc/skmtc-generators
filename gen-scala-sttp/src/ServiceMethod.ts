@@ -1,8 +1,9 @@
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import { type Maybe, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { ScalaCircePlace } from '@skmtc/gen-scala-circe/ScalaCircePlace'
 import { FileScope } from '@skmtc/gen-scala-circe/ScalaCirceScope'
-import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
+import { ScalaDocText } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaMethod } from '@skmtc/lang-scala/ScalaMethod'
 import {
   BODY,
@@ -10,16 +11,14 @@ import {
   REQUEST_TYPE,
   toBodyTypeName,
   toResponseTypeName,
-  toServiceMethodBase,
+  ServiceMethodBase,
 } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodParameter, OperationInput } from './MethodParameter.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { RequestType, ResponseDiscard, ResponseRead } from './ResponseSteps.ts'
-import { Service } from './Service.ts'
 import { ServiceRequest } from './ServiceRequest.ts'
 
-const ServiceMethodBase = toServiceMethodBase(Service)
 
 /**
  * The method of an operation: a member of its service.
@@ -54,7 +53,7 @@ const ServiceMethodBase = toServiceMethodBase(Service)
  */
 export class ServiceMethod extends ServiceMethodBase {
   // The comment above the declaration: Scala's definition reads it here.
-  doc: ScalaDoc
+  description: Present<ScalaDocText>
   value: ScalaMethod
 
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
@@ -72,8 +71,8 @@ export class ServiceMethod extends ServiceMethodBase {
         context,
         destinationPath,
         name: BODY,
-        schema,
-        required: requestBody.required === true,
+        schema: schema.origin === 'root' ? schema.resolve() : schema,
+        required: requestBody.required,
         description: requestBody.description,
         place: new ScalaCircePlace({ scope, name: toBodyTypeName(methodName) }),
       })
@@ -81,21 +80,26 @@ export class ServiceMethod extends ServiceMethodBase {
 
     const inputs = [
       ...parameters.path.map((named) => new OperationInput({ context, destinationPath, scope, methodName, named })),
-      ...[body].flatMap((input) => input ?? []),
+      ...body.map((input) => [input]).valueOr([]),
       ...parameters.query.map((named) => new OperationInput({ context, destinationPath, scope, methodName, named })),
       ...parameters.header.map((named) => new OperationInput({ context, destinationPath, scope, methodName, named })),
     ]
 
-    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
+    const response = operation
+      .toSuccessSchema()
+      .map((ref) =>
+        new ResponseRead({
+          context,
+          destinationPath,
+          schema: ref.origin === 'root' ? ref.resolve() : ref,
+          place: new ScalaCircePlace({ scope, name: toResponseTypeName(methodName) }),
+        })
+      )
+      .valueOrElse(() => new ResponseDiscard())
 
-    const response = responseSchema === undefined ? new ResponseDiscard() : new ResponseRead({
-      context,
-      destinationPath,
-      schema: responseSchema,
-      place: new ScalaCircePlace({ scope, name: toResponseTypeName(methodName) }),
-    })
-
-    this.doc = new ScalaDoc({ description: new MethodSummary(operation), params: inputs })
+    this.description = new Present(
+      new ScalaDocText({ description: new Present(new MethodSummary(operation)), params: inputs }),
+    )
 
     this.value = new ScalaMethod({
       parameters: [
@@ -125,14 +129,13 @@ export class ServiceMethod extends ServiceMethodBase {
  */
 class MethodSummary {
   /** The summary and a blank line, or nothing for an operation with no summary. */
-  summary: SummaryText | NoSummary
+  summary: Maybe<SummaryText>
   route: Route
 
   constructor(operation: OasOperation) {
     this.summary = operation.summary
       .or(operation.description)
       .map((text) => new SummaryText(text))
-      .valueOr(new NoSummary())
     this.route = new Route(operation)
   }
 
@@ -153,13 +156,6 @@ class SummaryText {
     return `${this.text}
 
 `
-  }
-}
-
-/** An operation with no summary or description: the comment holds its route only. */
-class NoSummary {
-  toString(): string {
-    return ''
   }
 }
 

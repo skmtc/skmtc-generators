@@ -3,6 +3,7 @@ import { PySnippet, PySubscript } from '@skmtc/lang-python'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -10,14 +11,14 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toPydanticType } from './Pydantic.ts'
 import { applyModifiers } from './modifiers.ts'
 import { PydanticModel } from './PydanticModel.ts'
-import { PydanticUnknown } from './PydanticScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** An object that names no property and no record. */
 const EMPTY_OBJECT = 'dict[str, object]'
 
 type PydanticObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -34,8 +35,8 @@ type PydanticObjectArgs = {
 export class PydanticObject extends PySnippet {
   type = 'object' as const
   // Part of the TypeSystemObject contract: a type position has no properties.
-  objectProperties = null
-  recordProperties: PydanticDict | null
+  objectProperties = nothing
+  recordProperties: Maybe<PydanticDict>
   modifiers: Modifiers
 
   constructor(
@@ -56,20 +57,13 @@ export class PydanticObject extends PySnippet {
 
     this.modifiers = modifiers
 
-    const { additionalProperties } = objectSchema
-
-    this.recordProperties = additionalProperties
-      ? new PydanticDict({
-        context,
-        generatorKey,
-        destinationPath,
-        schema: additionalProperties,
-      })
-      : null
+    this.recordProperties = objectSchema.additionalProperties.map((schema) =>
+      new PydanticDict({ context, generatorKey, destinationPath, schema })
+    )
   }
 
   override toString(): string {
-    return applyModifiers(this.recordProperties ?? EMPTY_OBJECT, this.modifiers)
+    return applyModifiers(this.recordProperties.valueOr(EMPTY_OBJECT), this.modifiers)
   }
 }
 
@@ -83,8 +77,8 @@ export class PydanticObject extends PySnippet {
  */
 export class PydanticDeclaredObject extends PySnippet {
   type = 'object' as const
-  objectProperties: PydanticModel | null
-  recordProperties: PydanticDict | null
+  objectProperties: Maybe<PydanticModel>
+  recordProperties: Maybe<PydanticDict>
   modifiers: Modifiers
 
   constructor(
@@ -99,37 +93,37 @@ export class PydanticDeclaredObject extends PySnippet {
 
     this.modifiers = modifiers
 
-    const { additionalProperties } = objectSchema
     const hasProperties = !isEmpty(objectSchema.properties)
 
     this.objectProperties = hasProperties
-      ? new PydanticModel({ context, generatorKey, destinationPath, objectSchema })
-      : null
+      ? new Present(
+        new PydanticModel({ context, generatorKey, destinationPath, objectSchema }),
+      )
+      : nothing
 
     // With properties, the class holds the additional properties too.
-    this.recordProperties = !hasProperties && additionalProperties
-      ? new PydanticDict({
-        context,
-        generatorKey,
-        destinationPath,
-        schema: additionalProperties,
-      })
-      : null
+    this.recordProperties = hasProperties
+      ? nothing
+      : objectSchema.additionalProperties.map((schema) =>
+        new PydanticDict({ context, generatorKey, destinationPath, schema })
+      )
   }
 
   override toString(): string {
     // A class has no modifiers: `null` is a fact of where it is used.
     return `${
-      this.objectProperties ??
-        applyModifiers(this.recordProperties ?? EMPTY_OBJECT, this.modifiers)
+      this.objectProperties.valueOrElse(() =>
+        applyModifiers(this.recordProperties.valueOr(EMPTY_OBJECT), this.modifiers)
+      )
     }`
   }
 }
 
 type PydanticDictArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<'schema'>
   generatorKey: GeneratorKey
 }
 
@@ -147,9 +141,7 @@ export class PydanticDict extends PySnippet {
   ) {
     super({ context, generatorKey })
 
-    this.value = schema === true || isEmpty(schema)
-      ? new PydanticUnknown({ context, generatorKey })
-      : toPydanticType({ destinationPath, schema, required: true, context })
+    this.value = toPydanticType({ destinationPath, schema, required: true, context })
 
     this.annotation = new PySubscript({
       value: 'dict',

@@ -1,29 +1,12 @@
-import invariant from 'tiny-invariant'
+import { List } from '@skmtc/core/List'
+import { nothing } from '@skmtc/core/Nothing'
 import type { Method } from '@skmtc/core/Method'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
-import {
-  createType,
-  createVariable,
-  defineAndRegister,
-  List,
-  toPathParams,
-  toStringLiteral,
-} from '@skmtc/lang-typescript'
+import { toPathParams, toStringLiteral } from '@skmtc/lang-typescript'
 import { Authorize } from './Authorize.ts'
-import {
-  APP_NAME,
-  APP_PATH,
-  DEPS_PATH,
-  HonoBase,
-  toHandlerTypeName,
-  toInputName,
-  toResultName,
-} from './base.ts'
+import { DEPS_PATH, HonoBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { HandlerInput } from './HandlerInput.ts'
-import { HandlerResult } from './HandlerResult.ts'
 import { HandlerType } from './HandlerType.ts'
-import { HonoApp } from './HonoApp.ts'
 import { RouteAction } from './RouteAction.ts'
 import { RouteFallback } from './RouteFallback.ts'
 import { RouteInputs } from './RouteInputs.ts'
@@ -47,7 +30,12 @@ import { Validator } from './Validator.ts'
 export class HonoRoute extends HonoBase {
   method: Method
   path: string
-  handlers: List<(Authorize | Validator | RouteAction)[], ', '>
+  /**
+   * Where the route sorts among the others in the app: its path, with each
+   * parameter after every literal. See `HonoApp`.
+   */
+  order: string
+  handlers: List<Authorize | Validator | RouteAction>
 
   constructor(
     { context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>,
@@ -56,6 +44,7 @@ export class HonoRoute extends HonoBase {
 
     this.method = operation.method
     this.path = operation.path
+    this.order = operation.path.replaceAll(/\{[^}]*\}/g, '\uffff')
 
     const destinationPath = settings.exportPath
     const inputs = new RouteInputs({ context, operation, destinationPath })
@@ -70,53 +59,21 @@ export class HonoRoute extends HonoBase {
       [
         requirements.length > 0
           ? new Authorize({ context, destinationPath, requirements })
-          : undefined,
+          : nothing,
         ...inputs.validated.map(({ target, schemaName }) =>
           new Validator({ context, destinationPath, target, schemaName })
         ),
         new RouteAction({ context, operation, destinationPath, inputs, responses, fallback }),
       ],
-      { separator: ', ' },
     )
 
-    defineAndRegister(context, {
-      identifier: createType(toInputName(operation)),
-      value: new HandlerInput({ context, destinationPath, inputs }),
-      destinationPath,
-    })
-
-    defineAndRegister(context, {
-      identifier: createType(toResultName(operation)),
-      value: new HandlerResult({ context, destinationPath, responses, fallback }),
-      destinationPath,
-    })
-
-    defineAndRegister(context, {
-      identifier: createType(toHandlerTypeName(operation)),
-      value: new HandlerType({ context, operation }),
-      destinationPath,
-    })
+    this.insert({ projection: HandlerType, operation, variant: settings.variant })
 
     this.register({
       imports: {
         hono: ['Hono'],
         [DEPS_PATH]: [{ name: 'AppEnv', type: 'type' }],
       },
-    })
-
-    const app = context.findDefinition({ name: APP_NAME, exportPath: APP_PATH }) ??
-      defineAndRegister(context, {
-        identifier: createVariable(APP_NAME),
-        value: new HonoApp({ context }),
-        destinationPath: APP_PATH,
-      })
-
-    invariant(app.value instanceof HonoApp, 'app must be an instance of HonoApp')
-
-    app.value.mount({
-      routeName: settings.identifier.name,
-      routePath: destinationPath,
-      path: operation.path,
     })
   }
 

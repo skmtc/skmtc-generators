@@ -134,7 +134,8 @@ final case class OrderItem(
 The decoder reads each key with no property into the map. The encoder
 writes each entry of the map after the declared fields. Thus
 `{"sku":"a","quantity":2,"extra":5}` keeps `extra` from the API to the
-next request. `additionalProperties: true` gives `Map[String, Json]`.
+next request. `additionalProperties: true` and `additionalProperties: {}`
+mean the same, and both give `Map[String, Json]`.
 With no `additionalProperties`, or with `false`, the class has no such
 field, and the decoder ignores a key with no property.
 

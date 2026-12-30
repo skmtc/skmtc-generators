@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { setting } from '@skmtc/core/setting'
 import { moduleSelect } from '@skmtc/core/ModuleSelect'
 
 // The cell-formatter binding CONTRACT: a candidate fits when it accepts the
@@ -24,7 +25,7 @@ export const inputItem = v.object({
 export type InputItem = v.InferOutput<typeof inputItem>
 
 // The subject-scoped leaf — the per-operation select override.
-export const inputSchema = v.optional(
+export const inputSchema = setting(
   v.object({
     input: inputItem
   })

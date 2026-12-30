@@ -4,6 +4,7 @@ import type { ScalaDefinition } from '@skmtc/lang-scala/ScalaDefinition'
 import { ScalaNameScope } from '@skmtc/lang-scala/ScalaNameScope'
 import { ScalaQualified } from '@skmtc/lang-scala/ScalaQualified'
 import { register } from '@skmtc/lang-scala/register'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /**
  * Where the enum of an inline string with one value is declared. Scala
@@ -64,7 +65,7 @@ export class CompanionScope implements ScalaCirceScope {
 type FileScopeArgs = {
   context: GenerateContextType
   /** The file that gets each declaration. */
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /**
@@ -73,7 +74,7 @@ type FileScopeArgs = {
  */
 export class FileScope implements ScalaCirceScope {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   names: ScalaNameScope = new ScalaNameScope()
 
   constructor({ context, destinationPath }: FileScopeArgs) {

@@ -9,10 +9,11 @@ import { FORMAT_TYPES } from './base.ts'
 import { GoJsonOptional } from './GoJsonOptional.ts'
 import { GoJsonProjection } from './GoJsonProjection.ts'
 import { goJsonEntry } from './mod.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type GoJsonRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   ref: OasRef<'schema'>
 }
@@ -71,22 +72,18 @@ export class GoJsonRef extends GoSnippet {
 
     this.modifiers = {
       ...modifiers,
-      nullable: modifiers.nullable === true ||
-        ('nullable' in target && target.nullable === true),
+      nullable: modifiers.nullable || ('nullable' in target && target.nullable),
     }
 
     // An alias of a type that can be `nil` is never a pointer. An alias of
     // `time.Time` is a pointer where the value can be absent.
     // A target that is a reference holds the format that the document
     // gives next to it.
-    const targetFormat: Maybe<string> = target.isRef()
-      ? Maybe.fromUndefined(target.format)
-      : 'format' in target
-      ? target.format
-      : nothing
+    const targetFormat: Maybe<string> = 'format' in target ? target.format : nothing
     // A format with no entry in `FORMAT_TYPES` is nilable, as no format is.
     const nilable = targetFormat
-      .map((format) => Maybe.fromUndefined(FORMAT_TYPES.get(format)?.nilable))
+      .map((format) => Maybe.fromUndefined(FORMAT_TYPES.get(format)))
+      .map((type) => type.nilable)
       .valueOr(true)
 
     const isNilable = isGoIdentifier(identifier) && identifier.type === 'alias' &&
@@ -108,7 +105,7 @@ export class GoJsonRef extends GoSnippet {
 
 type GoJsonDeclaredRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   ref: OasRef<'schema'>
 }

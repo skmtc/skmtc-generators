@@ -1,12 +1,13 @@
 import { PySnippet, PySubscript, toStringLiteral } from '@skmtc/lang-python'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** A value of an enum. `null` is a member of an OpenAPI 3.1 enum. */
 export type EnumValue = string | number | boolean | null
 
 type TypedDictLiteralArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   values: EnumValue[]
 }
 

@@ -54,7 +54,7 @@ Deno.test('Security - names each scheme by its kind, and a requirement that dema
   const security = new Security({
     context: toGenerateContext({ oasDocument: parsed }),
     security: operation.security.valueOr([]),
-    securitySchemes: parsed.value.components?.securitySchemes
+    securitySchemes: parsed.value.components.securitySchemes
   })
 
   assertEquals(
@@ -76,11 +76,11 @@ Deno.test("TopHeader - the Authentication list gives each OAuth2 flow's URLs and
   const index = new TopHeader({
     context: toGenerateContext({ oasDocument: parsed }),
     title: 'Schemes',
-    version: undefined,
+    version: nothing,
     description: nothing,
     servers: [],
-    externalDocs: undefined,
-    securitySchemes: parsed.value.components?.securitySchemes
+    externalDocs: nothing,
+    securitySchemes: parsed.value.components.securitySchemes
   })
 
   assertStringIncludes(
@@ -129,11 +129,11 @@ Deno.test('TopHeader - an OAuth2 scheme with no flows and no scopes is named OAu
   const index = new TopHeader({
     context: toGenerateContext({ oasDocument: parsed }),
     title: 'Schemes',
-    version: undefined,
+    version: nothing,
     description: nothing,
     servers: [],
-    externalDocs: undefined,
-    securitySchemes: parsed.value.components?.securitySchemes
+    externalDocs: nothing,
+    securitySchemes: parsed.value.components.securitySchemes
   })
 
   assertStringIncludes(`${index}`, '## Authentication\n\n- `oauth` — OAuth2')

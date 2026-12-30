@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assert, assertEquals } from '@std/assert'
 import { OasNumber } from '@skmtc/core/OasNumber'
 import { OasObject } from '@skmtc/core/OasObject'
@@ -10,16 +11,17 @@ import { Present, nothing } from '@skmtc/core/Nothing'
 import { fillers } from '@skmtc/core/testing'
 
 /** The document the snippets are written in, suffixed as the engine names a projection's file. */
-const DOC = '@/docs/test.generated.md'
+const DOC = normalizeWorkspacePath('@/docs/test.generated.md')
 
 Deno.test('Section - renders heading, schema and a collated example', () => {
   const snippet = new Section({
     context: toGenerateContext(),
     destinationPath: DOC,
     title: 'Request body',
-    schema: new OasObject({ ...fillers.OasObject, properties: { id: new OasNumber({ ...fillers.OasNumber, example: new Present(1) }) }, required: ['id'] }),
+    schema: new Present(new OasObject({ ...fillers.OasObject, properties: { id: new OasNumber({ ...fillers.OasNumber, example: new Present(1) }) }, required: ['id'] })),
     description: nothing,
-    mediaTypes: []
+    mediaTypes: [],
+    required: false
   })
 
   assertEquals(
@@ -33,9 +35,10 @@ Deno.test('Section - omits the example block when there are no examples', () => 
     context: toGenerateContext(),
     destinationPath: DOC,
     title: 'Request body',
-    schema: new OasObject({ ...fillers.OasObject, properties: { id: new OasNumber(fillers.OasNumber) } }),
+    schema: new Present(new OasObject({ ...fillers.OasObject, properties: { id: new OasNumber(fillers.OasNumber) } })),
     description: nothing,
-    mediaTypes: []
+    mediaTypes: [],
+    required: false
   })
 
   assertEquals(snippet.toString(), '## Request body\n\n`object`\n- **id** `number`')
@@ -46,9 +49,10 @@ Deno.test('Section - renders a description without a schema', () => {
     context: toGenerateContext(),
     destinationPath: DOC,
     title: 'Response',
-    schema: undefined,
+    schema: nothing,
     description: new Present('Pet found.'),
-    mediaTypes: []
+    mediaTypes: [],
+    required: false
   })
 
   assertEquals(snippet.toString(), '## Response\n\nPet found.')
@@ -59,9 +63,10 @@ Deno.test('Section - lists the media types it is given', () => {
     context: toGenerateContext(),
     destinationPath: DOC,
     title: 'Request body',
-    schema: new OasString({ ...fillers.OasString, format: new Present('binary') }),
+    schema: new Present(new OasString({ ...fillers.OasString, format: new Present('binary') })),
     description: nothing,
-    mediaTypes: ['application/octet-stream']
+    mediaTypes: ['application/octet-stream'],
+    required: false
   })
 
   assertEquals(
@@ -88,8 +93,8 @@ Deno.test('toContent - lists a non-JSON media type, but not a plain single appli
   assert(operation !== undefined)
 
   const requestBody = operation.requestBody
-  assert(requestBody !== undefined && !requestBody.isRef())
-  assertEquals(toContent(requestBody.content).listedMediaTypes, ['application/octet-stream'])
+  assert(Present.is(requestBody) && !requestBody.inner.isRef())
+  assertEquals(toContent(requestBody.inner.content).listedMediaTypes, ['application/octet-stream'])
 
   const response = operation.responses['200']
   assert(response !== undefined && !response.isRef())

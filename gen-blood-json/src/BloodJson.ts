@@ -46,7 +46,7 @@ const toBloodJsonValue = (position: Position): SchemaToValueFn =>
 
   const modifiers: Modifiers = {
     required,
-    nullable: !declares && 'nullable' in schema ? schema.nullable : undefined,
+    nullable: !declares && 'nullable' in schema ? schema.nullable : false,
   }
 
   const generatorKey = toGeneratorOnlyKey({ generatorId: bloodJsonEntry.id })

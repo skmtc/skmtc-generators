@@ -6,7 +6,7 @@
  */
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe, Nothing, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { SchemaToValueFn, SchemaType } from '@skmtc/core/TypeSystem'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EffectModifiers } from './modifiers.ts'
@@ -46,13 +46,13 @@ const rendersDefaults = (context: GenerateContextType): boolean =>
     generatorSchema,
     context.readEnrichment([denoJson.name, '_generator']),
   )
-    ?.defaults ?? false
+    .map(({ defaults }) => defaults)
+    .valueOr(false)
 
 /**
  * The schema's `default`, wherever the engine keeps it: `default` on the
- * scalar and object nodes and on a ref, `defaultValue` on arrays. A ref
- * gives the `default` next to it as a plain value or `undefined`, and a
- * custom value has none. The same lift as gen-zod's.
+ * scalar and object nodes and on a ref (the one next to it), `defaultValue` on
+ * arrays. A custom value has none. The same lift as gen-zod's.
  */
 const toDefaultValue = (
   context: GenerateContextType,
@@ -67,22 +67,20 @@ const toDefaultValue = (
   // it makes, and `Schema.optional` around a model does not run the
   // default of the model.
   if (schema.isRef()) {
-    const beside = Maybe.fromUndefined(schema.default)
+    // Throws when the refs form a loop, which the walk below would not leave.
+    schema.resolve()
 
-    return Nothing.is(beside)
+    return schema.default.isNothing()
       ? toDefaultValue(context, context.resolveSchemaRefOnce(schema))
-      : beside
+      : schema.default
   }
 
-  // A schema gives each as a `Maybe`, and a ref gives its sibling `default`
-  // as a plain value or `undefined`: `Maybe.fromUndefined` takes either. A
-  // custom value has no such field.
   if ('default' in schema) {
-    return Maybe.fromUndefined(schema.default)
+    return schema.default
   }
 
   if ('defaultValue' in schema) {
-    return Maybe.fromUndefined(schema.defaultValue)
+    return schema.defaultValue
   }
 
   return nothing
@@ -104,8 +102,9 @@ export const toEffectValueImpl = (
   const schema: SchemaType = schemaNode
 
   const modifiers: EffectModifiers = {
+    // `undefined` is a caller that does not say it: the value can be absent.
     required,
-    nullable: 'nullable' in schema ? schema.nullable : undefined,
+    nullable: 'nullable' in schema && schema.nullable,
     defaultValue: toDefaultValue(context, schema),
   }
 
@@ -122,7 +121,6 @@ export const toEffectValueImpl = (
         destinationPath,
         ref: schema,
         modifiers,
-        schema,
         coerce,
       })
     case 'array':
@@ -147,8 +145,6 @@ export const toEffectValueImpl = (
       return new EffectUnion({
         context,
         destinationPath,
-        members: schema.members,
-        discriminator: schema.discriminator,
         modifiers,
         generatorKey,
         coerce,

@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { ValibotBoolean } from '../../src/ValibotBoolean.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
@@ -9,9 +10,10 @@ import { fillers } from '@skmtc/core/testing'
 Deno.test('ValibotBoolean - basic boolean type', () => {
   const valibotBoolean = new ValibotBoolean({
     context: toGenerateContext(),
-    modifiers: { required: true },
+    schema: new OasBoolean(fillers.OasBoolean),
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotBoolean.toString(), 'v.boolean()')
@@ -20,9 +22,10 @@ Deno.test('ValibotBoolean - basic boolean type', () => {
 Deno.test('ValibotBoolean - nullable boolean', () => {
   const valibotBoolean = new ValibotBoolean({
     context: toGenerateContext(),
+    schema: new OasBoolean(fillers.OasBoolean),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotBoolean.toString(), 'v.nullable(v.boolean())')
@@ -31,9 +34,10 @@ Deno.test('ValibotBoolean - nullable boolean', () => {
 Deno.test('ValibotBoolean - optional boolean', () => {
   const valibotBoolean = new ValibotBoolean({
     context: toGenerateContext(),
-    modifiers: { required: false },
+    schema: new OasBoolean(fillers.OasBoolean),
+    modifiers: { required: false, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotBoolean.toString(), 'v.optional(v.boolean())')
@@ -42,9 +46,10 @@ Deno.test('ValibotBoolean - optional boolean', () => {
 Deno.test('ValibotBoolean - optional and nullable boolean', () => {
   const valibotBoolean = new ValibotBoolean({
     context: toGenerateContext(),
+    schema: new OasBoolean(fillers.OasBoolean),
     modifiers: { required: false, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotBoolean.toString(), 'v.optional(v.nullable(v.boolean()))')
@@ -56,9 +61,9 @@ Deno.test('ValibotBoolean - optional and nullable boolean', () => {
 Deno.test('ValibotBoolean - a single-value enum is its literal', () => {
   const valibotBoolean = new ValibotBoolean({
     context: toGenerateContext(),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     schema: new OasBoolean({ ...fillers.OasBoolean, enums: new Present([true]) })
   })
 
@@ -68,9 +73,9 @@ Deno.test('ValibotBoolean - a single-value enum is its literal', () => {
 Deno.test('ValibotBoolean - both values say no more than a boolean', () => {
   const valibotBoolean = new ValibotBoolean({
     context: toGenerateContext(),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     schema: new OasBoolean({ ...fillers.OasBoolean, enums: new Present([true, false]) })
   })
 
@@ -82,7 +87,7 @@ Deno.test('ValibotBoolean - a null among the values leaves it to the nullable mo
     context: toGenerateContext(),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     schema: new OasBoolean({ ...fillers.OasBoolean, nullable: true, enums: new Present([true, null]) })
   })
 
@@ -94,7 +99,7 @@ Deno.test('ValibotBoolean - an enum of null alone is null', () => {
     context: toGenerateContext(),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     schema: new OasBoolean({ ...fillers.OasBoolean, nullable: true, enums: new Present([null]) })
   })
 

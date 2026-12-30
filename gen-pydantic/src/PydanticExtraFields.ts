@@ -4,11 +4,13 @@ import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { PydanticDict } from './PydanticObject.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type PydanticExtraFieldsArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<'schema'>
   generatorKey: GeneratorKey
 }
 

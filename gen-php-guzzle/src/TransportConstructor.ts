@@ -1,3 +1,4 @@
+import { nothing } from '@skmtc/core/Nothing'
 import { PhpConstructor, PhpParameter } from '@skmtc/lang-php/PhpMethod'
 import { TRANSPORT_NAME, TRANSPORT_PROPERTY } from './base.ts'
 
@@ -20,6 +21,8 @@ export class TransportConstructor extends PhpConstructor {
           name: TRANSPORT_PROPERTY,
           type: TRANSPORT_NAME,
           modifiers: ['private'],
+          defaultValue: nothing,
+          description: nothing,
         }),
       ],
     })

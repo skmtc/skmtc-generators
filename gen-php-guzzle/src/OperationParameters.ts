@@ -43,13 +43,13 @@ export class OperationParameters {
     this.query = operation.toParams(['query']).map((parameter) => ({
       parameter,
       name: names.claim(parameter.name),
-      required: parameter.required === true,
+      required: parameter.required,
     }))
 
     this.header = operation.toParams(['header']).map((parameter) => ({
       parameter,
       name: names.claim(parameter.name),
-      required: parameter.required === true,
+      required: parameter.required,
     }))
   }
 }

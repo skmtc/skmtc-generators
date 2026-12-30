@@ -37,7 +37,7 @@ export class OperationParameters {
     const toNamed = (parameter: OasParameter): NamedParameter => ({
       parameter,
       name: names.claim(toParameterName(parameter.name)),
-      required: parameter.required === true,
+      required: parameter.required,
     })
 
     this.path = operation.toParams(['path']).map(toNamed)

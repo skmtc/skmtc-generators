@@ -1,3 +1,6 @@
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import type { Stringable } from '@skmtc/core/Stringable'
+import { List } from '@skmtc/core/List'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
@@ -7,13 +10,17 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toGoJsonType } from '@skmtc/gen-go-json'
 import {
   GoFunctionValue,
-  GoList,
   GoParameter,
   GoSnippet,
   toGoOasOperationProjectionBase,
 } from '@skmtc/lang-go'
 import denoJson from '../deno.json' with { type: 'json' }
-import { toMethodName, toOptionsName, toServiceName } from './base.ts'
+import {
+  type RequestOptionsParams,
+  toMethodName,
+  toServiceName,
+  toServiceParams,
+} from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { RequestOptions } from './RequestOptions.ts'
@@ -26,7 +33,7 @@ import {
   RequestQuery,
 } from './RequestSteps.ts'
 import { ResponseDecode, ResponseDiscard } from './ResponseSteps.ts'
-import { Service } from './Service.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 const ServiceMethodBase = toGoOasOperationProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
@@ -34,13 +41,13 @@ const ServiceMethodBase = toGoOasOperationProjectionBase<EnrichmentSchema>({
   // The receiver of the method is its service.
   toIdentifierType: (operation) => ({
     type: 'method',
-    typeName: `*${toServiceName(operation)}`,
+    typeName: `*${toServiceName(toServiceParams(operation).name)}`,
   }),
-  toIndex: () => Service,
 })
 
 /**
- * The method of an operation: a member of its service.
+ * The method of an operation: a member of its service. It has no file of
+ * its own: the entry inserts it into the service of its tag.
  *
  * ```go
  * // Find a pet by its id.
@@ -61,7 +68,7 @@ const ServiceMethodBase = toGoOasOperationProjectionBase<EnrichmentSchema>({
  */
 export class ServiceMethod extends ServiceMethodBase {
   // The comment above the declaration: Go's definition reads it here.
-  description: string
+  description: Maybe<List>
   value: GoFunctionValue
 
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
@@ -78,43 +85,40 @@ export class ServiceMethod extends ServiceMethodBase {
         context,
         destinationPath,
         name: 'body',
-        schema,
-        required: requestBody.required === true,
+        schema: schema.origin === 'root' ? schema.resolve() : schema,
+        required: requestBody.required,
       })
     )
 
     const body = operation.toRequestBody(({ requestBody, contentType }) =>
-      new RequestBody({ required: requestBody.required === true, contentType })
+      new RequestBody({ required: requestBody.required, contentType })
     )
 
-    const options = parameters.query.length + parameters.header.length === 0
-      ? undefined
-      : new RequestOptions({
-        context,
-        destinationPath,
-        name: toOptionsName(methodName),
-        methodName: `${toServiceName(operation)}.${methodName}`,
-        parameters,
-      })
+    const options: Maybe<OptionsParameter> = parameters.query.length + parameters.header.length === 0
+      ? nothing
+      : new Present(
+        new OptionsParameter({
+          context,
+          params: { service: toServiceParams(operation), methodName, parameters },
+        }),
+      )
 
-    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
-
-    const response = responseSchema === undefined
-      ? undefined
-      : new ResponseType({ context, destinationPath, schema: responseSchema })
+    const response = operation
+      .toSuccessSchema()
+      .map((ref) => new ResponseType({ context, destinationPath, schema: ref.origin === 'root' ? ref.resolve() : ref }))
 
     // The values that a failed step returns before the error.
-    const failure = new ErrorCheck(response === undefined ? ['nil'] : ['nil', 'nil'])
+    const failure = new ErrorCheck(response.map(() => ['nil', 'nil']).valueOr(['nil']))
 
     const path = new RequestPath({ operation, parameters: parameters.path, failure })
 
-    this.description = `${
-      GoList.toParagraphs([
-        // `GoList` leaves out an `undefined` item.
-        operation.summary.or(operation.description).valueOr(undefined),
+    this.description = new Present(
+      new List<Stringable>([
+        // `List` leaves out a `Nothing`.
+        operation.summary.or(operation.description),
         new Route(operation),
-      ])
-    }`
+      ], '\n\n'),
+    )
 
     this.value = new GoFunctionValue({
       parameters: [
@@ -134,12 +138,10 @@ export class ServiceMethod extends ServiceMethodBase {
       results: [response, '*Response', 'error'],
       statements: [
         path,
-        options === undefined
-          ? undefined
-          : new RequestQuery({ hasError: path.declaresError, failure }),
+        options.map(() => new RequestQuery({ hasError: path.declaresError, failure })),
         new NewRequest({ operation, body, failure }),
-        parameters.header.length === 0 ? undefined : new RequestHeaders(parameters.header),
-        response === undefined ? new ResponseDiscard() : new ResponseDecode(response),
+        parameters.header.length === 0 ? nothing : new RequestHeaders(parameters.header),
+        response.map((type) => new ResponseDecode(type)).valueOr(new ResponseDiscard()),
       ],
     })
 
@@ -166,9 +168,31 @@ class Route {
   }
 }
 
+type OptionsParameterArgs = {
+  context: GenerateContextType
+  params: RequestOptionsParams
+}
+
+/** The options as a parameter of the method: `opts *GetAPIPetsOptions`. It inserts the struct. */
+class OptionsParameter extends GoSnippet {
+  parameter: GoParameter
+
+  constructor({ context, params }: OptionsParameterArgs) {
+    super({ context })
+
+    const struct = context.insert({ projection: RequestOptions, params })
+
+    this.parameter = new GoParameter({ name: 'opts', type: `*${struct.toName()}` })
+  }
+
+  override toString(): string {
+    return `${this.parameter}`
+  }
+}
+
 type TypedParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The final Go name. */
   name: string
   schema: OasSchema | OasRef<'schema'>
@@ -200,7 +224,7 @@ class TypedParameter extends GoSnippet {
 
 type ResponseTypeArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
 }
 

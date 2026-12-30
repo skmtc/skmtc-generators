@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { toSchemaV3 } from '@skmtc/core/toSchemasV3'
 import { StackTrail } from '@skmtc/core/StackTrail'
@@ -20,7 +21,7 @@ function schemaToArktype(
 
   const result = toArktypeValue({
     schema: parsedSchema,
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     required,
     context: toGenerateContext({ oasDocument })
   })
@@ -38,9 +39,9 @@ function componentsToArktype(schema: OpenAPIV3.SchemaObject): Record<string, str
   const context = toGenerateContext({ oasDocument })
 
   return Object.fromEntries(
-    Object.entries(oasDocument.value.components?.schemas ?? {}).map(([name, component]) => [
+    Object.entries(oasDocument.value.components.schemas).map(([name, component]) => [
       name,
-      `${toArktypeValue({ schema: component, destinationPath: '/test', required: true, context })}`
+      `${toArktypeValue({ schema: component, destinationPath: normalizeWorkspacePath('/test'), required: true, context })}`
     ])
   )
 }
@@ -328,7 +329,7 @@ Deno.test('toArktypeValue - schema reference', () => {
 
   const result = toArktypeValue({
     schema: parsedSchema,
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     required: true,
     context
   })
@@ -387,6 +388,14 @@ Deno.test('toArktypeValue - additionalProperties with empty object', () => {
     additionalProperties: {}
   }
   assertEquals(schemaToArktype(schema), '{ "[string]": "unknown" }')
+})
+
+Deno.test('toArktypeValue - additionalProperties of `true` and of `{}` are the same beside properties', () => {
+  const properties: OpenAPIV3.SchemaObject['properties'] = { id: { type: 'string' } }
+  const open = schemaToArktype({ type: 'object', properties, additionalProperties: true })
+
+  assertEquals(open, '{ "id?": "string", "[string]": "unknown" }')
+  assertEquals(schemaToArktype({ type: 'object', properties, additionalProperties: {} }), open)
 })
 
 Deno.test('toArktypeValue - integer with format', () => {

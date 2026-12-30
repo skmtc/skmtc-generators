@@ -1,5 +1,7 @@
-import type { GenerateContextType } from '@skmtc/core/generate'
-import { KtParameterList, KtSnippet } from '@skmtc/lang-kotlin'
+import { nothing, Present } from '@skmtc/core/Nothing'
+import type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'
+import { KtParameterList } from '@skmtc/lang-kotlin'
+import { ApiErrorBase, type PackageParams } from './base.ts'
 
 /**
  * The generated error channel (spec 29, Milestone G): consumers throw
@@ -13,20 +15,22 @@ import { KtParameterList, KtSnippet } from '@skmtc/lang-kotlin'
  * no stubs; schema-declared error DTOs are the named follow-up (this
  * schema generation's fixtures declare none).
  */
-type ApiErrorValueArgs = {
-  context: GenerateContextType
-}
-
-export class ApiErrorValue extends KtSnippet {
-  description = 'The wire shape every handled error renders to.'
+export class ApiErrorValue extends ApiErrorBase {
+  description = new Present('The wire shape every handled error renders to.')
   parameterList: KtParameterList
 
-  constructor({ context }: ApiErrorValueArgs) {
-    super({ context })
+  constructor(args: ParamsProjectionConstructorArgs<PackageParams>) {
+    super(args)
 
     this.parameterList = new KtParameterList([
-      { name: 'status', type: 'Int' },
-      { name: 'message', type: 'String', nullable: true, defaultValue: 'null' }
+      { name: 'status', type: 'Int', defaultValue: nothing, visibility: nothing },
+      {
+        name: 'message',
+        type: 'String',
+        nullable: true,
+        defaultValue: new Present('null'),
+        visibility: nothing
+      }
     ])
   }
 

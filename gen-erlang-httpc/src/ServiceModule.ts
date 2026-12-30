@@ -26,13 +26,8 @@ export class ServiceModule extends ErlangSnippet {
   constructor({ context, service }: ServiceModuleArgs) {
     super({ context })
 
-    const document = context.document.type === 'oas'
-      ? context.document.value
-      : undefined
-
     this.doc = new ErlangDoc({
-      text: document?.tags?.find((tag) => tag.name === service.tag)
-        ?.description,
+      text: context.document.value.toTag(service.tag).map(({ description }) => description),
       attribute: 'moduledoc',
     })
   }

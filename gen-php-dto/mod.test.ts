@@ -900,3 +900,28 @@ Deno.test('a map is written as an object, and a class gives an object to json_en
     "            'metadata' => isset($this->metadata) ? (object) $this->metadata : null,\n",
   )
 })
+
+Deno.test('additionalProperties of `true` and of `{}` give the same output, alone and beside properties', () => {
+  const toOpen = (additionalProperties: true | Record<string, never>) => {
+    const { artifacts } = generate({
+      openapi: '3.1.0',
+      info: { title: 'Open objects', version: '0.0.1' },
+      paths: {},
+      components: {
+        schemas: {
+          Labels: { type: 'object', additionalProperties },
+          Cake: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties },
+          Holder: { type: 'object', properties: { labels: { $ref: '#/components/schemas/Labels' } } },
+        },
+      },
+    })
+
+    return artifacts
+  }
+
+  const open = toOpen(true)
+
+  assertStringIncludes(open['src/Model/Holder.php'], '@var array<string, mixed>')
+  assertStringIncludes(open['src/Model/Cake.php'], '@var array<string, mixed>')
+  assertEquals(toOpen({}), open)
+})

@@ -4,19 +4,16 @@ import { TsSnippet } from '@skmtc/lang-typescript'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { RefParts } from '@skmtc/core/refFns'
 import { applyModifiers } from './applyModifiers.ts'
 import { TsProjection } from './TsProjection.ts'
 import denoJson from '../deno.json' with { type: 'json' }
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TsRefConstructorProps = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
-  ref: RefParts
-  /** The originating ref schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
+  ref: OasRef<'schema'>
 }
 
 export class TsRef extends TsSnippet {
@@ -25,7 +22,7 @@ export class TsRef extends TsSnippet {
   modifiers: Modifiers
   terminal: boolean
   constructor(
-    { context, ref, modifiers, destinationPath, schema }: TsRefConstructorProps
+    { context, ref, modifiers, destinationPath }: TsRefConstructorProps
   ) {
     super({
       context,
@@ -34,7 +31,7 @@ export class TsRef extends TsSnippet {
         ref,
         variant: 'main'
       }),
-      stackTrail: schema?.stackTrail.clone()
+      stackTrail: ref.stackTrail.clone()
     })
 
     // A reference back to a model whose projection is being constructed

@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from "@std/assert";
 import { ZodConstraint } from "../../src/ZodConstraints.ts";
 import { nothing } from "@skmtc/core/Nothing";
@@ -23,10 +24,10 @@ Deno.test("ZodConstraint - with valid value", () => {
 Deno.test("ZodConstraint - an absent minimum makes no constraint", () => {
   const zodNumber = new ZodNumber({
     context: toGenerateContext(),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     schema: new OasNumber({ ...fillers.OasNumber, minimum: nothing, exclusiveMinimum: true }),
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodNumber.toString(), "z.number()");

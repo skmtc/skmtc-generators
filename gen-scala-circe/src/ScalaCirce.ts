@@ -36,10 +36,11 @@ export const toScalaCirceValue = (place: ScalaCircePlace): SchemaToValueFn =>
   const schema: SchemaType = schemaNode
 
   const modifiers: Modifiers = {
+    // `undefined` is a caller that does not say it: the value can be absent.
     required,
     // A declared type is never an `Option`: `null` is a fact of where it
     // is used, and each reference to the declaration says it.
-    nullable: place.declares === undefined && 'nullable' in schema ? schema.nullable : undefined,
+    nullable: place.declares === undefined && 'nullable' in schema ? schema.nullable : false,
   }
 
   const generatorKey = toGeneratorOnlyKey({ generatorId: scalaCirceEntry.id })

@@ -1,15 +1,8 @@
-import {z} from 'zod'
 import {useMutation, useQueryClient, UseMutationOptions} from '@tanstack/react-query'
 
 export type UseDeleteApiCakesCakeIdArgs = {cakeId: string};
 
-export const useDeleteApiCakesCakeIdResponse = z.void();
-
-export type UseDeleteApiCakesCakeIdResponse = void;
-
-export type DeleteApiCakesCakeIdBody = void;
-
-export const useDeleteApiCakesCakeId = (args: UseMutationOptions<UseDeleteApiCakesCakeIdResponse,Error,UseDeleteApiCakesCakeIdArgs,unknown> = {}) => {
+export const useDeleteApiCakesCakeId = (args: UseMutationOptions<void,Error,UseDeleteApiCakesCakeIdArgs,unknown> = {}) => {
       const queryClient = useQueryClient()
       
       const { onSuccess, ...rest } = args

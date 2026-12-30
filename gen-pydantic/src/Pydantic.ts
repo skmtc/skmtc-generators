@@ -35,8 +35,9 @@ const toPydanticValue = (position: Position): SchemaToValueFn =>
   const schema: SchemaType = schemaNode
 
   const modifiers: Modifiers = {
+    // `undefined` is a caller that does not say it: the value can be absent.
     required,
-    nullable: 'nullable' in schema ? schema.nullable : undefined,
+    nullable: 'nullable' in schema && schema.nullable,
   }
 
   const generatorKey = toGeneratorOnlyKey({ generatorId: pydanticEntry.id })

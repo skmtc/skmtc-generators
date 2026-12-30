@@ -2,7 +2,7 @@
  * A property with no schema (`{}`) is `unknown`. Its key is optional or
  * required like any other.
  */
-import { assertStringIncludes } from '@std/assert'
+import { assertEquals, assertStringIncludes } from '@std/assert'
 import { runE2eFixture } from '@skmtc/test-support'
 import { typescriptEntry } from '../src/mod.ts'
 
@@ -32,4 +32,29 @@ Deno.test('an optional property with no schema has an optional key, a required o
     artifacts['src/types/thing.generated.ts'],
     'export type Thing = {extra?: unknown, payload: unknown};'
   )
+})
+
+Deno.test('additionalProperties of `true` and of `{}` give the same output, alone and beside properties', () => {
+  const toOpen = (additionalProperties: true | Record<string, never>): Record<string, string> =>
+    runE2eFixture({
+      id: '@skmtc/gen-typescript',
+      entry: typescriptEntry,
+      document: {
+        openapi: '3.0.3',
+        info: { title: 'Fixture API', version: '1.0.0' },
+        paths: {},
+        components: {
+          schemas: {
+            Labels: { type: 'object', additionalProperties },
+            Cake: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties }
+          }
+        }
+      }
+    }).artifacts
+
+  const open = toOpen(true)
+
+  assertStringIncludes(open['src/types/labels.generated.ts'], 'export type Labels = {[key: string]: unknown};')
+  assertStringIncludes(open['src/types/cake.generated.ts'], 'export type Cake = {id?: string | undefined, [key: string]: unknown};')
+  assertEquals(toOpen({}), open)
 })

@@ -5,10 +5,11 @@ import { toRsSerdeType } from '@skmtc/gen-rust-serde'
 import { RsGeneric } from '@skmtc/lang-rust/RsGeneric'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
 import { RESULT_TYPE } from './base.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type MethodResultArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
 }
 
@@ -33,7 +34,10 @@ export class MethodResult extends RsSnippet {
       name: RESULT_TYPE,
       arguments: [
         toRsSerdeType({
-          schema: operation.toSuccessResponse()?.resolve().toSchema() ?? OasVoid.empty(),
+          schema: operation
+            .toSuccessSchema()
+            .map((ref) => ref.origin === 'root' ? ref.resolve() : ref)
+            .valueOrElse(() => OasVoid.empty()),
           required: true,
           destinationPath,
           context,

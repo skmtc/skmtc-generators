@@ -1,30 +1,30 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { KtAnnotation, register } from '@skmtc/lang-kotlin'
 import { toKotlinValue } from '@skmtc/gen-kotlin-jackson'
-import { type SpringMethod, WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
+import { HTTP_PACKAGE, type SpringMethod, WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ToReturnTypeArgs = {
   context: GenerateContextType
   operation: OasOperation
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /** The lowest-2xx JSON body, or nothing (Kotlin's implicit `Unit`). */
 export const toReturnType = (
   { context, operation, destinationPath }: ToReturnTypeArgs
-): Stringable | undefined => {
-  const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
-
-  return responseSchema
-    ? toKotlinValue({ schema: responseSchema, destinationPath, required: true, context })
-    : undefined
+): Maybe<Stringable> => {
+  return operation
+    .toSuccessSchema()
+    .map(ref => toKotlinValue({ schema: ref.origin === 'root' ? ref.resolve() : ref, destinationPath, required: true, context }))
 }
 
 type ToMappingAnnotationArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   method: SpringMethod
   path: string
 }
@@ -43,7 +43,8 @@ export const toMappingAnnotation = (
       context,
       destinationPath,
       name,
-      packageName: WEB_BIND_ANNOTATION_PACKAGE,
+      target: nothing,
+      packageName: new Present(WEB_BIND_ANNOTATION_PACKAGE),
       args
     })
   }
@@ -81,31 +82,59 @@ export const toMappingAnnotation = (
   }
 }
 
-/**
- * The non-default success statuses a generated controller declares via
- * `@ResponseStatus` (decision 6): 200 is Spring's default and renders
- * nothing; anything outside the named map is omitted.
- */
-export const toResponseStatusName = (code: string | undefined): string | undefined => {
-  switch (code) {
-    case '201':
-      return 'CREATED'
-    case '202':
-      return 'ACCEPTED'
-    case '204':
-      return 'NO_CONTENT'
-    default:
-      return undefined
-  }
+/** The constant of Spring's `HttpStatus` for each status that a controller declares. */
+const STATUS_NAMES: ReadonlyMap<string, string> = new Map([
+  ['201', 'CREATED'],
+  ['202', 'ACCEPTED'],
+  ['204', 'NO_CONTENT']
+])
+
+type ToResponseStatusArgs = {
+  context: GenerateContextType
+  destinationPath: WorkspacePath
+  operation: OasOperation
 }
 
 /**
- * The KDoc line: the operation's summary, else its description.
- * `KtDocumented` takes a plain string, so `nothing` becomes `undefined` here.
+ * The `@ResponseStatus` of a controller method, for a success status that
+ * is not the default (decision 6): 200 is Spring's default and has none,
+ * and neither has a status that {@link STATUS_NAMES} does not name.
  */
-export const toDescription = (operation: OasOperation): string | undefined => {
+export const toResponseStatus = (
+  { context, destinationPath, operation }: ToResponseStatusArgs
+): Maybe<ResponseStatus> => {
+  return operation
+    .toSuccessResponseCode()
+    .map(code => STATUS_NAMES.get(code) ?? nothing)
+    .map(statusName => new ResponseStatus({ context, destinationPath, statusName }))
+}
+
+type ResponseStatusArgs = {
+  context: GenerateContextType
+  destinationPath: WorkspacePath
+  /** The constant of `HttpStatus`: `CREATED`. */
+  statusName: string
+}
+
+/** The annotation `@ResponseStatus(HttpStatus.CREATED)`, with its imports. */
+class ResponseStatus extends KtAnnotation {
+  constructor({ context, destinationPath, statusName }: ResponseStatusArgs) {
+    super({
+      context,
+      destinationPath,
+      name: 'ResponseStatus',
+      target: nothing,
+      packageName: new Present(WEB_BIND_ANNOTATION_PACKAGE),
+      args: [`HttpStatus.${statusName}`]
+    })
+
+    register(context, { imports: { [HTTP_PACKAGE]: ['HttpStatus'] }, destinationPath })
+  }
+}
+
+/** The KDoc line: the operation's summary, else its description. */
+export const toDescription = (operation: OasOperation): Maybe<string> => {
   return operation.summary
     .or(operation.description)
     .map(summary => summary.replaceAll('*/', '* /'))
-    .valueOr(undefined)
 }

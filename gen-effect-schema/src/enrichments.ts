@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { setting } from '@skmtc/core/setting'
 import { sanitizeIdentifier } from '@skmtc/lang-typescript'
 
 /**
@@ -10,9 +11,9 @@ import { sanitizeIdentifier } from '@skmtc/lang-typescript'
  *   `["web"]` on a list of objects), and such a document is usually only
  *   decoded, never built from.
  */
-export const generatorSchema = v.optional(
+export const generatorSchema = setting(
   v.object({
-    defaults: v.optional(v.boolean()),
+    defaults: setting(v.boolean()),
   }),
 )
 
@@ -26,9 +27,9 @@ export const generatorSchema = v.optional(
  *   Two models whose default names are the same fail the run with
  *   `Registered definition mismatch`; name one of them here.
  */
-export const subjectSchema = v.optional(
+export const subjectSchema = setting(
   v.object({
-    name: v.optional(
+    name: setting(
       v.pipe(
         v.string(),
         v.check(

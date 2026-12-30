@@ -1,5 +1,5 @@
 import { toModelKey } from '@skmtc/core/refFns'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasArray } from '@skmtc/core/OasArray'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -46,17 +46,17 @@ export class Placement {
 
     if (schema.isRef()) {
       const key = toModelKey(schema)
-      const resolved = safeResolve(schema)
-      const enums =
-        resolved?.type === 'string' || resolved?.type === 'number' || resolved?.type === 'integer'
+      const enums: Maybe<readonly unknown[]> = safeResolve(schema).map(resolved =>
+        resolved.type === 'string' || resolved.type === 'number' || resolved.type === 'integer'
           ? resolved.enums
           : nothing
+      )
 
       this.valuesInDefinition =
-        Maybe.fromUndefined(schema.enums).isNothing() && enums.map(values => values.length > MAX_ROW_VALUES).valueOr(false)
+        schema.enums.isNothing() && enums.map(values => values.length > MAX_ROW_VALUES).valueOr(false)
 
       const written =
-        schema.isExtracted() && !open.has(key) && !this.valuesInDefinition
+        schema.origin !== 'document' && !open.has(key) && !this.valuesInDefinition
           ? new Placement({ schema: schema.resolve(), open: new Set([...open, key]) })
           : { target: schema, arrays: 0, open }
 

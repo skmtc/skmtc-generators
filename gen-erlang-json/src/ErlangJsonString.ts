@@ -1,3 +1,4 @@
+import { List } from '@skmtc/core/List'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
@@ -8,7 +9,6 @@ import { ErlangAtom } from '@skmtc/lang-erlang/ErlangAtom'
 import { ErlangBinary } from '@skmtc/lang-erlang/ErlangBinary'
 import { ErlangCase } from '@skmtc/lang-erlang/ErlangCase'
 import { ErlangClause } from '@skmtc/lang-erlang/ErlangClause'
-import { ErlangList } from '@skmtc/lang-erlang/ErlangList'
 import { ErlangSnippet } from '@skmtc/lang-erlang/ErlangSnippet'
 import type { ErlangJsonDecoder } from './ErlangJsonDecoder.ts'
 import { ErlangJsonNull } from './ErlangJsonNullable.ts'
@@ -118,12 +118,12 @@ type ErlangJsonEnumArgs = {
  * reads the response.
  */
 class ErlangJsonEnum {
-  atoms: ErlangList<ErlangAtom>
+  atoms: List<ErlangAtom>
   decoder: ErlangJsonEnumDecoder
 
   constructor({ values, subject }: ErlangJsonEnumArgs) {
-    this.atoms = ErlangList.toUnion(
-      values.map((value) => new ErlangAtom(value)),
+    this.atoms = new List(
+      values.map((value) => new ErlangAtom(value)), ' | ',
     )
 
     this.decoder = new ErlangJsonEnumDecoder({ values, subject })

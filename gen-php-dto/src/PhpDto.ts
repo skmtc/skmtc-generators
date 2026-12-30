@@ -17,6 +17,7 @@ import {
   PhpDtoVoid,
 } from './PhpDtoScalars.ts'
 import { PhpDtoUnion } from './PhpDtoUnion.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** What a generator gives to {@link toPhpDtoValue}. */
 export type PhpDtoArgs = {
@@ -29,7 +30,7 @@ export type PhpDtoArgs = {
    */
   nullable?: boolean
   /** The file that writes the type. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The value as `json_decode($json, true)` gave it: `$attributes['id']`, `$data`. */
   expression: Stringable
   /** The value where `json_encode` reads it: `$this->id`. Defaults to `expression`. */
@@ -64,7 +65,7 @@ export type PhpDtoValue =
  * more parts:
  *
  * - `doc`: the type in a doc comment, where that says more
- *   (`list<OrderItem>`), or `undefined`.
+ *   (`list<OrderItem>`), or `nothing`.
  * - `read`: the code that makes the value from `expression`, which is what
  *   `json_decode` gave (`Address::from($attributes['shipTo'])`).
  * - `write`: the code that gives `output` to `json_encode`.
@@ -95,7 +96,7 @@ export const toPhpDtoValue = (args: PhpDtoArgs): PhpDtoValue => {
   // says: see `PhpDtoNullability`.
   const modifiers = {
     required,
-    nullable: args.nullable === true || declaration.isNullable,
+    nullable: args.nullable || declaration.isNullable,
   }
 
   const common = {

@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { nothing } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
 import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
@@ -6,10 +7,11 @@ import { GENERATOR_KEY } from './base.ts'
 import { type JacksonType, toJacksonValue } from './Jackson.ts'
 import { JacksonUnknown } from './JacksonScalars.ts'
 import { MAP } from './lib.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type JacksonMapArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
 }
 
@@ -28,21 +30,15 @@ export class JacksonMap extends JavaSnippet {
   ) {
     super({ context, generatorKey: GENERATOR_KEY })
 
-    const { additionalProperties } = objectSchema
-
     this.mapType = new JavaTypeName({
       context,
       destinationPath,
       qualifiedName: MAP,
     })
 
-    this.value = typeof additionalProperties === 'object'
-      ? toJacksonValue({
-        context,
-        destinationPath,
-        schema: additionalProperties,
-      })
-      : new JacksonUnknown({ context })
+    this.value = objectSchema.additionalProperties
+      .map((schema) => toJacksonValue({ context, destinationPath, schema, model: nothing }))
+      .valueOrElse(() => new JacksonUnknown({ context }))
   }
 
   override toString(): string {

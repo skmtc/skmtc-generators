@@ -22,7 +22,7 @@ export class ScalaCirceOptional {
   constructor({ type, modifiers }: ScalaCirceOptionalArgs) {
     this.option = new ScalaOption({
       type,
-      optional: !modifiers.required || modifiers.nullable === true,
+      optional: !modifiers.required || modifiers.nullable,
     })
   }
 

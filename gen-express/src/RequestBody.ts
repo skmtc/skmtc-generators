@@ -1,35 +1,24 @@
-import { decapitalize } from '@skmtc/core/strings'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { ValibotProjection } from '@skmtc/gen-valibot'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RequestBodyArgs = {
   context: GenerateContextType
-  serviceName: string
-  destinationPath: string
-  requestBodySchema: OasSchema | OasRef<'schema'> | undefined
+  destinationPath: WorkspacePath
+  schema: OasRef<'schema'>
 }
 
 export class RequestBody extends TsSnippet {
-  valibotRequestBodyName: string | null
+  valibotRequestBodyName: string
 
-  constructor({ context, serviceName, destinationPath, requestBodySchema }: RequestBodyArgs) {
+  constructor({ context, destinationPath, schema }: RequestBodyArgs) {
     super({ context })
 
-    if (!requestBodySchema) {
-      this.valibotRequestBodyName = null
-      return
-    }
+    const insertedRequestBody = context.insert({ projection: ValibotProjection, ref: schema, destinationPath })
 
-    const insertedRequestBody = context.insertNormalizedModel(ValibotProjection, {
-      schema: requestBodySchema,
-      fallbackName: decapitalize(`${serviceName}RequestBody`),
-      destinationPath
-    })
-
-    this.valibotRequestBodyName = insertedRequestBody.identifier.name
+    this.valibotRequestBodyName = insertedRequestBody.toName()
 
     // Register valibot import
     this.register({
@@ -41,10 +30,6 @@ export class RequestBody extends TsSnippet {
   }
 
   override toString(): string {
-    if (this.valibotRequestBodyName === null) {
-      return ''
-    }
-
     return `const body = v.parse(${this.valibotRequestBodyName}, req.body)`
   }
 }

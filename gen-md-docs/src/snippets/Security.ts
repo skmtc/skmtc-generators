@@ -4,13 +4,12 @@ import type { OasSecurityRequirement } from '@skmtc/core/OasSecurityRequirement'
 import type { OasSecurityScheme } from '@skmtc/core/OasSecurityScheme'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { List } from '@skmtc/core/List'
-import { nothing } from '@skmtc/core/Nothing'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import { Heading, InlineCode, UnresolvedMarker, safeResolve } from '@skmtc/gen-md-types'
 import { toSchemeKind, type SchemeKind } from './SecuritySchemes.ts'
 
-type SecuritySchemes =
-  | Record<string, OasSecurityScheme | OasRef<'securityScheme'>>
-  | undefined
+/** The security schemes of the document, by name. */
+type SecuritySchemes = Record<string, OasSecurityScheme | OasRef<'securityScheme'>>
 
 type SecurityArgs = {
   context: GenerateContextType
@@ -102,12 +101,12 @@ class SchemeUses extends SnippetBase {
 
     this.uses = new List(
       schemes.map(([name, scopes]) => {
-        const entry = securitySchemes?.[name]
-        const scheme = entry !== undefined ? safeResolve(entry) : undefined
+        const entry = Maybe.fromUndefined(securitySchemes[name])
 
-        return scheme !== undefined
-          ? new SchemeUse({ context, name, scopes, scheme })
-          : new SchemeName({ context, name, scopes, unresolved: entry !== undefined })
+        return entry
+          .map(entry => safeResolve(entry))
+          .map(scheme => new SchemeUse({ context, name, scopes, scheme }))
+          .valueOrElse(() => new SchemeName({ context, name, scopes, unresolved: !entry.isNothing() }))
       }),
       ' + '
     )

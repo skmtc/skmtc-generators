@@ -988,3 +988,28 @@ Deno.test('a format naming an Object.prototype member is not a type', () => {
       ')\n'
   )
 })
+
+Deno.test('additionalProperties of `true` and of `{}` give the same output, alone and beside properties', () => {
+  const toOpen = (additionalProperties: true | Record<string, never>) => {
+    const { artifacts } = generate({
+      openapi: '3.1.0',
+      info: { title: 'Open objects', version: '0.0.1' },
+      paths: {},
+      components: {
+        schemas: {
+          Labels: { type: 'object', additionalProperties },
+          Cake: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties },
+          Holder: { type: 'object', properties: { labels: { $ref: '#/components/schemas/Labels' } } },
+        },
+      },
+    })
+
+    return artifacts
+  }
+
+  const open = toOpen(true)
+
+  assertStringIncludes(open['com/example/models/Labels.generated.kt'], 'typealias Labels = Map<String, Any?>')
+  assertStringIncludes(open['com/example/models/Cake.generated.kt'], 'val additionalProperties: MutableMap<String, Any?> = mutableMapOf()')
+  assertEquals(toOpen({}), open)
+})

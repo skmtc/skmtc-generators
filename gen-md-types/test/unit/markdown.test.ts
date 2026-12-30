@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assert, assertEquals, assertThrows } from '@std/assert'
 import { markdown } from '../../src/lang/markdown.ts'
 import { MdFile } from '../../src/lang/MdFile.ts'
@@ -7,7 +8,7 @@ import { safeResolve } from '../../src/safeResolve.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParsedDocument } from '../helpers/toParsedDocument.ts'
 import { docsSystem } from '../helpers/docsSystem.ts'
-import { Present } from '@skmtc/core/Nothing'
+import { nothing, Present } from '@skmtc/core/Nothing'
 
 const context = toGenerateContext()
 
@@ -15,7 +16,7 @@ const toDefinition = (name: string, type: 'document' | 'section', value: string)
   new MdDefinition({ context, identifier: new MdIdentifier({ name, type }), value })
 
 Deno.test('MdFile - writes the document, then its sections under Referenced types, alphabetically, first write wins', () => {
-  const file = new MdFile({ path: '@/docs/pets.md' })
+  const file = new MdFile({ path: normalizeWorkspacePath('@/docs/pets.md') })
 
   file.addDefinition(toDefinition('Pet', 'section', '### Pet'))
   file.addDefinition(toDefinition('Category', 'section', '### Category'))
@@ -31,7 +32,7 @@ Deno.test('MdFile - writes the document, then its sections under Referenced type
 })
 
 Deno.test('MdFile - orders sections ignoring case first, so a lower-case refName sorts among the others', () => {
-  const file = new MdFile({ path: '@/docs/pets.md' })
+  const file = new MdFile({ path: normalizeWorkspacePath('@/docs/pets.md') })
 
   // Code-unit order would put every upper-case name first: `Pet`, `Zone`, `apiKey`, `pet`.
   for (const name of ['Zone', 'pet', 'apiKey', 'Pet']) {
@@ -50,7 +51,7 @@ Deno.test('MdFile - orders sections ignoring case first, so a lower-case refName
 })
 
 Deno.test('MdFile - a second document at the same path is an error, not a document dropped', () => {
-  const file = new MdFile({ path: '@/docs/pets-GET.md' })
+  const file = new MdFile({ path: normalizeWorkspacePath('@/docs/pets-GET.md') })
 
   file.addDefinition(toDefinition('GET /pets', 'document', '# List pets'))
 
@@ -62,7 +63,7 @@ Deno.test('MdFile - a second document at the same path is an error, not a docume
 })
 
 Deno.test('MdFile - writes the document alone when it references no type', () => {
-  const file = new MdFile({ path: '@/docs/pets.md' })
+  const file = new MdFile({ path: normalizeWorkspacePath('@/docs/pets.md') })
 
   file.addDefinition(toDefinition('GET /pets', 'document', '# List pets'))
 
@@ -70,7 +71,7 @@ Deno.test('MdFile - writes the document alone when it references no type', () =>
 })
 
 Deno.test('MdFile - Markdown has no imports or re-exports, and a file without its document is a fault', () => {
-  const file = new MdFile({ path: '@/docs/pets.md' })
+  const file = new MdFile({ path: normalizeWorkspacePath('@/docs/pets.md') })
 
   assertThrows(() => file.addImports([]), Error, 'Markdown has no imports')
   assertThrows(() => file.addReExports([]), Error, 'no re-exports')
@@ -85,7 +86,7 @@ Deno.test('markdown - names a document or a section, and refuses imports', () =>
   assertThrows(() => markdown.toImport({ identifier, module: '@/docs/other.md' }), Error, 'Markdown has no imports')
 })
 
-Deno.test('safeResolve - the component a $ref names; undefined for one that names nothing or a chain that loops', () => {
+Deno.test('safeResolve - the component a $ref names; nothing for one that names nothing or a chain that loops', () => {
   const parsed = toParsedDocument(
     {
       openapi: '3.0.0',
@@ -116,7 +117,7 @@ Deno.test('safeResolve - the component a $ref names; undefined for one that name
 
   const { responses } = parsed.value.operations[0]
 
-  assertEquals(safeResolve(responses['200'])?.description, new Present('ok'))
-  assertEquals(safeResolve(responses['404']), undefined)
-  assertEquals(safeResolve(responses['500']), undefined)
+  assertEquals(safeResolve(responses['200']).map(({ description }) => description), new Present('ok'))
+  assertEquals(safeResolve(responses['404']), nothing)
+  assertEquals(safeResolve(responses['500']), nothing)
 })

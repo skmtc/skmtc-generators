@@ -20,6 +20,6 @@ export const valibotEntry = toModelEntry<EnrichmentSchema>({
   toEnrichmentSchema,
   projections: valibotProjections,
   transform({ context, ref }) {
-    context.insertModel(ValibotProjection, ref)
+    context.insert({ projection: ValibotProjection, ref })
   }
 })

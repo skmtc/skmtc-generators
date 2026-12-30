@@ -1,15 +1,15 @@
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import { List } from '@skmtc/core/List'
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import { toProse } from '@skmtc/core/toProse'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { ScalaCaseClass } from '@skmtc/lang-scala/ScalaCaseClass'
-import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
+import { ScalaDocText } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaIndented } from '@skmtc/lang-scala/ScalaIndented'
-import { ScalaList } from '@skmtc/lang-scala/ScalaList'
 import { ScalaNameScope } from '@skmtc/lang-scala/ScalaNameScope'
 import { ScalaObject } from '@skmtc/lang-scala/ScalaObject'
 import { ScalaParameter } from '@skmtc/lang-scala/ScalaParameter'
@@ -27,11 +27,11 @@ import { ScalaCirceMap } from './ScalaCirceObject.ts'
 import { ScalaCircePlace } from './ScalaCircePlace.ts'
 import { CompanionScope } from './ScalaCirceScope.ts'
 import { ScalaCirceString } from './ScalaCirceString.ts'
-import { ObjectProperties } from './SchemaFacts.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ScalaCirceClassArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   generatorKey: GeneratorKey
   /** The name of the case class that the declaration declares. */
@@ -76,11 +76,11 @@ type ScalaCirceClassArgs = {
  */
 export class ScalaCirceClass extends ScalaSnippet {
   fields: ScalaCirceField[]
-  rest: ScalaCirceRest | undefined
+  rest: Maybe<ScalaCirceRest>
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
   // The comment above the declaration: Scala's definition reads it here.
-  doc: ScalaDoc
+  description: Present<ScalaDocText>
   parameters: ScalaCaseClass
   companion: ScalaObject
 
@@ -93,7 +93,7 @@ export class ScalaCirceClass extends ScalaSnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required = [] } = objectSchema
+    const { properties, required } = objectSchema
 
     // Two keys can give one Scala name (`user-id` and `user_id`), and a
     // case class cannot have two fields of one name.
@@ -101,8 +101,7 @@ export class ScalaCirceClass extends ScalaSnippet {
 
     const scope = new CompanionScope({ owner: typeName, ownerName: typeName })
 
-    // `properties` is `null` on a nullable object with a `null` default.
-    const fields = Object.entries(properties ?? {}).map(([key, property]) =>
+    const fields = Object.entries(properties).map(([key, property]) =>
       new ScalaCirceField({
         context,
         destinationPath,
@@ -122,23 +121,25 @@ export class ScalaCirceClass extends ScalaSnippet {
     // are last. The sort keeps the order of the document in each group.
     this.fields = fields.toSorted((a, b) => Number(a.hasDefault) - Number(b.hasDefault))
 
-    this.rest = new ObjectProperties(objectSchema).hasMap
-      ? new ScalaCirceRest({
+    this.rest = objectSchema.additionalProperties.map((schema) =>
+      new ScalaCirceRest({
         context,
         generatorKey,
         destinationPath,
-        schema: objectSchema.additionalProperties,
+        schema,
         name: names.claim(ADDITIONAL_PROPERTIES),
         place: new ScalaCircePlace({ scope, name: toPropertyTypeName(ADDITIONAL_PROPERTIES) }),
         fields: this.fields,
       })
-      : undefined
+    )
 
     this.properties = Object.fromEntries(
       this.fields.map((field) => [field.key, field.type]),
     )
 
-    this.doc = new ScalaDoc({ description: objectSchema.description, params: this.fields })
+    this.description = new Present(
+      new ScalaDocText({ description: objectSchema.description, params: this.fields }),
+    )
     this.parameters = new ScalaCaseClass([...this.fields, this.rest])
 
     const codec = { context, destinationPath, typeName, fields: this.fields, rest: this.rest }
@@ -146,7 +147,7 @@ export class ScalaCirceClass extends ScalaSnippet {
     this.companion = new ScalaObject({
       name: typeName,
       members: [
-        this.rest?.knownKeys,
+        this.rest.map(({ knownKeys }) => knownKeys),
         new ScalaCirceEncoder(codec),
         new ScalaCirceDecoder(codec),
         ...scope.definitions,
@@ -163,7 +164,7 @@ ${this.companion}`
 
 type ScalaCirceFieldArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   key: string
   /** The Scala name: from `toFieldName`, and unique in its class. */
   name: string
@@ -192,8 +193,7 @@ class ScalaCirceField extends ScalaSnippet {
   required: boolean
   /** Whether a caller can leave the field out. */
   hasDefault: boolean
-  /** `ScalaDoc` leaves out a field whose description is `undefined`, so `nothing` becomes `undefined` here. */
-  description: string | undefined
+  description: Maybe<string>
   type: TypeSystemValue
   field: ScalaParameter
 
@@ -205,13 +205,7 @@ class ScalaCirceField extends ScalaSnippet {
     this.key = key
     this.name = name
     this.required = required
-    // A reference gives its sibling `description` as raw text or `undefined`, so `toProse`
-    // trims it and drops an empty one. A schema gives it as a `Maybe`.
-    this.description = property.isRef()
-      ? toProse(property.description).valueOr(undefined)
-      : 'description' in property
-      ? property.description.valueOr(undefined)
-      : undefined
+    this.description = 'description' in property ? property.description : nothing
 
     this.type = toScalaCirceValue(place)({
       destinationPath,
@@ -220,9 +214,9 @@ class ScalaCirceField extends ScalaSnippet {
       context,
     })
 
-    const defaultValue = this.type instanceof ScalaCirceString ? this.type.constant : undefined
+    const defaultValue = this.type instanceof ScalaCirceString ? this.type.constant : nothing
 
-    this.hasDefault = !required || defaultValue !== undefined
+    this.hasDefault = !required || !defaultValue.isNothing()
     this.field = new ScalaParameter({ name, type: this.type, required, defaultValue })
   }
 
@@ -233,10 +227,10 @@ class ScalaCirceField extends ScalaSnippet {
 
 type ScalaCirceCodecArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   typeName: string
   fields: ScalaCirceField[]
-  rest: ScalaCirceRest | undefined
+  rest: Maybe<ScalaCirceRest>
 }
 
 /**
@@ -281,7 +275,7 @@ ${this.entries}
 
 type ObjectEntriesArgs = {
   fields: ScalaCirceField[]
-  rest: ScalaCirceRest | undefined
+  rest: Maybe<ScalaCirceRest>
 }
 
 /**
@@ -294,11 +288,11 @@ type ObjectEntriesArgs = {
  */
 class ObjectEntries {
   fieldEntries: FieldEntries
-  restEntries: RestEntries | NoRestEntries
+  restEntries: Maybe<RestEntries>
 
   constructor({ fields, rest }: ObjectEntriesArgs) {
     this.fieldEntries = new FieldEntries(fields)
-    this.restEntries = rest === undefined ? new NoRestEntries() : rest.entries
+    this.restEntries = rest.map(({ entries }) => entries)
   }
 
   toString(): string {
@@ -322,8 +316,8 @@ class FieldEntries {
 
   constructor(fields: ScalaCirceField[]) {
     this.entries = new ScalaIndented(
-      ScalaList.toParameters(
-        fields.map((field) => field.required ? new RequiredEntry(field) : new OptionalEntry(field)),
+      new List(
+        fields.map((field) => field.required ? new RequiredEntry(field) : new OptionalEntry(field)), ',\n',
       ),
     )
   }
@@ -395,7 +389,7 @@ class OptionalEntry {
 class ScalaCirceDecoder extends ScalaSnippet {
   typeName: string
   reads: ScalaIndented
-  values: ScalaList
+  values: List
 
   constructor({ context, destinationPath, typeName, fields, rest }: ScalaCirceCodecArgs) {
     super({ context })
@@ -410,13 +404,13 @@ class ScalaCirceDecoder extends ScalaSnippet {
       ...fields.map((field) =>
         new ScalaCirceRead({ value: names.claim(field.name), key: field.key, type: field.type })
       ),
-      ...[rest].flatMap((map) =>
-        map === undefined ? [] : new ScalaCirceRestRead({ value: names.claim(map.name), type: map.type })
-      ),
+      ...rest
+        .map(({ name, type }) => [new ScalaCirceRestRead({ value: names.claim(name), type })])
+        .valueOr([]),
     ]
 
-    this.reads = new ScalaIndented(ScalaList.toLines(reads), { levels: 2 })
-    this.values = ScalaList.toArguments(reads.map((read) => read.value))
+    this.reads = new ScalaIndented(new List(reads, '\n'), { levels: 2 })
+    this.values = new List(reads.map((read) => read.value))
 
     this.register({ imports: { 'io.circe': ['Decoder'] }, destinationPath })
   }
@@ -455,10 +449,10 @@ class ScalaCirceRead {
 
 type ScalaCirceRestArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
-  /** The `additionalProperties` of the schema of the class. */
-  schema: boolean | OasSchema | OasRef<'schema'> | undefined
+  /** The schema of the values: the `additionalProperties` of the schema of the class. */
+  schema: OasSchema | OasRef<'schema'>
   /** The Scala name of the field: unique in its class. */
   name: string
   /** Where the type of the values is written: the companion declares an inline enum of one value. */
@@ -494,8 +488,14 @@ export class ScalaCirceRest extends ScalaSnippet {
     super({ context, generatorKey })
 
     this.name = name
-    this.type = new ScalaCirceMap({ context, generatorKey, destinationPath, schema, place })
-    this.field = new ScalaParameter({ name, type: this.type, defaultValue: new EmptyMap() })
+    this.type = new ScalaCirceMap({
+      context,
+      generatorKey,
+      destinationPath,
+      schema: new Present(schema),
+      place,
+    })
+    this.field = new ScalaParameter({ name, type: this.type, defaultValue: new Present(new EmptyMap()) })
     this.knownKeys = new KnownKeys(fields)
     this.entries = new RestEntries(name)
   }
@@ -514,10 +514,10 @@ class EmptyMap {
 
 /** The keys of the declared properties of a class: `private val knownKeys = Set("id", "ship_to")`. */
 class KnownKeys {
-  keys: ScalaList
+  keys: List
 
   constructor(fields: ScalaCirceField[]) {
-    this.keys = ScalaList.toArguments(fields.map((field) => new KeyLiteral(field.key)))
+    this.keys = new List(fields.map((field) => new KeyLiteral(field.key)))
   }
 
   toString(): string {
@@ -548,13 +548,6 @@ class RestEntries {
 
   toString(): string {
     return ` ++ value.${this.name}.map((key, item) => key -> item.asJson)`
-  }
-}
-
-/** A class with no map: the fields give every entry of the JSON object. */
-class NoRestEntries {
-  toString(): string {
-    return ''
   }
 }
 

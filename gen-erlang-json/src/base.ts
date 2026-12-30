@@ -1,6 +1,9 @@
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import { toModelName } from '@skmtc/core/refFns'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { ErlangName } from '@skmtc/lang-erlang/ErlangName'
 import { toErlangModelProjectionBase } from '@skmtc/lang-erlang/toErlangModelProjectionBase'
+import { toErlangParamsProjectionBase } from '@skmtc/lang-erlang/toErlangParamsProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 
@@ -42,5 +45,33 @@ export const ErlangJsonBase = toErlangModelProjectionBase<EnrichmentSchema>({
   // One file for each model. The name of the file is the name of the
   // module: `name` is the name that the run gave the model, with its
   // counter when two schemas ask for one module (`pet_model2`).
-  toExportPath: ({ name }): string => `@/${name}.erl`,
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${name}.erl`),
+})
+
+/** What says which schema with no name it is. */
+export type InlineSchemaParams = {
+  /** The name of its type: `get_pets_response`. */
+  name: string
+  schema: OasSchema
+  /** The file of the generator that reads the value. */
+  destinationPath: WorkspacePath
+}
+
+/** The base of the type of a schema with no name. */
+export const InlineTypeBase = toErlangParamsProjectionBase<InlineSchemaParams>({
+  id: denoJson.name,
+  toIdentifierName: ({ params }) => params.name,
+  toIdentifierType: () => ({ type: 'type' }),
+  toExportPath: ({ params }) => params.destinationPath,
+})
+
+/**
+ * The base of the function that reads a value of that type. It has one
+ * argument, and the module does not export it.
+ */
+export const InlineDecoderBase = toErlangParamsProjectionBase<InlineSchemaParams>({
+  id: denoJson.name,
+  toIdentifierName: ({ params }) => toFromJsonName(params.name),
+  toIdentifierType: () => ({ type: 'function', typeName: '1', exported: false }),
+  toExportPath: ({ params }) => params.destinationPath,
 })

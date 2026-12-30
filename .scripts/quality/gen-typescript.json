@@ -1,7 +1,7 @@
 {
-  "functions": 52,
-  "mean": 1.88,
-  "max": 6,
+  "functions": 54,
+  "mean": 1.7,
+  "max": 4,
   "over": 0,
   "router": {
     "name": "Ts.ts: toTsValue",
@@ -25,12 +25,12 @@
   "concatenation": {
     "plus": 0,
     "plusEquals": 0,
-    "join": 6,
+    "join": 5,
     "push": 0
   },
   "templates": 4,
   "imports": {
     "barrel": 0,
-    "ownPath": 84
+    "ownPath": 88
   }
 }

@@ -86,13 +86,6 @@ export class BodyStep {
   }
 }
 
-/** The operation has no body: the request has no step for it. */
-export class NoBody {
-  toString(): string {
-    return ''
-  }
-}
-
 /** The step that sends the request and reads the JSON of the response: `.fetch()`. */
 export class FetchStep {
   toString(): string {

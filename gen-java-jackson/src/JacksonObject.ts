@@ -1,5 +1,6 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { isEmpty } from '@skmtc/core/isEmpty'
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import { GENERATOR_KEY, toSealedUnions } from './base.ts'
 import type { JacksonModel } from './Jackson.ts'
@@ -7,10 +8,11 @@ import { JacksonDeclarable } from './JacksonDeclarable.ts'
 import { JacksonMap } from './JacksonMap.ts'
 import { JacksonRecord } from './JacksonRecord.ts'
 import { JacksonValueRecord } from './JacksonValueRecord.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type JacksonObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   model: JacksonModel
 }
@@ -33,8 +35,7 @@ export class JacksonObject extends JacksonDeclarable {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    // `properties` is `null` on a nullable object with a `null` default.
-    this.record = isEmpty(objectSchema.properties ?? {})
+    this.record = isEmpty(objectSchema.properties)
       ? new JacksonValueRecord({
         context,
         destinationPath,
@@ -63,7 +64,9 @@ class ModelRecord extends JacksonRecord {
       destinationPath,
       objectSchema,
       name: model.name,
-      membership: toSealedUnions(context).memberships.get(model.schemaName),
+      membership: Maybe.fromUndefined(
+        toSealedUnions(context).memberships.get(model.schemaName),
+      ),
     })
   }
 }

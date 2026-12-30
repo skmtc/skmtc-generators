@@ -1,11 +1,11 @@
+import { List } from '@skmtc/core/List'
 import { toModelRef } from '@skmtc/core/ModelDriver'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { Stringable } from '@skmtc/core/Stringable'
-import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaIndented } from '@skmtc/lang-scala/ScalaIndented'
-import { ScalaList } from '@skmtc/lang-scala/ScalaList'
 import { ScalaNameScope } from '@skmtc/lang-scala/ScalaNameScope'
 import { ScalaObject } from '@skmtc/lang-scala/ScalaObject'
 import { ScalaQualified } from '@skmtc/lang-scala/ScalaQualified'
@@ -14,10 +14,11 @@ import { toStringLiteral } from '@skmtc/lang-scala/toStringLiteral'
 import { CURSOR, toPackageQualifier, UNION_RESERVED_NAMES, UNION_VALUE } from './base.ts'
 import { ScalaCirceProjection } from './ScalaCirceProjection.ts'
 import { DiscriminatorValues, UnionMembers } from './SchemaFacts.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ScalaCirceTaggedUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   typeName: string
   unionSchema: OasUnion
 }
@@ -48,7 +49,7 @@ type ScalaCirceTaggedUnionArgs = {
  */
 export class ScalaCirceTaggedUnion extends ScalaSnippet {
   // The comment above the declaration: Scala's definition reads it here.
-  doc: ScalaDoc
+  description: Maybe<string>
   cases: ScalaIndented
   companion: ScalaObject
 
@@ -58,14 +59,16 @@ export class ScalaCirceTaggedUnion extends ScalaSnippet {
     // A case named as its enum, or as a name that the companion reads,
     // would hide it there.
     const names = new ScalaNameScope([typeName, ...UNION_RESERVED_NAMES])
-    const propertyName = unionSchema.discriminator?.propertyName ?? ''
+    const propertyName = unionSchema.discriminator
+      .map(({ propertyName }) => propertyName)
+      .valueOr('')
 
     const members = new UnionMembers(unionSchema).refs.map((ref) =>
       new UnionMember({ context, destinationPath, ref, names, propertyName })
     )
 
-    this.doc = new ScalaDoc({ description: unionSchema.description })
-    this.cases = new ScalaIndented(ScalaList.toLines(members))
+    this.description = unionSchema.description
+    this.cases = new ScalaIndented(new List(members, '\n'))
 
     this.companion = new ScalaObject({
       name: typeName,
@@ -91,7 +94,7 @@ ${this.companion}`
 
 type UnionMemberArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: OasRef<'schema'>
   /** The names of the cases of the enum. */
   names: ScalaNameScope
@@ -160,7 +163,7 @@ class UnionEncoder {
     this.typeName = typeName
 
     this.cases = new ScalaIndented(
-      ScalaList.toLines(members.map((member) => new EncoderCase(member.caseName))),
+      new List(members.map((member) => new EncoderCase(member.caseName)), '\n'),
     )
   }
 
@@ -211,10 +214,10 @@ class UnionDecoder {
     this.propertyName = propertyName
 
     this.cases = new ScalaIndented(
-      ScalaList.toLines(
+      new List(
         members.flatMap(({ tags, type, caseName }) =>
           tags.map((tag) => new DecoderCase({ tag, type, caseName }))
-        ),
+        ), '\n',
       ),
       { levels: 2 },
     )

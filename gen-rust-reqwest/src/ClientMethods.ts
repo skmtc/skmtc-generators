@@ -1,4 +1,4 @@
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { RsAttribute } from '@skmtc/lang-rust/RsAttribute'
 import { RsBlock } from '@skmtc/lang-rust/RsBlock'
 import {
@@ -8,7 +8,7 @@ import {
   ClientMethodsBase,
   ROOT_MODULE_PATH,
 } from './base.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
+import { ClientMod } from './ClientMod.ts'
 
 /**
  * The methods of the client: one `impl` block that gets an async method
@@ -23,8 +23,8 @@ import type { EnrichmentSchema } from './enrichments.ts'
  * }
  * ```
  *
- * It is the Index of the generator: `ClientMethod` adds each method to
- * `definitions` as the engine builds it.
+ * It is the Index of the generator: the entry inserts the method of each
+ * operation into it.
  */
 export class ClientMethods extends ClientMethodsBase {
   // The attributes above the block: Rust's definition reads them here. A
@@ -33,7 +33,7 @@ export class ClientMethods extends ClientMethodsBase {
   attributes: RsAttribute[]
   methods: RsBlock
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs) {
     super(args)
 
     this.attributes = [
@@ -46,10 +46,16 @@ export class ClientMethods extends ClientMethodsBase {
 
     this.register({ imports: { [ROOT_MODULE_PATH]: [CLIENT_MODULE] } })
 
-    // The hand-written file is a module of the folder too, and the folder
-    // makes the client and the error public.
-    this.registerInto(ROOT_MODULE_PATH, {
-      modules: [{ path: CLIENT_PATH, names: CLIENT_NAMES }],
+    // Rust compiles a file only when another file declares it. The
+    // `mod.rs` of the SDK declares the hand-written file, with the client
+    // and the error made public, and the file of this block.
+    const root = this.context.toParamsContentSettings({ projection: ClientMod })
+
+    this.registerInto(root.exportPath, {
+      modules: [
+        { path: CLIENT_PATH, names: CLIENT_NAMES },
+        { path: this.settings.exportPath, names: [] },
+      ],
     })
   }
 

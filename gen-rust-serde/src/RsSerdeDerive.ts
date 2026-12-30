@@ -1,6 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { RsDerive } from '@skmtc/lang-rust/RsDerive'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /**
  * The traits of a struct and of an enum that holds values. `Eq` and `Hash`
@@ -16,7 +17,7 @@ export const SERDE_TRAITS = ['Serialize', 'Deserialize']
 
 type RsSerdeDeriveArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The traits of the standard library. */
   traits: string[]
   /** The traits of serde that the compiler writes for the type. */

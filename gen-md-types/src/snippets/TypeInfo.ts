@@ -13,11 +13,35 @@ import {
   ObjectConstraints,
   StringConstraints
 } from './Constraints.ts'
-import { type InlineCode, ValueCode } from './InlineCode.ts'
+import { InlineCode, ValueCode } from './InlineCode.ts'
 import { UnresolvedMarker } from './Unresolved.ts'
 import { ComponentName } from './ComponentName.ts'
 import { toSiteSchema } from '../safeResolve.ts'
 import type { Placement } from '../Placement.ts'
+
+type TypeLinkArgs = {
+  context: GenerateContextType
+  name: InlineCode
+  /** The anchor of the definition. */
+  anchor: string
+}
+
+/** A type's name, linked to its definition in the document: `` [`SimpleUser`](#type-simple-user) ``. */
+class TypeLink extends SnippetBase {
+  name: InlineCode
+  anchor: string
+
+  constructor({ context, name, anchor }: TypeLinkArgs) {
+    super({ context })
+
+    this.name = name
+    this.anchor = anchor
+  }
+
+  override toString(): string {
+    return `[${this.name}](#${this.anchor})`
+  }
+}
 
 type TypeNameArgs = {
   context: GenerateContextType
@@ -34,9 +58,8 @@ type TypeNameArgs = {
  * {@link TypeName.links} there.
  */
 export class TypeName extends SnippetBase {
-  name: string
-  /** The anchor of the definition the type links to. */
-  anchor: string | undefined
+  /** The type's name: a link when it is a `$ref` that names something. */
+  name: InlineCode | TypeLink
   /** The `$ref` the type ends in names nothing. */
   unresolved: boolean
   /** The component schemas the type links to: its `$ref`'s, when it names one. */
@@ -52,28 +75,28 @@ export class TypeName extends SnippetBase {
       const component = new ComponentName({ context, ref: target })
       const resolves = toSiteSchema(target).type !== 'dangling'
 
-      this.name = `${component.name}${suffix}`
-      this.anchor = resolves ? component.anchor : undefined
+      const name = new InlineCode({ context, value: `${component.name}${suffix}` })
+
+      this.name = resolves ? new TypeLink({ context, name, anchor: component.anchor }) : name
       this.unresolved = !resolves
       this.links = resolves ? [target] : []
     } else {
-      this.name = `${target.type}${suffix}`
-      this.anchor = undefined
+      this.name = new InlineCode({ context, value: `${target.type}${suffix}` })
       this.unresolved = false
       this.links = []
     }
   }
 
   override toString(): string {
-    return this.anchor !== undefined ? `[\`${this.name}\`](#${this.anchor})` : `\`${this.name}\``
+    return `${this.name}`
   }
 }
 
 type ModifiersArgs = {
   /** `nothing` for a type that has no format. */
-  format?: Maybe<string>
+  format: Maybe<string>
   nullable?: boolean
-  required: boolean | undefined
+  required: boolean
   deprecated?: boolean
   readOnly?: boolean
   writeOnly?: boolean
@@ -81,15 +104,15 @@ type ModifiersArgs = {
 
 /** A schema's format and flags, space-separated: `date-time nullable required read-only`. */
 export class Modifiers extends List<string> {
-  constructor({ format = nothing, nullable, required, deprecated, readOnly, writeOnly }: ModifiersArgs) {
+  constructor({ format, nullable, required, deprecated, readOnly, writeOnly }: ModifiersArgs) {
     super(
       [
         format.map(text => (text === '' ? nothing : text)),
-        nullable === true ? 'nullable' : nothing,
-        required === true ? 'required' : nothing,
-        deprecated === true ? 'deprecated' : nothing,
-        readOnly === true ? 'read-only' : nothing,
-        writeOnly === true ? 'write-only' : nothing
+        nullable ? 'nullable' : nothing,
+        required ? 'required' : nothing,
+        deprecated ? 'deprecated' : nothing,
+        readOnly ? 'read-only' : nothing,
+        writeOnly ? 'write-only' : nothing
       ],
       ' '
     )
@@ -150,7 +173,7 @@ type ToTypeFacetsArgs = {
   context: GenerateContextType
   placement: Placement
   schema: OasSchema
-  required: boolean | undefined
+  required: boolean
 }
 
 /**
@@ -195,6 +218,7 @@ const toTypeFacets = ({ context, placement, schema, required }: ToTypeFacetsArgs
         context,
         placement,
         modifiers: new Modifiers({
+          format: nothing,
           nullable: schema.nullable,
           required,
           deprecated: schema.deprecated,
@@ -209,6 +233,7 @@ const toTypeFacets = ({ context, placement, schema, required }: ToTypeFacetsArgs
         context,
         placement,
         modifiers: new Modifiers({
+          format: nothing,
           nullable: schema.nullable,
           required,
           deprecated: schema.deprecated,
@@ -223,6 +248,7 @@ const toTypeFacets = ({ context, placement, schema, required }: ToTypeFacetsArgs
         context,
         placement,
         modifiers: new Modifiers({
+          format: nothing,
           nullable: schema.nullable,
           required,
           deprecated: schema.deprecated,
@@ -237,7 +263,7 @@ const toTypeFacets = ({ context, placement, schema, required }: ToTypeFacetsArgs
       return new TypeFacets({
         context,
         placement,
-        modifiers: new Modifiers({ nullable: schema.nullable, required }),
+        modifiers: new Modifiers({ format: nothing, nullable: schema.nullable, required }),
         enums: nothing,
         constraints: new Constraints({ context, values: [], defaultValue: schema.default })
       })
@@ -245,7 +271,7 @@ const toTypeFacets = ({ context, placement, schema, required }: ToTypeFacetsArgs
       return new TypeFacets({
         context,
         placement,
-        modifiers: new Modifiers({ nullable: schema.nullable, required }),
+        modifiers: new Modifiers({ format: nothing, nullable: schema.nullable, required }),
         enums: nothing,
         constraints: new Constraints({ context, values: [], defaultValue: nothing })
       })
@@ -261,7 +287,7 @@ type TypeInfoArgs = {
   placement: Placement
   /** What the row's schema resolves to. */
   resolved: OasSchema
-  required: boolean | undefined
+  required: boolean
 }
 
 /**
@@ -296,7 +322,7 @@ type UnresolvedTypeInfoArgs = {
   context: GenerateContextType
   /** The placement of a `$ref` that names nothing. */
   placement: Placement
-  required: boolean | undefined
+  required: boolean
 }
 
 /**
@@ -315,7 +341,7 @@ export class UnresolvedTypeInfo extends SnippetBase {
     const typeName = new TypeName({ context, placement })
 
     this.links = typeName.links
-    this.annotation = new List([typeName, required === true ? 'required' : nothing, new UnresolvedMarker({ context })], ' ')
+    this.annotation = new List([typeName, required ? 'required' : nothing, new UnresolvedMarker({ context })], ' ')
   }
 
   override toString(): string {
@@ -327,7 +353,7 @@ type AliasTypeInfoArgs = {
   context: GenerateContextType
   /** The placement of a `$ref` to a component that is itself a `$ref`. */
   placement: Placement
-  required: boolean | undefined
+  required: boolean
 }
 
 /**
@@ -347,7 +373,7 @@ export class AliasTypeInfo extends SnippetBase {
     const typeName = new TypeName({ context, placement })
 
     this.links = typeName.links
-    this.annotation = new List([typeName, required === true ? 'required' : nothing], ' ')
+    this.annotation = new List([typeName, required ? 'required' : nothing], ' ')
   }
 
   override toString(): string {

@@ -10,10 +10,11 @@ import { CsNameScope } from '@skmtc/lang-csharp/CsNameScope'
 import { CsName } from '@skmtc/lang-csharp/CsName'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import { CsStringLiteral } from '@skmtc/lang-csharp/CsStringLiteral'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type CsStjEnumArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasString
   modifiers: Modifiers
   /** The name of the enum that the declaration declares. */

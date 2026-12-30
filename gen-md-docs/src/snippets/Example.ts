@@ -1,6 +1,6 @@
 import { SnippetBase } from '@skmtc/core/SnippetBase'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { type Nothing, nothing } from '@skmtc/core/Nothing'
+import type { Maybe } from '@skmtc/core/Nothing'
 
 type JsonExampleArgs = {
   context: GenerateContextType
@@ -47,7 +47,7 @@ export class InlineExample extends SnippetBase {
 type ToExampleBlockArgs = {
   context: GenerateContextType
   /** A collated example, from `toExample`. */
-  example: unknown
+  example: Maybe<unknown>
 }
 
 /**
@@ -56,12 +56,9 @@ type ToExampleBlockArgs = {
  * {@link InlineExample} for a scalar or `null`, and `nothing` when there is no
  * example.
  */
-export const toExampleBlock = ({ context, example }: ToExampleBlockArgs): JsonExample | InlineExample | Nothing => {
-  if (example === undefined) {
-    return nothing
-  }
-
-  return typeof example === 'object' && example !== null
-    ? new JsonExample({ context, example })
-    : new InlineExample({ context, example })
-}
+export const toExampleBlock = ({ context, example }: ToExampleBlockArgs): Maybe<JsonExample | InlineExample> =>
+  example.map(example =>
+    typeof example === 'object' && example !== null
+      ? new JsonExample({ context, example })
+      : new InlineExample({ context, example })
+  )

@@ -80,6 +80,9 @@ public record OrderItem(
 ) {}
 ```
 
+`additionalProperties: true` and `additionalProperties: {}` mean the same and
+give the same output: `Map<String, Object>`, with or without properties.
+
 ### An enum
 
 ```java

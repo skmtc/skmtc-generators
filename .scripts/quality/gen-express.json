@@ -1,7 +1,7 @@
 {
-  "functions": 20,
-  "mean": 1.7,
-  "max": 6,
+  "functions": 25,
+  "mean": 1.24,
+  "max": 3,
   "over": 0,
   "router": null,
   "outsideClass": {
@@ -16,9 +16,9 @@
     "join": 0,
     "push": 0
   },
-  "templates": 4,
+  "templates": 1,
   "imports": {
     "barrel": 0,
-    "ownPath": 19
+    "ownPath": 33
   }
 }

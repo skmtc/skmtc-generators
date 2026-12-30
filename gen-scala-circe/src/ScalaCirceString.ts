@@ -1,12 +1,11 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { createEnum } from '@skmtc/lang-scala/createIdentifier'
 import { ScalaDefinition } from '@skmtc/lang-scala/ScalaDefinition'
-import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaEnum, ScalaEnumCase } from '@skmtc/lang-scala/ScalaEnum'
 import { ScalaNameScope } from '@skmtc/lang-scala/ScalaNameScope'
 import { ScalaObject } from '@skmtc/lang-scala/ScalaObject'
@@ -19,12 +18,13 @@ import { ENUM_RESERVED_NAMES, ENUM_VALUE, FORMAT_TYPES, toCaseName } from './bas
 import { ScalaCirceOptional } from './ScalaCirceOptional.ts'
 import type { ScalaCircePlace } from './ScalaCircePlace.ts'
 import { EnumValues } from './SchemaFacts.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ScalaCirceStringArgs = {
   context: GenerateContextType
   stringSchema: OasString
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
   place: ScalaCircePlace
 }
@@ -48,7 +48,7 @@ export class ScalaCirceString extends ScalaSnippet {
    * The one value that the string can have, when it has one and is never
    * absent: `Cat.Kind.Cat`. A field of a class has it as its default.
    */
-  constant: ScalaQualified | undefined
+  constant: Maybe<ScalaQualified>
 
   constructor(
     { context, stringSchema, generatorKey, destinationPath, modifiers, place }:
@@ -68,16 +68,21 @@ export class ScalaCirceString extends ScalaSnippet {
     const { values, hasValues } = new EnumValues(stringSchema)
 
     const inlineEnum = hasValues
-      ? new ScalaCirceInlineEnum({ context, destinationPath, stringSchema, values, place })
-      : undefined
+      ? new Present(
+        new ScalaCirceInlineEnum({ context, destinationPath, stringSchema, values, place }),
+      )
+      : nothing
 
     this.annotation = new ScalaCirceOptional({
-      type: inlineEnum ??
-        new ScalaCirceFormat({ context, destinationPath, format: stringSchema.format }),
+      type: inlineEnum.valueOrElse(() =>
+        new ScalaCirceFormat({ context, destinationPath, format: stringSchema.format })
+      ),
       modifiers,
     })
 
-    this.constant = this.annotation.option.optional ? undefined : inlineEnum?.constant
+    this.constant = this.annotation.option.optional
+      ? nothing
+      : inlineEnum.map(({ constant }) => constant)
   }
 
   override toString(): string {
@@ -99,7 +104,7 @@ export class ScalaCirceDeclaredString extends ScalaSnippet {
   enums: Maybe<string[] | (string | null)[]>
   modifiers: Modifiers
   // The comment above the declaration: the projection reads it here.
-  doc: ScalaDoc
+  description: Maybe<string>
   value: ScalaCirceEnum | ScalaCirceFormat
 
   constructor(
@@ -116,7 +121,7 @@ export class ScalaCirceDeclaredString extends ScalaSnippet {
     this.format = stringSchema.format
     this.enums = stringSchema.enums
     this.modifiers = modifiers
-    this.doc = new ScalaDoc({ description: stringSchema.description })
+    this.description = stringSchema.description
 
     this.value = place.declares === 'enum'
       ? new ScalaCirceEnum({
@@ -136,7 +141,7 @@ export class ScalaCirceDeclaredString extends ScalaSnippet {
 
 type ScalaCirceFormatArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   format: Maybe<string>
 }
 
@@ -167,7 +172,7 @@ class ScalaCirceFormat extends ScalaSnippet {
 
 type ScalaCirceInlineEnumArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   stringSchema: OasString
   values: string[]
   place: ScalaCircePlace
@@ -183,7 +188,7 @@ type ScalaCirceInlineEnumArgs = {
 class ScalaCirceInlineEnum extends ScalaSnippet {
   reference: Stringable
   /** The case of an enum that has one case, as code writes it: `Cat.Kind.Cat`. */
-  constant: ScalaQualified | undefined
+  constant: Maybe<ScalaQualified>
 
   constructor(
     { context, destinationPath, stringSchema, values, place }: ScalaCirceInlineEnumArgs,
@@ -198,10 +203,12 @@ class ScalaCirceInlineEnum extends ScalaSnippet {
     const [only, ...others] = value.caseNames
 
     this.constant = others.length === 0
-      ? new ScalaQualified({ qualifier: this.reference, name: only })
-      : undefined
+      ? new Present(new ScalaQualified({ qualifier: this.reference, name: only }))
+      : nothing
 
-    place.scope.add(new ScalaDefinition({ context, identifier: createEnum(typeName), value }))
+    place.scope.add(
+      new ScalaDefinition({ context, identifier: createEnum(typeName), value, description: nothing }),
+    )
   }
 
   override toString(): string {
@@ -211,7 +218,7 @@ class ScalaCirceInlineEnum extends ScalaSnippet {
 
 type ScalaCirceEnumArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   typeName: string
   stringSchema: OasString
   values: string[]
@@ -236,7 +243,7 @@ type ScalaCirceEnumArgs = {
  */
 class ScalaCirceEnum extends ScalaSnippet {
   // The comment above the declaration: Scala's definition reads it here.
-  doc: ScalaDoc
+  description: Maybe<string>
   /** The name of the case of each value, in the order of the values. */
   caseNames: string[]
   cases: ScalaEnum
@@ -249,13 +256,13 @@ class ScalaCirceEnum extends ScalaSnippet {
     // enum, or as a name that the companion reads, would hide it there.
     const names = new ScalaNameScope([typeName, ...ENUM_RESERVED_NAMES])
 
-    this.doc = new ScalaDoc({ description: stringSchema.description })
+    this.description = stringSchema.description
 
     this.caseNames = values.map((value) => names.claim(toCaseName(value)))
 
     this.cases = new ScalaEnum({
       parameters: [
-        new ScalaParameter({ name: ENUM_VALUE, type: scalaTypes.string, member: true }),
+        new ScalaParameter({ name: ENUM_VALUE, type: scalaTypes.string, member: true, defaultValue: nothing }),
       ],
       cases: values.map((value, index) =>
         new ScalaEnumCase({

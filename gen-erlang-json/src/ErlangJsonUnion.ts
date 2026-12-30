@@ -1,6 +1,9 @@
+import { List } from '@skmtc/core/List'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Maybe } from '@skmtc/core/Nothing'
+import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasUnion } from '@skmtc/core/OasUnion'
@@ -8,15 +11,15 @@ import type { Stringable } from '@skmtc/core/Stringable'
 import { ErlangBinary } from '@skmtc/lang-erlang/ErlangBinary'
 import { ErlangCase } from '@skmtc/lang-erlang/ErlangCase'
 import { ErlangClause } from '@skmtc/lang-erlang/ErlangClause'
-import { ErlangList } from '@skmtc/lang-erlang/ErlangList'
 import { ErlangSnippet } from '@skmtc/lang-erlang/ErlangSnippet'
 import { type ErlangJsonValue, toErlangJsonValue } from './ErlangJson.ts'
 import { ErlangJsonNull, ErlangJsonNullable } from './ErlangJsonNullable.ts'
 import { ErlangJsonDecodeValue, ErlangJsonPass } from './ErlangJsonScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ErlangJsonUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasUnion
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -39,7 +42,7 @@ export class ErlangJsonUnion extends ErlangSnippet {
   type = 'union' as const
   // The two fields of the TypeSystemUnion contract that peers read.
   members: ErlangJsonValue[]
-  discriminator: string | undefined
+  discriminator: Maybe<string>
   modifiers: Modifiers
   value: Stringable
   null: ErlangJsonNull
@@ -58,7 +61,8 @@ export class ErlangJsonUnion extends ErlangSnippet {
   ) {
     super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
-    this.discriminator = schema.discriminator?.propertyName
+    this.discriminator = schema.discriminator
+      .map(({ propertyName }) => propertyName)
     this.modifiers = modifiers
 
     const variants = schema.members.map((member) => ({
@@ -75,13 +79,8 @@ export class ErlangJsonUnion extends ErlangSnippet {
 
     this.members = variants.map((variant) => variant.value)
 
-    const key = new ErlangBinary(this.discriminator ?? '')
-
-    // A union with no `mapping` has no entry, and so no clause.
-    const mapping = Object.entries({ ...schema.discriminator?.mapping })
-
     const tagged = variants.map((variant) =>
-      new ErlangJsonTaggedClauses({ variant, key, mapping })
+      new ErlangJsonTaggedClauses({ variant, discriminator: schema.discriminator })
     )
 
     // A member with no clause can only be read when each value is read as
@@ -125,12 +124,12 @@ type ErlangJsonUntaggedArgs = {
  *   `from_json/1` of that member's module.
  */
 class ErlangJsonUntagged {
-  value: ErlangList<ErlangJsonValue> | ErlangJsonDecodeValue
+  value: List<ErlangJsonValue> | ErlangJsonDecodeValue
   decoder: ErlangJsonPass
 
   constructor({ members, subject }: ErlangJsonUntaggedArgs) {
     this.value = members.every((member) => member.decoder.identity)
-      ? ErlangList.toUnion(members)
+      ? new List(members, ' | ')
       : new ErlangJsonDecodeValue()
 
     this.decoder = new ErlangJsonPass(subject)
@@ -172,13 +171,13 @@ type ErlangJsonTaggedArgs = {
  * (`case_clause`), as JSON of another shape does.
  */
 class ErlangJsonTagged {
-  value: ErlangList<ErlangJsonValue>
+  value: List<ErlangJsonValue>
   decoder: ErlangJsonNullable
 
   constructor(
     { members, clauses, modifiers, subject }: ErlangJsonTaggedArgs,
   ) {
-    this.value = ErlangList.toUnion(members)
+    this.value = new List(members, ' | ')
 
     this.decoder = new ErlangJsonNullable({
       subject,
@@ -190,10 +189,7 @@ class ErlangJsonTagged {
 
 type ErlangJsonTaggedClausesArgs = {
   variant: ErlangJsonVariant
-  /** The name of the discriminator property, as a JSON key. */
-  key: ErlangBinary
-  /** The entries of the `mapping` of the discriminator: a value, and the schema that it names. */
-  mapping: [string, string][]
+  discriminator: Maybe<OasDiscriminator>
 }
 
 /**
@@ -203,23 +199,31 @@ type ErlangJsonTaggedClausesArgs = {
  * A `mapping` names a schema as the document does: by its pointer
  * (`#/components/schemas/Cat`) or by its name (`Cat`). A member that the
  * `mapping` does not name, or that is no `$ref`, has no clause, and the
- * union is then read as one with no `mapping`.
+ * union is then read as one with no `mapping`. A union with no
+ * `discriminator` or no `mapping` gives no member a clause.
  */
 class ErlangJsonTaggedClauses {
   clauses: ErlangClause[]
 
-  constructor({ variant, key, mapping }: ErlangJsonTaggedClausesArgs) {
+  constructor({ variant, discriminator }: ErlangJsonTaggedClausesArgs) {
     const { schema, value } = variant
     const names = schema.isRef() ? [schema.$ref, schema.refName] : []
 
-    this.clauses = mapping
-      .filter(([_tag, target]) => names.includes(target))
-      .map(([tag]) =>
-        new ErlangClause({
-          head: new ErlangJsonTag({ key, value: new ErlangBinary(tag) }),
-          body: value.decoder,
-        })
+    this.clauses = discriminator
+      .map(({ propertyName, mapping }) =>
+        Object.entries(mapping)
+          .filter(([_tag, target]) => names.includes(target))
+          .map(([tag]) =>
+            new ErlangClause({
+              head: new ErlangJsonTag({
+                key: new ErlangBinary(propertyName),
+                value: new ErlangBinary(tag),
+              }),
+              body: value.decoder,
+            })
+          )
       )
+      .valueOr([])
   }
 }
 

@@ -7,12 +7,13 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
 import { RsOption, RsVec } from '@skmtc/lang-rust/RsType'
 import { toRsSerdeElement } from './RsSerde.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RsSerdeArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   items: OasSchema | OasRef<'schema'>
-  schema?: OasSchema | OasRef<'schema'>
+  schema: OasSchema | OasRef<'schema'>
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -31,7 +32,7 @@ export class RsSerdeArray extends RsSnippet {
   constructor(
     { context, generatorKey, destinationPath, items, modifiers, schema }: RsSerdeArrayArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
 

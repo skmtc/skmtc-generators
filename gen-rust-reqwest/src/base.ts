@@ -1,10 +1,10 @@
 import { toEndpointName } from '@skmtc/core/naming'
 import { withVariant } from '@skmtc/core/withVariant'
 import { RsName } from '@skmtc/lang-rust/RsName'
-import { toRsOasOperationIndexBase } from '@skmtc/lang-rust/toRsOasOperationIndexBase'
+import { toRsIndexBase } from '@skmtc/lang-rust/toRsIndexBase'
 import { toRsOasOperationProjectionBase } from '@skmtc/lang-rust/toRsOasOperationProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
-import { ClientMethods } from './ClientMethods.ts'
+import type { ClientMethod } from './ClientMethod.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 
 // '@/' is the project's basePath: the folder of the Rust module that holds
@@ -58,23 +58,18 @@ export const toParameterName = (name: string): string => new RsName(name).toSnak
  * The base of the block that holds the methods: one `impl` block of the
  * client, in one file for every operation.
  */
-export const ClientMethodsBase = toRsOasOperationIndexBase<EnrichmentSchema>({
+export const ClientMethodsBase = toRsIndexBase<ClientMethod>({
   id: denoJson.name,
   toIdentifierName: () => OPERATIONS_NAME,
   // The methods of the client, which the hand-written file declares.
   toIdentifierType: () => ({ type: 'impl', typeName: CLIENT_TYPE }),
   // One file for every operation.
-  toExportPath: () => OPERATIONS_PATH,
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(OPERATIONS_PATH),
 })
 
 /**
- * The base of one method of the client.
- *
- * `ClientMethods.ts` and this file import each other. `toIndex` reads
- * `ClientMethods` only when the engine builds a method, but
- * `ClientMethods` extends `ClientMethodsBase` when its file loads. So
- * `ClientMethods.ts` must load before this file: `src/mod.ts` imports it
- * first.
+ * The base of one method of the client. It has no file of its own: the
+ * entry inserts each method into the block of methods.
  */
 export const ClientMethodBase = toRsOasOperationProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
@@ -85,5 +80,4 @@ export const ClientMethodBase = toRsOasOperationProjectionBase<EnrichmentSchema>
     new RsName(withVariant(toEndpointName(operation), variant)).toSnake(),
   // The caller awaits each method.
   toIdentifierType: () => ({ type: 'asyncFn' }),
-  toIndex: () => ClientMethods,
 })

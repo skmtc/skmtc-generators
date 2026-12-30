@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from "@std/assert";
 import { ZodString } from "../../src/ZodString.ts";
 import { OasString } from "@skmtc/core/OasString";
@@ -12,9 +13,9 @@ Deno.test("ZodString - basic string type", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
     stringSchema: new OasString(fillers.OasString),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodString.toString(), "z.string()");
@@ -24,9 +25,9 @@ Deno.test("ZodString - single enum value", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: new Present(["value1"]), format: nothing }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodString.toString(), "z.literal('value1')");
@@ -40,9 +41,9 @@ Deno.test("ZodString - multiple enum values", () => {
       enums: new Present(["val1", "val2", "val3"]),
       format: nothing,
     }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodString.toString(), "z.enum(['val1', 'val2', 'val3'])");
@@ -54,7 +55,7 @@ Deno.test("ZodString - nullable string", () => {
     stringSchema: new OasString(fillers.OasString),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodString.toString(), "z.string().nullable()");
@@ -64,9 +65,9 @@ Deno.test("ZodString - optional string", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
     stringSchema: new OasString(fillers.OasString),
-    modifiers: { required: false },
+    modifiers: { required: false, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodString.toString(), "z.string().optional()");
@@ -78,7 +79,7 @@ Deno.test("ZodString - optional and nullable string", () => {
     stringSchema: new OasString(fillers.OasString),
     modifiers: { required: false, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodString.toString(), "z.string().nullable().optional()");
@@ -93,9 +94,9 @@ Deno.test("ZodString - with minLength", () => {
       format: nothing,
       minLength: new Present(5),
     }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodString.toString(), "z.string().min(5)");
@@ -110,9 +111,9 @@ Deno.test("ZodString - with maxLength", () => {
       format: nothing,
       maxLength: new Present(100),
     }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodString.toString(), "z.string().max(100)");
@@ -123,9 +124,9 @@ Deno.test("ZodString - maxLength 0 keeps its check", () => {
   const zodString = new ZodString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, maxLength: new Present(0) }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodString.toString(), "z.string().max(0)");
@@ -141,9 +142,9 @@ Deno.test("ZodString - with minLength and maxLength", () => {
       minLength: new Present(5),
       maxLength: new Present(100),
     }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodString.toString(), "z.string().min(5).max(100)");
@@ -159,9 +160,9 @@ Deno.test("ZodString - with minLength and maxLength and optional", () => {
       minLength: new Present(5),
       maxLength: new Present(100),
     }),
-    modifiers: { required: false },
+    modifiers: { required: false, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodString.toString(), "z.string().min(5).max(100).optional()");
@@ -178,21 +179,21 @@ Deno.test("ZodString - an enum drops its length checks, which z.enum has no meth
       format: nothing,
       maxLength: new Present(12),
     }),
-    modifiers: { required: false },
+    modifiers: { required: false, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
   assertEquals(zodString.toString(), "z.enum(['block', 'challenge']).optional()");
 });
 
-const toZodString = (stringSchema: OasString, modifiers: Modifiers = { required: true }) =>
+const toZodString = (stringSchema: OasString, modifiers: Modifiers = { required: true, nullable: false }) =>
   new ZodString({
     context: toGenerateContext(),
     stringSchema,
     modifiers,
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
 // Written out, not read from `formatSchemas`, so a wrong entry there fails.

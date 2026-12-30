@@ -11,10 +11,12 @@
  * `test/typecheck.test.ts` compiles this same output with the Scala
  * compiler, and sends JSON through its codecs.
  */
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { CustomValue } from '@skmtc/core/CustomValue'
 import { GenerateContext } from '@skmtc/core/GenerateContext'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
+import { nothing } from '@skmtc/core/Nothing'
 import { OasDocument } from '@skmtc/core/OasDocument'
 import { OasObject } from '@skmtc/core/OasObject'
 import * as log from '@std/log/logger'
@@ -657,7 +659,7 @@ Deno.test('a property that another generator gave as a custom value has no descr
 
   const holder = new ScalaCirceClass({
     context,
-    destinationPath: '@/orders/Holder.generated.scala',
+    destinationPath: normalizeWorkspacePath('@/orders/Holder.generated.scala'),
     generatorKey: toGeneratorOnlyKey({ generatorId: scalaCirceEntry.id }),
     objectSchema: new OasObject({
       ...fillers.OasObject,
@@ -667,7 +669,7 @@ Deno.test('a property that another generator gave as a custom value has no descr
     typeName: 'Holder',
   })
 
-  assertEquals(holder.fields.map((field) => field.description), [undefined])
+  assertEquals(holder.fields.map((field) => field.description), [nothing])
   assertEquals(`${holder.fields[0]}`, 'extra: Custom')
 })
 
@@ -858,4 +860,29 @@ Deno.test('the description next to a reference is prose: an empty one gives no @
 final case class Pet(
 `,
   )
+})
+
+Deno.test('additionalProperties of `true` and of `{}` give the same output, alone and beside properties', () => {
+  const toOpen = (additionalProperties: true | Record<string, never>) => {
+    const { artifacts } = generate({
+      openapi: '3.1.0',
+      info: { title: 'Open objects', version: '0.0.1' },
+      paths: {},
+      components: {
+        schemas: {
+          Labels: { type: 'object', additionalProperties },
+          Cake: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties },
+          Holder: { type: 'object', properties: { labels: { $ref: '#/components/schemas/Labels' } } },
+        },
+      },
+    })
+
+    return artifacts
+  }
+
+  const open = toOpen(true)
+
+  assertStringIncludes(open['orders/Labels.generated.scala'], 'type Labels = Map[String, Json]')
+  assertStringIncludes(open['orders/Cake.generated.scala'], 'additionalProperties: Map[String, Json] = Map.empty')
+  assertEquals(toOpen({}), open)
 })

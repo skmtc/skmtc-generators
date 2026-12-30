@@ -6,12 +6,13 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { OasInteger } from '@skmtc/core/OasInteger'
 import { ZodConstraint } from "./ZodConstraints.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodIntegerArgs = {
   context: GenerateContextType;
   schema: OasInteger;
   modifiers: ZodModifiers;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   generatorKey: GeneratorKey;
   /** See `ToZodValue`. */
   coerce?: boolean;

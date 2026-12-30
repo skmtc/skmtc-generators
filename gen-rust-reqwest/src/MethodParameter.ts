@@ -4,10 +4,11 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import { toRsSerdeType } from '@skmtc/gen-rust-serde'
 import { RsParameter } from '@skmtc/lang-rust/RsFunction'
 import { RsSnippet } from '@skmtc/lang-rust/RsSnippet'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type MethodParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   name: string
   schema: OasSchema | OasRef<'schema'>
   required: boolean

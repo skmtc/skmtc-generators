@@ -48,6 +48,8 @@ program runs.
 | A schema with no type | `object` |
 | Any schema that is not an object with properties | A `type` alias |
 
+- `additionalProperties: true` and `additionalProperties: {}` mean the
+  same and give the same output: `T` is `object`.
 - A key keeps its name on the wire. `shipTo` stays `shipTo`: a
   `TypedDict` describes the JSON object itself, and it has no alias.
 - A string with a format stays `str`. `json.loads` gives a string for a

@@ -1,7 +1,7 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { ValibotRef } from '../../src/ValibotRef.ts'
-import type { RefName } from '@skmtc/core/RefName'
-import { toSchemaComponentRef } from '@skmtc/core/refFns'
+import { OasRef } from '@skmtc/core/OasRef'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
@@ -26,9 +26,9 @@ Deno.test('ValibotRef - basic reference', () => {
 
   const valibotRef = new ValibotRef({
     context,
-    ref: toSchemaComponentRef('User' as RefName),
-    modifiers: { required: true },
-    destinationPath: '/test',
+    ref: new OasRef({ refType: 'schema', $ref: '#/components/schemas/User' }, parseContext),
+    modifiers: { required: true, nullable: false },
+    destinationPath: normalizeWorkspacePath('/test'),
     generatorKey: toGeneratorOnlyKey({ generatorId: valibotEntry.id })
   })
 
@@ -54,9 +54,9 @@ Deno.test('ValibotRef - nullable reference', () => {
 
   const valibotRef = new ValibotRef({
     context,
-    ref: toSchemaComponentRef('Product' as RefName),
+    ref: new OasRef({ refType: 'schema', $ref: '#/components/schemas/Product' }, parseContext),
     modifiers: { required: true, nullable: true },
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     generatorKey: toGeneratorOnlyKey({ generatorId: valibotEntry.id })
   })
 
@@ -82,9 +82,9 @@ Deno.test('ValibotRef - optional reference', () => {
 
   const valibotRef = new ValibotRef({
     context,
-    ref: toSchemaComponentRef('Category' as RefName),
-    modifiers: { required: false },
-    destinationPath: '/test',
+    ref: new OasRef({ refType: 'schema', $ref: '#/components/schemas/Category' }, parseContext),
+    modifiers: { required: false, nullable: false },
+    destinationPath: normalizeWorkspacePath('/test'),
     generatorKey: toGeneratorOnlyKey({ generatorId: valibotEntry.id })
   })
 
@@ -114,9 +114,9 @@ Deno.test('ValibotRef - recursive reference', () => {
 
   const valibotRef = new ValibotRef({
     context,
-    ref: toSchemaComponentRef('TreeNode' as RefName),
-    modifiers: { required: true },
-    destinationPath: '/test',
+    ref: new OasRef({ refType: 'schema', $ref: '#/components/schemas/TreeNode' }, parseContext),
+    modifiers: { required: true, nullable: false },
+    destinationPath: normalizeWorkspacePath('/test'),
     generatorKey: toGeneratorOnlyKey({ generatorId: valibotEntry.id })
   })
 
@@ -142,9 +142,9 @@ Deno.test('ValibotRef - camelCase reference name transformation', () => {
 
   const valibotRef = new ValibotRef({
     context,
-    ref: toSchemaComponentRef('user-profile' as RefName),
-    modifiers: { required: true },
-    destinationPath: '/test',
+    ref: new OasRef({ refType: 'schema', $ref: '#/components/schemas/user-profile' }, parseContext),
+    modifiers: { required: true, nullable: false },
+    destinationPath: normalizeWorkspacePath('/test'),
     generatorKey: toGeneratorOnlyKey({ generatorId: valibotEntry.id })
   })
 

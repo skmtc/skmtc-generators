@@ -1,6 +1,8 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { List, type ListLines, TsSnippet } from '@skmtc/lang-typescript'
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { TsSnippet } from '@skmtc/lang-typescript'
 import { toHandlerName, toHandlersPath } from './base.ts'
 import { EmptyCase } from './EmptyCase.ts'
 import { EmptyFallback } from './EmptyFallback.ts'
@@ -12,11 +14,12 @@ import type { RouteFallback } from './RouteFallback.ts'
 import type { RouteResponses } from './RouteResponses.ts'
 import { StreamArgument } from './StreamArgument.ts'
 import { ValidatedArgument } from './ValidatedArgument.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RouteActionArgs = {
   context: GenerateContextType
   operation: OasOperation
-  destinationPath: string
+  destinationPath: WorkspacePath
   inputs: RouteInputs
   responses: RouteResponses
   fallback: RouteFallback
@@ -33,10 +36,10 @@ type RouteActionArgs = {
  */
 export class RouteAction extends TsSnippet {
   handlerName: string
-  arguments: List<(ValidatedArgument | StreamArgument)[], ', '>
-  cases: ListLines<JsonCase | RawCase | EmptyCase>
-  /** The `default` response, served after the `switch`: one item or none. */
-  fallback: ListLines<JsonFallback | EmptyFallback>
+  arguments: List<ValidatedArgument | StreamArgument>
+  cases: List<JsonCase | RawCase | EmptyCase>
+  /** The `default` response, served after the `switch`. */
+  fallback: Maybe<JsonFallback | EmptyFallback>
 
   constructor(
     { context, operation, destinationPath, inputs, responses, fallback }: RouteActionArgs,
@@ -50,12 +53,11 @@ export class RouteAction extends TsSnippet {
         ...inputs.validated.map(({ key, target }) =>
           new ValidatedArgument({ context, key, target })
         ),
-        inputs.streamed ? new StreamArgument({ context }) : undefined,
+        inputs.streamed ? new StreamArgument({ context }) : nothing,
       ],
-      { separator: ', ' },
     )
 
-    this.cases = List.toLines([
+    this.cases = new List([
       ...responses.json.map(({ status, schemaName }) =>
         new JsonCase({ context, status, schemaName })
       ),
@@ -63,12 +65,11 @@ export class RouteAction extends TsSnippet {
         new RawCase({ context, status, contentType })
       ),
       ...responses.empty.map(({ status }) => new EmptyCase({ context, status })),
-    ])
+    ], '\n')
 
-    this.fallback = List.toLines([
-      ...fallback.json.map(({ schemaName }) => new JsonFallback({ context, schemaName })),
-      ...fallback.empty.map(() => new EmptyFallback({ context })),
-    ])
+    this.fallback = fallback.json
+      .map(({ schemaName }) => new JsonFallback({ context, schemaName }))
+      .or(fallback.empty.map(() => new EmptyFallback({ context })))
 
     this.register({
       imports: { [toHandlersPath(operation)]: [this.handlerName] },

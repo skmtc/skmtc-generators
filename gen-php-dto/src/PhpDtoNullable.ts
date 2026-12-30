@@ -16,8 +16,8 @@ export class PhpDtoNullability {
   canBeNull: boolean
 
   constructor(modifiers: Modifiers) {
-    this.canBeAbsent = modifiers.required !== true
-    this.canBeNull = this.canBeAbsent || modifiers.nullable === true
+    this.canBeAbsent = !modifiers.required
+    this.canBeNull = this.canBeAbsent || modifiers.nullable
   }
 }
 

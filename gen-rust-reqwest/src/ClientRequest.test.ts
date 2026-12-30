@@ -9,7 +9,6 @@ const operation = new OasOperation({
   ...fillers.OasOperation,
   path: '/pets',
   method: 'get',
-  pathItem: undefined,
   responses: {},
 })
 

@@ -1,16 +1,17 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { RefParts } from '@skmtc/core/refFns'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createAlias } from '@skmtc/lang-go'
 import { toGoJsonDeclaration, toGoJsonType } from './GoJson.ts'
 import { GoJsonBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: RefParts
   settings: ContentSettings<EnrichmentSchema>
 }
@@ -32,21 +33,14 @@ type ConstructorArgs = {
 export class GoJsonProjection extends GoJsonBase {
   value: TypeSystemValue
   // The comment above the declaration: Go's definition reads it here.
-  description: string | undefined
+  description: Maybe<string>
 
   constructor({ context, ref, settings, destinationPath }: ConstructorArgs) {
     super({ context, ref, settings })
 
     const schema = context.resolveSchemaRefOnce(ref)
 
-    // A reference holds the text that the document gives next to it, and a
-    // schema holds a `Maybe`. Go's definition reads a string, or `undefined`
-    // for none.
-    this.description = (schema.isRef()
-      ? Maybe.fromUndefined(schema.description)
-      : 'description' in schema
-      ? schema.description
-      : nothing).valueOr(undefined)
+    this.description = schema.description
 
     this.value = toGoJsonDeclaration(settings.identifier.name)({
       schema,
@@ -57,7 +51,7 @@ export class GoJsonProjection extends GoJsonBase {
   }
 
   // These two statics let another generator insert an inline schema with
-  // `insertNormalizedModel`. Its definition is an alias.
+  // `insert`. Its definition is an alias.
   static schemaToValueFn = (...args: Parameters<typeof toGoJsonType>) => {
     return toGoJsonType(...args)
   }

@@ -2,11 +2,11 @@ import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
+import type { TypeSystemRecord, TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { CsAttribute } from '@skmtc/lang-csharp/CsAttribute'
 import { CsGeneric } from '@skmtc/lang-csharp/CsGeneric'
 import { CsNameScope } from '@skmtc/lang-csharp/CsNameScope'
@@ -19,10 +19,11 @@ import { CsName } from '@skmtc/lang-csharp/CsName'
 import { CsStringLiteral } from '@skmtc/lang-csharp/CsStringLiteral'
 import { EXTENSION_DATA_NAME, JSON_ELEMENT } from './base.ts'
 import { toCsStjType } from './CsStj.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type CsStjRecordArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   /** The name of the record. No property can have it. */
   typeName: string
@@ -54,13 +55,13 @@ type CsStjRecordArgs = {
 export class CsStjRecord extends CsSnippet {
   type = 'object' as const
   // The fields of the TypeSystemObject contract that peers read.
-  objectProperties: CsStjRecord
-  recordProperties = null
-  modifiers: Modifiers = { required: true }
+  objectProperties: Maybe<CsStjRecord>
+  recordProperties: Maybe<TypeSystemRecord> = nothing
+  modifiers: Modifiers = { required: true, nullable: false }
   members: CsStjProperty[]
-  // The member for the keys that no property has. `undefined` for an
+  // The member for the keys that no property has. `nothing` for an
   // object that allows none, or says nothing about them.
-  extensionData: CsStjExtensionData | undefined
+  extensionData: Maybe<CsStjExtensionData>
   // The type of each property by its key.
   properties: Record<string, TypeSystemValue>
   // The comment above the declaration: C#'s definition reads it here.
@@ -77,7 +78,7 @@ export class CsStjRecord extends CsSnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required, additionalProperties } = objectSchema
+    const { properties, required } = objectSchema
 
     this.description = objectSchema.description
 
@@ -107,17 +108,16 @@ export class CsStjRecord extends CsSnippet {
     )
 
     // It claims its name after each property has one.
-    this.extensionData =
-      additionalProperties === undefined || additionalProperties === false
-        ? undefined
-        : new CsStjExtensionData({
-          context,
-          destinationPath,
-          name: names.claim(EXTENSION_DATA_NAME),
-        })
+    this.extensionData = objectSchema.additionalProperties.map(() =>
+      new CsStjExtensionData({
+        context,
+        destinationPath,
+        name: names.claim(EXTENSION_DATA_NAME),
+      })
+    )
 
     this.value = new CsRecord([...this.members, this.extensionData])
-    this.objectProperties = this
+    this.objectProperties = new Present(this)
   }
 
   override toString(): string {
@@ -127,7 +127,7 @@ export class CsStjRecord extends CsSnippet {
 
 type CsStjPropertyArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   key: string
   /** The C# name: in Pascal case, and unique in its record. */
   name: string
@@ -166,7 +166,7 @@ class CsStjProperty extends CsSnippet {
       name,
       type: this.type,
       required,
-      description: 'description' in property ? property.description : undefined,
+      description: 'description' in property ? property.description : nothing,
       attributes: [
         new CsAttribute({
           name: 'JsonPropertyName',
@@ -209,19 +209,17 @@ type CsStjJsonIgnoreArgs = {
  * those options too.
  */
 class CsStjJsonIgnore {
-  attribute: CsAttribute | undefined
+  attribute: Maybe<CsAttribute>
 
   constructor({ required, type }: CsStjJsonIgnoreArgs) {
-    const nullable = 'modifiers' in type && type.modifiers.nullable === true
+    const nullable = 'modifiers' in type && type.modifiers.nullable
 
-    const condition = required
-      ? (nullable ? 'Never' : undefined)
-      : 'WhenWritingNull'
-
-    this.attribute = condition === undefined ? undefined : new CsAttribute({
-      name: 'JsonIgnore',
-      arguments: [new CsStjIgnoreCondition(condition)],
-    })
+    this.attribute = required && !nullable ? nothing : new Present(
+      new CsAttribute({
+        name: 'JsonIgnore',
+        arguments: [new CsStjIgnoreCondition(required ? 'Never' : 'WhenWritingNull')],
+      }),
+    )
   }
 }
 
@@ -243,7 +241,7 @@ class CsStjIgnoreCondition {
 
 type CsStjExtensionDataArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The C# name, which no property of the record has. */
   name: string
 }
@@ -279,6 +277,7 @@ class CsStjExtensionData extends CsSnippet {
         nullable: true,
       }),
       required: false,
+      description: nothing,
       attributes: [new CsAttribute({ name: 'JsonExtensionData' })],
     })
 

@@ -1,8 +1,7 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { TsRef } from '../../src/TsRef.ts'
 import { OasRef } from '@skmtc/core/OasRef'
-import type { RefName } from '@skmtc/core/RefName'
-import { toSchemaComponentRef } from '@skmtc/core/refFns'
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParseContext } from '../helpers/toParseContext.ts'
@@ -26,9 +25,9 @@ Deno.test('TsRef - basic reference', () => {
 
   const tsRef = new TsRef({
     context: toGenerateContext({ oasDocument }),
-    destinationPath: '/test',
-    ref: toSchemaComponentRef('User' as RefName),
-    modifiers: { required: true }
+    destinationPath: normalizeWorkspacePath('/test'),
+    ref: new OasRef({ refType: 'schema', $ref: '#/components/schemas/User' }, parseContext),
+    modifiers: { required: true, nullable: false }
   })
 
   // TsRef toString() should return the generated identifier
@@ -52,8 +51,8 @@ Deno.test('TsRef - nullable reference', () => {
 
   const tsRef = new TsRef({
     context: toGenerateContext({ oasDocument }),
-    destinationPath: '/test',
-    ref: toSchemaComponentRef('Product' as RefName),
+    destinationPath: normalizeWorkspacePath('/test'),
+    ref: new OasRef({ refType: 'schema', $ref: '#/components/schemas/Product' }, parseContext),
     modifiers: { required: true, nullable: true }
   })
 
@@ -77,9 +76,9 @@ Deno.test('TsRef - optional reference', () => {
 
   const tsRef = new TsRef({
     context: toGenerateContext({ oasDocument }),
-    destinationPath: '/test',
-    ref: toSchemaComponentRef('Category' as RefName),
-    modifiers: { required: false }
+    destinationPath: normalizeWorkspacePath('/test'),
+    ref: new OasRef({ refType: 'schema', $ref: '#/components/schemas/Category' }, parseContext),
+    modifiers: { required: false, nullable: false }
   })
 
   assertEquals(tsRef.toString(), 'Category | undefined')
@@ -114,7 +113,7 @@ Deno.test('TsRef - recursive reference', () => {
 
     required: true,
     context,
-    destinationPath: '@/types/category.generated.ts'
+    destinationPath: normalizeWorkspacePath('@/types/category.generated.ts')
   })
 
   const output = context.toArtifacts(stackTrail)
@@ -148,9 +147,9 @@ Deno.test('TsRef - camelCase reference name transformation', () => {
 
   const tsRef = new TsRef({
     context: toGenerateContext({ oasDocument }),
-    destinationPath: '/test',
-    ref: toSchemaComponentRef('user-profile' as RefName),
-    modifiers: { required: true }
+    destinationPath: normalizeWorkspacePath('/test'),
+    ref: new OasRef({ refType: 'schema', $ref: '#/components/schemas/user-profile' }, parseContext),
+    modifiers: { required: true, nullable: false }
   })
 
   // Should transform kebab-case to PascalCase (actual result is Userprofile)

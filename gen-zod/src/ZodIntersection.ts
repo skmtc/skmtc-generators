@@ -6,10 +6,11 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toZodValue } from "./Zod.ts";
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
 import { isCyclic, isDeferred } from "./deferred.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodIntersectionArgs = {
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   schema: OasIntersection;
   /** The members to render: the router leaves out those that constrain nothing. Defaults to `schema.members`. */
   members?: OasIntersection["members"];

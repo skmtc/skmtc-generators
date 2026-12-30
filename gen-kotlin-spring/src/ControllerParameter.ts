@@ -1,4 +1,5 @@
-import { InputParameter, type InputParameterArgs } from './InputParameter.ts'
+import { nothing } from '@skmtc/core/Nothing'
+import { InputParameter, type OperationInputArgs } from './InputParameter.ts'
 import { SpringBinding } from './SpringBinding.ts'
 
 /**
@@ -6,8 +7,8 @@ import { SpringBinding } from './SpringBinding.ts'
  * binds it: `@RequestParam("verbose") verbose: Boolean?`.
  */
 export class ControllerParameter extends InputParameter {
-  constructor(args: InputParameterArgs) {
-    super(args)
+  constructor(args: OperationInputArgs) {
+    super({ ...args, defaultValue: nothing })
 
     this.annotations = [new SpringBinding(args)]
   }

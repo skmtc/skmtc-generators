@@ -1,19 +1,21 @@
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { Stringable } from '@skmtc/core/Stringable'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { TsSnippet, List, type ListLines } from '@skmtc/lang-typescript'
+import { List } from '@skmtc/core/List'
+import type { Maybe } from '@skmtc/core/Nothing'
+import { TsSnippet } from '@skmtc/lang-typescript'
 import { schemaToField, getLabel } from '../schemaToField.ts'
 import type { OpenModels } from '../openModels.ts'
 import invariant from 'tiny-invariant'
 import { FormLabel } from '../FormLabel.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ObjectInputArgs = {
   schema: OasSchema
   context: GenerateContextType
   name: string
-  label: string | undefined
-  destinationPath: string
+  label: Maybe<string>
+  destinationPath: WorkspacePath
   isRequired: boolean
   topLevelSchema: OasSchema | OasRef<'schema'>
   openModels: OpenModels
@@ -21,9 +23,9 @@ type ObjectInputArgs = {
 
 export class ObjectInput extends TsSnippet {
   name: string
-  label: FormLabel
-  placeholder?: string
-  fields: ListLines<Stringable>
+  /** The heading. `nothing` when the schema has no `x-label`. */
+  label: Maybe<FormLabel>
+  fields: List
 
   constructor({
     context,
@@ -40,21 +42,22 @@ export class ObjectInput extends TsSnippet {
 
     this.name = parentName
 
-    this.label = new FormLabel({ context, label: label ?? name, destinationPath })
+    this.label = label.map(text => new FormLabel({ context, label: text, destinationPath }))
 
-    this.fields = List.fromEntries(schema.properties ?? {}).toLines(([name, propertySchema]) => {
+    this.fields = new List(Object.entries(schema.properties).map(([name, propertySchema]) => {
       return schemaToField({
         context,
         name: `${parentName}.${name}`,
+        propertyName: name,
         schema: propertySchema,
         destinationPath,
         skipLabel: false,
         label: getLabel({ schema: propertySchema, name }),
-        isRequired: Boolean(schema.required?.includes(name)),
+        isRequired: schema.required.includes(name),
         topLevelSchema,
         openModels
       })
-    })
+    }), '\n')
   }
 
   override toString() {

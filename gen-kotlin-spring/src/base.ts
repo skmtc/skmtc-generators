@@ -9,8 +9,11 @@
 import { capitalize, camelCase, decapitalize } from '@skmtc/core/strings'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { toExportPathInPackage } from '@skmtc/gen-kotlin-jackson'
-import { sanitize, toKtOasOperationIndexBase } from '@skmtc/lang-kotlin'
+import { sanitize, toKtIndexBase, toKtParamsProjectionBase } from '@skmtc/lang-kotlin'
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { SpringControllerMethod } from './SpringControllerMethod.ts'
+import type { SpringImplementationMethod } from './SpringImplementationMethod.ts'
+import type { SpringServiceMethod } from './SpringServiceMethod.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 /**
@@ -28,8 +31,8 @@ export const toParameterName = (name: string): string => {
  * The tag an operation groups under: the FIRST tag, or `'Default'`
  * when untagged (a multi-tag operation joins its first tag only).
  */
-export const toApiTag = (tags: readonly string[] | undefined): string => {
-  return tags?.[0] ?? 'Default'
+export const toApiTag = (tags: readonly string[]): string => {
+  return tags[0] ?? 'Default'
 }
 
 /** PascalCase base from a tag: `credit notes` → `CreditNotes`. */
@@ -82,33 +85,65 @@ export const toServiceImplementationExportPath = (tag: string, basePackage: stri
  * so the declaration and the delegation call stay in lockstep.
  */
 export const toMethodName = (operation: OasOperation, enrichments: EnrichmentSchema): string => {
-  return enrichments.subject?.serviceMethodName ??
-    `${operation.method}${capitalize(camelCase(operation.path))}`
+  return enrichments.subject
+    .map(({ serviceMethodName }) => serviceMethodName)
+    .valueOrElse(() => `${operation.method}${capitalize(camelCase(operation.path))}`)
+}
+
+/** What says which tag file it is: the tag, and the package of the generated files. */
+export type TagParams = {
+  tag: string
+  /** The Kotlin package the files are written to: `_generator.basePackage`. */
+  basePackage: string
+}
+
+/** What says where the error classes are: the package of the generated files. */
+export type PackageParams = {
+  basePackage: string
 }
 
 /** The base of `interface <Tag>Service`, in the tag's file. */
-export const SpringServiceInterfaceBase = toKtOasOperationIndexBase<EnrichmentSchema>({
+export const SpringServiceInterfaceBase = toKtIndexBase<SpringServiceMethod, TagParams>({
   id: denoJson.name,
-  toIdentifierName: ({ operation }) => toServiceName(toApiTag(operation.tags)),
+  toIdentifierName: ({ params }) => toServiceName(params.tag),
   toIdentifierType: () => ({ type: 'interface' }),
-  toExportPath: ({ operation, enrichments }) =>
-    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage)
+  toExportPath: ({ params, toWorkspacePath }) =>
+    toWorkspacePath(toApiExportPath(params.tag, params.basePackage))
 })
 
 /** The base of `class <Tag>Controller`, in the tag's file. */
-export const SpringControllerClassBase = toKtOasOperationIndexBase<EnrichmentSchema>({
+export const SpringControllerClassBase = toKtIndexBase<SpringControllerMethod, TagParams>({
   id: denoJson.name,
-  toIdentifierName: ({ operation }) => toControllerName(toApiTag(operation.tags)),
+  toIdentifierName: ({ params }) => toControllerName(params.tag),
   toIdentifierType: () => ({ type: 'class' }),
-  toExportPath: ({ operation, enrichments }) =>
-    toApiExportPath(toApiTag(operation.tags), enrichments.generator.basePackage)
+  toExportPath: ({ params, toWorkspacePath }) =>
+    toWorkspacePath(toApiExportPath(params.tag, params.basePackage))
 })
 
-/** The base of `class Default<Tag>Service`, the scaffold, in its own file. */
-export const SpringServiceImplementationBase = toKtOasOperationIndexBase<EnrichmentSchema>({
+/** The base of `class Default<Tag>Service`, in a file of its own. */
+export const SpringServiceImplementationBase = toKtIndexBase<SpringImplementationMethod, TagParams>({
   id: denoJson.name,
-  toIdentifierName: ({ operation }) => toServiceImplementationName(toApiTag(operation.tags)),
+  toIdentifierName: ({ params }) => toServiceImplementationName(params.tag),
   toIdentifierType: () => ({ type: 'class' }),
-  toExportPath: ({ operation, enrichments }) =>
-    toServiceImplementationExportPath(toApiTag(operation.tags), enrichments.generator.basePackage)
+  toExportPath: ({ params, toWorkspacePath }) =>
+    toWorkspacePath(toServiceImplementationExportPath(params.tag, params.basePackage))
+})
+
+/** The file of the two error classes: `<basePackage>/ApiError.generated.kt`. */
+const toApiErrorPath = (basePackage: string): string => toExportPathInPackage(basePackage, 'ApiError')
+
+/** The base of `data class ApiError`. It has no subject: there is one for the run. */
+export const ApiErrorBase = toKtParamsProjectionBase<PackageParams>({
+  id: denoJson.name,
+  toIdentifierName: () => 'ApiError',
+  toIdentifierType: () => ({ type: 'data-class' }),
+  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(toApiErrorPath(params.basePackage))
+})
+
+/** The base of `class ApiErrorHandler`, in the file of `ApiError`. */
+export const ApiErrorHandlerBase = toKtParamsProjectionBase<PackageParams>({
+  id: denoJson.name,
+  toIdentifierName: () => 'ApiErrorHandler',
+  toIdentifierType: () => ({ type: 'class' }),
+  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(toApiErrorPath(params.basePackage))
 })

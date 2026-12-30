@@ -23,7 +23,7 @@ export const tanstackQueryEntry = toOasOperationEntry<EnrichmentSchema>({
   toEnrichmentSchema,
   projections: tanstackQueryProjections,
   transform: ({ context, operation }) => {
-    context.insertOperation({ projection: TanstackQuery, operation: operation })
+    context.insert({ projection: TanstackQuery, operation })
   },
   isSupported({ operation }) {
     if (['get', 'delete'].includes(operation.method)) {
@@ -31,7 +31,7 @@ export const tanstackQueryEntry = toOasOperationEntry<EnrichmentSchema>({
     }
 
     if (['post', 'put', 'patch'].includes(operation.method)) {
-      return Boolean(operation.toRequestBody(({ schema }) => schema))
+      return !operation.toRequestBodySchema().isNothing()
     }
 
     return false

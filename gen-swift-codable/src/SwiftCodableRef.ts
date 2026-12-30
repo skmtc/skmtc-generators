@@ -9,10 +9,11 @@ import { INDIRECT } from './base.ts'
 import { SwiftCodableOptional } from './SwiftCodableOptional.ts'
 import { SwiftCodableProjection } from './SwiftCodableProjection.ts'
 import { swiftCodableEntry } from './mod.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type SwiftCodableRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   ref: OasRef<'schema'>
   /** Whether a struct stores the value in place, as the type of a property. */
@@ -70,8 +71,8 @@ export class SwiftCodableRef extends SwiftSnippet {
 
     this.modifiers = {
       ...modifiers,
-      nullable: modifiers.nullable === true ||
-        ('nullable' in target && target.nullable === true),
+      nullable: modifiers.nullable ||
+        ('nullable' in target && target.nullable),
     }
 
     this.annotation = new SwiftCodableOptional({

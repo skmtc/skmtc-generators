@@ -2,39 +2,39 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasRef } from '@skmtc/core/OasRef'
+import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemRecord, TypeSystemObjectProperties } from '@skmtc/core/TypeSystem'
-import { isEmpty } from '@skmtc/core/isEmpty'
+import { Group } from '@skmtc/core/Group'
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
 import { toAnyStringExceptPattern, toRegExpLiteral, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
+import type { ArktypeSyntax } from './ArktypeSyntax.ts'
 import { ArktypeUnknown } from './ArktypeUnknown.ts'
 import { applyValueModifiers } from './applyModifiers.ts'
 import { type ArktypeValue, toArktypeValue } from './Arktype.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ArktypeObjectArgs = {
   context: GenerateContextType
   objectSchema: OasObject
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
 export class ArktypeObject extends TsSnippet {
   type = 'object' as const
-  recordProperties: TypeSystemRecord | null
-  objectProperties: TypeSystemObjectProperties | null
+  recordProperties: Maybe<TypeSystemRecord>
+  objectProperties: Maybe<TypeSystemObjectProperties>
   modifiers: Modifiers
   // An object is never spellable in arktype's string syntax — `type("{ a:
   // string }")` fails to parse, because that syntax has no object literals.
-  stringSyntax = undefined
-  atomicStringSyntax = undefined
+  syntax: Maybe<ArktypeSyntax> = nothing
   properties: Record<string, ArktypeValue>
-  /**
-   * Each property's key as arktype reads it (see `toKeySyntax`), before
-   * quoting. A key arktype has no spelling for is not in it.
-   */
-  keySyntax: Record<string, string>
-  additionalProperties: ArktypeValue | undefined
-  /** The index signature's key, quoted for the object literal. */
-  indexKey: string
+  /** The entries of the object literal, in braces: `nothing` for an object with none. */
+  literal: Maybe<Group<ArktypeEntry | ArktypeIndexSignature>>
   required: readonly string[]
 
   constructor({
@@ -61,36 +61,101 @@ export class ArktypeObject extends TsSnippet {
     // A key arktype cannot spell is left out, and a warning names it:
     // spelled as it is, arktype would read another key and reject every
     // object that has the real one.
-    this.keySyntax = Object.fromEntries(
-      Object.keys(this.properties).flatMap(key => {
-        const optional = !this.required.includes(key)
-        const syntax = toKeySyntax({ key, optional })
+    const entries = Object.entries(this.properties).map(([key, value]) => {
+      const optional = !this.required.includes(key)
+      const syntax = toKeySyntax({ key, optional })
 
-        if (syntax === undefined) {
-          context.logger.warn(
-            `arktype has no key for the ${optional ? 'optional' : 'required'} property ${toStringLiteral(key)}, so it is not checked`
-          )
+      if (syntax === undefined) {
+        context.logger.warn(
+          `arktype has no key for the ${optional ? 'optional' : 'required'} property ${toStringLiteral(key)}, so it is not checked`
+        )
 
-          return []
-        }
+        return nothing
+      }
 
-        return [[key, syntax]]
-      })
+      return new ArktypeEntry({ context, syntax, value })
+    })
+
+    const indexSignature = objectSchema.additionalProperties.map(
+      schema =>
+        new ArktypeIndexSignature({
+          context,
+          generatorKey,
+          destinationPath,
+          schema,
+          names: Object.keys(this.properties)
+        })
     )
 
-    const { additionalProperties } = objectSchema
+    this.literal = Group.from(
+      new List<ArktypeEntry | ArktypeIndexSignature>([...entries, indexSignature]),
+      '{ ',
+      ' }'
+    )
 
-    this.additionalProperties = additionalProperties
-      ? additionalProperties === true || isEmpty(additionalProperties)
-        ? // `additionalProperties: true` means an unconstrained value.
-          new ArktypeUnknown({ context, generatorKey, destinationPath })
-        : toArktypeValue({
-            schema: additionalProperties,
-            required: true,
-            destinationPath,
-            context
-          })
-      : undefined
+    // Set for the core `TypeSystemObject` contract; this generator composes
+    // through `literal` instead.
+    this.recordProperties = nothing
+    this.objectProperties = nothing
+  }
+
+  override toString(): string {
+    return applyValueModifiers(this.literal.valueOr('{}'), this.modifiers)
+  }
+}
+
+type ArktypeEntryArgs = {
+  context: GenerateContextType
+  /** The key as arktype reads it (see `toKeySyntax`), before quoting. */
+  syntax: string
+  value: ArktypeValue
+}
+
+/** One property of an object literal: `"age?": "number"`. */
+class ArktypeEntry extends SnippetBase {
+  key: string
+  value: ArktypeValue
+
+  constructor({ context, syntax, value }: ArktypeEntryArgs) {
+    super({ context })
+
+    // Quoted unless the whole key is a bare identifier — `age?` and
+    // `user-name` both need quotes. JSON.stringify escapes a `"` or `\`.
+    const needsQuotes = /[^a-zA-Z0-9_$]/.test(syntax) || /^\d/.test(syntax)
+
+    this.key = needsQuotes ? JSON.stringify(syntax) : syntax
+    this.value = value
+  }
+
+  override toString(): string {
+    return `${this.key}: ${this.value}`
+  }
+}
+
+type ArktypeIndexSignatureArgs = {
+  context: GenerateContextType
+  generatorKey: GeneratorKey
+  destinationPath: WorkspacePath
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<'schema'>
+  /** The keys that `properties` names beside it. */
+  names: string[]
+}
+
+/**
+ * The keys that `properties` does not name: `"[string]": "number"`. It
+ * composes inside the object literal — unlike `Record<…>`, which only exists
+ * in string syntax and so cannot hold an object or a ref.
+ */
+class ArktypeIndexSignature extends SnippetBase {
+  /** The key, quoted for the object literal. */
+  key: string
+  value: ArktypeValue
+
+  constructor({ context, generatorKey, destinationPath, schema, names }: ArktypeIndexSignatureArgs) {
+    super({ context, generatorKey })
+
+    this.value = toArktypeValue({ schema, required: true, destinationPath, context })
 
     // `additionalProperties` covers only the keys `properties` does not
     // name, but arktype checks a `[string]` index signature against every
@@ -99,44 +164,22 @@ export class ArktypeObject extends TsSnippet {
     // type", #101). Beside named keys, the key is a pattern that is none of
     // them. An untyped record accepts the named keys' values too, so it
     // keeps `[string]`.
-    const namedKeys = this.additionalProperties instanceof ArktypeUnknown ? [] : Object.keys(this.properties)
+    const namedKeys = this.value instanceof ArktypeUnknown ? [] : names
 
     // Double quotes, like every other arktype definition string. The trap:
     // arktype reads `\\` inside a definition as one `\` (it keeps `\.` and
     // `\/`), so a key holding a backslash, which the pattern escapes as
     // `\\`, would become `\` and stop matching. Each `\\` is doubled once
     // more for arktype.
-    this.indexKey = JSON.stringify(
+    this.key = JSON.stringify(
       namedKeys.length === 0
         ? '[string]'
         : `[${toRegExpLiteral(toAnyStringExceptPattern({ names: namedKeys })).replaceAll('\\\\', '\\\\\\\\')}]`
     )
-
-    // Set for the core `TypeSystemObject` contract; this generator composes
-    // through `properties` / `additionalProperties` instead.
-    this.recordProperties = null
-    this.objectProperties = null
   }
 
   override toString(): string {
-    const entries = Object.entries(this.keySyntax).map(([key, syntax]) => {
-      // Quoted unless the whole key is a bare identifier — `age?` and
-      // `user-name` both need quotes. JSON.stringify escapes a `"` or `\`.
-      const needsQuotes = /[^a-zA-Z0-9_$]/.test(syntax) || /^\d/.test(syntax)
-
-      return `${needsQuotes ? JSON.stringify(syntax) : syntax}: ${this.properties[key]}`
-    })
-
-    if (this.additionalProperties) {
-      // An index signature, which composes inside the same literal — unlike
-      // `Record<…>`, which only exists in string syntax and so cannot hold an
-      // object or a ref.
-      entries.push(`${this.indexKey}: ${this.additionalProperties}`)
-    }
-
-    const literal = entries.length ? `{ ${entries.join(', ')} }` : '{}'
-
-    return applyValueModifiers(literal, this.modifiers)
+    return `${this.key}: ${this.value}`
   }
 }
 

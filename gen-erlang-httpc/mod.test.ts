@@ -390,9 +390,12 @@ get_api_store_report(Client) ->
     },
     api_client:request(Client, Request, fun(Json) -> Json end, none).`,
   )
+  // One more is a model: the array of a response, which the parser makes a
+  // component. The model generator does not take it, and the type of the
+  // array is written in place.
   assertEquals(
     JSON.stringify(manifest.results).split('"notSupported"').length - 1,
-    1,
+    2,
   )
 })
 

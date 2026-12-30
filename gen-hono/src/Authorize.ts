@@ -1,12 +1,14 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasSecurityRequirement } from '@skmtc/core/OasSecurityRequirement'
-import { List, type ListArray, TsSnippet } from '@skmtc/lang-typescript'
+import { List } from '@skmtc/core/List'
+import { TsSnippet } from '@skmtc/lang-typescript'
 import { DEPS_PATH } from './base.ts'
 import { Requirement } from './Requirement.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type AuthorizeArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The security requirements that apply to the operation. */
   requirements: OasSecurityRequirement[]
 }
@@ -22,12 +24,12 @@ type AuthorizeArgs = {
  * satisfies it.
  */
 export class Authorize extends TsSnippet {
-  requirements: ListArray<Requirement>
+  requirements: List<Requirement>
 
   constructor({ context, destinationPath, requirements }: AuthorizeArgs) {
     super({ context })
 
-    this.requirements = List.toArray(
+    this.requirements = new List(
       requirements.map(({ requirement }) => new Requirement({ context, requirement })),
     )
 
@@ -35,6 +37,6 @@ export class Authorize extends TsSnippet {
   }
 
   override toString(): string {
-    return `authorize(${this.requirements})`
+    return `authorize([${this.requirements}])`
   }
 }

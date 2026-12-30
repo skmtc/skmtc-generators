@@ -8,11 +8,12 @@ import { RubyName } from '@skmtc/lang-ruby/RubyName'
 import { RubyNameScope } from '@skmtc/lang-ruby/RubyNameScope'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
 import { RESERVED_NAMES } from './base.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type OperationParametersArgs = {
   context: GenerateContextType
   /** The file of the method that has the parameters. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
 }
 
@@ -66,7 +67,7 @@ export class OperationParameters {
 
 type ParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   parameter: OasParameter
   /** The final Ruby name. */
   name: string
@@ -94,7 +95,7 @@ export class Parameter extends RubySnippet {
 
     this.name = name
     this.key = parameter.name
-    this.required = parameter.required === true
+    this.required = parameter.required
     this.description = parameter.description
 
     this.value = toRubyDataValue({

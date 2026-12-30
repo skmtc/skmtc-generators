@@ -11,6 +11,7 @@ import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
 import { scalaTypes } from '@skmtc/lang-scala/scalaTypes'
 import { JSON_TYPE } from './base.ts'
 import { ScalaCirceOptional } from './ScalaCirceOptional.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ScalarArgs<Schema> = {
   context: GenerateContextType
@@ -98,7 +99,7 @@ export class ScalaCirceBoolean extends ScalaSnippet {
 
 type ScalaCirceUnknownArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   generatorKey: GeneratorKey
   schema?: OasSchema | OasRef<'schema'>

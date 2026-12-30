@@ -3,6 +3,7 @@
  * parameter. `gen-hono/test/typecheck.test.ts` shows that the output parses
  * real requests; these tests pin the text.
  */
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from "@std/assert";
 import { StackTrail } from "@skmtc/core/StackTrail";
 import { toSchemaV3 } from "@skmtc/core/toSchemasV3";
@@ -21,7 +22,7 @@ const coerced = (schema: OpenAPIV3.SchemaObject, required = true): string =>
       context: toParseContext(),
       stackTrail: new StackTrail(["TEST"]),
     }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
     required,
     context: toGenerateContext(),
     coerce: true,
@@ -108,7 +109,7 @@ Deno.test("coerce - a $ref is the twin of its model that reads text, and a strin
   assertEquals(
     toZodValue({
       schema: context.resolveSchemaRefOnce(toSchemaComponentRef("Query" as RefName)),
-      destinationPath: "/test",
+      destinationPath: normalizeWorkspacePath("/test"),
       required: true,
       context,
       coerce: true,
@@ -121,10 +122,9 @@ Deno.test("coerce - the twin coerces what its model holds, and refers to the twi
   const context = toModelsContext();
 
   const toTwin = (name: string) =>
-    context.insertModel(ZodProjection, toSchemaComponentRef(name as RefName), {
-      variant: "main",
-      options: { coerce: true },
-    });
+    context.insert({ projection: ZodProjection, ref: toSchemaComponentRef(name as RefName), variant: "main",
+      options: { coerce: true }
+});
 
   assertEquals(
     toTwin("PageSize").toValue().toString(),
@@ -143,7 +143,7 @@ Deno.test("coerce - without it a $ref is its model", () => {
   assertEquals(
     toZodValue({
       schema: context.resolveSchemaRefOnce(toSchemaComponentRef("Query" as RefName)),
-      destinationPath: "/test",
+      destinationPath: normalizeWorkspacePath("/test"),
       required: true,
       context,
     }).toString(),

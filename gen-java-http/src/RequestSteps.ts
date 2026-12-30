@@ -1,5 +1,6 @@
+import { List } from '@skmtc/core/List'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
 import type { Stringable } from '@skmtc/core/Stringable'
@@ -10,7 +11,6 @@ import {
 } from '@skmtc/gen-java-jackson'
 import { JavaChain } from '@skmtc/lang-java/JavaChain'
 import { JavaDocParam } from '@skmtc/lang-java/JavaDoc'
-import { JavaList } from '@skmtc/lang-java/JavaList'
 import { JavaParameter } from '@skmtc/lang-java/JavaMethod'
 import type { JavaNameScope } from '@skmtc/lang-java/JavaNameScope'
 import { JavaPathTemplate } from '@skmtc/lang-java/JavaPathTemplate'
@@ -23,11 +23,12 @@ import {
   toBodyParameterName,
 } from './base.ts'
 import type { NamedParameter } from './OperationParameters.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RequestStatementArgs = {
   operation: OasOperation
   /** The values of the request, in the order that the method sets them. */
-  steps: (ParameterStep | BodyStep | undefined)[]
+  steps: (ParameterStep | BodyStep | Maybe<BodyStep>)[]
 }
 
 /**
@@ -100,7 +101,7 @@ export class ParameterStep {
 
 type RequestBodyArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The names of the parameters of the method, which the body takes its name in. */
   names: JavaNameScope
   schema: SchemaType
@@ -136,6 +137,7 @@ export class RequestBody {
       context,
       destinationPath,
       schema,
+      model: nothing,
     })
 
     const { name } = new BodyName(type, names)
@@ -144,7 +146,7 @@ export class RequestBody {
 
     this.description = new JavaDocParam({
       name,
-      text: new Requirement(required),
+      text: new Present(new Requirement({ required, description: nothing })),
     })
 
     this.step = new BodyStep({ name, required, contentType })
@@ -183,15 +185,15 @@ type BodyStepArgs = {
  */
 export class BodyStep {
   required: boolean
-  arguments: JavaList<Stringable>
+  arguments: List<Stringable>
 
   constructor({ name, required, contentType }: BodyStepArgs) {
     this.required = required
 
-    this.arguments = JavaList.toArguments([
+    this.arguments = new List([
       name,
       contentType === JSON_MEDIA_TYPE
-        ? undefined
+        ? nothing
         : new JavaStringLiteral(contentType),
     ])
   }
@@ -203,6 +205,12 @@ export class BodyStep {
   }
 }
 
+type RequirementArgs = {
+  required: boolean
+  /** What the document says about the parameter. */
+  description: Maybe<string>
+}
+
 /**
  * Whether a caller must give a parameter, as the doc comment of a method
  * says it after the description: `(required)` or `(optional)`.
@@ -211,7 +219,7 @@ export class Requirement {
   required: boolean
   description: Maybe<string>
 
-  constructor(required: boolean, description: Maybe<string> = nothing) {
+  constructor({ required, description }: RequirementArgs) {
     this.required = required
     this.description = description
   }

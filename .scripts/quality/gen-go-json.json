@@ -1,14 +1,14 @@
 {
-  "functions": 51,
-  "mean": 2.14,
-  "max": 9,
+  "functions": 52,
+  "mean": 1.92,
+  "max": 8,
   "over": 0,
   "router": {
     "name": "GoJson.ts: toGoJsonValue",
     "score": 17
   },
   "outsideClass": {
-    "allowed": 10,
+    "allowed": 11,
     "other": [
       "GoJson.ts: toGoJsonDeclaration"
     ]
@@ -22,6 +22,6 @@
   "templates": 1,
   "imports": {
     "barrel": 0,
-    "ownPath": 63
+    "ownPath": 73
   }
 }

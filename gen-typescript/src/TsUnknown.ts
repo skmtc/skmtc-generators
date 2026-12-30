@@ -8,12 +8,8 @@ import { TsSnippet } from '@skmtc/lang-typescript'
 type ConstructorArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  /**
-   * The originating schema node — for fine-grained attribution. Optional:
-   * `TsUnknown` may also be built internally with no originating node, in
-   * which case the pointer is inherited.
-   */
-  schema?: OasSchema | OasRef<'schema'>
+  /** The originating schema node, for fine-grained attribution. */
+  schema: OasSchema | OasRef<'schema'>
   /**
    * `TsObject` reads `required` to write the `?` of a key. Without modifiers
    * the value is required: a record's value, for example.
@@ -25,8 +21,8 @@ export class TsUnknown extends TsSnippet {
   type = 'unknown' as const
   modifiers: Modifiers
 
-  constructor({ context, generatorKey, schema, modifiers = { required: true } }: ConstructorArgs) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+  constructor({ context, generatorKey, schema, modifiers = { required: true, nullable: false } }: ConstructorArgs) {
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
   }

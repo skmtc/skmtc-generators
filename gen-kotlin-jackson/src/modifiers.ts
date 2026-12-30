@@ -9,7 +9,7 @@ import type { Stringable } from '@skmtc/core/Stringable'
  * for the ` = null` default — so the two halves cannot drift apart.
  */
 export const isNullish = ({ required, nullable }: Modifiers): boolean => {
-  return !required || nullable === true
+  return !required || nullable
 }
 
 /**

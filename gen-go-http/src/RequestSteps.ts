@@ -1,6 +1,8 @@
+import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import { List } from '@skmtc/core/List'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { Stringable } from '@skmtc/core/Stringable'
-import { GoIf, GoList, GoPathFormat, toStringLiteral } from '@skmtc/lang-go'
+import { GoIf, GoPathFormat, toStringLiteral } from '@skmtc/lang-go'
 import type { NamedParameter } from './OperationParameters.ts'
 
 /**
@@ -31,10 +33,10 @@ export class ErrorCheck {
 
 /** A `return` with its values: `return result, resp, nil`. */
 export class ReturnStatement {
-  values: GoList
+  values: List
 
   constructor(values: Stringable[]) {
-    this.values = GoList.toArguments(values)
+    this.values = new List(values)
   }
 
   toString(): string {
@@ -106,16 +108,16 @@ type PathExpansionArgs = {
  * ```
  */
 class PathExpansion {
-  arguments: GoList
+  arguments: List
   failure: ErrorCheck
 
   constructor({ format, parameters, failure }: PathExpansionArgs) {
     // The name on the wire is in the path, and the Go name is the argument.
     const names = new Map(parameters.map(({ parameter, name }) => [parameter.name, name]))
 
-    this.arguments = GoList.toArguments([
+    this.arguments = new List<Stringable>([
       format,
-      ...format.placeholders.map((placeholder) => names.get(placeholder)),
+      ...format.placeholders.map((placeholder) => Maybe.fromUndefined(names.get(placeholder))),
     ])
 
     this.failure = failure
@@ -164,7 +166,7 @@ ${this.failure}`
 
 type NewRequestArgs = {
   operation: OasOperation
-  body: RequestBody | undefined
+  body: Maybe<RequestBody>
   failure: ErrorCheck
 }
 
@@ -179,16 +181,16 @@ type NewRequestArgs = {
  * ```
  */
 export class NewRequest {
-  arguments: GoList
+  arguments: List
   failure: ErrorCheck
 
   constructor({ operation, body, failure }: NewRequestArgs) {
-    this.arguments = GoList.toArguments([
+    this.arguments = new List<Stringable>([
       'ctx',
       toStringLiteral(operation.method.toUpperCase()),
       'u',
-      body?.value ?? 'nil',
-      body?.contentType,
+      body.map(({ value }) => value).valueOr('nil'),
+      body.map(({ contentType }) => contentType),
     ])
 
     this.failure = failure
@@ -216,14 +218,14 @@ type RequestBodyArgs = {
  */
 export class RequestBody {
   value: string
-  contentType: ContentTypeOption | undefined
+  contentType: Maybe<ContentTypeOption>
 
   constructor({ required, contentType }: RequestBodyArgs) {
     this.value = required ? 'requiredBody(body)' : 'body'
 
     this.contentType = contentType === 'application/json'
-      ? undefined
-      : new ContentTypeOption(contentType)
+      ? nothing
+      : new Present(new ContentTypeOption(contentType))
   }
 }
 

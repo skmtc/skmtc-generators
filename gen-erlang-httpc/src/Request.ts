@@ -1,7 +1,7 @@
+import { List } from '@skmtc/core/List'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { ErlangAtom } from '@skmtc/lang-erlang/ErlangAtom'
 import { ErlangBinary } from '@skmtc/lang-erlang/ErlangBinary'
-import { ErlangList } from '@skmtc/lang-erlang/ErlangList'
 import { ErlangTuple } from '@skmtc/lang-erlang/ErlangTuple'
 import {
   BODY_VARIABLE,
@@ -33,9 +33,9 @@ export class Request {
   variable: string
   method: string
   path: ErlangBinary
-  pathParameters: ErlangList<PathParameter>
-  query: ErlangList<OptionalParameter>
-  headers: ErlangList<OptionalParameter>
+  pathParameters: List<PathParameter>
+  query: List<OptionalParameter>
+  headers: List<OptionalParameter>
   body: RequestBody | NoBody
 
   constructor(operation: OasOperation) {
@@ -43,26 +43,25 @@ export class Request {
     this.method = operation.method
     this.path = new ErlangBinary(operation.path)
 
-    this.pathParameters = ErlangList.toArguments(
+    this.pathParameters = new List(
       operation.toParams(['path']).map(({ name }) => new PathParameter(name)),
     )
 
-    this.query = ErlangList.toArguments(
+    this.query = new List(
       operation.toParams(['query']).map(({ name }) =>
         new OptionalParameter(name)
       ),
     )
 
-    this.headers = ErlangList.toArguments(
+    this.headers = new List(
       operation.toParams(['header']).map(({ name }) =>
         new OptionalParameter(name)
       ),
     )
 
-    this.body =
-      operation.toRequestBody(({ contentType }) =>
-        new RequestBody(contentType)
-      ) ?? new NoBody()
+    this.body = operation
+      .toRequestBody(({ contentType }) => new RequestBody(contentType))
+      .valueOrElse(() => new NoBody())
   }
 
   toString(): string {

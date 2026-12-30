@@ -179,6 +179,10 @@ An object with `additionalProperties` beside its properties has one more member,
 (`hash.except("id")`). `as_json` writes those keys first, so a property replaces
 a key of the same name. In `initialize` the default of the member is `{}`.
 
+`additionalProperties: true` and `additionalProperties: {}` mean the same and
+give the same output: `Hash{String => Object}`, with each value as `JSON.parse`
+read it.
+
 `additionalProperties: false` gives no such member. Neither does an object that
 does not have the keyword.
 
@@ -492,10 +496,11 @@ shows what this generator writes for each OpenAPI edge case.
   own, with the same members. The two classes are not equal.
 - An `allOf` that keeps a `$ref` fails the run. The message names the setting
   that makes the parser merge it (`settings.parse.intersections`).
-- A component that is an array or a map of itself
-  (`Tree: { type: array, items: { $ref: Tree } }`) has no class to stop at. The
-  run fails with `Maximum call stack size exceeded`, and names the model that
-  refers to it.
+- A component can be an array or a map of itself:
+  `Tree: { type: array, items: { $ref: Tree } }`. It has no declaration, and its
+  type has no end. The `$ref` back to it is `Object`, so the type is
+  `Array<Object>`, and the values inside it stay as `JSON.parse` read them. Two
+  or more such components that refer to each other get the same type.
 - A description beside an inline object moves to its component. The comment of
   the class has it, and the `@return` tag of the member does not.
 

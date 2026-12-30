@@ -17,13 +17,14 @@ import {
   ErlangJsonUnknown,
   ErlangJsonVoid,
 } from './ErlangJsonScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Arguments for {@link toErlangJsonValue}. */
 export type ErlangJsonArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: SchemaType
-  required: boolean | undefined
+  required: boolean
   /** The variable that holds the JSON value, as `json:decode/1` gave it, for the code that reads it. */
   subject: Stringable
   /** How many variables of generated code are around this value: see `ErlangVariable`. */
@@ -46,7 +47,7 @@ export const toErlangJsonValue = (
 ) => {
   const modifiers: Modifiers = {
     required,
-    nullable: 'nullable' in schema ? schema.nullable : undefined,
+    nullable: 'nullable' in schema ? schema.nullable : false,
   }
 
   const generatorKey = toGeneratorOnlyKey({ generatorId: erlangJsonEntry.id })

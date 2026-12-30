@@ -1,6 +1,6 @@
 import { SnippetBase } from '@skmtc/core/SnippetBase'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { List, type ListObject } from '@skmtc/lang-typescript'
+import { List } from '@skmtc/core/List'
 import { QueryEntry } from './QueryEntry.ts'
 
 type UrlParamsStepArgs = {
@@ -10,17 +10,17 @@ type UrlParamsStepArgs = {
 
 /** `HttpClientRequest.setUrlParams({ … })` — the query parameters, off `params`. */
 export class UrlParamsStep extends SnippetBase {
-  entries: ListObject<QueryEntry>
+  entries: List<QueryEntry>
 
   constructor({ context, names }: UrlParamsStepArgs) {
     super({ context })
 
-    this.entries = List.toObject(
+    this.entries = new List(
       names.map((name) => new QueryEntry({ context, name })),
     )
   }
 
   override toString(): string {
-    return `HttpClientRequest.setUrlParams(${this.entries})`
+    return `HttpClientRequest.setUrlParams({${this.entries}})`
   }
 }

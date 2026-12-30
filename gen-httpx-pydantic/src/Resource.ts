@@ -1,40 +1,37 @@
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation } from '@skmtc/core/OasOperation'
 import { Maybe } from '@skmtc/core/Nothing'
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
-import { toPyOasOperationIndexBase } from '@skmtc/lang-python'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
+import { toPyIndexBase } from '@skmtc/lang-python'
 import denoJson from '../deno.json' with { type: 'json' }
 import { ApiClass } from './ApiClass.ts'
 import {
   ASYNC,
   type Flavor,
   RESOURCE_BASE_PATH,
+  type ResourceParams,
   SYNC,
   toResourceName,
   toResourcePath,
-  toTag,
 } from './base.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
+import type { AsyncResourceMethod, ResourceMethod } from './ResourceMethod.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ResourceClassArgs = {
   context: GenerateContextType
-  operation: OasOperation
+  params: ResourceParams
   flavor: Flavor
-  destinationPath: string
+  destinationPath: WorkspacePath
   members: DefinitionBase[]
 }
 
 /** The class of one resource in one flavor, with the description of its tag. */
 class ResourceClass extends ApiClass {
   constructor(
-    { context, operation, flavor, destinationPath, members }: ResourceClassArgs,
+    { context, params, flavor, destinationPath, members }: ResourceClassArgs,
   ) {
-    const document = context.document.type === 'oas'
-      ? context.document.value
-      : undefined
-
-    const tag = document?.tags?.find((tag) => tag.name === toTag(operation))
+    const tag = context.document.value.tags
+      .find((tag) => toResourceName(tag.name) === params.resourceName)
 
     super({
       context,
@@ -47,25 +44,25 @@ class ResourceClass extends ApiClass {
   }
 }
 
-const ResourceBase = toPyOasOperationIndexBase<EnrichmentSchema>({
+const ResourceBase = toPyIndexBase<ResourceMethod, ResourceParams>({
   id: denoJson.name,
-  toIdentifierName: ({ operation }) => toResourceName(operation),
+  toIdentifierName: ({ params }) => params.resourceName,
   toIdentifierType: () => ({ type: 'class' }),
-  toExportPath: ({ operation }) => toResourcePath(operation),
+  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(toResourcePath(params)),
 })
 
 /** The blocking class of a resource: one method for each of its operations. */
 export class Resource extends ResourceBase {
   value: ResourceClass
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs<ResourceParams>) {
     super(args)
 
     // The class reads `definitions` when it renders: the methods arrive
     // after this constructor.
     this.value = new ResourceClass({
       context: args.context,
-      operation: args.operation,
+      params: args.params,
       flavor: SYNC,
       destinationPath: this.settings.exportPath,
       members: this.definitions,
@@ -77,24 +74,23 @@ export class Resource extends ResourceBase {
   }
 }
 
-const AsyncResourceBase = toPyOasOperationIndexBase<EnrichmentSchema>({
+const AsyncResourceBase = toPyIndexBase<AsyncResourceMethod, ResourceParams>({
   id: denoJson.name,
-  toIdentifierName: ({ operation }) =>
-    `${ASYNC.prefix}${toResourceName(operation)}`,
+  toIdentifierName: ({ params }) => `${ASYNC.prefix}${params.resourceName}`,
   toIdentifierType: () => ({ type: 'class' }),
-  toExportPath: ({ operation }) => toResourcePath(operation),
+  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(toResourcePath(params)),
 })
 
 /** The `asyncio` class of a resource, in the module of the blocking one. */
 export class AsyncResource extends AsyncResourceBase {
   value: ResourceClass
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs<ResourceParams>) {
     super(args)
 
     this.value = new ResourceClass({
       context: args.context,
-      operation: args.operation,
+      params: args.params,
       flavor: ASYNC,
       destinationPath: this.settings.exportPath,
       members: this.definitions,

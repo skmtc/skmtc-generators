@@ -1,13 +1,12 @@
-import { applyGeneratedSuffix } from '@skmtc/core/applyGeneratedSuffix'
-import type { GenerateContextType } from '@skmtc/core/generate'
 import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { withVariant } from '@skmtc/core/withVariant'
 import { BloodName } from '@skmtc/lang-blood/BloodName'
-import { toBloodOasOperationIndexBase } from '@skmtc/lang-blood/toBloodOasOperationIndexBase'
+import { toBloodIndexBase } from '@skmtc/lang-blood/toBloodIndexBase'
+import { toBloodParamsProjectionBase } from '@skmtc/lang-blood/toBloodParamsProjectionBase'
 import { toBloodOasOperationProjectionBase } from '@skmtc/lang-blood/toBloodOasOperationProjectionBase'
 import denoJson from '../deno.json' with { type: 'json' }
-import { ApiService } from './ApiService.ts'
+import type { ApiOperation } from './ApiOperation.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 
 // '@/' is the project's basePath: the folder of the Blood namespace that
@@ -26,16 +25,6 @@ export const CONTENT_TYPE_PARAMETER = 'content_type'
 /** The names that a parameter of the document cannot have. */
 export const RESERVED_PARAMETERS: readonly string[] = [BODY_PARAMETER, CONTENT_TYPE_PARAMETER]
 
-/**
- * The file that says how each enum of the document is written in a URL or a
- * header, with the suffix that the engine gives to the file of a service.
- */
-export const toParameterValuesPath = (context: GenerateContextType): string =>
-  applyGeneratedSuffix(
-    '@/parameter_values.blood',
-    context.settings?.generatedSuffix ?? '.generated',
-  )
-
 /** The Blood name of a parameter of the document: `cakeId` is `cake_id`. */
 export const toParameterName = (name: string): string => new BloodName(name).toParameter()
 
@@ -45,27 +34,47 @@ export const toRouteName = (operation: OasOperation): string => `http.${operatio
 /** The place of a parameter in a path: `{cake_id}`. */
 export const toPlaceholder = (name: string): string => `{${name}}`
 
-/** The name of the service of an operation: the tag `cakes` gives `cakes api`. */
-const toServiceName = (operation: OasOperation, variant: string): BloodName =>
-  new BloodName(`${withVariant(operation.tags[0] ?? DEFAULT_TAG, variant)} api`)
+/** What says which service it is. */
+export type ServiceParams = {
+  /** The name of its type: the tag `cakes` gives `CakesApi`. Two tags that give one name are one service. */
+  name: string
+}
 
-/** The base of a service: one for each tag, in a file of its own. */
-export const ApiServiceBase = toBloodOasOperationIndexBase<EnrichmentSchema>({
-  id: denoJson.name,
-  toIdentifierName: ({ operation, variant }) => toServiceName(operation, variant).toType(),
-  toIdentifierType: () => ({ type: 'service' }),
-  toExportPath: ({ operation, variant }) =>
-    `@/${toServiceName(operation, variant).toFileName()}.blood`,
+/** The service of an operation, as the entry asks for it. */
+export const toServiceParams = (operation: OasOperation, variant: string): ServiceParams => ({
+  name: new BloodName(`${withVariant(operation.tags[0] ?? DEFAULT_TAG, variant)} api`).toType(),
 })
 
+/** The base of a service: one for each tag, in a file of its own. */
+export const ApiServiceBase = toBloodIndexBase<ApiOperation, ServiceParams>({
+  id: denoJson.name,
+  toIdentifierName: ({ params }) => params.name,
+  toIdentifierType: () => ({ type: 'service' }),
+  toExportPath: ({ params, toWorkspacePath }) =>
+    toWorkspacePath(`@/${new BloodName(params.name).toFileName()}.blood`),
+})
+
+/** The trait of a type that a URL or a header can hold. */
+const PARAMETER_TRAIT = 'http.ParamValue'
+
+/** What says which enum it is. */
+export type EnumParameterValueParams = {
+  /** The name of the model of the enum: `Flavor`. */
+  name: string
+}
+
 /**
- * The base of one operation of a service.
- *
- * `ApiService.ts` and this file import each other. `toIndex` reads
- * `ApiService` only when the engine builds an operation, but `ApiService`
- * extends `ApiServiceBase` when its file loads. So `ApiService.ts` must load
- * before this file: `src/mod.ts` imports it first.
+ * The base of the text form of one enum parameter: an `impl` of the trait
+ * for the model of the enum. Every one is in one file.
  */
+export const EnumParameterValueBase = toBloodParamsProjectionBase<EnumParameterValueParams>({
+  id: denoJson.name,
+  toIdentifierName: () => PARAMETER_TRAIT,
+  toIdentifierType: ({ params }) => ({ type: 'impl', typeName: params.name }),
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath('@/parameter_values.blood'),
+})
+
+/** The base of one operation of a service. It has no file of its own: the entry inserts it into its service. */
 export const ApiOperationBase = toBloodOasOperationProjectionBase<EnrichmentSchema>({
   id: denoJson.name,
   // The name of the operation, from its method and its path (`GET /cakes/{cakeId}`
@@ -74,5 +83,4 @@ export const ApiOperationBase = toBloodOasOperationProjectionBase<EnrichmentSche
   toIdentifierName: ({ operation, variant }) =>
     new BloodName(withVariant(toEndpointName(operation), variant)).toParameter(),
   toIdentifierType: () => ({ type: 'fn' }),
-  toIndex: () => ApiService,
 })

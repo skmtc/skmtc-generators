@@ -1,5 +1,6 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { SchemaType } from '@skmtc/core/TypeSystem'
 import { JacksonArray } from './JacksonArray.ts'
 import { JacksonObject } from './JacksonObject.ts'
@@ -13,6 +14,7 @@ import {
   JacksonUnknown,
   JacksonVoid,
 } from './JacksonScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /**
  * The model that a schema declares: set where the schema is the model of
@@ -29,14 +31,14 @@ export type JacksonModel = {
 export type JacksonTypeArgs = {
   context: GenerateContextType
   /** The file that writes the type. */
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: SchemaType
   /**
    * The declaration position: the schema is the model of the file. An
-   * object, a string and a union then render their declaration. Leave it
-   * out where a type is written.
+   * object, a string and a union then render their declaration. It is
+   * `nothing` where a type is written.
    */
-  model?: JacksonModel
+  model: Maybe<JacksonModel>
 }
 
 /** What a schema is where a type is written. */
@@ -83,17 +85,15 @@ export const toJacksonValue = (
     case 'array':
       return new JacksonArray({ context, destinationPath, schema })
     case 'object':
-      if (model === undefined) {
-        throw new Error(
-          `${schema.stackTrail.toSchemaPointer()} is an object where a type is written, which gen-java-jackson cannot render: Java can only name a record there. The parser makes each object of the document a component, so such a position has a $ref.`,
-        )
-      }
-
       return new JacksonObject({
         context,
         destinationPath,
         objectSchema: schema,
-        model,
+        model: model.valueOrElse(() => {
+          throw new Error(
+            `${schema.stackTrail.toSchemaPointer()} is an object where a type is written, which gen-java-jackson cannot render: Java can only name a record there. The parser makes each object of the document a component, so such a position has a $ref.`,
+          )
+        }),
       })
     case 'union':
       return new JacksonUnion({ context, destinationPath, schema, model })

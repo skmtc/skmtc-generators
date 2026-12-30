@@ -1,3 +1,4 @@
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import { RubyNil } from '@skmtc/lang-ruby/RubyExpression'
 import { RubyKeywordParameter } from '@skmtc/lang-ruby/RubyMethod'
 import { RubyYardParam } from '@skmtc/lang-ruby/RubyYard'
@@ -6,7 +7,7 @@ import type { RequestBody } from './Request.ts'
 
 type MethodSignatureArgs = {
   parameters: OperationParameters
-  body: RequestBody | undefined
+  body: Maybe<RequestBody>
 }
 
 /**
@@ -27,18 +28,23 @@ export class MethodSignature {
   constructor({ parameters, body }: MethodSignatureArgs) {
     const all = [
       ...parameters.path,
-      body,
+      ...body.map((body) => [body]).valueOr([]),
       ...parameters.query,
       ...parameters.header,
-    ].filter((parameter) => parameter !== undefined)
+    ]
 
     const required = all.filter((parameter) => parameter.required)
     const optional = all.filter((parameter) => !parameter.required)
 
     this.parameters = [
-      ...required.map(({ name }) => new RubyKeywordParameter({ name })),
+      ...required.map(({ name }) =>
+        new RubyKeywordParameter({ name, defaultValue: nothing })
+      ),
       ...optional.map(({ name }) =>
-        new RubyKeywordParameter({ name, defaultValue: new RubyNil() })
+        new RubyKeywordParameter({
+          name,
+          defaultValue: new Present(new RubyNil()),
+        })
       ),
     ]
 
@@ -46,7 +52,7 @@ export class MethodSignature {
       new RubyYardParam({
         name: parameter.name,
         type: parameter,
-        description: parameter.description.valueOr(''),
+        description: parameter.description,
       })
     )
   }

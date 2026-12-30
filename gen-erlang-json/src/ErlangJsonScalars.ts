@@ -1,3 +1,4 @@
+import { List } from '@skmtc/core/List'
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
@@ -9,7 +10,6 @@ import type { OasNumber } from '@skmtc/core/OasNumber'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { Stringable } from '@skmtc/core/Stringable'
-import { ErlangList } from '@skmtc/lang-erlang/ErlangList'
 import { ErlangLocalType } from '@skmtc/lang-erlang/ErlangLocalType'
 import { ErlangRemoteType } from '@skmtc/lang-erlang/ErlangRemoteType'
 import { ErlangSnippet } from '@skmtc/lang-erlang/ErlangSnippet'
@@ -97,7 +97,7 @@ export class ErlangJsonInteger extends ErlangSnippet {
   type = 'integer' as const
   schema: OasInteger
   modifiers: Modifiers
-  value: ErlangList<number> | ErlangLocalType
+  value: List<number> | ErlangLocalType
   null: ErlangJsonNull
   decoder: ErlangJsonPass
 
@@ -113,8 +113,8 @@ export class ErlangJsonInteger extends ErlangSnippet {
 
     // An enum with no number in it is `integer()`, as no enum is.
     this.value = schema.enums
-      .map((enums) => ErlangList.toUnion(enums))
-      .map((values) => (values.values.length === 0 ? nothing : values))
+      .map((enums) => new List(enums.flatMap((value) => value === null ? [] : [value]), ' | '))
+      .map((values) => (values.isNothing() ? nothing : values))
       .valueOr(new ErlangLocalType('integer'))
 
     this.null = new ErlangJsonNull(modifiers)

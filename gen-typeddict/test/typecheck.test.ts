@@ -113,7 +113,7 @@ Deno.test({
     const { artifacts } = generate(typedDictEntry, cakeShopMainDocument)
 
     // A failed run renders no files, and nothing then fails the check.
-    assertEquals(Object.keys(artifacts).length, 30)
+    assertEquals(Object.keys(artifacts).length, 32)
 
     assertEquals(await checkPython({ name: 'models', artifacts, baseFiles }), [])
   },

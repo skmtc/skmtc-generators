@@ -1,19 +1,24 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Method } from '@skmtc/core/Method'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { List, toPathTemplate, TsSnippet } from '@skmtc/lang-typescript'
+import { Group } from '@skmtc/core/Group'
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { toPathTemplate, TsSnippet } from '@skmtc/lang-typescript'
 import { BodyStep } from './BodyStep.ts'
 import { HeadersStep } from './HeadersStep.ts'
+import { PipeCall } from './PipeCall.ts'
 import { UrlParamsStep } from './UrlParamsStep.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type EffectRequestArgs = {
   context: GenerateContextType
   operation: OasOperation
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** Whether the function takes `params` at all — what the path is interpolated from. */
   hasParams: boolean
-  /** The body's Effect schema, or `null` when the operation takes none. */
-  bodyName: string | null
+  /** The name of the body's Effect schema. `nothing` when the operation takes no body. */
+  bodyName: Maybe<string>
 }
 
 /**
@@ -26,7 +31,8 @@ export class EffectRequest extends TsSnippet {
   method: Method
   /** A template literal over `params` when the path has parameters, a string literal otherwise. */
   url: string
-  steps: List<(UrlParamsStep | HeadersStep | BodyStep)[], ',\n      ', 'none'>
+  /** The call that applies the steps. `nothing` when the request has none. */
+  pipe: Maybe<PipeCall>
   yields: boolean
 
   constructor(
@@ -45,22 +51,23 @@ export class EffectRequest extends TsSnippet {
     const query = operation.toParams(['query']).map((param) => param.name)
     const headers = operation.toParams(['header']).map((param) => param.name)
 
-    this.steps = new List(
+    const steps = new List<UrlParamsStep | HeadersStep | BodyStep>(
       [
         query.length === 0
-          ? undefined
+          ? nothing
           : new UrlParamsStep({ context, names: query }),
         headers.length === 0
-          ? undefined
+          ? nothing
           : new HeadersStep({ context, names: headers }),
-        bodyName === null
-          ? undefined
-          : new BodyStep({ context, schemaName: bodyName }),
+        bodyName.map((schemaName) => new BodyStep({ context, schemaName })),
       ],
-      { separator: ',\n      ', bookends: 'none', skipEmpty: true },
+      ',\n      ',
     )
 
-    this.yields = bodyName !== null
+    this.pipe = Group.from(steps, '(\n      ', ',\n    )')
+      .map((group) => new PipeCall({ context, steps: group }))
+
+    this.yields = !bodyName.isNothing()
 
     this.register({
       imports: { 'effect/http': ['HttpClientRequest'] },
@@ -69,14 +76,8 @@ export class EffectRequest extends TsSnippet {
   }
 
   override toString(): string {
-    const built = `HttpClientRequest.${this.method}(${this.url})`
-
-    const piped = this.steps.values.length === 0
-      ? built
-      : `${built}.pipe(\n      ${this.steps},\n    )`
-
-    return this.yields
-      ? `const request = yield* ${piped};`
-      : `const request = ${piped};`
+    return `const request = ${
+      this.yields ? 'yield* ' : ''
+    }HttpClientRequest.${this.method}(${this.url})${this.pipe};`
   }
 }

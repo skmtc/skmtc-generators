@@ -24,6 +24,6 @@ export const csStjEntry = toModelEntry<EnrichmentSchema>({
     return toIdentifierType(context.resolveSchemaRefOnce(ref)) !== undefined
   },
   transform({ context, ref }) {
-    context.insertModel(CsStjProjection, ref)
+    context.insert({ projection: CsStjProjection, ref })
   },
 })

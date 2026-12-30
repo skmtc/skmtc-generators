@@ -20,10 +20,6 @@ type ToDocumentPathArgs = {
  * every run. The paths are worked out once per document.
  */
 export const toDocumentPath = ({ context, operation }: ToDocumentPathArgs): string => {
-  if (context.document.type !== 'oas') {
-    throw new Error('gen-md-docs documents the operations of an OpenAPI document only')
-  }
-
   const document = context.document.value
   const paths = documentPaths.get(document) ?? toDocumentPaths(document)
   const path = paths.get(operation)
@@ -66,7 +62,7 @@ const toDocumentPaths = (document: OasDocument): Map<OasOperation, string> => {
  */
 export const toDocsExportPath = (operation: OasOperation): string => {
   const name = `${toPathName(operation.path) || 'root'}-${operation.method.toUpperCase()}.md`
-  const tag = operation.tags?.[0]
+  const tag = operation.tags[0]
 
   return tag ? `@/docs/${toKebabCase(tag)}/${name}` : `@/docs/${name}`
 }

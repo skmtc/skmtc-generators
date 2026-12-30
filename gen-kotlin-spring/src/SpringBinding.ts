@@ -1,11 +1,13 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { nothing, Present } from '@skmtc/core/Nothing'
 import { KtAnnotation } from '@skmtc/lang-kotlin'
 import { WEB_BIND_ANNOTATION_PACKAGE } from './lib.ts'
 import type { OperationInput } from './OperationInputs.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 export type SpringBindingArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   input: OperationInput
 }
 
@@ -20,8 +22,9 @@ export class SpringBinding extends KtAnnotation {
       context,
       destinationPath,
       name: input.binding,
-      packageName: WEB_BIND_ANNOTATION_PACKAGE,
-      args: input.wireName === undefined ? undefined : [`"${input.wireName}"`]
+      target: nothing,
+      packageName: new Present(WEB_BIND_ANNOTATION_PACKAGE),
+      args: input.wireName.map(name => [`"${name}"`]).valueOr([])
     })
   }
 }

@@ -33,6 +33,8 @@ type OrderStatus = Literal["pending", "shipped", "delivered"]
 | A schema with no type | `object` |
 | Any schema that is not an object with properties | A `type` alias |
 
+- `additionalProperties: true` and `additionalProperties: {}` mean the
+  same and give the same output: `T` is `object`.
 - A property that is not required, or that can be `null`, has the type
   `T | None`. Only a property that is not required has the default
   `None`.

@@ -27,11 +27,12 @@ export class OperationSupport {
   isSupported: boolean
 
   constructor(operation: OasOperation) {
-    const body = operation.requestBody?.resolve()
     const response = new SuccessResponse(operation)
 
     this.hasMethod = METHODS.has(operation.method)
-    this.hasJsonBody = body === undefined || body.toSchema() !== undefined
+    this.hasJsonBody = operation.requestBody
+      .map((body) => !body.resolve().toSchema().isNothing())
+      .valueOr(true)
     this.hasJsonResponse = !response.hasBody || response.isJson
 
     this.isSupported = this.hasMethod && this.hasJsonBody &&

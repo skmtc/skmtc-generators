@@ -4,17 +4,14 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { TsSnippet } from "@skmtc/lang-typescript";
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   generatorKey: GeneratorKey;
-  /**
-   * The originating schema node — for fine-grained attribution. Optional:
-   * `ZodUnknown` is also built internally (e.g. a record's unknown value)
-   * with no originating node, in which case the pointer is inherited.
-   */
-  schema?: OasSchema | OasRef<"schema">;
+  /** The originating schema node, for fine-grained attribution. */
+  schema: OasSchema | OasRef<"schema">;
   /**
    * Zod 4 requires the key of a `z.unknown()` property to be present, so an
    * optional property needs `.optional()` like any other. Without modifiers
@@ -28,10 +25,10 @@ export class ZodUnknown extends TsSnippet {
   modifiers: ZodModifiers;
 
   constructor(
-    { context, destinationPath, generatorKey, schema, modifiers = { required: true } }:
+    { context, destinationPath, generatorKey, schema, modifiers = { required: true, nullable: false } }:
       ConstructorArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() });
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() });
 
     this.modifiers = modifiers;
 

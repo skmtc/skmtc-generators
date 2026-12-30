@@ -1,9 +1,10 @@
+import { List } from '@skmtc/core/List'
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -18,7 +19,6 @@ import { ErlangClause } from '@skmtc/lang-erlang/ErlangClause'
 import { ErlangComment } from '@skmtc/lang-erlang/ErlangComment'
 import { ErlangFun } from '@skmtc/lang-erlang/ErlangFun'
 import { ErlangIndented } from '@skmtc/lang-erlang/ErlangIndented'
-import { ErlangList } from '@skmtc/lang-erlang/ErlangList'
 import { ErlangLocalType } from '@skmtc/lang-erlang/ErlangLocalType'
 import { ErlangMap, ErlangMapUpdate } from '@skmtc/lang-erlang/ErlangMap'
 import { ErlangSnippet } from '@skmtc/lang-erlang/ErlangSnippet'
@@ -27,10 +27,11 @@ import { type ErlangJsonValue, toErlangJsonValue } from './ErlangJson.ts'
 import type { ErlangJsonDecoder } from './ErlangJsonDecoder.ts'
 import { ErlangJsonNull, ErlangJsonNullable } from './ErlangJsonNullable.ts'
 import { ErlangJsonPass, ErlangJsonUnknown } from './ErlangJsonScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ErlangJsonObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -54,8 +55,8 @@ type ErlangJsonObjectArgs = {
  * An object schema has four forms. Its properties are atom keys. Its
  * `additionalProperties` are binary keys, after them. With both it has
  * both. With neither it is a map of any JSON value by binary keys, which
- * is what `json:decode/1` gives. `additionalProperties: false` allows no
- * binary key: with no property, the map is `#{}`.
+ * is what `json:decode/1` gives. `additionalProperties: false` is read as
+ * no `additionalProperties`.
  *
  * `json:decode/1` gives a map with binary keys. With properties, the
  * decoder is a fold that makes the map with atom keys, and a match on
@@ -64,8 +65,9 @@ type ErlangJsonObjectArgs = {
  */
 export class ErlangJsonObject extends ErlangSnippet {
   type = 'object' as const
-  objectProperties: ErlangJsonFields | null
-  recordProperties: ErlangJsonRecord | null
+  // The two fields of the TypeSystemObject contract that peers read.
+  objectProperties: Maybe<ErlangJsonFields>
+  recordProperties: Maybe<ErlangJsonRecord>
   modifiers: Modifiers
   value: ErlangMap
   null: ErlangJsonNull
@@ -98,26 +100,32 @@ export class ErlangJsonObject extends ErlangSnippet {
 
     const record = new ErlangJsonRecord({ ...scope, schema: otherKeys.schema })
 
-    this.recordProperties = otherKeys.allowed ? record : null
+    const others: Maybe<ErlangJsonRecord> = otherKeys.allowed ? new Present(record) : nothing
 
-    this.objectProperties = hasProperties
-      ? new ErlangJsonFields({
-        ...scope,
-        objectSchema,
-        rest: this.recordProperties?.clause ??
-          new ErlangJsonSkipClause({ depth }),
-      })
-      : null
+    const properties: Maybe<ErlangJsonFields> = hasProperties
+      ? new Present(
+        new ErlangJsonFields({
+          ...scope,
+          objectSchema,
+          rest: others
+            .map(({ clause }) => clause)
+            .valueOrElse(() => new ErlangJsonSkipClause({ depth })),
+        }),
+      )
+      : nothing
+
+    this.recordProperties = others
+    this.objectProperties = properties
 
     this.value = new ErlangMap([
-      ...(this.objectProperties?.fields ?? []),
-      this.recordProperties,
+      ...properties.map(({ fields }) => fields).valueOr([]),
+      others,
     ])
 
     this.decoder = new ErlangJsonNullable({
       subject,
       modifiers,
-      decoder: this.objectProperties?.decoder ?? record.decoder,
+      decoder: properties.map(({ decoder }) => decoder).valueOr(record.decoder),
     })
   }
 
@@ -139,31 +147,25 @@ type ErlangJsonOtherKeysArgs = {
  * |---|---|
  * | a schema | allowed, and its value has that schema |
  * | `true` | allowed, with any value |
- * | `false` | not allowed |
- * | absent | allowed, with any value, when the object names no property |
+ * | `false`, or absent | allowed, with any value, when the object names no property |
  */
 class ErlangJsonOtherKeys {
   /** The object can have a key that is no property. */
   allowed: boolean
-  /** The schema of the value of such a key. `true` says nothing about the value. */
-  schema: true | OasSchema | OasRef<'schema'>
+  /** The schema of the value of such a key, when the document gives one. */
+  schema: Maybe<OasSchema | OasRef<'schema'>>
 
   constructor({ objectSchema, hasProperties }: ErlangJsonOtherKeysArgs) {
-    const { additionalProperties } = objectSchema
+    this.schema = objectSchema.additionalProperties
 
-    // An object that names no property, and does not close itself, says
-    // nothing against other keys.
-    this.allowed = (additionalProperties ?? !hasProperties) !== false
-
-    this.schema = typeof additionalProperties === 'object'
-      ? additionalProperties
-      : true
+    // An object that names no property is a map of any value.
+    this.allowed = !this.schema.isNothing() || !hasProperties
   }
 }
 
 type ErlangJsonFieldsArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   /** The last clause of the fold: what happens to a key that is no property. */
   rest: Stringable
@@ -222,7 +224,7 @@ class ErlangJsonFields {
 
 type ErlangJsonFieldArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   key: string
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean
@@ -237,7 +239,7 @@ type ErlangJsonFieldArgs = {
  */
 class ErlangJsonField {
   name: string
-  comment: Maybe<ErlangComment>
+  comment: ErlangComment
   value: ErlangJsonValue
   association: ErlangAssociation | ErlangExactAssociation
   /** The key as a pattern that a map must have, when the property is required: `id := _`. */
@@ -254,15 +256,8 @@ class ErlangJsonField {
 
     this.name = key
 
-    // A `$ref` has the description next to it as a string, and a schema
-    // has a `Maybe`. A custom value has none.
-    const description = property.isRef()
-      ? Maybe.fromUndefined(property.description)
-      : 'description' in property
-      ? property.description
-      : nothing
-
-    this.comment = description.map((text) => new ErlangComment(text))
+    // A custom value has no description.
+    this.comment = new ErlangComment('description' in property ? property.description : nothing)
 
     this.value = toErlangJsonValue({
       destinationPath,
@@ -304,8 +299,9 @@ class ErlangJsonField {
 
 type ErlangJsonRecordArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  /** The schema of each value, when the document gives one. */
+  schema: Maybe<OasSchema | OasRef<'schema'>>
   generatorKey: GeneratorKey
   /** The variable that holds the JSON value. */
   subject: Stringable
@@ -337,9 +333,8 @@ class ErlangJsonRecord extends ErlangSnippet {
     const variable = new ErlangVariable({ name: 'Value', depth })
     const map = new ErlangVariable({ name: 'Map', depth })
 
-    this.value = schema === true
-      ? new ErlangJsonUnknown({ context, generatorKey, subject: variable })
-      : toErlangJsonValue({
+    const value: Maybe<ErlangJsonValue> = schema.map((schema) =>
+      toErlangJsonValue({
         destinationPath,
         schema,
         required: true,
@@ -347,6 +342,11 @@ class ErlangJsonRecord extends ErlangSnippet {
         subject: variable,
         depth: depth + 1,
       })
+    )
+
+    this.value = value.valueOrElse(() =>
+      new ErlangJsonUnknown({ context, generatorKey, subject: variable })
+    )
 
     this.association = new ErlangAssociation({
       key: new ErlangLocalType('binary'),
@@ -442,11 +442,11 @@ type ErlangJsonRequiredArgs = {
  */
 class ErlangJsonRequired {
   identity = false as const
-  keys: ErlangList<ErlangExactAssociation>
+  keys: List<ErlangExactAssociation>
   decoder: ErlangJsonFold
 
   constructor({ keys, decoder }: ErlangJsonRequiredArgs) {
-    this.keys = ErlangList.toArguments(keys)
+    this.keys = new List(keys)
     this.decoder = decoder
   }
 

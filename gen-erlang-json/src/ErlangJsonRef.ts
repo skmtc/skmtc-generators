@@ -11,10 +11,11 @@ import { FROM_JSON, TYPE_NAME } from './base.ts'
 import { ErlangJsonNull, ErlangJsonNullable } from './ErlangJsonNullable.ts'
 import { ErlangJsonProjection } from './ErlangJsonProjection.ts'
 import { erlangJsonEntry } from './mod.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ErlangJsonRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   ref: OasRef<'schema'>
   /** The variable that holds the JSON value. */

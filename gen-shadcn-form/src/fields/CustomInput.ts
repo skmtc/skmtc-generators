@@ -3,11 +3,12 @@ import type { ModuleExport } from '@skmtc/core/ModuleExport'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { TsSnippet } from '@skmtc/lang-typescript'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type CustomInputArgs = {
   context: GenerateContextType
   name: string
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The consumer-assigned input component (`{ exportName, exportPath }`), from
    *  the field's `input` enrichment. */
   input: ModuleExport

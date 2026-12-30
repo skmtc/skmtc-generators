@@ -12,6 +12,7 @@
  * body, and keys named as types. An allOf that keeps a reference is in
  * its own fixture.
  */
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { OasString } from '@skmtc/core/OasString'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { assertEquals, assertMatch, assertStringIncludes, assertThrows } from '@std/assert'
@@ -289,7 +290,7 @@ Deno.test('a schema type with no case fails and names the type', () => {
     () =>
       toTypedDictType({
         context,
-        destinationPath: '@/typed_dicts/tuple.py',
+        destinationPath: normalizeWorkspacePath('@/typed_dicts/tuple.py'),
         schema,
         required: true,
       }),
@@ -349,7 +350,7 @@ Deno.test('an object with properties where a type is written fails and names its
   const schema = context.resolveSchemaRefOnce(toSchemaComponentRef('Address' as RefName))
 
   assertThrows(
-    () => toTypedDictType({ context, destinationPath: '@/typed_dicts/address_typed_dict.py', schema, required: true }),
+    () => toTypedDictType({ context, destinationPath: normalizeWorkspacePath('@/typed_dicts/address_typed_dict.py'), schema, required: true }),
     Error,
     '#/components/schemas/Address is an object with properties where a type is written',
   )
@@ -383,7 +384,7 @@ Deno.test('a map and an empty object that another generator gives with no $ref a
     `${
       toTypedDictType({
         context,
-        destinationPath: '@/typed_dicts/holder_typed_dict.py',
+        destinationPath: normalizeWorkspacePath('@/typed_dicts/holder_typed_dict.py'),
         schema: context.resolveSchemaRefOnce(toSchemaComponentRef(name as RefName)),
         required: true,
       })
@@ -420,4 +421,29 @@ Deno.test('the description next to a reference is prose: an empty one gives no d
 
   assertEquals(pet.includes('""""""'), false)
   assertStringIncludes(pet, '    blank: OwnerTypedDict\n\n    owner: OwnerTypedDict\n    """Override"""\n')
+})
+
+Deno.test('additionalProperties of `true` and of `{}` give the same output, alone and beside properties', () => {
+  const toOpen = (additionalProperties: true | Record<string, never>) => {
+    const { artifacts } = generate(typedDictEntry, {
+      openapi: '3.1.0',
+      info: { title: 'Open objects', version: '0.0.1' },
+      paths: {},
+      components: {
+        schemas: {
+          Labels: { type: 'object', additionalProperties },
+          Cake: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties },
+          Holder: { type: 'object', properties: { labels: { $ref: '#/components/schemas/Labels' } } },
+        },
+      },
+    })
+
+    return artifacts
+  }
+
+  const open = toOpen(true)
+
+  assertStringIncludes(open['typed_dicts/labels_typed_dict.py'], 'type LabelsTypedDict = dict[str, object]')
+  assertStringIncludes(open['typed_dicts/cake_typed_dict.py'], 'class CakeTypedDict(TypedDict):')
+  assertEquals(toOpen({}), open)
 })

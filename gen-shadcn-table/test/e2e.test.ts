@@ -20,6 +20,7 @@ Deno.test('e2e - artifact keys are forward-slash paths under basePath', () => {
   assertEquals(Object.keys(artifacts).sort(), [
     'src/services/useGetApiUsers.generated.ts',
     'src/tables/UsersTable.generated.tsx',
+    'src/types/getApiUsersResponse.generated.ts',
     'src/types/user.generated.ts'
   ])
 })
@@ -46,4 +47,37 @@ Deno.test('e2e - an operation whose list items are not objects is skipped', () =
     Object.keys(listArtifacts).filter(path => path.startsWith('src/tables/')),
     ['src/tables/UsersTable.generated.tsx']
   )
+})
+
+Deno.test('e2e - a table with columns declares its column helper once, before the columns', () => {
+  const moduleSelect = { schemaPath: ['SuccessResponse', 'name'] }
+
+  const { artifacts: tableArtifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-shadcn-table',
+    entry: ShadcnTableEntry,
+    document: operationDocument,
+    enrichments: {
+      '/users': {
+        get: {
+          main: {
+            table: {
+              description: 'All the users.',
+              columns: [{ label: 'Name', moduleSelect }, { label: 'Again', moduleSelect }]
+            }
+          }
+        }
+      }
+    }
+  })
+
+  assertNoResultErrors(manifest)
+
+  const table = tableArtifacts['src/tables/UsersTable.generated.tsx']
+
+  assertEquals(table.split('const columnHelper = createColumnHelper<User>();\n').length, 2)
+  assertStringIncludes(table, `const columns = [columnHelper.accessor('name', {`)
+  // The text above the table is not the JSDoc of the component.
+  assertStringIncludes(table, '<p className="text-muted-foreground">All the users.</p>')
+  assertEquals(table.includes('/**'), false)
 })

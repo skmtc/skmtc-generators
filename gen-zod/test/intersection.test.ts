@@ -2,6 +2,7 @@
  * An `allOf` that keeps a `$ref` reaches the router as an intersection. It
  * renders each member, joined with `.and(…)`.
  */
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import { OasIntersection } from "@skmtc/core/OasIntersection";
 import { OasObject } from "@skmtc/core/OasObject";
@@ -24,16 +25,16 @@ const renderIntersection = (members: OasIntersection["members"]): string =>
   `${
     toZodValue({
       schema: new OasIntersection({ ...fillers.OasIntersection, members }),
-      destinationPath: "/test",
+      destinationPath: normalizeWorkspacePath("/test"),
       required: true,
       context: toGenerateContext(),
     })
   }`;
 
 // skmtc-generators#151: core keeps a `oneOf` member that closes a cycle as
-// the parent's empty object and the ref. The open empty object constrains
-// nothing, so it is left out; a closed one stays.
-Deno.test("an open empty object beside a oneOf member that closes a cycle is left out", () => {
+// the parent's empty object and the ref. The empty object says nothing about
+// the value, so it is left out.
+Deno.test("an empty object beside a oneOf member that closes a cycle is left out", () => {
   const { artifacts } = runE2eFixture({
     peers,
     id: "@skmtc/gen-zod",
@@ -53,7 +54,7 @@ Deno.test("an open empty object beside a oneOf member that closes a cycle is lef
   );
 });
 
-Deno.test("a closed empty object beside a oneOf member that closes a cycle stays", () => {
+Deno.test("an empty object with additionalProperties: false beside a oneOf member that closes a cycle is left out too", () => {
   const { artifacts } = runE2eFixture({
     peers,
     id: "@skmtc/gen-zod",
@@ -63,7 +64,7 @@ Deno.test("a closed empty object beside a oneOf member that closes a cycle stays
 
   assertStringIncludes(
     artifacts["src/types/closedFieldOneOfMerged1.generated.ts"],
-    "z.object({}).and(closedArrayField)",
+    "export const closedFieldOneOfMerged1: z.ZodType<ClosedFieldOneOfMerged1> = z.lazy(() => closedArrayField);",
   );
 });
 
@@ -72,8 +73,8 @@ Deno.test("a closed empty object beside a oneOf member that closes a cycle stays
 Deno.test("ZodIntersection without members renders each member of the schema", () => {
   const intersection = new ZodIntersection({
     context: toGenerateContext(),
-    destinationPath: "/test",
-    modifiers: { required: true },
+    destinationPath: normalizeWorkspacePath("/test"),
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
     schema: new OasIntersection({ ...fillers.OasIntersection, members: [new OasObject({ ...fillers.OasObject, properties: {} })] }),
   });

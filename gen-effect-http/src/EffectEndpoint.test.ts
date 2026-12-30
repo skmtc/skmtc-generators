@@ -189,6 +189,7 @@ Deno.test('every endpoint renders to its own file, with only the components it r
     `${MODELS}/createApiSearchResponsePropertiesData.generated.ts`,
     `${MODELS}/database.generated.ts`,
     `${MODELS}/getApiAccountsAccountIdD1DatabaseResponse.generated.ts`,
+    `${MODELS}/getApiTagsResponse.generated.ts`,
     `${MODELS}/index.generated.ts`,
     `${MODELS}/searchRequest.generated.ts`,
     `${MODELS}/webResult.generated.ts`,
@@ -273,10 +274,10 @@ Deno.test('each barrel carries its own: endpoints with their co-located schemas,
 
   const barrel = artifacts[`${ROOT}/index.generated.ts`]
 
-  // The params and an array response have no `$ref`: they are named by the
-  // endpoint and re-exported from its file. A `$ref` body and an object
-  // response, which the parser makes a component, are models in
-  // gen-effect-schema's folder, though the response has a name from the
+  // The params have no `$ref`: they are named by the endpoint and
+  // re-exported from its file. A body and a response are components, which
+  // the parser makes of each one that has no `$ref`. They are models in
+  // gen-effect-schema's folder, though such a response has a name from the
   // endpoint.
   assertStringIncludes(
     barrel,
@@ -284,12 +285,13 @@ Deno.test('each barrel carries its own: endpoints with their co-located schemas,
   )
   assertStringIncludes(
     barrel,
-    `{ getApiTags, GetApiTagsParams, GetApiTagsResponse } from '@/client-effect/getApiTags.generated.ts'`,
+    `{ getApiTags, GetApiTagsParams } from '@/client-effect/getApiTags.generated.ts'`,
   )
   assertEquals(barrel.includes('SearchRequest'), false)
   assertEquals(barrel.includes('CreateApiSearchResponse'), false)
+  assertEquals(barrel.includes('GetApiTagsResponse'), false)
   assertStringIncludes(
-    artifacts[`${ROOT}/getApiTags.generated.ts`],
+    artifacts[`${MODELS}/getApiTagsResponse.generated.ts`],
     'export const GetApiTagsResponse = ',
   )
 

@@ -1,19 +1,19 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { RefParts } from '@skmtc/core/refFns'
 import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
 import type { SchemaToValueFn } from '@skmtc/core/TypeSystem'
 import { createTypealias } from '@skmtc/lang-swift/createIdentifier'
-import { SwiftComment } from '@skmtc/lang-swift/SwiftComment'
-import type { SwiftDocumented } from '@skmtc/lang-swift/SwiftDefinition'
 import { SwiftFileTypes, SwiftOwnType } from '@skmtc/lang-swift/SwiftTypeScope'
 import { SwiftCodableBase, toTypeName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { toSwiftCodableValue } from './SwiftCodable.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: RefParts
   settings: ContentSettings<EnrichmentSchema>
 }
@@ -31,10 +31,9 @@ type ConstructorArgs = {
  * public typealias Metadata = [String: String]
  * ```
  */
-export class SwiftCodableProjection extends SwiftCodableBase
-  implements SwiftDocumented {
+export class SwiftCodableProjection extends SwiftCodableBase {
   // The comment above the declaration: Swift's definition reads it here.
-  comment: SwiftComment
+  description: Maybe<string>
   value: GeneratedValue
 
   constructor({ context, ref, settings, destinationPath }: ConstructorArgs) {
@@ -42,9 +41,7 @@ export class SwiftCodableProjection extends SwiftCodableBase
 
     const schema = context.resolveSchemaRefOnce(ref)
 
-    this.comment = new SwiftComment(
-      'description' in schema ? schema.description : undefined,
-    )
+    this.description = 'description' in schema ? schema.description : nothing
 
     // An object with properties and a string with an `enum` declare a
     // type in the scope, and the model is that type. Any other schema
@@ -64,13 +61,13 @@ export class SwiftCodableProjection extends SwiftCodableBase
       scope: own,
     })
 
-    this.value = own.value ?? type
+    this.value = own.value.valueOr(type)
 
     this.declareAs(own.kind)
   }
 
   // These two statics let another generator insert a schema with no
-  // `$ref` with `insertNormalizedModel`: a scalar or an array. Its
+  // `$ref` with `insert`: a scalar or an array. Its
   // definition is a type alias. The parser makes each object, union and
   // enum of two values or more a component, so the alias needs a type of
   // its own only for an enum of one value. That type is named after the

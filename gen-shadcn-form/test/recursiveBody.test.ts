@@ -4,9 +4,7 @@
  * repeats, and keeps every other field.
  */
 import { assert, assertEquals, assertFalse, assertStringIncludes } from '@std/assert'
-import { StackTrail } from '@skmtc/core/StackTrail'
-import { toArtifacts } from '@skmtc/core/toArtifacts'
-import { assertNoResultErrors, operationDocument, runE2eFixture } from '@skmtc/test-support'
+import { assertHasResultError, assertNoResultErrors, operationDocument, runE2eFixture } from '@skmtc/test-support'
 import { peers } from './helpers/peers.ts'
 import type { OpenAPIV3 } from 'openapi-types'
 import { ShadcnFormEntry } from '../src/mod.ts'
@@ -192,38 +190,38 @@ Deno.test('recursive body - a body with every field still requires every propert
   assertStringIncludes(form, 'defaultValues: Required<NewUser>,')
 })
 
-// Neither reference ends at a model, so the run fails. It fails with the
-// loop's own error, not by following the loop until the stack is full.
+// Neither reference ends at a model, so there is no form to write and the
+// run fails. It fails at the form, with the loop's own error, and not by
+// following the loop until the stack is full.
 Deno.test('recursive body - a column that is a loop of references names the loop', () => {
-  const document: OpenAPIV3.Document = {
-    ...operationDocument,
-    components: {
-      schemas: {
-        ...operationDocument.components?.schemas,
-        NewUser: { type: 'object', properties: { rows: { type: 'array', items: toRef('Row') } } },
-        Row: { type: 'object', properties: { loop: toRef('LoopA') } },
-        LoopA: toRef('LoopB'),
-        LoopB: toRef('LoopA')
+  const { artifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-shadcn-form',
+    entry: ShadcnFormEntry,
+    document: {
+      ...operationDocument,
+      components: {
+        schemas: {
+          ...operationDocument.components?.schemas,
+          NewUser: { type: 'object', properties: { rows: { type: 'array', items: toRef('Row') } } },
+          Row: { type: 'object', properties: { loop: toRef('LoopA') } },
+          LoopA: toRef('LoopB'),
+          LoopB: toRef('LoopA')
+        }
       }
-    }
-  }
-
-  const { manifest } = toArtifacts({
-    traceId: 'gen-shadcn-form-loop',
-    spanId: 'fixture',
-    startAt: Date.now(),
-    document: { type: 'oas', value: document },
-    settings: { basePath: './src', parse: { danglingRefs: ['schema'] } },
-    stackTrail: new StackTrail([]),
-    silent: true,
-    // @ts-expect-error - entry vs the generic config map (the known variance gap)
-    toGeneratorConfigMap: () => ({ '@skmtc/gen-shadcn-form': ShadcnFormEntry })
+    },
+    // Keeps the loop. By default the parser removes it, and the body with it.
+    system: { danglingRefs: ['schema'] }
   })
 
-  const issues = JSON.stringify(manifest.parseIssues)
+  const failures = manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED')
 
-  assertStringIncludes(issues, 'LoopA')
-  assertFalse(issues.includes('call stack'))
+  assertHasResultError(manifest)
+  assertEquals(artifacts['src/forms/CreateUsersForm.generated.tsx'], undefined)
+  assertEquals(failures.length, 1)
+  assertStringIncludes(failures[0].message, 'leads into a loop of $refs')
+  assertStringIncludes(failures[0].message, '#/components/schemas/LoopA')
+  assertStringIncludes(failures[0].message, 'in generate:@skmtc/gen-shadcn-form:/users:post:variant:main')
 })
 
 Deno.test('recursive body - the input enrichment still renders a component for a field that repeats the body', () => {

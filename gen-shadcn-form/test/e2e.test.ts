@@ -5,10 +5,13 @@
  * pinned here and run on both the Linux and the Windows runner.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { operationDocument, runE2eFixture } from '@skmtc/test-support'
+import { assertNoResultErrors, operationDocument, runE2eFixture } from '@skmtc/test-support'
 import { peers } from './helpers/peers.ts'
 import type { OpenAPIV3 } from 'openapi-types'
 import { ShadcnFormEntry } from '../src/mod.ts'
+
+/** The label of a field, as a document writes it. */
+type XLabel = { 'x-label': string }
 
 const { artifacts } = runE2eFixture({
   peers,
@@ -37,7 +40,7 @@ Deno.test('e2e - generated imports name workspace paths with forward slashes', (
 // The trap: a header written into quotes by hand ends at its own quote
 // (`Partner's`), and a column without `x-label` showed the text 'undefined'.
 Deno.test('e2e - table headers are escaped, and fall back to the property name', () => {
-  const labelled: OpenAPIV3.NonArraySchemaObject & { 'x-label': string } = {
+  const labelled: OpenAPIV3.NonArraySchemaObject & XLabel = {
     type: 'string',
     'x-label': "Partner's name"
   }
@@ -58,4 +61,64 @@ Deno.test('e2e - table headers are escaped, and fall back to the property name',
     tableArtifacts['src/forms/CreateUsersForm.generated.tsx'],
     "headers={['Partner\\'s name', 'size']}"
   )
+})
+
+/** The form for `POST /users`, whose request body has these properties. */
+const toForm = (properties: Record<string, OpenAPIV3.SchemaObject>): string => {
+  const { artifacts, manifest } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-shadcn-form',
+    entry: ShadcnFormEntry,
+    document: {
+      ...operationDocument,
+      components: {
+        schemas: { ...operationDocument.components?.schemas, NewUser: { type: 'object', properties } }
+      }
+    }
+  })
+
+  assertNoResultErrors(manifest)
+
+  return artifacts['src/forms/CreateUsersForm.generated.tsx']
+}
+
+/** The label of every table, in order. */
+const toTableLabels = (form: string): string[] =>
+  Array.from(form.matchAll(/<ListInput\s+label="([^"]*)"/g), ([, label]) => label)
+
+const tags: OpenAPIV3.ArraySchemaObject = { type: 'array', items: { type: 'string' } }
+const rows: OpenAPIV3.ArraySchemaObject = {
+  type: 'array',
+  items: { type: 'object', properties: { size: { type: 'number' } } }
+}
+
+// The label of a table with no `x-label` was the text 'undefined'.
+Deno.test('e2e - a table with no x-label has the name of its property as its label', () => {
+  assertEquals(toTableLabels(toForm({ tags, rows })), ['tags', 'rows'])
+})
+
+// The trap: a number had no label, and each other input had the name of its property.
+Deno.test('e2e - a number with no x-label has the name of its property as its label', () => {
+  const labelled: OpenAPIV3.NonArraySchemaObject & XLabel = { type: 'number', 'x-label': 'Rate' }
+  const form = toForm({ rating: { type: 'number' }, rate: labelled })
+  const labels = Array.from(form.matchAll(/<NumberField[^/]*label="([^"]*)"/g), ([, label]) => label)
+
+  assertEquals(labels, ['rating', 'Rate'])
+})
+
+Deno.test('e2e - a table inside an object, a row or a list has the name of the property, with no path', () => {
+  const form = toForm({
+    profile: { type: 'object', properties: { tags } },
+    teams: { type: 'array', items: { type: 'object', properties: { rows } } },
+    grid: { type: 'array', items: tags }
+  })
+
+  assertEquals(toTableLabels(form), ['tags', 'teams', 'rows', 'grid', 'grid'])
+})
+
+Deno.test('e2e - a table takes the x-label of its list before the one of its items', () => {
+  const labelledItem: OpenAPIV3.NonArraySchemaObject & XLabel = { type: 'string', 'x-label': 'Tag' }
+  const labelledList: OpenAPIV3.ArraySchemaObject & XLabel = { type: 'array', items: labelledItem, 'x-label': 'Tags' }
+
+  assertEquals(toTableLabels(toForm({ a: labelledList, b: { type: 'array', items: labelledItem } })), ['Tags', 'Tag'])
 })

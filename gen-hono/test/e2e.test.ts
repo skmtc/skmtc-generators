@@ -35,6 +35,7 @@ Deno.test('e2e - one file for each operation, the app, and each model once', () 
     'src/types/getApiSearchModeParam.generated.ts',
     'src/types/getApiSearchQParamFromString.generated.ts',
     'src/types/getApiSearchResponse.generated.ts',
+    'src/types/getApiUsersResponse.generated.ts',
     'src/types/newUser.generated.ts',
     'src/types/pageSizeFromString.generated.ts',
     'src/types/problem.generated.ts',

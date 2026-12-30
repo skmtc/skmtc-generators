@@ -1,15 +1,16 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { JavaCompactConstructor } from '@skmtc/lang-java/JavaConstructor'
 import { JavaDoc } from '@skmtc/lang-java/JavaDoc'
 import { JavaComponent, JavaRecord } from '@skmtc/lang-java/JavaRecord'
 import { VALUE_NAME } from './base.ts'
 import { JacksonDelegatingCreator, JacksonValue } from './JacksonAnnotations.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type JacksonValueRecordArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The name of the record. */
   name: string
   /** The Java type of the schema, as a type position writes it. */
@@ -41,7 +42,7 @@ export class JacksonValueRecord extends JavaRecord {
   ) {
     super({
       name,
-      javadoc: new JavaDoc({ text: description }),
+      javadoc: new Present(new JavaDoc({ text: description, returns: nothing })),
       components: [
         new JavaComponent({
           name: VALUE_NAME,

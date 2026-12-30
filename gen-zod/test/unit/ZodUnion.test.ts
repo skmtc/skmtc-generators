@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from "@std/assert";
 import { ZodUnion } from "../../src/ZodUnion.ts";
 import { OasBoolean } from "@skmtc/core/OasBoolean";
@@ -17,7 +18,7 @@ import { fillers } from '@skmtc/core/testing'
 
 const toZodUnion = ({
   members,
-  modifiers = { required: true },
+  modifiers = { required: true, nullable: false },
 }: {
   members: (OasFlatSchema | OasRef<"schema">)[];
   modifiers?: Modifiers;
@@ -27,7 +28,7 @@ const toZodUnion = ({
     schema: new OasUnion({ ...fillers.OasUnion, members }),
     modifiers,
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 
 Deno.test("ZodUnion - simple union with two types", () => {
@@ -77,7 +78,7 @@ Deno.test("ZodUnion - optional union", () => {
       new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
       new OasNumber(fillers.OasNumber),
     ],
-    modifiers: { required: false },
+    modifiers: { required: false, nullable: false },
   });
 
   assertEquals(
@@ -118,7 +119,7 @@ const toPetUnion = (pets: Record<string, OpenAPIV3.SchemaObject>) => {
     },
   }).parse(stackTrail);
 
-  const [, pet] = Object.entries(oasDocument.value.components?.schemas ?? {})
+  const [, pet] = Object.entries(oasDocument.value.components.schemas)
     .find(([name]) => name === "Pet") ?? [];
 
   if (pet?.type !== "union") {
@@ -128,9 +129,9 @@ const toPetUnion = (pets: Record<string, OpenAPIV3.SchemaObject>) => {
   return new ZodUnion({
     context: toGenerateContext({ oasDocument }),
     schema: pet,
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: "@skmtc/gen-zod" }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
   });
 };
 

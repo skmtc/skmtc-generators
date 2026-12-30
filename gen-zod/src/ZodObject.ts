@@ -1,3 +1,5 @@
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import { SnippetBase } from '@skmtc/core/SnippetBase'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import { handleKey, TsSnippet } from '@skmtc/lang-typescript'
 import type { CustomValue } from '@skmtc/core/CustomValue'
@@ -13,12 +15,12 @@ import type {
 } from '@skmtc/core/TypeSystem'
 import { toZodValue } from "./Zod.ts";
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
-import { ZodUnknown } from "./ZodUnknown.ts";
 import { isCyclic, isDeferred } from "./deferred.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodObjectProps = {
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   objectSchema: OasObject;
   modifiers: ZodModifiers;
   generatorKey: GeneratorKey;
@@ -28,8 +30,9 @@ type ZodObjectProps = {
 
 export class ZodObject extends TsSnippet {
   type = "object" as const;
-  recordProperties: TypeSystemRecord | null;
-  objectProperties: TypeSystemObjectProperties | null;
+  recordProperties: Maybe<TypeSystemRecord>;
+  objectProperties: Maybe<TypeSystemObjectProperties>;
+  content: ZodObjectProperties | ZodCatchall | ZodRecord;
   modifiers: ZodModifiers;
   /**
    * See `isDeferred`. A property defers its own references as a getter;
@@ -53,70 +56,76 @@ export class ZodObject extends TsSnippet {
 
     this.modifiers = modifiers;
 
-    const { properties, required, additionalProperties } = objectSchema;
+    const { properties, required } = objectSchema;
 
     const hasProperties = !isEmpty(properties);
 
-    this.recordProperties = additionalProperties
-      ? new ZodRecord({
-        context,
-        generatorKey,
-        destinationPath,
-        schema: additionalProperties,
-        coerce,
-      })
-      : null;
+    const record: Maybe<ZodRecord> = objectSchema.additionalProperties.map((schema) =>
+      new ZodRecord({ context, generatorKey, destinationPath, schema, coerce })
+    );
 
-    const objectProperties = hasProperties
-      ? new ZodObjectProperties({
-        context,
-        generatorKey,
-        destinationPath,
-        properties,
-        required, // 'required' here refers to the object's properties, not object itself,
-        modifiers,
-        coerce,
-      })
-      : null;
+    const object = new ZodObjectProperties({
+      context,
+      generatorKey,
+      destinationPath,
+      properties,
+      required, // 'required' here refers to the object's properties, not object itself,
+      coerce,
+    });
+    const values = Object.values(object.properties);
 
-    this.objectProperties = objectProperties;
+    this.recordProperties = record;
+    this.objectProperties = hasProperties ? new Present(object) : nothing;
 
-    this.deferred = isDeferred(this.recordProperties) ||
-      (this.recordProperties !== null &&
-        Object.values(objectProperties?.properties ?? {}).some(isDeferred));
+    this.content = record
+      .map((record) => hasProperties ? new ZodCatchall({ context, object, record }) : record)
+      .valueOr(object);
 
-    this.cyclic = isCyclic(this.recordProperties?.value) ||
-      Object.values(objectProperties?.properties ?? {}).some(isCyclic);
+    this.deferred = record
+      .map((record) => record.deferred || values.some(isDeferred))
+      .valueOr(false);
+
+    this.cyclic = values.some(isCyclic) ||
+      record.map(({ value }) => isCyclic(value)).valueOr(false);
 
     this.register({ imports: { zod: ["z"] }, destinationPath });
   }
 
   override toString(): string {
-    const { objectProperties, recordProperties } = this;
+    return applyModifiers(`${this.content}`, this.modifiers, this.cyclic);
+  }
+}
 
-    // `additionalProperties` covers only the keys `properties` does not
-    // name, as `.catchall` does.
-    if (objectProperties && recordProperties) {
-      return applyModifiers(
-        `${objectProperties}.catchall(${recordProperties.value})`,
-        this.modifiers,
-        this.cyclic,
-      );
-    }
+type ZodCatchallArgs = {
+  context: GenerateContextType;
+  object: ZodObjectProperties;
+  record: ZodRecord;
+};
 
-    return applyModifiers(
-      recordProperties?.toString() ?? objectProperties?.toString() ??
-        "z.object({})",
-      this.modifiers,
-      this.cyclic,
-    );
+/**
+ * An object with named keys and others: `z.object({…}).catchall(z.string())`.
+ * `additionalProperties` covers only the keys `properties` does not name, as
+ * `.catchall` does.
+ */
+class ZodCatchall extends SnippetBase {
+  object: ZodObjectProperties;
+  record: ZodRecord;
+
+  constructor({ context, object, record }: ZodCatchallArgs) {
+    super({ context });
+
+    this.object = object;
+    this.record = record;
+  }
+
+  override toString(): string {
+    return `${this.object}.catchall(${this.record.value})`;
   }
 }
 
 type ZodObjectPropertiesArgs = {
-  modifiers: ZodModifiers;
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   properties: Record<string, OasSchema | OasRef<"schema"> | CustomValue>;
   required: OasObject["required"];
   generatorKey: GeneratorKey;
@@ -176,15 +185,16 @@ class ZodObjectProperties extends TsSnippet {
 
 type ZodRecordArgs = {
   context: GenerateContextType;
-  destinationPath: string;
-  schema: true | OasSchema | OasRef<"schema">;
+  destinationPath: WorkspacePath;
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<"schema">;
   generatorKey: GeneratorKey;
   /** See `ToZodValue`. */
   coerce?: boolean;
 };
 
 class ZodRecord extends TsSnippet {
-  value: TypeSystemValue | "true";
+  value: TypeSystemValue;
   /** See `isDeferred`. */
   deferred: boolean;
 
@@ -193,17 +203,7 @@ class ZodRecord extends TsSnippet {
   ) {
     super({ context, generatorKey });
 
-    if (schema === true || isEmpty(schema)) {
-      this.value = new ZodUnknown({ context, destinationPath, generatorKey });
-    } else {
-      this.value = toZodValue({
-        destinationPath,
-        schema,
-        required: true,
-        context,
-        coerce,
-      });
-    }
+    this.value = toZodValue({ destinationPath, schema, required: true, context, coerce });
 
     this.deferred = isDeferred(this.value);
   }

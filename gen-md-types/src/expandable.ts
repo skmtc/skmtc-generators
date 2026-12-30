@@ -21,10 +21,6 @@ type IsExpandableArgs = {
  * `x-expansionResources` has no expandable objects, so its output is as before.
  */
 export const isExpandable = ({ context, ref }: IsExpandableArgs): boolean => {
-  if (context.document.type !== 'oas') {
-    return false
-  }
-
   const document = context.document.value
   const names = expandables.get(document) ?? toExpandables(document)
 
@@ -38,11 +34,11 @@ const expandables = new WeakMap<OasDocument, ReadonlySet<string>>()
 
 /** The schemas the `x-expansionResources` of the document's components name. */
 const toExpandables = (document: OasDocument): ReadonlySet<string> =>
-  new Set(Object.values(document.components?.schemas ?? {}).flatMap(toExpansionTargets))
+  new Set(Object.values(document.components.schemas).flatMap(toExpansionTargets))
 
 /** The schemas `x-expansionResources` names in `schema` and in the schemas written inside it, not through a `$ref`. */
 const toExpansionTargets = (schema: OasSchema | OasRef<'schema'>): string[] => [
-  ...toRefs(schema.extensionFields?.['x-expansionResources']).map($ref => toModelKey(toRefParts({ $ref }))),
+  ...toRefs(schema.extensionFields['x-expansionResources']).map($ref => toModelKey(toRefParts({ $ref }))),
   ...toInnerExpansionTargets(schema)
 ]
 
@@ -50,12 +46,10 @@ const toInnerExpansionTargets = (schema: OasSchema | OasRef<'schema'>): string[]
   switch (schema.type) {
     case 'object':
       return [
-        ...Object.values(schema.properties ?? {}).flatMap(property =>
+        ...Object.values(schema.properties).flatMap(property =>
           property.type === 'custom' ? [] : toExpansionTargets(property)
         ),
-        ...(schema.additionalProperties !== undefined && typeof schema.additionalProperties !== 'boolean'
-          ? toExpansionTargets(schema.additionalProperties)
-          : [])
+        ...schema.additionalProperties.map(toExpansionTargets).valueOr([])
       ]
     case 'array':
       return toExpansionTargets(schema.items)

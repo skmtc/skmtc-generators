@@ -1,19 +1,20 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
+import { toValueDescription } from '@skmtc/core/Documented'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { RefParts } from '@skmtc/core/refFns'
 import type { Stringable } from '@skmtc/core/Stringable'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { isScalaDocumented } from '@skmtc/lang-scala/ScalaDefinition'
-import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
 import { toScalaCirceValue } from './ScalaCirce.ts'
 import { ScalaCircePlace } from './ScalaCircePlace.ts'
 import { FileScope } from './ScalaCirceScope.ts'
 import { ScalaCirceBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: RefParts
   settings: ContentSettings<EnrichmentSchema>
 }
@@ -35,9 +36,8 @@ type ConstructorArgs = {
 export class ScalaCirceProjection extends ScalaCirceBase {
   value: TypeSystemValue
   // The comment above the declaration: Scala's definition reads it here.
-  // A case class and an enum have the comment of their own, with a line
-  // for each field.
-  doc: Stringable
+  // The text of a case class has a line for each field.
+  description: Maybe<Stringable>
 
   constructor({ context, ref, settings, destinationPath }: ConstructorArgs) {
     super({ context, ref, settings })
@@ -59,9 +59,8 @@ export class ScalaCirceProjection extends ScalaCirceBase {
       context,
     })
 
-    this.doc = isScalaDocumented(this.value)
-      ? this.value.doc
-      : new ScalaDoc({ description: 'description' in schema ? schema.description : undefined })
+    this.description = toValueDescription(this.value)
+      .or('description' in schema ? schema.description : nothing)
   }
 
   override toString(): string {

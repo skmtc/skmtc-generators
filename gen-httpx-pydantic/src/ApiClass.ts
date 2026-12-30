@@ -2,10 +2,11 @@ import { PyClassValue, PySnippet } from '@skmtc/lang-python'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Maybe } from '@skmtc/core/Nothing'
 import type { Stringable } from '@skmtc/core/Stringable'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ApiClassArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The hand-written class that this one extends, and its module. */
   baseName: string
   basePath: string
@@ -36,8 +37,7 @@ export class ApiClass extends PySnippet {
 
     this.value = new PyClassValue({
       bases: [baseName],
-      // `PyClassValue` takes the text itself, or `undefined` for none.
-      description: description.valueOr(undefined),
+      description,
       members,
       separator: '\n\n',
     })

@@ -1,5 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { type Maybe, type Nothing, nothing } from '@skmtc/core/Nothing'
+import { nothing, type Maybe, type Nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import type { OasRef } from '@skmtc/core/OasRef'
@@ -19,10 +19,11 @@ import {
   toParameterName,
   toParameterTypeName,
 } from './base.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type MethodParametersArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
   /** The name of the method: an inline schema of the operation gets a type named after it. */
   methodName: string
@@ -54,8 +55,8 @@ export class MethodParameters {
       new BodyParameter({
         context,
         destinationPath,
-        schema,
-        required: requestBody.required === true,
+        schema: schema.origin === 'root' ? schema.resolve() : schema,
+        required: requestBody.required,
         contentType,
         methodName,
       })
@@ -71,7 +72,7 @@ export class MethodParameters {
           methodName,
         })
       ),
-      ...(body === undefined ? [] : [body]),
+      ...body.map((body) => [body]).valueOr([]),
     ]
 
     this.signature = this.all.toSorted((first, second) =>
@@ -82,7 +83,7 @@ export class MethodParameters {
 
 type MethodParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   parameter: OasParameter
   /** The Swift name: from `toParameterName`, and unique in its method. */
   name: string
@@ -113,7 +114,7 @@ export class MethodParameter extends SwiftSnippet {
   ) {
     super({ context })
 
-    this.required = parameter.location === 'path' || parameter.required === true
+    this.required = parameter.location === 'path' || parameter.required
 
     this.parameter = new SwiftParameter({
       name,
@@ -142,7 +143,7 @@ export class MethodParameter extends SwiftSnippet {
 
 type BodyParameterArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
   required: boolean
   contentType: string
@@ -186,8 +187,8 @@ export class BodyParameter extends SwiftSnippet {
       callee: BODY,
       arguments: [
         BODY,
-        contentType === JSON_CONTENT_TYPE ? undefined : new SwiftArgument({
-          label: CONTENT_TYPE_LABEL,
+        contentType === JSON_CONTENT_TYPE ? nothing : new SwiftArgument({
+          label: new Present(CONTENT_TYPE_LABEL),
           value: new SwiftStringLiteral(contentType),
         }),
       ],

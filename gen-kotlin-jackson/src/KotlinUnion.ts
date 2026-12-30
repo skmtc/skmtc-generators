@@ -2,6 +2,7 @@ import { KtSnippet } from '@skmtc/lang-kotlin'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -9,14 +10,15 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toKotlinValue } from './Kotlin.ts'
 import { applyModifiers } from './modifiers.ts'
 import { JACKSON_DATABIND_PACKAGE } from './lib.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type KotlinUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   members: (OasSchema | OasRef<'schema'>)[]
   /** The originating union schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
-  discriminator?: OasDiscriminator
+  schema: OasSchema | OasRef<'schema'>
+  discriminator: Maybe<OasDiscriminator>
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -24,7 +26,8 @@ type KotlinUnionArgs = {
 export class KotlinUnion extends KtSnippet {
   type = 'union' as const
   members: TypeSystemValue[]
-  discriminator: string | undefined
+  /** The name of the property that tells the members apart. */
+  discriminator: Maybe<string>
   modifiers: Modifiers
 
   constructor(
@@ -38,9 +41,9 @@ export class KotlinUnion extends KtSnippet {
       schema,
     }: KotlinUnionArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
-    this.discriminator = discriminator?.propertyName
+    this.discriminator = discriminator.map(({ propertyName }) => propertyName)
     this.modifiers = modifiers
 
     // The TypeSystem contract walk: each member renders through the

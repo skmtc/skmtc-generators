@@ -6,12 +6,13 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toGoJsonType } from './GoJson.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type GoJsonArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   items: OasSchema | OasRef<'schema'>
-  schema?: OasSchema | OasRef<'schema'>
+  schema: OasSchema | OasRef<'schema'>
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -29,7 +30,7 @@ export class GoJsonArray extends GoSnippet {
     { context, generatorKey, destinationPath, items, modifiers, schema }:
       GoJsonArrayArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
 

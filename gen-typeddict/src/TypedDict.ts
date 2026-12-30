@@ -40,7 +40,7 @@ const toTypedDictValue = (declaredAs: string | undefined): SchemaToValueFn =>
   // type of a value has one modifier: `nullable`.
   const modifiers: Modifiers = {
     required: true,
-    nullable: 'nullable' in schema ? schema.nullable : undefined,
+    nullable: 'nullable' in schema && schema.nullable,
   }
 
   const generatorKey = toGeneratorOnlyKey({ generatorId: typedDictEntry.id })

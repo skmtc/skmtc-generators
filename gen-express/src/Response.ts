@@ -1,16 +1,18 @@
-import type { ListObject } from '@skmtc/lang-typescript'
+import type { List } from '@skmtc/core/List'
 import { SnippetBase } from '@skmtc/core/SnippetBase'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { BodyArgument } from './BodyArgument.ts'
+import type { ParamsArgument } from './ParamsArgument.ts'
 
 type ResponseArgs = {
   context: GenerateContextType
   serviceName: string
-  serviceArgs: ListObject<string>
+  serviceArgs: List<BodyArgument | ParamsArgument>
 }
 
 export class Response extends SnippetBase {
   serviceName: string
-  serviceArgs: ListObject<string>
+  serviceArgs: List<BodyArgument | ParamsArgument>
 
   constructor({ context, serviceName, serviceArgs }: ResponseArgs) {
     super({ context })
@@ -20,7 +22,7 @@ export class Response extends SnippetBase {
   }
 
   override toString(): string {
-    return `const result = await ${this.serviceName}(${this.serviceArgs})()
+    return `const result = await ${this.serviceName}({${this.serviceArgs}})()
 
     if (!result) {
       return res.status(404).send()

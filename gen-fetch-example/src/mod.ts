@@ -10,7 +10,7 @@ export const fetchEntry: OasOperationEntry<EnrichmentSchema> = toOasOperationEnt
   projections: [FetchFn, PostFn],
   transform: ({ context, operation }) => {
     const projection = operation.method === 'post' ? PostFn : FetchFn
-    context.insertOperation({ projection, operation })
+    context.insert({ projection, operation })
   },
   isSupported({ operation }) {
     return ['get', 'post'].includes(operation.method) && !operation.path.includes('{')

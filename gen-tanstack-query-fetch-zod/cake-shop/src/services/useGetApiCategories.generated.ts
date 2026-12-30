@@ -1,8 +1,5 @@
-import {category} from '@/types/category.generated.ts'
-import {z} from 'zod'
+import {getApiCategoriesResponse} from '@/types/getApiCategoriesResponse.generated.ts'
 import {useQuery, keepPreviousData} from '@tanstack/react-query'
-
-export const useGetApiCategoriesResponse = z.array(category);
 
 export type UseGetApiCategoriesArgs = Record<string, never>;
 
@@ -19,7 +16,7 @@ export const useGetApiCategories = () => {
           throw new Error(await res.text())
         }
 
-        return useGetApiCategoriesResponse.parse(await res.json())
+        return getApiCategoriesResponse.parse(await res.json())
       })
     },
         placeholderData: keepPreviousData

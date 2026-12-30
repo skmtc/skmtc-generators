@@ -1,3 +1,4 @@
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toModelGeneratorKey } from '@skmtc/core/GeneratorKeys'
 import { toModelRef } from '@skmtc/core/ModelDriver'
@@ -10,7 +11,7 @@ import { BloodJsonProjection } from './BloodJsonProjection.ts'
 
 type BloodJsonRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   ref: OasRef<'schema'>
 }
@@ -52,7 +53,7 @@ export class BloodJsonRef extends BloodSnippet {
 
     this.modifiers = {
       ...modifiers,
-      nullable: modifiers.nullable === true || ('nullable' in target && target.nullable === true),
+      nullable: modifiers.nullable || ('nullable' in target && target.nullable),
     }
 
     this.annotation = new BloodJsonOption(this.name, this.modifiers)

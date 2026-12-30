@@ -1,4 +1,5 @@
 import { isEmpty } from '@skmtc/core/isEmpty'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -40,18 +41,23 @@ export class OperationSupport {
   hasDeclaredPath: boolean
 
   constructor(operation: OasOperation) {
-    const body = operation.requestBody?.resolve()
-    const response = operation.toSuccessResponse()?.resolve()
 
     const pathNames = new Set(
       operation.toParams(['path']).map(({ name }) => name),
     )
 
     this.hasMethod = METHODS.has(operation.method)
-    this.hasJsonBody = body === undefined || body.toSchema() !== undefined
 
-    this.hasJsonResponse = isEmpty(response?.content ?? {}) ||
-      response?.toJsonContent() !== undefined
+    this.hasJsonBody = operation.requestBody
+      .map((body) => !body.resolve().toSchema().isNothing())
+      .valueOr(true)
+
+    this.hasJsonResponse = operation.toSuccessResponse()
+      .map((response) => response.resolve())
+      .map((response) =>
+        isEmpty(response.content) || !response.toJsonContent().isNothing()
+      )
+      .valueOr(true)
 
     this.hasDeclaredPath = new PhpPathFormat(operation.path).placeholders
       .every((name) => pathNames.has(name))
@@ -72,13 +78,14 @@ export class OperationSupport {
  * says nothing about the value, so the method returns it as it is.
  */
 export class OperationResult {
-  schema: OasSchema | OasRef<'schema'> | undefined
+  schema: Maybe<OasSchema | OasRef<'schema'>>
   hasBody: boolean
 
   constructor(operation: OasOperation) {
-    const content = operation.toSuccessResponse()?.resolve().toJsonContent()
+    const content = operation.toSuccessResponse()
+      .map((response) => response.resolve().toJsonContent())
 
-    this.schema = content?.schema
-    this.hasBody = content !== undefined
+    this.schema = content.map(({ schema }) => schema)
+    this.hasBody = !content.isNothing()
   }
 }

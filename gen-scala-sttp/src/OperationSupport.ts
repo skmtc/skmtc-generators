@@ -22,15 +22,16 @@ export class OperationSupport {
   hasJsonResponse: boolean
 
   constructor(operation: OasOperation) {
-    const body = operation.requestBody?.resolve()
-    const response = operation.toSuccessResponse()?.resolve()
-
     this.hasMethod = METHODS.has(operation.method)
-    this.hasJsonBody = body === undefined || body.toSchema() !== undefined
+    this.hasJsonBody = operation.requestBody.isNothing() ||
+      !operation.toRequestBodySchema().isNothing()
 
-    const mediaTypes = Object.keys(response?.content ?? {})
+    const mediaTypes = operation
+      .toSuccessResponse()
+      .map((response) => Object.keys(response.resolve().content))
+      .valueOr([])
 
-    this.hasJsonResponse = response?.toSchema() !== undefined ||
+    this.hasJsonResponse = !operation.toSuccessSchema().isNothing() ||
       mediaTypes.every((mediaType) => /json/i.test(mediaType))
   }
 

@@ -1,21 +1,31 @@
-import { TsSnippet, List, toStringLiteral, EntryList, type ListArray, type ListLines } from '@skmtc/lang-typescript'
+import { List } from '@skmtc/core/List'
+import { TsSnippet, toStringLiteral } from '@skmtc/lang-typescript'
 import type { CustomValue } from '@skmtc/core/CustomValue'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { Stringable } from '@skmtc/core/Stringable'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import type { OasObject } from '@skmtc/core/OasObject'
 import { getLabel, schemaToField } from '../schemaToField.ts'
 import { openModel, repeatsModel, type OpenModels } from '../openModels.ts'
+import { LabelProp } from './LabelProp.ts'
 import { toTsValue } from '@skmtc/gen-typescript'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
+
+/** The last cell of a row: the button that removes the row. */
+const REMOVE_CELL = `<TableCell className="px-1"><Button type="button" size="sm" variant="ghost" onClick={() => remove(index)}>
+        <X className="h-3.5 w-3.5" />
+      </Button></TableCell>`
 
 type TableArgs = {
   context: GenerateContextType
   schema: OasSchema | OasRef<'schema'>
   name: string
-  label: string | undefined
-  destinationPath: string
+  /** The property that holds the list: the label of a table with no `x-label`. */
+  propertyName: string
+  label: Maybe<string>
+  destinationPath: WorkspacePath
   isRequired: boolean
   topLevelSchema: OasSchema | OasRef<'schema'>
   openModels: OpenModels
@@ -27,6 +37,7 @@ export class Table extends TsSnippet {
     label,
     schema,
     name,
+    propertyName,
     isRequired,
     destinationPath,
     topLevelSchema,
@@ -37,13 +48,14 @@ export class Table extends TsSnippet {
     const resolvedSchema = schema.resolve()
 
     const rowModels = openModel({ schema, openModels })
+    const tableLabel = label.or(getLabel({ schema: resolvedSchema, name: propertyName })).valueOr(propertyName)
 
     return resolvedSchema.type === 'object'
       ? new ObjectTable({
           context,
           schema: resolvedSchema,
           name,
-          label,
+          label: tableLabel,
           destinationPath,
           isRequired,
           topLevelSchema,
@@ -53,7 +65,8 @@ export class Table extends TsSnippet {
           context,
           schema: resolvedSchema,
           name,
-          label,
+          propertyName,
+          label: tableLabel,
           destinationPath,
           isRequired,
           topLevelSchema,
@@ -66,8 +79,10 @@ type SimpleTableArgs = {
   context: GenerateContextType
   schema: OasSchema
   name: string
-  label: string | undefined
-  destinationPath: string
+  /** The property that holds the list. */
+  propertyName: string
+  label: string
+  destinationPath: WorkspacePath
   isRequired: boolean
   topLevelSchema: OasSchema | OasRef<'schema'>
   openModels: OpenModels
@@ -75,8 +90,8 @@ type SimpleTableArgs = {
 
 export class SimpleTable extends TsSnippet {
   name: string
-  headers: ListArray<Stringable>
-  label: string | undefined
+  headers: List
+  label: LabelProp
   rowRender: TableObjectRowRender
 
   constructor({
@@ -84,6 +99,7 @@ export class SimpleTable extends TsSnippet {
     label,
     schema,
     name,
+    propertyName,
     isRequired,
     destinationPath,
     topLevelSchema,
@@ -93,15 +109,16 @@ export class SimpleTable extends TsSnippet {
 
     const parentSchema = schema.resolve()
 
-    this.label = label ?? getLabel({ schema: parentSchema, name: 'table' })
+    this.label = new LabelProp({ context, label })
 
-    this.headers = List.toArray([`'temp'`])
+    this.headers = new List([`'temp'`])
 
     this.name = name
 
     this.rowRender = new SimpleTableRowRender({
       context,
       parentName: name,
+      propertyName,
       destinationPath,
       parentSchema,
       isRequired,
@@ -119,9 +136,9 @@ export class SimpleTable extends TsSnippet {
 
   override toString() {
     return `<ListInput
-      label="${this.label}"
+      ${this.label}
       lens={lens.focus(\`${this.name}\`).defined()}
-      headers={${this.headers}}
+      headers={[${this.headers}]}
       itemName="${this.name}"
       renderRow={${this.rowRender}}
     />`
@@ -132,8 +149,8 @@ type ObjectTableArgs = {
   context: GenerateContextType
   schema: OasObject
   name: string
-  label: string | undefined
-  destinationPath: string
+  label: string
+  destinationPath: WorkspacePath
   isRequired: boolean
   topLevelSchema: OasSchema | OasRef<'schema'>
   openModels: OpenModels
@@ -141,8 +158,8 @@ type ObjectTableArgs = {
 
 export class ObjectTable extends TsSnippet {
   name: string
-  headers: ListArray<Stringable>
-  label: string | undefined
+  headers: List
+  label: LabelProp
   rowRender: TableObjectRowRender
 
   constructor({
@@ -159,15 +176,15 @@ export class ObjectTable extends TsSnippet {
 
     // The headers and the cells both come from `items`, so a column that would
     // repeat a model is left out of both.
-    const items = new EntryList(
-      Object.entries(parentSchema.properties ?? {}).filter(
-        ([, schema]) => !repeatsModel({ schema, openModels })
-      )
+    const items = Object.entries(parentSchema.properties).filter(
+      ([, schema]) => !repeatsModel({ schema, openModels })
     )
 
-    this.label = label ?? getLabel({ schema: parentSchema, name: 'table' })
+    this.label = new LabelProp({ context, label })
 
-    this.headers = items.toArray(([name, schema]) => toStringLiteral(getLabel({ schema, name }) ?? name))
+    this.headers = new List(
+      items.map(([name, schema]) => toStringLiteral(getLabel({ schema, name }).valueOr(name)))
+    )
 
     this.name = name
 
@@ -192,9 +209,9 @@ export class ObjectTable extends TsSnippet {
 
   override toString() {
     return `<ListInput
-      label="${this.label}"
+      ${this.label}
       lens={lens.focus(\`${this.name}\`).defined()}
-      headers={${this.headers}}
+      headers={[${this.headers}]}
       itemName="${this.name}"
       renderRow={${this.rowRender}}
     />`
@@ -204,8 +221,10 @@ export class ObjectTable extends TsSnippet {
 type SimpleTableRowRenderArgs = {
   context: GenerateContextType
   parentName: string
+  /** The property that holds the list, and so the list in a cell too. */
+  propertyName: string
   parentSchema: OasSchema
-  destinationPath: string
+  destinationPath: WorkspacePath
   isRequired: boolean
   topLevelSchema: OasSchema | OasRef<'schema'>
   openModels: OpenModels
@@ -213,11 +232,12 @@ type SimpleTableRowRenderArgs = {
 
 class SimpleTableRowRender extends TsSnippet {
   parentName: string
-  cells: ListLines<Stringable>
+  cells: List
   rowType: TypeSystemValue
   constructor({
     context,
     parentName,
+    propertyName,
     destinationPath,
     parentSchema,
     isRequired,
@@ -235,24 +255,21 @@ class SimpleTableRowRender extends TsSnippet {
       context
     })
 
-    this.cells = List.toLines([
+    this.cells = new List([
       `<TableCell className="px-3">${schemaToField({
         context,
         schema: parentSchema,
         name: `${parentName}.\${index}`,
+        propertyName,
         skipLabel: true,
-        label: getLabel({ schema: parentSchema, name }),
+        label: getLabel({ schema: parentSchema, name: parentName }),
         destinationPath,
         isRequired,
         topLevelSchema,
         openModels
-      })}</TableCell>`
-    ])
-
-    this.cells.values
-      .push(`<TableCell className="px-1"><Button type="button" size="sm" variant="ghost" onClick={() => remove(index)}>
-        <X className="h-3.5 w-3.5" />
-      </Button></TableCell>`)
+      })}</TableCell>`,
+      REMOVE_CELL
+    ], '\n')
 
     this.register({
       imports: {
@@ -274,8 +291,8 @@ type TableObjectRowRenderArgs = {
   context: GenerateContextType
   parentName: string
   parentSchema: OasObject
-  items: EntryList<OasSchema | OasRef<'schema'> | CustomValue>
-  destinationPath: string
+  items: [name: string, schema: OasSchema | OasRef<'schema'> | CustomValue][]
+  destinationPath: WorkspacePath
   isRequired: boolean
   topLevelSchema: OasSchema | OasRef<'schema'>
   openModels: OpenModels
@@ -283,7 +300,7 @@ type TableObjectRowRenderArgs = {
 
 class TableObjectRowRender extends TsSnippet {
   parentName: string
-  cells: ListLines<Stringable>
+  cells: List
   rowType: TypeSystemValue
   constructor({
     context,
@@ -306,24 +323,20 @@ class TableObjectRowRender extends TsSnippet {
       context
     })
 
-    this.cells = items.toLines(([name, schema]) => {
+    this.cells = new List([...items.map(([name, schema]) => {
       return `<TableCell className="px-2">${schemaToField({
         context,
         schema,
         name: `${parentName}.\${index}.${name}`,
+        propertyName: name,
         skipLabel: true,
         label: getLabel({ schema, name }),
         destinationPath,
-        isRequired: Boolean(parentSchema.required?.includes(name)),
+        isRequired: parentSchema.required.includes(name),
         topLevelSchema,
         openModels
       })}</TableCell>`
-    })
-
-    this.cells.values
-      .push(`<TableCell className="px-1"><Button type="button" size="sm" variant="ghost" onClick={() => remove(index)}>
-        <X className="h-3.5 w-3.5" />
-      </Button></TableCell>`)
+    }), REMOVE_CELL], '\n')
 
     this.register({
       imports: {

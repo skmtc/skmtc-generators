@@ -1,4 +1,5 @@
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { nothing, Present } from '@skmtc/core/Nothing'
 import type { OasArray } from '@skmtc/core/OasArray'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { PhpDocList } from '@skmtc/lang-php/PhpDocType'
@@ -25,11 +26,11 @@ import type { PhpDtoValueArgs } from './types.ts'
 export class PhpDtoArray extends PhpSnippet {
   type = 'array' as const
   /** Not a scalar: a union with this member is `mixed`. */
-  scalar = undefined
+  scalar = nothing
   items: PhpDtoValue
   modifiers: Modifiers
   annotation: PhpDtoNullable
-  doc: PhpDtoNullable
+  doc: Present<PhpDtoNullable>
   read: PhpDtoItemsRead
   write: Stringable
 
@@ -59,11 +60,13 @@ export class PhpDtoArray extends PhpSnippet {
       inPlace,
     })
 
-    this.doc = new PhpDtoNullable({
-      type: new PhpDocList(this.items.doc ?? this.items),
-      modifiers,
-      union: true,
-    })
+    this.doc = new Present(
+      new PhpDtoNullable({
+        type: new PhpDocList(this.items.doc.valueOr(this.items)),
+        modifiers,
+        union: true,
+      }),
+    )
 
     this.read = new PhpDtoItemsRead({
       expression,

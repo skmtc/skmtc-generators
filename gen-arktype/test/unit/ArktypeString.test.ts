@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { ArktypeString } from '@skmtc/gen-arktype'
 import { OasString } from '@skmtc/core/OasString'
@@ -13,9 +14,9 @@ Deno.test('ArktypeString - basic string type', () => {
   const arktypeString = new ArktypeString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeString.toString(), '"string"')
@@ -25,9 +26,9 @@ Deno.test('ArktypeString - single enum value', () => {
   const arktypeString = new ArktypeString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: new Present(['active']), format: nothing }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeString.toString(), '"\'active\'"')
@@ -37,9 +38,9 @@ Deno.test('ArktypeString - multiple enum values', () => {
   const arktypeString = new ArktypeString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: new Present(['active', 'inactive', 'pending']), format: nothing }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeString.toString(), "\"'active' | 'inactive' | 'pending'\"")
@@ -51,7 +52,7 @@ Deno.test('ArktypeString - nullable string', () => {
     stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeString.toString(), '"string | null"')
@@ -61,9 +62,9 @@ Deno.test('ArktypeString - optional string', () => {
   const arktypeString = new ArktypeString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
-    modifiers: { required: false },
+    modifiers: { required: false, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeString.toString(), '"string | undefined"')
@@ -75,7 +76,7 @@ Deno.test('ArktypeString - optional and nullable string', () => {
     stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: nothing }),
     modifiers: { required: false, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeString.toString(), '"string | null | undefined"')
@@ -85,9 +86,9 @@ Deno.test('ArktypeString - format date-time stays string (string.date.iso takes 
   const arktypeString = new ArktypeString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: nothing, format: new Present('date-time') }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeString.toString(), '"string"')
@@ -97,9 +98,9 @@ Deno.test('ArktypeString - a null enum member is the null keyword', () => {
   const arktypeString = new ArktypeString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: new Present(['active', null]), format: nothing }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   // Not `'null'` — that is the four-character string, not the null type.
@@ -110,9 +111,9 @@ Deno.test('ArktypeString - quotes and backslashes in enum values are escaped', (
   const arktypeString = new ArktypeString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: new Present(["it's", 'a\\b']), format: nothing }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   // An unescaped quote would end the literal early and leave arktype a
@@ -125,22 +126,22 @@ Deno.test('ArktypeString - an empty enum accepts nothing', () => {
   const arktypeString = new ArktypeString({
     context: toGenerateContext(),
     stringSchema: new OasString({ ...fillers.OasString, enums: new Present([]), format: nothing }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   // The trap: the members joined to `""`, which arktype cannot parse.
   assertEquals(arktypeString.toString(), '"never"')
 })
 
-const toArktypeString = (stringSchema: OasString, modifiers: Modifiers = { required: true }) =>
+const toArktypeString = (stringSchema: OasString, modifiers: Modifiers = { required: true, nullable: false }) =>
   new ArktypeString({
     context: toGenerateContext(),
     stringSchema,
     modifiers,
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
 // Written out, not read from `formatKeywords`, so a wrong entry there fails.
@@ -204,8 +205,7 @@ Deno.test('ArktypeString - a pattern is a RegExp beside the string syntax, with 
 
   assertEquals(arktypeString.toString(), '["string", "&", /^\\p{L}+$/u]')
   // A parent takes the value form, not string syntax, of the pattern.
-  assertEquals(arktypeString.stringSyntax, undefined)
-  assertEquals(arktypeString.atomicStringSyntax, undefined)
+  assertEquals(arktypeString.syntax, nothing)
 })
 
 Deno.test('ArktypeString - a pattern valid only without the u flag renders without it', () => {
@@ -233,8 +233,7 @@ Deno.test('ArktypeString - a pattern JavaScript rejects is left out, with a comm
 Deno.test('ArktypeString - a pattern JavaScript rejects takes the value form, so a parent keeps its comment', () => {
   const arktypeString = toArktypeString(new OasString({ ...fillers.OasString, pattern: new Present('(?i)abc') }), { required: true, nullable: true })
 
-  assertEquals(arktypeString.stringSyntax, undefined)
-  assertEquals(arktypeString.atomicStringSyntax, undefined)
+  assertEquals(arktypeString.syntax, nothing)
   assertEquals(
     arktypeString.toString(),
     "/**\n * pattern '(?i)abc' is not a JavaScript regex, so it is not checked\n */\n[\"string\", \"|\", \"null\"]"
@@ -246,7 +245,7 @@ Deno.test('ArktypeString - an empty pattern checks nothing, so the string keeps 
 
   assertEquals(arktypeString.pattern, nothing)
   assertEquals(arktypeString.skippedPattern, nothing)
-  assertEquals(arktypeString.stringSyntax, 'string')
+  assertEquals(arktypeString.syntax.map(({ text }) => text), new Present('string'))
   assertEquals(arktypeString.toString(), '"string"')
 })
 

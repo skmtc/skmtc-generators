@@ -31,14 +31,17 @@ export class OperationSupport {
   hasNoRequiredCookie: boolean
 
   constructor(operation: OasOperation) {
-    const body = operation.requestBody?.resolve()
-    const response = operation.toSuccessResponse()?.resolve()
+    const hasResponseBody = operation
+      .toSuccessResponse()
+      .map((response) => !isEmpty(response.resolve().content))
+      .valueOr(false)
 
     this.hasMethod = METHODS.has(operation.method)
-    this.hasJsonBody = body === undefined || body.toSchema() !== undefined
+    this.hasJsonBody = operation.requestBody.isNothing() ||
+      !operation.toRequestBodySchema().isNothing()
 
-    this.hasJsonResponse = isEmpty(response?.content ?? {}) ||
-      response?.toSchema() !== undefined
+    this.hasJsonResponse = !hasResponseBody ||
+      !operation.toSuccessSchema().isNothing()
 
     this.hasPlainParameters = operation
       .toParams(['path', 'query', 'header'])
@@ -46,7 +49,7 @@ export class OperationSupport {
 
     this.hasNoRequiredCookie = operation
       .toParams(['cookie'])
-      .every((parameter) => parameter.required !== true)
+      .every((parameter) => !parameter.required)
   }
 
   /** Whether the operation gets a method. */
@@ -87,11 +90,10 @@ class ParameterSupport {
     const defaultStyle = DEFAULT_STYLES.get(parameter.location)
 
     this.schema = parameter.toSchema().resolve()
-    this.hasDefaultStyle = (parameter.style ?? defaultStyle) === defaultStyle
+    this.hasDefaultStyle = parameter.style.valueOr(defaultStyle) === defaultStyle
 
     // `explode: false` puts the items of a list in one query parameter.
-    this.hasRepeatedList = parameter.location !== 'query' ||
-      parameter.explode !== false
+    this.hasRepeatedList = parameter.location !== 'query' || parameter.explode
   }
 
   /**

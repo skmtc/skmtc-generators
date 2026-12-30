@@ -1,19 +1,17 @@
 import { TsSnippet } from '@skmtc/lang-typescript'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasArray } from '@skmtc/core/OasArray'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasRef } from '@skmtc/core/OasRef'
 import { toTsValue } from './Ts.ts'
 import { applyModifiers } from './applyModifiers.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TsArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
-  items: OasSchema | OasRef<'schema'>
-  /** The originating array schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  schema: OasArray
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -24,13 +22,13 @@ export class TsArray extends TsSnippet {
   modifiers: Modifiers
 
   constructor(
-    { context, generatorKey, destinationPath, items, modifiers, schema }: TsArrayArgs
+    { context, generatorKey, destinationPath, modifiers, schema }: TsArrayArgs
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
 
-    this.items = toTsValue({ destinationPath, schema: items, required: true, context })
+    this.items = toTsValue({ destinationPath, schema: schema.items, required: true, context })
   }
 
   override toString(): string {

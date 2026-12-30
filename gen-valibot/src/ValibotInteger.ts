@@ -6,12 +6,13 @@ import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasInteger } from '@skmtc/core/OasInteger'
 import type { Maybe } from '@skmtc/core/Nothing'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ValibotIntegerArgs = {
   context: GenerateContextType
   integerSchema: OasInteger
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 

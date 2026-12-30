@@ -1,20 +1,19 @@
-import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasArray } from '@skmtc/core/OasArray'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { applyModifiers, applyValueModifiers } from './applyModifiers.ts'
-import { toAtomicSyntax } from './toAtomicSyntax.ts'
+import { ArktypeSyntax } from './ArktypeSyntax.ts'
 import { type ArktypeValue, toArktypeValue } from './Arktype.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ArktypeArrayArgs = {
-  /** Originating schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
+  schema: OasArray
   context: GenerateContextType
   modifiers: Modifiers
-  items: OasSchema | OasRef<'schema'>
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
@@ -22,23 +21,21 @@ export class ArktypeArray extends TsSnippet {
   type = 'array' as const
   items: ArktypeValue
   modifiers: Modifiers
-  stringSyntax: string | undefined
-  atomicStringSyntax: string | undefined
+  syntax: Maybe<ArktypeSyntax>
 
   constructor({
     context,
-    items,
     modifiers,
     destinationPath,
     generatorKey,
     schema
   }: ArktypeArrayArgs) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
 
     this.items = toArktypeValue({
-      schema: items,
+      schema: schema.items,
       required: true,
       destinationPath,
       context
@@ -46,18 +43,12 @@ export class ArktypeArray extends TsSnippet {
 
     // An array is spellable in string syntax only when its item type is — an
     // object or a ref item forces the tuple form.
-    const itemSyntax = this.items.atomicStringSyntax
-
-    this.stringSyntax =
-      itemSyntax === undefined ? undefined : applyModifiers(`${itemSyntax}[]`, modifiers)
-
-    this.atomicStringSyntax =
-      this.stringSyntax === undefined ? undefined : toAtomicSyntax(this.stringSyntax)
+    this.syntax = this.items.syntax.map(
+      ({ atomic }) => new ArktypeSyntax({ context, text: applyModifiers(`${atomic}[]`, modifiers) })
+    )
   }
 
   override toString(): string {
-    return this.stringSyntax === undefined
-      ? applyValueModifiers(`[${this.items}, "[]"]`, this.modifiers)
-      : JSON.stringify(this.stringSyntax)
+    return `${this.syntax.valueOrElse(() => applyValueModifiers(`[${this.items}, "[]"]`, this.modifiers))}`
   }
 }

@@ -14,14 +14,14 @@ import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import { toProse } from '@skmtc/core/toProse'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { type ModelKind, toModelKind } from './base.ts'
 import { toTypedDictType } from './TypedDict.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TypedDictModelArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The name of the definition. The functional form writes it a second time. */
   name: string
   objectSchema: OasObject
@@ -101,7 +101,7 @@ export class TypedDictModel extends PySnippet {
 
 type TypedDictFieldArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   key: string
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean
@@ -124,14 +124,8 @@ export class TypedDictField extends PySnippet {
 
     this.key = key
     this.required = required
-    // A reference holds the raw text that the document gives next to it, so
-    // `toProse` trims it and drops an empty one. A schema holds a `Maybe`. A
-    // custom value has no description.
-    this.description = property.isRef()
-      ? toProse(property.description)
-      : 'description' in property
-      ? property.description
-      : nothing
+    // A custom value has no description.
+    this.description = 'description' in property ? property.description : nothing
 
     this.type = toTypedDictType({
       destinationPath,
@@ -188,8 +182,7 @@ class ClassForm {
   constructor({ fields, description }: FormArgs) {
     this.value = new PyClassValue({
       bases: ['TypedDict'],
-      // `PyClassValue` takes the text itself, or `undefined` for none.
-      description: description.valueOr(undefined),
+      description,
       members: fields.map((field) => new ClassMember(field)),
     })
   }

@@ -1,10 +1,10 @@
+import { List } from '@skmtc/core/List'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import { createEnum } from '@skmtc/lang-swift/createIdentifier'
-import { SwiftList } from '@skmtc/lang-swift/SwiftList'
 import { SwiftNameScope } from '@skmtc/lang-swift/SwiftNameScope'
 import { SwiftSnippet } from '@skmtc/lang-swift/SwiftSnippet'
 import { SwiftStringCase } from '@skmtc/lang-swift/SwiftStringCase'
@@ -18,12 +18,13 @@ import {
 } from './base.ts'
 import { EnumValues } from './EnumValues.ts'
 import { SwiftCodableOptional } from './SwiftCodableOptional.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type SwiftCodableStringArgs = {
   context: GenerateContextType
   stringSchema: OasString
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
   scope: SwiftTypeScope
 }
@@ -90,7 +91,7 @@ export class SwiftCodableString extends SwiftSnippet {
 
 type SwiftCodableFormatArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   format: Maybe<string>
 }
 
@@ -156,13 +157,13 @@ class SwiftCodableEnum extends SwiftSnippet {
     this.body = new SwiftTypeBody({
       inherits: ENUM_PROTOCOLS,
       members: [
-        SwiftList.toLines(
+        new List(
           values.values.map((value) =>
             new SwiftStringCase({
               name: names.claim(toMemberName(value)),
               value,
             })
-          ),
+          ), '\n',
         ),
       ],
     })

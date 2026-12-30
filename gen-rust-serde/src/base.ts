@@ -5,6 +5,7 @@ import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 import { ObjectShape } from './ObjectShape.ts'
 import { StringEnum } from './StringEnum.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 // '@/' is the project's basePath: the folder of the Rust module that holds
 // the generated files. The models are in its `types` folder, one file for
@@ -64,9 +65,9 @@ export const RsSerdeBase = toRsModelProjectionBase<EnrichmentSchema>({
   },
 
   // One file for each model, which is one module: `types/order.rs`.
-  toExportPath({ ref, enrichments, variant }): string {
+  toExportPath({ ref, enrichments, variant, toWorkspacePath }): WorkspacePath {
     const name = this.toIdentifierName({ ref, enrichments, variant })
 
-    return `@/types/${new RsName(name).toModuleName()}.rs`
+    return toWorkspacePath(`@/types/${new RsName(name).toModuleName()}.rs`)
   },
 })

@@ -20,6 +20,7 @@ Deno.test('e2e - artifact keys are forward-slash paths under basePath', () => {
   assertEquals(Object.keys(artifacts).sort(), [
     'src/services/useCreateApiUsers.generated.ts',
     'src/services/useGetApiUsers.generated.ts',
+    'src/types/getApiUsersResponse.generated.ts',
     'src/types/newUser.generated.ts',
     'src/types/user.generated.ts'
   ])
@@ -28,11 +29,11 @@ Deno.test('e2e - artifact keys are forward-slash paths under basePath', () => {
 Deno.test('e2e - generated imports name workspace paths with forward slashes', () => {
   assertStringIncludes(
     artifacts['src/services/useGetApiUsers.generated.ts'],
-    `import {user} from '@/types/user.generated.ts'\n`
+    `import {getApiUsersResponse} from '@/types/getApiUsersResponse.generated.ts'\n`
   )
 })
 
-Deno.test('e2e - a mutation with a renamed parameter and no response content gets a void response', () => {
+Deno.test('e2e - a mutation with a renamed parameter and no response content gives void, with no schema for the response', () => {
   const post = operationDocument.paths['/users']?.post
 
   if (!post) {
@@ -60,8 +61,9 @@ Deno.test('e2e - a mutation with a renamed parameter and no response content get
   const hook = voidArtifacts['src/services/useCreateApiUsers.generated.ts']
 
   assertNoResultErrors(manifest)
-  assertStringIncludes(hook, 'export const useCreateApiUsersResponse = z.void();')
-  assertStringIncludes(hook, 'export type UseCreateApiUsersResponse = void;')
+  // The response has no schema, so the hook has no definition for it: the type is `void` in place.
+  assertStringIncludes(hook, 'UseMutationOptions<void,Error,UseCreateApiUsersArgs,unknown>')
+  assertEquals(hook.includes('useCreateApiUsersResponse'), false)
   assertStringIncludes(hook, "async ({'X-Request-Id': XRequestId, body}: UseCreateApiUsersArgs) =>")
 })
 

@@ -14,10 +14,11 @@ import {
   REQUEST_VARIABLE,
 } from './base.ts'
 import { ErrorResponse, SuccessResponse } from './OperationResponses.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ResponseArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   operation: OasOperation
   /** The names of the types of the function, for a schema with no name. */
   names: OperationNames
@@ -46,25 +47,17 @@ export class Response {
     const success = new SuccessResponse(operation)
     const error = new ErrorResponse(operation)
 
-    this.value = success.schema !== undefined
-      ? new ValueDecode({
-        context,
-        destinationPath,
-        schema: success.schema,
-        fallbackName: names.response,
-      })
-      : success.isJson
-      ? new ValueJson()
-      : new ValueNone()
+    this.value = success.schema
+      .map((schema) =>
+        new ValueDecode({ context, destinationPath, schema, fallbackName: names.response })
+      )
+      .valueOrElse(() => success.isJson ? new ValueJson() : new ValueNone())
 
-    this.error = error.schema === undefined
-      ? new ErrorJson()
-      : new ErrorDecode({
-        context,
-        destinationPath,
-        schema: error.schema,
-        fallbackName: names.error,
-      })
+    this.error = error.schema
+      .map((schema) =>
+        new ErrorDecode({ context, destinationPath, schema, fallbackName: names.error })
+      )
+      .valueOrElse(() => new ErrorJson())
 
     this.result = new ResultType({
       value: this.value.result,
@@ -131,7 +124,7 @@ class OkValue {
 
 type ReadArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
   /** The name of the type of the value when the document gives it none. */
   fallbackName: string

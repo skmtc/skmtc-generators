@@ -45,7 +45,7 @@ const toGoJsonValue = (position: Position): SchemaToValueFn =>
 
   const modifiers: Modifiers = {
     required,
-    nullable: 'nullable' in schema ? schema.nullable : undefined,
+    nullable: 'nullable' in schema ? schema.nullable : false,
   }
 
   const generatorKey = toGeneratorOnlyKey({ generatorId: goJsonEntry.id })

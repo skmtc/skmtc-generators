@@ -9,15 +9,16 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { OasString } from '@skmtc/core/OasString'
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import { FORMAT_TYPES, toConstantName } from './base.ts'
 import { GoJsonOptional } from './GoJsonOptional.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type GoJsonStringArgs = {
   context: GenerateContextType
   stringSchema: OasString
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
@@ -127,7 +128,7 @@ export class GoJsonDeclaredString extends GoSnippet {
             context,
             destinationPath,
             format,
-            modifiers: { required: true },
+            modifiers: { required: true, nullable: false },
           })
           : nothing
       )
@@ -141,7 +142,7 @@ export class GoJsonDeclaredString extends GoSnippet {
 
 type GoJsonFormatArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   format: string
   modifiers: Modifiers
 }
@@ -202,7 +203,7 @@ class GoJsonEnum {
     const names = new GoNameScope([typeName])
 
     this.constants = new GoConstBlock({
-      description: `The values of ${typeName}.`,
+      description: new Present(`The values of ${typeName}.`),
       constants: values.map((value) =>
         new GoConstant({
           name: names.claim(toConstantName(typeName, value)),

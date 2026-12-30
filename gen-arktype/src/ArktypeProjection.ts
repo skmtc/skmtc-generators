@@ -5,10 +5,11 @@ import { createVariable } from '@skmtc/lang-typescript'
 import { type ArktypeValue, toArktypeValue } from './Arktype.ts'
 import { ArktypeBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: RefParts
   settings: ContentSettings<EnrichmentSchema>
 }

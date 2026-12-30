@@ -25,7 +25,7 @@ export class DiscriminatorValues {
   constructor({ discriminator, member }: DiscriminatorValuesArgs) {
     const names = member.isRef() ? [member.refName] : []
 
-    const mapped = Object.entries(discriminator.mapping ?? {})
+    const mapped = Object.entries(discriminator.mapping)
       // Some documents write an object as the target. As text it names no member.
       .filter(([, target]) =>
         names.some((name) => target === name || `${target}`.endsWith(`/${name}`))

@@ -34,7 +34,7 @@ class DiscriminatorValues {
     const object = member.resolve()
 
     const property = object instanceof OasObject
-      ? object.properties?.[key]?.resolve()
+      ? object.properties[key]?.resolve()
       : undefined
 
     this.values = property instanceof OasString
@@ -81,7 +81,7 @@ export class SealedUnion {
   isSealed: boolean
 
   constructor(union: OasUnion) {
-    this.key = union.discriminator?.propertyName ?? ''
+    this.key = union.discriminator.map(({ propertyName }) => propertyName).valueOr('')
 
     this.variants = union.isDiscriminable()
       ? union.members.flatMap((member) =>
@@ -114,7 +114,7 @@ export class SealedUnions {
   memberships: Map<string, SealedMembership> = new Map()
 
   constructor(document: OasDocument) {
-    Object.entries(document.components?.schemas ?? {})
+    Object.entries(document.components.schemas)
       .flatMap(([unionName, schema]) =>
         schema instanceof OasUnion
           ? [{ unionName, union: new SealedUnion(schema) }]

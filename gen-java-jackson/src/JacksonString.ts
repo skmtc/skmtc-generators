@@ -1,5 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import { JavaTypeName } from '@skmtc/lang-java/JavaTypeName'
 import { FORMAT_TYPES, GENERATOR_KEY, STRING } from './base.ts'
@@ -7,12 +7,13 @@ import type { JacksonModel } from './Jackson.ts'
 import { JacksonDeclarable } from './JacksonDeclarable.ts'
 import { JacksonEnum } from './JacksonEnum.ts'
 import { JacksonValueRecord } from './JacksonValueRecord.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type JacksonStringArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   stringSchema: OasString
-  model: JacksonModel | undefined
+  model: Maybe<JacksonModel>
 }
 
 /**
@@ -40,15 +41,17 @@ export class JacksonString extends JacksonDeclarable {
     const { model, stringSchema } = args
     const { values } = new EnumValues(stringSchema)
 
-    this.type = model !== undefined && values.length > 0
-      ? new JacksonEnum({
-        context: args.context,
-        destinationPath: args.destinationPath,
-        name: model.name,
-        values,
-        description: stringSchema.description,
-      })
-      : new StringFormat(args)
+    this.type = model
+      .map(({ name }) =>
+        values.length === 0 ? nothing : new JacksonEnum({
+          context: args.context,
+          destinationPath: args.destinationPath,
+          name,
+          values,
+          description: stringSchema.description,
+        })
+      )
+      .valueOrElse(() => new StringFormat(args))
   }
 
   override toString(): string {
@@ -80,13 +83,17 @@ class StringFormat {
   ) {
     const format = new JacksonFormat({ context, destinationPath, stringSchema })
 
-    this.format = model === undefined ? format : new JacksonValueRecord({
-      context,
-      destinationPath,
-      name: model.name,
-      description: stringSchema.description,
-      type: format,
-    })
+    this.format = model
+      .map(({ name }) =>
+        new JacksonValueRecord({
+          context,
+          destinationPath,
+          name,
+          description: stringSchema.description,
+          type: format,
+        })
+      )
+      .valueOr(format)
   }
 
   toString(): string {
@@ -96,7 +103,7 @@ class StringFormat {
 
 type JacksonFormatArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   stringSchema: OasString
 }
 

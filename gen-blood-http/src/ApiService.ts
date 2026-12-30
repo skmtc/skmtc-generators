@@ -1,8 +1,7 @@
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { BloodAttribute } from '@skmtc/lang-blood/BloodAttribute'
 import { BloodBlock } from '@skmtc/lang-blood/BloodBlock'
-import { ApiServiceBase } from './base.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
+import { ApiServiceBase, type ServiceParams } from './base.ts'
 
 /**
  * The operations of one tag, as a Blood service:
@@ -30,7 +29,7 @@ export class ApiService extends ApiServiceBase {
   attributes: BloodAttribute[] = [new BloodAttribute({ name: 'derive', arguments: ['http.Api'] })]
   operations: BloodBlock
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs<ServiceParams>) {
     super(args)
 
     // The block reads `definitions` when it renders: the operations arrive

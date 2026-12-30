@@ -5,7 +5,10 @@ export class PostFn extends FetchBase {
   override toString(): string {
     const { path } = this.operation
     const { subject, generator } = this.settings.enrichments
-    const baseUrl = subject?.baseUrl ?? generator?.baseUrl ?? ''
+    const baseUrl = subject
+      .map(({ baseUrl }) => baseUrl)
+      .or(generator.map(({ baseUrl }) => baseUrl))
+      .valueOr('')
 
     return `async (body: unknown) => {
   const res = await fetch(${toStringLiteral(`${baseUrl}${path}`)}, { method: 'POST', body: JSON.stringify(body) })

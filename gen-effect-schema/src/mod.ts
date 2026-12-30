@@ -22,6 +22,6 @@ export const effectSchemaEntry = toModelEntry<EnrichmentSchema>({
   projections: effectSchemaProjections,
   transform({ context, ref, variant }) {
     // The projection registers itself into the barrel; see EffectProjection.
-    context.insertModel(EffectProjection, ref, { variant })
+    context.insert({ projection: EffectProjection, ref, variant })
   },
 })

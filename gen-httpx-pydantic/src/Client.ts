@@ -1,26 +1,22 @@
-import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { DefinitionBase } from '@skmtc/core/Definition'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { nothing } from '@skmtc/core/Nothing'
-import {
-  createClass,
-  createFunction,
-  defineAndRegister,
-  PyDefinition,
-  PySnippet,
-} from '@skmtc/lang-python'
+import { createFunction, PyDefinition, toPyIndexBase } from '@skmtc/lang-python'
+import denoJson from '../deno.json' with { type: 'json' }
 import { ApiClass } from './ApiClass.ts'
-import {
-  CLIENT_BASE_PATH,
-  CLIENT_PATH,
-  type Flavor,
-  toAccessorName,
-} from './base.ts'
+import { CLIENT_BASE_PATH, CLIENT_PATH, type ClientParams } from './base.ts'
+import type { AsyncResource, Resource } from './Resource.ts'
 import { ResourceAccessor } from './ResourceAccessor.ts'
 
-type ClientClassArgs = {
-  context: GenerateContextType
-  flavor: Flavor
-}
+// The Index of the resources of one flavor. Its params say which flavor.
+const ClientClassBase = toPyIndexBase<Resource | AsyncResource, ClientParams>({
+  id: denoJson.name,
+  toIdentifierName: ({ params }) => `${params.flavor.prefix}Client`,
+  toIdentifierType: () => ({ type: 'class' }),
+  // The name of the file is fixed, as it was: it does not get the suffix of
+  // generated files.
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(CLIENT_PATH, { suffix: false }),
+})
 
 /**
  * The client of one flavor: one accessor for each resource.
@@ -32,33 +28,33 @@ type ClientClassArgs = {
  *         return PetsResource(self)
  * ```
  *
- * Many operations share a resource, so this is an accumulator: the entry
- * finds or makes it, and gives it each operation. The first operation of
- * a resource adds the accessor.
+ * It is an Index: the entry inserts the resource of each tag into it, and
+ * the module of the client imports the resource.
  */
-export class ClientClass extends PySnippet {
-  flavor: Flavor
+export class ClientClass extends ClientClassBase {
   accessors: PyDefinition<ResourceAccessor>[] = []
   value: ApiClass
 
-  constructor({ context, flavor }: ClientClassArgs) {
-    super({ context })
+  constructor(args: IndexConstructorArgs<ClientParams>) {
+    super(args)
 
-    this.flavor = flavor
+    const { context, params } = args
 
     this.value = new ApiClass({
       context,
-      destinationPath: CLIENT_PATH,
-      baseName: flavor.clientBase,
+      destinationPath: this.settings.exportPath,
+      baseName: params.flavor.clientBase,
       basePath: CLIENT_BASE_PATH,
       description: nothing,
       members: this.accessors,
     })
   }
 
-  /** Adds the accessor of the operation's resource, unless the client has it. */
-  add(operation: OasOperation): void {
-    const name = toAccessorName(operation)
+  /** Adds a resource, and its accessor unless the client has one of that name. */
+  override addDefinition(definition: DefinitionBase<Resource | AsyncResource>): void {
+    super.addDefinition(definition)
+
+    const name = definition.value.params.accessorName
 
     if (this.accessors.some((accessor) => accessor.identifier.name === name)) {
       return
@@ -70,9 +66,8 @@ export class ClientClass extends PySnippet {
         identifier: createFunction(name),
         value: new ResourceAccessor({
           context: this.context,
-          operation,
-          destinationPath: CLIENT_PATH,
-          flavor: this.flavor,
+          resourceName: definition.identifier.name,
+          destinationPath: this.settings.exportPath,
         }),
       }),
     )
@@ -81,24 +76,4 @@ export class ClientClass extends PySnippet {
   override toString(): string {
     return `${this.value}`
   }
-}
-
-/** The client class of a flavor in this run: found, or made on the first call. */
-export const toClientClass = (
-  context: GenerateContextType,
-  flavor: Flavor,
-): ClientClass => {
-  const name = `${flavor.prefix}Client`
-
-  const existing = context.findDefinition({ name, exportPath: CLIENT_PATH })
-
-  if (existing?.value instanceof ClientClass) {
-    return existing.value
-  }
-
-  return defineAndRegister(context, {
-    identifier: createClass(name),
-    value: new ClientClass({ context, flavor }),
-    destinationPath: CLIENT_PATH,
-  }).value
 }

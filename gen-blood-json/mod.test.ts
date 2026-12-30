@@ -79,6 +79,21 @@ Deno.test('two keys that give one name are two fields, each with its key', () =>
   assertStringIncludes(file, '@std.Json(rename: "user_id")\n    pub user_id2: str,')
 })
 
+Deno.test('two inline enums whose places give one name are two enums', () => {
+  const file = toDeclarations({
+    Message: {
+      type: 'object',
+      required: ['kind', 'Kind'],
+      properties: { kind: { type: 'string', enum: ['mail'] }, Kind: { type: 'string', enum: ['memo'] } },
+    },
+  }, 'message')
+
+  // The places differ only in case. The second takes the next name, and keeps its own value.
+  assertStringIncludes(file, 'pub kind: MessagePropertiesKind,')
+  assertStringIncludes(file, 'pub kind2: MessagePropertiesKind2,')
+  assertStringIncludes(file, 'pub enum MessagePropertiesKind2 {\n    @std.Json(rename: "memo")')
+})
+
 Deno.test('a property that is read only or write only is never required', () => {
   const file = toDeclarations({
     Cake: { type: 'object', required: ['id'], properties: { id: { type: 'string', readOnly: true } } },
@@ -156,4 +171,24 @@ Deno.test('a mapping can name a schema with no pointer, and a member with no nam
   assertEquals(file.match(/"\w+" => \.\w+/g), ['"figure" => .Topper'])
   // The enum still writes the member that it cannot read.
   assertStringIncludes(file, '.String(value) => std.Json.to_json(value, mut out, mut at),')
+})
+
+Deno.test('each form of additionalProperties gives its map', () => {
+  const toMap = (schema: Record<string, unknown>) => toDeclarations({ Extras: { type: 'object', ...schema } }, 'extras')
+
+  const anyMap = 'pub value: Map<str, std.json.Value>,'
+
+  assertStringIncludes(toMap({}), anyMap)
+  assertStringIncludes(toMap({ additionalProperties: false }), anyMap)
+  assertStringIncludes(toMap({ additionalProperties: true }), anyMap)
+  assertStringIncludes(toMap({ additionalProperties: {} }), anyMap)
+  assertStringIncludes(toMap({ additionalProperties: { type: 'integer' } }), 'pub value: Map<str, i64>,')
+})
+
+Deno.test('additionalProperties of `true` and of `{}` give the same struct beside properties', () => {
+  const toCake = (additionalProperties: true | Record<string, never>) =>
+    toDeclarations({ Cake: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties } }, 'cake')
+
+  assertStringIncludes(toCake(true), 'pub struct Cake {')
+  assertEquals(toCake({}), toCake(true))
 })

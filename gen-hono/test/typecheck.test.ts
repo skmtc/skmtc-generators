@@ -26,8 +26,8 @@ Deno.test({
     })
 
     // A failed run renders no files, and nothing then fails the check:
-    // nine routes, the app and seven models.
-    assertEquals(Object.keys(artifacts).length, 17)
+    // nine routes, the app and eight models.
+    assertEquals(Object.keys(artifacts).length, 18)
 
     assertEquals(
       await checkGenerated({

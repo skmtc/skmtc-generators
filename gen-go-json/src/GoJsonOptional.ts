@@ -26,7 +26,7 @@ export class GoJsonOptional {
   constructor({ type, modifiers, inCycle = false }: GoJsonOptionalArgs) {
     this.pointer = new GoPointer({
       type,
-      pointer: !modifiers.required || modifiers.nullable === true || inCycle,
+      pointer: !modifiers.required || modifiers.nullable || inCycle,
     })
   }
 

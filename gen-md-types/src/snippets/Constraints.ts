@@ -138,10 +138,10 @@ export class NumberConstraints extends Constraints {
       context,
       values: [
         schema.minimum.map(
-          value => new Bound({ context, label: 'minimum', value, exclusive: schema.exclusiveMinimum === true })
+          value => new Bound({ context, label: 'minimum', value, exclusive: schema.exclusiveMinimum })
         ),
         schema.maximum.map(
-          value => new Bound({ context, label: 'maximum', value, exclusive: schema.exclusiveMaximum === true })
+          value => new Bound({ context, label: 'maximum', value, exclusive: schema.exclusiveMaximum })
         ),
         schema.multipleOf.map(value => new Constraint({ context, label: 'multiple of', value }))
       ],
@@ -166,7 +166,7 @@ export class ArrayConstraints extends Constraints {
       values: [
         schema.minItems.map(value => new Constraint({ context, label: 'min items', value })),
         schema.maxItems.map(value => new Constraint({ context, label: 'max items', value })),
-        schema.uniqueItems === true ? new UniqueItems({ context }) : nothing
+        schema.uniqueItems ? new UniqueItems({ context }) : nothing
       ],
       defaultValue: nothing
     })

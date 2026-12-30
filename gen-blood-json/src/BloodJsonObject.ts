@@ -1,9 +1,11 @@
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, type Nothing, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
-import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
+import type { TypeSystemRecord, TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { BloodMap } from '@skmtc/lang-blood/BloodGeneric'
 import { BloodSnippet } from '@skmtc/lang-blood/BloodSnippet'
 import { toBloodJsonType } from './BloodJson.ts'
@@ -12,7 +14,7 @@ import { BloodJsonUnknown } from './BloodJsonScalars.ts'
 
 type BloodJsonObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -27,8 +29,8 @@ type BloodJsonObjectArgs = {
 export class BloodJsonObject extends BloodSnippet {
   type = 'object' as const
   // The two fields of the TypeSystemObject contract that peers read.
-  objectProperties: null = null
-  recordProperties: { value: TypeSystemValue }
+  objectProperties: Nothing = nothing
+  recordProperties: Present<TypeSystemRecord>
   modifiers: Modifiers
   annotation: BloodJsonOption
 
@@ -41,15 +43,18 @@ export class BloodJsonObject extends BloodSnippet {
       )
     }
 
-    const { additionalProperties } = schema
-
     this.modifiers = modifiers
-    this.recordProperties = {
-      value: typeof additionalProperties === 'object'
-        ? toBloodJsonType({ context, destinationPath, schema: additionalProperties, required: true })
-        : new BloodJsonUnknown({ context, generatorKey, modifiers: { required: true } }),
-    }
-    this.annotation = new BloodJsonOption(new BloodMap(this.recordProperties.value), modifiers)
+
+    const declared: Maybe<TypeSystemValue> = schema.additionalProperties.map((schema) =>
+      toBloodJsonType({ context, destinationPath, schema, required: true })
+    )
+
+    const value = declared.valueOrElse(() =>
+      new BloodJsonUnknown({ context, generatorKey, modifiers: { required: true, nullable: false } })
+    )
+
+    this.recordProperties = new Present({ value })
+    this.annotation = new BloodJsonOption(new BloodMap(value), modifiers)
   }
 
   override toString(): string {

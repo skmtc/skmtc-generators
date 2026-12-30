@@ -1,7 +1,7 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -35,11 +35,12 @@ import {
   VALUE,
 } from './base.ts'
 import { type PhpDtoValue, toPhpDtoValue } from './PhpDto.ts'
-import { PhpDtoMap, PhpDtoMapValues } from './PhpDtoObject.ts'
+import { PhpDtoMap } from './PhpDtoObject.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type PhpDtoClassArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   generatorKey: GeneratorKey
   /** The pointer of each component that is written in place on the way to the class. */
@@ -113,8 +114,8 @@ export class PhpDtoClass extends PhpSnippet {
       })
     )
 
-    const rest = new PhpDtoMapValues(objectSchema).isDeclared
-      ? new PhpDtoRest({
+    const rest: Maybe<PhpDtoRest> = objectSchema.additionalProperties.map(() =>
+      new PhpDtoRest({
         context,
         generatorKey,
         destinationPath,
@@ -123,7 +124,7 @@ export class PhpDtoClass extends PhpSnippet {
         keys: fields.map((field) => field.key),
         inPlace,
       })
-      : undefined
+    )
 
     // PHP wants each parameter with a default after each one with none.
     const present = fields.filter((field) => field.required)
@@ -136,19 +137,19 @@ export class PhpDtoClass extends PhpSnippet {
     this.construct = new PhpConstructor({
       parameters: [
         ...[...present, ...absent].map((field) => field.parameter),
-        rest?.parameter,
+        rest.map(({ parameter }) => parameter),
       ],
     })
 
     this.from = new PhpDtoFrom([
       ...fields.map((field) => field.argument),
-      rest?.argument,
+      rest.map(({ argument }) => argument),
     ])
 
     this.jsonSerialize = new PhpDtoJsonSerialize({
       present: present.map((field) => field.entry),
       absent: absent.map((field) => field.entry),
-      rest: rest?.output,
+      rest: rest.map(({ output }) => output),
     })
 
     this.value = new PhpClassValue({
@@ -164,7 +165,7 @@ export class PhpDtoClass extends PhpSnippet {
 
 type PhpDtoPropertyArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   key: string
   /** The PHP name, with no `$`, unique in its class. */
   name: string
@@ -225,11 +226,10 @@ class PhpDtoProperty {
       type: this.type,
       modifiers: ['public'],
       optional: !required,
-      description: 'description' in property ? property.description : undefined,
+      defaultValue: nothing,
+      description: 'description' in property ? property.description : nothing,
       tags: [
-        this.type.doc === undefined
-          ? undefined
-          : new PhpDocTag({ name: 'var', value: this.type.doc }),
+        this.type.doc.map((value) => new PhpDocTag({ name: 'var', value })),
       ],
     })
 
@@ -241,7 +241,7 @@ class PhpDtoProperty {
 type PhpDtoRestArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   /** The PHP name of the property, with no `$`, unique in its class. */
   name: string
@@ -312,7 +312,8 @@ class PhpDtoRest {
       name,
       type: this.type,
       modifiers: ['public'],
-      defaultValue: new PhpArray([]),
+      defaultValue: new Present(new PhpArray([])),
+      description: nothing,
       tags: [new PhpDocTag({ name: 'var', value: this.type.doc })],
     })
 
@@ -339,12 +340,20 @@ class PhpDtoRest {
  * ```
  */
 class PhpDtoFrom extends PhpMethod {
-  constructor(properties: (PhpNamedArgument | undefined)[]) {
+  constructor(properties: (PhpNamedArgument | Maybe<PhpNamedArgument>)[]) {
     super({
       name: FROM,
       modifiers: ['public', 'static'],
-      parameters: [new PhpParameter({ name: ATTRIBUTES, type: 'array' })],
+      parameters: [
+        new PhpParameter({
+          name: ATTRIBUTES,
+          type: 'array',
+          defaultValue: nothing,
+          description: nothing,
+        }),
+      ],
       returnType: 'self',
+      description: nothing,
       statements: [
         new PhpReturn(
           new PhpNew({ className: 'self', arguments: properties, lines: true }),
@@ -353,7 +362,10 @@ class PhpDtoFrom extends PhpMethod {
       tags: [
         new PhpDocTag({
           name: 'param',
-          value: new PhpDocParam({ type: new PhpDocMap(), name: ATTRIBUTES }),
+          value: new PhpDocParam({
+            type: new PhpDocMap(nothing),
+            name: ATTRIBUTES,
+          }),
         }),
       ],
     })
@@ -366,7 +378,7 @@ type PhpDtoJsonSerializeArgs = {
   /** The entries of the properties that can be absent. */
   absent: PhpArrayEntry[]
   /** The property that holds the keys that are not declared properties, when the object allows them. */
-  rest: PhpPropertyAccess | undefined
+  rest: Maybe<PhpPropertyAccess>
 }
 
 /**
@@ -386,7 +398,14 @@ class PhpDtoAbsentEntries extends PhpCall {
       arguments: [
         new PhpArray(absent),
         new PhpArrowFunction({
-          parameters: [new PhpParameter({ name: VALUE, type: 'mixed' })],
+          parameters: [
+            new PhpParameter({
+              name: VALUE,
+              type: 'mixed',
+              defaultValue: nothing,
+              description: nothing,
+            }),
+          ],
           returnType: 'bool',
           body: new PhpIsNotNull(new PhpVariable(VALUE)),
         }),
@@ -425,19 +444,21 @@ class PhpDtoAbsentEntries extends PhpCall {
 class PhpDtoJsonSerialize extends PhpMethod {
   constructor({ present, absent, rest }: PhpDtoJsonSerializeArgs) {
     const declared = new PhpArray(present)
-    const absentEntries = absent.length === 0
-      ? undefined
-      : new PhpDtoAbsentEntries(absent)
+
+    const absentEntries: Maybe<PhpDtoAbsentEntries> = absent.length === 0
+      ? nothing
+      : new Present(new PhpDtoAbsentEntries(absent))
 
     super({
       name: JSON_SERIALIZE,
       modifiers: ['public'],
       parameters: [],
       returnType: STD_CLASS,
+      description: nothing,
       statements: [
         new PhpReturn(
           new PhpObjectCast(
-            absentEntries === undefined && rest === undefined
+            absentEntries.isNothing() && rest.isNothing()
               ? declared
               : new PhpCall({
                 callee: 'array_replace',

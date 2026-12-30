@@ -4,10 +4,7 @@ import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOpera
 import { MdSnippet } from '@skmtc/gen-md-types'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { OperationLink } from './snippets/DocsContents.ts'
-import { toContentsEntry, toTagFolder } from './toContentsEntry.ts'
-import { TopContents } from './TopContents.ts'
-import { TagGroup } from './TagGroup.ts'
-import { TagContents } from './TagContents.ts'
+import { toContentsEntry } from './toContentsEntry.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
 /** The options an entry is inserted with: its operation document's path, as the engine placed it. */
@@ -23,9 +20,9 @@ const TopEntryBase = toOasOperationProjectionBase<EnrichmentSchema, IdentifierTy
   {
     id: denoJson.name,
     toIdentifierName: toEntryName,
-    toIdentifierType: (): IdentifierType => ({ type: 'entry' }),
-    // A tagged operation counts in its tag's group; an untagged one is listed itself.
-    toIndex: ({ operation }) => (toTagFolder(operation) === '' ? TopContents : TagGroup)
+    // It has no file of its own. The entry inserts it into the group of
+    // its tag, or into the top contents page when it has no tag.
+    toIdentifierType: (): IdentifierType => ({ type: 'entry' })
   }
 )
 
@@ -51,8 +48,8 @@ const TagEntryBase = toOasOperationProjectionBase<EnrichmentSchema, IdentifierTy
   {
     id: denoJson.name,
     toIdentifierName: toEntryName,
-    toIdentifierType: (): IdentifierType => ({ type: 'entry' }),
-    toIndex: () => TagContents
+    // It has no file of its own. The entry inserts it into the page of its tag.
+    toIdentifierType: (): IdentifierType => ({ type: 'entry' })
   }
 )
 

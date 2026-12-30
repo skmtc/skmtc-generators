@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { setting } from '@skmtc/core/setting'
 import { sanitize } from '@skmtc/lang-typescript'
 
 /**
@@ -12,9 +13,9 @@ import { sanitize } from '@skmtc/lang-typescript'
  *   `Registered definition mismatch`; name one of them here. A reserved word
  *   such as `class`, or a built-in type name such as `string`, fails the run.
  */
-export const subjectSchema = v.optional(
+export const subjectSchema = setting(
   v.object({
-    name: v.optional(
+    name: setting(
       v.pipe(
         v.string(),
         v.check(

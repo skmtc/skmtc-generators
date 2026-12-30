@@ -62,7 +62,7 @@ Deno.test('TypeInfo - writes each enum value through String(), and no group for 
   const numbers = new OasInteger({ ...fillers.OasInteger, enums: new Present([1, 2]) })
   const empty = new OasString({ ...fillers.OasString, enums: new Present([]) })
 
-  assertEquals(new TypeInfo({ context, ...inline(numbers), required: undefined }).toString(), '`integer` (`1`, `2`)')
+  assertEquals(new TypeInfo({ context, ...inline(numbers), required: false }).toString(), '`integer` (`1`, `2`)')
   // The trap: an empty group would write `()` and a second space.
   assertEquals(new TypeInfo({ context, ...inline(empty), required: true }).toString(), '`string` required')
 })

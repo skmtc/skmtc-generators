@@ -2,6 +2,7 @@ import { KtAnnotation, KtSnippet } from '@skmtc/lang-kotlin'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { OasDiscriminator } from '@skmtc/core/OasDiscriminator'
+import { nothing, Present } from '@skmtc/core/Nothing'
 import { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { OasString } from '@skmtc/core/OasString'
@@ -9,10 +10,11 @@ import type { OasUnion } from '@skmtc/core/OasUnion'
 import { KotlinRef } from './KotlinRef.ts'
 import { JACKSON_ANNOTATION_PACKAGE } from './lib.ts'
 import { toMemberTag } from './sealedMembership.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type KotlinSealedInterfaceArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   unionSchema: OasUnion
   generatorKey: GeneratorKey
 }
@@ -20,7 +22,7 @@ type KotlinSealedInterfaceArgs = {
 type KotlinSubTypeArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  destinationPath: string
+  destinationPath: WorkspacePath
   member: OasRef<'schema'>
   discriminator: OasDiscriminator
 }
@@ -58,16 +60,16 @@ class KotlinSubType extends KtSnippet {
       context,
       destinationPath,
       ref: member,
-      modifiers: { required: true },
+      modifiers: { required: true, nullable: false },
       schema: member,
     })
 
-    const { propertyName, mapping = {} } = discriminator
+    const { propertyName, mapping } = discriminator
 
     const target = member.resolve()
 
     const property = target instanceof OasObject
-      ? target.properties?.[propertyName]?.resolve()
+      ? target.properties[propertyName]?.resolve()
       : undefined
 
     const values = property instanceof OasString
@@ -113,13 +115,13 @@ export class KotlinSealedInterface extends KtSnippet {
   ) {
     super({ context, generatorKey, stackTrail: unionSchema.stackTrail.clone() })
 
-    const { discriminator, members } = unionSchema
+    const { members } = unionSchema
 
-    if (!discriminator) {
+    const discriminator = unionSchema.discriminator.valueOrElse(() => {
       throw new Error(
         'a sealed interface value requires a discriminated union — only the shape dispatch routes here',
       )
-    }
+    })
 
     this.subTypes = members.map((member) => {
       if (!member.isRef()) {
@@ -142,7 +144,8 @@ export class KotlinSealedInterface extends KtSnippet {
         context,
         destinationPath,
         name: 'JsonTypeInfo',
-        packageName: JACKSON_ANNOTATION_PACKAGE,
+        target: nothing,
+        packageName: new Present(JACKSON_ANNOTATION_PACKAGE),
         args: [
           'use = JsonTypeInfo.Id.NAME',
           'include = JsonTypeInfo.As.PROPERTY',
@@ -153,7 +156,8 @@ export class KotlinSealedInterface extends KtSnippet {
         context,
         destinationPath,
         name: 'JsonSubTypes',
-        packageName: JACKSON_ANNOTATION_PACKAGE,
+        target: nothing,
+        packageName: new Present(JACKSON_ANNOTATION_PACKAGE),
         args: this.subTypes,
       }),
     ]

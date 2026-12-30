@@ -5,7 +5,7 @@ import { ZodObject } from "./ZodObject.ts";
 import { ZodUnion } from "./ZodUnion.ts";
 import { ZodIntersection } from "./ZodIntersection.ts";
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe, Nothing, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { SchemaType, TypeSystemArgs, TypeSystemOutput } from '@skmtc/core/TypeSystem'
 import type { ZodModifiers } from "./applyModifiers.ts";
 import { generatorSchema } from "./enrichments.ts";
@@ -26,32 +26,29 @@ import denoJson from "../deno.json" with { type: "json" };
  */
 const appliesDefaults = (context: GenerateContextType): boolean =>
   v.parse(generatorSchema, context.readEnrichment([denoJson.name, "_generator"]))
-    ?.applyDefaults ?? false;
+    .map(({ applyDefaults }) => applyDefaults)
+    .valueOr(false);
 
 /**
  * The schema's `default`, wherever the engine keeps it: `default` on the
- * scalar and object nodes and on a ref, `defaultValue` on arrays. A ref
- * gives the `default` next to it as a plain value or `undefined`, and a
- * custom value has none. The same lift as gen-effect-schema's
+ * scalar and object nodes and on a ref (the one next to it), `defaultValue` on
+ * arrays. A custom value has none. The same lift as gen-effect-schema's
  * `toDefaultValue`. The setting is read only for a node that has a default.
  */
 const toDefaultValue = (context: GenerateContextType, schema: SchemaType): Maybe<unknown> => {
-  // A schema gives each as a `Maybe`, and a ref gives its sibling `default`
-  // as a plain value or `undefined`: `Maybe.fromUndefined` takes either. A
-  // custom value has no such field.
-  const beside = Maybe.fromUndefined(
-    "default" in schema
-      ? schema.default
-      : "defaultValue" in schema
-      ? schema.defaultValue
-      : undefined,
-  );
+  if (schema.isRef()) {
+    // Throws when the refs form a loop, which the walk below would not leave.
+    schema.resolve();
+  }
+
+  const own: Maybe<unknown> = "default" in schema ? schema.default : nothing;
+  const beside: Maybe<unknown> = "defaultValue" in schema ? schema.defaultValue : own;
 
   // A ref with no `default` next to it has the default of its target. The
   // parser moves the `default` of an inline schema to the component that
   // it makes, and `.optional()` around a model with a default gives a type
   // that can be `undefined`.
-  const value = schema.isRef() && Nothing.is(beside)
+  const value = schema.isRef() && beside.isNothing()
     ? toDefaultValue(context, context.resolveSchemaRefOnce(schema))
     : beside;
 
@@ -76,9 +73,8 @@ export type ToZodValue = <Schema extends SchemaType>(
  * Maps a parsed schema node to its Zod snippet. Fine-grained attribution
  * is captured via each snippet's super call, which snapshots the schema's
  * `stackTrail` (`stackTrail: schema.stackTrail.clone()`) — no
- * router-level wrapper. The originating node is passed to every snippet,
- * including the ones that otherwise receive only decomposed parts
- * (`items` / `members` / `ref`) or nothing (`void` / `unknown`).
+ * router-level wrapper. The originating node is passed to every snippet
+ * except `void`, which is not part of the `OasSchema` union.
  */
 export const toZodValue: ToZodValue = ({
   schema: schemaNode,
@@ -94,9 +90,9 @@ export const toZodValue: ToZodValue = ({
   const schema: SchemaType = schemaNode;
 
   const modifiers: ZodModifiers = {
+    // `undefined` is a caller that does not say it: the value can be absent.
     required,
-    // description: 'description' in schema ? schema.description : undefined,
-    nullable: "nullable" in schema ? schema.nullable : undefined,
+    nullable: "nullable" in schema && schema.nullable,
     defaultValue: toDefaultValue(context, schema),
   };
 
@@ -111,7 +107,6 @@ export const toZodValue: ToZodValue = ({
         destinationPath,
         ref: schema,
         modifiers,
-        schema,
         // A string reads the same from text as from JSON, so a model that
         // is a string has no twin.
         coerce: coerce && context.resolveSchemaRefOnce(schema).type !== "string",
@@ -121,7 +116,6 @@ export const toZodValue: ToZodValue = ({
         context,
         destinationPath,
         modifiers,
-        items: schema.items,
         generatorKey,
         schema,
         coerce,
@@ -152,18 +146,17 @@ export const toZodValue: ToZodValue = ({
         generatorKey,
         schema,
         coerce,
-        // An object with no properties and no `additionalProperties` key
-        // constrains nothing: core makes one from a parent's `type: object`
-        // beside a `oneOf` whose member closes a `$ref` cycle. Rendered, it is
-        // a needless `z.object({}).and(…)`, so it is left out. A closed empty
-        // object (`additionalProperties: false`) constrains, so it stays. The
-        // same rule as gen-typescript's router.
+        // An object with no properties and no schema for other keys says
+        // nothing about the value: core makes one from a parent's
+        // `type: object` beside a `oneOf` whose member closes a `$ref` cycle.
+        // Rendered, it is a needless `z.object({}).and(…)`, so it is left out.
+        // The same rule as gen-typescript's router.
         members: schema.members.filter(
           (member) =>
             !(
               member.type === "object" &&
               Object.keys(member.properties).length === 0 &&
-              member.additionalProperties === undefined
+              member.additionalProperties.isNothing()
             ),
         ),
       });

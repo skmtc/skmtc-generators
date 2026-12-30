@@ -39,7 +39,7 @@ Deno.test('Security - lists requirements with scheme kind and scopes', () => {
   const security = new Security({
     context: toGenerateContext({ oasDocument: parsed }),
     security: document.operations[0].security.valueOr([]),
-    securitySchemes: document.components?.securitySchemes
+    securitySchemes: document.components.securitySchemes
   })
 
   assertEquals(
@@ -57,7 +57,7 @@ Deno.test('Security - names a scheme the document does not declare as it is, wit
   const security = new Security({
     context: toGenerateContext(),
     security: [new OasSecurityRequirement({ requirement: { missing: [] } }, new OasDocument())],
-    securitySchemes: undefined
+    securitySchemes: {}
   })
 
   assertEquals(security.toString(), ['## Security', '', '- `missing`'].join('\n'))

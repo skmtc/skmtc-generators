@@ -4,6 +4,10 @@ import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { zodProjections } from '@skmtc/gen-zod'
 import denoJson from '../deno.json' with { type: 'json' }
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
+import { HandlerInput } from './HandlerInput.ts'
+import { HandlerResult } from './HandlerResult.ts'
+import { HandlerType } from './HandlerType.ts'
+import { HonoApp } from './HonoApp.ts'
 import { HonoRoute } from './HonoRoute.ts'
 import { isExactStatus } from './status.ts'
 
@@ -14,7 +18,13 @@ const honoMethods: readonly Method[] = ['get', 'post', 'put', 'delete', 'patch',
  * Every projection class gen-hono can insert: its own, and gen-zod's, for the
  * schemas of an operation.
  */
-export const honoProjections: readonly DeclaredProjection[] = [HonoRoute, ...zodProjections]
+export const honoProjections: readonly DeclaredProjection[] = [
+  HonoRoute,
+  HandlerType,
+  HandlerInput,
+  HandlerResult,
+  ...zodProjections,
+]
 
 /**
  * `gen-hono` writes a Hono server. Each operation is one route, in
@@ -34,6 +44,8 @@ export const honoEntry = toOasOperationEntry<EnrichmentSchema>({
       Object.keys(operation.responses).some(isExactStatus)
   },
   transform({ context, operation, variant }) {
-    context.insertOperation({ projection: HonoRoute, operation, variant })
+    const app = context.insert({ projection: HonoApp })
+
+    app.toValue().insert({ projection: HonoRoute, operation, variant })
   },
 })

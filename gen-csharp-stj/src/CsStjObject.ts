@@ -1,19 +1,21 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
+import type { TypeSystemObjectProperties, TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { CsGeneric } from '@skmtc/lang-csharp/CsGeneric'
 import { CsSnippet } from '@skmtc/lang-csharp/CsSnippet'
 import { toCsStjType } from './CsStj.ts'
 import { CsStjOptional } from './CsStjOptional.ts'
 import { CsStjUnknown } from './CsStjScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type CsStjObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -29,8 +31,8 @@ type CsStjObjectArgs = {
  */
 export class CsStjObject extends CsSnippet {
   type = 'object' as const
-  objectProperties = null
-  recordProperties: CsStjDictionary
+  objectProperties: Maybe<TypeSystemObjectProperties> = nothing
+  recordProperties: Maybe<CsStjDictionary>
   modifiers: Modifiers
 
   constructor(
@@ -45,13 +47,15 @@ export class CsStjObject extends CsSnippet {
 
     this.modifiers = modifiers
 
-    this.recordProperties = new CsStjDictionary({
-      context,
-      generatorKey,
-      destinationPath,
-      schema: objectSchema.additionalProperties,
-      modifiers,
-    })
+    this.recordProperties = new Present(
+      new CsStjDictionary({
+        context,
+        generatorKey,
+        destinationPath,
+        schema: objectSchema.additionalProperties,
+        modifiers,
+      }),
+    )
   }
 
   override toString(): string {
@@ -61,9 +65,9 @@ export class CsStjObject extends CsSnippet {
 
 type CsStjDictionaryArgs = {
   context: GenerateContextType
-  destinationPath: string
-  /** The `additionalProperties` of the object. */
-  schema: boolean | OasSchema | OasRef<'schema'> | undefined
+  destinationPath: WorkspacePath
+  /** The schema of the values: `nothing` for an object that says nothing about them. */
+  schema: Maybe<OasSchema | OasRef<'schema'>>
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -85,14 +89,16 @@ export class CsStjDictionary extends CsSnippet {
   ) {
     super({ context, generatorKey })
 
-    this.value = schema === undefined || typeof schema === 'boolean'
-      ? new CsStjUnknown({
-        context,
-        generatorKey,
-        destinationPath,
-        modifiers: { required: true },
-      })
-      : toCsStjType({ destinationPath, schema, required: true, context })
+    this.value = schema
+      .map((schema): TypeSystemValue => toCsStjType({ destinationPath, schema, required: true, context }))
+      .valueOrElse(() =>
+        new CsStjUnknown({
+          context,
+          generatorKey,
+          destinationPath,
+          modifiers: { required: true, nullable: false },
+        })
+      )
 
     this.annotation = new CsStjOptional({
       type: new CsGeneric({

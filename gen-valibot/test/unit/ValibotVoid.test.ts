@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { ValibotVoid } from '../../src/ValibotVoid.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
@@ -7,7 +8,7 @@ Deno.test('ValibotVoid - basic void type', () => {
   const valibotVoid = new ValibotVoid({
     context: toGenerateContext(),
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotVoid.toString(), 'v.undefined()')

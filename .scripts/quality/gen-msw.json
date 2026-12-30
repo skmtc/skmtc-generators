@@ -1,13 +1,14 @@
 {
-  "functions": 12,
-  "mean": 2.33,
-  "max": 10,
+  "functions": 18,
+  "mean": 1.17,
+  "max": 3,
   "over": 0,
   "router": null,
   "outsideClass": {
-    "allowed": 6,
+    "allowed": 9,
     "other": [
-      "MockRoute.ts: toExampleData"
+      "MockRoute.ts: toExampleData",
+      "MockRoute.ts: toParsed"
     ]
   },
   "concatenation": {
@@ -19,6 +20,6 @@
   "templates": 0,
   "imports": {
     "barrel": 0,
-    "ownPath": 12
+    "ownPath": 15
   }
 }

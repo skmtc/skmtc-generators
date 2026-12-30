@@ -1,20 +1,20 @@
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { SnippetBase } from '@skmtc/core/SnippetBase'
-import { nothing } from '@skmtc/core/Nothing'
-import { toMdOasOperationIndexBase, Heading } from '@skmtc/gen-md-types'
-import type { EnrichmentSchema } from './enrichments.ts'
+import { Present } from '@skmtc/core/Nothing'
+import { toMdIndexBase, Heading } from '@skmtc/gen-md-types'
 import { OperationCount, ReferenceNote, TopHeader } from './snippets/DocsContents.ts'
 import { TagGroup } from './TagGroup.ts'
 import { TopEntry } from './ContentsEntry.ts'
 import denoJson from '../deno.json' with { type: 'json' }
 
-const TopContentsBase = toMdOasOperationIndexBase<EnrichmentSchema>({
+// The Index of the docs root. There is one for the run, so it has no params.
+const TopContentsBase = toMdIndexBase<TagGroup | TopEntry>({
   id: denoJson.name,
   toIdentifierName: () => 'contents',
   toIdentifierType: () => ({ type: 'document' }),
-  toExportPath: () => '@/docs/index.md'
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath('@/docs/index.md')
 })
 
 /**
@@ -31,20 +31,20 @@ export class TopContents extends TopContentsBase {
   operations: OperationsSection
   other: OtherOperations
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs) {
     super(args)
 
     const { context } = this
-    const document = context.document.type === 'oas' ? context.document.value : undefined
+    const { info, servers, externalDocs, components } = context.document.value
 
     this.header = new TopHeader({
       context,
-      title: document?.info.title ?? 'API reference',
-      version: document?.info.version,
-      description: document?.info.description ?? nothing,
-      servers: (document?.servers ?? []).map(server => ({ url: server.url, description: server.description })),
-      externalDocs: document?.externalDocs,
-      securitySchemes: document?.components?.securitySchemes
+      title: info.title,
+      version: new Present(info.version),
+      description: info.description,
+      servers: servers.map(({ url, description }) => ({ url, description })),
+      externalDocs,
+      securitySchemes: components.securitySchemes
     })
     this.operations = new OperationsSection({ context, definitions: this.definitions })
     this.other = new OtherOperations({ context, definitions: this.definitions })

@@ -1,13 +1,15 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { ModuleExport } from '@skmtc/core/ModuleExport'
 import { TsSnippet } from '@skmtc/lang-typescript'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TableColumnProps = {
   context: GenerateContextType
   formatter: ModuleExport
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
+/** The `cell` of a column: a function that renders the value with a component of the consumer. */
 export class Column extends TsSnippet {
   formatter: ModuleExport
   constructor({ context, formatter, destinationPath }: TableColumnProps) {
@@ -25,7 +27,7 @@ export class Column extends TsSnippet {
   }
 
   override toString(): string {
-    return `<${this.formatter.exportName}
+    return `({cell}) => <${this.formatter.exportName}
       value={cell.getValue()}
     />`
   }

@@ -4,15 +4,16 @@ import type { Modifiers } from '@skmtc/core/Modifiers'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasBoolean } from '@skmtc/core/OasBoolean'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ValibotBooleanArgs = {
   context: GenerateContextType
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
   /** The boolean schema: its `enums`, and the node for fine-grained attribution. */
-  schema?: OasBoolean
+  schema: OasBoolean
 }
 
 export class ValibotBoolean extends TsSnippet {
@@ -21,10 +22,10 @@ export class ValibotBoolean extends TsSnippet {
   enums: Maybe<boolean[] | (boolean | null)[]>
 
   constructor({ context, generatorKey, destinationPath, modifiers, schema }: ValibotBooleanArgs) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
-    this.enums = Maybe.fromUndefined(schema?.enums)
+    this.enums = schema.enums
 
     this.register({ imports: { valibot: [{ '*': 'v' }] }, destinationPath })
   }

@@ -3,6 +3,7 @@ import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import { isListResponse, tanstackQueryProjections } from '@skmtc/gen-tanstack-query-supabase-zod'
 import { typescriptProjections } from '@skmtc/gen-typescript'
+import { ColumnHelper } from './ColumnHelper.ts'
 import { ShadcnTable } from './ShadcnTable.ts'
 import { TanstackColumns } from './TanstackColumns.ts'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -14,6 +15,7 @@ import denoJson from '../deno.json' with { type: 'json' }
 export const shadcnTableProjections: readonly DeclaredProjection[] = [
   ShadcnTable,
   TanstackColumns,
+  ColumnHelper,
   ...tanstackQueryProjections,
   ...typescriptProjections
 ]
@@ -31,14 +33,12 @@ export const ShadcnTableEntry: OasOperationEntry<EnrichmentSchema> = toOasOperat
   },
 
   transform: ({ context, operation, variant }) => {
-    context.insertOperation({ projection: ShadcnTable, operation, variant })
+    context.insert({ projection: ShadcnTable, operation, variant })
   },
 
   toPreviewModule: ({ context, operation, variant }) => {
-    const enrichments = ShadcnTableEntry.toEnrichments({ context, operation, variant })
-    return {
-      name: ShadcnTable.toIdentifierName({ operation, enrichments, variant }),
-      exportPath: ShadcnTable.toExportPath({ operation, enrichments, variant })
-    }
+    const settings = context.toOperationContentSettings({ projection: ShadcnTable, operation, variant })
+
+    return { name: settings.identifier.name, exportPath: settings.exportPath }
   }
 })

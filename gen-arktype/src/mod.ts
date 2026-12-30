@@ -15,6 +15,6 @@ export const arktypeEntry = toModelEntry<EnrichmentSchema>({
   toEnrichmentSchema,
   projections: arktypeProjections,
   transform({ context, ref }) {
-    context.insertModel(ArktypeProjection, ref)
+    context.insert({ projection: ArktypeProjection, ref })
   }
 })

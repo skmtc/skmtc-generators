@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { ArktypeVoid } from '@skmtc/gen-arktype'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
@@ -8,7 +9,7 @@ Deno.test('ArktypeVoid - basic void type', () => {
   const arktypeVoid = new ArktypeVoid({
     context: toGenerateContext(),
     generatorKey: toGeneratorOnlyKey({ generatorId: arktypeEntry.id }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeVoid.toString(), '"undefined"')

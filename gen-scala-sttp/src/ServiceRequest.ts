@@ -1,5 +1,5 @@
+import { List } from '@skmtc/core/List'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { ScalaList } from '@skmtc/lang-scala/ScalaList'
 import { CLIENT } from './base.ts'
 import type { OperationParameters } from './OperationParameters.ts'
 import { BodyStep, ParameterStep, RequestLine } from './RequestSteps.ts'
@@ -31,18 +31,18 @@ export class ServiceRequest {
    * then the body, each on a line of its own. An operation with no input
    * has no step, and no line for it.
    */
-  steps: ScalaList<StepLine>
+  steps: List<StepLine>
   response: ResponseRead | ResponseDiscard
 
   constructor({ operation, parameters, response }: ServiceRequestArgs) {
     this.request = new RequestLine(operation)
 
-    this.steps = new ScalaList([
+    this.steps = new List([
       ...parameters.path.map((named) => new StepLine(new ParameterStep({ location: 'path', named }))),
       ...parameters.query.map((named) => new StepLine(new ParameterStep({ location: 'query', named }))),
       ...parameters.header.map((named) => new StepLine(new ParameterStep({ location: 'header', named }))),
       operation.toRequestBody(({ contentType }) => new StepLine(new BodyStep(contentType))),
-    ], { separator: '' })
+    ], '')
 
     this.response = response
   }

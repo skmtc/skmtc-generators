@@ -1,5 +1,6 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Present } from '@skmtc/core/Nothing'
 import type { RefParts } from '@skmtc/core/refFns'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createVariable } from '@skmtc/lang-typescript'
@@ -8,10 +9,11 @@ import { toZodValue } from "./Zod.ts";
 import { ZodBase, type ZodOptions } from "./base.ts";
 import { isDeferred } from "./deferred.ts";
 import type { EnrichmentSchema } from "./enrichments.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType;
-  destinationPath: string;
+  destinationPath: WorkspacePath;
   ref: RefParts;
   settings: ContentSettings<EnrichmentSchema>;
   /** The options of the caller: the twin that reads text, or none for JSON. */
@@ -50,12 +52,13 @@ export class ZodProjection extends ZodBase {
     this.lazy = isDeferred(this.value);
 
     if (this.lazy) {
-      const type = context.insertModel(TsProjection, ref, {
-        variant: "main",
-        destinationPath,
-      });
+      const type = context.insert({ projection: TsProjection, ref, variant: "main",
+        destinationPath
+});
 
-      this.settings.identifier.typeName = `z.ZodType<${type.toName()}>`;
+      this.settings.identifier.typeName = new Present(
+        `z.ZodType<${type.toName()}>`,
+      );
 
       this.register({ imports: { zod: ["z"] } });
     }

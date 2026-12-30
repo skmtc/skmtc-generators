@@ -10,10 +10,11 @@ import {
   CLIENT_PARAMETER,
   REQUEST_VARIABLE,
 } from './base.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ResponseReadArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   schema: OasSchema | OasRef<'schema'>
 }
 
@@ -56,7 +57,7 @@ export class ResponseRead extends CsSnippet {
 
 type ResponseVoidArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /**

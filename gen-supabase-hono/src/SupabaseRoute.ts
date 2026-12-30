@@ -1,24 +1,32 @@
+import { Group } from '@skmtc/core/Group'
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { camelCase, decapitalize } from '@skmtc/core/strings'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
-import { TsSnippet, toPathParams, toStringLiteral, List, type ListObject } from '@skmtc/lang-typescript'
+import { TsSnippet, toPathParams, toStringLiteral } from '@skmtc/lang-typescript'
+import { BodyArgument } from './BodyArgument.ts'
+import { ContextArgument } from './ContextArgument.ts'
+import { DestructuredParams } from './DestructuredParams.ts'
 import { ParamEntry } from './ParamEntry.ts'
+import { ParamsArgument } from './ParamsArgument.ts'
 import { RequestBody } from './RequestBody.ts'
 import { Response } from './Response.ts'
 import { ResponseVoid } from './ResponseVoid.ts'
 import { toFirstSegment } from './toFirstSegment.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type SupabaseRouteArgs = {
   context: GenerateContextType
   operation: OasOperation
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 export class SupabaseRoute extends TsSnippet {
   operation: OasOperation
-  pathParams: ListObject<ParamEntry>
-  queryParams: ListObject<ParamEntry>
-  requestBody: RequestBody
+  pathParams: Maybe<DestructuredParams>
+  queryParams: Maybe<DestructuredParams>
+  requestBody: Maybe<RequestBody>
   response: Response | ResponseVoid
   withBearerAuth: boolean
 
@@ -31,26 +39,20 @@ export class SupabaseRoute extends TsSnippet {
 
     const serviceName = decapitalize(`${operation.method}${pathName}Api`)
 
-    const responseSchema = operation.toSuccessResponse()?.resolve().toSchema()
-
     const pathParams = operation.toParams(['path']).map(({ name }) => new ParamEntry({ context, name }))
     const queryParams = operation.toParams(['query']).map(({ name }) => new ParamEntry({ context, name }))
 
-    this.pathParams = List.toObject(pathParams)
-    this.queryParams = List.toObject(queryParams)
+    this.pathParams = Group.from(new List(pathParams), '{', '}').map(
+      params => new DestructuredParams({ context, params, source: 'param' })
+    )
 
-    const combinedParams = List.toObject(pathParams.concat(queryParams))
+    this.queryParams = Group.from(new List(queryParams), '{', '}').map(
+      params => new DestructuredParams({ context, params, source: 'query' })
+    )
 
-    const requestBodySchema = operation.toRequestBody(({ schema }) => schema)
-
-    this.requestBody = new RequestBody({
-      context,
-      serviceName,
-      destinationPath,
-      requestBodySchema
-    })
-
-    const args = [`supabase: c.get('supabase')`]
+    this.requestBody = operation
+      .toRequestBodySchema()
+      .map(schema => new RequestBody({ context, destinationPath, schema }))
 
     // An operation with no `security` of its own has the document's.
     // `security: []` on the operation removes it.
@@ -59,25 +61,19 @@ export class SupabaseRoute extends TsSnippet {
       .flatMap(sec => sec.toSecurityScheme())
       .some(sc => sc.type === 'http' && sc.scheme.toLowerCase() === 'bearer')
 
-    if (this.withBearerAuth) {
-      args.push(`claims: c.get('claims')`)
-    }
+    const serviceArgs = new List<ContextArgument | BodyArgument | ParamsArgument>([
+      new ContextArgument({ context, name: 'supabase' }),
+      this.withBearerAuth ? new ContextArgument({ context, name: 'claims' }) : nothing,
+      this.requestBody.map(() => new BodyArgument({ context })),
+      Group.from(new List(pathParams.concat(queryParams)), '{', '}').map(
+        params => new ParamsArgument({ context, params })
+      )
+    ])
 
-    if (requestBodySchema) {
-      args.push(`body`)
-    }
-
-    if (combinedParams.values.length > 0) {
-      args.push(`params: ${combinedParams}`)
-    }
-
-    const serviceArgs = List.toObject(args)
-
-    const hasResponse = Boolean(responseSchema)
-
-    this.response = hasResponse
-      ? new Response({ context, serviceName, serviceArgs, destinationPath })
-      : new ResponseVoid({ context, serviceName, serviceArgs })
+    this.response = operation
+      .toSuccessSchema()
+      .map(() => new Response({ context, serviceName, serviceArgs, destinationPath }))
+      .valueOrElse(() => new ResponseVoid({ context, serviceName, serviceArgs }))
 
     const firstSegment = toFirstSegment(operation)
 
@@ -105,8 +101,8 @@ export class SupabaseRoute extends TsSnippet {
     } async c => {
   console.log(${toStringLiteral(`${method} ${toPathParams(path)}`)})
 
-  ${this.pathParams.values.length > 0 ? `const ${this.pathParams} = c.req.param()` : ''}
-  ${this.queryParams.values.length > 0 ? `const ${this.queryParams} = c.req.query()` : ''}
+  ${this.pathParams}
+  ${this.queryParams}
 
   ${this.requestBody}
 

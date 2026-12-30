@@ -200,7 +200,7 @@ shows what this generator writes for each OpenAPI edge case.
 | A property that is not in `required` | `bio?: string \| undefined` |
 | `nullable: true`, or `type: ['string', 'null']` in OpenAPI 3.1 | `string \| null` |
 | `object` with only `additionalProperties` | `{ [key: string]: string }` |
-| `additionalProperties: true` | `{ [key: string]: unknown }` |
+| `additionalProperties: true` or `additionalProperties: {}`, which mean the same | `{ [key: string]: unknown }` |
 | `object` with properties and `additionalProperties` | `{ id: string; [key: string]: number \| string }` |
 | `object` with no properties | `Record<string, never>` |
 | `oneOf`, `anyOf` | `string \| number` |

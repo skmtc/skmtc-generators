@@ -30,6 +30,7 @@ const { artifacts } = runE2eFixture({
 Deno.test('e2e - artifact keys are forward-slash paths under basePath', () => {
   assertEquals(Object.keys(artifacts).sort(), [
     'src/mocks/handlers.generated.ts',
+    'src/types/getApiUsersResponse.generated.ts',
     'src/types/newUser.generated.ts',
     'src/types/user.generated.ts'
   ])

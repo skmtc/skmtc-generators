@@ -1,7 +1,7 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals, assertThrows } from '@std/assert'
 import { ArktypeRef } from '@skmtc/gen-arktype'
-import type { RefName } from '@skmtc/core/RefName'
-import { toSchemaComponentRef } from '@skmtc/core/refFns'
+import { OasRef } from '@skmtc/core/OasRef'
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { toParseContext } from '../helpers/toParseContext.ts'
@@ -9,9 +9,10 @@ import { toParseContext } from '../helpers/toParseContext.ts'
 /**
  * A ref drives the referenced model through `ModelDriver`, so every case needs
  * a parsed document to resolve against — constructing one against an empty
- * document would only prove the constructor runs.
+ * document would only prove the constructor runs. It gives the context and the
+ * `$ref` to `name`.
  */
-const toRefContext = () => {
+const toRefArgs = (name: string) => {
   const schemas = {
     User: {
       type: 'object' as const,
@@ -39,15 +40,17 @@ const toRefContext = () => {
   const parseContext = toParseContext({ schemas })
   const oasDocument = parseContext.parse(new StackTrail(['TEST']))
 
-  return toGenerateContext({ oasDocument })
+  return {
+    context: toGenerateContext({ oasDocument }),
+    ref: new OasRef({ refType: 'schema', $ref: `#/components/schemas/${name}` }, parseContext)
+  }
 }
 
 Deno.test('ArktypeRef - basic reference', () => {
   const arktypeRef = new ArktypeRef({
-    context: toRefContext(),
-    ref: toSchemaComponentRef('User' as RefName),
-    modifiers: { required: true },
-    destinationPath: '/test'
+    ...toRefArgs('User'),
+    modifiers: { required: true, nullable: false },
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeRef.toString(), 'user')
@@ -55,10 +58,9 @@ Deno.test('ArktypeRef - basic reference', () => {
 
 Deno.test('ArktypeRef - nullable reference', () => {
   const arktypeRef = new ArktypeRef({
-    context: toRefContext(),
-    ref: toSchemaComponentRef('Product' as RefName),
+    ...toRefArgs('Product'),
     modifiers: { required: true, nullable: true },
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   // Not `type("product | null")` — a name is unresolvable in arktype's string
@@ -68,29 +70,28 @@ Deno.test('ArktypeRef - nullable reference', () => {
 
 Deno.test('ArktypeRef - optional reference', () => {
   const arktypeRef = new ArktypeRef({
-    context: toRefContext(),
-    ref: toSchemaComponentRef('Category' as RefName),
-    modifiers: { required: false },
-    destinationPath: '/test'
+    ...toRefArgs('Category'),
+    modifiers: { required: false, nullable: false },
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(arktypeRef.toString(), '[category, "|", "undefined"]')
 })
 
 Deno.test('ArktypeRef - drives the referenced model into its own file', () => {
-  const context = toRefContext()
+  const { context, ref } = toRefArgs('User')
 
   new ArktypeRef({
     context,
-    ref: toSchemaComponentRef('User' as RefName),
-    modifiers: { required: true },
-    destinationPath: '/test'
+    ref,
+    modifiers: { required: true, nullable: false },
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   // The point of `ModelDriver`: the reference cannot dangle, because resolving
   // it is what builds the model.
   assertEquals(
-    Boolean(context.findDefinition({ name: 'user', exportPath: '@/types/user.generated.ts' })),
+    Boolean(context.findDefinition({ name: 'user', exportPath: normalizeWorkspacePath('@/types/user.generated.ts') })),
     true
   )
 })
@@ -102,10 +103,9 @@ Deno.test('ArktypeRef - a model that refers to itself is refused, by name', () =
   assertThrows(
     () =>
       new ArktypeRef({
-        context: toRefContext(),
-        ref: toSchemaComponentRef('Node' as RefName),
-        modifiers: { required: true },
-        destinationPath: '/test'
+        ...toRefArgs('Node'),
+        modifiers: { required: true, nullable: false },
+        destinationPath: normalizeWorkspacePath('/test')
       }),
     Error,
     'Node is recursive, which gen-arktype cannot render'
@@ -116,10 +116,9 @@ Deno.test('ArktypeRef - a cycle of two models is refused, naming the model refer
   assertThrows(
     () =>
       new ArktypeRef({
-        context: toRefContext(),
-        ref: toSchemaComponentRef('Employee' as RefName),
-        modifiers: { required: true },
-        destinationPath: '/test'
+        ...toRefArgs('Employee'),
+        modifiers: { required: true, nullable: false },
+        destinationPath: normalizeWorkspacePath('/test')
       }),
     Error,
     'Employee is recursive, which gen-arktype cannot render'

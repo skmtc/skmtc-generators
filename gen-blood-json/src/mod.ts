@@ -14,6 +14,11 @@ export const bloodJsonEntry = toModelEntry<EnrichmentSchema>({
   toEnrichmentSchema,
   projections: bloodJsonProjections,
   transform({ context, ref }) {
-    context.insertModel(BloodJsonProjection, ref)
+    context.insert({ projection: BloodJsonProjection, ref })
+  },
+  // An array or a scalar that the parser made a model, as the root schema of
+  // a body or a response, is written only when another definition refers to it.
+  isSupported({ ref }) {
+    return ref.origin !== 'root'
   },
 })

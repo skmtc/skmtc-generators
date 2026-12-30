@@ -6,6 +6,7 @@
  */
 import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
 import * as v from 'valibot'
+import { Present } from '@skmtc/core/Nothing'
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toArtifacts } from '@skmtc/core/toArtifacts'
 import type { GeneratorEnrichments } from '@skmtc/core/Enrichments'
@@ -492,8 +493,8 @@ Deno.test('a routePrefix that is not a path prefix fails the config schema', () 
   const parse = (routePrefix: string) =>
     v.parse(generatorConfigSchema, { basePackage: 'com.example.spring', routePrefix })
 
-  assertEquals(parse('/api').routePrefix, '/api')
-  assertEquals(parse('/api/v2').routePrefix, '/api/v2')
+  assertEquals(parse('/api').routePrefix, new Present('/api'))
+  assertEquals(parse('/api/v2').routePrefix, new Present('/api/v2'))
   // A trailing slash would double the separator; a bare segment is not a path.
   assertThrows(() => parse('/api/'))
   assertThrows(() => parse('api'))

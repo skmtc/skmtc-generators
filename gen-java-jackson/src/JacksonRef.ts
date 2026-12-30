@@ -5,10 +5,11 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import { JavaSnippet } from '@skmtc/lang-java/JavaSnippet'
 import denoJson from '../deno.json' with { type: 'json' }
 import { JacksonProjection } from './JacksonProjection.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type JacksonRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: OasRef<'schema'>
 }
 

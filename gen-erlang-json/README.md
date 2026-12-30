@@ -62,13 +62,16 @@ keys, and not a record.
 | An array                                                                | A list: `[order_item_model:t()]`                                                                                 |
 | An object with `additionalProperties`                                   | Binary keys: `#{binary() => integer()}`, after the properties when it has both                                   |
 | An object with no properties, a schema with no type                     | `#{binary() => json:decode_value()}`, `json:decode_value()`                                                      |
-| `additionalProperties: false`                                           | No binary key. With no properties, the map is `#{}`                                                              |
+| `additionalProperties: false`                                           | The same as no `additionalProperties`                                                                            |
 | A `oneOf` or an `anyOf` of strings, numbers, booleans and lists of them | The union of the members: `binary() \| integer()`                                                                |
 | A `oneOf` or an `anyOf` whose `mapping` names each member               | The union of the members: `cat_model:t() \| dog_model:t()`                                                       |
 | Any other `oneOf` or `anyOf`                                            | `json:decode_value()`                                                                                            |
 | A `$ref`                                                                | The type of the model's module: `address_model:t()`                                                              |
 | `nullable`                                                              | `\| null` after the type                                                                                         |
 | A description                                                           | `-moduledoc` for the module, `-doc` above the type, and a comment above a property                               |
+
+`additionalProperties: true` and `additionalProperties: {}` mean the same and
+give the same output: `binary() => json:decode_value()`.
 
 Each model is a module in a file of its own (`order_model.erl`), and every file
 is in one folder. Each module has three functions:

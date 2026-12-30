@@ -1,6 +1,5 @@
 import { isDefaultRefPath, toRefPointer, type RefParts } from '@skmtc/core/refFns'
 import { isEmpty } from '@skmtc/core/isEmpty'
-import { Maybe } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
@@ -23,13 +22,9 @@ export const peekSchema = (
   context: GenerateContextType,
   ref: RefParts,
 ): ModelSchema | undefined => {
-  if (context.document.type !== 'oas') {
-    return undefined
-  }
-
   // A ref that does not point at a component is kept under its whole pointer.
   const target = isDefaultRefPath({ refPath: ref.refPath, refType: 'schema' })
-    ? context.document.value.components?.schemas?.[ref.refName]
+    ? context.document.value.components.schemas[ref.refName]
     : context.document.value.toRefTarget(toRefPointer(ref))
 
   if (target?.isRef()) {
@@ -48,13 +43,7 @@ export const peekSchema = (
  * declaration's contents.
  */
 export const isDataClassSchema = (schema: ModelSchema): schema is OasObject => {
-  if (!('properties' in schema)) {
-    return false
-  }
-
-  const { properties } = schema
-
-  return properties !== undefined && properties !== null && !isEmpty(properties)
+  return 'properties' in schema && !isEmpty(schema.properties)
 }
 
 /** A string with enum members → `enum class Name { … }`. */
@@ -64,9 +53,8 @@ export const isEnumClassSchema = (schema: ModelSchema): schema is OasString => {
   }
 
   // `enums` also appears on numeric schemas; only STRING members can be an
-  // `enum class` whose wire form Jackson reads from `@JsonProperty`. A
-  // reference gives its sibling `enum` as an array or `undefined`.
-  const enums: readonly unknown[] = Maybe.fromUndefined(schema.enums).valueOr([])
+  // `enum class` whose wire form Jackson reads from `@JsonProperty`.
+  const enums: readonly unknown[] = schema.enums.valueOr([])
 
   return enums.length > 0 &&
     enums.every((value) => value === null || typeof value === 'string')
@@ -95,25 +83,37 @@ export const isSealedUnion = (
 
   const { discriminator, members } = schema
 
-  if (!discriminator || members.length < 2) {
+  if (members.length < 2) {
     return false
   }
 
-  return members.every((member) => {
-    if (!member.isRef()) {
-      return false
-    }
-
-    const target = peekSchema(context, member)
-
-    if (!target || target.isRef() || !isDataClassSchema(target)) {
-      return false
-    }
-
-    return Object.keys(target.properties ?? {}).some(
-      (key) => key !== discriminator.propertyName,
+  return discriminator
+    .map(({ propertyName }) =>
+      members.every((member) => isSealedMember({ context, member, propertyName }))
     )
-  })
+    .valueOr(false)
+}
+
+type IsSealedMemberArgs = {
+  context: GenerateContextType
+  member: ModelSchema
+  /** The property that the discriminator names. */
+  propertyName: string
+}
+
+/** Whether a member of a union is a data class with a property beside the discriminator. */
+const isSealedMember = ({ context, member, propertyName }: IsSealedMemberArgs): boolean => {
+  if (!member.isRef()) {
+    return false
+  }
+
+  const target = peekSchema(context, member)
+
+  if (!target || target.isRef() || !isDataClassSchema(target)) {
+    return false
+  }
+
+  return Object.keys(target.properties).some((key) => key !== propertyName)
 }
 
 /**

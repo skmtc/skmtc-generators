@@ -1,6 +1,6 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import type { Maybe } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { PhpEnumCase, PhpEnumValue } from '@skmtc/lang-php/PhpEnumValue'
 import { PhpCaseNames } from '@skmtc/lang-php/PhpNameScope'
 import { PhpSnippet } from '@skmtc/lang-php/PhpSnippet'
@@ -52,7 +52,11 @@ export class PhpDtoEnum extends PhpSnippet {
     this.value = new PhpEnumValue({
       backing: declaration.backing,
       cases: declaration.members.map(({ text, value }) =>
-        new PhpEnumCase({ name: names.claim(text), value })
+        new PhpEnumCase({
+          name: names.claim(text),
+          value,
+          description: nothing,
+        })
       ),
     })
   }

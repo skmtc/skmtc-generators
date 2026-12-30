@@ -6,10 +6,11 @@ import { createTypeAlias } from '@skmtc/lang-python'
 import { toTypedDictDeclaration, toTypedDictType } from './TypedDict.ts'
 import { TypedDictBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: RefParts
   settings: ContentSettings<EnrichmentSchema>
 }
@@ -42,7 +43,7 @@ export class TypedDictProjection extends TypedDictBase {
   }
 
   // These two statics let another generator insert an inline schema with
-  // `insertNormalizedModel`. Its definition is a type alias, so an object
+  // `insert`. Its definition is a type alias, so an object
   // with properties, which only a `TypedDict` can declare, stops the run.
   static schemaToValueFn = (...args: Parameters<typeof toTypedDictType>) => {
     return toTypedDictType(...args)

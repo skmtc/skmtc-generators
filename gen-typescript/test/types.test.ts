@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { toSchemaV3 } from '@skmtc/core/toSchemasV3'
 import { StackTrail } from '@skmtc/core/StackTrail'
@@ -20,7 +21,7 @@ function jsonSchemaToTs(
 
   const result = toTsValue({
     schema: parsedSchema,
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     required,
     context: toGenerateContext({ oasDocument })
   })
@@ -528,7 +529,7 @@ Deno.test('types.md line 328 - Reference type', () => {
 
   const result = toTsValue({
     schema: parsedSchema,
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     required: true,
     context: toGenerateContext({ oasDocument })
   })

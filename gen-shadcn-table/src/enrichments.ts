@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { setting } from '@skmtc/core/setting'
 import { moduleSelect } from '@skmtc/core/ModuleSelect'
 
 // The cell-formatter binding CONTRACT: a candidate fits when it accepts the
@@ -14,6 +15,10 @@ type Normalize<T> = [T] extends [Primitive]
 
 export type FormatterModule<F> = (props: { value: Normalize<F> }) => unknown`
 
+// Text that the output shows. An empty text is a value, and it would render an
+// empty title, description or column header, so the setting is refused.
+const shownText = v.pipe(v.string(), v.minLength(1, 'Give a text of one character or more.'))
+
 // Per-column override, one binding unit: `schemaPath` identifies the
 // response-item property the column maps to (the accessor path is the
 // column's identity — no separate `id`), and the optional `module` points
@@ -21,21 +26,21 @@ export type FormatterModule<F> = (props: { value: Normalize<F> }) => unknown`
 // the raw value.
 export const tableColumnItem = v.object({
   moduleSelect: v.pipe(moduleSelect(formatterModuleType), v.title('Formatter')),
-  label: v.string()
+  label: shownText
 })
 
 export type ColumnSchema = v.InferOutput<typeof tableColumnItem>
 
-export const tablePropertiesSchema = v.optional(
+export const tablePropertiesSchema = setting(
   v.object({
-    title: v.optional(v.string()),
-    description: v.optional(v.string()),
-    columns: v.optional(v.array(tableColumnItem))
+    title: setting(shownText),
+    description: setting(shownText),
+    columns: setting(v.array(tableColumnItem))
   })
 )
 
 // The subject-scoped leaf — the per-operation table override.
-export const tableSchema = v.optional(
+export const tableSchema = setting(
   v.object({
     table: tablePropertiesSchema
   })

@@ -1,16 +1,17 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasUnion } from '@skmtc/core/OasUnion'
-import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
 import type { ScalaCircePlace } from './ScalaCircePlace.ts'
 import { ScalaCirceUnknown } from './ScalaCirceScalars.ts'
 import { ScalaCirceTaggedUnion } from './ScalaCirceTaggedUnion.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ScalaCirceUnionArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   unionSchema: OasUnion
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -37,10 +38,10 @@ export class ScalaCirceDeclaredUnion extends ScalaSnippet {
   // The two fields of the TypeSystemUnion contract that peers read. The
   // type does not name its members.
   members: never[] = []
-  discriminator: string | undefined
+  discriminator: Maybe<string>
   modifiers: Modifiers
   // The comment above the declaration: the projection reads it here.
-  doc: ScalaDoc
+  description: Maybe<string>
   value: ScalaCirceTaggedUnion | ScalaCirceUnknown
 
   constructor(
@@ -48,9 +49,9 @@ export class ScalaCirceDeclaredUnion extends ScalaSnippet {
   ) {
     super({ context, generatorKey, stackTrail: unionSchema.stackTrail.clone() })
 
-    this.discriminator = unionSchema.discriminator?.propertyName
+    this.discriminator = unionSchema.discriminator.map(({ propertyName }) => propertyName)
     this.modifiers = modifiers
-    this.doc = new ScalaDoc({ description: unionSchema.description })
+    this.description = unionSchema.description
 
     this.value = place.declares === 'enum'
       ? new ScalaCirceTaggedUnion({ context, destinationPath, typeName: place.name, unionSchema })
@@ -58,7 +59,7 @@ export class ScalaCirceDeclaredUnion extends ScalaSnippet {
         context,
         destinationPath,
         generatorKey,
-        modifiers: { required: true },
+        modifiers: { required: true, nullable: false },
       })
   }
 

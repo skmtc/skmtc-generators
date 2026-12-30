@@ -5,15 +5,13 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasArray } from '@skmtc/core/OasArray'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ValibotArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
-  items: OasSchema | OasRef<'schema'>
-  /** The originating array schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  schema: OasArray
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -27,17 +25,16 @@ export class ValibotArray extends TsSnippet {
     context,
     generatorKey,
     destinationPath,
-    items,
     modifiers,
     schema
   }: ValibotArrayArgs) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
 
     this.items = toValibotValue({
       destinationPath,
-      schema: items,
+      schema: schema.items,
       required: true,
       context
     })

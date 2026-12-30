@@ -1,6 +1,7 @@
 import { isReferencedBack } from '@skmtc/core/ModelDriver'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { Present } from '@skmtc/core/Nothing'
 import type { RefParts } from '@skmtc/core/refFns'
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import { createVariable } from '@skmtc/lang-typescript'
@@ -9,10 +10,11 @@ import { toValibotValue } from './Valibot.ts'
 import { ValibotBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { toVariantKeys } from './variant.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: RefParts
   settings: ContentSettings<EnrichmentSchema>
 }
@@ -43,12 +45,11 @@ export class ValibotProjection extends ValibotBase {
     const recursive = isReferencedBack({ context, settings })
 
     if (recursive) {
-      const type = context.insertModel(TsProjection, ref, {
-        variant: 'main',
+      const type = context.insert({ projection: TsProjection, ref, variant: 'main',
         destinationPath
-      })
+})
 
-      this.settings.identifier.typeName = `v.GenericSchema<${type.toName()}>`
+      this.settings.identifier.typeName = new Present(`v.GenericSchema<${type.toName()}>`)
     }
 
     this.variantKeys = recursive ? [] : toVariantKeys(this.value)

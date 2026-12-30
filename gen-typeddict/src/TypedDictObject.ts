@@ -3,6 +3,7 @@ import { PySnippet, PySubscript } from '@skmtc/lang-python'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -10,14 +11,14 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toTypedDictType } from './TypedDict.ts'
 import { applyModifiers } from './modifiers.ts'
 import { TypedDictModel } from './TypedDictModel.ts'
-import { TypedDictUnknown } from './TypedDictScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** An object that names no property and no record. */
 const EMPTY_OBJECT = 'dict[str, object]'
 
 type TypedDictObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -34,8 +35,8 @@ type TypedDictObjectArgs = {
 export class TypedDictObject extends PySnippet {
   type = 'object' as const
   // Part of the TypeSystemObject contract: a type position has no properties.
-  objectProperties = null
-  recordProperties: TypedDictRecord | null
+  objectProperties = nothing
+  recordProperties: Maybe<TypedDictRecord>
   modifiers: Modifiers
 
   constructor(
@@ -56,20 +57,13 @@ export class TypedDictObject extends PySnippet {
 
     this.modifiers = modifiers
 
-    const { additionalProperties } = objectSchema
-
-    this.recordProperties = additionalProperties
-      ? new TypedDictRecord({
-        context,
-        generatorKey,
-        destinationPath,
-        schema: additionalProperties,
-      })
-      : null
+    this.recordProperties = objectSchema.additionalProperties.map((schema) =>
+      new TypedDictRecord({ context, generatorKey, destinationPath, schema })
+    )
   }
 
   override toString(): string {
-    return applyModifiers(this.recordProperties ?? EMPTY_OBJECT, this.modifiers)
+    return applyModifiers(this.recordProperties.valueOr(EMPTY_OBJECT), this.modifiers)
   }
 }
 
@@ -90,8 +84,8 @@ type TypedDictDeclaredObjectArgs = TypedDictObjectArgs & {
  */
 export class TypedDictDeclaredObject extends PySnippet {
   type = 'object' as const
-  objectProperties: TypedDictModel | null
-  recordProperties: TypedDictRecord | null
+  objectProperties: Maybe<TypedDictModel>
+  recordProperties: Maybe<TypedDictRecord>
   modifiers: Modifiers
 
   constructor(
@@ -106,42 +100,42 @@ export class TypedDictDeclaredObject extends PySnippet {
 
     this.modifiers = modifiers
 
-    const { additionalProperties } = objectSchema
     const hasProperties = !isEmpty(objectSchema.properties)
 
     this.objectProperties = hasProperties
-      ? new TypedDictModel({
-        context,
-        generatorKey,
-        destinationPath,
-        name,
-        objectSchema,
-      })
-      : null
+      ? new Present(
+        new TypedDictModel({
+          context,
+          generatorKey,
+          destinationPath,
+          name,
+          objectSchema,
+        }),
+      )
+      : nothing
 
-    this.recordProperties = !hasProperties && additionalProperties
-      ? new TypedDictRecord({
-        context,
-        generatorKey,
-        destinationPath,
-        schema: additionalProperties,
-      })
-      : null
+    this.recordProperties = hasProperties
+      ? nothing
+      : objectSchema.additionalProperties.map((schema) =>
+        new TypedDictRecord({ context, generatorKey, destinationPath, schema })
+      )
   }
 
   override toString(): string {
     // A `TypedDict` has no modifiers: `null` is a fact of where it is used.
     return `${
-      this.objectProperties ??
-        applyModifiers(this.recordProperties ?? EMPTY_OBJECT, this.modifiers)
+      this.objectProperties.valueOrElse(() =>
+        applyModifiers(this.recordProperties.valueOr(EMPTY_OBJECT), this.modifiers)
+      )
     }`
   }
 }
 
 type TypedDictRecordArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<'schema'>
   generatorKey: GeneratorKey
 }
 
@@ -159,9 +153,7 @@ class TypedDictRecord extends PySnippet {
   ) {
     super({ context, generatorKey })
 
-    this.value = schema === true || isEmpty(schema)
-      ? new TypedDictUnknown({ context, generatorKey })
-      : toTypedDictType({ destinationPath, schema, required: true, context })
+    this.value = toTypedDictType({ destinationPath, schema, required: true, context })
 
     this.annotation = new PySubscript({
       value: 'dict',

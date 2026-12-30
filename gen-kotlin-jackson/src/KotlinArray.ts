@@ -7,13 +7,14 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toKotlinValue } from './Kotlin.ts'
 import { applyModifiers } from './modifiers.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type KotlinArrayArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   items: OasSchema | OasRef<'schema'>
   /** The originating array schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
+  schema: OasSchema | OasRef<'schema'>
   modifiers: Modifiers
   generatorKey: GeneratorKey
 }
@@ -33,7 +34,7 @@ export class KotlinArray extends KtSnippet {
       schema,
     }: KotlinArrayArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
 
     this.modifiers = modifiers
 

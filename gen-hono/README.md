@@ -374,12 +374,13 @@ Each part of the output has one class, and the class is the place to change that
 | The module that handlers or `deps` are read from                | `src/base.ts`                                                 |
 | Which operations get a route                                    | `isSupported` in `src/mod.ts`                                 |
 | Which parts of a request are validated, and as what             | `src/RouteInputs.ts`                                          |
+| The schema of the parameters or of a form                       | `src/InputSchema.ts`                                          |
 | Which responses a handler can return                            | `src/RouteResponses.ts`                                       |
 | The call of the validator, or the validation library            | `src/Validator.ts`                                            |
 | What the handler gets, and how the route calls it               | `src/RouteAction.ts`, `src/HandlerInput.ts`                   |
 | How a response is served, for example with no check of the body | `src/JsonCase.ts`, `src/RawCase.ts`, `src/EmptyCase.ts`       |
 | The type of a result                                            | `src/JsonMember.ts`, `src/RawMember.ts`, `src/EmptyMember.ts` |
-| How the routes are mounted, and their order                     | `src/HonoApp.ts`, `src/Mount.ts`                              |
+| How the routes are mounted, and their order                     | `src/HonoApp.ts`                              |
 
 A class has a constructor, which stores the parts, and a `toString()`, which writes the code. To add
 a kind of response or a kind of body, add a class and one line where the others are built.

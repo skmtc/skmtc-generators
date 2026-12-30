@@ -43,6 +43,9 @@ Its style follows hand-written serde code:
 | A `$ref` | The name of the model, with its `use` |
 | A `description` | A doc comment (`///`) above the type or the field |
 
+`additionalProperties: true` and `additionalProperties: {}` mean the same
+and give the same output: `T` is `serde_json::Value`.
+
 Each model is in a file of its own, in the folder `types` below
 `basePath` (`types/order.rs`). A file is a Rust module. The generator
 also writes the `mod.rs` of `types`, which declares each file and makes

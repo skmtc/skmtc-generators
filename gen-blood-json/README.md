@@ -26,6 +26,9 @@ std.json.encode(Cake { name: "Opera", flavor: .Lemon, price, layers: 2 })
 | A `oneOf` or an `anyOf` | `pub enum Decoration { … }`, with a variant for each member |
 | A `$ref` | The name of the model |
 
+`additionalProperties: true` and `additionalProperties: {}` mean the same
+and give the same output: `T` is `std.json.Value`.
+
 Each model is in a file of its own, and every file is in one folder. The
 files of one folder are one Blood namespace, so a model refers to another
 one with no import.

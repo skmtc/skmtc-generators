@@ -1,6 +1,7 @@
 import { isDefaultRefPath, toModelKey, type RefParts } from '@skmtc/core/refFns'
 import { toGeneratorOnlyKey } from '@skmtc/core/GeneratorKeys'
 import { toModelRef } from '@skmtc/core/ModelDriver'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
@@ -14,11 +15,12 @@ import { KotlinJacksonBase } from './base.ts'
 import { isDataClassSchema, isEnumClassSchema, isSealedUnion } from './shape.ts'
 import { toSealedMembership } from './sealedMembership.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ToParentNameArgs = {
   context: GenerateContextType
   ref: RefParts
-  destinationPath: string
+  destinationPath: WorkspacePath
 }
 
 /**
@@ -37,7 +39,7 @@ const toParentName = ({ context, ref, destinationPath }: ToParentNameArgs): stri
 
 type ConstructorArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: RefParts
   settings: ContentSettings<EnrichmentSchema>
 }
@@ -51,8 +53,8 @@ export class KotlinProjection extends KotlinJacksonBase {
    * annotations here by REFERENCE — one array, two names.
    */
   annotations: KtAnnotation[] = []
-  /** The `KtDocumented` protocol input, mirrored the same way. */
-  description: string | undefined
+  /** The `Documented` protocol input, mirrored the same way. */
+  description: Maybe<string>
 
   constructor(
     { context, ref, settings, destinationPath }: ConstructorArgs,
@@ -65,13 +67,11 @@ export class KotlinProjection extends KotlinJacksonBase {
       generatorId: KotlinJacksonBase.id,
     })
 
-    // The KtDocumented mirror covers EVERY branch — a description on an
+    // The Documented mirror covers EVERY branch — a description on an
     // object, enum, union or typealias model all render as class-level
     // KDoc (the Driver wraps this projection as the definition's value,
     // so the protocol reads off it).
-    // `KtDocumented` takes a plain string. A reference gives its sibling
-    // `description` as a string or `undefined`, and a schema as a `Maybe`.
-    this.description = schema.isRef() ? schema.description : schema.description.valueOr(undefined)
+    this.description = schema.description
 
     // The declaration kinds branch on the SAME guards `toIdentifierType`
     // used to pick the head (shape.ts), so the head and the value it is
@@ -98,7 +98,7 @@ export class KotlinProjection extends KotlinJacksonBase {
         context,
         generatorKey,
         destinationPath,
-        properties: schema.properties ?? {},
+        properties: schema.properties,
         required: schema.required,
         supertypes,
         // The @JsonTypeInfo class discriminator carries the tag on the
@@ -120,15 +120,15 @@ export class KotlinProjection extends KotlinJacksonBase {
         ),
         // A named MIXED model (properties + additionalProperties) keeps
         // both channels: the record becomes the catch-all parameter.
-        additionalPropertiesRecord: schema.additionalProperties
-          ? new KotlinRecord({
+        additionalPropertiesRecord: schema.additionalProperties.map((recordValue) =>
+          new KotlinRecord({
             context,
             generatorKey,
             destinationPath,
-            schema: schema.additionalProperties,
+            schema: recordValue,
             mutable: true,
           })
-          : undefined,
+        ),
       })
     } else if (isEnumClassSchema(schema)) {
       this.value = new KotlinEnumEntries({
@@ -167,7 +167,7 @@ export class KotlinProjection extends KotlinJacksonBase {
   }
 
   // These two statics make the projection consumable by PEER generators
-  // via insertNormalizedModel — keep them. CAVEAT: that door is only
+  // via `insert` — keep them. CAVEAT: that door is only
   // sound for `$ref` schemas. The value is the type-position router, so
   // an object with properties that has no `$ref` (such as the object of
   // `toParametersObject()`) reaches the router's throw (the head+value

@@ -7,10 +7,11 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import { applyModifiers } from './modifiers.ts'
 import { TypedDictProjection } from './TypedDictProjection.ts'
 import { typedDictEntry } from './mod.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type TypedDictRefArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   modifiers: Modifiers
   ref: OasRef<'schema'>
 }
@@ -51,8 +52,8 @@ export class TypedDictRef extends PySnippet {
 
     this.modifiers = {
       ...modifiers,
-      nullable: modifiers.nullable === true ||
-        ('nullable' in target && target.nullable === true),
+      nullable: modifiers.nullable ||
+        ('nullable' in target && target.nullable),
     }
 
     // Two modules of a cycle cannot import each other in their headers.

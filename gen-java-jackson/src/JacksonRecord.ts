@@ -1,3 +1,4 @@
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toModelRef } from '@skmtc/core/ModelDriver'
@@ -23,15 +24,16 @@ import {
 import { JacksonMap } from './JacksonMap.ts'
 import { JacksonProjection } from './JacksonProjection.ts'
 import type { SealedMembership } from './SealedUnions.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type JacksonRecordArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   /** The name of the record. */
   name: string
   /** The sealed unions that name the model of the record as a member. */
-  membership: SealedMembership | undefined
+  membership: Maybe<SealedMembership>
 }
 
 /**
@@ -77,12 +79,11 @@ export class JacksonRecord extends JavaRecord {
     // Two keys can give one Java name (`user-id` and `user_id`), and a
     // record cannot have two components of one name.
     const names = new JavaNameScope()
-    const required = new Set(objectSchema.required ?? [])
+    const required = new Set(objectSchema.required)
     const union = new UnionMembership({ context, destinationPath, membership })
 
-    // `properties` is `null` on a nullable object with a `null` default.
-    const components = Object.entries(objectSchema.properties ?? {})
-      .filter(([key]) => key !== union.key)
+    const components = Object.entries(objectSchema.properties)
+      .filter(([key]) => !union.omittedKeys.has(key))
       .map(([key, property]) =>
         new JacksonComponent({
           context,
@@ -94,15 +95,16 @@ export class JacksonRecord extends JavaRecord {
         })
       )
 
-    const { additionalProperties = false } = objectSchema
-
     super({
       name,
       // A record has no comment on a component: its own comment describes each.
-      javadoc: new JavaDoc({
-        text: objectSchema.description,
-        params: components.map((component) => component.description),
-      }),
+      javadoc: new Present(
+        new JavaDoc({
+          text: objectSchema.description,
+          params: components.map((component) => component.description),
+          returns: nothing,
+        }),
+      ),
       annotations: [
         union.typeName,
         new JacksonIgnoreUnknown({ context, destinationPath }),
@@ -110,14 +112,14 @@ export class JacksonRecord extends JavaRecord {
       ],
       components: [
         ...components,
-        additionalProperties === false
-          ? undefined
-          : new JacksonAdditionalProperties({
+        objectSchema.additionalProperties.map(() =>
+          new JacksonAdditionalProperties({
             context,
             destinationPath,
             objectSchema,
             name: names.claim(ADDITIONAL_PROPERTIES_NAME),
-          }),
+          })
+        ),
       ],
       interfaces: union.interfaceNames,
     })
@@ -126,8 +128,8 @@ export class JacksonRecord extends JavaRecord {
 
 type UnionMembershipArgs = {
   context: GenerateContextType
-  destinationPath: string
-  membership: SealedMembership | undefined
+  destinationPath: WorkspacePath
+  membership: Maybe<SealedMembership>
 }
 
 /**
@@ -135,19 +137,19 @@ type UnionMembershipArgs = {
  * member. A record with no union takes nothing.
  */
 class UnionMembership {
-  /** The property that the record has no component for: the discriminator. */
-  key: string | undefined
+  /** The keys that the record has no component for: the discriminator of the unions. */
+  omittedKeys: Set<string>
   /** The interface of each union, which the record implements. */
   interfaceNames: string[]
   /** `@JsonTypeName("cat")`: the value of the discriminator for the record. */
-  typeName: JacksonTypeName | undefined
+  typeName: Maybe<JacksonTypeName>
 
   constructor({ context, destinationPath, membership }: UnionMembershipArgs) {
-    this.key = membership?.key
+    this.omittedKeys = new Set(membership.map(({ key }) => [key]).valueOr([]))
 
     // The name that the run gave each union, with its counter when another
     // model has the name (`Pet2`).
-    this.interfaceNames = (membership?.unionNames ?? []).map((unionName) =>
+    this.interfaceNames = membership.map(({ unionNames }) => unionNames).valueOr([]).map((unionName) =>
       toModelRef({
         context,
         ref: fromModelKey(unionName),
@@ -157,17 +159,15 @@ class UnionMembership {
       }).settings.identifier.name
     )
 
-    this.typeName = membership === undefined ? undefined : new JacksonTypeName({
-      context,
-      destinationPath,
-      value: membership.value,
-    })
+    this.typeName = membership.map(({ value }) =>
+      new JacksonTypeName({ context, destinationPath, value })
+    )
   }
 }
 
 type JacksonComponentArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   key: string
   /** The Java name, unique in its record. */
   name: string
@@ -205,24 +205,24 @@ class JacksonComponent extends JavaComponent {
         context,
         destinationPath,
         schema: property,
+        model: nothing,
       }),
       annotations: [
-        new WrittenNull({ context, destinationPath, property, required })
-          .annotation,
+        new WrittenNull({ context, destinationPath, property, required }).annotation,
         new JacksonProperty({ context, destinationPath, key }),
       ],
     })
 
     this.description = new JavaDocParam({
       name,
-      text: 'description' in property ? property.description : undefined,
+      text: 'description' in property ? property.description : nothing,
     })
   }
 }
 
 type WrittenNullArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   property: OasSchema | OasRef<'schema'> | CustomValue
   required: boolean
 }
@@ -233,7 +233,7 @@ type WrittenNullArgs = {
  * the component gets `@JsonInclude(JsonInclude.Include.ALWAYS)`.
  */
 class WrittenNull {
-  annotation: JacksonAlwaysInclude | undefined
+  annotation: Maybe<JacksonAlwaysInclude>
 
   constructor(
     { context, destinationPath, property, required }: WrittenNullArgs,
@@ -243,18 +243,18 @@ class WrittenNull {
     // component, with its `nullable`.
     const target = property.isRef() ? context.resolveSchemaRefOnce(property) : property
 
-    const nullable = ('nullable' in property && property.nullable === true) ||
-      ('nullable' in target && target.nullable === true)
+    const nullable = ('nullable' in property && property.nullable) ||
+      ('nullable' in target && target.nullable)
 
     this.annotation = required && nullable
-      ? new JacksonAlwaysInclude({ context, destinationPath })
-      : undefined
+      ? new Present(new JacksonAlwaysInclude({ context, destinationPath }))
+      : nothing
   }
 }
 
 type JacksonAdditionalPropertiesArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   /** The Java name, unique in its record. */
   name: string

@@ -7,16 +7,16 @@ import {
 } from '@skmtc/lang-python'
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { nothing, type Maybe } from '@skmtc/core/Nothing'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import { toProse } from '@skmtc/core/toProse'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toPydanticType } from './Pydantic.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type PydanticFieldArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   key: string
   /** The Python name: from `toFieldName`, and unique in its class. */
   name: string
@@ -61,14 +61,8 @@ export class PydanticField extends PySnippet {
       ? new FieldDefault({ required })
       : new FieldAlias({ context, destinationPath, required, key })
 
-    // A reference holds the raw text that the document gives next to it, so
-    // `toProse` trims it and drops an empty one. A schema holds a `Maybe`. A
-    // custom value has no description.
-    const description = property.isRef()
-      ? toProse(property.description)
-      : 'description' in property
-      ? property.description
-      : nothing
+    // A custom value has no description.
+    const description = 'description' in property ? property.description : nothing
 
     this.docstring = description.map((text) => new PyDocstring(text))
   }
@@ -94,7 +88,7 @@ class FieldDefault {
 
 type FieldAliasArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   required: boolean
   key: string
 }
@@ -113,7 +107,7 @@ class FieldAlias extends PySnippet {
       callee: 'Field',
       args: [
         required
-          ? undefined
+          ? nothing
           : new PyKeywordArgument({ name: 'default', value: 'None' }),
         // Two arguments, not `alias`: a type checker takes the name of the
         // constructor parameter from `alias`, and would refuse the Python

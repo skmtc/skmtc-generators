@@ -11,6 +11,7 @@
  *
  * `test/typecheck.test.ts` compiles this same output with `cargo check`.
  */
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals, assertStringIncludes, assertThrows } from '@std/assert'
 import { CustomValue } from '@skmtc/core/CustomValue'
 import { GenerateContext } from '@skmtc/core/GenerateContext'
@@ -428,7 +429,7 @@ Deno.test('a property that another generator gave as a custom value has no doc c
 
   const struct = new RsSerdeStruct({
     context,
-    destinationPath: '@/models/types/holder.rs',
+    destinationPath: normalizeWorkspacePath('@/models/types/holder.rs'),
     generatorKey: toGeneratorOnlyKey({ generatorId: rsSerdeEntry.id }),
     objectSchema: new OasObject({
       ...fillers.OasObject,
@@ -450,7 +451,7 @@ Deno.test('an object that another generator gives with no $ref is a map, and one
     toGeneratorConfigMap: () => ({ [rsSerdeEntry.id]: rsSerdeEntry }),
   })
 
-  const destinationPath = '@/models/types/holder.rs'
+  const destinationPath = normalizeWorkspacePath('@/models/types/holder.rs')
 
   // The parser gives no such schema where a type is written: each object of
   // a document is a component.
@@ -639,4 +640,49 @@ Deno.test('two inline schemas whose places give one name get two models', () => 
     artifacts['models/types/message_properties_typehtbjf2.rs'],
     'pub struct MessagePropertiesTypehtbjf2 {\n    #[serde(skip_serializing_if = "Option::is_none")]\n    pub label:',
   )
+})
+
+/** An object with each form of `additionalProperties`, with no property and with one. */
+const mapFixture = {
+  openapi: '3.1.0',
+  info: { title: 'Map fixture', version: '0.0.1' },
+  paths: {},
+  components: {
+    schemas: {
+      Absent: { type: 'object' },
+      Closed: { type: 'object', additionalProperties: false },
+      Open: { type: 'object', additionalProperties: true },
+      Empty: { type: 'object', additionalProperties: {} },
+      Counts: { type: 'object', additionalProperties: { type: 'integer' } },
+      ClosedFields: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties: false },
+      OpenFields: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties: true },
+      EmptyFields: { type: 'object', properties: { id: { type: 'string' } }, additionalProperties: {} },
+      PlainFields: { type: 'object', properties: { id: { type: 'string' } } },
+    },
+  },
+}
+
+Deno.test('each form of additionalProperties gives its map, alone and beside properties', () => {
+  const { artifacts, manifest } = generate(mapFixture)
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  // With no property, an object with no schema for its values is a map of any JSON.
+  const anyMap = 'HashMap<String, serde_json::Value>;'
+
+  assertStringIncludes(artifacts['models/types/absent.rs'], anyMap)
+  assertStringIncludes(artifacts['models/types/closed.rs'], anyMap)
+  assertStringIncludes(artifacts['models/types/open.rs'], anyMap)
+  assertStringIncludes(artifacts['models/types/empty.rs'], anyMap)
+  assertStringIncludes(artifacts['models/types/counts.rs'], 'HashMap<String, i64>;')
+
+  // `true` and `{}` mean the same.
+  for (const name of ['open_fields', 'empty_fields']) {
+    assertStringIncludes(
+      artifacts[`models/types/${name}.rs`],
+      'pub additional_properties: HashMap<String, serde_json::Value>,',
+    )
+  }
+  assertEquals(artifacts['models/types/closed_fields.rs'].includes('HashMap'), false)
+  assertEquals(artifacts['models/types/plain_fields.rs'].includes('HashMap'), false)
 })

@@ -1,7 +1,7 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -14,10 +14,11 @@ import { ADDITIONAL_PROPERTIES_FIELD, toFieldName } from './base.ts'
 import { toRsSerdeType } from './RsSerde.ts'
 import { RsSerdeDerive, VALUE_TRAITS } from './RsSerdeDerive.ts'
 import { RsSerdeMap } from './RsSerdeObject.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RsSerdeStructArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   generatorKey: GeneratorKey
 }
@@ -41,7 +42,7 @@ type RsSerdeStructArgs = {
  */
 export class RsSerdeStruct extends RsSnippet {
   fields: RsSerdeField[]
-  additionalProperties: RsSerdeAdditionalField | undefined
+  additionalProperties: Maybe<RsSerdeAdditionalField>
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
   // The comment and the attributes above the declaration: Rust's
@@ -59,7 +60,7 @@ export class RsSerdeStruct extends RsSnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required, additionalProperties } = objectSchema
+    const { properties, required } = objectSchema
 
     this.description = objectSchema.description
 
@@ -90,15 +91,15 @@ export class RsSerdeStruct extends RsSnippet {
       this.fields.map((field) => [field.key, field.type]),
     )
 
-    this.additionalProperties = additionalProperties
-      ? new RsSerdeAdditionalField({
+    this.additionalProperties = objectSchema.additionalProperties.map((schema) =>
+      new RsSerdeAdditionalField({
         context,
         generatorKey,
         destinationPath,
         name: names.claim(ADDITIONAL_PROPERTIES_FIELD),
-        schema: additionalProperties,
+        schema,
       })
-      : undefined
+    )
 
     this.value = new RsStruct([...this.fields, this.additionalProperties])
   }
@@ -110,7 +111,7 @@ export class RsSerdeStruct extends RsSnippet {
 
 type RsSerdeFieldArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   key: string
   /** The Rust name: the key in snake case, and unique in its struct. */
   name: string
@@ -150,26 +151,18 @@ class RsSerdeField extends RsSnippet {
       context,
     })
 
-    // A `$ref` holds the description beside it as plain text. A custom
-    // value has none.
-    const description = property.isRef()
-      ? Maybe.fromUndefined(property.description)
-      : 'description' in property
-      ? property.description
-      : nothing
-
     this.field = new RsField({
       name,
       type: this.type,
-      // `RsField` takes plain text, and writes no comment for `''`.
-      description: description.valueOr(''),
+      // A custom value has no description.
+      description: 'description' in property ? property.description : nothing,
       attributes: [
         new RsAttribute({
           name: 'serde',
           arguments: [
-            name === key ? undefined : new RsNameValue({ name: 'rename', value: key }),
+            name === key ? nothing : new RsNameValue({ name: 'rename', value: key }),
             required
-              ? undefined
+              ? nothing
               : new RsNameValue({ name: 'skip_serializing_if', value: 'Option::is_none' }),
           ],
         }),
@@ -185,10 +178,11 @@ class RsSerdeField extends RsSnippet {
 type RsSerdeAdditionalFieldArgs = {
   context: GenerateContextType
   generatorKey: GeneratorKey
-  destinationPath: string
+  destinationPath: WorkspacePath
   /** The Rust name: unique in its struct. */
   name: string
-  schema: true | OasSchema | OasRef<'schema'>
+  /** The schema of each value. */
+  schema: OasSchema | OasRef<'schema'>
 }
 
 /**
@@ -216,13 +210,14 @@ class RsSerdeAdditionalField extends RsSnippet {
       context,
       generatorKey,
       destinationPath,
-      schema,
-      modifiers: { required: true },
+      schema: new Present(schema),
+      modifiers: { required: true, nullable: false },
     })
 
     this.field = new RsField({
       name,
       type: this.type,
+      description: nothing,
       attributes: [new RsAttribute({ name: 'serde', arguments: ['flatten'] })],
     })
   }

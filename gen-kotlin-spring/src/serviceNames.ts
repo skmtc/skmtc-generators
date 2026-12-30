@@ -13,9 +13,9 @@ import { isSpringMethod } from './lib.ts'
 const serviceNameCache = new WeakMap<object, Set<string>>()
 
 const toServiceNames = (context: GenerateContextType): Set<string> => {
-  const { document } = context
+  const document = context.document.value
 
-  const cached = serviceNameCache.get(document.value)
+  const cached = serviceNameCache.get(document)
 
   if (cached) {
     return cached
@@ -23,16 +23,14 @@ const toServiceNames = (context: GenerateContextType): Set<string> => {
 
   const names = new Set<string>()
 
-  if (document.type === 'oas') {
-    for (const operation of document.value.operations) {
-      // An operation the entry's `isSupported` rejects gives its tag no interface.
-      if (isSpringMethod(operation.method)) {
-        names.add(toServiceName(toApiTag(operation.tags)))
-      }
+  for (const operation of document.operations) {
+    // An operation the entry's `isSupported` rejects gives its tag no interface.
+    if (isSpringMethod(operation.method)) {
+      names.add(toServiceName(toApiTag(operation.tags)))
     }
   }
 
-  serviceNameCache.set(document.value, names)
+  serviceNameCache.set(document, names)
 
   return names
 }

@@ -100,6 +100,15 @@ Deno.test('a name enrichment on one of them, keyed by its pointer, keeps them ap
   assertStringIncludes(artifacts['src/types/disks.generated.ts'], `from '@/types/webServiceDisk.generated.ts'`)
 })
 
+Deno.test('the name setting can be left out, with its subject or in it', () => {
+  const toFiles = (enrichments?: Record<string, unknown>) =>
+    Object.keys(run(toSchemasDocument({ Pet: toOwner('a').properties.disk }), enrichments).artifacts)
+
+  assertEquals(toFiles(), ['src/types/pet.generated.ts'])
+  assertEquals(toFiles({ Pet: { main: {} } }), ['src/types/pet.generated.ts'])
+  assertEquals(toFiles({ Pet: { main: { name: 'animal' } } }), ['src/types/animal.generated.ts'])
+})
+
 Deno.test('a name enrichment keeps apart two components whose names differ only in case', () => {
   const document = toSchemasDocument({ pet: toOwner('a'), Pet: toOwner('b') })
 

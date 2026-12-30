@@ -1,3 +1,4 @@
+import { nothing } from '@skmtc/core/Nothing'
 import { OasVoid } from '@skmtc/core/OasVoid'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { OasOperation } from '@skmtc/core/OasOperation'
@@ -14,11 +15,12 @@ import { MethodParameter } from './MethodParameter.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { RequestCall } from './RequestCall.ts'
 import { SuccessResponses } from './SuccessResponses.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ClientMethodArgs = {
   context: GenerateContextType
   operation: OasOperation
-  destinationPath: string
+  destinationPath: WorkspacePath
   flavor: Flavor
 }
 
@@ -59,14 +61,14 @@ export class ClientMethod extends PySnippet {
         context,
         destinationPath,
         name: 'body',
-        schema,
-        required: requestBody.required === true,
+        schema: schema.origin === 'root' ? schema.resolve() : schema,
+        required: requestBody.required,
       })
     )
 
     this.parameters = new PyParameters({
       positional: [
-        new PyParameter({ name: 'self' }),
+        new PyParameter({ name: 'self', type: nothing, defaultValue: nothing }),
         ...parameters.in('path').map(({ parameter, name }) =>
           new MethodParameter({
             context,
@@ -86,7 +88,7 @@ export class ClientMethod extends PySnippet {
             destinationPath,
             name,
             schema: parameter.toSchema(),
-            required: parameter.required === true,
+            required: parameter.required,
           })
         ),
         body,
@@ -96,7 +98,7 @@ export class ClientMethod extends PySnippet {
     const responses = new SuccessResponses(operation)
 
     this.responseType = toPydanticType({
-      schema: responses.schema ?? OasVoid.empty(),
+      schema: responses.schema.valueOrElse(() => OasVoid.empty()),
       required: true,
       destinationPath,
       context,
@@ -105,7 +107,7 @@ export class ClientMethod extends PySnippet {
     // A JSON `null` is a body. It is valid only when the schema allows
     // it, so the type of the body does not get the `None` of an empty one.
     this.returnType = toPydanticType({
-      schema: responses.schema ?? OasVoid.empty(),
+      schema: responses.schema.valueOrElse(() => OasVoid.empty()),
       required: !responses.canBeEmpty,
       destinationPath,
       context,
@@ -116,7 +118,7 @@ export class ClientMethod extends PySnippet {
       operation,
       parameters,
       returns: flavor.returns,
-      hasBody: body !== undefined,
+      body,
       responseType: this.responseType,
       responses,
     })
@@ -124,8 +126,7 @@ export class ClientMethod extends PySnippet {
     this.value = new PyFunctionValue({
       parameters: this.parameters,
       returnType: this.returnType,
-      // `PyFunctionValue` takes the text itself, or `undefined` for none.
-      description: operation.summary.or(operation.description).valueOr(undefined),
+      description: operation.summary.or(operation.description),
       statements: [this.request],
     })
   }

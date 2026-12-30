@@ -1,19 +1,16 @@
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
-import { createClass } from '@skmtc/lang-csharp/createIdentifier'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { CsClassValue } from '@skmtc/lang-csharp/CsClassValue'
 import type { CsDeclared } from '@skmtc/lang-csharp/CsDefinition'
 import { CsParameter } from '@skmtc/lang-csharp/CsParameter'
-import { defineAndRegister } from '@skmtc/lang-csharp/register'
 import {
   CLIENT_NAME,
   CLIENT_PARAMETER,
-  OperationTag,
   ServiceBase,
+  type ServiceParams,
   TagDescription,
-  toClientServicesPath,
 } from './base.ts'
-import { ClientServices, ServiceAccessor } from './ClientServices.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
+import { ServiceAccessor } from './ClientServices.ts'
 
 /**
  * The service of one tag: a class with one method for each of its
@@ -30,53 +27,37 @@ import type { EnrichmentSchema } from './enrichments.ts'
  * ```
  *
  * The constructor takes the hand-written client, and each method reads
- * it. The first operation of a tag makes the service, and the service
- * adds its property to the client: `client.Pets`.
+ * it. The entry inserts the service into the generated part of the
+ * client, which gets its property: `client.Pets`.
  */
 export class Service extends ServiceBase implements CsDeclared {
   // The comment above the declaration: C#'s definition reads it here.
-  description: TagDescription
+  description: Maybe<string>
   value: CsClassValue
+  /** The property of the client that gives the service. */
+  accessor: ServiceAccessor
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs<ServiceParams>) {
     super(args)
 
-    const { context, operation } = args
-    const tag = new OperationTag(operation)
+    const { context, params } = args
 
-    this.description = new TagDescription({ context, tag })
+    this.description = new TagDescription({ context, params }).text
 
     // The class reads `definitions` when it renders: the methods arrive
     // after this constructor.
     this.value = new CsClassValue({
       parameters: [
-        new CsParameter({ name: CLIENT_PARAMETER, type: CLIENT_NAME }),
+        new CsParameter({ name: CLIENT_PARAMETER, type: CLIENT_NAME, defaultValue: nothing }),
       ],
       members: this.definitions,
     })
 
-    const destinationPath = toClientServicesPath(context)
-
-    const found = context.findDefinition({
-      name: CLIENT_NAME,
-      exportPath: destinationPath,
-    })?.value
-
-    const client = found instanceof ClientServices
-      ? found
-      : defineAndRegister(context, {
-        identifier: createClass(CLIENT_NAME),
-        value: new ClientServices({ context }),
-        destinationPath,
-      }).value
-
-    client.accessors.push(
-      new ServiceAccessor({
-        tag,
-        serviceName: this.settings.identifier.name,
-        description: this.description,
-      }),
-    )
+    this.accessor = new ServiceAccessor({
+      tag: params,
+      serviceName: this.settings.identifier.name,
+      description: this.description,
+    })
   }
 
   override toString(): string {

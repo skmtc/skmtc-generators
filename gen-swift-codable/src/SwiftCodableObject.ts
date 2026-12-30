@@ -2,6 +2,7 @@ import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -15,10 +16,11 @@ import { toSwiftCodableValue } from './SwiftCodable.ts'
 import { SwiftCodableOptional } from './SwiftCodableOptional.ts'
 import { SwiftCodableUnknown } from './SwiftCodableScalars.ts'
 import { SwiftCodableStruct } from './SwiftCodableStruct.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type SwiftCodableObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -44,8 +46,8 @@ export class SwiftCodableObject extends SwiftSnippet {
   /** The one form that the object has. */
   shape: SwiftCodableInlineStruct | SwiftCodableDictionary
   // The two fields of the TypeSystemObject contract that peers read.
-  objectProperties: SwiftCodableInlineStruct | null
-  recordProperties: SwiftCodableDictionary | null
+  objectProperties: Maybe<SwiftCodableInlineStruct>
+  recordProperties: Maybe<SwiftCodableDictionary>
   modifiers: Modifiers
   annotation: SwiftCodableOptional
 
@@ -61,14 +63,12 @@ export class SwiftCodableObject extends SwiftSnippet {
 
     this.modifiers = modifiers
 
-    // `false` and no value both give `true`: the object names no schema
-    // for its values.
     this.shape = isEmpty(objectSchema.properties)
       ? new SwiftCodableDictionary({
         context,
         generatorKey,
         destinationPath,
-        schema: objectSchema.additionalProperties || true,
+        schema: objectSchema.additionalProperties,
         scope,
       })
       : new SwiftCodableInlineStruct({
@@ -92,7 +92,7 @@ export class SwiftCodableObject extends SwiftSnippet {
 
 type SwiftCodableInlineStructArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   generatorKey: GeneratorKey
   scope: SwiftTypeScope
@@ -106,8 +106,8 @@ type SwiftCodableInlineStructArgs = {
  */
 class SwiftCodableInlineStruct extends SwiftSnippet {
   // What this form is in the TypeSystemObject contract.
-  objectProperties = this
-  recordProperties = null
+  objectProperties: Present<SwiftCodableInlineStruct> = new Present(this)
+  recordProperties = nothing
   name: string
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
@@ -136,21 +136,22 @@ class SwiftCodableInlineStruct extends SwiftSnippet {
 
 type SwiftCodableDictionaryArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: true | OasSchema | OasRef<'schema'>
+  destinationPath: WorkspacePath
+  /** The schema of each value. `nothing` for an object that names none. */
+  schema: Maybe<OasSchema | OasRef<'schema'>>
   generatorKey: GeneratorKey
   scope: SwiftTypeScope
 }
 
 /**
- * A dictionary with string keys: `[String: T]`. `additionalProperties:
- * true` says nothing about the values, and gives `[String: JSONValue]`,
- * as a schema with no type does.
+ * A dictionary with string keys: `[String: T]`. An object that names no
+ * schema for its values gives `[String: JSONValue]`, as a schema with no
+ * type does.
  */
 export class SwiftCodableDictionary extends SwiftSnippet {
   // What this form is in the TypeSystemObject contract.
-  objectProperties = null
-  recordProperties = this
+  objectProperties = nothing
+  recordProperties: Present<SwiftCodableDictionary> = new Present(this)
   value: TypeSystemValue
   type: SwiftDictionaryType
 
@@ -160,19 +161,23 @@ export class SwiftCodableDictionary extends SwiftSnippet {
   ) {
     super({ context, generatorKey })
 
-    this.value = schema === true
-      ? new SwiftCodableUnknown({
-        context,
-        generatorKey,
-        modifiers: { required: true },
-      })
-      : toSwiftCodableValue({
-        destinationPath,
-        schema,
-        required: true,
-        context,
-        scope: scope.toChild(VALUE),
-      })
+    this.value = schema
+      .map((schema): TypeSystemValue =>
+        toSwiftCodableValue({
+          destinationPath,
+          schema,
+          required: true,
+          context,
+          scope: scope.toChild(VALUE),
+        })
+      )
+      .valueOrElse(() =>
+        new SwiftCodableUnknown({
+          context,
+          generatorKey,
+          modifiers: { required: true, nullable: false },
+        })
+      )
 
     this.type = new SwiftDictionaryType(this.value)
   }

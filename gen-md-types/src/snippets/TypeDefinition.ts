@@ -1,3 +1,4 @@
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { isDefaultRefPath, toModelKey, toRefPointer, type RefParts } from '@skmtc/core/refFns'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { ModelProjectionArgs } from '@skmtc/core/toModelProjectionBase'
@@ -56,7 +57,7 @@ type TypeContentArgs = {
   context: GenerateContextType
   ref: RefParts
   /** The document the type is written in. */
-  documentPath: string
+  documentPath: WorkspacePath
 }
 
 /**
@@ -68,20 +69,19 @@ type TypeContentArgs = {
  */
 export class TypeContent extends List<DocumentSchema | ExternalDocs> {
   constructor({ context, ref, documentPath }: TypeContentArgs) {
-    const component =
-      context.document.type === 'oas' ? toTypeSchema(context.document.value, ref) : undefined
+    const component = toTypeSchema(context.document.value, ref)
 
     if (component === undefined) {
       throw new Error(`'${toModelKey(ref)}' is not one of the document's schemas`)
     }
 
     const externalDocs =
-      component.type === 'object' || component.type === 'union' ? component.externalDocs : undefined
+      component.type === 'object' || component.type === 'union' ? component.externalDocs : nothing
 
     super(
       [
         new DocumentSchema({ context, schema: toTypeRows({ context, ref, component }), documentPath }),
-        externalDocs !== undefined ? new ExternalDocs({ context, externalDocs }) : nothing
+        externalDocs.map(externalDocs => new ExternalDocs({ context, externalDocs }))
       ],
       '\n\n'
     )
@@ -91,7 +91,7 @@ export class TypeContent extends List<DocumentSchema | ExternalDocs> {
 /** A type's schema as written: a component, or the target the document keeps under the ref's whole pointer. */
 const toTypeSchema = (document: OasDocument, ref: RefParts): OasSchema | OasRef<'schema'> | undefined => {
   if (isDefaultRefPath({ refPath: ref.refPath, refType: 'schema' })) {
-    return document.components?.schemas?.[ref.refName]
+    return document.components.schemas[ref.refName]
   }
 
   const target = document.toRefTarget(toRefPointer(ref))
@@ -125,7 +125,7 @@ const toTypeRows = ({ context, ref, component }: ToTypeRowsArgs): Schema => {
   const key = toModelKey(ref)
   const schema =
     rows.get(key) ??
-    new Schema({ context, name: undefined, schema: component, required: undefined, open: new Set([key]) })
+    new Schema({ context, name: nothing, schema: component, required: false, open: new Set([key]), description: nothing, note: nothing })
 
   rows.set(key, schema)
   typeRows.set(context, rows)

@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from '@std/assert'
 import { ValibotNumber } from '../../src/ValibotNumber.ts'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
@@ -9,9 +10,10 @@ import { fillers } from '@skmtc/core/testing'
 Deno.test('ValibotNumber - basic number type', () => {
   const valibotNumber = new ValibotNumber({
     context: toGenerateContext(),
-    modifiers: { required: true },
+    schema: new OasNumber(fillers.OasNumber),
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotNumber.toString(), 'v.number()')
@@ -20,9 +22,10 @@ Deno.test('ValibotNumber - basic number type', () => {
 Deno.test('ValibotNumber - nullable number', () => {
   const valibotNumber = new ValibotNumber({
     context: toGenerateContext(),
+    schema: new OasNumber(fillers.OasNumber),
     modifiers: { required: true, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotNumber.toString(), 'v.nullable(v.number())')
@@ -31,9 +34,10 @@ Deno.test('ValibotNumber - nullable number', () => {
 Deno.test('ValibotNumber - optional number', () => {
   const valibotNumber = new ValibotNumber({
     context: toGenerateContext(),
-    modifiers: { required: false },
+    schema: new OasNumber(fillers.OasNumber),
+    modifiers: { required: false, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotNumber.toString(), 'v.optional(v.number())')
@@ -42,9 +46,10 @@ Deno.test('ValibotNumber - optional number', () => {
 Deno.test('ValibotNumber - optional and nullable number', () => {
   const valibotNumber = new ValibotNumber({
     context: toGenerateContext(),
+    schema: new OasNumber(fillers.OasNumber),
     modifiers: { required: false, nullable: true },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test'
+    destinationPath: normalizeWorkspacePath('/test')
   })
 
   assertEquals(valibotNumber.toString(), 'v.optional(v.nullable(v.number()))')
@@ -53,9 +58,9 @@ Deno.test('ValibotNumber - optional and nullable number', () => {
 Deno.test('ValibotNumber - an enum is its literals', () => {
   const valibotNumber = new ValibotNumber({
     context: toGenerateContext(),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-valibot' }),
-    destinationPath: '/test',
+    destinationPath: normalizeWorkspacePath('/test'),
     schema: new OasNumber({ ...fillers.OasNumber, enums: new Present([0.5, 1]) })
   })
 

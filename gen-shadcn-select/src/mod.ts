@@ -4,6 +4,7 @@ import { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'
 import { isListResponse, tanstackQueryProjections } from '@skmtc/gen-tanstack-query-supabase-zod'
 import { typescriptProjections } from '@skmtc/gen-typescript'
 import { ShadcnSelectField } from './ShadcnSelectField.ts'
+import { ShadcnSelectFieldProps } from './ShadcnSelectFieldProps.ts'
 import { ShadcnSelectInput } from './ShadcnSelectInput.ts'
 import { ShadcnSelectApiBase } from './base.ts'
 import denoJson from '../deno.json' with { type: 'json' }
@@ -14,6 +15,7 @@ import denoJson from '../deno.json' with { type: 'json' }
  */
 export const shadcnSelectProjections: readonly DeclaredProjection[] = [
   ShadcnSelectField,
+  ShadcnSelectFieldProps,
   ShadcnSelectInput,
   ...tanstackQueryProjections,
   ...typescriptProjections
@@ -30,14 +32,12 @@ export const ShadcnSelectApiEntry: OasOperationEntry<EnrichmentSchema> = toOasOp
   isSupported: ({ operation }) => operation.method === 'get' && isListResponse(operation),
 
   transform: ({ context, operation, variant }) => {
-    context.insertOperation({ projection: ShadcnSelectField, operation, variant })
+    context.insert({ projection: ShadcnSelectField, operation, variant })
   },
 
   toPreviewModule: ({ context, operation, variant }) => {
-    const enrichments = ShadcnSelectApiEntry.toEnrichments({ context, operation, variant })
-    return {
-      name: ShadcnSelectApiBase.toIdentifierName({ operation, enrichments, variant }),
-      exportPath: ShadcnSelectApiBase.toExportPath({ operation, enrichments, variant })
-    }
+    const settings = context.toOperationContentSettings({ projection: ShadcnSelectApiBase, operation, variant })
+
+    return { name: settings.identifier.name, exportPath: settings.exportPath }
   }
 })

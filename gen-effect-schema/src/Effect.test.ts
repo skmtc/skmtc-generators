@@ -1,3 +1,4 @@
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertInstanceOf, assertStrictEquals, assertThrows } from '@std/assert'
 import { CustomValue } from '@skmtc/core/CustomValue'
 import { GenerateContext } from '@skmtc/core/GenerateContext'
@@ -29,7 +30,7 @@ Deno.test('toEffectValue - a schema type it has no case for fails and names the 
     () =>
       toEffectValue({
         context: toContext(),
-        destinationPath: '@/a.generated.ts',
+        destinationPath: normalizeWorkspacePath('@/a.generated.ts'),
         schema: tuple(),
         required: true,
       }),
@@ -46,13 +47,13 @@ Deno.test('toEffectValue - a custom value passes through', () => {
   const context = toContext()
   const custom = new CustomValue({ context, value: 'Custom' })
 
-  assertStrictEquals(toEffectValue({ context, destinationPath: '@/a.generated.ts', schema: custom, required: true }), custom)
+  assertStrictEquals(toEffectValue({ context, destinationPath: normalizeWorkspacePath('@/a.generated.ts'), schema: custom, required: true }), custom)
 })
 
 Deno.test('toEffectValue - void has its own snippet', () => {
   const value = toEffectValue({
     context: toContext(),
-    destinationPath: '@/a.generated.ts',
+    destinationPath: normalizeWorkspacePath('@/a.generated.ts'),
     schema: OasVoid.empty(),
     required: true,
   })

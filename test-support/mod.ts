@@ -1184,9 +1184,8 @@ export const closedValue = { kind: 'k', b: 'x' }
  * `type: object` beside a `oneOf` whose members close a `$ref` cycle, as
  * skmtc-hub's EnrichmentField (skmtc-generators#151). Core keeps each member
  * that closes the cycle as an intersection of the parent's empty object and
- * the ref. Field is open: its empty object has no `additionalProperties`
- * key. ClosedField says `additionalProperties: false`, so its empty object
- * constrains.
+ * the ref. The empty object of Field has no `additionalProperties` key, and
+ * that of ClosedField has `additionalProperties: false`.
  */
 export const objectOneOfCycleDocument: OpenAPIV3.Document = {
   openapi: '3.0.3',

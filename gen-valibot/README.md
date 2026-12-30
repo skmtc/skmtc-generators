@@ -23,7 +23,8 @@ OpenAPI to [Valibot](https://valibot.dev/) schema generator for [Skmtc](https://
   value it accepts.
 - **Integer validation**: Uses `v.pipe(v.number(), v.integer())`
 - **References**: Schema references via `$ref`
-- **Additional properties**: Record types and intersections
+- **Additional properties**: Record types (`v.record()`), mixed with regular
+  properties using `v.objectWithRest()`
 - **Nested structures**: Deeply nested objects and arrays
 
 ## Getting started
@@ -436,6 +437,9 @@ export const event = v.object({
 <details>
 <summary><h3>Additional Properties</h3></summary>
 
+`additionalProperties: true` and `additionalProperties: {}` mean the same and
+give the same output: the value of each other key is `v.unknown()`.
+
 <table>
 <tr>
 <th>Input (OpenAPI Schema)</th>
@@ -491,10 +495,7 @@ With both properties and additionalProperties:
 <td valign="top">
 
 ```typescript
-export const config = v.intersect([
-  v.object({ id: v.string() }),
-  v.record(v.string(), v.number())
-])
+export const config = v.objectWithRest({ id: v.string() }, v.number())
 ```
 
 </td>

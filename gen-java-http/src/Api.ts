@@ -1,9 +1,11 @@
-import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { DefinitionBase } from '@skmtc/core/Definition'
+import { List } from '@skmtc/core/List'
+import { nothing, Present } from '@skmtc/core/Nothing'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { JavaClass } from '@skmtc/lang-java/JavaClass'
 import { JavaConstructor } from '@skmtc/lang-java/JavaConstructor'
 import { JavaDoc } from '@skmtc/lang-java/JavaDoc'
 import { JavaField } from '@skmtc/lang-java/JavaField'
-import { JavaList } from '@skmtc/lang-java/JavaList'
 import { JavaMethod, JavaParameter } from '@skmtc/lang-java/JavaMethod'
 import {
   JavaAssignment,
@@ -13,10 +15,12 @@ import {
 import {
   API_DESCRIPTION,
   API_NAME,
+  ApiBase,
   CLIENT_NAME,
   CLIENT_TYPE,
-  ServiceTag,
+  type ServiceParams,
 } from './base.ts'
+import type { Service } from './Service.ts'
 
 /**
  * The services of the API: a class with a method for each tag, which a
@@ -39,18 +43,20 @@ import {
  * }
  * ```
  *
- * Many operations share a tag, so this is an accumulator: the entry finds
- * or makes it, and gives it each operation.
+ * It is an Index: the entry inserts the service of each tag into it.
  */
-export class Api extends JavaClass {
-  accessors: ServiceAccessors
+export class Api extends ApiBase {
+  accessors: ServiceAccessor[] = []
+  declaration: JavaClass
 
-  constructor() {
-    const accessors = new ServiceAccessors()
+  constructor(args: IndexConstructorArgs) {
+    super(args)
 
-    super({
+    this.declaration = new JavaClass({
       name: API_NAME,
-      javadoc: new JavaDoc({ text: API_DESCRIPTION }),
+      javadoc: new Present(
+        new JavaDoc({ text: new Present(API_DESCRIPTION), returns: nothing }),
+      ),
       members: [
         new JavaField({ name: CLIENT_NAME, type: CLIENT_TYPE }),
         new JavaConstructor({
@@ -62,27 +68,26 @@ export class Api extends JavaClass {
             new JavaAssignment({ field: CLIENT_NAME, value: CLIENT_NAME }),
           ],
         }),
-        accessors,
+        // The class reads this list when it renders: the services arrive
+        // after this constructor.
+        new List(this.accessors, '\n\n'),
       ],
     })
-
-    this.accessors = accessors
   }
 
-  /** Adds the method that gives the service of the operation's tag. A tag has one method. */
-  add(operation: OasOperation): void {
-    const tag = new ServiceTag(operation)
+  /** Adds a service, and its method the first time. */
+  override addDefinition(definition: DefinitionBase<Service>): void {
+    const count = this.definitions.length
 
-    this.accessors.byService.set(tag.serviceName, new ServiceAccessor(tag))
+    super.addDefinition(definition)
+
+    if (this.definitions.length > count) {
+      this.accessors.push(definition.value.accessor)
+    }
   }
-}
 
-/** The methods of `Api`, one for each service. They arrive after the class is made. */
-class ServiceAccessors {
-  byService: Map<string, ServiceAccessor> = new Map()
-
-  toString(): string {
-    return `${JavaList.toParagraphs(Array.from(this.byService.values()))}`
+  override toString(): string {
+    return `${this.declaration}`
   }
 }
 
@@ -95,11 +100,12 @@ class ServiceAccessors {
  * }
  * ```
  */
-class ServiceAccessor extends JavaMethod {
-  constructor({ accessorName, serviceName }: ServiceTag) {
+export class ServiceAccessor extends JavaMethod {
+  constructor({ accessorName, serviceName }: ServiceParams) {
     super({
       name: accessorName,
-      returnType: serviceName,
+      javadoc: nothing,
+      returnType: new Present(serviceName),
       statements: [
         new JavaReturn(
           new JavaNew({ type: serviceName, arguments: [CLIENT_NAME] }),

@@ -1,43 +1,27 @@
 import { SnippetBase } from '@skmtc/core/SnippetBase'
-import { decapitalize } from '@skmtc/core/strings'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { OasRef } from '@skmtc/core/OasRef'
 import { ZodProjection } from '@skmtc/gen-zod'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RequestBodyArgs = {
   context: GenerateContextType
-  serviceName: string
-  destinationPath: string
-  requestBodySchema: OasSchema | OasRef<'schema'> | undefined
+  destinationPath: WorkspacePath
+  schema: OasRef<'schema'>
 }
 
 export class RequestBody extends SnippetBase {
-  zodRequestBodyName: string | null
+  zodRequestBodyName: string
 
-  constructor({ context, serviceName, destinationPath, requestBodySchema }: RequestBodyArgs) {
+  constructor({ context, destinationPath, schema }: RequestBodyArgs) {
     super({ context })
 
-    if (!requestBodySchema) {
-      this.zodRequestBodyName = null
+    const insertedRequestBody = context.insert({ projection: ZodProjection, ref: schema, destinationPath })
 
-      return
-    }
-
-    const insertedRequestBody = context.insertNormalizedModel(ZodProjection, {
-      schema: requestBodySchema,
-      fallbackName: decapitalize(`${serviceName}RequestBody`),
-      destinationPath
-    })
-
-    this.zodRequestBodyName = insertedRequestBody.identifier.name
+    this.zodRequestBodyName = insertedRequestBody.toName()
   }
 
   override toString(): string {
-    if (this.zodRequestBodyName === null) {
-      return ''
-    }
-
     return `  const requestBody = await c.req.json()
   const body = ${this.zodRequestBodyName}.parse(requestBody)
 `

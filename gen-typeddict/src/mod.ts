@@ -14,6 +14,6 @@ export const typedDictEntry = toModelEntry<EnrichmentSchema>({
   toEnrichmentSchema,
   projections: typedDictProjections,
   transform({ context, ref }) {
-    context.insertModel(TypedDictProjection, ref)
+    context.insert({ projection: TypedDictProjection, ref })
   },
 })

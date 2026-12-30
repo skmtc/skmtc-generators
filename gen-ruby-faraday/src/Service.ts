@@ -1,13 +1,13 @@
 import { Maybe } from '@skmtc/core/Nothing'
-import type { OasOperationIndexConstructorArgs } from '@skmtc/core/toOasOperationIndexBase'
+import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { RubyBody } from '@skmtc/lang-ruby/RubyBody'
 import {
   CLIENT_PATH,
   OperationService,
   SERVICE_BASE,
   ServiceBase,
+  type ServiceParams,
 } from './base.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
 
 /**
  * The service of one tag: a class with one method for each of its
@@ -30,19 +30,16 @@ export class Service extends ServiceBase {
   description: Maybe<string>
   body: RubyBody
 
-  constructor(args: OasOperationIndexConstructorArgs<EnrichmentSchema>) {
+  constructor(args: IndexConstructorArgs<ServiceParams>) {
     super(args)
 
-    const { context, operation } = args
-    const { tag } = new OperationService(operation)
-
-    const document = context.document.type === 'oas'
-      ? context.document.value
-      : undefined
+    const { context, params } = args
 
     this.description = Maybe.fromUndefined(
-      document?.tags?.find(({ name }) => name === tag)?.description,
-    )
+      context.document.value.tags.find(({ name }) =>
+        new OperationService(name).className === params.className
+      ),
+    ).map((tag) => tag.description)
 
     // The body reads `definitions` when it renders: the methods arrive
     // after this constructor.

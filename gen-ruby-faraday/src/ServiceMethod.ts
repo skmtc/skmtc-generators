@@ -1,15 +1,13 @@
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
+import { type Maybe, Present } from '@skmtc/core/Nothing'
 import { RubyMethodValue } from '@skmtc/lang-ruby/RubyMethod'
-import { toServiceMethodBase } from './base.ts'
+import { ServiceMethodBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { MethodDocumentation } from './MethodDocumentation.ts'
 import { MethodSignature } from './MethodSignature.ts'
 import { OperationParameters } from './OperationParameters.ts'
 import { RequestBody, RequestCall } from './Request.ts'
 import { ResponseValue, ResponseVoid } from './Response.ts'
-import { Service } from './Service.ts'
-
-const ServiceMethodBase = toServiceMethodBase(Service)
 
 /**
  * The method of an operation: a member of its service.
@@ -37,7 +35,7 @@ const ServiceMethodBase = toServiceMethodBase(Service)
  */
 export class ServiceMethod extends ServiceMethodBase {
   // The comment above the declaration: Ruby's definition reads it here.
-  description: MethodDocumentation
+  description: Maybe<MethodDocumentation>
   value: RubyMethodValue
 
   constructor(args: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {
@@ -59,7 +57,7 @@ export class ServiceMethod extends ServiceMethodBase {
         context,
         destinationPath,
         schema,
-        required: requestBody.required === true,
+        required: requestBody.required,
         description: requestBody.description,
         contentType,
       })
@@ -67,17 +65,19 @@ export class ServiceMethod extends ServiceMethodBase {
 
     const signature = new MethodSignature({ parameters, body })
     const request = new RequestCall({ operation, parameters, body })
-    const schema = operation.toSuccessResponse()?.resolve().toSchema()
 
-    const response = schema === undefined
-      ? new ResponseVoid(request)
-      : new ResponseValue({ context, destinationPath, schema, request })
+    const response = operation
+      .toSuccessSchema()
+      .map((schema) => new ResponseValue({ context, destinationPath, schema, request }))
+      .valueOrElse(() => new ResponseVoid(request))
 
-    this.description = new MethodDocumentation({
-      operation,
-      signature,
-      returns: response.type,
-    })
+    this.description = new Present(
+      new MethodDocumentation({
+        operation,
+        signature,
+        returns: response.type,
+      }),
+    )
 
     this.value = new RubyMethodValue({
       parameters: signature.parameters,

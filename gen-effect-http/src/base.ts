@@ -4,6 +4,7 @@ import { withVariant } from '@skmtc/core/withVariant'
 import { sanitizeIdentifier, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /**
  * The folder every endpoint and its barrel are written to. A clone that
@@ -29,9 +30,9 @@ export const EffectHttpBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
   // response schemas co-locate in it. `this` is this base's config, so the
   // file follows the base's own name. A projection that overrides
   // toIdentifierName keeps this file unless it overrides toExportPath too.
-  toExportPath({ operation, enrichments, variant }): string {
+  toExportPath({ operation, enrichments, variant, toWorkspacePath }): WorkspacePath {
     const name = this.toIdentifierName({ operation, enrichments, variant })
 
-    return `${CLIENT_ROOT}/${name}.generated.ts`
+    return toWorkspacePath(`${CLIENT_ROOT}/${name}.generated.ts`)
   },
 })

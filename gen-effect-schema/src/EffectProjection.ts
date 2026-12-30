@@ -4,13 +4,15 @@ import type { RefParts } from '@skmtc/core/refFns'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { createVariable, toTsIdentifier } from '@skmtc/lang-typescript'
 import { toEffectValue, toEffectValueImpl } from './Effect.ts'
-import { BARREL_PATH, EffectBase } from './base.ts'
+import { EffectBase } from './base.ts'
+import { EffectBarrel } from './EffectBarrel.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import type { EffectSchemaOptions } from './options.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: RefParts
   settings: ContentSettings<EnrichmentSchema>
   /** The caller's options — the coerced reading, or none for JSON. */
@@ -50,7 +52,7 @@ export class EffectProjection extends EffectBase {
     // coerced twin) is in the barrel too — a project scoped with `include`
     // may never run the entry for it.
     this.registerInto(
-      BARREL_PATH,
+      context.toModelContentSettings({ projection: EffectBarrel, ref }).exportPath,
       {
         reExports: {
           [settings.exportPath]: [toTsIdentifier(settings.identifier)],
@@ -60,7 +62,7 @@ export class EffectProjection extends EffectBase {
   }
 
   // These two statics make the projection consumable by PEER generators
-  // via insertNormalizedModel — keep them. For a schema with no `$ref`, core
+  // via `insert` — keep them. For a schema with no `$ref`, core
   // passes no options, so `coerce` is off here whatever the call said
   // (options.ts).
   static schemaToValueFn = (...args: Parameters<typeof toEffectValue>) => {

@@ -2,6 +2,7 @@
  * A property with no schema (`{}`) is `z.unknown()`. `test/typecheck.test.ts`
  * parses a value against the output; these tests pin the text.
  */
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals } from "@std/assert";
 import { StackTrail } from "@skmtc/core/StackTrail";
 import { toSchemaV3 } from "@skmtc/core/toSchemasV3";
@@ -17,7 +18,7 @@ const render = (schema: OpenAPIV3.SchemaObject): string =>
       context: toParseContext(),
       stackTrail: new StackTrail(["TEST"]),
     }),
-    destinationPath: "/test",
+    destinationPath: normalizeWorkspacePath("/test"),
     required: true,
     context: toGenerateContext(),
   }).toString();
@@ -44,4 +45,16 @@ Deno.test("the value of a record with no schema is not optional", () => {
     render({ type: "object", additionalProperties: true }),
     "z.record(z.string(), z.unknown())",
   );
+  assertEquals(
+    render({ type: "object", additionalProperties: {} }),
+    "z.record(z.string(), z.unknown())",
+  );
+});
+
+Deno.test("a record of any value beside named keys is the same from `true` and from `{}`", () => {
+  const properties: OpenAPIV3.SchemaObject["properties"] = { id: { type: "string" } };
+  const open = render({ type: "object", properties, additionalProperties: true });
+
+  assertEquals(open, "z.object({id: z.string().optional()}).catchall(z.unknown())");
+  assertEquals(render({ type: "object", properties, additionalProperties: {} }), open);
 });

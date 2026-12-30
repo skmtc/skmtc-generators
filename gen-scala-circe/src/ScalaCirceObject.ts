@@ -1,11 +1,12 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { Stringable } from '@skmtc/core/Stringable'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
-import { ScalaDoc } from '@skmtc/lang-scala/ScalaDoc'
 import { ScalaGeneric } from '@skmtc/lang-scala/ScalaGeneric'
 import { ScalaSnippet } from '@skmtc/lang-scala/ScalaSnippet'
 import { scalaTypes } from '@skmtc/lang-scala/scalaTypes'
@@ -14,10 +15,11 @@ import { toScalaCirceValue } from './ScalaCirce.ts'
 import { ScalaCirceClass } from './ScalaCirceClass.ts'
 import { ScalaCircePlace } from './ScalaCircePlace.ts'
 import { ScalaCirceUnknown } from './ScalaCirceScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ScalaCirceObjectArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   modifiers: Modifiers
   generatorKey: GeneratorKey
@@ -36,11 +38,11 @@ type ScalaCirceObjectArgs = {
  */
 export class ScalaCirceDeclaredObject extends ScalaSnippet {
   type = 'object' as const
-  objectProperties: ScalaCirceClass | null
-  recordProperties: ScalaCirceMap | null
+  objectProperties: Maybe<ScalaCirceClass>
+  recordProperties: Maybe<ScalaCirceMap>
   modifiers: Modifiers
   // The comment above the declaration: the projection reads it here.
-  doc: ScalaDoc
+  description: Maybe<Stringable>
   value: ScalaCirceClass | ScalaCirceMap
 
   constructor(
@@ -71,11 +73,12 @@ export class ScalaCirceDeclaredObject extends ScalaSnippet {
         place,
       })
 
-    this.objectProperties = this.value instanceof ScalaCirceClass ? this.value : null
-    this.recordProperties = this.value instanceof ScalaCirceMap ? this.value : null
+    this.objectProperties = this.value instanceof ScalaCirceClass ? new Present(this.value) : nothing
+    this.recordProperties = this.value instanceof ScalaCirceMap ? new Present(this.value) : nothing
 
-    this.doc = this.objectProperties?.doc ??
-      new ScalaDoc({ description: objectSchema.description })
+    this.description = this.objectProperties
+      .map(({ description }) => description)
+      .or(objectSchema.description)
   }
 
   override toString(): string {
@@ -85,8 +88,9 @@ export class ScalaCirceDeclaredObject extends ScalaSnippet {
 
 type ScalaCirceMapArgs = {
   context: GenerateContextType
-  destinationPath: string
-  schema: boolean | OasSchema | OasRef<'schema'> | undefined
+  destinationPath: WorkspacePath
+  /** The schema of the values: `nothing` for an object that says nothing about them. */
+  schema: Maybe<OasSchema | OasRef<'schema'>>
   generatorKey: GeneratorKey
   place: ScalaCircePlace
 }
@@ -107,16 +111,20 @@ export class ScalaCirceMap extends ScalaSnippet {
   ) {
     super({ context, generatorKey })
 
-    this.value = typeof schema !== 'object'
-      ? new ScalaCirceUnknown({
-        context,
-        destinationPath,
-        generatorKey,
-        modifiers: { required: true },
-      })
-      : toScalaCirceValue(
-        new ScalaCircePlace({ scope: place.scope, name: toValueTypeName(place.name) }),
-      )({ destinationPath, schema, required: true, context })
+    const toValue = toScalaCirceValue(
+      new ScalaCircePlace({ scope: place.scope, name: toValueTypeName(place.name) }),
+    )
+
+    this.value = schema
+      .map((schema): TypeSystemValue => toValue({ destinationPath, schema, required: true, context }))
+      .valueOrElse(() =>
+        new ScalaCirceUnknown({
+          context,
+          destinationPath,
+          generatorKey,
+          modifiers: { required: true, nullable: false },
+        })
+      )
 
     this.mapType = new ScalaGeneric({
       name: scalaTypes.map,

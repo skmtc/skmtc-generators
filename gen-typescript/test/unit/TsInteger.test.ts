@@ -14,7 +14,7 @@ Deno.test('TsInteger - basic integer type', () => {
   const tsInteger = new TsInteger({
     context,
     integerSchema: new OasInteger(fillers.OasInteger),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey
   })
 
@@ -25,7 +25,7 @@ Deno.test('TsInteger - with format', () => {
   const tsInteger = new TsInteger({
     context,
     integerSchema: new OasInteger({ ...fillers.OasInteger, format: new Present('int32') }),
-    modifiers: { required: true },
+    modifiers: { required: true, nullable: false },
     generatorKey
   })
 
@@ -47,7 +47,7 @@ Deno.test('TsInteger - optional integer', () => {
   const tsInteger = new TsInteger({
     context,
     integerSchema: new OasInteger(fillers.OasInteger),
-    modifiers: { required: false },
+    modifiers: { required: false, nullable: false },
     generatorKey
   })
 

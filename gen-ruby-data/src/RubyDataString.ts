@@ -1,7 +1,8 @@
+import { List } from '@skmtc/core/List'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { Modifiers } from '@skmtc/core/Modifiers'
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasString } from '@skmtc/core/OasString'
 import type { Stringable } from '@skmtc/core/Stringable'
 import { RubyArray } from '@skmtc/lang-ruby/RubyArray'
@@ -13,7 +14,6 @@ import {
   RubyInlineArguments,
   RubySend,
 } from '@skmtc/lang-ruby/RubyExpression'
-import { RubyList } from '@skmtc/lang-ruby/RubyList'
 import { RubyName } from '@skmtc/lang-ruby/RubyName'
 import { RubyNameScope } from '@skmtc/lang-ruby/RubyNameScope'
 import { RubySnippet } from '@skmtc/lang-ruby/RubySnippet'
@@ -27,12 +27,13 @@ import {
 } from './base.ts'
 import { RubyDataPresence } from './RubyDataConversion.ts'
 import { RubyDataPlain } from './RubyDataScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type RubyDataStringArgs = {
   context: GenerateContextType
   stringSchema: OasString
   modifiers: Modifiers
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
   subject: RubyDataSubject
 }
@@ -106,7 +107,7 @@ export class RubyDataString extends RubySnippet {
 
 type RubyDataFormatArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   format: FormatType
   modifiers: Modifiers
   subject: RubyDataSubject
@@ -143,7 +144,7 @@ class RubyDataFormat extends RubySnippet {
       value: new RubySend({
         subject: new RubyTopConstant(format.name),
         method: format.decode,
-        arguments: new RubyInlineArguments([subject.json]),
+        arguments: new Present(new RubyInlineArguments([subject.json])),
       }),
     })
 
@@ -151,9 +152,7 @@ class RubyDataFormat extends RubySnippet {
       subject: subject.ruby,
       nilable,
       method: format.encode,
-      arguments: format.digits === undefined
-        ? undefined
-        : new RubyInlineArguments([format.digits]),
+      arguments: format.digits.map((digits) => new RubyInlineArguments([digits])),
     })
 
     this.register({ imports: [format.library], destinationPath })
@@ -192,12 +191,12 @@ export class RubyDataEnum extends RubySnippet {
   // The four fields below are the contract of a string in core's type
   // system, which the engine asks of a value that it declares.
   type = 'string' as const
-  modifiers: Modifiers = { required: true }
+  modifiers: Modifiers = { required: true, nullable: false }
   format: Maybe<string>
   enums: Maybe<string[] | (string | null)[]>
   // The comment above the declaration: Ruby's definition reads it here.
   description: Maybe<string>
-  constants: RubyList<RubyDataEnumConstant>
+  constants: List<RubyDataEnumConstant>
   /** The constant that holds every value. */
   all: RubyAssignment
   body: RubyBody
@@ -229,13 +228,14 @@ export class RubyDataEnum extends RubySnippet {
         )
     ).valueOr([])
 
-    this.constants = RubyList.toLines(constants)
+    this.constants = new List(constants, '\n')
 
     this.all = new RubyAssignment({
       target: ALL,
       value: new RubySend({
         subject: new RubyArray(constants.map(({ name }) => name)),
         method: 'freeze',
+        arguments: nothing,
       }),
     })
 

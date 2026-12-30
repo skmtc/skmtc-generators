@@ -51,7 +51,7 @@ export const toTypescriptEntry = (options: TypescriptEntryOptions = {}) => {
     toEnrichmentSchema,
     projections: typescriptProjections,
     transform({ context, ref }) {
-      context.insertModel(TsProjection, ref)
+      context.insert({ projection: TsProjection, ref })
     }
   })
 }

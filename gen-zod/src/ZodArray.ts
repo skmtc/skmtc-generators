@@ -1,19 +1,17 @@
 import { TsSnippet } from "@skmtc/lang-typescript";
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
-import type { OasRef } from '@skmtc/core/OasRef'
-import type { OasSchema } from '@skmtc/core/OasSchema'
+import type { OasArray } from '@skmtc/core/OasArray'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { toZodValue } from "./Zod.ts";
 import { applyModifiers, type ZodModifiers } from "./applyModifiers.ts";
 import { isCyclic, isDeferred } from "./deferred.ts";
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodArrayArgs = {
   context: GenerateContextType;
-  destinationPath: string;
-  items: OasSchema | OasRef<"schema">;
-  /** The originating array schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<"schema">;
+  destinationPath: WorkspacePath;
+  schema: OasArray;
   modifiers: ZodModifiers;
   generatorKey: GeneratorKey;
   /** See `ToZodValue`. */
@@ -32,17 +30,17 @@ export class ZodArray extends TsSnippet {
   coerce: boolean;
 
   constructor(
-    { context, generatorKey, destinationPath, items, modifiers, schema, coerce = false }:
+    { context, generatorKey, destinationPath, modifiers, schema, coerce = false }:
       ZodArrayArgs,
   ) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() });
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() });
 
     this.modifiers = modifiers;
     this.coerce = coerce;
 
     this.items = toZodValue({
       destinationPath,
-      schema: items,
+      schema: schema.items,
       required: true,
       context,
       coerce,

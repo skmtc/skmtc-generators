@@ -3,25 +3,29 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { Maybe } from '@skmtc/core/Nothing'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
+import { ArktypeSyntax } from './ArktypeSyntax.ts'
 
 type ArktypeUnknownArgs = {
-  /** Originating schema node — for fine-grained attribution. */
-  schema?: OasSchema | OasRef<'schema'>
+  /** The originating schema node, for attribution. */
+  schema: OasSchema | OasRef<'schema'>
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   generatorKey: GeneratorKey
 }
 
 export class ArktypeUnknown extends TsSnippet {
   type = 'unknown' as const
-  stringSyntax = 'unknown'
-  atomicStringSyntax = 'unknown'
+  syntax: Maybe<ArktypeSyntax>
 
   constructor({ context, generatorKey, schema }: ArktypeUnknownArgs) {
-    super({ context, generatorKey, stackTrail: schema?.stackTrail.clone() })
+    super({ context, generatorKey, stackTrail: schema.stackTrail.clone() })
+
+    this.syntax = new ArktypeSyntax({ context, text: 'unknown' })
   }
 
   override toString(): string {
-    return JSON.stringify(this.stringSyntax)
+    return `${this.syntax}`
   }
 }

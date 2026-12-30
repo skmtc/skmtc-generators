@@ -1,3 +1,4 @@
+import type { Maybe } from '@skmtc/core/Nothing'
 import { PyClassValue, PySnippet } from '@skmtc/lang-python'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
@@ -6,10 +7,11 @@ import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import { BASE_MODEL_PATH, FieldNames } from './base.ts'
 import { PydanticExtraFields } from './PydanticExtraFields.ts'
 import { PydanticField } from './PydanticField.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type PydanticModelArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   objectSchema: OasObject
   generatorKey: GeneratorKey
 }
@@ -30,7 +32,7 @@ type PydanticModelArgs = {
  */
 export class PydanticModel extends PySnippet {
   fields: PydanticField[]
-  extraFields: PydanticExtraFields | undefined
+  extraFields: Maybe<PydanticExtraFields>
   // The type of each property by its key: the contract that peers read.
   properties: Record<string, TypeSystemValue>
   value: PyClassValue
@@ -44,7 +46,7 @@ export class PydanticModel extends PySnippet {
       stackTrail: objectSchema.stackTrail.clone(),
     })
 
-    const { properties, required, additionalProperties } = objectSchema
+    const { properties, required } = objectSchema
 
     this.fields = new FieldNames(Object.keys(properties)).all.map((
       { key, name },
@@ -68,19 +70,13 @@ export class PydanticModel extends PySnippet {
       this.fields.map((field) => [field.key, field.type]),
     )
 
-    this.extraFields = additionalProperties
-      ? new PydanticExtraFields({
-        context,
-        generatorKey,
-        destinationPath,
-        schema: additionalProperties,
-      })
-      : undefined
+    this.extraFields = objectSchema.additionalProperties.map((schema) =>
+      new PydanticExtraFields({ context, generatorKey, destinationPath, schema })
+    )
 
     this.value = new PyClassValue({
       bases: ['BaseModel'],
-      // `PyClassValue` takes the text itself, or `undefined` for none.
-      description: objectSchema.description.valueOr(undefined),
+      description: objectSchema.description,
       members: [...this.fields, this.extraFields],
     })
 

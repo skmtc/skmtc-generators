@@ -1,8 +1,8 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { Maybe } from '@skmtc/core/Nothing'
 import type { RefParts } from '@skmtc/core/refFns'
 import type { SchemaToValueFn } from '@skmtc/core/TypeSystem'
+import { nothing, Present } from '@skmtc/core/Nothing'
 import { createType } from '@skmtc/lang-erlang/createIdentifier'
 import { ErlangCall, ErlangRemoteCall } from '@skmtc/lang-erlang/ErlangCall'
 import { ErlangDefinition } from '@skmtc/lang-erlang/ErlangDefinition'
@@ -16,10 +16,11 @@ import { type ErlangJsonValue, toErlangJsonValue } from './ErlangJson.ts'
 import { ErlangJsonBase, FROM_JSON, JSON_VARIABLE, TYPE_NAME } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { ErlangJsonDecodeValue } from './ErlangJsonScalars.ts'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ConstructorArgs = {
   context: GenerateContextType
-  destinationPath: string
+  destinationPath: WorkspacePath
   ref: RefParts
   settings: ContentSettings<EnrichmentSchema>
 }
@@ -51,11 +52,7 @@ export class ErlangJsonProjection extends ErlangJsonBase {
     super({ context, ref, settings })
 
     const schema = context.resolveSchemaRefOnce(ref)
-    // A `$ref` has the description next to it as a string, and a schema
-    // has a `Maybe`.
-    const description = schema.isRef()
-      ? Maybe.fromUndefined(schema.description)
-      : schema.description
+    const { description } = schema
     const model = new ErlangLocalType(TYPE_NAME)
 
     this.doc = new ErlangDoc({ text: description, attribute: 'moduledoc' })
@@ -71,7 +68,7 @@ export class ErlangJsonProjection extends ErlangJsonBase {
 
     this.decode = new ErlangFunction({
       name: 'decode',
-      description: 'Reads a value of `t()` from JSON text.',
+      description: new Present('Reads a value of `t()` from JSON text.'),
       parameters: [
         new ErlangParameter({
           name: JSON_VARIABLE,
@@ -95,7 +92,7 @@ export class ErlangJsonProjection extends ErlangJsonBase {
 
     this.encode = new ErlangFunction({
       name: 'encode',
-      description: 'Writes a value of `t()` as JSON text.',
+      description: new Present('Writes a value of `t()` as JSON text.'),
       parameters: [new ErlangParameter({ name: 'Value', type: model })],
       result: new ErlangLocalType('iodata'),
       expressions: [
@@ -109,8 +106,7 @@ export class ErlangJsonProjection extends ErlangJsonBase {
 
     this.fromJson = new ErlangFunction({
       name: FROM_JSON,
-      description:
-        'Reads a value of `t()` from a value that `json:decode/1` gave.',
+      description: new Present('Reads a value of `t()` from a value that `json:decode/1` gave.'),
       parameters: [
         new ErlangParameter({
           name: JSON_VARIABLE,
@@ -127,17 +123,23 @@ export class ErlangJsonProjection extends ErlangJsonBase {
           context,
           identifier: createType(TYPE_NAME),
           value: this.type,
-          description: description.valueOr(''),
+          description,
         }),
         ...[this.decode, this.encode, this.fromJson].map((value) =>
-          new ErlangDefinition({ context, identifier: value.identifier, value })
+          new ErlangDefinition({
+            context,
+            identifier: value.identifier,
+            value,
+            // The function renders its own documentation.
+            description: nothing,
+          })
         ),
       ],
     })
   }
 
   // These two statics let another generator insert a schema with no
-  // `$ref` with `insertNormalizedModel`: the object of
+  // `$ref` with `insert`: the object of
   // `operation.toParametersObject()`, or a body that is an array or a
   // scalar. The parser makes each other inline object, enum and union a
   // component. The definition is a type in the module of the generator
