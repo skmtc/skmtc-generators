@@ -1,4 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
+import { List } from '@skmtc/core/List'
 import type { Maybe } from '@skmtc/core/Nothing'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { CliFlags } from './CliFlags.ts'
@@ -73,32 +74,80 @@ export class CliExitOverride extends TsSnippet {
   }
 }
 
-/** Arguments for {@link CliGlobalOption}. */
-type CliGlobalOptionArgs = {
+/** Arguments for {@link CliContextOption}. */
+type CliContextOptionArgs = {
   context: GenerateContextType
   /** The option's long name. */
   cliName: string
   /** One letter. */
   short: Maybe<string>
-  description: string
+  description: Maybe<string>
+  /** The environment variable that gives the value when the option is not given. */
+  env: string
 }
 
 /**
- * `.option('-a, --account <value>', "...")` on the program: one context
- * parameter (spec R8). Its environment variable is the fallback, read in M2.
+ * `.option('-a, --account <value>', "The account. (else CLOUDFLARE_ACCOUNT_ID)")`
+ * on the program: one context parameter (spec R8).
  */
-export class CliGlobalOption extends TsSnippet {
+export class CliContextOption extends TsSnippet {
   flags: CliFlags
-  description: string
+  /** The description, then the note of the environment variable, with a space between them. */
+  help: List<string | CliEnvNote>
 
-  constructor({ context, cliName, short, description }: CliGlobalOptionArgs) {
+  constructor({ context, cliName, short, description, env }: CliContextOptionArgs) {
     super({ context })
 
     this.flags = new CliFlags({ context, cliName, short, takesValue: true })
-    this.description = description
+    this.help = new List<string | CliEnvNote>([description, new CliEnvNote({ context, env })], ' ')
   }
 
   override toString(): string {
-    return `.option('${this.flags}', ${JSON.stringify(this.description)})`
+    return `.option('${this.flags}', ${JSON.stringify(this.help.toString())})`
+  }
+}
+
+/** Arguments for {@link CliEnvNote}. */
+type CliEnvNoteArgs = {
+  context: GenerateContextType
+  env: string
+}
+
+/** `(else CLOUDFLARE_ACCOUNT_ID)`: where a global option's value comes from when the option is not given. */
+class CliEnvNote extends TsSnippet {
+  env: string
+
+  constructor({ context, env }: CliEnvNoteArgs) {
+    super({ context })
+
+    this.env = env
+  }
+
+  override toString(): string {
+    return `(else ${this.env})`
+  }
+}
+
+/** Arguments for {@link CliBaseUrlOption}. */
+type CliBaseUrlOptionArgs = {
+  context: GenerateContextType
+  /** `<PREFIX>` of the environment variables. */
+  envPrefix: string
+}
+
+/** `.option('--base-url <value>', "...")` on the program: where the requests go. */
+export class CliBaseUrlOption extends TsSnippet {
+  envPrefix: string
+
+  constructor({ context, envPrefix }: CliBaseUrlOptionArgs) {
+    super({ context })
+
+    this.envPrefix = envPrefix
+  }
+
+  override toString(): string {
+    const help = `The API's base URL (else ${this.envPrefix}_BASE_URL, else the document's first server)`
+
+    return `.option('--base-url <value>', ${JSON.stringify(help)})`
   }
 }

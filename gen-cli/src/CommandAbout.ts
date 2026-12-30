@@ -3,6 +3,15 @@ import { Maybe, Present, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { Availability } from './enrichments.ts'
 
+/** The label of each stage in help. A command that is generally available has none. */
+const STAGE_LABELS: Readonly<Partial<Record<Availability, string>>> = {
+  alpha: '[alpha]',
+  beta: '[beta]',
+  preview: '[preview]',
+  deprecated: '[deprecated]',
+  legacy: '[legacy]',
+}
+
 /** Arguments for {@link CommandAbout}. */
 type CommandAboutArgs = {
   operation: OasOperation
@@ -28,10 +37,9 @@ export class CommandAbout {
 
   constructor({ operation, availability }: CommandAboutArgs) {
     const { summary, description } = operation
-    // A command that is generally available has no label of its stage.
     const label = availability
-      .map((value) => value === 'generally-available' ? nothing : `[${value}]`)
-      .or(operation.deprecated ? Maybe.fromUndefined('[deprecated]') : nothing)
+      .map((value) => Maybe.fromUndefined(STAGE_LABELS[value]))
+      .or(operation.deprecated ? Maybe.fromUndefined(STAGE_LABELS.deprecated) : nothing)
     const firstLine = description.map((text) => text.split('\n')[0])
     const line = summary.or(firstLine)
 

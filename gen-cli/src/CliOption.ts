@@ -34,9 +34,31 @@ export class CliNegation extends TsSnippet {
   }
 
   override toString(): string {
-    return this.negatable
-      ? `.addOption(new Option('--no-${this.cliName}', ${JSON.stringify(`Turn off --${this.cliName}.`)}))`
-      : ''
+    const help = `Turn off --${this.cliName}.`
+
+    return this.negatable ? `.addOption(new Option('--no-${this.cliName}', ${JSON.stringify(help)}))` : ''
+  }
+}
+
+/** Arguments for {@link CliDefaultNote}. */
+type CliDefaultNoteArgs = {
+  context: GenerateContextType
+  /** The schema's default. */
+  value: unknown
+}
+
+/** `(default: 5)`: the note of a default that help shows and the CLI does not send (spec R12). */
+class CliDefaultNote extends TsSnippet {
+  value: unknown
+
+  constructor({ context, value }: CliDefaultNoteArgs) {
+    super({ context })
+
+    this.value = value
+  }
+
+  override toString(): string {
+    return `(default: ${JSON.stringify(this.value)})`
   }
 }
 
@@ -53,7 +75,7 @@ type CliOptionHelpArgs = {
  */
 class CliOptionHelp extends TsSnippet {
   /** The description, then each note that applies, with a space between them. */
-  text: List<string>
+  text: List<string | CliDefaultNote>
 
   constructor({ context, field }: CliOptionHelpArgs) {
     super({ context })
@@ -65,7 +87,7 @@ class CliOptionHelp extends TsSnippet {
       field.description,
       field.location === 'body' && field.required ? '(required in the body)' : nothing,
       field.deprecated ? '(deprecated)' : nothing,
-      shownDefault.map((value) => `(default: ${JSON.stringify(value)})`),
+      shownDefault.map((value) => new CliDefaultNote({ context, value })),
     ], ' ')
   }
 

@@ -1,8 +1,8 @@
 import { List } from '@skmtc/core/List'
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import type { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
-import { CliDescription, CliExitOverride, CliGlobalOption } from './CliCalls.ts'
+import { CliBaseUrlOption, CliContextOption, CliDescription, CliExitOverride } from './CliCalls.ts'
 import { CliLazyChild } from './CliLazyChild.ts'
 import type { CliChild } from './base.ts'
 import { CliParent } from './CliParent.ts'
@@ -32,9 +32,9 @@ export class CliProgram extends CliParent<undefined> {
   about: Maybe<CliDescription>
   exitOverride: CliExitOverride
   /** Spec R26: the base URL, before its environment variable and `servers[0]`. */
-  baseUrl: CliGlobalOption
+  baseUrl: CliBaseUrlOption
   /** Spec R8: one global option for each context parameter. */
-  contextOptions: List<CliGlobalOption>
+  contextOptions: List<CliContextOption>
 
   constructor(args: IndexConstructorArgs) {
     const { context } = args
@@ -51,20 +51,10 @@ export class CliProgram extends CliParent<undefined> {
     this.version = settings.version
     this.about = settings.description.map((text) => new CliDescription({ context, text }))
     this.exitOverride = new CliExitOverride({ context, destinationPath })
-    this.baseUrl = new CliGlobalOption({
-      context,
-      cliName: 'base-url',
-      short: nothing,
-      description: `The API's base URL (else ${settings.envPrefix}_BASE_URL, else the document's first server)`,
-    })
+    this.baseUrl = new CliBaseUrlOption({ context, envPrefix: settings.envPrefix })
     this.contextOptions = new List(
       Object.values(settings.contextParameters).map(({ option, short, env, description }) =>
-        new CliGlobalOption({
-          context,
-          cliName: option,
-          short,
-          description: `${new List([description, `(else ${env})`], ' ')}`,
-        })
+        new CliContextOption({ context, cliName: option, short, description, env })
       ),
       '\n  ',
     )
