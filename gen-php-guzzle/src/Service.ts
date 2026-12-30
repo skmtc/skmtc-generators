@@ -46,7 +46,10 @@ export class Service extends ServiceBase {
 
     const { context, params } = args
 
-    this.accessor = new ServiceAccessor(params)
+    this.accessor = new ServiceAccessor({
+      accessor: params.accessor,
+      className: this.settings.identifier.name,
+    })
 
     this.description = Maybe.fromUndefined(
       context.document.value.tags.find(({ name }) =>

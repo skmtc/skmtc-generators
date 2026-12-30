@@ -608,3 +608,53 @@ Deno.test('two tags that give one service are one service', () => {
     1,
   )
 })
+
+Deno.test('a model with the name of a service and one with the name of Api: each class is in the file of its name', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        get: {
+          tags: ['pets'],
+          responses: {
+            '200': {
+              description: 'ok',
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/PetsService' } },
+              },
+            },
+          },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        PetsService: { type: 'object', properties: { name: { type: 'string' } } },
+        Api: { type: 'object', properties: { name: { type: 'string' } } },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('error'), false)
+
+  // The models have the names first. `javac` refuses a public class in a
+  // file of another name.
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'api/Api.java',
+    'api/Api2.java',
+    'api/PetsService.java',
+    'api/PetsService2.java',
+  ])
+  assertStringIncludes(artifacts['api/PetsService2.java'], 'public final class PetsService2 {')
+  assertStringIncludes(artifacts['api/PetsService2.java'], 'public PetsService2(ApiClient client) {')
+  assertStringIncludes(artifacts['api/PetsService2.java'], 'public PetsService getApiPets()')
+  assertStringIncludes(artifacts['api/Api2.java'], 'public Api2(ApiClient client) {')
+  assertStringIncludes(
+    artifacts['api/Api2.java'],
+    `  public PetsService2 pets() {
+    return new PetsService2(client);
+  }`,
+  )
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})

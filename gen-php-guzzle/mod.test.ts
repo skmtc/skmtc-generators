@@ -8,8 +8,10 @@
  * `test/sdk.php` and `test/wire.php` call this same output against a fake
  * server.
  */
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { edge } from '@skmtc/test-support/documents/edge.php-guzzle'
+import { Service } from './src/Service.ts'
 import { generate } from './test/generate.ts'
 import { petstore } from '@skmtc/test-support/documents/petstore'
 
@@ -654,5 +656,50 @@ Deno.test('a JSON response with no schema gives a method that returns the decode
         );
     }
 `,
+  )
+})
+
+Deno.test('a model with the name of a service is in another namespace, and each class is in the file of its name', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        get: {
+          tags: ['pets'],
+          responses: {
+            '200': {
+              description: 'ok',
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/PetsService' } },
+              },
+            },
+          },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        PetsService: { type: 'object', properties: { name: { type: 'string' } } },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
+
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'src/Api/Client.php',
+    'src/Api/PetsService.php',
+    'src/Model/PetsService.php',
+  ])
+
+  // A name with a counter gives the file of that name.
+  assertEquals(
+    Service.toExportPath({
+      params: { className: 'PetsService', accessor: 'pets' },
+      toWorkspacePath: (path) => normalizeWorkspacePath(path),
+      name: 'PetsService2',
+    }),
+    '@/Api/PetsService2.php',
   )
 })

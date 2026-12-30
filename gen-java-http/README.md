@@ -220,8 +220,11 @@ Jackson throws one when it cannot read a body. The `HttpClient` throws an
   message is `Registered definition mismatch`.
 - `/orders` beside `/orders/` is such a pair. `/a/{user_id}` beside
   `/a/{user-id}` is one too.
-- A component named `Api`, `ApiClient`, `ApiRequest`, `ApiException` or as a
-  service (`PetsService`) has the file of that class.
+- A component can have the name of a service (`PetsService`) or the name `Api`.
+  The class of the SDK then gets a number and a file of that name
+  (`PetsService2.java`, `Api2.java`). The run gives a `DUPLICATE_NAME` warning.
+- A component named `ApiClient`, `ApiRequest` or `ApiException` has the file of
+  that hand-written class.
 - See the limits of `@skmtc/gen-java-jackson` for the names of models.
 
 ## Change what it writes

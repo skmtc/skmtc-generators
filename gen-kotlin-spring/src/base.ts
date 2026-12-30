@@ -71,15 +71,6 @@ export const toApiExportPath = (tag: string, basePackage: string): string => {
 }
 
 /**
- * The implementation scaffold's export path — the same package as the tag
- * file, so the class needs no import of the interface it implements, and its
- * own file so the class of one tag can be copied out at a time.
- */
-export const toServiceImplementationExportPath = (tag: string, basePackage: string): string => {
-  return toExportPathInPackage(basePackage, toServiceImplementationName(tag))
-}
-
-/**
  * The method name the service, the controller and the scaffold share: the
  * consumer's `serviceMethodName` rename, else `<method><Path>`. One function,
  * so the declaration and the delegation call stay in lockstep.
@@ -120,13 +111,18 @@ export const SpringControllerClassBase = toKtIndexBase<SpringControllerMethod, T
     toWorkspacePath(toApiExportPath(params.tag, params.basePackage))
 })
 
-/** The base of `class Default<Tag>Service`, in a file of its own. */
+/**
+ * The base of `class Default<Tag>Service`. It is in the package of the tag
+ * file, so the class needs no import of the interface it implements. It has a
+ * file of its own, with the name of the class, so the class of one tag can be
+ * copied out at a time.
+ */
 export const SpringServiceImplementationBase = toKtIndexBase<SpringImplementationMethod, TagParams>({
   id: denoJson.name,
   toIdentifierName: ({ params }) => toServiceImplementationName(params.tag),
   toIdentifierType: () => ({ type: 'class' }),
-  toExportPath: ({ params, toWorkspacePath }) =>
-    toWorkspacePath(toServiceImplementationExportPath(params.tag, params.basePackage))
+  toExportPath: ({ params, name, toWorkspacePath }) =>
+    toWorkspacePath(toExportPathInPackage(params.basePackage, name))
 })
 
 /** The file of the two error classes: `<basePackage>/ApiError.generated.kt`. */

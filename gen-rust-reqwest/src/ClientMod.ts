@@ -1,4 +1,4 @@
-import type { ToIndexExportPathArgs } from '@skmtc/core/toIndexBase'
+import type { ToParamsExportPathArgs } from '@skmtc/core/toParamsProjectionBase'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { ClientMethodsBase, ROOT_MODULE_PATH } from './base.ts'
 
@@ -18,6 +18,6 @@ import { ClientMethodsBase, ROOT_MODULE_PATH } from './base.ts'
  * its `mod.rs` and from no other file.
  */
 export class ClientMod extends ClientMethodsBase {
-  static override toExportPath = ({ toWorkspacePath }: ToIndexExportPathArgs): WorkspacePath =>
+  static override toExportPath = ({ toWorkspacePath }: ToParamsExportPathArgs): WorkspacePath =>
     toWorkspacePath(ROOT_MODULE_PATH, { suffix: false })
 }

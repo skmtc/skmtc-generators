@@ -80,8 +80,6 @@ export class OperationService {
   accessor: string
   /** The class: `PetsService`. No hand-written class ends with `Service`. */
   className: string
-  /** The file of the class, which holds its methods. */
-  path: string
 
   constructor(tag: string) {
     this.tag = tag
@@ -90,7 +88,6 @@ export class OperationService {
 
     this.accessor = clientMembers.has(accessor) ? `${accessor}_api` : accessor
     this.className = `${new RubyName(this.tag).toConstant()}Service`
-    this.path = `@/${new RubyName(this.className).toFileName()}.rb`
   }
 }
 
@@ -120,8 +117,8 @@ export const ServiceBase = toRubyIndexBase<ServiceMethod, ServiceParams>({
   id: denoJson.name,
   toIdentifierName: ({ params }) => params.className,
   toIdentifierType: () => ({ type: 'class', typeName: SERVICE_BASE }),
-  toExportPath: ({ params, toWorkspacePath }) =>
-    toWorkspacePath(`@/${new RubyName(params.className).toFileName()}.rb`),
+  toExportPath: ({ name, toWorkspacePath }) =>
+    toWorkspacePath(`@/${new RubyName(name).toFileName()}.rb`),
 })
 
 /** The base of the module of the services: the Index that holds the service of each tag. */

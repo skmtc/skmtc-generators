@@ -312,3 +312,50 @@ Deno.test('a tag with only query operations claims no service name', () => {
     true
   )
 })
+
+Deno.test('a model with the name of a scaffold: the scaffold has a counter, and is in the file of its name', () => {
+  const { artifacts, manifest } = toArtifacts({
+    traceId: 'gen-kotlin-spring-implementation-model-name',
+    spanId: 'test',
+    startAt: Date.now(),
+    document: {
+      type: 'oas',
+      value: {
+        ...documentObject,
+        components: {
+          schemas: {
+            ...documentObject.components?.schemas,
+            DefaultUsersService: { type: 'object', properties: { name: { type: 'string' } } }
+          }
+        }
+      }
+    },
+    settings: {
+      basePath: './server/src/main/kotlin',
+      enrichments: {
+        '@skmtc/gen-kotlin-spring': {
+          _generator: { basePackage: 'com.example.api', emitServiceImplementations: true }
+        },
+        // The models are in the package of the services.
+        '@skmtc/gen-kotlin-jackson': { _generator: { basePackage: 'com.example.api' } }
+      }
+    },
+    stackTrail: new StackTrail([]),
+    silent: true,
+    toGeneratorConfigMap: () => ({
+      // @ts-expect-error - entry vs the generic config map (the known variance gap)
+      '@skmtc/gen-kotlin-spring': springEntry,
+      // @ts-expect-error - entry vs the generic config map (the known variance gap)
+      '@skmtc/gen-kotlin-jackson': kotlinEntry
+    })
+  })
+
+  const folder = 'server/src/main/kotlin/com/example/api'
+
+  assertNoResultErrors(manifest)
+  assertStringIncludes(artifacts[`${folder}/DefaultUsersService.generated.kt`], 'data class DefaultUsersService(')
+  assertStringIncludes(
+    artifacts[`${folder}/DefaultUsersService2.generated.kt`],
+    'class DefaultUsersService2 : UsersService {'
+  )
+})

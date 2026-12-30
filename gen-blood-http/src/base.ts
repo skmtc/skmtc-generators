@@ -50,8 +50,8 @@ export const ApiServiceBase = toBloodIndexBase<ApiOperation, ServiceParams>({
   id: denoJson.name,
   toIdentifierName: ({ params }) => params.name,
   toIdentifierType: () => ({ type: 'service' }),
-  toExportPath: ({ params, toWorkspacePath }) =>
-    toWorkspacePath(`@/${new BloodName(params.name).toFileName()}.blood`),
+  toExportPath: ({ name, toWorkspacePath }) =>
+    toWorkspacePath(`@/${new BloodName(name).toFileName()}.blood`),
 })
 
 /** The trait of a type that a URL or a header can hold. */

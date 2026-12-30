@@ -78,8 +78,8 @@ export const DATA_NAME = 'data'
 export const RESERVED_NAMES: readonly string[] = [BODY_NAME, DATA_NAME]
 
 /**
- * The service of a tag: what the tag gives to the class of the service,
- * to its file, and to the method of the client that returns it.
+ * The service of a tag: what the tag gives to the class of the service and
+ * to the method of the client that returns it.
  *
  * The suffix `Service` keeps the class apart from the client and from the
  * two hand-written classes.
@@ -88,15 +88,12 @@ export class OperationService {
   tag: string
   /** The class: `PetsService`. */
   className: string
-  /** The file, named after the class, as PSR-4 wants. */
-  path: string
   /** The method of the client: `$client->pets()`. */
   accessor: string
 
   constructor(tag: string) {
     this.tag = tag
     this.className = new PhpName(this.tag).with('service').toClassName()
-    this.path = `@/${API_FOLDER}/${this.className}.php`
     this.accessor = new PhpName(this.tag).toVariableName()
   }
 }
@@ -127,8 +124,7 @@ export const ServiceBase = toPhpIndexBase<ServiceMethod, ServiceParams>({
   id: GENERATOR_ID,
   toIdentifierName: ({ params }) => params.className,
   toIdentifierType: () => finalReadonlyClass,
-  toExportPath: ({ params, toWorkspacePath }) =>
-    toWorkspacePath(`@/${API_FOLDER}/${params.className}.php`),
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${API_FOLDER}/${name}.php`),
 })
 
 /** The base of the client: the Index that holds the service of each tag. */
@@ -136,7 +132,7 @@ export const ClientBase = toPhpIndexBase<Service>({
   id: GENERATOR_ID,
   toIdentifierName: () => CLIENT_NAME,
   toIdentifierType: () => finalReadonlyClass,
-  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(`@/${API_FOLDER}/${CLIENT_NAME}.php`),
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${API_FOLDER}/${name}.php`),
 })
 
 /**

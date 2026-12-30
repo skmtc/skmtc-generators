@@ -679,3 +679,50 @@ Deno.test('the two copies of the hand-written OMIT are the same file', async () 
     ),
   )
 })
+
+Deno.test('a model with the name of a service: the service has a counter, and is in the file of its name', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Names', version: '1.0.0' },
+    paths: {
+      '/pets': {
+        get: {
+          tags: ['pets'],
+          responses: {
+            '200': {
+              description: 'ok',
+              content: {
+                'application/json': { schema: { $ref: '#/components/schemas/PetsService' } },
+              },
+            },
+          },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        PetsService: { type: 'object', properties: { name: { type: 'string' } } },
+      },
+    },
+  })
+
+  assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
+
+  assertEquals(Object.keys(artifacts).toSorted(), [
+    'pet_store/models.generated.rb',
+    'pet_store/models/pets_service.generated.rb',
+    'pet_store/pets_service2.generated.rb',
+    'pet_store/services.generated.rb',
+  ])
+
+  assertStringIncludes(
+    artifacts['pet_store/pets_service2.generated.rb'],
+    'class PetsService2 < Service',
+  )
+  // The module loads the file of the class.
+  assertStringIncludes(
+    artifacts['pet_store/services.generated.rb'],
+    'autoload :PetsService2, ::File.expand_path("pets_service2.generated.rb", __dir__)',
+  )
+  assertStringIncludes(JSON.stringify(manifest.parseIssues), 'DUPLICATE_NAME')
+})

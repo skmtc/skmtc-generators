@@ -15,9 +15,6 @@ import type { ServiceMethod } from './ServiceMethod.ts'
 // start from). The files of one folder are one package, and refer to each
 // other with no import.
 
-/** The file of the trait that holds one service for each tag, before the suffix of generated files. */
-const SERVICES_PATH = '@/Services.scala'
-
 /** The trait that the hand-written `Client` extends: `client.pets`. */
 export const SERVICES_NAME = 'Services'
 
@@ -106,7 +103,7 @@ export const ServiceBase = toScalaIndexBase<ServiceMethod, ServiceParams>({
   id: denoJson.name,
   toIdentifierName: ({ params }) => params.serviceName,
   toIdentifierType: () => ({ type: 'class' }),
-  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(`@/${params.serviceName}.scala`),
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${name}.scala`),
 })
 
 /** The base of the trait of the services: the Index that holds the service of each tag. */
@@ -114,7 +111,7 @@ export const ServicesBase = toScalaIndexBase<Service>({
   id: denoJson.name,
   toIdentifierName: () => SERVICES_NAME,
   toIdentifierType: () => ({ type: 'trait' }),
-  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(SERVICES_PATH),
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${name}.scala`),
 })
 
 /**

@@ -1,11 +1,11 @@
 {
-  "functions": 67,
+  "functions": 66,
   "mean": 1.3,
   "max": 4,
   "over": 0,
   "router": null,
   "outsideClass": {
-    "allowed": 30,
+    "allowed": 29,
     "other": [
       "lib.ts: isSpringMethod",
       "methodBase.ts: toIdentifierName",

@@ -51,8 +51,8 @@ export const RESERVED_NAMES: readonly string[] = [
 ]
 
 /**
- * A tag, and each name that comes from it. The class of a service, its
- * file and its property of the client read the same names from here.
+ * A tag, and each name that comes from it. The class of a service and its
+ * property of the client read the same names from here.
  */
 export class OperationTag {
   /** The tag as the document writes it: `pets`. */
@@ -67,15 +67,12 @@ export class OperationTag {
   fieldName: string
   /** The class of the service: `PetsService`. */
   serviceName: string
-  /** The file of the service, which holds its class and its methods. */
-  servicePath: string
 
   constructor(name: string) {
     this.name = name
     this.accessorName = new CsName(this.name).toPascal()
     this.serviceName = `${this.accessorName}Service`
     this.fieldName = new CsName(this.serviceName).toField()
-    this.servicePath = `@/${this.serviceName}.cs`
   }
 }
 
@@ -127,7 +124,7 @@ export const ServiceBase = toCsIndexBase<ServiceMethod, ServiceParams>({
   id: denoJson.name,
   toIdentifierName: ({ params }) => params.serviceName,
   toIdentifierType: () => ({ type: 'class' }),
-  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(`@/${params.serviceName}.cs`),
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${name}.cs`),
 })
 
 /**

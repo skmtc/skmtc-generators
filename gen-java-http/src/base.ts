@@ -17,9 +17,6 @@ import type { ServiceMethod } from './ServiceMethod.ts'
 /** The class that gives one service for each tag: `new Api(client).pets()`. */
 export const API_NAME = 'Api'
 
-/** The file of the class that gives the services. A public type is in the file of its name. */
-export const API_PATH = `@/${API_NAME}.java`
-
 /** The doc comment of the class that gives the services. */
 export const API_DESCRIPTION = 'The services of the API: one for each tag.'
 
@@ -96,19 +93,16 @@ export const toBodyParameterName = (modelName: string): string =>
  * |---|---|
  * | `accessorName` | `petStore`, the method of `Api` that gives the service |
  * | `serviceName` | `PetStoreService`, the class |
- * | `servicePath` | `@/PetStoreService.java`, the file of the class |
  */
 export class ServiceTag {
   tag: string
   accessorName: string
   serviceName: string
-  servicePath: string
 
   constructor(tag: string) {
     this.tag = tag
     this.accessorName = new JavaName(this.tag).toMemberName()
     this.serviceName = new JavaName(this.tag, SERVICE).toTypeName()
-    this.servicePath = `@/${this.serviceName}.java`
   }
 }
 
@@ -135,8 +129,8 @@ export const ApiBase = toJavaIndexBase<Service>({
   id: denoJson.name,
   toIdentifierName: () => API_NAME,
   toIdentifierType: () => ({ type: 'type' }),
-  // A public type is in the file of its name, so the name of the file is fixed.
-  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(API_PATH, { suffix: false }),
+  // A public type is in the file of its name, so the file gets no suffix.
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${name}.java`, { suffix: false }),
 })
 
 /** The base of the service of a tag: an Index, a class that holds a method for each operation. */
@@ -144,7 +138,7 @@ export const ServiceBase = toJavaIndexBase<ServiceMethod, ServiceParams>({
   id: denoJson.name,
   toIdentifierName: ({ params }) => params.serviceName,
   toIdentifierType: () => ({ type: 'type' }),
-  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(`@/${params.serviceName}.java`),
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${name}.java`),
 })
 
 /**

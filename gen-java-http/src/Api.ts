@@ -14,7 +14,6 @@ import {
 } from '@skmtc/lang-java/JavaStatement'
 import {
   API_DESCRIPTION,
-  API_NAME,
   ApiBase,
   CLIENT_NAME,
   CLIENT_TYPE,
@@ -52,15 +51,17 @@ export class Api extends ApiBase {
   constructor(args: IndexConstructorArgs) {
     super(args)
 
+    const { name } = this.settings.identifier
+
     this.declaration = new JavaClass({
-      name: API_NAME,
+      name,
       javadoc: new Present(
         new JavaDoc({ text: new Present(API_DESCRIPTION), returns: nothing }),
       ),
       members: [
         new JavaField({ name: CLIENT_NAME, type: CLIENT_TYPE }),
         new JavaConstructor({
-          name: API_NAME,
+          name,
           parameters: [
             new JavaParameter({ name: CLIENT_NAME, type: CLIENT_TYPE }),
           ],

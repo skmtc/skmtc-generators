@@ -47,7 +47,10 @@ export class Service extends ServiceBase {
 
     const { name } = this.settings.identifier
 
-    this.accessor = new ServiceAccessor(args.params)
+    this.accessor = new ServiceAccessor({
+      accessorName: args.params.accessorName,
+      serviceName: name,
+    })
 
     this.declaration = new JavaClass({
       name,

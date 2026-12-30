@@ -442,7 +442,9 @@ Deno.test('a service named as a model gets a number, and the client reads the se
     },
   })
 
-  assertStringIncludes(artifacts['api/PetsService.generated.scala'], 'final class PetsService2(client: Client):')
+  // The model has the name first, and each class is in the file of its name.
+  assertStringIncludes(artifacts['api/PetsService.generated.scala'], 'case class PetsService(')
+  assertStringIncludes(artifacts['api/PetsService2.generated.scala'], 'final class PetsService2(client: Client):')
   assertStringIncludes(
     artifacts['api/Services.generated.scala'],
     'lazy val pets: PetsService2 = PetsService2(this)',

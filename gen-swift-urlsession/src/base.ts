@@ -201,7 +201,7 @@ export const ServiceBase = toSwiftIndexBase<ServiceMethod, ServiceParams>({
   id: denoJson.name,
   toIdentifierName: ({ params }) => params.serviceName,
   toIdentifierType: () => ({ type: 'struct' }),
-  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(`@/${params.serviceName}.swift`),
+  toExportPath: ({ name, toWorkspacePath }) => toWorkspacePath(`@/${name}.swift`),
 })
 
 /** The base of the method of an operation. It has no file of its own: the entry inserts it into its service. */
