@@ -134,6 +134,11 @@ Per-operation config under
   (`getCreditNotesId` → `getCreditNote`); applies to the service
   declaration AND the controller delegation in lockstep.
 
+Write the settings of an operation below `main` only. Spring takes one
+handler for a route, so an operation has one method. The run reports
+another variant as `notSupported` in `manifest.results`, and writes
+nothing for it.
+
 ## Consumer setup (Jackson end-to-end)
 
 - `spring-boot-starter-web` — keep `spring-boot-starter-json`; Jackson

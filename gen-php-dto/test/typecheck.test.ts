@@ -7,7 +7,7 @@
  * the default test task does not grant, and `php` on the PATH.
  */
 import { assertEquals } from '@std/assert'
-import { cakeShopMainDocument, checkPhp } from '@skmtc/test-support'
+import { cakeShopMainDocument, checkPhp, toModelPatternDocument } from '@skmtc/test-support'
 import { formsFixture, namesFixture } from '@skmtc/test-support/documents/fixtures.php-dto'
 import { generate } from './generate.ts'
 
@@ -84,6 +84,18 @@ Deno.test({
 
     // A failed run renders no files, and nothing then fails the check.
     assertEquals(Object.keys(artifacts).length, 26)
+
+    assertEquals(await checkPhp({ artifacts }), [])
+  },
+})
+
+Deno.test({
+  name: 'typecheck - two models that give one name compile, each in the file of its name',
+  ignore: Deno.env.get('TYPECHECK') !== '1',
+  fn: async () => {
+    const { artifacts } = generate(toModelPatternDocument('model-names-clash-after-change-of-case'))
+
+    assertEquals(Object.keys(artifacts).length, 4)
 
     assertEquals(await checkPhp({ artifacts }), [])
   },

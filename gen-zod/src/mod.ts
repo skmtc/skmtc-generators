@@ -19,6 +19,12 @@ export const zodEntry = toModelEntry<EnrichmentSchema>({
   id: denoJson.name,
   toEnrichmentSchema,
   projections: zodProjections,
+  // Only `main`: a model has one schema. Each reference to a model names
+  // the schema of `main`, and the one setting of a model is its name. The
+  // run reports another variant as `notSupported`.
+  isSupported({ variant }) {
+    return variant === "main";
+  },
   transform({ context, ref }) {
     context.insert({ projection: ZodProjection, ref });
   },

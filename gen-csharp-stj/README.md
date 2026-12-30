@@ -333,7 +333,7 @@ shows what this generator writes for each OpenAPI edge case.
   | A model and a type of .NET | A component `Guid`, `Uri` or `JsonElement` | The model hides the type of .NET in the namespace, and the compiler reports it |
 
   When two models get one C# name, the engine gives the second a number
-  (`Pet2`). The second record is then in the file of the first.
+  (`Pet2`). The second record is then in a file of that name.
 - A model named as a type of .NET in the signatures of an SDK on `HttpClient`
   gets the suffix `Model`: `Task` is `TaskModel`. Real documents have a
   component `Task`, and it would hide the `Task` that each method returns. The

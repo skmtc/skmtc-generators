@@ -1,6 +1,6 @@
 {
-  "functions": 55,
-  "mean": 1.87,
+  "functions": 56,
+  "mean": 1.86,
   "max": 12,
   "over": 1,
   "router": {
@@ -8,7 +8,7 @@
     "score": 14
   },
   "outsideClass": {
-    "allowed": 7,
+    "allowed": 8,
     "other": [
       "ArktypeObject.ts: toKeySyntax",
       "ArktypeString.ts: toContent",

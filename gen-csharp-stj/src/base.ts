@@ -132,10 +132,10 @@ export const CsStjBase = toCsModelProjectionBase<EnrichmentSchema>({
     return { type: kind ?? 'record' }
   },
 
-  // One file for each model, named after its type, at the top of the project.
-  toExportPath({ ref, enrichments, variant, toWorkspacePath }): WorkspacePath {
-    const name = this.toIdentifierName({ ref, enrichments, variant })
-
+  // One file for each model, named after its type, at the top of the
+  // project. `name` is the name that the run gave the model, with its
+  // counter when two schemas ask for one type (`CakeBox2`).
+  toExportPath({ name, toWorkspacePath }): WorkspacePath {
     return toWorkspacePath(`@/${name}.cs`)
   },
 })

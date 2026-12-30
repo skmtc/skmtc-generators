@@ -1,6 +1,6 @@
 {
-  "functions": 54,
-  "mean": 2.43,
+  "functions": 55,
+  "mean": 2.4,
   "max": 7,
   "over": 0,
   "router": {
@@ -8,7 +8,7 @@
     "score": 17
   },
   "outsideClass": {
-    "allowed": 7,
+    "allowed": 8,
     "other": [
       "Zod.ts: appliesDefaults",
       "Zod.ts: toDefaultValue",

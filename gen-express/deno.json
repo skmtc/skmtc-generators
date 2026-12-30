@@ -1,12 +1,12 @@
 {
   "name": "@skmtc/gen-express",
-  "version": "0.4.0",
+  "version": "0.5.1",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-valibot": "jsr:@skmtc/gen-valibot@0.5.0",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.4.0",
-    "@skmtc/core": "jsr:@skmtc/core@0.86.0",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.22.0"
+    "@skmtc/gen-valibot": "jsr:@skmtc/gen-valibot@0.6.1",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.5.1",
+    "@skmtc/core": "jsr:@skmtc/core@0.87.0",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.23.0"
   },
   "tasks": {
     "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",

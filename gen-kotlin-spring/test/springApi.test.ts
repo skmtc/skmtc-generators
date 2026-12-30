@@ -324,6 +324,23 @@ Deno.test('serviceMethodName enrichment renames the seam and the delegation in l
   assertEquals(usersApi.includes('getUsersId'), false)
 })
 
+Deno.test('a variant other than main is not supported: an operation has one method', () => {
+  const { artifacts, manifest } = runFixture({
+    springEnrichment: {
+      _generator: { basePackage: 'com.example.spring' },
+      '/users/{id}': { get: { main: {}, short: { serviceMethodName: 'getShortUser' } } }
+    }
+  })
+
+  const usersApi = artifacts['server/src/main/kotlin/com/example/spring/UsersApi.generated.kt']
+
+  // The trap: a second `@GetMapping("/users/{id}")`, which Spring refuses at startup.
+  assertEquals(usersApi.split('@GetMapping("/users/{id}")').length - 1, 1)
+  assertEquals(usersApi.includes('getShortUser'), false)
+  // The trap: `success` for a variant with no output.
+  assertStringIncludes(JSON.stringify(manifest.results), '"main":"success","short":"notSupported"')
+})
+
 Deno.test('the error channel renders once: ApiError + advice, byte-pinned', () => {
   const { artifacts } = runFixture()
 

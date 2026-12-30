@@ -1,6 +1,6 @@
 {
-  "functions": 54,
-  "mean": 1.69,
+  "functions": 55,
+  "mean": 1.67,
   "max": 4,
   "over": 0,
   "router": {
@@ -8,7 +8,7 @@
     "score": 16
   },
   "outsideClass": {
-    "allowed": 8,
+    "allowed": 9,
     "other": [
       "TsInteger.ts: toContent",
       "TsObject.ts: toPropertyValues",
