@@ -1,13 +1,13 @@
 {
   "name": "@skmtc/gen-shadcn-table",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.4.0",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.4.0",
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.8.0",
-    "@skmtc/core": "jsr:@skmtc/core@0.86.0",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.22.0"
+    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.5.0",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.5.0",
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.9.0",
+    "@skmtc/core": "jsr:@skmtc/core@0.87.0",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.23.0"
   },
   "tasks": {
     "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",

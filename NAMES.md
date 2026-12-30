@@ -12,7 +12,7 @@ Skmtc with each pattern once. [The list of patterns](https://github.com/skmtc/sk
 pattern has and why it needs care. Each generator runs over a document with
 only that pattern, in OpenAPI 3.1.
 
-Record: `jsr:@skmtc/core@0.86.0` and `jsr:@skmtc/cake-shop@0.5.0`.
+Record: `jsr:@skmtc/core@0.87.0` and `jsr:@skmtc/cake-shop@0.5.0`.
 
 ## States
 
