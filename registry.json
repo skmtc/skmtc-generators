@@ -3384,7 +3384,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-shadcn-form",
-          "version": "0.4.1",
+          "version": "0.5.0",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.85.0",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.0",
@@ -3531,7 +3531,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-shadcn-select",
-          "version": "0.4.1",
+          "version": "0.5.0",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.85.0",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.0",
@@ -3582,19 +3582,19 @@
           "target": "~/gen-shadcn-select/src/ListAccess.ts"
         },
         {
-          "path": "gen-shadcn-select/src/PathParamArgument.ts",
+          "path": "gen-shadcn-select/src/ParamArgument.ts",
           "type": "registry:file",
-          "target": "~/gen-shadcn-select/src/PathParamArgument.ts"
+          "target": "~/gen-shadcn-select/src/ParamArgument.ts"
         },
         {
-          "path": "gen-shadcn-select/src/PathParams.ts",
+          "path": "gen-shadcn-select/src/ParamsIntersection.ts",
           "type": "registry:file",
-          "target": "~/gen-shadcn-select/src/PathParams.ts"
+          "target": "~/gen-shadcn-select/src/ParamsIntersection.ts"
         },
         {
-          "path": "gen-shadcn-select/src/PathParamsIntersection.ts",
+          "path": "gen-shadcn-select/src/RequiredParams.ts",
           "type": "registry:file",
-          "target": "~/gen-shadcn-select/src/PathParamsIntersection.ts"
+          "target": "~/gen-shadcn-select/src/RequiredParams.ts"
         },
         {
           "path": "gen-shadcn-select/src/ShadcnSelectField.ts",
@@ -3643,7 +3643,7 @@
       "meta": {
         "skmtc": {
           "id": "@skmtc/gen-shadcn-table",
-          "version": "0.4.1",
+          "version": "0.5.0",
           "imports": {
             "@skmtc/core": "jsr:@skmtc/core@0.85.0",
             "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.0",
@@ -3699,19 +3699,19 @@
           "target": "~/gen-shadcn-table/src/ListAccess.ts"
         },
         {
-          "path": "gen-shadcn-table/src/PathParamArgument.ts",
+          "path": "gen-shadcn-table/src/ParamArgument.ts",
           "type": "registry:file",
-          "target": "~/gen-shadcn-table/src/PathParamArgument.ts"
+          "target": "~/gen-shadcn-table/src/ParamArgument.ts"
         },
         {
-          "path": "gen-shadcn-table/src/PathParams.ts",
+          "path": "gen-shadcn-table/src/ParamsParameter.ts",
           "type": "registry:file",
-          "target": "~/gen-shadcn-table/src/PathParams.ts"
+          "target": "~/gen-shadcn-table/src/ParamsParameter.ts"
         },
         {
-          "path": "gen-shadcn-table/src/PathParamsParameter.ts",
+          "path": "gen-shadcn-table/src/RequiredParams.ts",
           "type": "registry:file",
-          "target": "~/gen-shadcn-table/src/PathParamsParameter.ts"
+          "target": "~/gen-shadcn-table/src/RequiredParams.ts"
         },
         {
           "path": "gen-shadcn-table/src/ShadcnTable.ts",
