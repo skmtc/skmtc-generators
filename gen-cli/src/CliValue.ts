@@ -1,11 +1,8 @@
 import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasSchema } from '@skmtc/core/OasSchema'
-import type { OasUnion } from '@skmtc/core/OasUnion'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
-import { match, P } from 'ts-pattern'
 import type { CliField } from './CliField.ts'
-import { UnionMembers } from './BodyShape.ts'
 import type { FromFile, Scalar } from './enrichments.ts'
 import { LIB_PARSE } from './paths.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
@@ -227,7 +224,13 @@ const toSchemaValue = ({ context, destinationPath, schema, inBody }: ToSchemaVal
       // Spec R11: a value with no type can be a string, so text that is not JSON is the string.
       return new CliParsedValue({ ...at, kind: 'json', parser: 'parseJsonOrText' })
     case 'union':
-      return toUnionValue({ ...at, union: schema })
+      // A union takes JSON. With a string member, text that is not JSON is the
+      // string, so `--mode auto` works without quotes.
+      return new CliParsedValue({
+        ...at,
+        kind: 'json',
+        parser: schema.members.some((member) => member.resolve().type === 'string') ? 'parseJsonOrText' : 'parseJson',
+      })
     case 'object':
     case 'intersection':
       return new CliParsedValue({ ...at, kind: 'json', parser: 'parseJson' })
@@ -237,51 +240,4 @@ const toSchemaValue = ({ context, destinationPath, schema, inBody }: ToSchemaVal
       throw new Error(`no value kind for the schema ${JSON.stringify(unhandled)}`)
     }
   }
-}
-
-/** Arguments for {@link toUnionValue}. */
-type ToUnionValueArgs = {
-  context: GenerateContextType
-  destinationPath: WorkspacePath
-  union: OasUnion
-}
-
-/**
- * How a union takes its value (spec R11). When every member has one type, the
- * union takes that type, as cf reads it: `--parent-id null` sends the string
- * `null`. All string enums take all their values as choices. A union of
- * other types takes JSON; with a string member, text that is not JSON is the
- * string, so `--mode auto` works without quotes.
- */
-const toUnionValue = ({ context, destinationPath, union }: ToUnionValueArgs): CliValue => {
-  const at = { context, destinationPath }
-  const members = new UnionMembers({ union, depth: 0 }).schemas
-  const every = (types: readonly string[]): boolean =>
-    members.length > 0 && members.every(({ type }) => types.includes(type))
-  const enums = members.map((member) =>
-    match(member)
-      .with({ type: 'string', enums: { inner: P.array() } }, ({ enums }) => enums.inner)
-      .otherwise(() => undefined)
-  )
-
-  return match(members)
-    .returnType<CliValue>()
-    .when(
-      () => every(['string']),
-      () =>
-        enums.every((values) => values !== undefined)
-          ? new CliEnumValue({ context, values: [...new Set(enums.flatMap((values) => values ?? []))] })
-          : STRING_VALUE,
-    )
-    .when(() => every(['integer']), () => new CliParsedValue({ ...at, kind: 'integer', parser: 'parseInteger' }))
-    .when(
-      () => every(['number', 'integer']),
-      () => new CliParsedValue({ ...at, kind: 'number', parser: 'parseNumber' }),
-    )
-    .when(() => every(['boolean']), () => BOOLEAN_VALUE)
-    .when(
-      () => members.some(({ type }) => type === 'string'),
-      () => new CliParsedValue({ ...at, kind: 'json', parser: 'parseJsonOrText' }),
-    )
-    .otherwise(() => new CliParsedValue({ ...at, kind: 'json', parser: 'parseJson' }))
 }

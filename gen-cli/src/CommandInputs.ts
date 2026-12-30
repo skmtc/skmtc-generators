@@ -5,7 +5,6 @@ import { CliArgument } from './CliArgument.ts'
 import { type CliField, CliParameterField } from './CliField.ts'
 import { CliOption } from './CliOption.ts'
 import type { CliRequestBody } from './CliRequestBody.ts'
-import { CliWords } from './CliWords.ts'
 import type { ParameterOverride } from './enrichments.ts'
 import { BUILT_IN_OPTIONS, OptionNames } from './OptionNames.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'
@@ -148,34 +147,13 @@ export class CommandInputs {
       ],
     })
 
-    // Commander's attribute name of each body option, by property name, after the clash rules (spec R15).
-    const bodyAttributes = new Map(optionFields.flatMap((field) => {
-      const name = this.names.byField.get(field)
-
-      return field.location === 'body' && name !== undefined
-        ? [[field.wireName, new CliWords({ text: name }).camel]]
-        : []
-    }))
-
     this.positionals = positionalFields.map((field) => new CliArgument({ context, field, destinationPath }))
     this.options = optionFields.map((field) => {
       const name = this.names.byField.get(field)
 
       invariant(name !== undefined, `no option name for parameter '${field.wireName}'`)
 
-      // A conflicting property with no option (readOnly, or a custom value) has no attribute to name.
-      // A flattened one has an option for each property inside it (`location.lat`): each conflicts.
-      const conflicts = [
-        ...new Set(
-          field.conflicts.flatMap((wire) =>
-            [...bodyAttributes].flatMap(([bodyWire, attribute]) =>
-              bodyWire === wire || bodyWire.startsWith(`${wire}.`) ? [attribute] : []
-            )
-          ),
-        ),
-      ]
-
-      return new CliOption({ context, field, cliName: name, destinationPath, conflicts })
+      return new CliOption({ context, field, cliName: name, destinationPath })
     })
   }
 }

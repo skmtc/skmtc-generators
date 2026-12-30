@@ -95,8 +95,6 @@ type BodyFieldOptionArgs = {
   /** Whether the API requires the value. */
   required: boolean
   prompt: FieldPrompt | undefined
-  /** The wire names of the body options that a union member with this one requires as well. */
-  implies: string[]
   /** Whether the value is the path of a file to send. */
   file: boolean
 }
@@ -111,23 +109,20 @@ class BodyFieldOption extends TsSnippet {
   source: ValueSource
   required: boolean
   prompt: FieldPrompt | undefined
-  implies: string[]
   file: boolean
 
-  constructor({ context, destinationPath, cliName, source, required, prompt, implies, file }: BodyFieldOptionArgs) {
+  constructor({ context, destinationPath, cliName, source, required, prompt, file }: BodyFieldOptionArgs) {
     super({ context })
 
     this.cliName = cliName
     this.source = source
     this.required = required
     this.prompt = prompt
-    this.implies = implies
     this.file = file
 
     const marks = [
       ...(required ? ['requiredField'] : []),
       ...(prompt === undefined ? [] : ['askedField']),
-      ...(implies.length === 0 ? [] : ['implyingField']),
       ...(file ? ['fileField'] : []),
     ]
 
@@ -138,9 +133,8 @@ class BodyFieldOption extends TsSnippet {
     const option = `bodyOption(${toStringLiteral(this.cliName)}, ${this.source})`
     const required = this.required ? `requiredField(${option})` : option
     const asked = this.prompt === undefined ? required : `askedField(${required}, ${this.prompt})`
-    const implying = this.implies.length === 0 ? asked : `implyingField(${asked}, ${JSON.stringify(this.implies)})`
 
-    return this.file ? `fileField(${implying})` : implying
+    return this.file ? `fileField(${asked})` : asked
   }
 }
 
@@ -235,8 +229,6 @@ export class SchemaBodyRead extends TsSnippet {
     super({ context })
 
     const options = inputs.options.filter(({ field }) => field.location === 'body')
-    // An implied property with no option of its own, an object, is left out.
-    const wires = new Set(options.map(({ field }) => field.wireName))
     const fromOptions = options.map((option): PlacedOption => ({
       path: option.field.wirePath,
       group: option.field.group,
@@ -247,7 +239,6 @@ export class SchemaBodyRead extends TsSnippet {
         source: new ValueSource({ context, source: { from: 'option', cliName: option.cliName } }),
         required: option.field.required,
         prompt: FieldPrompt.from({ context, destinationPath, option }),
-        implies: option.field.implies.filter((wire) => wires.has(wire)),
         // An option that reads the file itself (`fromFile`) gives its content, not a path.
         file: option.field.fromFile.isNothing() && isFileSchema(option.field.schema),
       }),
@@ -264,7 +255,6 @@ export class SchemaBodyRead extends TsSnippet {
           source: new ValueSource({ context, source: { from: 'positional', index } }),
           required: false,
           prompt: undefined,
-          implies: [],
           file: false,
         }),
       }]

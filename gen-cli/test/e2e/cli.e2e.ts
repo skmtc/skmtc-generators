@@ -514,23 +514,21 @@ Deno.test({
     // `name` is required. The trap: `uuid` is required too, but readOnly, so its absence is fine.
     const noName = await cli(['d1', 'create', 'acc', '--token', 't0', '--base-url', baseUrl], token)
     const wrongType = await cli(['d1', 'create', 'acc', '--body', '{"name":5}', '--base-url', baseUrl], token)
-    // --params alone is in the single-query member, which needs --sql as well (cf's `.implies`).
-    const noSql = await cli(['d1', 'raw', 'db1', '--account-id', 'acc', '--params', 'a', '--base-url', baseUrl], token)
-    // A union body that matches no member, from --body, so no option implies another.
+    // A union body that matches no member, from --body.
     const noMember = await cli(
       ['d1', 'raw', 'db1', '--account-id', 'acc', '--body', '{"params":["a"]}', '--base-url', baseUrl],
       token,
     )
 
-    assertEquals([noName.code, wrongType.code, noSql.code, noMember.code], [2, 2, 2, 2])
+    assertEquals([noName.code, wrongType.code, noMember.code], [2, 2, 2])
     // cf's words: its generated commands for a missing option, its schema check for a value.
     // cf asks for a missing text option; with no terminal, its prompt says this.
     assertStringIncludes(noName.stderr, '--name is required. Pass --name <value> or run interactively.')
     assertStringIncludes(wrongType.stderr, '--name must be a string')
-    assertStringIncludes(noSql.stderr, 'Implications failed:\n params -> sql')
     // A union names the problem of the member it came closest to: the single query, which needs `sql`.
     // The trap: before, it said only `--body must match an allowed shape`.
-    assertStringIncludes(noMember.stderr, '--sql is required (or pass --body with this field set).')
+    // A union body has no field options, so the problem is named by its place in the body.
+    assertStringIncludes(noMember.stderr, '--body at sql is required')
     assertEquals(noMember.stderr.includes('allowed shape'), false)
     assertEquals(received, [])
   },
@@ -655,102 +653,6 @@ Deno.test({
       origin: { address: '10.0.0.1', key: '<redacted>' },
     })
     assertEquals(received, [])
-  },
-})
-
-Deno.test({
-  ...withServer,
-  name: 'options from different members of a union body cannot go together: exit code 2, and nothing is sent',
-  fn: async () => {
-    received.length = 0
-
-    const both = await cli(
-      ['d1', 'raw', 'db1', '--account-id', 'acc', '--sql', 'select 1', '--batch', '[{"sql":"select 2"}]', '--base-url', baseUrl],
-      token,
-    )
-
-    assertEquals(both.code, 2, both.stderr)
-    assertStringIncludes(both.stderr, 'cannot be used with')
-    assertEquals(received, [])
-  },
-})
-
-Deno.test({
-  ...withServer,
-  name: 'the options of a union in a body property set its keys, and one member needs the others it requires (spec R17b)',
-  fn: async () => {
-    received.length = 0
-    receivedBodies.length = 0
-
-    const edit = ['options', 'edit', 'o1', '--account-id', 'acc', '--base-url', baseUrl]
-    const member = await cli([...edit, '--value-cf', '--value-enabled', '--value-hostnames', 'a.com'], token)
-    // The string member has no option, as in cf: it is set with --body.
-    const string = await cli([...edit, '--body', '{"value":"on"}'], token)
-    // The trap: the body check would only say `--body at value must match an allowed shape`.
-    const missing = await cli([...edit, '--value-cf'], token)
-    const both = await cli([...edit, '--value-pool-id', 'p1', '--value-cf'], token)
-    const kept = await cli([...edit, '--value', 'on'], token)
-    // The trap: `--mode auto` was "Not JSON". Text that is JSON stays JSON.
-    const text = await cli([...edit, '--mode', 'auto'], token)
-    const number = await cli([...edit, '--mode', '30'], token)
-
-    assertEquals(
-      [member.code, string.code, text.code, number.code],
-      [0, 0, 0, 0],
-      `${member.stderr}${string.stderr}${text.stderr}${number.stderr}`,
-    )
-    assertEquals(receivedBodies.map(({ text }) => JSON.parse(text)), [
-      { value: { cf: true, enabled: true, hostnames: ['a.com'] } },
-      { value: 'on' },
-      { mode: 'auto' },
-      { mode: 30 },
-    ])
-    assertEquals([missing.code, both.code, kept.code], [2, 2, 2])
-    // cf's words: yargs for an option that `.implies` others.
-    assertStringIncludes(missing.stderr, 'Implications failed:\n value-cf -> value-enabled\n value-cf -> value-hostnames')
-    assertStringIncludes(both.stderr, 'cannot be used with')
-    assertStringIncludes(kept.stderr, "unknown option '--value'")
-    assertEquals(received.length, 4)
-  },
-})
-
-Deno.test({
-  ...withServer,
-  name: "a union body's options build one member, and the options of two members conflict (spec R17a)",
-  fn: async () => {
-    received.length = 0
-    receivedBodies.length = 0
-
-    const create = ['hyperdrive', 'create', 'acc', '--name', 'h1', '--base-url', baseUrl]
-    const integration = await cli([...create, '--integration-provider', 'planetscale', '--integration-database-name', 'db'], token)
-    // The trap: these options were one `--integration` that took JSON, so none of these existed.
-    const missing = await cli([...create, '--integration-provider', 'planetscale'], token)
-    const both = await cli([...create, '--integration-provider', 'planetscale', '--origin-host', 'db.example.com'], token)
-
-    assertEquals(integration.code, 0, integration.stderr)
-    assertEquals(receivedBodies.map(({ text }) => JSON.parse(text)), [
-      { name: 'h1', integration: { provider: 'planetscale', database_name: 'db' } },
-    ])
-    assertEquals([missing.code, both.code], [2, 2])
-    assertStringIncludes(missing.stderr, 'Implications failed:\n integration-provider -> integration-database-name')
-    assertStringIncludes(both.stderr, 'cannot be used with')
-    assertEquals(received.length, 1)
-  },
-})
-
-Deno.test({
-  ...withServer,
-  name: 'an array-of-objects option sends its JSON as the body property',
-  fn: async () => {
-    receivedBodies.length = 0
-
-    const batch = await cli(
-      ['d1', 'raw', 'db1', '--account-id', 'acc', '--batch', '[{"sql":"select 1"},{"sql":"select 2"}]', '--base-url', baseUrl],
-      token,
-    )
-
-    assertEquals(batch.code, 0, batch.stderr)
-    assertEquals(JSON.parse(receivedBodies[0]?.text ?? ''), { batch: [{ sql: 'select 1' }, { sql: 'select 2' }] })
   },
 })
 

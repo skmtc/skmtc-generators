@@ -351,9 +351,8 @@ commands are at the root.
 | array of scalars | Repeatable: `--id a --id b` |
 | object with properties, in a body | One option for each property inside it (R17) |
 | object, union, array of objects | JSON text, or `@path/to/file.json` |
-| union whose members all have one type | That type, as cf reads it: `--parent-id null` sends the string `null`. When each member is a string enum, the choices are the values of all of them |
-| other union with a string member | As a union. Text that is not JSON is the string: `--mode auto`. To send the string `5`, type `'"5"'` |
-| no type (any value) | As a union with a string member. In a body, R17 gives it no option |
+| union with a string member | As a union. Text that is not JSON is the string: `--mode auto`. To send the string `5`, type `'"5"'` |
+| no type (any value) | As a union with a string member |
 
 - **R12** A parameter is required when the document or the override says so.
   Help shows the schema default, and the CLI does not send it. The CLI sends
@@ -391,15 +390,12 @@ commands are at the root.
     `x-forge-property-name`, else its name.
   - Flattening stops at four levels: an object at the fourth level takes JSON
     (`--settings-a-b-c`). cf gives no option there.
-  - A union (`oneOf` or `anyOf`) with an object member is flattened as R17b
-    says.
   - A map (`additionalProperties` only), an object with no properties, a
-    union with no object member and an array stay one option that takes
-    JSON.
+    union and an array stay one option that takes JSON.
   - A property whose name has one of `/ ~ . [ ] { } ( )` has no option, as
     in cf: it is set with `--body`.
-  - A property with no type (any value) has no option, as in cf: it is set
-    with `--body`.
+  - A property with no type (any value) is one option that takes JSON, or
+    text that is not JSON (R11).
   - A nested option sets its key inside its object, next to the keys of the
     other options of that object.
   - A nested property is required in the body when its object requires it
@@ -407,77 +403,15 @@ commands are at the root.
     it once its object is given, and names the option as cf's generated
     commands do: `--source-address is required when any --source-* flag is
     set`, when another of the object's options was given.
-  - In a union body (R17a), an option that conflicts with an object
-    conflicts with each option inside it.
-- **R17a** A union body (`oneOf` or `anyOf`: core parses both as one union)
-  gets the field options of every object member, as cf's generator reads it.
-  A union of unions is one choice among all their members, to a depth of 3.
-  A property takes its schema from the first member that has it. When each
-  member that has it gives a string enum, its choices are all the values
-  together, as cf's `mergeEnumSchemas` merges them. A property is required
-  only when every member requires it. When a member requires a
-  property, the members are distinct shapes: an option conflicts with each
-  option that no member has together with it (`.conflicts([...])`, a usage
-  error). Properties next to a `oneOf` or `anyOf` are in each member, because
-  core merges them in, so they conflict with nothing.
-  - When the property is an object in several members, its options are the
-    properties of each member's object together, as cf's `deepMergeObjects`
-    gives them. In `hyperdrive create`, `integration` is an empty object in
-    one member and has 6 properties in the other: it gets 6 options, not one
-    that takes JSON.
-  - An option that is in fewer members than its top-level property conflicts
-    and needs by the members that have its whole path, as cf's `hasProperty`
-    and `requiredProperty` read them: `--integration-provider` conflicts with
-    each `--origin-*` option and needs `--integration-database-name`. An
-    object that is the same in each member gives its required options by the
-    body check (R36), as cf's group check does.
-  - An option whose top-level property only some members have needs the
-    same way. An optional object that the option is inside is given. In
-    `workflows instances restart`, only one member has `from`, and `from`
-    requires `name`: `--from-count` needs `--from-name`, as in cf.
-- **R17b** A body property that is a union (`oneOf` or `anyOf`) with an
-  object member gets the options of its object members, as R17a reads a
-  union body, named after the property (`--value-pool-id`), as cf's
-  generator does for a `oneOf`. An `anyOf` is read as a `oneOf` is, here and
-  in R17a. cf does not flatten an `anyOf`: it gives options only to the
-  properties written next to one. The words
-  come from the override name, else `x-forge-property-name`, else
-  `x-fern-property-name`, else the name (`--sink-config-bucket`).
-  - An option conflicts with the options of the members that do not have it,
-    and with the conflicts of the property itself.
-  - When an object property is in several members, its options are the
-    properties of each member's object together, as in R17a. In `r2
-    super-slurper jobs create`, `source.secret` has other keys in the S3 and
-    GCS members, so it gets `--source-secret-access-key-id` and
-    `--source-secret-client-email`.
-  - As cf's `oneOfConstraints`, each option inside the union property
-    conflicts and needs by the union's own members, at any depth. The
-    generator reads "required" inside the union, not in the body. In `workers-vpc services
-    create`, `--host-hostname` needs `--host-resolver-network-tunnel-id`,
-    and that option conflicts with `--host-ipv4`.
-  - When every member that has an option requires another one that not
-    every member requires, the option needs it (cf's `.implies`). Without
-    `--body` giving it, the run fails before the body check, in yargs' words
-    as cf has them: `Implications failed:` and ` value-cf -> value-enabled`,
-    one line each. An implied object with options of its own is left out.
-  - When a member is not an object with properties (a string, as most of
-    Cloudflare's zone setting values are), the property gets no option of
-    its own, as in cf. Such a value is set with `--body`:
-    `--body '{"value":"on"}'`.
-- **R17c** To get cf's options for an `anyOf`, the consumer sets core's
-  `skmtc.config.json` `parse.anyOf: unknown` (`notes/parse-config`). The
-  generator reads no setting of its own for this. Core then parses an `anyOf`
-  of two or more members, one of which is not a single value, as any value,
-  and keeps the keywords next to it:
-  - An `anyOf` body gets no field options: `cache purge` takes `--body`
-    only. Properties written next to the `anyOf` keep their options:
-    `stream videos copy --input`.
-  - An `anyOf` body property has no option (R17: no type).
-  - An `anyOf` of single values (`integer` or `string`) stays a union and
-    keeps its one option (R11), as cf gives it one flag:
-    `spectrum apps create --origin-port`.
-  - A `oneOf` is not changed. With `system.anyOf: union` (the default), an
-    `anyOf` is flattened as a `oneOf` is (R17a, R17b).
+- **R17a** The generator does not read the members of a union (`oneOf` or
+  `anyOf`: core parses both as one union).
+  - A union body has no field options. It takes `--body` only.
+  - A body property that is a union is one option that takes JSON (R11).
+  - No option conflicts with another, and no option needs another. The
+    body check (R36) refuses a body that matches no member.
+  - Another reading of a union is a parse setting of core, such as
+    `parse.anyOf: unknown`. cf merges the members of a `oneOf` into one set
+    of options. Core has no setting for that reading yet.
 - **R17d** Body positionals. As in `cf`, an `x-forge-params` entry, or a
   `properties` override, with `positional: true` makes a top-level body
   property a positional. It comes after the parameters' positionals. Only a
@@ -1021,7 +955,7 @@ Built in M0 and M1:
 | `CliLazyChild` | snippet | The call of one top-level child in the program: its name, its help line and a loader (R42) | `.addLazyChild({ name: "d1", summary: "...", hidden: false, load: async () => (await import('...')).d1Group })` |
 | `CliCommand` | projection | Builds the parts in §7.2 as fields | a template literal of the fields, one call on each line |
 | `CliArgument` | snippet | `CliUsage`, description and value | `.addArgument(new Argument('<database-id>', "..."))` |
-| `CliOption` | snippet | `CliFlags`, the help text (`CliOptionHelp`), the value, and the calls on `new Option(...)`. `.default()` and `.conflicts()` are written from a field of the option, when it has a default to send or conflicts. `.makeOptionMandatory()` and `.hideHelp()` each depend on one yes or no of the field. All four are lines of the option's template. Holds a `CliNegation`, which gives `''` unless the option is a boolean whose default is `true` | `.addOption(new Option('--page <value>', "...").argParser(parseInteger))` |
+| `CliOption` | snippet | `CliFlags`, the help text (`CliOptionHelp`), the value, and the calls on `new Option(...)`. `.default()` is written from a field of the option, when it has a default to send. `.makeOptionMandatory()` and `.hideHelp()` each depend on one yes or no of the field. All three are lines of the option's template. Holds a `CliNegation`, which gives `''` unless the option is a boolean whose default is `true` | `.addOption(new Option('--page <value>', "...").argParser(parseInteger))` |
 | `CliFlags` | snippet | The long name, the short letter if there is one, and whether the option takes a value | `-z, --zone <value>` |
 | `CliCalls` snippets | snippets | `CliSummary`, `CliDescription`, `CliHelpAfter`, `CliExitOverride`, `CliGlobalOption`. The calls that are always there (`new Command(...)`, `.version(...)`, `.configureHelp(...)`, `--dry-run`, `--schema`) are lines in the template of their owner, and `--text` and `--force` are ternaries there | one call each |
 | `CliBuiltInOptions` | snippet | `--dry-run` (R23), `--text` (R33a), `-f, --force` (R22) and `--schema` (R39) | a template literal of the calls |
@@ -1044,8 +978,8 @@ Built in M3:
 | Class | Kind | The constructor | `toString` renders |
 | --- | --- | --- | --- |
 | `BodyMediaTypes`, of `@skmtc/gen-sdk` | value class | The media types of the body that the SDK can encode, each with its kind (R19), the default type, the first JSON type (R20), and the raw type next to it, if any. `supported` is `false` when the operation has a body and the SDK can encode none of its media types. It reads no schema, so `isSupported` of the entry asks it | not rendered |
-| `CliRequestBody` | value class | The body of the operation: the SDK's `BodyMediaTypes`, `required`, and what the router `toBodyContent` selects for the default type. `toSchemaBodyContent` gives the schema and its field options (`toBodyFields`). `toRawBodyContent` gives a raw body, and the parts of its `RawForm` as field options (R19a). An operation with no body gives nothing. A property with a parameter's name gives no field option, and a body that is not an object gives none (R18). A media type of no known kind makes the operation unsupported | not rendered |
-| `toPropertyFields` | router function | The field options of one property, by its kind: none, one (`toSingleField`), a flattened object (`toFlattenedObjectFields`, to four levels, R17), or a flattened union (`toFlattenedUnionFields`, R17b). `toObjectFields` and `toUnionFields` select between one option and the flattened form. `toOptionSchema` decides if a property can have options: not `readOnly`, a name that can be a flag segment, and no `option: false` (R17e) | not rendered |
+| `CliRequestBody` | value class | The body of the operation: the SDK's `BodyMediaTypes`, `required`, and what the router `toBodyContent` selects for the default type. `toSchemaBodyContent` gives the schema and its field options (`BodyOptions`). `toRawBodyContent` gives a raw body, and the parts of its `RawForm` as field options (R19a). An operation with no body gives nothing. A property with a parameter's name gives no field option, and a body that is not an object gives none (R18). A media type of no known kind makes the operation unsupported | not rendered |
+| `PropertyFields` | value class | The field options of one body property, by its kind: none, a flattened object (`FlattenedObject`, to four levels, R17), or one option (`SingleField`). A union is one option (R17a). It also holds the objects that are flattened (`containers`), which the enrichment defaults read. `toOptionSchema` decides if a property can have options: not `readOnly`, a name that can be a flag segment, and no `option: false` (R17e) | not rendered |
 | `CliPropertyField` | value class | One property as a field, with its path in the body (`wirePath`). The `properties` override (R0) gives its name and `sensitive`. A field option is never mandatory, because `--body` can carry its value | not rendered |
 | `CliBodyInput` | snippet | Holds `CliBodyOption`, with the `--body` help for the body kind, and `CliContentTypeOption`, with the media types and the default. Each gives `''` when the operation has no body that the CLI can build, or one media type only | `.option('--body <value>', ...)`, `.addOption(new Option('--content-type <value>', ...).choices([...]).default(...))` |
 

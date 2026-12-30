@@ -1,15 +1,17 @@
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import type { CustomValue } from '@skmtc/core/CustomValue'
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasRequestBody } from '@skmtc/core/OasRequestBody'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { type BodyMedia, BodyMediaTypes } from '@skmtc/gen-sdk'
 import { match, P } from 'ts-pattern'
-import { BodyProperties, type BodyProperty } from './BodyShape.ts'
 import { CliPropertyField } from './CliField.ts'
-import { type LeafConstraint, toLeafConstraints } from './LeafConstraints.ts'
-import { type CliContainer, type FieldsPart, toOptionSchema, toPropertyFields } from './PropertyFields.ts'
+import { type CliContainer, PropertyFields, toOptionSchema } from './PropertyFields.ts'
 import type { PropertyOverride } from './enrichments.ts'
+
+/** One property of a body schema: its name and its schema. */
+type BodyProperty = [string, OasSchema | OasRef<'schema'> | CustomValue]
 
 /** What the CLI builds from a body's default media type. */
 type BodyContent = {
@@ -35,13 +37,11 @@ type BodyContentArgs = {
   overrides: Record<string, PropertyOverride>
 }
 
-/** The field options of a body, and the containers they are in. */
-type BodyOptions = Pick<FieldsPart, 'fields' | 'containers'>
-
-/** Arguments for {@link toBodyFields}. */
-type BodyFieldOptionsArgs = {
+/** Arguments for {@link BodyOptions}. */
+type BodyOptionsArgs = {
   /** The body schema of the default media type, resolved. */
   schema: OasSchema
+  /** The names of the operation's parameters. */
   parameterNames: Set<string>
   overrides: Record<string, PropertyOverride>
   /** Whether an object property gets an option for each property inside it. */
@@ -49,53 +49,38 @@ type BodyFieldOptionsArgs = {
 }
 
 /**
- * The field options of a body schema (spec R17). Spec R18, as cf: a property
- * with the name of a parameter has no option; it is set with `--body`.
- *
- * Spec R17a: in a union body, each option conflicts and needs by the members
- * that have its whole path. The first pass finds the options; the second
- * gives each what its members say.
+ * The field options of a body schema (spec R17): those of each property of
+ * an object body. A body that is not an object, such as a union or an
+ * array, has none: it takes `--body` only. Spec R18: a property with the
+ * name of a parameter has no option; it is set with `--body`.
  */
-const toBodyFields = ({
-  schema,
-  parameterNames,
-  overrides,
-  flatten
-}: BodyFieldOptionsArgs): BodyOptions => {
-  const shape = new BodyProperties({ schema })
-  const properties = shape.properties.filter(({ name }) => !parameterNames.has(name))
-  const toParts = (constraints: Record<string, LeafConstraint>): FieldsPart[] =>
-    properties.map(
-      ({ name, versions, required, conflicts, implies, choices }) =>
-        toPropertyFields({
+class BodyOptions {
+  fields: CliPropertyField[]
+  containers: CliContainer[]
+
+  constructor({ schema, parameterNames, overrides, flatten }: BodyOptionsArgs) {
+    const object = match(schema)
+      .with({ type: 'object' }, (found) => Maybe.fromUndefined(found))
+      .otherwise(() => nothing)
+    const required: readonly string[] = object.map((found) => found.required).valueOr([])
+    const properties = object
+      .map((found): BodyProperty[] => Object.entries(found.properties))
+      .valueOr([])
+      .filter(([name]) => !parameterNames.has(name))
+      .map(([name, property]) =>
+        new PropertyFields({
           name,
           path: [name],
           prefix: undefined,
-          versions,
-          required,
+          schema: property,
+          required: required.includes(name),
           overrides,
-          conflicts,
-          implies,
-          choices,
-          constraints,
-          flatten
-        })
-    )
-  const first = toParts({})
-  const parts = shape.union
-    ? toParts(
-        toLeafConstraints({
-          leaves: first.flatMap(({ leaves }) => leaves),
-          distinct: shape.distinct,
-          properties: shape.properties,
-          depth: 0
+          flatten,
         })
       )
-    : first
 
-  return {
-    fields: parts.flatMap(({ fields }) => fields),
-    containers: parts.flatMap(({ containers }) => containers)
+    this.fields = properties.flatMap(({ fields }) => fields)
+    this.containers = properties.flatMap(({ containers }) => containers)
   }
 }
 
@@ -109,7 +94,7 @@ const toSchemaBodyContent = ({
   const schema = requestBody.toSchema(media.mediaType)
   const options = schema
     .map(ref =>
-      toBodyFields({
+      new BodyOptions({
         schema: ref.resolve(),
         parameterNames,
         overrides,
@@ -119,7 +104,7 @@ const toSchemaBodyContent = ({
     )
     .valueOr({ fields: [], containers: [] })
 
-  return { schema, ...options, parts: undefined }
+  return { schema, fields: options.fields, containers: options.containers, parts: undefined }
 }
 
 /** The multipart form a raw body can also be sent as (spec R19a). */
@@ -205,9 +190,6 @@ const toRawBodyContent = ({
           required: false,
           override: overrides[name],
           hidden: overrides[name]?.hidden.valueOr(false) ?? false,
-          conflicts: [],
-          implies: [],
-          choices: nothing
         })
       ])
   })

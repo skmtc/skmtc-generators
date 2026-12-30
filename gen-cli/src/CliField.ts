@@ -37,8 +37,6 @@ type CliFieldValues = {
   choices: Maybe<Scalar[]>
   array: boolean
   fromFile: Maybe<FromFile>
-  conflicts: string[]
-  implies: string[]
   schema: OasSchema
 }
 
@@ -83,10 +81,6 @@ export class CliField {
   choices: Maybe<Scalar[]>
   array: boolean
   fromFile: Maybe<FromFile>
-  /** The wire names of the body properties this one cannot be given with (spec R17). */
-  conflicts: string[]
-  /** The wire names of the body properties a union member with this one requires, as cf's `implies` (spec R17b). */
-  implies: string[]
   schema: OasSchema
 
   constructor(values: CliFieldValues) {
@@ -110,8 +104,6 @@ export class CliField {
     this.choices = values.choices
     this.array = values.array
     this.fromFile = values.fromFile
-    this.conflicts = values.conflicts
-    this.implies = values.implies
     this.schema = values.schema
   }
 }
@@ -256,9 +248,6 @@ export class CliParameterField extends CliField {
       choices: override.choices,
       array: override.array.valueOr(false),
       fromFile: override.fromFile,
-      // Only body properties conflict, or need another: two parameters can always go together.
-      conflicts: [],
-      implies: [],
       schema: document.schema,
     })
   }
@@ -292,12 +281,6 @@ type CliPropertyFieldArgs = {
   override: PropertyOverride | undefined
   /** Whether help leaves the option out: the override says so, or that of an object the property is inside. */
   hidden: boolean
-  /** The properties this one cannot be given with, in a union (spec R17). */
-  conflicts: string[]
-  /** The properties a union member with this one requires (spec R17b). */
-  implies: string[]
-  /** The enum values of the property across the members of a union, merged, if any. */
-  choices: Maybe<Scalar[]>
 }
 
 /**
@@ -308,7 +291,7 @@ type CliPropertyFieldArgs = {
  */
 export class CliPropertyField extends CliField {
   constructor(
-    { name: wire, path, prefix, schema, required, override = NO_PROPERTY_OVERRIDE, hidden, conflicts, implies, choices }: CliPropertyFieldArgs,
+    { name: wire, path, prefix, schema, required, override = NO_PROPERTY_OVERRIDE, hidden }: CliPropertyFieldArgs,
   ) {
     const document = new SchemaDocument({ schema })
     const name = new CliFieldName({
@@ -337,11 +320,9 @@ export class CliPropertyField extends CliField {
       explode: true,
       sentDefault: override.default,
       shownDefault: document.shownDefault,
-      choices: override.choices.or(choices),
+      choices: override.choices,
       array: false,
       fromFile: override.fromFile,
-      conflicts,
-      implies,
       schema,
     })
   }

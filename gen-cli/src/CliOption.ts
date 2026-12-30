@@ -82,8 +82,6 @@ type CliOptionArgs = {
   cliName: string
   /** The command file. */
   destinationPath: WorkspacePath
-  /** Commander's attribute names of the options this one cannot be given with. */
-  conflicts: string[]
 }
 
 /**
@@ -105,15 +103,10 @@ export class CliOption extends TsSnippet {
    * `null` is no default, as cf reads it: none is sent, and help shows none.
    */
   defaultValue: Maybe<Scalar>
-  /**
-   * Commander's attribute names of the options this one cannot be given
-   * with: two body options from different members of a union (spec R17).
-   */
-  conflicts: string[]
   /** `--no-<name>`: the command renders it as its own chain call after this one. */
   negation: CliNegation
 
-  constructor({ context, field, cliName, destinationPath, conflicts }: CliOptionArgs) {
+  constructor({ context, field, cliName, destinationPath }: CliOptionArgs) {
     super({ context })
 
     this.field = field
@@ -122,7 +115,6 @@ export class CliOption extends TsSnippet {
     this.flags = new CliFlags({ context, cliName, short: field.short, takesValue: this.value.takesValue })
     this.help = new CliOptionHelp({ context, field })
     this.defaultValue = field.sentDefault.map((value) => (value === null ? nothing : value))
-    this.conflicts = conflicts
     this.negation = new CliNegation({ context, cliName, field, value: this.value })
 
     this.register({ imports: { commander: ['Option'] }, destinationPath })
@@ -135,8 +127,7 @@ export class CliOption extends TsSnippet {
     const hidden = this.field.hidden ? '.hideHelp()' : ''
     // `.default(...)`: a value the CLI sends when the option is not given (spec R12).
     const sent = this.defaultValue.map((value) => `.default(${JSON.stringify(value)})`)
-    const conflicts = this.conflicts.length === 0 ? '' : `.conflicts(${JSON.stringify(this.conflicts)})`
 
-    return `.addOption(new Option('${this.flags}', ${this.help})${this.value.call}${mandatory}${sent}${hidden}${conflicts})`
+    return `.addOption(new Option('${this.flags}', ${this.help})${this.value.call}${mandatory}${sent}${hidden})`
   }
 }

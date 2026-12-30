@@ -220,80 +220,6 @@ Deno.test('a raw media type next to the default one is a choice: --body is then 
   assertEquals(upload.includes('encodedAs'), false)
 })
 
-Deno.test('a union body gets the properties of every member, and members with different properties conflict', () => {
-  // Core parses `oneOf` and `anyOf` as one union. Cloudflare's d1 query body: one query, or a batch.
-  const raw = bodies.artifacts['src/cli/d1/raw.generated.ts']
-
-  assertStringIncludes(raw, `.addOption(new Option('--sql <value>', "The SQL.").conflicts(["batch"]))`)
-  assertStringIncludes(raw, `.argParser(collectStrings).conflicts(["batch"]))`)
-  assertStringIncludes(
-    raw,
-    `.addOption(new Option('--batch <value>', "").argParser(parseJson).conflicts(["sql","params"]))`,
-  )
-  // The trap: `sql` is required in one member only, so it is not required in the body.
-  assertEquals(raw.includes('(required in the body)'), false)
-})
-
-Deno.test('properties next to an anyOf are in every member, so no option conflicts', () => {
-  const copy = bodies.artifacts['src/cli/stream/copy.generated.ts']
-
-  assertStringIncludes(copy, `.addOption(new Option('--input <value>', "The video URL."))`)
-  assertStringIncludes(copy, `.addOption(new Option('--url <value>', "The video URL (deprecated)."))`)
-  assertStringIncludes(copy, `.addOption(new Option('--creator <value>', ""))`)
-  assertEquals(copy.includes('.conflicts('), false)
-})
-
-Deno.test('an array of objects takes JSON text, not a repeatable option (spec R11)', () => {
-  const raw = bodies.artifacts['src/cli/d1/raw.generated.ts']
-
-  assertStringIncludes(raw, `"name":"batch","in":"body","wire":"batch","required":false,"kind":"json"`)
-  // An array of strings is still repeatable.
-  assertStringIncludes(raw, `"name":"params","in":"body","wire":"params","required":false,"kind":"list"`)
-})
-
-Deno.test('a union of unions is one choice among all their members, as in the DNS record body', () => {
-  const record = (type: string, value: string) => ({
-    type: 'object',
-    required: ['type', value],
-    properties: { type: { type: 'string', enum: [type] }, [value]: { type: 'string' } },
-  })
-  const dns = run({
-    document: toDocumentObject({
-      openapi: '3.0.3',
-      info: { title: 'dns', version: '1' },
-      paths: {
-        '/dns_records': {
-          post: {
-            summary: 'Create a DNS record',
-            requestBody: {
-              content: {
-                'application/json': {
-                  schema: {
-                    oneOf: [
-                      { oneOf: [record('A', 'content'), record('AAAA', 'content')] },
-                      { oneOf: [record('SRV', 'data')] },
-                    ],
-                  },
-                },
-              },
-            },
-            responses: { '200': { description: 'OK' } },
-          },
-        },
-      },
-    }, 'dns'),
-  })
-  const create = Object.entries(dns.artifacts).find(([path]) => path.endsWith('/create.generated.ts'))?.[1] ?? ''
-
-  // The trap: the members are unions, not objects. Without flattening, the body takes --body only.
-  assertStringIncludes(create, `'--content <value>'`)
-  assertStringIncludes(create, `'--data <value>', "").conflicts(["content"])`)
-  // Every member has `type`, so it conflicts with nothing, and every member requires it.
-  assertStringIncludes(create, `"name":"type","in":"body","wire":"type","required":true`)
-  // The trap: the first member's enum alone would allow only `A`. The values of every member merge.
-  assertStringIncludes(create, `.choices(["A","AAAA","SRV"])`)
-})
-
 Deno.test('the body has a gen-zod schema for the check, and the clone leaves out readOnly properties (spec R36)', () => {
   // A `$ref` body is the peer's named model. The parser makes an inline one a model too, named from its operation.
   assertStringIncludes(bodies.artifacts['src/cli/d1/create.generated.ts'], `schema: newDatabase, dryRun:`)
@@ -419,87 +345,10 @@ Deno.test('a map, and an object four levels down, take JSON in one flag (spec R1
   assertEquals(create.includes('--settings-a-b-c-d'), false)
 })
 
-Deno.test('in a union body, an option conflicts with each flag of a flattened object (spec R17)', () => {
-  const preview = bodies.artifacts['src/cli/pools/preview.generated.ts']
-
-  assertStringIncludes(
-    preview,
-    `.addOption(new Option('--batch <value>', "").conflicts(["name","locationLat","locationLong"]))`,
-  )
-  assertStringIncludes(preview, `.argParser(parseNumber).conflicts(["batch"]))`)
-})
-
-Deno.test('a union in a body property gets the options of its object members, named after it, as cf does (spec R17b)', () => {
-  const edit = bodies.artifacts['src/cli/options/edit.generated.ts']
-
-  // The trap: `value` was one option that took JSON. Each object member's properties are options now.
-  assertStringIncludes(edit, `.addOption(new Option('--value-enabled', ""))`)
-  assertStringIncludes(
-    edit,
-    `.addOption(new Option('--value-pool-id <value>', "").conflicts(["valueCf","valueHostnames"]))`,
-  )
-  assertStringIncludes(edit, `.addOption(new Option('--value-cf', "").conflicts(["valuePoolId"]))`)
-  assertStringIncludes(
-    edit,
-    `.addOption(new Option('--value-hostnames <value>', "").argParser(collectStrings).conflicts(["valuePoolId"]))`,
-  )
-  // A member with `cf` requires `enabled` and `hostnames` as well; both object members have `enabled`, so it needs nothing.
-  assertStringIncludes(
-    edit,
-    `cf: implyingField(bodyOption('value-cf', options.valueCf), ["value.enabled","value.hostnames"])`,
-  )
-  assertStringIncludes(edit, `value: bodyGroup('value', {enabled: bodyOption('value-enabled', options.valueEnabled),`)
-})
-
-Deno.test('a union in a body property with a member that is not an object gets no option of its own, as in cf (spec R17b)', () => {
-  const edit = bodies.artifacts['src/cli/options/edit.generated.ts']
-
-  // The trap: `--value` (the string member) was a second way to set what `--value-*` and --body set.
-  assertEquals(edit.includes(`'--value <value>'`), false)
-  assertEquals(edit.includes(`bodyOption('value',`), false)
-})
-
 Deno.test('a union option with no string member takes JSON only (spec R11)', () => {
   const edit = bodies.artifacts['src/cli/options/edit.generated.ts']
 
   assertStringIncludes(edit, `.addOption(new Option('--ttl <value>', "").argParser(parseJson))`)
-})
-
-Deno.test("in a union body, an object property gets the properties of each member's version, as cf does (spec R17a)", () => {
-  const create = bodies.artifacts['src/cli/hyperdrive/create.generated.ts']
-
-  // The trap: the first member's empty `integration` won, so it was one `--integration` option that took JSON.
-  assertEquals(create.includes(`'--integration <value>'`), false)
-  assertStringIncludes(
-    create,
-    `.addOption(new Option('--integration-provider <value>', "").choices(["planetscale"]).conflicts(["originHost","originPort"]))`,
-  )
-  // Each option belongs to the members that have its whole path: `origin.host` is in the first member only.
-  assertStringIncludes(
-    create,
-    `.addOption(new Option('--origin-host <value>', "").conflicts(["integrationProvider","integrationDatabaseName","integrationBranch"]))`,
-  )
-})
-
-Deno.test('in a union body, an option needs what every member with it requires, inside the objects it shares (spec R17a)', () => {
-  const create = bodies.artifacts['src/cli/hyperdrive/create.generated.ts']
-
-  // `integration` is not required by the body, but it is given once one of its options is.
-  assertStringIncludes(
-    create,
-    `provider: implyingField(bodyOption('integration-provider', options.integrationProvider), ["integration.database_name"])`,
-  )
-  assertStringIncludes(
-    create,
-    `origin: bodyGroup('origin', {host: bodyOption('origin-host', options.originHost), port: implyingField(bodyOption('origin-port', options.originPort), ["origin.host"])})`,
-  )
-})
-
-Deno.test('a body property with no type has no option, as in cf (spec R17)', () => {
-  const edit = bodies.artifacts['src/cli/options/edit.generated.ts']
-
-  // The trap: it took JSON, where cf gives no flag. The value is set with --body.
-  assertEquals(edit.includes('--labels'), false)
 })
 
 Deno.test('a parameter with no type takes text that is not JSON as the string (spec R11)', () => {
@@ -510,16 +359,6 @@ Deno.test('a parameter with no type takes text that is not JSON as the string (s
   assertStringIncludes(edit, 'tag: z.unknown().optional()')
 })
 
-Deno.test('a union whose members are all strings takes text, as cf reads it (spec R11)', () => {
-  const edit = bodies.artifacts['src/cli/options/edit.generated.ts']
-
-  // The trap: read as JSON first, `--parent-id null` sent an empty value and `--parent-id 123` a number.
-  assertStringIncludes(edit, `.addOption(new Option('--parent-id <value>', ""))`)
-  // All string enums: one option, with the values of each member as choices.
-  assertStringIncludes(edit, `.addOption(new Option('--scope <value>', "").choices(["zone","account"]))`)
-})
-
-/** The body fixture under `system.anyOf: unknown`, as the Cloudflare harness runs it. */
 const anyOfUnknown = run({
   document: bodyDocument,
   settings: {
@@ -527,15 +366,6 @@ const anyOfUnknown = run({
     system: { anyOf: 'unknown' },
     enrichments: { [id]: { _generator: { contextParameters } } },
   },
-})
-
-Deno.test('under system.anyOf unknown, an anyOf property has no option, as in cf (spec R17c)', () => {
-  const edit = anyOfUnknown.artifacts['src/cli/options/edit.generated.ts']
-
-  // The trap: under `union` it is flattened (`--origin-host`, `--origin-port`); cf gives an anyOf no flags.
-  assertEquals(edit.includes('--origin'), false)
-  // A oneOf is flattened as before.
-  assertStringIncludes(edit, `'--value-pool-id <value>'`)
 })
 
 Deno.test('under system.anyOf unknown, the properties next to an anyOf keep their options (spec R17c)', () => {
@@ -554,15 +384,6 @@ Deno.test('a union option with a string member also takes text that is not JSON 
   assertStringIncludes(edit, `.addOption(new Option('--mode <value>', "").argParser(parseJsonOrText))`)
 })
 
-Deno.test('an anyOf in a body property gets the options of its object members, as a oneOf does (spec R17b)', () => {
-  const edit = bodies.artifacts['src/cli/options/edit.generated.ts']
-
-  // The trap: cf leaves an anyOf as JSON (`--origin`); here it is flattened, as a union body is (R17a).
-  assertStringIncludes(edit, `.addOption(new Option('--origin-host <value>', ""))`)
-  assertStringIncludes(edit, `.addOption(new Option('--origin-port <value>', "").argParser(parseInteger))`)
-  assertEquals(edit.includes(`'--origin <value>'`), false)
-})
-
 Deno.test("a property's name falls back to x-fern-property-name, after the override and x-forge-property-name (spec R0)", () => {
   const create = bodies.artifacts['src/cli/pools/create.generated.ts']
 
@@ -570,108 +391,6 @@ Deno.test("a property's name falls back to x-fern-property-name, after the overr
   assertStringIncludes(create, `label: bodyOption('tag', options.tag)`)
   assertEquals(create.includes('--caption'), false)
   assertEquals(create.includes('--source-weight '), false)
-})
-
-Deno.test("in a union body, an option inside one member's optional object needs that object's required options, as cf", () => {
-  // Cloudflare's workflow instance status: only the restart member has `from`, which requires `name`.
-  const status = run({
-    document: toDocumentObject({
-      openapi: '3.0.3',
-      info: { title: 'Status', version: '1' },
-      paths: {
-        '/instances/{id}/status': {
-          patch: {
-            parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
-            requestBody: {
-              content: {
-                'application/json': {
-                  schema: {
-                    oneOf: [
-                      {
-                        type: 'object',
-                        properties: { status: { type: 'string', enum: ['pause'] } },
-                        required: ['status'],
-                      },
-                      {
-                        type: 'object',
-                        properties: {
-                          status: { type: 'string', enum: ['restart'] },
-                          from: {
-                            type: 'object',
-                            properties: { count: { type: 'integer' }, name: { type: 'string' } },
-                            required: ['name'],
-                          },
-                        },
-                        required: ['status'],
-                      },
-                    ],
-                  },
-                },
-              },
-            },
-            responses: { '200': { description: 'OK' } },
-          },
-        },
-      },
-    }, 'status'),
-  }).artifacts['src/cli/instances/status/edit.generated.ts']
-
-  assertStringIncludes(status, `count: implyingField(bodyOption('from-count', options.fromCount), ["from.name"])`)
-  // The trap: `from` is optional, so `--from-name` alone needs nothing, and `status` is always required.
-  assertStringIncludes(status, `name: bodyOption('from-name', options.fromName)`)
-})
-
-Deno.test("a union property's object child gets the properties of every member's object, as cf (spec R17b)", () => {
-  // Cloudflare's super-slurper source: S3 and GCS each have a `secret`, with other keys.
-  const secret = (keys: string[]) => ({
-    type: 'object',
-    properties: Object.fromEntries(keys.map((key) => [key, { type: 'string' }])),
-    required: keys,
-  })
-  const jobs = run({
-    document: toDocumentObject({
-      openapi: '3.0.3',
-      info: { title: 'Slurper', version: '1' },
-      paths: {
-        '/jobs': {
-          post: {
-            requestBody: {
-              content: {
-                'application/json': {
-                  schema: {
-                    type: 'object',
-                    properties: {
-                      source: {
-                        oneOf: [
-                          {
-                            type: 'object',
-                            properties: {
-                              vendor: { type: 'string' },
-                              secret: secret(['accessKeyId', 'secretAccessKey']),
-                            },
-                          },
-                          {
-                            type: 'object',
-                            properties: { vendor: { type: 'string' }, secret: secret(['clientEmail', 'privateKey']) },
-                          },
-                        ],
-                      },
-                    },
-                  },
-                },
-              },
-            },
-            responses: { '200': { description: 'OK' } },
-          },
-        },
-      },
-    }, 'jobs'),
-  }).artifacts['src/cli/jobs/create.generated.ts']
-
-  assertStringIncludes(jobs, `new Option('--source-secret-access-key-id <value>'`)
-  // The trap: the child took the first member's schema, so the GCS keys had no option.
-  assertStringIncludes(jobs, `new Option('--source-secret-client-email <value>'`)
-  assertStringIncludes(jobs, `new Option('--source-secret-private-key <value>'`)
 })
 
 Deno.test('a property override with option: false leaves the property, and all inside it, to --body (spec R17e)', () => {
@@ -714,56 +433,6 @@ Deno.test('a property override with option: false leaves the property, and all i
   // The trap: an object with option: false must not leave its children behind.
   assertEquals(settings.includes('--rule-action'), false)
   assertEquals(settings.includes('--storage-bucket'), false)
-})
-
-Deno.test('inside a union property, an option conflicts and needs by its members at any depth, as cf (spec R17b)', () => {
-  // Cloudflare's workers-vpc service host: a hostname with a resolver network, or an IP with a network.
-  const tunnel = { type: 'object', properties: { tunnel_id: { type: 'string' } }, required: ['tunnel_id'] }
-  const services = run({
-    document: toDocumentObject({
-      openapi: '3.0.3',
-      info: { title: 'Services', version: '1' },
-      paths: {
-        '/services': {
-          post: {
-            requestBody: {
-              content: {
-                'application/json': {
-                  schema: {
-                    type: 'object',
-                    properties: {
-                      host: {
-                        oneOf: [
-                          {
-                            type: 'object',
-                            properties: { hostname: { type: 'string' }, resolver_network: tunnel },
-                            required: ['hostname', 'resolver_network'],
-                          },
-                          {
-                            type: 'object',
-                            properties: { ipv4: { type: 'string' }, network: tunnel },
-                            required: ['ipv4', 'network'],
-                          },
-                        ],
-                      },
-                    },
-                  },
-                },
-              },
-            },
-            responses: { '200': { description: 'OK' } },
-          },
-        },
-      },
-    }, 'services'),
-  }).artifacts['src/cli/services/create.generated.ts']
-
-  // The trap: the union's own conflicts and implies were only between `hostname`, `ipv4` and the objects.
-  assertStringIncludes(
-    services,
-    `hostname: implyingField(bodyOption('host-hostname', options.hostHostname), ["host.resolver_network.tunnel_id"])`,
-  )
-  assertStringIncludes(services, `new Option('--host-resolver-network-tunnel-id <value>', "").conflicts(["hostIpv4"`)
 })
 
 Deno.test('a multipart file part with a dot in its name gets an option named as cf names it (spec R19)', () => {
@@ -839,4 +508,69 @@ Deno.test('a component written as a one-member allOf with keywords is its own mo
   // The trap: the keyword next to the reference is PoolCode's, not PoolName's.
   assertStringIncludes(name, `export const poolName = z.string().min(2)`)
   assertEquals(name.includes('.max('), false)
+})
+
+const cat = { type: 'object', required: ['name'], properties: { name: { type: 'string' } } }
+const dog = { type: 'object', properties: { bark: { type: 'boolean' } } }
+
+/** A union body, and an object body with a union property and a property with no type. */
+const unions = run({
+  document: toDocumentObject({
+    openapi: '3.0.3',
+    info: { title: 'Unions', version: '1' },
+    paths: {
+      '/pets': {
+        post: {
+          requestBody: { content: { 'application/json': { schema: { oneOf: [cat, dog] } } } },
+          responses: { '200': { description: 'OK' } },
+        },
+      },
+      '/owners': {
+        post: {
+          requestBody: {
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    pet: { oneOf: [cat, dog] },
+                    mode: { oneOf: [{ type: 'string' }, { type: 'integer' }] },
+                    extra: {},
+                    age: { type: 'integer' },
+                  },
+                },
+              },
+            },
+          },
+          responses: { '200': { description: 'OK' } },
+        },
+      },
+    },
+  }, 'unions'),
+})
+
+Deno.test('a union body has no field options: it takes --body only', () => {
+  const create = unions.artifacts['src/cli/pets/create.generated.ts']
+
+  // The generator does not read the members of a union: a merged reading is a parse setting.
+  assertStringIncludes(create, 'fields: {}')
+  assertEquals(create.includes('--name'), false)
+  assertEquals(create.includes('--bark'), false)
+})
+
+Deno.test('a union in a body property is one option that takes JSON, and text with a string member (spec R11)', () => {
+  const create = unions.artifacts['src/cli/owners/create.generated.ts']
+
+  assertStringIncludes(create, `new Option('--pet <value>', "").argParser(parseJson))`)
+  assertStringIncludes(create, `new Option('--mode <value>', "").argParser(parseJsonOrText))`)
+  assertEquals(create.includes('--pet-name'), false)
+  // The property next to them keeps its option.
+  assertStringIncludes(create, `new Option('--age <value>', "").argParser(parseInteger))`)
+})
+
+Deno.test('a body property with no type is one option that takes JSON, or text that is not JSON (spec R11)', () => {
+  assertStringIncludes(
+    unions.artifacts['src/cli/owners/create.generated.ts'],
+    `new Option('--extra <value>', "").argParser(parseJsonOrText))`,
+  )
 })
