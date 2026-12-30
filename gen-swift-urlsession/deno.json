@@ -1,6 +1,6 @@
 {
   "name": "@skmtc/gen-swift-urlsession",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "license": "MIT",
   "exports": "./mod.ts",
   "tasks": {
@@ -12,9 +12,9 @@
     "publish": "deno publish --allow-slow-types --allow-dirty"
   },
   "imports": {
-    "@skmtc/core": "jsr:@skmtc/core@0.85.0",
-    "@skmtc/lang-swift": "jsr:@skmtc/lang-swift@0.3.0",
-    "@skmtc/gen-swift-codable": "jsr:@skmtc/gen-swift-codable@0.4.1",
+    "@skmtc/core": "jsr:@skmtc/core@0.85.1",
+    "@skmtc/lang-swift": "jsr:@skmtc/lang-swift@0.3.1",
+    "@skmtc/gen-swift-codable": "jsr:@skmtc/gen-swift-codable@0.4.2",
     "@std/assert": "jsr:@std/assert@^1.0.10"
   },
   "fmt": {
