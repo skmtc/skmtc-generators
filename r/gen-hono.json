@@ -4,16 +4,16 @@
   "type": "registry:item",
   "title": "@skmtc/gen-hono",
   "registryDependencies": [
-    "@skmtc/gen-zod@0.7.1"
+    "@skmtc/gen-zod@0.7.2"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-hono",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "imports": {
-        "@skmtc/core": "jsr:@skmtc/core@0.85.0",
-        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.0"
+        "@skmtc/core": "jsr:@skmtc/core@0.85.1",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.1"
       }
     }
   },
@@ -22,7 +22,7 @@
       "path": "gen-hono/deno.json",
       "type": "registry:file",
       "target": "~/gen-hono/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-hono\",\n  \"version\": \"0.2.1\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true,\n    \"lineWidth\": 100\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-hono\",\n  \"version\": \"0.2.2\",\n  \"license\": \"MIT\",\n  \"exports\": \"./mod.ts\",\n  \"fmt\": {\n    \"semiColons\": false,\n    \"singleQuote\": true,\n    \"lineWidth\": 100\n  },\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-hono/LICENSE",
