@@ -1,5 +1,6 @@
 import { createVariable } from '@skmtc/lang-typescript'
 import invariant from 'tiny-invariant'
+import { isEmpty } from '@skmtc/core/isEmpty'
 import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { TanstackColumns } from './TanstackColumns.ts'
@@ -8,6 +9,7 @@ import { ShadcnTableBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { ListAccess } from './ListAccess.ts'
 import { PathParams } from './PathParams.ts'
+import { HookArgument } from './HookArgument.ts'
 import { TableDescription } from './TableDescription.ts'
 import { TableTitle } from './TableTitle.ts'
 
@@ -15,6 +17,8 @@ export class ShadcnTable extends ShadcnTableBase {
   columnsName: string
   clientName: string
   pathParams: PathParams
+  /** `nothing` when the operation has no parameter, and the hook so takes no argument. */
+  hookArgument: Maybe<HookArgument>
   /** `nothing` when the response is the list. */
   listAccess: Maybe<ListAccess>
   title: Maybe<TableTitle>
@@ -47,6 +51,10 @@ export class ShadcnTable extends ShadcnTableBase {
       }
     })
 
+    this.hookArgument = isEmpty(operation.toParametersObject().properties)
+      ? nothing
+      : new Present(new HookArgument({ context, names: this.pathParams.names }))
+
     const table = settings.enrichments.subject.map(({ table }) => table)
 
     this.title = table.map(({ title }) => title).map(text => new TableTitle({ context, text }))
@@ -64,7 +72,7 @@ export class ShadcnTable extends ShadcnTableBase {
 
   override toString(): string {
     return `(${this.pathParams}) => {
-  const { data } = ${this.clientName}({${this.pathParams.destructuredPathParams}})
+  const { data } = ${this.clientName}(${this.hookArgument})
 
   console.log("${this.clientName}", data)
 

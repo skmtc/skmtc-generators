@@ -15,8 +15,8 @@ import { useEffect } from "react";
 
 export type CreateOrdersFormProps = {
   session?: string | undefined;
-  defaultValues: Required<NewOrder>;
-  onSuccess: () => void;
+  defaultValues?: Required<NewOrder>;
+  onSuccess?: () => void;
 };
 
 export type CreateOrdersFormPathParams = Record<string, never>;

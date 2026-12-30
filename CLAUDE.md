@@ -142,6 +142,14 @@ output with real tools:
   `gen-express` and `gen-supabase-hono` have typed stubs of the services
   and the middleware that a project writes by hand, in
   `test/handwritten.ts`.
+- TSX output, compile only: `gen-shadcn-form`, `gen-shadcn-select` and
+  `gen-shadcn-table`. `react` maps to `npm:@types/react`, which has
+  types and no code to load, and their hooks use TanStack Query, which
+  reads `NODE_ENV` when it loads.
+  They compile against typed stubs, not the shadcn sources: the stubs of
+  `@/components/ui/` are in `test-support/handwritten.ts`, and those of the
+  fields and of the data table, which a project writes, in the
+  `test/handwritten.ts` of their package.
 - Python output: `gen-pydantic`, `gen-httpx-pydantic` and `gen-typeddict`.
 - Go output: `gen-go-json` and `gen-go-http`.
 - Java output: `gen-java-jackson` and `gen-java-http`.

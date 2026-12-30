@@ -12,6 +12,11 @@ type CheckGeneratedArgs = {
    * loader grants no permissions.
    */
   load?: boolean
+  /**
+   * The `compilerOptions` of the project, e.g. the JSX settings of `.tsx`
+   * output: `{ jsx: 'react-jsx', jsxImportSource: 'react' }`.
+   */
+  compilerOptions?: Record<string, string | boolean>
 }
 
 const runDeno = async (args: string[]): Promise<{ code: number; output: string }> => {
@@ -36,14 +41,19 @@ const runDeno = async (args: string[]): Promise<{ code: number; output: string }
  * Needs write, `run=deno` and net, which the default test tasks do not
  * grant: call it from a `test:typecheck` task.
  */
-export const checkGenerated = async ({ artifacts, imports, load = true }: CheckGeneratedArgs): Promise<string[]> => {
+export const checkGenerated = async ({
+  artifacts,
+  imports,
+  load = true,
+  compilerOptions
+}: CheckGeneratedArgs): Promise<string[]> => {
   const root = await Deno.makeTempDir({ prefix: 'skmtc-generated-' })
 
   try {
     const config = join(root, 'deno.json')
     const paths = Object.keys(artifacts).toSorted()
 
-    await Deno.writeTextFile(config, JSON.stringify({ imports: { '@/': './src/', ...imports } }))
+    await Deno.writeTextFile(config, JSON.stringify({ imports: { '@/': './src/', ...imports }, compilerOptions }))
 
     for (const path of paths) {
       const target = join(root, path)

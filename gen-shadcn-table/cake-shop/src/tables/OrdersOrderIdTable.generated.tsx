@@ -7,8 +7,8 @@ const columns = [];
 
 export type OrdersOrderIdTablePathParams = { orderId: string };
 
-export const OrdersOrderIdTable = ({ orderId }: OrdersOrderIdTablePathParams) => {
-  const { data } = useGetApiOrdersOrderId({ orderId });
+export const OrdersOrderIdTable = (props: OrdersOrderIdTablePathParams) => {
+  const { data } = useGetApiOrdersOrderId({ orderId: props.orderId });
 
   console.log("useGetApiOrdersOrderId", data);
 

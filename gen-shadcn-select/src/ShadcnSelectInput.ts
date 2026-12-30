@@ -1,6 +1,7 @@
 import { FunctionParameter, createVariable } from '@skmtc/lang-typescript'
 import invariant from 'tiny-invariant'
 import { List } from '@skmtc/core/List'
+import { isEmpty } from '@skmtc/core/isEmpty'
 import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
 import { TanstackQuery, toListKeyAndItem } from '@skmtc/gen-tanstack-query-supabase-zod'
@@ -12,10 +13,12 @@ import { TsProjection } from '@skmtc/gen-typescript'
 import { FormattedOption } from './FormattedOption.ts'
 import { InputOption } from './InputOption.ts'
 import { ListAccess } from './ListAccess.ts'
+import { HookArgument } from './HookArgument.ts'
 
 export class ShadcnSelectInput extends ShadcnSelectApiBase {
   clientName: string
-  pathParams: PathParams
+  /** `nothing` when the operation has no parameter, and the hook so takes no argument. */
+  hookArgument: Maybe<HookArgument>
   parameter: FunctionParameter
   option: InputOption | FormattedOption
   itemName: string
@@ -74,7 +77,7 @@ export class ShadcnSelectInput extends ShadcnSelectApiBase {
 
     this.parameter = new FunctionParameter({ name: 'props', typeDefinition: typeDefinition.definition, required: true })
 
-    this.pathParams = new PathParams({
+    const pathParams = new PathParams({
       context,
       operation,
       settings: {
@@ -82,6 +85,10 @@ export class ShadcnSelectInput extends ShadcnSelectApiBase {
         identifier: createVariable('pathParams')
       }
     })
+
+    this.hookArgument = isEmpty(operation.toParametersObject().properties)
+      ? nothing
+      : new Present(new HookArgument({ context, names: pathParams.names }))
 
     this.register({
       imports: {
@@ -100,7 +107,7 @@ export class ShadcnSelectInput extends ShadcnSelectApiBase {
     return `(${this.parameter}) => {
 
 
-  const { data } = ${this.clientName}({${this.pathParams.destructuredPathParams}})
+  const { data } = ${this.clientName}(${this.hookArgument})
 
   return (
     <Select onValueChange={props.onChange} defaultValue={props.value}>

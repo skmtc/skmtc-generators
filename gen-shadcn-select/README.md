@@ -60,7 +60,7 @@ import { Lens } from "@hookform/lenses";
 export type CakesSelectProps = {
   onChange: (value: string) => void;
   value: string;
-  placeholder: string;
+  placeholder?: string;
 };
 
 export const CakesSelect = (props: CakesSelectProps) => {
@@ -88,7 +88,12 @@ export type CakesSelectFieldProps = {
   placeholder?: string;
 };
 
-export const CakesSelectField = ({ label, lens, placeholder }: CakesSelectFieldProps) => {
+export const CakesSelectField = ({
+  label,
+  lens,
+  placeholder,
+  ...pathParams
+}: CakesSelectFieldProps) => {
   if (!lens) {
     return null;
   }
@@ -103,7 +108,12 @@ export const CakesSelectField = ({ label, lens, placeholder }: CakesSelectFieldP
         <FormItem className="flex flex-col gap-2 px-px">
           {label && <FormLabel>{label}</FormLabel>}
           <FormControl>
-            <CakesSelect onChange={onChange} value={value} placeholder={placeholder} />
+            <CakesSelect
+              {...pathParams}
+              onChange={onChange}
+              value={value}
+              placeholder={placeholder}
+            />
           </FormControl>
           <FormMessage />
         </FormItem>

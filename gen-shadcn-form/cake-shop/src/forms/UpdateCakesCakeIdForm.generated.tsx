@@ -18,8 +18,8 @@ import { useEffect } from "react";
 
 export type UpdateCakesCakeIdFormProps = {
   cakeId: string;
-  defaultValues: Required<Cake>;
-  onSuccess: () => void;
+  defaultValues?: Required<Cake>;
+  onSuccess?: () => void;
 };
 
 export type UpdateCakesCakeIdFormPathParams = { cakeId: string };

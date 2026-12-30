@@ -6,6 +6,7 @@ import { OasString } from '@skmtc/core/OasString'
 import { OasNumber } from '@skmtc/core/OasNumber'
 import { OasObject } from '@skmtc/core/OasObject'
 import { OasUnknown } from '@skmtc/core/OasUnknown'
+import { CustomValue } from '@skmtc/core/CustomValue'
 import { Present } from '@skmtc/core/Nothing'
 import { toGenerateContext } from '../helpers/toGenerateContext.ts'
 import { fillers } from '@skmtc/core/testing'
@@ -54,6 +55,30 @@ Deno.test('TsObject - object with optional properties', () => {
     tsObject.toString(),
     '{id: string, name?: string | undefined, age?: (number | null) | undefined}'
   )
+})
+
+// A `CustomValue` has no modifiers: the object's `required` decides the key.
+Deno.test('TsObject - a custom value that is not required has an optional key', () => {
+  const context = toGenerateContext()
+
+  const oasObject = new OasObject({
+    ...fillers.OasObject,
+    properties: {
+      onChange: new CustomValue({ context, value: '() => void' }),
+      'place-holder': new CustomValue({ context, value: 'string' })
+    },
+    required: ['onChange']
+  })
+
+  const tsObject = new TsObject({
+    context,
+    destinationPath: normalizeWorkspacePath('/test'),
+    value: oasObject,
+    modifiers: { required: true, nullable: false },
+    generatorKey: toGeneratorOnlyKey({ generatorId: '@skmtc/gen-typescript' })
+  })
+
+  assertEquals(tsObject.toString(), `{onChange: () => void, 'place-holder'?: string}`)
 })
 
 Deno.test('TsObject - empty object', () => {

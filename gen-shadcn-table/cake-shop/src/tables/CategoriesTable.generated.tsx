@@ -6,7 +6,7 @@ import { DataTable } from "@/components/data-table/data-table.tsx";
 const columns = [];
 
 export const CategoriesTable = () => {
-  const { data } = useGetApiCategories({});
+  const { data } = useGetApiCategories();
 
   console.log("useGetApiCategories", data);
 

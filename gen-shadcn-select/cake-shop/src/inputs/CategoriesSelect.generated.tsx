@@ -12,11 +12,11 @@ import { Lens } from "@hookform/lenses";
 export type CategoriesSelectProps = {
   onChange: (value: string) => void;
   value: string;
-  placeholder: string;
+  placeholder?: string;
 };
 
 export const CategoriesSelect = (props: CategoriesSelectProps) => {
-  const { data } = useGetApiCategories({});
+  const { data } = useGetApiCategories();
 
   return (
     <Select onValueChange={props.onChange} defaultValue={props.value}>
@@ -40,7 +40,12 @@ export type CategoriesSelectFieldProps = {
   placeholder?: string;
 };
 
-export const CategoriesSelectField = ({ label, lens, placeholder }: CategoriesSelectFieldProps) => {
+export const CategoriesSelectField = ({
+  label,
+  lens,
+  placeholder,
+  ...pathParams
+}: CategoriesSelectFieldProps) => {
   if (!lens) {
     return null;
   }
@@ -55,7 +60,12 @@ export const CategoriesSelectField = ({ label, lens, placeholder }: CategoriesSe
         <FormItem className="flex flex-col gap-2 px-px">
           {label && <FormLabel>{label}</FormLabel>}
           <FormControl>
-            <CategoriesSelect onChange={onChange} value={value} placeholder={placeholder} />
+            <CategoriesSelect
+              {...pathParams}
+              onChange={onChange}
+              value={value}
+              placeholder={placeholder}
+            />
           </FormControl>
           <FormMessage />
         </FormItem>
