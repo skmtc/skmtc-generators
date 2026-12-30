@@ -17,12 +17,13 @@ import { ParamsArgument } from './ParamsArgument.ts'
 import { RequestBody } from './RequestBody.ts'
 import { Response } from './Response.ts'
 import { ResponseVoid } from './ResponseVoid.ts'
-import { toSegmentParams } from './base.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ExpressRouteArgs = {
   context: GenerateContextType
   operation: OasOperation
+  /** The folder of the app, which holds the hand-written services too. */
+  segment: string
   destinationPath: WorkspacePath
 }
 
@@ -35,7 +36,7 @@ export class ExpressRoute extends TsSnippet {
   withAuth: boolean
   serviceName: string
 
-  constructor({ context, operation, destinationPath }: ExpressRouteArgs) {
+  constructor({ context, operation, segment, destinationPath }: ExpressRouteArgs) {
     super({ context })
 
     this.operation = operation
@@ -85,8 +86,6 @@ export class ExpressRoute extends TsSnippet {
       .valueOrElse(() => new ResponseVoid({ context, serviceName: this.serviceName, serviceArgs }))
 
     // Register imports for services
-    const { segment } = toSegmentParams({ context, operation })
-
     this.register({
       imports: {
         [`@/${segment}/services.ts`]: [this.serviceName]

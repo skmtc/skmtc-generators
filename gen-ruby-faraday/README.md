@@ -259,7 +259,7 @@ end
 - Two tags that give one accessor both get a service, and the second accessor
   gets a number (`request_api2`).
 - Two tags that give one class (`v 1` and `v1` both give `V1Service`) share one
-  service. Its accessor is the one of the first tag of the document (`v_1`).
+  service. Its accessor is that of the first one that the run generates (`v_1`).
 - A model can have the name of a service (`PetsService`). Each keeps its name:
   the model is `Models::PetsService`.
 - The parser makes an inline body or response a component. Its name comes from

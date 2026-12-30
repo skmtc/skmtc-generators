@@ -38,6 +38,7 @@ export class SupabaseHono extends SupabaseHonoBase {
       new SupabaseRoute({
         context: this.context,
         operation,
+        segment: this.params.segment,
         destinationPath: this.settings.exportPath
       })
     )

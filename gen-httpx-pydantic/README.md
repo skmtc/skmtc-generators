@@ -270,7 +270,7 @@ such as `None`, raises `TypeError`.
   `close_`: the base client has those two members.
 - Two tags that give one class (`OAuth2` and `OAuth 2` both give
   `OAuth2Resource`) share one resource. Its accessor and its module have
-  the name of the first tag of the document (`o_auth2`).
+  the name of the first one that the run generates (`o_auth2`).
 - A method name comes from the method and the path
   (`get_api_pets_pet_id`). Clone the generator and change `toMethodName`
   in `src/base.ts` to use other names.

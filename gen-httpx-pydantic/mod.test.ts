@@ -568,3 +568,20 @@ Deno.test('two tags that give one resource class share the module of the first t
   assertStringIncludes(resource, 'def get_api_b(self)')
   assertStringIncludes(artifacts['client.py'], 'def o_auth2(self) -> OAuth2Resource:')
 })
+
+// The accessor and the module were those of the first tag of the document, also when the run
+// leaves out each operation of that tag.
+Deno.test('the tag of an operation that the run leaves out names no accessor and no module', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Tags', version: '1.0.0' },
+    paths: {
+      '/a': { get: { tags: ['v 1'], responses: { '204': { description: 'done' } } } },
+      '/b': { get: { tags: ['v1'], responses: { '204': { description: 'done' } } } },
+    },
+  }, { '/a': { get: [] } })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+  assertEquals(Object.keys(artifacts).filter((path) => path.startsWith('resources/')), ['resources/v1.py'])
+  assertStringIncludes(artifacts['client.py'], 'def v1(self) -> V1Resource:')
+})

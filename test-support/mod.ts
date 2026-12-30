@@ -9,7 +9,7 @@ import { assert, assertEquals } from '@std/assert'
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toArtifacts } from '@skmtc/core/toArtifacts'
 import type { ResultsItem, ResultType } from '@skmtc/core/Results'
-import type { SystemSettings } from '@skmtc/core/Settings'
+import type { SkipPaths, SystemSettings } from '@skmtc/core/Settings'
 import type { OpenAPIV3 } from 'openapi-types'
 import cakeShopMain31 from '@skmtc/cake-shop/main/3.1' with { type: 'json' }
 import { patterns } from '@skmtc/cake-shop/names/patterns'
@@ -402,6 +402,8 @@ type RunE2eFixtureArgs = {
    * what `entry` inserts.
    */
   peers?: GeneratorEntry[]
+  /** What `entry` leaves out, as `settings.skip` has it: by path, the methods and their variants. */
+  skip?: SkipPaths
 }
 
 /** Run one generator over `document` with `basePath: './src'`. */
@@ -411,7 +413,8 @@ export const runE2eFixture = ({
   document,
   enrichments,
   system,
-  peers = []
+  peers = [],
+  skip = {}
 }: RunE2eFixtureArgs): ReturnType<typeof toArtifacts> =>
   toArtifacts({
     traceId: `${id}-e2e`,
@@ -421,7 +424,7 @@ export const runE2eFixture = ({
     settings: {
       basePath: './src',
       parse: system,
-      skip: peers.map(peer => peer.id),
+      skip: [...peers.map(peer => peer.id), { [id]: skip }],
       ...(enrichments ? { enrichments: { [id]: enrichments } } : {})
     },
     stackTrail: new StackTrail([]),

@@ -1,4 +1,3 @@
-import type { DefinitionBase } from '@skmtc/core/Definition'
 import { List } from '@skmtc/core/List'
 import { nothing, Present } from '@skmtc/core/Nothing'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
@@ -18,7 +17,6 @@ import {
   CLIENT_NAME,
   CLIENT_TYPE,
 } from './base.ts'
-import type { Service } from './Service.ts'
 
 /**
  * The services of the API: a class with a method for each tag, which a
@@ -41,9 +39,12 @@ import type { Service } from './Service.ts'
  * }
  * ```
  *
- * It is an Index: the entry inserts the service of each tag into it.
+ * It is an Index: the entry inserts the service of each tag into it, and
+ * adds the method that gives it.
  */
 export class Api extends ApiBase {
+  /** The services that the class has a method for. */
+  serviceNames: Set<string> = new Set()
   accessors: ServiceAccessor[] = []
   declaration: JavaClass
 
@@ -75,14 +76,15 @@ export class Api extends ApiBase {
     })
   }
 
-  /** Adds a service, and its method the first time. */
-  override addDefinition(definition: DefinitionBase<Service>): void {
-    const count = this.definitions.length
-
-    super.addDefinition(definition)
-
-    if (this.definitions.length > count) {
-      this.accessors.push(definition.value.accessor)
+  /**
+   * Adds the method that gives a service, unless the class has one for that
+   * service. The tags `DNSSEC` and `DNS SEC` both give `DNSSECService`: the
+   * method is that of the first one that the run generates (`dnssec`).
+   */
+  addAccessor(args: ServiceAccessorArgs): void {
+    if (!this.serviceNames.has(args.serviceName)) {
+      this.serviceNames.add(args.serviceName)
+      this.accessors.push(new ServiceAccessor(args))
     }
   }
 
@@ -91,6 +93,7 @@ export class Api extends ApiBase {
   }
 }
 
+/** One service, and the method that gives it. */
 type ServiceAccessorArgs = {
   /** The method: `pets`. */
   accessorName: string
@@ -107,7 +110,7 @@ type ServiceAccessorArgs = {
  * }
  * ```
  */
-export class ServiceAccessor extends JavaMethod {
+class ServiceAccessor extends JavaMethod {
   constructor({ accessorName, serviceName }: ServiceAccessorArgs) {
     super({
       name: accessorName,

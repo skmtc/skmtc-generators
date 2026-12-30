@@ -7,14 +7,12 @@ import { JavaDoc } from '@skmtc/lang-java/JavaDoc'
 import { JavaField } from '@skmtc/lang-java/JavaField'
 import { JavaParameter } from '@skmtc/lang-java/JavaMethod'
 import { JavaAssignment } from '@skmtc/lang-java/JavaStatement'
-import { ServiceAccessor } from './Api.ts'
 import {
   CLIENT_NAME,
   CLIENT_TYPE,
   ServiceBase,
   type ServiceParams,
   ServiceTag,
-  toServiceAccessorName,
 } from './base.ts'
 
 /**
@@ -40,21 +38,11 @@ import {
  */
 export class Service extends ServiceBase {
   declaration: JavaClass
-  /** The method of `Api` that gives the service. */
-  accessor: ServiceAccessor
 
   constructor(args: IndexConstructorArgs<ServiceParams>) {
     super(args)
 
     const { name } = this.settings.identifier
-
-    this.accessor = new ServiceAccessor({
-      accessorName: toServiceAccessorName({
-        context: this.context,
-        serviceName: args.params.serviceName,
-      }),
-      serviceName: name,
-    })
 
     this.declaration = new JavaClass({
       name,

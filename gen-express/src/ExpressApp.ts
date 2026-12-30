@@ -38,6 +38,7 @@ export class ExpressApp extends ExpressAppBase {
       new ExpressRoute({
         context: this.context,
         operation,
+        segment: this.params.segment,
         destinationPath: this.settings.exportPath
       })
     )

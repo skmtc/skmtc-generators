@@ -1,9 +1,7 @@
-import type { DefinitionBase } from '@skmtc/core/Definition'
 import { Present } from '@skmtc/core/Nothing'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { ScalaTrait } from '@skmtc/lang-scala/ScalaTrait'
-import { CLIENT_NAME, ServicesBase, toServiceAccessorName } from './base.ts'
-import type { Service } from './Service.ts'
+import { CLIENT_NAME, ServicesBase } from './base.ts'
 
 /**
  * The services of the client: a trait with one member for each tag. The
@@ -18,11 +16,14 @@ import type { Service } from './Service.ts'
  *   lazy val pets: PetsService = PetsService(this)
  * ```
  *
- * It is an Index: the entry inserts the service of each tag into it.
+ * It is an Index: the entry inserts the service of each tag into it, and
+ * adds the member that gives it.
  */
 export class Services extends ServicesBase {
   // The comment above the declaration: Scala's definition reads it here.
   description: Present<ServicesSummary> = new Present(new ServicesSummary())
+  /** The services that the trait has a member for. */
+  serviceNames: Set<string> = new Set()
   /** The members that the trait has. */
   names: Set<string> = new Set()
   accessors: ServiceAccessor[] = []
@@ -36,19 +37,22 @@ export class Services extends ServicesBase {
   }
 
   /**
-   * Adds a service, and its member unless the trait has one of that name.
-   * The member gets the service by the name the engine gave it: a model of
+   * Adds the member that gives a service, unless the trait has one for that
+   * service, or one of that name. The tags `2` and `x2` both give
+   * `X2Service`: the member is that of the first one that the run generates
+   * (`` `2` ``). The service has the name that the engine gave it: a model of
    * the same name gives the service a number (`PetsService2`).
    */
-  override addDefinition(definition: DefinitionBase<Service>): void {
-    super.addDefinition(definition)
+  addAccessor(args: ServiceAccessorArgs): void {
+    if (this.serviceNames.has(args.serviceName)) {
+      return
+    }
 
-    const { serviceName } = definition.value.params
-    const name = toServiceAccessorName({ context: this.context, serviceName })
+    this.serviceNames.add(args.serviceName)
 
-    if (!this.names.has(name)) {
-      this.names.add(name)
-      this.accessors.push(new ServiceAccessor({ name, serviceName: definition.identifier.name }))
+    if (!this.names.has(args.name)) {
+      this.names.add(args.name)
+      this.accessors.push(new ServiceAccessor(args))
     }
   }
 
@@ -64,6 +68,7 @@ class ServicesSummary {
   }
 }
 
+/** One service, and the member that gives it. */
 type ServiceAccessorArgs = {
   name: string
   serviceName: string

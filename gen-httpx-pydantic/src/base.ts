@@ -1,8 +1,6 @@
 import { camelCase } from '@skmtc/core/strings'
 import { toEndpointName } from '@skmtc/core/naming'
 import { withVariant } from '@skmtc/core/withVariant'
-import type { GenerateContextType } from '@skmtc/core/generate'
-import type { OasDocument } from '@skmtc/core/OasDocument'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { sanitizeIdentifier, snakeCase } from '@skmtc/lang-python'
 
@@ -72,7 +70,7 @@ const clientMembers: ReadonlySet<string> = new Set(['request', 'close'])
  * named as a member of the base client gets a trailing underscore: each
  * generated method calls `self._client.request`.
  */
-const toAccessorName = (tag: string): string => {
+export const toAccessorName = (tag: string): string => {
   const name = sanitizeIdentifier(snakeCase(tag))
 
   return clientMembers.has(name) ? `${name}_` : name
@@ -84,40 +82,6 @@ export type ResourceParams = {
   resourceName: string
   /** The attribute of the client that gives the resource: `pets`. */
   accessorName: string
-}
-
-type ToResourceParamsArgs = {
-  context: GenerateContextType
-  operation: OasOperation
-}
-
-/** The resources of each document, by the name of the class. */
-const documentResources = new WeakMap<OasDocument, Map<string, ResourceParams>>()
-
-// The first tag is set last, so it is the one that stays.
-const toResources = ({ operations }: OasDocument): Map<string, ResourceParams> =>
-  new Map(
-    Array.from(new Set(operations.map(toTag)))
-      .toReversed()
-      .map((tag) => ({ resourceName: toResourceName(tag), accessorName: toAccessorName(tag) }))
-      .map((params) => [params.resourceName, params]),
-  )
-
-/**
- * The resource of an operation, as the entry asks for it. Two tags can give
- * one class and two accessors: `OAuth2` and `OAuth 2` both give
- * `OAuth2Resource`. They are one resource, with the accessor of the first
- * tag of the document, which is the name of its module too.
- */
-export const toResourceParams = ({ context, operation }: ToResourceParamsArgs): ResourceParams => {
-  const document = context.document.value
-  const resources = documentResources.get(document) ?? toResources(document)
-  const tag = toTag(operation)
-  const resourceName = toResourceName(tag)
-
-  documentResources.set(document, resources)
-
-  return resources.get(resourceName) ?? { resourceName, accessorName: toAccessorName(tag) }
 }
 
 /** The module of a resource, which holds both of its classes. */

@@ -3,7 +3,7 @@ import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { jacksonProjections } from '@skmtc/gen-java-jackson'
 import denoJson from '../deno.json' with { type: 'json' }
 import { Api } from './Api.ts'
-import { toServiceParams } from './base.ts'
+import { ServiceTag, toTag } from './base.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { OperationSupport } from './OperationSupport.ts'
 import { Service } from './Service.ts'
@@ -22,14 +22,17 @@ export const javaHttpEntry = toOasOperationEntry<EnrichmentSchema>({
   projections: javaHttpProjections,
   // Each operation gives a method of the service of its tag. `Api` is an
   // accumulator: it is found, or made for the first operation, and gets
-  // the service of each operation.
+  // the service of each operation, and its accessor the first time.
   transform({ context, operation, variant }) {
+    const { serviceName, accessorName } = new ServiceTag(toTag(operation))
     const api = context.insert({ projection: Api })
 
     const service = api.toValue().insert({
       projection: Service,
-      params: toServiceParams(operation),
+      params: { serviceName },
     })
+
+    api.toValue().addAccessor({ accessorName, serviceName: service.toName() })
 
     service.toValue().insert({ projection: ServiceMethod, operation, variant })
   },

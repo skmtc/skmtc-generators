@@ -4,7 +4,14 @@ import { nothing } from '@skmtc/core/Nothing'
 import { createFunction, PyDefinition, toPyIndexBase } from '@skmtc/lang-python'
 import denoJson from '../deno.json' with { type: 'json' }
 import { ApiClass } from './ApiClass.ts'
-import { CLIENT_BASE_PATH, CLIENT_PATH, type ClientParams } from './base.ts'
+import {
+  CLIENT_BASE_PATH,
+  CLIENT_PATH,
+  type ClientParams,
+  type ResourceParams,
+  toAccessorName,
+  toResourceName,
+} from './base.ts'
 import type { AsyncResource, Resource } from './Resource.ts'
 import { ResourceAccessor } from './ResourceAccessor.ts'
 
@@ -32,6 +39,8 @@ const ClientClassBase = toPyIndexBase<Resource | AsyncResource, ClientParams>({
  * the module of the client imports the resource.
  */
 export class ClientClass extends ClientClassBase {
+  /** The resources that the entry asked for, by the name of the class. */
+  resources: Map<string, ResourceParams> = new Map()
   accessors: PyDefinition<ResourceAccessor>[] = []
   value: ApiClass
 
@@ -48,6 +57,22 @@ export class ClientClass extends ClientClassBase {
       description: nothing,
       members: this.accessors,
     })
+  }
+
+  /**
+   * The resource of a tag, for an insert into this client. Two tags can give
+   * one class and two accessors: `OAuth2` and `OAuth 2` both give
+   * `OAuth2Resource`. They are one resource, with the accessor of the first
+   * tag that the run generates, which is the name of its module too.
+   */
+  claimResource(tag: string): ResourceParams {
+    const resourceName = toResourceName(tag)
+    const params = this.resources.get(resourceName) ??
+      { resourceName, accessorName: toAccessorName(tag) }
+
+    this.resources.set(resourceName, params)
+
+    return params
   }
 
   /** Adds a resource, and its accessor unless the client has one of that name. */

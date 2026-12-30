@@ -473,3 +473,19 @@ Deno.test('two tags that give one service and two accessors share the service, w
   assertStringIncludes(artifacts['api/Services.generated.scala'], 'lazy val `2`: X2Service = X2Service(this)')
   assertEquals(artifacts['api/Services.generated.scala'].match(/lazy val/g)?.length, 1)
 })
+
+// The accessor was the one of the first tag of the document, also when the run
+// leaves out each operation of that tag.
+Deno.test('the tag of an operation that the run leaves out does not name the accessor', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Tags', version: '1.0.0' },
+    paths: {
+      '/a': { get: { tags: ['2'], responses: { '204': { description: 'done' } } } },
+      '/b': { get: { tags: ['x2'], responses: { '204': { description: 'done' } } } },
+    },
+  }, { '/a': { get: [] } })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+  assertStringIncludes(artifacts['api/Services.generated.scala'], 'lazy val x2: X2Service = X2Service(this)')
+})

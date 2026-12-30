@@ -1,4 +1,3 @@
-import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { nothing, Present } from '@skmtc/core/Nothing'
 import { RubyBody } from '@skmtc/lang-ruby/RubyBody'
@@ -11,8 +10,7 @@ import {
 import { RubyMethod } from '@skmtc/lang-ruby/RubyMethod'
 import { RubyNameScope } from '@skmtc/lang-ruby/RubyNameScope'
 import { RubyYardReturn } from '@skmtc/lang-ruby/RubyYard'
-import { ServicesBase, toAccessor } from './base.ts'
-import type { Service } from './Service.ts'
+import { ServicesBase } from './base.ts'
 
 /**
  * The services of the client: a module with one method for each tag. The
@@ -30,13 +28,16 @@ import type { Service } from './Service.ts'
  * ```
  *
  * It is an Index: the entry inserts the service of each tag into it, and
- * the file of the module loads the file of the service.
+ * adds the method that gives it. The file of the module loads the file of
+ * the service.
  */
 export class Services extends ServicesBase {
   // The comment above the declaration: Ruby's definition reads it here.
   description = new Present(
     'One method for each service of the API. A Client includes this module.',
   )
+  /** The services that the module has a method for. */
+  classNames: Set<string> = new Set()
   /** Two tags can give one accessor. The second one gets a number. */
   names: RubyNameScope = new RubyNameScope()
   accessors: ServiceAccessor[] = []
@@ -49,21 +50,15 @@ export class Services extends ServicesBase {
     this.body = new RubyBody(this.accessors)
   }
 
-  /** Adds a service, and its accessor the first time. */
-  override addDefinition(definition: DefinitionBase<Service>): void {
-    const count = this.definitions.length
-
-    super.addDefinition(definition)
-
-    if (this.definitions.length > count) {
-      this.accessors.push(
-        new ServiceAccessor({
-          name: this.names.claim(
-            toAccessor({ context: this.context, params: definition.value.params }),
-          ),
-          className: definition.identifier.name,
-        }),
-      )
+  /**
+   * Adds the method that gives a service, unless the module has one for that
+   * service. The tags `v 1` and `v1` both give `V1Service`: the method is
+   * that of the first one that the run generates (`v_1`).
+   */
+  addAccessor({ name, className }: ServiceAccessorArgs): void {
+    if (!this.classNames.has(className)) {
+      this.classNames.add(className)
+      this.accessors.push(new ServiceAccessor({ name: this.names.claim(name), className }))
     }
   }
 
@@ -72,6 +67,7 @@ export class Services extends ServicesBase {
   }
 }
 
+/** One service, and the method that gives it. */
 type ServiceAccessorArgs = {
   name: string
   className: string

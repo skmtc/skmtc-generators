@@ -4,6 +4,7 @@
  */
 import { assertEquals } from '@std/assert'
 import { StackTrail } from '@skmtc/core/StackTrail'
+import type { SkipPaths } from '@skmtc/core/Settings'
 import { toArtifacts } from '@skmtc/core/toArtifacts'
 import type { OpenAPIV3 } from 'openapi-types'
 import { mdDocsEntry } from '../src/mod.ts'
@@ -49,13 +50,13 @@ const documentObject: OpenAPIV3.Document = {
 // page is named `….generated.md`, and the contents pages and catalog link to
 // those names. The
 // kitchen-sink golden runs with `''`, as the skmtc-md-docs stack does.
-const runFixture = (document: OpenAPIV3.Document = documentObject) =>
+const runFixture = (document: OpenAPIV3.Document = documentObject, skip: SkipPaths = {}) =>
   toArtifacts({
     traceId: 'gen-md-docs-e2e',
     spanId: 'fixture',
     startAt: Date.now(),
     document: { type: 'oas', value: document },
-    settings: { basePath: './src' },
+    settings: { basePath: './src', skip: [{ '@skmtc/gen-md-docs': skip }] },
     stackTrail: new StackTrail([]),
     silent: true,
     toGeneratorConfigMap: () => ({
@@ -156,6 +157,48 @@ Deno.test('e2e - two paths that differ only in case get a document each', () => 
   assertEquals(Object.keys(artifacts).filter(path => path.startsWith('src/docs/pets/')).sort(), [
     'src/docs/pets/Pets-GET-2.generated.md',
     'src/docs/pets/index.generated.md',
+    'src/docs/pets/pets-GET.generated.md'
+  ])
+})
+
+/** The names of the documents of `GET` of each path, with the operation of the first one left out. */
+const toPetsFiles = (first: string, second: string): string[] => {
+  const ping: OpenAPIV3.OperationObject = { tags: ['pets'], responses: { '200': { description: 'ok' } } }
+
+  const { artifacts } = runFixture(
+    {
+      openapi: '3.0.0',
+      info: { title: 'Left out', version: '1.0.0' },
+      paths: { [first]: { get: ping }, [second]: { get: ping } }
+    },
+    { [first]: { get: [] } }
+  )
+
+  return Object.keys(artifacts).filter(path => path.includes('GET'))
+}
+
+Deno.test('e2e - a path in another case that the run leaves out takes no name', () => {
+  assertEquals(toPetsFiles('/Pets', '/pets'), ['src/docs/pets/pets-GET.generated.md'])
+})
+
+// The name depends on the document, so a skip does not rename another file.
+Deno.test('e2e - a path of the same name that the run leaves out keeps its name', () => {
+  assertEquals(toPetsFiles('/pets', '/pets/'), ['src/docs/pets/pets-GET-2.generated.md'])
+})
+
+Deno.test('e2e - a number for a path in another case is never the number of another path', () => {
+  const ping: OpenAPIV3.OperationObject = { tags: ['pets'], responses: { '200': { description: 'ok' } } }
+
+  const { artifacts, manifest } = runFixture({
+    openapi: '3.0.0',
+    info: { title: 'Three paths', version: '1.0.0' },
+    paths: { '/pets': { get: ping }, '/Pets': { get: ping }, '/pets/': { get: ping } }
+  })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+  assertEquals(Object.keys(artifacts).filter(path => path.includes('GET')).sort(), [
+    'src/docs/pets/Pets-GET-2.generated.md',
+    'src/docs/pets/pets-GET-3.generated.md',
     'src/docs/pets/pets-GET.generated.md'
   ])
 })

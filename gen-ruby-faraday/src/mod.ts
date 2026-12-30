@@ -2,7 +2,7 @@ import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { rubyDataProjections } from '@skmtc/gen-ruby-data'
 import denoJson from '../deno.json' with { type: 'json' }
-import { toServiceParams } from './base.ts'
+import { OperationService, toTag } from './base.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { OperationSupport } from './OperationSupport.ts'
 import { Service } from './Service.ts'
@@ -23,14 +23,17 @@ export const rubyFaradayEntry = toOasOperationEntry<EnrichmentSchema>({
   projections: rubyFaradayProjections,
   // Each operation gives a method of the service of its tag. The module
   // of the services is one Index for the whole run, and it holds the
-  // service of each tag.
+  // service of each tag, with its accessor the first time.
   transform({ context, operation, variant }) {
+    const { accessor, className } = new OperationService(toTag(operation))
     const services = context.insert({ projection: Services })
 
     const service = services.toValue().insert({
       projection: Service,
-      params: toServiceParams(operation),
+      params: { className },
     })
+
+    services.toValue().addAccessor({ name: accessor, className: service.toName() })
 
     service.toValue().insert({ projection: ServiceMethod, operation, variant })
   },

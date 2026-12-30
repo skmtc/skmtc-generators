@@ -1,6 +1,6 @@
 {
-  "functions": 172,
-  "mean": 1.45,
+  "functions": 173,
+  "mean": 1.47,
   "max": 9,
   "over": 0,
   "router": null,
@@ -20,7 +20,8 @@
       "TopContents.ts: toIdentifierType",
       "paths.ts: toDocsExportPath",
       "paths.ts: toDocumentPath",
-      "paths.ts: toDocumentPaths",
+      "paths.ts: toDocumentUses",
+      "paths.ts: toFreePath",
       "paths.ts: toKebabCase",
       "paths.ts: toPathName",
       "snippets/Example.ts: toExampleBlock",

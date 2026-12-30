@@ -795,3 +795,19 @@ oneServiceTags.forEach(({ tags: [first, second], className, file, accessor }) =>
     assertEquals(services.match(/\.new\(self\)/g)?.length, 1)
   })
 })
+
+// The accessor was the one of the first tag of the document, also when the run
+// leaves out each operation of that tag.
+Deno.test('the tag of an operation that the run leaves out does not name the accessor', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Tags', version: '1.0.0' },
+    paths: {
+      '/a': { get: { tags: ['v 1'], responses: { '204': { description: 'done' } } } },
+      '/b': { get: { tags: ['v1'], responses: { '204': { description: 'done' } } } },
+    },
+  }, { '/a': { get: [] } })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+  assertStringIncludes(artifacts['pet_store/services.generated.rb'], '@v1 ||= V1Service.new(self)')
+})

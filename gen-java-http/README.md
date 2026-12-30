@@ -223,7 +223,7 @@ Jackson throws one when it cannot read a body. The `HttpClient` throws an
   `/a/{user-id}` is one too.
 - Two tags that give one class (`DNSSEC` and `DNS SEC` both give
   `DNSSECService`) share one service. Its method of `Api` is the one of the
-  first tag of the document (`api.dnssec()`).
+  first one that the run generates (`api.dnssec()`).
 - A component can have the name of a service (`PetsService`) or the name `Api`.
   The class of the SDK then gets a number and a file of that name
   (`PetsService2.java`, `Api2.java`). The run gives a `DUPLICATE_NAME` warning.

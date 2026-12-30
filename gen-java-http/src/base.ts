@@ -1,11 +1,9 @@
-import type { GenerateContextType } from '@skmtc/core/generate'
 import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { withVariant } from '@skmtc/core/withVariant'
 import { JavaName } from '@skmtc/lang-java/JavaName'
 import { toJavaIndexBase } from '@skmtc/lang-java/toJavaIndexBase'
 import { toJavaOasOperationProjectionBase } from '@skmtc/lang-java/toJavaOasOperationProjectionBase'
-import invariant from 'tiny-invariant'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 import type { Service } from './Service.ts'
@@ -115,31 +113,6 @@ export const toTag = (operation: OasOperation): string => operation.tags[0] ?? D
 export type ServiceParams = {
   /** The class of the service: `PetStoreService`. */
   serviceName: string
-}
-
-/** The service of an operation, as the entry asks for it. */
-export const toServiceParams = (operation: OasOperation): ServiceParams => ({
-  serviceName: new ServiceTag(toTag(operation)).serviceName,
-})
-
-type ToAccessorNameArgs = {
-  context: GenerateContextType
-  serviceName: string
-}
-
-/**
- * The accessor of a service: the one of the first tag of the document that
- * gives the service. The tags `DNSSEC` and `DNS SEC` both give
- * `DNSSECService`, and their accessors are `dnssec` and `dnsSEC`.
- */
-export const toServiceAccessorName = ({ context, serviceName }: ToAccessorNameArgs): string => {
-  const tag = context.document.value.operations
-    .map(toTag)
-    .find((tag) => new ServiceTag(tag).serviceName === serviceName)
-
-  invariant(tag !== undefined, `No tag of the document gives the service '${serviceName}'`)
-
-  return new ServiceTag(tag).accessorName
 }
 
 /** The base of the class that gives the services: an Index that holds the service of each tag. */

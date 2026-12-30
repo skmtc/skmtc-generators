@@ -5,6 +5,7 @@
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { assertNoResultErrors, queryDocument, runE2eFixture } from '@skmtc/test-support'
+import type { SkipPaths } from '@skmtc/core/Settings'
 import type { OpenAPIV3 } from 'openapi-types'
 import honoEntry from '../mod.ts'
 import { edgeDocument, honoDocument } from '@skmtc/test-support/documents/fixture.hono'
@@ -360,7 +361,7 @@ Deno.test('two operations that get one name: the second route, its types, its sc
 })
 
 /** The operations of `paths`, each with one query parameter, as gen-hono writes them. */
-const runPaths = (paths: string[]) =>
+const runPaths = (paths: string[], skip: SkipPaths = {}) =>
   runE2eFixture({
     peers,
     id: '@skmtc/gen-hono',
@@ -375,6 +376,7 @@ const runPaths = (paths: string[]) =>
         },
       }])),
     },
+    skip,
   })
 
 // The two routes are in two files, so only the app holds both names.
@@ -423,4 +425,16 @@ Deno.test('a number is never the end of the name of another operation', () => {
     'getApiAItems3',
     'getApiAItems4',
   ])
+})
+
+Deno.test('an operation that the run leaves out takes no name and no number', () => {
+  const { artifacts, manifest } = runPaths(['/a/items', '/a-items'], { '/a/items': { get: [] } })
+
+  assertNoResultErrors(manifest)
+  assertEquals(manifest.parseIssues, [])
+
+  assertStringIncludes(
+    artifacts['src/routes/aItems/getApiAItemsRoute.generated.ts'],
+    "export const getApiAItemsRoute = new Hono<AppEnv>().get('/a-items',",
+  )
 })

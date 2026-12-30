@@ -10,6 +10,7 @@ import { Present } from '@skmtc/core/Nothing'
 import { StackTrail } from '@skmtc/core/StackTrail'
 import { toArtifacts } from '@skmtc/core/toArtifacts'
 import type { GeneratorEnrichments } from '@skmtc/core/Enrichments'
+import type { SkipPaths } from '@skmtc/core/Settings'
 import type { OpenAPIV3 } from 'openapi-types'
 import springEntry from '../src/mod.ts'
 import kotlinJacksonEntry from '@skmtc/gen-kotlin-jackson'
@@ -100,12 +101,15 @@ type RunFixtureOptions = {
    * dependency they never installed.
    */
   withoutJacksonConfig?: boolean
+  /** The operations that the run leaves out. */
+  skip?: SkipPaths
 }
 
 const runFixture = ({
   document = documentObject,
   springEnrichment,
-  withoutJacksonConfig = false
+  withoutJacksonConfig = false,
+  skip = {}
 }: RunFixtureOptions = {}) => {
   const springConfig = springEnrichment ?? { _generator: { basePackage: 'com.example.spring' } }
 
@@ -128,7 +132,7 @@ const runFixture = ({
       basePath: './server/src/main/kotlin',
       // gen-kotlin-jackson's entry is in the stack, as core needs it, and
       // skipped, so the run writes only the DTOs that the API refers to.
-      skip: ['@skmtc/gen-kotlin-jackson'],
+      skip: ['@skmtc/gen-kotlin-jackson', { '@skmtc/gen-kotlin-spring': skip }],
       enrichments
     },
     stackTrail: new StackTrail([]),
@@ -600,4 +604,18 @@ Deno.test('a model named ApiError: the error class has a counter, and the handle
     'ResponseEntity<ApiError2> = ResponseEntity.status(exception.statusCode).body(ApiError2(exception.statusCode.value(), exception.reason))'
   )
   assertStringIncludes(output, 'to ApiError2 bodies.')
+})
+
+Deno.test('a tag that the run leaves out changes no name of the tag that shares its service', () => {
+  const { artifacts, manifest } = runFixture({
+    document: toTagsDocument(['PETS store', 'PETSStore']),
+    skip: { '/p0': { get: [] } }
+  })
+
+  assertEquals(manifest.parseIssues, [])
+
+  assertStringIncludes(
+    artifacts['server/src/main/kotlin/com/example/spring/PETSStoreApi.generated.kt'],
+    'interface PETSStoreService {\nfun getP1()\n}'
+  )
 })

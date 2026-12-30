@@ -716,3 +716,19 @@ Deno.test('two tags that give one service and two accessors share the service, w
   assertStringIncludes(artifacts['api/Api.java'], 'public DNSSECService dnssec() ')
   assertEquals(artifacts['api/Api.java'].includes('dnsSEC('), false)
 })
+
+// The accessor was the one of the first tag of the document, also when the run
+// leaves out each operation of that tag.
+Deno.test('the tag of an operation that the run leaves out does not name the accessor', () => {
+  const { artifacts, manifest } = generate({
+    openapi: '3.0.3',
+    info: { title: 'Tags', version: '1.0.0' },
+    paths: {
+      '/a': { get: { tags: ['DNSSEC'], responses: { '204': { description: 'done' } } } },
+      '/b': { get: { tags: ['DNS SEC'], responses: { '204': { description: 'done' } } } },
+    },
+  }, { '/a': { get: [] } })
+
+  assertEquals(manifest.parseIssues.filter(({ type }) => type === 'RUN_FAILED'), [])
+  assertStringIncludes(artifacts['api/Api.java'], 'public DNSSECService dnsSEC() ')
+})

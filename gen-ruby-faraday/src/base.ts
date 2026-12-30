@@ -1,4 +1,3 @@
-import type { GenerateContextType } from '@skmtc/core/generate'
 import { toEndpointName } from '@skmtc/core/naming'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { withVariant } from '@skmtc/core/withVariant'
@@ -8,7 +7,6 @@ import { RubyLocal } from '@skmtc/lang-ruby/RubyExpression'
 import { RubyName } from '@skmtc/lang-ruby/RubyName'
 import { toRubyIndexBase } from '@skmtc/lang-ruby/toRubyIndexBase'
 import { toRubyOasOperationProjectionBase } from '@skmtc/lang-ruby/toRubyOasOperationProjectionBase'
-import invariant from 'tiny-invariant'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { EnrichmentSchema } from './enrichments.ts'
 import type { Service } from './Service.ts'
@@ -100,31 +98,6 @@ export const toTag = (operation: OasOperation): string => operation.tags[0] ?? '
 export type ServiceParams = {
   /** The class: `PetsService`. */
   className: string
-}
-
-/** The service of an operation, as the entry asks for it. */
-export const toServiceParams = (operation: OasOperation): ServiceParams => ({
-  className: new OperationService(toTag(operation)).className,
-})
-
-type ToAccessorArgs = {
-  context: GenerateContextType
-  params: ServiceParams
-}
-
-/**
- * The accessor of a service: the one of the first tag of the document that
- * gives the class. The tags `v 1` and `v1` both give `V1Service`, and
- * their accessors are `v_1` and `v1`.
- */
-export const toAccessor = ({ context, params }: ToAccessorArgs): string => {
-  const tag = context.document.value.operations
-    .map(toTag)
-    .find((tag) => new OperationService(tag).className === params.className)
-
-  invariant(tag !== undefined, `No tag of the document gives the class '${params.className}'`)
-
-  return new OperationService(tag).accessor
 }
 
 /**

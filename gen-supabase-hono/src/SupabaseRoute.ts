@@ -13,12 +13,13 @@ import { ParamsArgument } from './ParamsArgument.ts'
 import { RequestBody } from './RequestBody.ts'
 import { Response } from './Response.ts'
 import { ResponseVoid } from './ResponseVoid.ts'
-import { toSegmentParams } from './base.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type SupabaseRouteArgs = {
   context: GenerateContextType
   operation: OasOperation
+  /** The folder of the app, which holds the hand-written services too. */
+  segment: string
   destinationPath: WorkspacePath
 }
 
@@ -30,7 +31,7 @@ export class SupabaseRoute extends TsSnippet {
   response: Response | ResponseVoid
   withBearerAuth: boolean
 
-  constructor({ context, operation, destinationPath }: SupabaseRouteArgs) {
+  constructor({ context, operation, segment, destinationPath }: SupabaseRouteArgs) {
     super({ context })
 
     this.operation = operation
@@ -74,8 +75,6 @@ export class SupabaseRoute extends TsSnippet {
       .toSuccessSchema()
       .map(() => new Response({ context, serviceName, serviceArgs, destinationPath }))
       .valueOrElse(() => new ResponseVoid({ context, serviceName, serviceArgs }))
-
-    const { segment } = toSegmentParams({ context, operation })
 
     this.register({
       imports: {

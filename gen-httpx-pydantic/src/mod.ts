@@ -2,7 +2,7 @@ import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { pydanticProjections } from '@skmtc/gen-pydantic'
 import denoJson from '../deno.json' with { type: 'json' }
-import { ASYNC, SYNC, toResourceParams } from './base.ts'
+import { ASYNC, SYNC, toTag } from './base.ts'
 import { ClientClass } from './Client.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 import { AsyncResource, Resource } from './Resource.ts'
@@ -23,21 +23,20 @@ export const httpxPydanticEntry = toOasOperationEntry<EnrichmentSchema>({
   projections: httpxPydanticProjections,
   // Each operation gives a method in the blocking class of its resource
   // and one in the async class. Each client gets the accessor of the
-  // resource.
+  // resource. The two clients get the same operations in the same order, so
+  // they give a resource the same params.
   transform({ context, operation, variant }) {
-    const params = toResourceParams({ context, operation })
+    const tag = toTag(operation)
+    const client = context.insert({ projection: ClientClass, params: { flavor: SYNC } }).toValue()
+    const asyncClient = context.insert({ projection: ClientClass, params: { flavor: ASYNC } }).toValue()
 
-    context
-      .insert({ projection: ClientClass, params: { flavor: SYNC } })
-      .toValue()
-      .insert({ projection: Resource, params })
+    client
+      .insert({ projection: Resource, params: client.claimResource(tag) })
       .toValue()
       .insert({ projection: ResourceMethod, operation, variant })
 
-    context
-      .insert({ projection: ClientClass, params: { flavor: ASYNC } })
-      .toValue()
-      .insert({ projection: AsyncResource, params })
+    asyncClient
+      .insert({ projection: AsyncResource, params: asyncClient.claimResource(tag) })
       .toValue()
       .insert({ projection: AsyncResourceMethod, operation, variant })
   },
