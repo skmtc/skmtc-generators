@@ -1,12 +1,12 @@
 {
   "name": "@skmtc/gen-supabase-hono",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.7.3",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.3.3",
-    "@skmtc/core": "jsr:@skmtc/core@0.85.1",
-    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.1"
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.8.0",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.4.0",
+    "@skmtc/core": "jsr:@skmtc/core@0.86.0",
+    "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.22.0"
   },
   "tasks": {
     "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",
