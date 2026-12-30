@@ -921,7 +921,7 @@ program, each group inserted into the one above:
 ```ts fragment
 transform({ context, operation, variant }) {
   const { groups } = new CommandPlace({ operation, ...toCommandSources({ operation, enrichments, variant }) })
-  const program = context.insert({ projection: CliProgram, params: new ProgramPath() }).toValue()
+  const program = context.insert({ projection: CliProgram }).toValue()
 
   groups
     .reduce((parent, params) => parent.insert({ projection: CliGroup, params }).toValue(), program)
@@ -992,7 +992,7 @@ Built in M0 and M1:
 | `CommandSettings` | value class | How a command behaves: `hidden`, availability, confirmation, epilogue and the overrides. It does not hold the group or the name. One constructor applies R0, setting by setting: the enrichment over the `CommandDocument`. A command of an alias has one of the two: the alias is in the enrichment or in the document (R3a). The command makes it from the sources of its variant | not rendered |
 | `CommandPlace` | value class | Where a command sits: its groups and its name. One constructor applies R0 to each of the two: the enrichment, the `CommandDocument`, then `PathNaming` (§5.2). Sets the name, the full name and the parent path. The base writes the identifier and the file from its full name, and the entry inserts each of its groups | not rendered |
 | `PathNaming` | value class | The groups and the name that method and path give (§5.2). The method names are a table, `METHOD_NAMES` | not rendered |
-| `GroupPath`, `ProgramPath` | value classes | A group's or the program's name, identifier, index file, catalog key. They are the params of `CliGroup` and `CliProgram` | not rendered |
+| `GroupPath` | value class | A group's name, identifier, index file and catalog key. It is the params of `CliGroup`. The program has no params: a run has one, and its identifier and file are constants in `paths.ts` | not rendered |
 | `ProgramSettings` | value class | Applies the generator enrichment over `ProgramDocument`: the `info` and the root extensions. `<PREFIX>` comes from `ApiDocument` of `@skmtc/gen-sdk` | not rendered |
 | `GroupCatalog`, `toGroupKey` | value class, function | Every group's help: the `groups` enrichment, then `x-forge-group-info`, then `x-forge-commands` (R37). Built once, by the program | not rendered |
 | `CommandAbout`, `GroupAbout` | value classes | The summary, the description and the line in the parent's help of a command; the description and epilogue of a group. Each text is `''` when there is none | not rendered |

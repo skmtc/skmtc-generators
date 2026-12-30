@@ -9,7 +9,7 @@ import { CliGroup } from './CliGroup.ts'
 import type { CliParent } from './CliParent.ts'
 import { CliProgram } from './CliProgram.ts'
 import { CommandDocument } from './CommandDocument.ts'
-import { CommandPlace, ProgramPath } from './CommandPlace.ts'
+import { CommandPlace } from './CommandPlace.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 
 /** The methods a command can be named for (spec §5.2). */
@@ -58,7 +58,7 @@ export const commanderEntry: OasOperationEntry<EnrichmentSchema> =
     transform({ context, operation, variant }) {
       const enrichments = commanderEntry.toEnrichments({ operation, context, variant })
       const { groups } = new CommandPlace({ operation, ...toCommandSources({ operation, enrichments, variant }) })
-      const program = context.insert({ projection: CliProgram, params: new ProgramPath() }).toValue()
+      const program = context.insert({ projection: CliProgram }).toValue()
 
       groups
         .reduce<CliParent>((parent, params) => parent.insert({ projection: CliGroup, params }).toValue(), program)

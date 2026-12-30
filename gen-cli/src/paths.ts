@@ -4,6 +4,10 @@
  */
 export const CLI_ROOT = '@/cli'
 
+/** The root of the command tree: the program, `cli`, in `@/cli/index.generated.ts`. */
+export const PROGRAM_IDENTIFIER = 'cli'
+export const PROGRAM_FILE = `${CLI_ROOT}/index.generated.ts`
+
 /**
  * The base files the generated code imports (spec §6.2). They are not
  * generated: the project holds them, copied from `cf` and adapted. The

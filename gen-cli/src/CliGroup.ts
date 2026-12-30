@@ -6,7 +6,7 @@ import { CliChildRef } from './CliChildRef.ts'
 import type { CliChild } from './base.ts'
 import { CliParent } from './CliParent.ts'
 import { CliProgram } from './CliProgram.ts'
-import { type GroupPath, ProgramPath } from './CommandPlace.ts'
+import type { GroupPath } from './CommandPlace.ts'
 import type { GroupHelp } from './enrichments.ts'
 
 /**
@@ -32,7 +32,7 @@ export class CliGroup extends CliParent<GroupPath> {
     const { context, params: path, settings } = args
 
     // The program builds the catalog of every group's help, one time.
-    const { catalog } = context.insert({ projection: CliProgram, params: new ProgramPath() }).toValue()
+    const { catalog } = context.insert({ projection: CliProgram }).toValue()
     // The group's help from the catalog. A group with none has no texts.
     const help: Partial<GroupHelp> = catalog.byKey.get(path.key) ?? {}
     const description = Maybe.fromUndefined(help.description)

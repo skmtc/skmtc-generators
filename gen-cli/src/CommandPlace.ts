@@ -45,15 +45,11 @@ export class GroupPath {
   }
 }
 
-/** The root of the command tree: the program, `cli`, in `@/cli/index.generated.ts`. */
-export class ProgramPath {
-  readonly kind = 'program'
-  identifier = 'cli'
-  indexFile = `${CLI_ROOT}/index.generated.ts`
-}
-
-/** What a command or a group is added to. */
-export type ParentPath = GroupPath | ProgramPath
+/**
+ * What a command or a group is added to: a group, by its path, or the
+ * program. There is one program in a run, so it has no path.
+ */
+export type ParentPath = GroupPath | undefined
 
 /** The names a method gives a command when they differ from the method's own: any other method names itself (`delete`, `head`). */
 const METHOD_NAMES: Readonly<Record<string, string>> = { post: 'create', put: 'update', patch: 'edit' }

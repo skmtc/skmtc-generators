@@ -10,7 +10,7 @@ import { CommandDocument } from './CommandDocument.ts'
 import { CommandPlace, type ParentPath } from './CommandPlace.ts'
 import type { CommandSources } from './CommandSettings.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { CLI_ROOT } from './paths.ts'
+import { CLI_ROOT, PROGRAM_FILE, PROGRAM_IDENTIFIER } from './paths.ts'
 
 /** One command: an operation, and the variant of it that the command is. */
 type CommandSubject = {
@@ -47,18 +47,19 @@ export type CliChild = GeneratedValue & {
 
 /**
  * The base of the program and of each group: an Index, a command that holds
- * other commands. Its params are its place in the tree, which give its
- * identifier and its index file. The entry inserts it for each command
- * under it: the first insert builds it, and each later one finds it.
+ * other commands. The params of a group are its place in the tree, which
+ * give its identifier and its index file. The program has no params: a run
+ * has one. The entry inserts a parent for each command under it: the first
+ * insert builds it, and each later one finds it.
  */
 export const CliParentBase = toTsIndexBase<CliChild, ParentPath>({
   id: denoJson.name,
 
-  toIdentifierName: ({ params }) => params.identifier,
+  toIdentifierName: ({ params }) => params?.identifier ?? PROGRAM_IDENTIFIER,
 
   toIdentifierType: () => ({ type: 'variable' }),
 
-  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(params.indexFile),
+  toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(params?.indexFile ?? PROGRAM_FILE),
 })
 
 /**
