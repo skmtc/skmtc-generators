@@ -85,8 +85,10 @@ The types are in `src/types/`, one file for each model:
   TypeScript 5.9 and `moduleResolution: bundler`.
 - **Formatting.** The generator does not format its output. Put
   `"format": [{ "formatter": "oxfmt" }]` in the `settings` of
-  `skmtc.config.json`, or run your formatter on the folder. The examples on
-  this page are shown after `oxfmt`.
+  `skmtc.config.json`, or run your formatter on the folder. The Cake Shop
+  files below are shown after `oxfmt` and its default options. The other
+  examples on this page are shown after Prettier, with single quotes and no
+  semicolons.
 - **Versions.** The package is at 0.x: a minor release can change the output.
   `skmtc install` pins an exact version, so the output changes only when you
   update.
