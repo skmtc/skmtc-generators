@@ -17,8 +17,13 @@ export const kotlinJacksonEntry = toModelEntry<EnrichmentSchema>({
   projections: kotlinJacksonProjections,
   // An array or a scalar that the parser made a model, as the root schema of
   // a body or a response, is written only when another definition refers to it.
-  isSupported({ ref }) {
-    return ref.origin !== 'root'
+  //
+  // Only `main`: a model has one class. Each reference to a model, and each
+  // member of a sealed interface, names the class of `main`, so a second
+  // class of a union would name members that do not implement it. The run
+  // reports another variant as `notSupported`.
+  isSupported({ ref, variant }) {
+    return variant === 'main' && ref.origin !== 'root'
   },
   transform({ context, ref }) {
     context.insert({ projection: KotlinProjection, ref })
