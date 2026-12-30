@@ -321,3 +321,28 @@ Deno.test('e2e - an application/json response sends no Content-Type of its own',
 })`
   )
 })
+
+Deno.test('e2e - each path parameter is text, whatever its schema says, as MSW gives it', () => {
+  const { artifacts } = runE2eFixture({
+    peers,
+    id: '@skmtc/gen-msw',
+    entry: MswEntry,
+    document: {
+      openapi: '3.0.0',
+      info: { title: 'Fixture API', version: '1.0.0' },
+      paths: {
+        '/pets/{petId}/{pet-tag}': {
+          get: {
+            parameters: [
+              { name: 'petId', in: 'path', required: true, schema: { type: 'integer' } },
+              { name: 'pet-tag', in: 'path', required: true, schema: { type: 'boolean' } }
+            ],
+            responses: { '204': { description: 'Found' } }
+          }
+        }
+      }
+    }
+  })
+
+  assertStringIncludes(artifacts['src/mocks/handlers.generated.ts'], `http.get<{petId: string, 'pet-tag': string}, never, never>`)
+})

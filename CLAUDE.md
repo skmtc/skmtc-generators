@@ -123,6 +123,17 @@ output with real tools:
   `gen-tanstack-query-fetch-zod`. The last one compiles its hooks and does
   not load them: TanStack Query reads `NODE_ENV`, and the loader grants no
   env.
+- TypeScript output, compile only (`load: false` of `checkGenerated`):
+  `gen-express`, `gen-supabase-hono`, `gen-msw`, `gen-effect-http` and
+  `gen-tanstack-query-supabase-zod`. The output of `gen-msw`,
+  `gen-supabase-hono` and `gen-tanstack-query-supabase-zod`, or its
+  library, reads the environment when it loads. `gen-express` compiles
+  against `npm:@types/express`, which has types and no code to load:
+  `npm:express` has no types, and its imports are then `any` with no
+  error. `gen-effect-http` is compile only as its ticket (#307) decided.
+  `gen-express` and `gen-supabase-hono` have typed stubs of the services
+  and the middleware that a project writes by hand, in
+  `test/handwritten.ts`.
 - Python output: `gen-pydantic`, `gen-httpx-pydantic` and `gen-typeddict`.
 - Go output: `gen-go-json` and `gen-go-http`.
 - Java output: `gen-java-jackson` and `gen-java-http`.
