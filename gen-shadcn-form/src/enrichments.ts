@@ -33,7 +33,7 @@ export const formFieldItem = v.object({
     v.pipe(
       v.string(),
       v.description(
-        'The label of the field. An empty text gives a field with no label. The default is the `x-label` of the property, or the name of the property.'
+        'The label of the field. An empty text gives a field with no label. The default is the `x-label` of the property. A property with no `x-label` shows its name, and an object shows no label.'
       )
     )
   ),

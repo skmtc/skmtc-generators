@@ -3,9 +3,9 @@
   "version": "0.5.2",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.3.2",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.3.2",
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.7.2",
+    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.3.3",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.3.3",
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.7.3",
     "@skmtc/core": "jsr:@skmtc/core@0.85.1",
     "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.1"
   },

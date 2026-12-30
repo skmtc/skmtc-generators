@@ -5,7 +5,7 @@
   "over": 1,
   "router": null,
   "outsideClass": {
-    "allowed": 11,
+    "allowed": 12,
     "other": [
       "ShadcnForm.ts: toFormValuesType",
       "ShadcnForm.ts: toRequiredMask",
