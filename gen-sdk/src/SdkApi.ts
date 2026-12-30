@@ -1,3 +1,4 @@
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasSecurityScheme } from '@skmtc/core/OasSecurityScheme'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toGeneratorEnrichment } from '@skmtc/core/readEnrichments'
@@ -6,7 +7,7 @@ import invariant from 'tiny-invariant'
 import { match, P } from 'ts-pattern'
 import denoJson from '../deno.json' with { type: 'json' }
 import { LIB_REQUEST, SdkApiBase, toConstantName } from './base.ts'
-import { type AuthOverride, generatorEnrichmentSchema } from './enrichments.ts'
+import { type AuthOverride, generatorEnrichmentSchema, NO_AUTH_OVERRIDE } from './enrichments.ts'
 
 /** One way to authenticate, as the request base file reads it. */
 type AuthShape =
@@ -34,8 +35,8 @@ type ToAuthArgs = {
  * variable in place of its default. `undefined` for a scheme that has no way
  * in from the environment.
  */
-const toAuth = ({ name, scheme, envPrefix, manyApiKeys, override = {} }: ToAuthArgs): AuthShape | undefined => {
-  const token = override.env ?? `${envPrefix}_TOKEN`
+const toAuth = ({ name, scheme, envPrefix, manyApiKeys, override = NO_AUTH_OVERRIDE }: ToAuthArgs): AuthShape | undefined => {
+  const token = override.env.valueOr(`${envPrefix}_TOKEN`)
 
   return match(scheme)
     .returnType<AuthShape | undefined>()
@@ -45,15 +46,15 @@ const toAuth = ({ name, scheme, envPrefix, manyApiKeys, override = {} }: ToAuthA
     }))
     .with({ type: 'http', scheme: P.when((value) => value.toLowerCase() === 'basic') }, () => ({
       type: 'basic',
-      usernameEnv: override.usernameEnv ?? `${envPrefix}_USERNAME`,
-      passwordEnv: override.passwordEnv ?? `${envPrefix}_PASSWORD`,
+      usernameEnv: override.usernameEnv.valueOr(`${envPrefix}_USERNAME`),
+      passwordEnv: override.passwordEnv.valueOr(`${envPrefix}_PASSWORD`),
     }))
     .with({ type: P.union('oauth2', 'openIdConnect') }, () => ({ type: 'bearer', env: token }))
     .with({ type: 'apiKey' }, ({ name: keyName, location }) => ({
       type: 'apiKey',
       in: location,
       name: keyName,
-      env: override.env ?? (manyApiKeys ? `${envPrefix}_${toConstantName(name)}` : `${envPrefix}_API_KEY`),
+      env: override.env.valueOr(manyApiKeys ? `${envPrefix}_${toConstantName(name)}` : `${envPrefix}_API_KEY`),
     }))
     // Other HTTP schemes, such as digest, have no way in from the environment.
     .otherwise(() => undefined)
@@ -73,20 +74,22 @@ export class ApiDocument {
   /** By scheme name. A scheme with no way in from the environment is left out. */
   auth: Record<string, AuthShape>
   /** The `security` setting. When set, it replaces the `security` of the document and of every operation. */
-  securitySetting: string[][] | undefined
+  securitySetting: Maybe<string[][]>
 
   constructor({ context }: ApiDocumentArgs) {
     invariant(context.document.type === 'oas', 'gen-sdk reads an OpenAPI document only')
 
     const document = context.document.value
-    const { envPrefix = toConstantName(document.info.title), auth: overrides = {}, security: securitySetting } =
-      toGeneratorEnrichment(context, denoJson.name, generatorEnrichmentSchema) ?? {}
+    const enrichment = toGeneratorEnrichment(context, denoJson.name, generatorEnrichmentSchema)
+    const envPrefix = enrichment.map(({ envPrefix }) => envPrefix).valueOrElse(() => toConstantName(document.info.title))
+    const overrides: Record<string, AuthOverride> = enrichment.map(({ auth }) => auth).valueOr({})
+    const securitySetting = enrichment.map(({ security }) => security)
     const schemes = Object.entries(document.components.securitySchemes).map((
       [name, scheme],
     ) => ({ name, scheme: scheme.resolve() }))
     const manyApiKeys = schemes.filter(({ scheme }) => scheme.type === 'apiKey').length > 1
     // A scheme name the document does not have would send no credentials, with no sign of why.
-    const unknown = [...Object.keys(overrides), ...(securitySetting ?? []).flat()]
+    const unknown = [...Object.keys(overrides), ...securitySetting.valueOr([]).flat()]
       .filter((name) => !schemes.some((scheme) => scheme.name === name))
 
     invariant(

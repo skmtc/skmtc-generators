@@ -1,35 +1,42 @@
-import type { Enrichments } from '@skmtc/core/Enrichments'
+import { setting } from '@skmtc/core/setting'
 import * as v from 'valibot'
 
 /**
  * The environment variables of one security scheme, where the default names
  * do not fit. Only the keys of the scheme's kind are read.
  */
-export type AuthOverride = {
-  /** A bearer token, OAuth 2, OpenID Connect or an API key. */
-  env?: string
-  /** HTTP basic. */
-  usernameEnv?: string
-  /** HTTP basic. */
-  passwordEnv?: string
-}
+const authOverrideSchema = v.object({
+  env: setting(
+    v.pipe(
+      v.string(),
+      v.description(
+        'The environment variable of a bearer token, OAuth 2, OpenID Connect or an API key. The default is `<PREFIX>_TOKEN`, or `<PREFIX>_API_KEY` for an API key.',
+      ),
+    ),
+  ),
+  usernameEnv: setting(
+    v.pipe(
+      v.string(),
+      v.description('The environment variable of the user name of HTTP basic. The default is `<PREFIX>_USERNAME`.'),
+    ),
+  ),
+  passwordEnv: setting(
+    v.pipe(
+      v.string(),
+      v.description('The environment variable of the password of HTTP basic. The default is `<PREFIX>_PASSWORD`.'),
+    ),
+  ),
+})
+
+export type AuthOverride = v.InferOutput<typeof authOverrideSchema>
+
+/** An override that names no variable. */
+export const NO_AUTH_OVERRIDE: AuthOverride = v.parse(authOverrideSchema, {})
 
 /** The settings for the whole SDK, under `_generator` in `skmtc.config.json`. */
-export type GeneratorEnrichment = {
-  /** `<PREFIX>` of every environment variable the SDK reads. Without it, `info.title` in upper snake case. */
-  envPrefix?: string
-  /** By scheme name under `components.securitySchemes`. */
-  auth?: Record<string, AuthOverride>
-  /**
-   * Replaces the `security` of the document and of every operation:
-   * alternatives, each a list of scheme names that are sent together.
-   */
-  security?: string[][]
-} | undefined
-
-export const generatorEnrichmentSchema: v.GenericSchema<GeneratorEnrichment> = v.optional(
+export const generatorEnrichmentSchema = setting(
   v.object({
-    envPrefix: v.optional(
+    envPrefix: setting(
       v.pipe(
         v.string(),
         v.description(
@@ -37,39 +44,18 @@ export const generatorEnrichmentSchema: v.GenericSchema<GeneratorEnrichment> = v
         ),
       ),
     ),
-    auth: v.optional(
+    auth: setting(
       v.pipe(
         v.record(
           v.string(),
-          v.object({
-            env: v.optional(
-              v.pipe(
-                v.string(),
-                v.description(
-                  'The environment variable of a bearer token, OAuth 2, OpenID Connect or an API key. The default is `<PREFIX>_TOKEN`, or `<PREFIX>_API_KEY` for an API key.',
-                ),
-              ),
-            ),
-            usernameEnv: v.optional(
-              v.pipe(
-                v.string(),
-                v.description('The environment variable of the user name of HTTP basic. The default is `<PREFIX>_USERNAME`.'),
-              ),
-            ),
-            passwordEnv: v.optional(
-              v.pipe(
-                v.string(),
-                v.description('The environment variable of the password of HTTP basic. The default is `<PREFIX>_PASSWORD`.'),
-              ),
-            ),
-          }),
+          authOverrideSchema,
         ),
         v.description(
           'The environment variables of a security scheme, where the default names do not fit. The key is the name of the scheme under `components.securitySchemes`.',
         ),
       ),
     ),
-    security: v.optional(
+    security: setting(
       v.pipe(
         v.array(v.array(v.string())),
         v.description(
@@ -80,12 +66,12 @@ export const generatorEnrichmentSchema: v.GenericSchema<GeneratorEnrichment> = v
   }),
 )
 
-export type EnrichmentSchema = Enrichments<undefined, GeneratorEnrichment>
-
-const enrichmentSchema: v.GenericSchema<EnrichmentSchema> = v.object({
+const enrichmentSchema = v.object({
   subject: v.undefined(),
   generator: generatorEnrichmentSchema,
   stack: v.undefined(),
 })
 
-export const toEnrichmentSchema = (): v.GenericSchema<EnrichmentSchema> => enrichmentSchema
+export type EnrichmentSchema = v.InferOutput<typeof enrichmentSchema>
+
+export const toEnrichmentSchema = (): typeof enrichmentSchema => enrichmentSchema

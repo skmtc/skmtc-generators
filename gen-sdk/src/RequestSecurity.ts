@@ -28,8 +28,9 @@ export class RequestSecurity extends TsSnippet {
 
     const document = new ApiDocument({ context })
 
-    const alternatives = document.securitySetting ??
+    const alternatives = document.securitySetting.valueOrElse(() =>
       operation.toEffectiveSecurity().map(({ requirement }) => Object.keys(requirement))
+    )
 
     // An alternative with a scheme that `api` does not have cannot be met, so it is left out.
     const met = alternatives.filter((names) => names.every((name) => document.auth[name] !== undefined))
