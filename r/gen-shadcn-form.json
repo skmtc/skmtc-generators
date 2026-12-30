@@ -4,9 +4,9 @@
   "type": "registry:item",
   "title": "@skmtc/gen-shadcn-form",
   "registryDependencies": [
-    "@skmtc/gen-tanstack-query-supabase-zod@0.5.0",
-    "@skmtc/gen-typescript@0.5.0",
-    "@skmtc/gen-zod@0.9.0"
+    "@skmtc/gen-tanstack-query-supabase-zod@0.5.1",
+    "@skmtc/gen-typescript@0.5.1",
+    "@skmtc/gen-zod@0.9.1"
   ],
   "dependencies": [
     "tiny-invariant@^1.3.3",
@@ -15,7 +15,7 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-shadcn-form",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "imports": {
         "@skmtc/core": "jsr:@skmtc/core@0.87.0",
         "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.23.0",
@@ -29,7 +29,7 @@
       "path": "gen-shadcn-form/deno.json",
       "type": "registry:file",
       "target": "~/gen-shadcn-form/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-form\",\n  \"version\": \"0.7.0\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-form\",\n  \"version\": \"0.7.1\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-shadcn-form/LICENSE",
@@ -155,7 +155,7 @@
       "path": "gen-shadcn-form/src/mod.ts",
       "type": "registry:file",
       "target": "~/gen-shadcn-form/src/mod.ts",
-      "content": "import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core/toOasOperationEntry'\nimport type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'\nimport type { IsSupportedOasOperationArgs } from '@skmtc/core/oasOperationTypes'\nimport { tanstackQueryProjections } from '@skmtc/gen-tanstack-query-supabase-zod'\nimport { typescriptProjections } from '@skmtc/gen-typescript'\nimport { zodProjections } from '@skmtc/gen-zod'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport { toEnrichmentSchema } from './enrichments.ts'\nimport { ShadcnForm } from './ShadcnForm.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\n/**\n * Every projection class gen-shadcn-form can insert: its own, and those of\n * the generators it inserts from.\n */\nexport const shadcnFormProjections: readonly DeclaredProjection[] = [\n  ShadcnForm,\n  ...tanstackQueryProjections,\n  ...zodProjections,\n  ...typescriptProjections\n]\n\n// `toPreviewModule` reads the entry's enrichments, so the entry has its type.\nexport const ShadcnFormEntry: OasOperationEntry<EnrichmentSchema> = toOasOperationEntry<EnrichmentSchema>({\n  id: denoJson.name,\n\n  projections: shadcnFormProjections,\n\n  isSupported({ operation }: IsSupportedOasOperationArgs) {\n    return (\n      ['post', 'put', 'patch'].includes(operation.method) &&\n      operation\n        .toRequestBodySchema()\n        .map(schema => schema.resolve().type === 'object')\n        .valueOr(false)\n    )\n  },\n\n  transform({ context, operation, variant }) {\n    // Thread the engine's variant through to the Driver so the form's\n    // ContentSettings carries it. Without this, every variant would\n    // construct as `'main'` and collide on the second variant via the\n    // `Registered definition mismatch` integrity check.\n    context.insert({ projection: ShadcnForm, operation, variant })\n  },\n\n  toPreviewModule: ({ context, operation, variant }) => {\n    const settings = context.toOperationContentSettings({ projection: ShadcnForm, operation, variant })\n\n    return { name: settings.identifier.name, exportPath: settings.exportPath }\n  },\n\n  toEnrichmentSchema\n})\n"
+      "content": "import { toOasOperationEntry, type OasOperationEntry } from '@skmtc/core/toOasOperationEntry'\nimport type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'\nimport type { IsSupportedOasOperationArgs } from '@skmtc/core/oasOperationTypes'\nimport { tanstackQueryProjections } from '@skmtc/gen-tanstack-query-supabase-zod'\nimport { typescriptProjections } from '@skmtc/gen-typescript'\nimport { zodProjections } from '@skmtc/gen-zod'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport { toEnrichmentSchema } from './enrichments.ts'\nimport { ShadcnForm } from './ShadcnForm.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\n/**\n * Every projection class gen-shadcn-form can insert: its own, and those of\n * the generators it inserts from.\n */\nexport const shadcnFormProjections: readonly DeclaredProjection[] = [\n  ShadcnForm,\n  ...tanstackQueryProjections,\n  ...zodProjections,\n  ...typescriptProjections\n]\n\n// `toPreviewModule` reads the entry's enrichments, so the entry has its type.\nexport const ShadcnFormEntry: OasOperationEntry<EnrichmentSchema> = toOasOperationEntry<EnrichmentSchema>({\n  id: denoJson.name,\n\n  projections: shadcnFormProjections,\n\n  isSupported({ operation }: IsSupportedOasOperationArgs) {\n    return (\n      ['post', 'put', 'patch'].includes(operation.method) &&\n      operation\n        .toRequestBodySchema()\n        .map(schema => schema.resolve().type === 'object')\n        .valueOr(false)\n    )\n  },\n\n  transform({ context, operation, variant }) {\n    // Pass the variant of the run to the insert, so that the settings of\n    // the form have it. Without it, each variant inserts the `main` form,\n    // and the run reports success with no form for the other variants.\n    context.insert({ projection: ShadcnForm, operation, variant })\n  },\n\n  toPreviewModule: ({ context, operation, variant }) => {\n    const settings = context.toOperationContentSettings({ projection: ShadcnForm, operation, variant })\n\n    return { name: settings.identifier.name, exportPath: settings.exportPath }\n  },\n\n  toEnrichmentSchema\n})\n"
     },
     {
       "path": "gen-shadcn-form/src/openModels.ts",
