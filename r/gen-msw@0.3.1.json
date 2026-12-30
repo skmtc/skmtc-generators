@@ -1,0 +1,88 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "gen-msw",
+  "type": "registry:item",
+  "title": "@skmtc/gen-msw",
+  "registryDependencies": [
+    "@skmtc/gen-typescript@0.3.1"
+  ],
+  "dependencies": [],
+  "meta": {
+    "skmtc": {
+      "id": "@skmtc/gen-msw",
+      "version": "0.3.1",
+      "imports": {
+        "@skmtc/core": "jsr:@skmtc/core@0.85.0",
+        "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.21.0"
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "gen-msw/deno.json",
+      "type": "registry:file",
+      "target": "~/gen-msw/deno.json",
+      "content": "{\n  \"name\": \"@skmtc/gen-msw\",\n  \"version\": \"0.3.1\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+    },
+    {
+      "path": "gen-msw/LICENSE",
+      "type": "registry:file",
+      "target": "~/gen-msw/LICENSE",
+      "content": "MIT License\n\nCopyright 2023-present Dmitri Grabov\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+    },
+    {
+      "path": "gen-msw/README.md",
+      "type": "registry:file",
+      "target": "~/gen-msw/README.md",
+      "content": "# @skmtc/gen-msw\n\nMSW handler generator for [Skmtc](https://skm.tc)\n\n## Stack\n\ngen-msw inserts types of `@skmtc/gen-typescript`. Core needs that generator\nin the stack, so install it too:\n\n```bash\nskmtc install @skmtc/gen-msw @skmtc/gen-typescript <project name>\n```\n\nA generator in the stack generates for every model that it supports. To write\nonly the types that gen-msw inserts, name gen-typescript in `settings.skip` of\n`skmtc.config.json`:\n\n```json\n{ \"settings\": { \"skip\": [\"@skmtc/gen-typescript\"] } }\n```\n\n## Output for Cake Shop\n\nCake Shop is the example API of Skmtc: one OpenAPI document that uses each\npart of OpenAPI that Skmtc supports. Each stock generator of operations\nshows its output for the same two operations, `listCakes` (`GET /cakes`)\nand `createOrder` (`POST /orders`), so you can compare generators.\n\nThe code below is the output, formatted with `oxfmt` and its default options.\nFor the same text in your project, put `\"format\": [{ \"formatter\": \"oxfmt\" }]`\nin the `settings` of `skmtc.config.json`. Without it, Skmtc does not format\nthe files.\n\n<!-- cake-shop:start -->\n\n<!-- `deno task golden` writes this block from the `cake-shop/` folder. Do not edit it. -->\n\nFrom `src/mocks/handlers.generated.ts`:\n\n```ts\nexport const getCakesHandler = http.get<never, never, CakePage>(\"/cakes\", () => {\n  return HttpResponse.json({\n    items: [\n      {\n        name: \"Black Forest\",\n      },\n    ],\n  });\n});\n```\n\nFrom `src/mocks/handlers.generated.ts`:\n\n```ts\nexport const postOrdersHandler = http.post<never, NewOrder, Order>(\"/orders\", () => {\n  return HttpResponse.json(undefined);\n});\n```\n\n<!-- cake-shop:end -->\n\nThe [`cake-shop/`](https://github.com/skmtc/skmtc-generators/tree/main/gen-msw/cake-shop)\nfolder has the whole output, with what this generator inserts from the\nother generators of its stack.\n[The document](https://jsr.io/@skmtc/cake-shop) is on JSR.\n\n[OpenAPI edge cases, by generator](https://github.com/skmtc/skmtc-generators/blob/main/EDGE_CASES.md#gen-msw)\nshows what this generator writes for each OpenAPI edge case.\n\n## Change what it writes\n\nTo change the code that this generator writes, clone it into your project.\nSkmtc then runs your copy:\n\n```bash\nskmtc clone <project> -g @skmtc/gen-msw\n```\n\nEdit the source in `.skmtc/<project>/gen-msw/src/`, then run\n`skmtc generate <project>`.\n[Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)\nhas each step.\n\n## License\n\n[MIT](LICENSE)."
+    },
+    {
+      "path": "gen-msw/mod.ts",
+      "type": "registry:file",
+      "target": "~/gen-msw/mod.ts",
+      "content": "export { MswEntry as default } from './src/mod.ts'\n"
+    },
+    {
+      "path": "gen-msw/src/ContentTypeInit.ts",
+      "type": "registry:file",
+      "target": "~/gen-msw/src/ContentTypeInit.ts",
+      "content": "import { SnippetBase } from '@skmtc/core/SnippetBase'\nimport type { GenerateContextType } from '@skmtc/core/generate'\n\ntype ContentTypeInitArgs = {\n  context: GenerateContextType\n  contentType: string\n}\n\n/** The second argument of `HttpResponse.json`, which sets the `Content-Type` of the response. */\nexport class ContentTypeInit extends SnippetBase {\n  contentType: string\n\n  constructor({ context, contentType }: ContentTypeInitArgs) {\n    super({ context })\n\n    this.contentType = contentType\n  }\n\n  override toString(): string {\n    return `, { headers: { 'Content-Type': ${JSON.stringify(this.contentType)} } }`\n  }\n}\n"
+    },
+    {
+      "path": "gen-msw/src/MockRoute.ts",
+      "type": "registry:file",
+      "target": "~/gen-msw/src/MockRoute.ts",
+      "content": "import type { OasExample } from '@skmtc/core/OasExample'\nimport { Maybe, nothing, Present } from '@skmtc/core/Nothing'\nimport { collateExamples } from '@skmtc/core/collateExamples'\nimport type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'\nimport type { TypeSystemValue } from '@skmtc/core/TypeSystem'\nimport { toStringLiteral } from '@skmtc/lang-typescript'\nimport { MswBase } from './base.ts'\nimport { ContentTypeInit } from './ContentTypeInit.ts'\nimport { MswPathParams } from './MswPathParams.ts'\nimport { isEmpty } from '@skmtc/core/isEmpty'\nimport { toTsValue, TsNever } from '@skmtc/gen-typescript'\nimport type { EnrichmentSchema } from './enrichments.ts'\n\n/**\n * The data a JSON example holds: `dataValue`, then `value`, then the parsed\n * `serializedValue`. An explicit `null` is data, and not \"no example\".\n */\nconst toExampleData = ({ dataValue, value, serializedValue }: OasExample): Maybe<unknown> =>\n  dataValue.or(value).or(serializedValue.map(toParsed))\n\n/** The value that a JSON text holds, or `nothing` when the text is not JSON. */\nconst toParsed = (text: string): Maybe<unknown> => {\n  try {\n    return new Present<unknown>(JSON.parse(text))\n  } catch {\n    return nothing\n  }\n}\n\nexport class MockRoute extends MswBase {\n  /** The data of the response: an example of the document, or one made from the schema. */\n  responseData: Maybe<unknown>\n  requestBodyType: TypeSystemValue\n  responseType: TypeSystemValue\n  pathParamsType: TsNever | MswPathParams\n  /** The `Content-Type` to send, when it is not the `application/json` that `HttpResponse.json` sets. */\n  contentType: Maybe<ContentTypeInit>\n\n  constructor({ context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>) {\n    super({ context, operation, settings })\n\n    const response = operation.toSuccessResponse().map(success => success.resolve())\n    const json = response.map(success => success.toJsonContent())\n    const schema = operation.toSuccessSchema()\n\n    this.contentType = json.map(({ contentType }) =>\n      contentType === 'application/json' ? nothing : new ContentTypeInit({ context, contentType })\n    )\n\n    const example = response\n      .map(({ content }) => json.map(({ mediaType }) => Maybe.fromUndefined(content[mediaType])))\n      .map(({ examples }) => Maybe.fromUndefined(Object.values(examples)[0]))\n      .map(first => toExampleData(first.resolve()))\n\n    this.responseData = example.or(schema.map(objectSchema => collateExamples({ objectSchema, depth: 0 })))\n\n    this.requestBodyType = operation\n      .toRequestBodySchema()\n      .map(ref =>\n        toTsValue({\n          context,\n          schema: ref,\n          destinationPath: settings.exportPath,\n          required: true\n        })\n      )\n      .valueOrElse(() => new TsNever({ context, generatorKey: this.generatorKey }))\n\n    const pathParams = operation.toParametersObject(['path'])\n\n    const isPathParamsEmpty = isEmpty(pathParams.properties)\n\n    this.pathParamsType = isPathParamsEmpty\n      ? new TsNever({ context, generatorKey: this.generatorKey })\n      : new MswPathParams(Object.keys(pathParams.properties))\n\n    this.responseType = schema\n      .map(ref =>\n        toTsValue({\n          context,\n          schema: ref,\n          destinationPath: settings.exportPath,\n          required: true\n        })\n      )\n      .valueOrElse(() => new TsNever({ context, generatorKey: this.generatorKey }))\n\n    this.register({\n      imports: {\n        msw: ['http', 'HttpResponse']\n      }\n    })\n  }\n\n  override toString(): string {\n    const { method, path } = this.operation\n\n    const route = `${path.replaceAll(/{([^}]*)}/g, ':$1')}`\n\n    return `http.${method}<${this.pathParamsType}, ${this.requestBodyType}, ${\n      this.responseType\n    }>(${toStringLiteral(route)}, () => {\n  return HttpResponse.json(${JSON.stringify(this.responseData, null, 2)}${this.contentType})\n})`\n  }\n}\n"
+    },
+    {
+      "path": "gen-msw/src/MockRoutesList.ts",
+      "type": "registry:file",
+      "target": "~/gen-msw/src/MockRoutesList.ts",
+      "content": "import { List } from '@skmtc/core/List'\nimport type { ParamsProjectionConstructorArgs } from '@skmtc/core/toParamsProjectionBase'\nimport { MockRoutesListBase } from './base.ts'\n\n/** `() => [getCakesHandler, …]`: every handler of the file, for MSW's `setupServer`. */\nexport class MockRoutesList extends MockRoutesListBase {\n  /** The names of the handlers, in the order that the operations arrive. */\n  routes: string[] = []\n  list: List<string>\n\n  constructor(args: ParamsProjectionConstructorArgs) {\n    super(args)\n\n    // The list reads its items when it renders, so it has what `add` adds.\n    this.list = new List(this.routes)\n  }\n\n  add(route: string) {\n    this.routes.push(route)\n  }\n\n  override toString(): string {\n    return `() => [${this.list}]`\n  }\n}\n"
+    },
+    {
+      "path": "gen-msw/src/MswPathParams.ts",
+      "type": "registry:file",
+      "target": "~/gen-msw/src/MswPathParams.ts",
+      "content": "import { List } from '@skmtc/core/List'\nimport { handleKey } from '@skmtc/lang-typescript'\n\n/** `petId: string`: one path parameter of a handler. */\nclass MswPathParam {\n  name: string\n\n  constructor(name: string) {\n    this.name = name\n  }\n\n  toString(): string {\n    return `${handleKey(this.name)}: string`\n  }\n}\n\n/**\n * `{petId: string}`: the path parameters of a handler. MSW gives each path\n * parameter as text, whatever its schema says, and refuses another type.\n */\nexport class MswPathParams {\n  properties: List<MswPathParam>\n\n  constructor(names: string[]) {\n    this.properties = new List(names.map(name => new MswPathParam(name)))\n  }\n\n  toString(): string {\n    return `{${this.properties}}`\n  }\n}\n"
+    },
+    {
+      "path": "gen-msw/src/base.ts",
+      "type": "registry:file",
+      "target": "~/gen-msw/src/base.ts",
+      "content": "import { camelCase } from '@skmtc/core/strings'\nimport {\n  sanitizeIdentifier,\n  toTsOasOperationProjectionBase,\n  toTsParamsProjectionBase\n} from '@skmtc/lang-typescript'\nimport type { EnrichmentSchema } from './enrichments.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\nimport type { WorkspacePath } from '@skmtc/core/WorkspacePath'\n\n/** The file of every handler, and of the list of them. */\nconst HANDLERS_PATH = '@/mocks/handlers.generated.ts'\n\n// The list of the handlers. It has no subject and no params: there is one,\n// and each operation adds its handler to it.\nexport const MockRoutesListBase = toTsParamsProjectionBase({\n  id: denoJson.name,\n\n  toIdentifierName: () => 'toRoutesList',\n\n  toIdentifierType: () => ({ type: 'variable' }),\n\n  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(HANDLERS_PATH)\n})\n\nexport const MswBase = toTsOasOperationProjectionBase<EnrichmentSchema>({\n  id: denoJson.name,\n\n  toIdentifierName({ operation }): string {\n    const { method, path } = operation\n    const name = `${method}${camelCase(path, { upperFirst: true })}Handler`\n\n    return sanitizeIdentifier(name)\n  },\n\n  toIdentifierType: () => ({ type: 'variable' }),\n\n  toExportPath({ toWorkspacePath }): WorkspacePath {\n    return toWorkspacePath(HANDLERS_PATH)\n  }\n})\n"
+    },
+    {
+      "path": "gen-msw/src/enrichments.ts",
+      "type": "registry:file",
+      "target": "~/gen-msw/src/enrichments.ts",
+      "content": "import { emptyEnrichmentSchema, type EmptyEnrichments } from '@skmtc/core/Enrichments'\n\nexport const toEnrichmentSchema = () => emptyEnrichmentSchema\n\nexport type EnrichmentSchema = EmptyEnrichments\n"
+    },
+    {
+      "path": "gen-msw/src/mod.ts",
+      "type": "registry:file",
+      "target": "~/gen-msw/src/mod.ts",
+      "content": "import { toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'\nimport type { Method } from '@skmtc/core/Method'\nimport { typescriptProjections } from '@skmtc/gen-typescript'\nimport { MockRoute } from './MockRoute.ts'\nimport { MockRoutesList } from './MockRoutesList.ts'\nimport { toEnrichmentSchema, type EnrichmentSchema } from './enrichments.ts'\nimport denoJson from '../deno.json' with { type: 'json' }\n\n/** The methods MSW's `http` namespace has a handler for. */\nconst mswMethods: readonly Method[] = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch']\n\nexport const MswEntry = toOasOperationEntry<EnrichmentSchema>({\n  id: denoJson.name,\n\n  toEnrichmentSchema,\n\n  // gen-typescript's are here because a mock's type is rendered with `toTsValue`.\n  // The list has no subject, so it is not here.\n  projections: [MockRoute, ...typescriptProjections],\n\n  isSupported({ operation }) {\n    return mswMethods.includes(operation.method)\n  },\n\n  transform: ({ context, operation }) => {\n    const route = context.insert({ projection: MockRoute, operation }).toName()\n\n    context.insert({ projection: MockRoutesList }).toValue().add(route)\n  }\n})\n"
+    }
+  ]
+}
