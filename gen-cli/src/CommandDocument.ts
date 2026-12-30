@@ -17,8 +17,8 @@ type CommandDocumentArgs = {
  * setting the `x-forge-*` key wins over the `x-fern-*` key that Forge maps to
  * it (spec R0).
  *
- * It is the one reader of these keys. The entry builds one for each
- * operation, and the enrichment defaults are written from it.
+ * It is the one reader of these keys. The enrichment defaults are written
+ * from it, one variant for each command of the operation.
  */
 export class CommandDocument {
   group: string[] | undefined
@@ -34,6 +34,13 @@ export class CommandDocument {
   properties: Record<string, PropertyOverride>
   /** One for each `x-forge-aliases` entry that is a command (spec R3a). `undefined` when the operation has no aliases. */
   aliases: CommandDocument[] | undefined
+  /**
+   * What the document says about each command of the operation, by variant
+   * (spec R3a). `main` is the first alias, or the operation's own keys when
+   * it has no aliases. Each other alias has the variant of its full name:
+   * `workflows-instances-resume`. Empty for `x-forge-aliases: []`.
+   */
+  variants: Record<string, CommandDocument>
   /** A sentence for each value left out: the command logs it as a warning. */
   problems: string[]
 
@@ -56,5 +63,13 @@ export class CommandDocument {
       ?.map((entry) => new CommandDocument({ operation, extensionFields: entry }))
       .filter(({ group = [], name = '' }) => group.length > 0 && name !== '')
     this.problems = forge.problems
+
+    const [main, ...others] = this.aliases ?? [this]
+    const named = others.map((alias): [string, CommandDocument] => [
+      [...(alias.group ?? []), alias.name].join('-'),
+      alias,
+    ])
+
+    this.variants = Object.fromEntries(main === undefined ? named : [['main', main], ...named])
   }
 }

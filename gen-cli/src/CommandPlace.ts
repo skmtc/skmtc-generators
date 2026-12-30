@@ -103,9 +103,9 @@ type CommandPlaceArgs = CommandSources & {
  * own name. `workflows instances pause` is in the groups `workflows` and
  * `instances`, and its name is `pause`.
  *
- * The entry builds one for each command and passes it in the options of the
- * insert. The base writes the command's identifier and file from it, and the
- * entry inserts each of its groups from it.
+ * It follows from the operation and the sources of the variant alone. The
+ * base writes the command's identifier and file from it, and the entry
+ * inserts each of its groups from it.
  */
 export class CommandPlace {
   /** The command's own name: `pause`. */

@@ -230,14 +230,20 @@ name. This generator makes both from method and path (G4).
   enrichment (`group`, `name`), then the extension (`x-forge-group-name`,
   `x-forge-method-name`), then method and path (§5.2). A group name is a
   dotted string or an array, as in Forge.
-- **R3a** Aliases. When an operation has aliases, it is one command for
-  each alias, and its own command is not made. The aliases are the subject
-  enrichment's `aliases`, else the document's `x-forge-aliases`. The
-  enrichment defaults (§4.1) list them. As in Forge, each alias has its own group, name,
+- **R3a** Aliases. An operation is one command for each of its variants
+  in `skmtc.config.json`. An alias of the document (`x-forge-aliases`) is a
+  variant of the enrichment defaults (§4.1): the first alias is `main`, and
+  each other one has the variant of its full name, such as
+  `workflows-instances-resume`. So when the document gives an operation
+  aliases, the operation's own command is not made. The host writes the
+  defaults into the config. A run with no defaults in its config makes the
+  first alias only. As in Forge, each alias has its own group, name,
   availability, `hidden`, confirmation, epilogue, parameter overrides and
   body property overrides. It takes none of the operation's. An entry
   without a group or a name, or that is not an object, is no command. `[]`
-  makes no command. All the alias commands send the same request. Example:
+  makes no command. A variant that the consumer adds is a command too, with
+  the settings of its own enrichment only. All the commands of an operation
+  send the same request. Example:
   `PATCH .../instances/{id}/status` is `workflows instances pause`,
   `resume`, `terminate` and `restart`. Each one has `status` as a hidden
   option with its own default, so `pause` sends `status: pause`. `cf` does
@@ -888,11 +894,15 @@ spinner) and `ci-info`.
   No nested ternaries. `toString` is a prototype method. Imports go only
   through `register`, including imports of base files.
 - The generator writes commander code, not data for a runtime to read.
-- `src/base.ts` has three bases. `CliCommandBase` is for `CliCommand`.
+- `src/base.ts` has two bases. `CliCommandBase` is for `CliCommand`.
   `CliParentBase` is for `CliParent`, which `CliGroup` and `CliProgram`
   extend: an Index, with its place in the command tree as its params. The
-  entry inserts each child into it. `CliLazyChildBase` is for
-  `CliLazyChild`, a member of the program that has no file.
+  entry inserts each child into it.
+- The program sets `importsMembers` to `false`. It holds its children as a
+  group does, and its file imports none of them (R42).
+- A command reads its place and its settings from the enrichment of its
+  variant and from the document's keys for that variant
+  (`toCommandSources`). The entry passes no options to the insert.
 - `CliParent` overrides the `addDefinition` of an Index, as `Services` of
   gen-go-http does. It is the one exception to "constructor and `toString`
   only": it refuses a name that another child has (R6), and it adds the
@@ -903,20 +913,19 @@ spinner) and `ci-info`.
 
 ### 7.2 Composition
 
-The entry inserts each command into the Index that holds it. For
-`d1 time-travel restore`:
+The engine runs the entry one time for each variant of an operation (R3a).
+The entry inserts the command into the Index that holds it: its last group,
+or the program when it is in no group. It reaches that Index from the
+program, each group inserted into the one above:
 
 ```ts fragment
 transform({ context, operation, variant }) {
-  const program = context.insert({ projection: CliProgram, params: new ProgramPath() })
-  const d1 = context.insert({ projection: CliGroup, params: d1Path })
+  const { groups } = new CommandPlace({ operation, ...toCommandSources({ operation, enrichments, variant }) })
+  const program = context.insert({ projection: CliProgram, params: new ProgramPath() }).toValue()
 
-  // Spec R42: the program holds the top group as a lazy child, with no import.
-  program.toValue().insert({ projection: CliLazyChild, params: { cliName: 'd1', ... } })
-
-  d1.toValue()
-    .insert({ projection: CliGroup, params: timeTravelPath }).toValue()
-    .insert({ projection: CliCommand, operation, variant, options })
+  groups
+    .reduce((parent, params) => parent.insert({ projection: CliGroup, params }).toValue(), program)
+    .insert({ projection: CliCommand, operation, variant })
 }
 ```
 
@@ -925,15 +934,15 @@ engine writes the import of each child into the file of its group. Nothing
 reads the document's operation list or the file list:
 
 ```
-transform
-  CommandDocument                           one for each operation: what the document's keys say about its command, and about each alias (§4, R3a)
-  CommandPlace                              one for each command: where it sits, its groups and its name (R3, R3a, §4, §5.2)
-  CommandSettings                           one for each command: how it behaves (R0, R3a)
-insert(CliProgram), insert(CliGroup) for each group of the command, top level first, each into the one above
-program.insert(CliLazyChild)                the top group, or the command when it is in no group (R42)
-group.insert(CliCommand, options: { place, settings })
+toVariants                                  the seed's variants of an operation: main, and one for each alias after the first (R3a)
+transform (once for each variant in the config)
+  toCommandSources                          the enrichment of the variant, and the CommandDocument of the variant (R0, R3a)
+  CommandPlace                              where the command sits: its groups and its name (R3, R3a, §4, §5.2)
+insert(CliProgram), then insert(CliGroup) for each group of the command, top level first, each into the one above
+parent.insert(CliCommand)
   CliCommand constructor
-    options.place, options.settings         the names and the settings that the transform made
+    toCommandSources, CommandPlace          the names, as the base read them
+    CommandSettings                         how the command behaves (R0, R3a)
     CommandAbout                            summary, description, and the line in the parent's help
     CliRequestBody                          media types (R19); what the default media type gives: a schema and its field options (R17, R18), or a raw body
     CommandInputs                           parameters less context parameters; option names (R15); positionals (R7) and options (R10 to R13, R17)
@@ -955,7 +964,7 @@ group.insert(CliCommand, options: { place, settings })
   CliParent.addDefinition (once for each child, after its constructor)
     refuses a name on the command line that another child has (R6)
     adds the call of the child: a CliChildRef, `.addCommand(...)`, in a group;
-    the CliLazyChild itself, `.addLazyChild({...})` with a loader, in the program (R42)
+    a CliLazyChild, `.addLazyChild({...})` with a loader, in the program (R42)
 ```
 
 The engine adds a child to its parent after the constructor of the child.
@@ -965,11 +974,10 @@ writes no file.
 
 A command knows its own name and file before its constructor ends. Both come
 from its subject (`settings.identifier.name`, `settings.exportPath`). The
-base writes them from the full name in `CommandPlace`. The transform makes one
-`CommandPlace` for each command and gives it to the command in the options of
-the insert. The names and files of the command's group and of each parent
-group come from that `CommandPlace` too. So a command can find or create its
-group by name and path, and a group can do the same for its parent.
+base writes them from the full name in `CommandPlace`, which follows from the
+operation and the sources of its variant. The names and files of the
+command's group and of each parent group come from that `CommandPlace` too.
+So the entry can insert each group before the command is built.
 
 ### 7.3 Producers
 
@@ -980,9 +988,9 @@ Built in M0 and M1:
 | `CliWords` | value class | Splits text into lower-case words (R2). Sets `kebab`, `camel`, `pascal` | not rendered |
 | `toOpenApiDocument` | function | Says one time that the document is OpenAPI: the entry is an OpenAPI operation entry | not rendered |
 | `ForgeExtensions` | value class | Checks the operation's `x-forge-*` keys, each on its own (`checkExtensions`). A value of the wrong type is left out and named in `problems`, which the command logs as warnings | not rendered |
-| `CommandDocument` | value class | What the document says about one command: the keys of an Operation Object, or of one `x-forge-aliases` entry. For each setting the `x-forge-*` key wins over the vendor key (§4.1). It splits `x-forge-params` into the parameter overrides and the body property overrides. It holds one `CommandDocument` for each alias, and the problems of the `x-forge-*` keys. It is the one reader of these keys: the transform makes one for each operation, and `CommandDefaults` writes the enrichment defaults from it | not rendered |
-| `CommandSettings` | value class | How a command behaves: `hidden`, availability, confirmation, epilogue and the overrides. It does not hold the group or the name. One constructor applies R0, setting by setting: the enrichment over the `CommandDocument`. A command of an alias has one of the two: the alias is in the enrichment or in the document (R3a). The transform makes one for each command | not rendered |
-| `CommandPlace` | value class | Where a command sits: its groups and its name. One constructor applies R0 to each of the two: the enrichment, the `CommandDocument`, then `PathNaming` (§5.2). Sets the name, the full name and the parent path. The transform makes it and passes it in the options of the insert. The base writes the identifier and the file from its full name | not rendered |
+| `CommandDocument` | value class | What the document says about one command: the keys of an Operation Object, or of one `x-forge-aliases` entry. For each setting the `x-forge-*` key wins over the vendor key (§4.1). It splits `x-forge-params` into the parameter overrides and the body property overrides. It holds one `CommandDocument` for each alias, the one of each variant (`variants`), and the problems of the `x-forge-*` keys. It is the one reader of these keys: `toCommandSources` reads the one of a variant, and `CommandDefaults` writes the enrichment defaults from it | not rendered |
+| `CommandSettings` | value class | How a command behaves: `hidden`, availability, confirmation, epilogue and the overrides. It does not hold the group or the name. One constructor applies R0, setting by setting: the enrichment over the `CommandDocument`. A command of an alias has one of the two: the alias is in the enrichment or in the document (R3a). The command makes it from the sources of its variant | not rendered |
+| `CommandPlace` | value class | Where a command sits: its groups and its name. One constructor applies R0 to each of the two: the enrichment, the `CommandDocument`, then `PathNaming` (§5.2). Sets the name, the full name and the parent path. The base writes the identifier and the file from its full name, and the entry inserts each of its groups | not rendered |
 | `PathNaming` | value class | The groups and the name that method and path give (§5.2). The method names are a table, `METHOD_NAMES` | not rendered |
 | `GroupPath`, `ProgramPath` | value classes | A group's or the program's name, identifier, index file, catalog key. They are the params of `CliGroup` and `CliProgram` | not rendered |
 | `ProgramSettings` | value class | Applies the generator enrichment over `ProgramDocument`: the `info` and the root extensions. `<PREFIX>` comes from `ApiDocument` of `@skmtc/gen-sdk` | not rendered |
@@ -996,7 +1004,7 @@ Built in M0 and M1:
 | `CliParent` | Index base | Holds the `children` `List`, the catalog and the names of its children. `addDefinition` refuses a name that another child has (R6) and adds the call of the child | through the subclass |
 | `CliGroup`, `CliProgram` | Indexes | Hold their own calls as fields. The entry inserts each child into them | a template literal of the calls; the children follow, one call each: `.addCommand(...)` in a group, `.addLazyChild({...})` in the program (R42) |
 | `CliChildRef` | snippet | The call of one child in its group. The engine writes the import of the child | `.addCommand(d1QueryCommand)`, or `.addCommand(d1GetCommand, { hidden: true })` |
-| `CliLazyChild` | projection with params, no file | A top-level child as the program holds it: its name, its help line and a loader (R42) | `.addLazyChild({ name: "d1", summary: "...", hidden: false, load: async () => (await import('...')).d1Group })` |
+| `CliLazyChild` | snippet | The call of one top-level child in the program: its name, its help line and a loader (R42) | `.addLazyChild({ name: "d1", summary: "...", hidden: false, load: async () => (await import('...')).d1Group })` |
 | `CliCommand` | projection | Builds the parts in §7.2 as fields | a template literal of the fields, one call on each line |
 | `CliArgument` | snippet | `CliUsage`, description and value | `.addArgument(new Argument('<database-id>', "..."))` |
 | `CliOption` | snippet | `CliFlags`, the help text (`CliOptionHelp`), the value, and the calls on `new Option(...)`. `.default()` and `.conflicts()` are written from a field of the option, when it has a default to send or conflicts. `.makeOptionMandatory()` and `.hideHelp()` each depend on one yes or no of the field. All four are lines of the option's template. Holds a `CliNegation`, which gives `''` unless the option is a boolean whose default is `true` | `.addOption(new Option('--page <value>', "...").argParser(parseInteger))` |
@@ -1327,13 +1335,14 @@ subject (`context.insert({ projection }).toValue()`, then `add`).
    (R36, `3578eac`).
 3. **One operation, several commands.** `x-forge-aliases` needs more than one
    definition for each subject: Forge makes one command for each alias, in
-   place of the operation's own. Not through variants, which the consumer
-   declares: the transform inserts the command projection once for each
-   alias. The options of each insert hold a `CommandPlace` and the settings,
-   both made from the alias, and the base writes the projection's name and
-   path from the `CommandPlace`. An alias is written in the enrichment, or
-   else in the document, where it is a `CommandDocument` of its own. A command of an operation without aliases
-   gets its `CommandPlace` and its settings the same way. Done (R3a). On the harness release 44 operations have one
+   place of the operation's own. Each alias is a variant. The entry names
+   the variants of the document in `toVariants`, the enrichment defaults
+   have the settings of each, and the host writes them into the config. The
+   engine then runs the operation one time for each variant. The base
+   writes the projection's name and path from the `CommandPlace` of the
+   variant. This needs a core with `toVariants` (after 0.85.1). A command
+   of an operation without aliases is the variant `main`, and gets its
+   `CommandPlace` and its settings the same way. Done (R3a). On the harness release 44 operations have one
    alias and one has four (`workflows instances pause`, `resume`,
    `terminate`, `restart`, each with its own `status`).
 4. **Variants.** CLI names come from words, not from identifiers. So a second

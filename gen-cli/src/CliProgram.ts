@@ -3,6 +3,7 @@ import { Maybe } from '@skmtc/core/Nothing'
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { CliDescription, CliExitOverride, CliGlobalOption } from './CliCalls.ts'
+import { CliLazyChild } from './CliLazyChild.ts'
 import type { CliChild } from './base.ts'
 import { CliParent } from './CliParent.ts'
 import type { ParentPath } from './CommandPlace.ts'
@@ -16,14 +17,16 @@ import { ProgramSettings } from './ProgramSettings.ts'
  * its help from.
  *
  * Spec R42: the program is a `LazyProgram`, a commander `Command` from the
- * base file `lazy.ts`. It is an Index of `CliLazyChild`: each child is one
- * `.addLazyChild({...})` call in the chain, as a group's child is one
- * `.addCommand(...)`. A lazy child has no file, so this file imports none. `bin.ts` calls
+ * base file `lazy.ts`. Each child is one `.addLazyChild({...})` call in the
+ * chain, as a group's child is one `.addCommand(...)`. The call loads the
+ * file of the child on demand, so this Index does not import its members. `bin.ts` calls
  * `cli.loadCalled(args)`, which loads only the child that the arguments call.
  */
 export class CliProgram extends CliParent {
   /** The name of the program's binary. */
   cliName: string
+  // Spec R42: no import of a child in the program's file.
+  override importsMembers = false
   version: string
   /** The `description` setting, else the document's `info.description`. `nothing` when there is none. */
   // Not `description`: that field of a projection is the comment above its declaration.
@@ -70,9 +73,16 @@ export class CliProgram extends CliParent {
     this.register({ imports: { [LIB_LAZY]: ['LazyProgram'] } })
   }
 
-  // A lazy child renders its own call.
-  override toChildCall({ value }: DefinitionBase<CliChild>): CliChild {
-    return value
+  override toChildCall({ identifier, value }: DefinitionBase<CliChild>): CliLazyChild {
+    return new CliLazyChild({
+      context: this.context,
+      cliName: value.cliName,
+      identifier: identifier.name,
+      exportPath: value.settings.exportPath,
+      destinationPath: this.settings.exportPath,
+      hidden: value.hidden,
+      summary: value.listed,
+    })
   }
 
   override toString(): string {

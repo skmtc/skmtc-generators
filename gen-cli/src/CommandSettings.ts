@@ -1,5 +1,5 @@
 import type { CommandDocument } from './CommandDocument.ts'
-import type { Availability, CommandAlias, ParameterOverride, PropertyOverride } from './enrichments.ts'
+import type { Availability, CommandEnrichment, ParameterOverride, PropertyOverride } from './enrichments.ts'
 
 /** Arguments for {@link mergeOverrides}. */
 type MergeOverridesArgs<Override> = {
@@ -17,15 +17,13 @@ const mergeOverrides = <Override extends object>(
 }
 
 /**
- * The two sources of one command's settings (spec R0). A command of an
- * alias (spec R3a) has one of them: the alias is written in the enrichment,
- * or in the document.
+ * The two sources of one command's settings (spec R0): those of its variant.
  */
 export type CommandSources = {
-  /** What `skmtc.config.json` sets for the command: the operation's subject enrichment, or one of its `aliases`. */
-  enrichment?: Partial<CommandAlias>
-  /** What the document says about the command. */
-  document?: CommandDocument
+  /** What `skmtc.config.json` sets for the command: the subject enrichment of its variant. */
+  enrichment: CommandEnrichment
+  /** What the document says about the command. `undefined` for a variant that the document does not have. */
+  document: CommandDocument | undefined
 }
 
 /**
@@ -35,7 +33,7 @@ export type CommandSources = {
  * Spec R0: what `skmtc.config.json` sets wins over what the document says,
  * setting by setting, and the overrides merge key by key.
  *
- * The entry builds it, before the command exists.
+ * The command builds it from the sources of its variant.
  */
 export class CommandSettings {
   hidden: boolean

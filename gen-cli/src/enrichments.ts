@@ -93,34 +93,9 @@ const propertyOverrideSchema: v.GenericSchema<PropertyOverride> = v.object({
 })
 
 /**
- * One command of an operation with aliases (spec R3a), as Forge reads an
- * `x-forge-aliases` entry. It takes nothing from the operation's own
- * settings.
+ * The subject-scope settings of one command, at `[path][method][variant]`
+ * (spec §4). An operation is one command for each of its variants (spec R3a).
  */
-export type CommandAlias = {
-  /** Dotted group path, as `workflows.instances`. */
-  group: string
-  name: string
-  hidden?: boolean
-  availability?: Availability
-  confirm?: string
-  epilogue?: string
-  parameters?: Record<string, ParameterOverride>
-  properties?: Record<string, PropertyOverride>
-}
-
-const commandAliasSchema: v.GenericSchema<CommandAlias> = v.object({
-  group: v.pipe(v.string(), v.minLength(1)),
-  name: v.pipe(v.string(), v.minLength(1)),
-  hidden: v.optional(v.boolean()),
-  availability: v.optional(availabilitySchema),
-  confirm: v.optional(v.string()),
-  epilogue: v.optional(v.string()),
-  parameters: v.optional(v.record(v.string(), parameterOverrideSchema)),
-  properties: v.optional(v.record(v.string(), propertyOverrideSchema)),
-})
-
-/** The subject-scope settings of one command, at `[path][method]` (spec §4). */
 export type CommandEnrichment = {
   /** Dotted group path, as `d1.time-travel`. */
   group?: string
@@ -131,11 +106,6 @@ export type CommandEnrichment = {
   epilogue?: string
   parameters?: Record<string, ParameterOverride>
   properties?: Record<string, PropertyOverride>
-  /**
-   * When set, the operation is one command for each alias, in place of its
-   * own (spec R3a). `[]` makes no command, as in Forge.
-   */
-  aliases?: CommandAlias[]
 } | undefined
 
 const commandEnrichmentSchema: v.GenericSchema<CommandEnrichment> = v.optional(
@@ -148,7 +118,6 @@ const commandEnrichmentSchema: v.GenericSchema<CommandEnrichment> = v.optional(
     epilogue: v.optional(v.string()),
     parameters: v.optional(v.record(v.string(), parameterOverrideSchema)),
     properties: v.optional(v.record(v.string(), propertyOverrideSchema)),
-    aliases: v.optional(v.array(commandAliasSchema)),
   }),
 )
 

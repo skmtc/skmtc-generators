@@ -8,7 +8,7 @@ import { ParameterKeys, SchemaKeys } from './VendorExtensions.ts'
 /** Arguments for the functions that write what the document says about one command as an enrichment. */
 type CommandDefaultsArgs = {
   operation: OasOperation
-  /** What the document says about the command: the operation's own, or one of its aliases. */
+  /** What the document says about the command: the `CommandDocument` of its variant. */
   document: CommandDocument
 }
 
@@ -88,12 +88,6 @@ export const toCommandDefaults = ({ operation, document }: CommandDefaultsArgs):
     epilogue,
     parameters: toParameterDefaults({ operation, document }),
     properties: toPropertyDefaults({ operation, document }),
-    // An alias has the same keys, so its enrichment is written the same way.
-    aliases: document.aliases?.flatMap((alias) => {
-      const { group, name, ...settings } = toCommandDefaults({ operation, document: alias }) ?? {}
-
-      return group === undefined || name === undefined ? [] : [{ ...settings, group, name }]
-    }),
   }
 
   return Object.values(subject).some((value) => value !== undefined) ? subject : undefined

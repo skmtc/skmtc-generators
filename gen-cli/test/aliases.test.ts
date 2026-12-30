@@ -40,19 +40,25 @@ const pauseAndTerminate = [
   'restart',
 ]
 
+/**
+ * A run with the generator's seed written into the config, as the host does:
+ * the seed has one variant for each alias (spec R3a).
+ */
+const runSeeded = (document: OpenAPIV3.Document) => run({ document, enrichments: defaults({ document }) })
+
 const commandFiles = (artifacts: Record<string, string>): string[] =>
   Object.keys(artifacts).filter((path) => path.startsWith('src/cli/a/') && !path.endsWith('index.generated.ts'))
     .toSorted()
 
 Deno.test("each alias is a command, and the operation's own command is not (spec R3a)", () => {
-  const { artifacts, manifest } = run({ document: aliasedDocument(pauseAndTerminate) })
+  const { artifacts, manifest } = runSeeded(aliasedDocument(pauseAndTerminate))
 
   assertNoResultErrors(manifest)
   assertEquals(commandFiles(artifacts), ['src/cli/a/pause.generated.ts', 'src/cli/a/terminate.generated.ts'])
 })
 
 Deno.test("an alias has its own settings and takes none of the operation's", () => {
-  const { artifacts } = run({ document: aliasedDocument(pauseAndTerminate) })
+  const { artifacts } = runSeeded(aliasedDocument(pauseAndTerminate))
   const pause = artifacts['src/cli/a/pause.generated.ts']
   const terminate = artifacts['src/cli/a/terminate.generated.ts']
 
@@ -123,7 +129,7 @@ const pauseAndRestart = {
 }
 
 Deno.test('an alias sets and hides body properties with its own x-forge-params', () => {
-  const { artifacts, manifest } = run({ document: statusDocument(pauseAndRestart) })
+  const { artifacts, manifest } = runSeeded(statusDocument(pauseAndRestart))
   const pause = artifacts['src/cli/a/pause.generated.ts']
   const restart = artifacts['src/cli/a/restart.generated.ts']
 
@@ -145,19 +151,19 @@ Deno.test('an alias sets and hides body properties with its own x-forge-params',
 Deno.test("the enrichment defaults keep an alias's body property overrides", () => {
   const enrichmentDefaults = JSON.parse(JSON.stringify(defaults({ document: statusDocument(pauseAndRestart) })))
 
-  assertEquals(enrichmentDefaults['/a/{id}/status'].patch.main.aliases, [
-    {
+  assertEquals(enrichmentDefaults['/a/{id}/status'].patch, {
+    main: {
       group: 'a',
       name: 'pause',
       parameters: { id: { description: 'The instance.' } },
       properties: { status: { default: 'pause', hidden: true }, from: { hidden: true } },
     },
-    {
+    'a-restart': {
       group: 'a',
       name: 'restart',
       properties: { status: { default: 'restart', hidden: true }, rollback: { hidden: true } },
     },
-  ])
+  })
 })
 
 Deno.test("an operation's own x-forge-params entry for a body property is that property's override", () => {
@@ -182,25 +188,39 @@ Deno.test("an operation's own x-forge-params entry for a body property is that p
 })
 
 Deno.test('empty aliases make no command, as in Forge', () => {
-  const { artifacts } = run({ document: aliasedDocument([]) })
+  const document = aliasedDocument([])
 
-  assertEquals(commandFiles(artifacts), [])
+  assertEquals(commandFiles(runSeeded(document).artifacts), [])
+  // The trap: with no seed, the run must not fall back to the operation's own command.
+  assertEquals(commandFiles(run({ document }).artifacts), [])
 })
 
-Deno.test("the enrichment defaults list the aliases, and the enrichment's aliases win over the document's", () => {
+Deno.test('the enrichment defaults have one variant for each alias, and the variants of the config are the commands', () => {
   const document = aliasedDocument(pauseAndTerminate)
   // As JSON carries it: settings with no value are gone.
   const enrichmentDefaults = JSON.parse(JSON.stringify(defaults({ document })))
 
-  assertEquals(enrichmentDefaults['/a/{id}/status'].patch.main.aliases, [
-    { group: 'a', name: 'pause', hidden: true },
-    { group: 'a', name: 'terminate', confirm: 'Sure?' },
-  ])
+  // The first alias is `main`. Each other one has the variant of its full name.
+  assertEquals(enrichmentDefaults['/a/{id}/status'].patch, {
+    main: { group: 'a', name: 'pause', hidden: true },
+    'a-terminate': { group: 'a', name: 'terminate', confirm: 'Sure?' },
+  })
 
+  // The config says which commands there are: one variant here, so one command.
   const { artifacts } = run({
     document,
-    enrichments: { '/a/{id}/status': { patch: { main: { aliases: [{ group: 'a', name: 'stop' }] } } } },
+    enrichments: { '/a/{id}/status': { patch: { main: { group: 'a', name: 'stop' } } } },
   })
 
   assertEquals(commandFiles(artifacts), ['src/cli/a/stop.generated.ts'])
+
+  // A variant that the document does not have is a command too, with its own settings only.
+  const added = run({
+    document,
+    enrichments: {
+      '/a/{id}/status': { patch: { main: { group: 'a', name: 'stop' }, again: { group: 'a', name: 'again' } } },
+    },
+  })
+
+  assertEquals(commandFiles(added.artifacts), ['src/cli/a/again.generated.ts', 'src/cli/a/stop.generated.ts'])
 })

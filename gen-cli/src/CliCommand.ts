@@ -11,7 +11,9 @@ import { isBinaryOutput } from './CliOutputKind.ts'
 import { CliRequestBody } from './CliRequestBody.ts'
 import { CommandAbout } from './CommandAbout.ts'
 import { CommandInputs } from './CommandInputs.ts'
-import { CliCommandBase, type CommandOptions } from './base.ts'
+import { CliCommandBase, toCommandSources } from './base.ts'
+import { CommandPlace } from './CommandPlace.ts'
+import { CommandSettings } from './CommandSettings.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { ProgramSettings } from './ProgramSettings.ts'
 
@@ -41,11 +43,14 @@ export class CliCommand extends CliCommandBase {
   action: CliAction
 
   constructor(
-    { context, operation, settings, options }: OasOperationProjectionConstructorArgs<EnrichmentSchema, CommandOptions>,
+    { context, operation, settings }: OasOperationProjectionConstructorArgs<EnrichmentSchema>,
   ) {
-    super({ context, operation, settings, options })
+    super({ context, operation, settings })
 
-    const { place, settings: commandSettings } = options
+    // The enrichment and the document's keys of this variant (spec R0, R3a).
+    const sources = toCommandSources({ operation, enrichments: settings.enrichments, variant: settings.variant })
+    const place = new CommandPlace({ operation, ...sources })
+    const commandSettings = new CommandSettings(sources)
     const program = new ProgramSettings({ context })
     const destinationPath = settings.exportPath
 
@@ -106,7 +111,8 @@ export class CliCommand extends CliCommandBase {
       context,
       destinationPath,
       operation,
-      requestFunction: this.insert({ projection: SdkRequest, operation, variant: settings.variant }).toName(),
+      // The request function of the operation: each variant of the command calls the same one.
+      requestFunction: this.insert({ projection: SdkRequest, operation }).toName(),
       inputs,
       program,
       requestBody,
