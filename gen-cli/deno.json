@@ -30,6 +30,9 @@
     ]
   },
   "lint": {
+    "exclude": [
+      "sandbox/"
+    ],
     "plugins": [
       "jsr:@skmtc/lint-plugin@0.1.4"
     ],
