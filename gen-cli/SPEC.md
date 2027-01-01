@@ -11,7 +11,7 @@ help, `fetch` to send requests, and gen-zod schemas to check parameters
 before a request goes out.
 
 Skmtc maps data to objects, and objects to code. The data is the operation,
-with its `x-forge-*` extensions and its enrichments. Producer constructors
+with its enrichments. Producer constructors
 build objects from it: a command holds its arguments, its options and its
 action. `toString()` renders those objects as commander code. Nothing reads
 command data at run time to build commands.
@@ -24,18 +24,17 @@ runs, prompts, exit codes) is not generated. It is copied from `cf`'s
 `src/lib`, adapted, and kept in the project as base files (§6.2).
 
 Command settings (names, groups, hidden commands, confirmation, parameter
-overrides, sensitive values) come from two sources: the `x-forge-*`
-extensions in the document, and Skmtc enrichments in `skmtc.config.json`. When both
-set the same setting, the enrichment wins (§4).
+overrides, sensitive values) are Skmtc enrichments in `skmtc.config.json`
+(§4). The generator reads no vendor key of the document.
 
 ## 2. Sources
 
 | Source | What it gave |
 | --- | --- |
-| `skmtc-root/forge/src/lib.rs` | Groups, methods and the `x-forge-*` annotations |
+| `skmtc-root/forge/src/lib.rs` | Groups, methods and what a command can be told: the settings of §4 |
 | `skmtc-root/forge/src/name.rs` | Word splitting for names |
 | `skmtc-root/forge/rfcs/mcp.md` | One tool per method, the request rules |
-| `skmtc-root/forge/packages/fern-forge/README.md` | `x-forge-params`, `x-forge-epilogue`, `x-forge-commands` |
+| `skmtc-root/forge/packages/fern-forge/README.md` | The parameter overrides, the epilogue, the help of a group |
 | [Forge launch post](https://blog.cloudflare.com/forge-open-source-generation-pipeline) | The CLI is the first Forge target; outputs chain; handwritten commands sit beside generated ones |
 | `cf` v1.0.0-beta.5 help output | The command shape: positionals, `--dry-run`, `--force`, `cf schema` |
 | `gen-effect-http` | Operation projection, peer schemas through `insert` |
@@ -55,11 +54,11 @@ from `cf`.
   other hand-written file is a short `bin.ts`.
 - **G2** Commands follow the structure of the API:
   `<bin> <group>... <command> <positionals> --options`.
-- **G3** A document with `x-forge-*` extensions gives the same command tree
-  that Forge gives for `cf`. The same settings as enrichments give the same
-  tree.
-- **G4** A document with no extensions and no enrichments still gives a
-  usable tree. Names come from method and path.
+- **G3** The settings can give the command tree that Forge gives for `cf`.
+  A project for Cloudflare's API writes what the `x-forge-*` keys of its
+  document say as enrichments.
+- **G4** A document with no enrichments still gives a usable tree. Names
+  come from method and path.
 - **G5** Agents can use it: JSON output, compact when piped, `--dry-run` on
   every command, `--schema` on every command, fixed exit codes.
 - **G6** Handwritten commands can sit beside generated commands.
@@ -72,119 +71,71 @@ from `cf`.
 - Automatic pagination (`--all`).
 - Command search. Shell completion.
 - Response validation. Request body validation (see §8, gap 4).
-- Argument models that differ from the operation (`x-forge-args`).
-- The method lists inside `x-forge-commands`. They name operations by
-  `operationId` (R4). Only group descriptions and epilogues are read.
+- Argument models that differ from the operation.
 - Loading a group only when it is called. It needs dynamic imports, which
   lang-typescript does not write yet (§8, gap 1).
 - A `schema <command path>` command with a catalog of every command, as `cf`
   has. v1 has `--schema` on each command instead (R39).
 - Packaging (npm `bin`, `deno compile`).
 
-## 4. Settings: `x-forge-*` extensions and enrichments
+## 4. Settings: enrichments
 
-Each command setting has three sources:
+Each command setting is an enrichment in `skmtc.config.json`. A valibot
+umbrella in `src/enrichments.ts` has the `generator` and `subject` scopes.
+The `stack` scope is not declared. The subject key is
+`[path][method][variant]`.
 
-1. An enrichment in `skmtc.config.json`. A valibot umbrella in
-   `src/enrichments.ts`, with the `generator` and `subject` scopes. The
-   `stack` scope is not declared. The subject key is `[path][method]`.
-   Enrichments are the preferred source.
-2. An `x-forge-*` extension in the document, with the meaning that Forge
-   gives it (`forge/src/lib.rs`, `forge/packages/fern-forge/README.md`).
-3. A vendor key in the document that Forge maps to an `x-forge-*` key:
-   Fern's `x-fern-*` and Cloudflare's `x-sensitive` (§4.1).
+**R0** The settings of a command come from its enrichment only. The
+generator reads no vendor key of the document: not on an operation, a
+parameter or a schema, and not in the root. A setting that the enrichment
+does not have gets its default. Example: with no `group` and no `name` in
+the enrichment, method and path name the command (§5.2).
 
-The generator reads the extensions and the vendor keys for compatibility
-with Cloudflare's CLI generator. It reads them in one place only: the
-enrichment defaults (§4.1).
+A value of the wrong type in `skmtc.config.json` is an error, and an error
+during generation fails the run (§7.5).
 
-**R0** A run reads the settings of a command from the enrichment only. The
-keys of an operation, of its parameters and of its schemas reach a run
-through the enrichment defaults (§4.1), which the host writes into
-`skmtc.config.json`. In the defaults, the `x-forge-*` extension wins over
-the vendor key, setting by setting. A setting that the enrichment does not
-have gets its default. Example: with no `group` and no `name` in the
-enrichment, method and path name the command (§5.2).
+What is specific to one API belongs to the project of that API. A document
+can have keys that say what the settings say, such as Forge's `x-forge-*`,
+Fern's `x-fern-*` and Cloudflare's `x-sensitive`. The project maps them to
+the settings, in the script that writes its `skmtc.config.json`. The names
+of the settings follow Forge's keys, so the map is short:
+`x-forge-group-name` is `group`, and an `x-forge-params` entry is an entry
+of `parameters` or of `properties`.
 
-The group help is the one exception. `x-forge-group-info` and
-`x-forge-commands` are in the root of the document, and the enrichment
-defaults have no generator scope. A run reads these two keys, and the
-`groups` setting wins over them.
+| Setting | Enrichment | Scope | Effect |
+| --- | --- | --- | --- |
+| Group path | `group` (dotted string) | subject | R3 |
+| Command name | `name` | subject | R3 |
+| Hidden | `hidden` | subject | Callable, not listed in help |
+| Availability | `availability` (`alpha`, `beta`, `preview`, `generally-available`, `deprecated`, `legacy`) | subject | Label in help (`[beta]`) |
+| Confirmation | `confirm` (sentence) | subject | Prompt; `--force` skips it (R21) |
+| Epilogue | `epilogue` | subject | Text after the command help |
+| Parameter overrides | `parameters` (by wire name) | subject | Table below |
+| Property overrides | `properties` (by property path) | subject | Below the table |
+| Group help | `groups` (by dotted group path, of `{ description, epilogue? }`) | generator | R37 |
+| Program name | `bin` | generator | R25 |
+| Program description | `description` (`info.description` is the default) | generator | R25 |
+| Environment prefix | `envPrefix`, a setting of `@skmtc/gen-sdk` | generator | R27 |
+| Credential variables | `auth` (by scheme name, of `{ env?, usernameEnv?, passwordEnv? }`), a setting of `@skmtc/gen-sdk` | generator | R28 |
+| Security | `security` (alternatives of scheme names), a setting of `@skmtc/gen-sdk` | generator | R28: replaces every operation's |
+| Context parameters | `contextParameters` (by wire name, of `{ option, short?, env, description? }`) | generator | R8 |
+| Scope parameters | `scopeParameters` (by wire name, of `{ id, scopes: [{ value, context }] }`) | generator | R8a |
 
-One valibot schema for each setting checks both sources. The two sources
-are treated differently when a value has the wrong type:
+There is no setting to skip an operation. The consumer chooses the
+operations with `skmtc.config.json` `include` or `skip`, and `isSupported`
+checks structure only.
 
-- An extension value comes from the document, which is external data. The
-  enrichment defaults leave the value out and log a warning. Forge treats
-  a wrong `x-forge-*` value as an error; here a bad value must not stop
-  the defaults or a run.
-- An enrichment value comes from the consumer's `skmtc.config.json`. It is an
-  error, and an error during generation fails the run (§7.5).
-
-| Setting | Extension (where Forge reads it) | Enrichment | Scope | Effect |
-| --- | --- | --- | --- | --- |
-| Group path | `x-forge-group-name` (operation) | `group` (dotted string) | subject | R3 |
-| Command name | `x-forge-method-name` (operation) | `name` | subject | R3 |
-| Skip | `x-forge-skip` (operation): not read | none | | There is no document-level skip. The consumer chooses the operations with `skmtc.config.json` `include` or `skip`. `isSupported` checks structure only |
-| Hidden | `x-forge-hidden` (operation) | `hidden` | subject | Callable, not listed in help |
-| Availability | `x-forge-availability` (operation) | `availability` (`alpha`, `beta`, `preview`, `generally-available`, `deprecated`, `legacy`) | subject | Label in help (`[beta]`) |
-| Confirmation | `x-forge-require-confirmation` (operation) | `confirm` (sentence) | subject | Prompt; `--force` skips it (R21) |
-| Epilogue | `x-forge-epilogue` (operation) | `epilogue` | subject | Text after the command help |
-| Parameter overrides | `x-forge-params` (operation, by parameter name) | `parameters` (by wire name) | subject | Table below |
-| Property overrides | `x-forge-params` (operation, an entry that names no parameter) | `properties` (by property path) | subject | Below the table |
-| Parameter name | `x-forge-parameter-name` (parameter) | `parameters.<wire>.name` | subject | Positional or option name |
-| Property name | `x-forge-property-name` (body property schema) | `properties.<property>.name` | subject | Body field option name |
-| Sensitive | `x-forge-sensitive` (parameter schema, property schema, or next to its `$ref`) | `parameters.<wire>.sensitive`, `properties.<property>.sensitive` | subject | `<redacted>` in `--dry-run` and error output |
-| Group help | `x-forge-commands`, `x-forge-group-info` (document root) | `groups` (by dotted group path, of `{ description, epilogue? }`) | generator | R37 |
-| Program name | none | `bin` | generator | R25 |
-| Program description | none (`info.description` is the default) | `description` | generator | R25 |
-| Environment prefix | none | `envPrefix`, a setting of `@skmtc/gen-sdk` | generator | R27 |
-| Credential variables | none | `auth` (by scheme name, of `{ env?, usernameEnv?, passwordEnv? }`), a setting of `@skmtc/gen-sdk` | generator | R28 |
-| Security | `security` (document, operation) | `security` (alternatives of scheme names), a setting of `@skmtc/gen-sdk` | generator | R28: replaces every operation's |
-| Context parameters | none | `contextParameters` (by wire name, of `{ option, short?, env, description? }`) | generator | R8 |
-| Scope parameters | none | `scopeParameters` (by wire name, of `{ id, scopes: [{ value, context }] }`) | generator | R8a |
-
-Spec authors control `x-forge-*` values, as they control `operationId`. The
-difference: the only purpose of these extensions is to name and shape SDK and
-CLI members, and the Cloudflare spec (3,500 operations) uses them. A consumer
-who disagrees with a value overrides it with an enrichment.
-
-### 4.1 Vendor keys, and the enrichment defaults
-
-The generator reads the vendor keys as `forge normalize` maps them. It does
-not change the document.
+### 4.1 The enrichment defaults
 
 The generator's `toEnrichmentDefaults` gives each supported operation its
-enrichment defaults: the settings of the table above as a subject
-enrichment, from the native `x-forge-*` key, else from the vendor key.
+enrichment defaults, as the subject enrichment of `main`. They come from
+the operation and the settings of the program: a `name` for each option
+whose own name is taken (R15), and nothing else. Method and path name the
+command (§5.2), so the defaults write no `group` and no `name`.
 `skmtc describe --json` reports them as `enrichmentDefaults`. The host
 writes them into `skmtc.config.json`, and the consumer edits them there.
 
-A run does not read these keys. With no defaults in its config, a document
-with vendor keys gives the commands that method and path name (§5.2).
-
-The defaults are the one reader of the keys: `CommandDocument` reads those
-of an operation, and `CommandDefaults` reads those of its parameters and
-of its body properties. They log a warning for each value that they leave
-out.
-
-| Vendor key | Object | Native key it maps to |
-| --- | --- | --- |
-| `x-fern-sdk-group-name` (a string, or an array of names) | operation | `x-forge-group-name` |
-| `x-fern-sdk-method-name` | operation | `x-forge-method-name` |
-| `x-fern-availability` | operation | `x-forge-availability` |
-| `x-fern-parameter-name` | parameter | `x-forge-parameter-name` |
-| `x-fern-property-name` | body property schema | `x-forge-property-name` |
-| `x-sensitive` | parameter or property schema | `x-forge-sensitive` |
-
-When both keys are set, the native key wins, as in Forge. Forge also maps
-`x-fern-ignore` to `x-forge-skip`, and `x-fern-type-name` and
-`x-stainless-skip` on schemas. This generator reads none of those native
-keys, so it does not map them. There is no document-level skip: the
-consumer chooses the operations with `skmtc.config.json` `include` or `skip`.
-
-A parameter override (`parameters.<wire>` or `x-forge-params.<name>`) has
-these optional keys. They follow `x-forge-params`:
+A parameter override (`parameters.<wire>`) has these optional keys:
 
 | Key | Type | Effect |
 | --- | --- | --- |
@@ -200,22 +151,13 @@ these optional keys. They follow `x-forge-params`:
 | `fromFile` | `binary`, `base64` or `json` | The value is `@path`, read in that format |
 | `sensitive` | boolean | `<redacted>` in `--dry-run` and error output |
 
-In the enrichment defaults, `x-forge-parameter-name` gives `name`, and the
-`x-forge-params` entry gives the other keys.
-
 A body property override (`properties.<property>`) has `name`, `short`,
 `description`, `default`, `hidden`, `required`, `choices`, `fromFile` and
 `sensitive`. Each key has the effect it has on a parameter. The key is
 the property's path in the body, joined with `.`: `location.lat` for a
 property inside `location` (R17). On an object that is flattened, `name`
 and `hidden` apply: `name` renames the object's words in each flag inside
-it, and `hidden` hides each option inside it. On the extension side, an
-`x-forge-params` entry that names no parameter is the override of the body
-property with that name. `x-forge-property-name` and `x-forge-sensitive` on the
-property schema give `name` and `sensitive`, or else the vendor keys
-`x-fern-property-name` and `x-sensitive` (§4.1). The enrichment defaults
-have these two for each field option, at any depth. They also have the
-`name` of each object or union that is flattened.
+it, and `hidden` hides each option inside it.
 
 Other ideas from Forge:
 
@@ -238,26 +180,16 @@ name. This generator makes both from method and path (G4).
   before it. All words are lower case. `getByID` is `get-by-id`. `ipv4_cidr`
   is `ipv4-cidr`.
 - **R3** The group path and the command name follow R0: the subject
-  enrichment (`group`, `name`), then method and path (§5.2). The
-  enrichment defaults write `x-forge-group-name` and `x-forge-method-name`
-  there. In the document, a group name is a dotted string or an array, as
-  in Forge.
+  enrichment (`group`, `name`), then method and path (§5.2). `group` is a
+  dotted string: `d1.time-travel`.
 - **R3a** Aliases. An operation is one command for each of its variants
-  in `skmtc.config.json`. An alias of the document (`x-forge-aliases`) is a
-  variant of the enrichment defaults (§4.1): the first alias is `main`, and
-  each other one has the variant of its full name, such as
-  `workflows-instances-resume`. So when the document gives an operation
-  aliases, the operation's own command is not made. The host writes the
-  defaults into the config. A run with no defaults in its config makes one
-  command, which method and path name. As in Forge, each alias has its own
-  group, name, availability, `hidden`, confirmation, epilogue, parameter
-  overrides and body property overrides. It takes none of the operation's.
-  An entry without a group or a name, or that is not an object, is no
-  alias. `[]` gives the operation no defaults: Forge makes no command for
-  it, and here the consumer leaves the operation out with `skip`. A
-  variant that the consumer adds is a command too, with
-  the settings of its own enrichment only. All the commands of an operation
-  send the same request. Example:
+  in `skmtc.config.json`. The consumer writes each variant as a key below
+  the operation, beside `main`. Each variant has its own group, name,
+  availability, `hidden`, confirmation, epilogue, parameter overrides and
+  body property overrides, and it takes none of another variant's, as an
+  alias in Forge takes none of its operation's. An operation with no
+  variants in the config is one command, `main`, which method and path
+  name. All the commands of an operation send the same request. Example:
   `PATCH .../instances/{id}/status` is `workflows instances pause`,
   `resume`, `terminate` and `restart`. Each one has `status` as a hidden
   option with its own default, so `pause` sends `status: pause`. `cf` does
@@ -265,7 +197,7 @@ name. This generator makes both from method and path (G4).
 - **R4** Never read `operationId`.
 - **R5** When two operations give the same command path, the second one is an
   error, so the run fails (§7.5). The manifest records which command failed.
-  To fix it, add an `x-forge-*` extension, or a `group` or `name` enrichment.
+  To fix it, add a `group` or `name` enrichment.
 - **R6** When a group name is the same as a command name in the same parent
   group, the second one to arrive is an error, so the run fails (§7.5). The
   parent checks this when the child is inserted into it (§7.2), and the
@@ -400,8 +332,7 @@ commands are at the root.
   - A property that is an object with properties is flattened, as cf does:
     each property inside it is an option named after both
     (`--location-lat`), and the object has no option of its own. The
-    object's words come from the override name, else
-    `x-forge-property-name`, else its name.
+    object's words come from the override name, else its name.
   - Flattening stops at four levels: an object at the fourth level takes JSON
     (`--settings-a-b-c`). cf gives no option there.
   - A map (`additionalProperties` only), an object with no properties, a
@@ -426,9 +357,8 @@ commands are at the root.
   - Another reading of a union is a parse setting of core, such as
     `parse.anyOf: unknown`. cf merges the members of a `oneOf` into one set
     of options. Core has no setting for that reading yet.
-- **R17d** Body positionals. As in `cf`, an `x-forge-params` entry, or a
-  `properties` override, with `positional: true` makes a top-level body
-  property a positional. It comes after the parameters' positionals. Only a
+- **R17d** Body positionals. As in `cf`, a `properties` override with
+  `positional: true` makes a top-level body property a positional. It comes after the parameters' positionals. Only a
   string, a number or a list of them can be one. A list takes the rest of
   the arguments: `registrar registrations check <domains...>`. The value
   goes in the body: `ai-search search <instance-id> [query]` sends
@@ -476,8 +406,8 @@ commands are at the root.
 ### 5.6 Safety
 
 - **R21** A command needs confirmation when it has a confirmation sentence
-  (the `confirm` enrichment, else `x-forge-require-confirmation`), or the
-  method DELETE. An empty sentence still needs confirmation, as in Forge.
+  (the `confirm` enrichment), or the method DELETE. An empty sentence still
+  needs confirmation, as in Forge.
 - **R22** To confirm, the CLI shows the `confirm` sentence (when there is
   one) and the method and URL, with secrets masked. Then it asks y/N on the
   TTY, and the default is no. The URL includes the base URL, so the question
@@ -606,8 +536,9 @@ each command, with the name in the message.
 ### 5.9 Help and schema
 
 - **R37** Group help shows the description and epilogue of the group: the
-  generator enrichment `groups`, else the root `x-forge-commands` and
-  `x-forge-group-info` (R0). Commands are sorted by name. Hidden commands are
+  generator enrichment `groups`, by dotted group path. A group name is
+  matched as a name, so the key `d1.time_travel` is the group
+  `d1 time-travel`. Commands are sorted by name. Hidden commands are
   not listed.
 - **R38** Command help shows: the summary (else the first line of the
   description), the description, the positionals, and the options with kind,
@@ -818,8 +749,8 @@ spinner) and `ci-info`.
 - All logic is in producer constructors. `toString()` only reads fields that
   the constructor set. It interpolates them, and it can choose on one of them,
   for example `''` for an absent call.
-- A value class (pure, no context) holds several facts about one thing: what
-  the document says about a command, the settings of the program. A
+- A value class (pure, no context) holds several facts about one thing: where
+  a command sits, the settings of the program. A
   calculation that describes no thing is a function, named `to…` or `is…`.
   No function returns target code.
 - A snippet is a part that can be absent, that repeats, that has kinds, or
@@ -896,9 +827,8 @@ engine writes the import of each child into the file of its group. Nothing
 reads the document's operation list or the file list:
 
 ```
-toVariants                                  the seed's variants of an operation: main, and one for each alias after the first (R3a)
-toEnrichmentDefaults (the seed, once for each of those variants)
-  CommandDocument, CommandDefaults          what the document's keys say, as the enrichment of the variant (§4.1)
+toEnrichmentDefaults (for `skmtc describe`, once for each operation)
+  CommandDefaults, ClashNames               a `name` for each option whose own name is taken, as the enrichment of `main` (§4.1, R15)
 transform (once for each variant in the config)
   CommandPlace                              where the command sits, from the enrichment of the variant: its groups and its name (R3, R3a, §4, §5.2)
 insert(CliProgram), then insert(CliGroup) for each group of the command, top level first, each into the one above
@@ -938,7 +868,7 @@ writes no file.
 A command knows its own name and file before its constructor ends. Both come
 from its subject (`settings.identifier.name`, `settings.exportPath`). The
 base writes them from the full name in `CommandPlace`, which follows from the
-operation and the sources of its variant. The names and files of the
+operation and the enrichment of its variant. The names and files of the
 command's group and of each parent group come from that `CommandPlace` too.
 So the entry can insert each group before the command is built.
 
@@ -949,14 +879,12 @@ Built in M0 and M1:
 | Class | Kind | The constructor | `toString` renders |
 | --- | --- | --- | --- |
 | `CliWords` | value class | Splits text into lower-case words (R2). Sets `kebab`, `camel`, `pascal` | not rendered |
-| `ForgeExtensions` | value class | Checks the operation's `x-forge-*` keys, each on its own (`CheckedExtensions`). A value of the wrong type is left out and named in `problems`, which the enrichment defaults log as warnings | not rendered |
-| `CommandDocument` | value class | What the document says about one command: the keys of an Operation Object, or of one `x-forge-aliases` entry. For each setting the `x-forge-*` key wins over the vendor key (§4.1). It splits `x-forge-params` into the parameter overrides and the body property overrides. It holds one `CommandDocument` for each alias, the one of each variant (`variants`), and the problems of the `x-forge-*` keys. It is the one reader of these keys, and only the enrichment defaults use it: a run does not | not rendered |
-| `CommandDefaults` | value class | What the document says about one command, as its subject enrichment (§4.1). `ParameterDefaults` reads the keys of each parameter and of its schema. `PropertyDefaults` reads the keys of each field option, and the name of each object or union that is flattened (`containers` of `CliRequestBody`). It holds the problems of all the keys, which the base logs as warnings | not rendered |
+| `CommandDefaults` | value class | The enrichment defaults of one command, as its subject enrichment (§4.1): the names of `ClashNames`. It builds the fields of the command as a run with no settings has them | not rendered |
 | `CommandPlace` | value class | Where a command sits: its groups and its name. One constructor applies R0 to each of the two: the enrichment, then `PathNaming` (§5.2). Sets the name, the groups, and the names of the groups and the command together as a file path, as the words of the command line and as an identifier. The base writes the identifier and the file from these, and the entry inserts each of its groups | not rendered |
 | `PathNaming` | value class | The groups and the name that method and path give (§5.2). The method names are a table, `METHOD_NAMES` | not rendered |
 | `GroupPath`, `GroupChain` | value classes | A group's name, identifier, index file and catalog key, each made from the group above it. It is the params of `CliGroup`. `GroupChain` is the groups from the program down to one group. The program has no params: a run has one, and its identifier and file are constants in `paths.ts` | not rendered |
-| `ProgramSettings` | value class | Applies the generator enrichment over `ProgramDocument`: the `info` and the root extensions. `<PREFIX>` comes from `ApiDocument` of `@skmtc/gen-sdk` | not rendered |
-| `GroupCatalog` | value class | Every group's help, by the key of its `GroupPath`: the `groups` enrichment, then `x-forge-group-info`, then `x-forge-commands` (R37). Built once, by the program | not rendered |
+| `ProgramSettings` | value class | Applies the generator enrichment over `ProgramDocument`: the `info`. `<PREFIX>` comes from `ApiDocument` of `@skmtc/gen-sdk` | not rendered |
+| `GroupCatalog` | value class | Every group's help, by the key of its `GroupPath`, from the `groups` enrichment (R37). Built once, by the program | not rendered |
 | `CommandAbout`, `GroupAbout` | value classes | The summary, the description and the line in the parent's help of a command; the description and epilogue of a group. Each text is `''` when there is none | not rendered |
 | `CliField` | value class | One field with its overrides (R0): `CliParameterField` over `ParameterDocument`, or `CliPropertyField`. `SchemaDocument` reads the field's schema, and `CliFieldName` its option name | not rendered |
 | `CommandInputs` | value class | The command's parameters, less the ones that the program fills (R8, R8a); the check that no option name is taken two times (R15); the positionals (R7) and the options (R10 to R13, R17) | not rendered |
@@ -994,7 +922,7 @@ Built in M3:
 | --- | --- | --- | --- |
 | `BodyMediaTypes`, of `@skmtc/gen-sdk` | value class | The media types of the body that the SDK can encode, each with its kind (R19), the default type, the first JSON type (R20), and the raw type next to it, if any. `supported` is `false` when the operation has a body and the SDK can encode none of its media types. It reads no schema, so `isSupported` of the entry asks it | not rendered |
 | `CliRequestBody` | value class | The body of the operation: the SDK's `BodyMediaTypes`, `required`, and the content of the default type. `SchemaBodyContent` has the schema and its field options, one `PropertyOptions` for each property. `RawBodyContent` has a raw body, and the parts of its `RawForm` as field options (R19a). An operation with no body gives nothing. A property with a parameter's name gives no field option, and a body that is not an object gives none (R18). A media type of no known kind makes the operation unsupported | not rendered |
-| `PropertyOptions` | snippet | The options of one body property, as lines of the command: none (`PropertyOption` decides if a property can have options: not `readOnly`, a name that can be a flag segment, and no `option: false`, R17e), those of each property inside a flattened object (to four levels, R17), or one option. A union is one option (R17a). It holds the fields, the options and the flattened objects (`containers`) for the other parts of the command and for the enrichment defaults. The defaults build it too, in the file that the group and the name of the document give the command: they write no file. The action reads the same tree for the body that it builds (`BodyFields`) | lines of `.addOption(...)` |
+| `PropertyOptions` | snippet | The options of one body property, as lines of the command: none (`PropertyOption` decides if a property can have options: not `readOnly`, a name that can be a flag segment, and no `option: false`, R17e), those of each property inside a flattened object (to four levels, R17), or one option. A union is one option (R17a). It holds the fields and the options for the other parts of the command and for the enrichment defaults. The defaults build it too, in the file that method and path give the command: they write no file. The action reads the same tree for the body that it builds (`BodyFields`) | lines of `.addOption(...)` |
 | `CliPropertyField` | value class | One property as a field, with its path in the body (`wirePath`). The `properties` override (R0) gives its name and `sensitive`. A field option is never mandatory, because `--body` can carry its value | not rendered |
 | `CliBodyInput` | snippet | Holds `CliBodyOption`, with the `--body` help for the body kind, and `CliContentTypeOption`, with the media types and the default. Each gives `''` when the operation has no body that the CLI can build, or one media type only | `.option('--body <value>', ...)`, `.addOption(new Option('--content-type <value>', ...).choices([...]).default(...))` |
 
@@ -1252,9 +1180,6 @@ way (decided 2026-11-09):
   in the manifest, so one run shows every command that failed.
 - When the generators finish, any such error fails the run (`RUN_FAILED`),
   and the run writes no files.
-- A document value that the generator reads itself, such as an extension of
-  the wrong type, is external data: the enrichment defaults leave it out
-  with a warning (§4).
 - Name clashes (R5, R6, and two model files that differ only in case) are
   errors. Each message says what to rename.
 
@@ -1290,18 +1215,17 @@ subject (`context.insert({ projection }).toValue()`, then `add`).
 
    A union body that matches no member names the closest member's problems
    (R36, `3578eac`).
-3. **One operation, several commands.** `x-forge-aliases` needs more than one
+3. **One operation, several commands.** An alias needs more than one
    definition for each subject: Forge makes one command for each alias, in
-   place of the operation's own. Each alias is a variant. The entry names
-   the variants of the document in `toVariants`, the enrichment defaults
-   have the settings of each, and the host writes them into the config. The
-   engine then runs the operation one time for each variant. The base
-   writes the projection's name and path from the `CommandPlace` of the
-   variant. This needs a core with `toVariants` (after 0.85.1). A command
-   of an operation without aliases is the variant `main`, and gets its
-   `CommandPlace` and its settings the same way. Done (R3a). In Cloudflare's document (release `8340c3b1`) 44 operations have one
-   alias and one has four (`workflows instances pause`, `resume`,
-   `terminate`, `restart`, each with its own `status`).
+   place of the operation's own. Each alias is a variant, which the
+   consumer writes in the config. The engine runs the operation one time
+   for each variant of the config. The base writes the projection's name
+   and path from the `CommandPlace` of the variant. A command of an
+   operation without aliases is the variant `main`, and gets its
+   `CommandPlace` and its settings the same way. Done (R3a). In
+   Cloudflare's document (release `8340c3b1`) 44 operations have one alias
+   and one has four (`workflows instances pause`, `resume`, `terminate`,
+   `restart`, each with its own `status`).
 4. **Variants.** CLI names come from words, not from identifiers. So a second
    variant of an operation has the same command path as `main` and fails
    (R5). v1 supports the `main` variant only.
@@ -1330,10 +1254,8 @@ subject (`context.insert({ projection }).toValue()`, then `add`).
     paths. No generated file holds code from a base file.
   - Unsupported operations are absent, not failed. An R5 or R6 collision
     fails the run, and the manifest records which command failed.
-  - Each setting in §4 changes the output from its enrichment, and each
-    extension is in the enrichment defaults. A wrong-typed extension value
-    is left out of them.
-  - R0: a run with no defaults in its config reads no key of an operation.
+  - Each setting in §4 changes the output from its enrichment.
+  - R0: the defaults and a run read no vendor key of the document.
 - **Golden output** for one small fixture, as pinned strings.
 - **End-to-end tests** generate into a temporary folder that already has the
   base files, run `deno check`, then run commands:
@@ -1343,14 +1265,12 @@ subject (`context.insert({ projection }).toValue()`, then `add`).
   - `--dry-run` request JSON for each media type in R19.
   - Against a local `Deno.serve` mock: success (0), a 404 (1), a bad enum
     value (2), a refused confirmation (4).
-- **Fixtures**: `forge-annotated.json` (`x-forge-*` extensions),
-  `enriched.json` with a `skmtc.config.json` that sets the same settings,
-  `overridden.json` (both sources, values that disagree), `plain.json`
-  (names from method and path), `clashes.json` (R5, R15, R18), `bodies.json`
-  (R19), `security.json` (R28).
+- **Fixtures**: `enriched.json` with a `skmtc.config.json` that sets each
+  setting, `plain.json` (names from method and path), `clashes.json` (R5,
+  R15, R18), `bodies.json` (R19), `security.json` (R28).
 - **Acceptance** on a real document: the `d1` operations of the Cloudflare
-  spec, with its own `x-forge-*` extensions and no enrichments. The `d1`
-  group lists `create`, `delete`, `edit`, `export`, `get`, `import`, `list`,
+  spec, with the settings that its project writes from the `x-forge-*`
+  keys. The `d1` group lists `create`, `delete`, `edit`, `export`, `get`, `import`, `list`,
   `query`, `raw` and `update`, with the positional `<database-id>`, as
   `cf d1 --help` does.
 

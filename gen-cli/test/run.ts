@@ -46,7 +46,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** `edits` written over `config`, key by key at each level, as a person edits a config file. */
-const withEdits = (config: Record<string, unknown>, edits: Record<string, unknown>): Record<string, unknown> => ({
+export const withEdits = (config: Record<string, unknown>, edits: Record<string, unknown>): Record<string, unknown> => ({
   ...config,
   ...Object.fromEntries(
     Object.entries(edits).map(([key, edit]) => {

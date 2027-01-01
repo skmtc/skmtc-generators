@@ -57,7 +57,7 @@ export abstract class CliParent<Path extends ParentPath = ParentPath> extends Cl
 
     if (holder !== undefined) {
       throw new Error(
-        `'${cliName}' is already a command or group here. Rename one of the two with a 'name' or 'group' enrichment, or an x-forge-method-name or x-forge-group-name extension.`,
+        `'${cliName}' is already a command or group here. Rename one of the two with the 'name' or 'group' setting of its command.`,
       )
     }
 

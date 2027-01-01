@@ -26,7 +26,7 @@ const document = toDocumentObject({
                   requireSignedURLs: { type: 'boolean' },
                   ipv4Cidr: { type: 'string' },
                   httpConfig: { type: 'object', properties: { maxURLLength: { type: 'integer' } } },
-                  signed: { type: 'string', 'x-forge-property-name': 'signedURLs' },
+                  signed: { type: 'string' },
                 },
               },
             },
@@ -38,7 +38,10 @@ const document = toDocumentObject({
   },
 }, 'flag names document')
 
-const { artifacts, manifest } = run({ document })
+const { artifacts, manifest } = run({
+  document,
+  enrichments: { '/images': { post: { main: { properties: { signed: { name: 'signedURLs' } } } } } },
+})
 const upload = artifacts['src/cli/images/create.generated.ts']
 
 Deno.test('a flag from a wire name keeps a run of capitals whole, and a digit with the next word, as cf does', () => {

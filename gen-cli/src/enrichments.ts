@@ -1,11 +1,11 @@
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import { setting } from '@skmtc/core/setting'
 import * as v from 'valibot'
 
-/** The stage of the API a command is in (spec §4), as `x-forge-availability` writes it. */
+/** The stage of the API a command is in (spec §4). */
 export type Availability = 'alpha' | 'beta' | 'preview' | 'generally-available' | 'deprecated' | 'legacy'
 
-export const availabilitySchema: v.GenericSchema<Availability> = v.picklist([
+const availabilitySchema: v.GenericSchema<Availability> = v.picklist([
   'alpha',
   'beta',
   'preview',
@@ -94,7 +94,7 @@ const scalarSchema: v.GenericSchema<Scalar> = v.union([v.string(), v.number(), v
 
 const fromFileSchema: v.GenericSchema<FromFile> = v.picklist(['binary', 'base64', 'json'])
 
-export const parameterOverrideSchema = v.object({
+const parameterOverrideSchema = v.object({
   name: setting(
     v.pipe(
       v.string(),
@@ -173,7 +173,7 @@ export const parameterOverrideSchema = v.object({
   ),
 })
 
-export const propertyOverrideSchema = v.object({
+const propertyOverrideSchema = v.object({
   name: setting(
     v.pipe(v.string(), v.description('The name of the option, in place of the name of the body property.')),
   ),
@@ -251,7 +251,7 @@ export const propertyOverrideSchema = v.object({
   ),
 })
 
-export const commandEnrichmentSchema = setting(
+const commandEnrichmentSchema = setting(
   v.object({
     group: setting(
       v.pipe(
@@ -359,13 +359,10 @@ const enrichmentSchema = v.object({
   stack: v.undefined(),
 })
 
-/** One parameter's overrides, by wire name (spec §4). The keys follow `x-forge-params`. */
+/** One parameter's overrides, by wire name (spec §4). */
 export type ParameterOverride = v.InferOutput<typeof parameterOverrideSchema>
 
-/**
- * One body property's overrides, by the property's path (spec §4). An
- * `x-forge-params` entry that names a body property has the same keys.
- */
+/** One body property's overrides, by the property's path (spec §4). */
 export type PropertyOverride = v.InferOutput<typeof propertyOverrideSchema>
 
 /** An override that sets nothing: each of its keys is `nothing`. */
@@ -389,43 +386,14 @@ export type GeneratorEnrichment = EnrichmentSchema['generator']
 
 export const toEnrichmentSchema = (): typeof enrichmentSchema => enrichmentSchema
 
-/** Whether an override or an enrichment sets a value. A key that it does not set is `nothing`, which JSON drops. */
-export const isSet = (settings: Record<string, Maybe<unknown>>): boolean =>
-  Object.values(settings).some((value) => !value.isNothing())
-
-/** The overrides that set a value, by name. `nothing` when there are none. */
-export const toSetOverrides = <Override extends Record<string, Maybe<unknown>>>(
-  entries: [string, Override][],
-): Maybe<Record<string, Override>> => {
-  const set = entries.filter(([, override]) => isSet(override))
-
-  return set.length > 0 ? Maybe.fromUndefined(Object.fromEntries(set)) : nothing
-}
-
 /** An override that can name its field. */
 type NamedOverride = Record<string, Maybe<unknown>> & { name: Maybe<string> }
 
-/** Arguments for {@link toNamedOverrides}. */
-type ToNamedOverridesArgs<Override extends NamedOverride> = {
-  /** The overrides so far, by name. */
-  overrides: Maybe<Record<string, Override>>
-  /** The `name` setting to write, by the name of its override. */
-  names: Record<string, string>
-  /** The override that sets nothing. */
-  none: Override
-}
-
-/** The overrides with each of `names` written as the `name` setting of its override. */
-export const toNamedOverrides = <Override extends NamedOverride>(
-  { overrides, names, none }: ToNamedOverridesArgs<Override>,
-): Maybe<Record<string, Override>> => {
-  const current: Record<string, Override> = overrides.valueOr({})
-
-  return toSetOverrides(
-    [...new Set([...Object.keys(current), ...Object.keys(names)])].map((key): [string, Override] => {
-      const override = current[key] ?? none
-
-      return [key, { ...override, name: Maybe.fromUndefined(names[key]).or(override.name) }]
-    }),
-  )
-}
+/** One override for each name, which sets `name` only, by the key of its field. `nothing` when there are no names. */
+export const toNameOverrides = <Override extends NamedOverride>(
+  names: [string, string][],
+  none: Override,
+): Maybe<Record<string, Override>> =>
+  names.length > 0
+    ? new Present(Object.fromEntries(names.map(([key, name]) => [key, { ...none, name: new Present(name) }])))
+    : nothing

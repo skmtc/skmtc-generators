@@ -4,7 +4,7 @@ import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { CliBaseUrlOption, CliContextOption, CliDescription, CliExitOverride } from './CliCalls.ts'
 import { CliLazyChild } from './CliLazyChild.ts'
-import { type CliChild, toIgnoredProblem } from './base.ts'
+import type { CliChild } from './base.ts'
 import { CliParent } from './CliParent.ts'
 import { GroupCatalog } from './GroupCatalog.ts'
 import { LIB_LAZY } from './paths.ts'
@@ -40,10 +40,7 @@ export class CliProgram extends CliParent<undefined> {
     const { context } = args
     const settings = new ProgramSettings({ context })
     const destinationPath = args.settings.exportPath
-    const catalog = new GroupCatalog({ extensionFields: settings.extensionFields, groups: settings.groups })
-
-    // A document value of the wrong type was left out: a warning, as on a command.
-    catalog.problems.forEach((problem) => context.logger.warn(toIgnoredProblem(problem)))
+    const catalog = new GroupCatalog({ groups: settings.groups })
 
     super({ ...args, catalog })
 

@@ -3,7 +3,6 @@ import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { sanitizeIdentifier, toTsIndexBase, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
-import type { ExtensionProblem } from './CheckedExtensions.ts'
 import { CommandPlace, type ParentPath } from './CommandPlace.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { CLI_ROOT, PROGRAM_FILE, PROGRAM_IDENTIFIER } from './paths.ts'
@@ -24,9 +23,6 @@ export const toDottedName = ({ parent, name }: ToDottedNameArgs): string => `${p
 
 /** `<database-id>`: the name of a positional, as the help of a command and a message about it have it. */
 export const toPlaceholder = (name: string): string => `<${name}>`
-
-/** The sentence for a key of the document whose value is left out. The run logs it as a warning. */
-export const toIgnoredProblem = ({ key, message }: ExtensionProblem): string => `${key} is ignored: ${message}`
 
 /**
  * What a parent holds: a command or a subgroup. It is what a parent reads of

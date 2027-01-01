@@ -12,29 +12,18 @@ const databaseId = {
 const ok = { '200': { description: 'OK' } }
 
 /**
- * D1-like operations named by `x-forge-*` extensions, as in the Cloudflare
- * spec. The paths alone would name them `accounts d1 database ...`.
+ * D1-like operations, as in the Cloudflare spec. The paths alone name them
+ * `accounts d1 database ...`: {@link d1Settings} names them `d1 ...`.
  */
-export const forgeDocument: OpenAPIV3.Document = toDocumentObject({
+export const d1Document: OpenAPIV3.Document = toDocumentObject({
   openapi: '3.0.3',
   info: { title: 'Fixture API', version: '1.2.3' },
   servers: [{ url: 'https://{host}/client/v4', variables: { host: { default: 'api.example.com' } } }],
   components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } } },
   security: [{ bearerAuth: [] }],
-  'x-forge-commands': {
-    d1: { description: 'D1 databases.', groups: { 'time-travel': { description: 'Point-in-time backups.' } } },
-    // An entry with no description gives no help, so its name is not read: one with no letter does not stop the run.
-    '*': {},
-  },
-  'x-forge-group-info': {
-    d1: { time_travel: { description: 'Restore a database from a bookmark.', 'x-forge-epilogue': 'See the D1 docs.' } },
-  },
   paths: {
     '/accounts/{account_id}/d1/database': {
       get: {
-        'x-forge-group-name': 'd1',
-        'x-forge-method-name': 'list',
-        'x-forge-availability': 'beta',
         summary: 'List D1 Databases',
         parameters: [
           accountId,
@@ -58,17 +47,11 @@ export const forgeDocument: OpenAPIV3.Document = toDocumentObject({
     },
     '/accounts/{account_id}/d1/database/{database_id}': {
       get: {
-        'x-forge-group-name': 'd1',
-        'x-forge-method-name': 'get',
-        'x-forge-hidden': true,
         summary: 'Get D1 Database',
         parameters: [accountId, databaseId],
         responses: ok,
       },
       delete: {
-        'x-forge-group-name': 'd1',
-        'x-forge-method-name': 'delete',
-        'x-forge-require-confirmation': 'This deletes the database.',
         summary: 'Delete D1 Database',
         parameters: [accountId, databaseId],
         responses: ok,
@@ -76,8 +59,6 @@ export const forgeDocument: OpenAPIV3.Document = toDocumentObject({
     },
     '/accounts/{account_id}/d1/database/{database_id}/query': {
       post: {
-        'x-forge-group-name': 'd1',
-        'x-forge-method-name': 'query',
         summary: 'Query D1 Database',
         parameters: [databaseId, accountId],
         responses: ok,
@@ -85,10 +66,7 @@ export const forgeDocument: OpenAPIV3.Document = toDocumentObject({
     },
     '/accounts/{account_id}/d1/database/{database_id}/time_travel/restore': {
       post: {
-        'x-forge-group-name': ['d1', 'time_travel'],
-        'x-forge-method-name': 'restore',
         summary: 'Restore D1 Database to a bookmark',
-        'x-forge-params': { bookmark: { required: true } },
         parameters: [
           accountId,
           databaseId,
@@ -99,8 +77,32 @@ export const forgeDocument: OpenAPIV3.Document = toDocumentObject({
         responses: ok,
       },
     },
-    '/broken': {
-      get: { 'x-forge-hidden': 'yes', summary: 'A wrong-typed extension', responses: ok },
+  },
+}, 'd1Document')
+
+const databases = '/accounts/{account_id}/d1/database'
+const database = `${databases}/{database_id}`
+
+/**
+ * The settings of a project for {@link d1Document}, as under
+ * `settings.enrichments[id]` of its `skmtc.config.json`: the help of the
+ * groups, and the group, the name and the behavior of each command.
+ */
+export const d1Settings: Record<string, unknown> = {
+  _generator: {
+    groups: {
+      d1: { description: 'D1 databases.' },
+      // A group name is matched as a name: `time_travel` is the group `time-travel`.
+      'd1.time_travel': { description: 'Restore a database from a bookmark.', epilogue: 'See the D1 docs.' },
     },
   },
-}, 'forgeDocument')
+  [databases]: { get: { main: { group: 'd1', name: 'list', availability: 'beta' } } },
+  [database]: {
+    get: { main: { group: 'd1', name: 'get', hidden: true } },
+    delete: { main: { group: 'd1', name: 'delete', confirm: 'This deletes the database.' } },
+  },
+  [`${database}/query`]: { post: { main: { group: 'd1', name: 'query' } } },
+  [`${database}/time_travel/restore`]: {
+    post: { main: { group: 'd1.time_travel', name: 'restore', parameters: { bookmark: { required: true } } } },
+  },
+}

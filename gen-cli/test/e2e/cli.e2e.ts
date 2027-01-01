@@ -6,7 +6,7 @@
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { dirname, fromFileUrl, join } from '@std/path'
 import { assertNoResultErrors } from '../support.ts'
-import { bodyDocument } from '../bodyFixtures.ts'
+import { bodyDocument, bodySettings } from '../bodyFixtures.ts'
 import { run } from '../run.ts'
 
 // The base files of a generated CLI (spec §6.2), and its import map: `base-files` in this package.
@@ -31,9 +31,7 @@ const isBaseFilesConfig = (value: unknown): value is BaseFilesConfig =>
 
 const project = await Deno.makeTempDir({ prefix: 'gen-cli-e2e-' })
 
-// The broken operation is covered by the engine tests. Here, generate only
-// what a project would keep.
-const generated = run({ document: { ...bodyDocument, paths: { ...bodyDocument.paths, '/broken': {} } } })
+const generated = run({ document: bodyDocument, enrichments: bodySettings })
 const { artifacts } = generated
 
 const writeFile = async (path: string, content: string): Promise<void> => {
@@ -608,7 +606,7 @@ Deno.test({
     assertEquals(noLocation.stderr.trim(), '--location-lat is required (or pass --body with this field set).')
     // cf's words for an option a nested object requires, once another of its options is given.
     assertStringIncludes(noLat.stderr, '--location-lat is required when any --location-* flag is set')
-    // The group is the options' words, so origin's is `source`, its x-forge-property-name.
+    // The group is the options' words, so origin's is `source`, its `name` setting.
     assertStringIncludes(noAddress.stderr, '--source-address is required when any --source-* flag is set')
     assertStringIncludes(noLatInBody.stderr, '--location-lat is required (or pass --body with this field set).')
     assertStringIncludes(wrongLat.stderr, '--location-lat must be a number')

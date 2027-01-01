@@ -28,18 +28,6 @@ const UNFLAGGABLE = /[/~.[\]{}()]/
  */
 const FILE_PART_NAME = /^[_.]*[A-Za-z0-9][A-Za-z0-9._-]*$/
 
-/**
- * A body property that is flattened: an object whose properties are the
- * options (spec R17). It has no option itself. Its `name` override starts the
- * names of the options inside it.
- */
-export type CliContainer = {
-  /** Its path in the body, joined with `.`: the key of its override. */
-  wire: string
-  /** Its schema, resolved. */
-  schema: OasSchema
-}
-
 /** Arguments for {@link PropertyOption}. */
 type PropertyOptionArgs = {
   /** The property's own name. */
@@ -126,8 +114,6 @@ export class PropertyOptions extends TsSnippet {
   fields: CliPropertyField[]
   /** The options, in the order that the command has them. */
   options: CliOption[]
-  /** Each object that is flattened: this one, and those inside it. */
-  containers: CliContainer[]
 
   constructor(args: PropertyOptionsArgs) {
     const { context, destinationPath, name, path, wire, prefix, schema, required, overrides, flatten, fileParts } = args
@@ -201,10 +187,6 @@ export class PropertyOptions extends TsSnippet {
     this.inside = new List(children, '\n  ')
     this.fields = [...field.map((own) => [own]).valueOr([]), ...children.flatMap(({ fields }) => fields)]
     this.options = [...option.map((own) => [own]).valueOr([]), ...children.flatMap(({ options }) => options)]
-    this.containers = [
-      ...flattened.map((object): CliContainer[] => [{ wire, schema: object }]).valueOr([]),
-      ...children.flatMap(({ containers }) => containers),
-    ]
   }
 
   override toString(): string {

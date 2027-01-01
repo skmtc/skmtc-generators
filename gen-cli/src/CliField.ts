@@ -24,7 +24,6 @@ type CliFieldValues = {
   group: Maybe<string>
   location: CliLocation
   name: CliWords
-  named: boolean
   short: Maybe<string>
   description: Maybe<string>
   required: boolean
@@ -62,8 +61,6 @@ export class CliField {
   group: Maybe<string>
   location: CliLocation
   name: CliWords
-  /** Whether the name came from an override, so a clash is an error (spec R15). */
-  named: boolean
   short: Maybe<string>
   /** `nothing` when the field has no description. */
   description: Maybe<string>
@@ -94,7 +91,6 @@ export class CliField {
     this.group = values.group
     this.location = values.location
     this.name = values.name
-    this.named = values.named
     this.short = values.short
     this.description = values.description
     this.required = values.required
@@ -131,8 +127,6 @@ type CliFieldNameArgs = {
  */
 export class CliFieldName {
   words: CliWords
-  /** Whether the name came from a rename, so a clash is an error (spec R15). */
-  named: boolean
 
   constructor({ wire, rename, prefix }: CliFieldNameArgs) {
     const own = rename.valueOr(wire)
@@ -142,7 +136,6 @@ export class CliFieldName {
       text: prefix.map(({ kebab }) => `${kebab}-${own}`).valueOr(own),
       split: rename.isNothing() ? 'flag' : 'forge',
     })
-    this.named = !rename.isNothing()
   }
 }
 
@@ -239,7 +232,6 @@ export class CliParameterField extends CliField {
       group: nothing,
       location: document.location,
       name: name.words,
-      named: name.named,
       short: override.short,
       description: override.description.or(document.description),
       required,
@@ -339,7 +331,6 @@ export class CliPropertyField extends CliField {
       group: prefix.map(({ kebab }) => kebab),
       location: 'body',
       name: name.words,
-      named: name.named,
       short: override.short,
       description: override.description.or(document.description),
       required: override.required.valueOr(required),

@@ -1,5 +1,6 @@
 import type { OpenAPIV3 } from 'openapi-types'
-import { forgeDocument } from './settingsFixtures.ts'
+import { withEdits } from './run.ts'
+import { d1Document, d1Settings } from './settingsFixtures.ts'
 import { toDocumentObject } from './support.ts'
 
 const accountId = { name: 'account_id', in: 'path', required: true, schema: { type: 'string' } }
@@ -27,8 +28,6 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
   paths: {
     '/accounts/{account_id}/d1/database': {
       post: {
-        'x-forge-group-name': 'd1',
-        'x-forge-method-name': 'create',
         summary: 'Create D1 Database',
         parameters: [accountId],
         requestBody: {
@@ -40,8 +39,6 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
     },
     '/accounts/{account_id}/d1/database/{database_id}/query': {
       post: {
-        'x-forge-group-name': 'd1',
-        'x-forge-method-name': 'query',
         summary: 'Query D1 Database',
         parameters: [databaseId, accountId],
         requestBody: {
@@ -55,8 +52,6 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
     },
     '/accounts/{account_id}/d1/database/{database_id}/import': {
       post: {
-        'x-forge-group-name': 'd1',
-        'x-forge-method-name': 'import',
         summary: 'Import SQL into your D1 Database',
         parameters: [accountId, databaseId],
         requestBody: {
@@ -77,8 +72,6 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
     },
     '/accounts/{account_id}/d1/database/{database_id}/dump': {
       put: {
-        'x-forge-group-name': 'd1',
-        'x-forge-method-name': 'upload',
         summary: 'Upload a dump',
         parameters: [accountId, databaseId],
         requestBody: {
@@ -90,8 +83,6 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
     },
     '/accounts/{account_id}/d1/database/{database_id}/rename': {
       post: {
-        'x-forge-group-name': 'd1',
-        'x-forge-method-name': 'rename',
         summary: 'Rename D1 Database',
         parameters: [accountId, databaseId],
         requestBody: {
@@ -107,8 +98,6 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
     // Cloudflare's d1 query body: one query, or a batch (a `oneOf`).
     '/accounts/{account_id}/d1/database/{database_id}/raw': {
       post: {
-        'x-forge-group-name': 'd1',
-        'x-forge-method-name': 'raw',
         summary: 'Raw D1 Database query',
         parameters: [accountId, databaseId],
         requestBody: {
@@ -135,8 +124,6 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
     // properties, and the one it does not use is an empty object.
     '/accounts/{account_id}/hyperdrive/configs': {
       post: {
-        'x-forge-group-name': 'hyperdrive',
-        'x-forge-method-name': 'create',
         summary: 'Create Hyperdrive',
         parameters: [accountId],
         requestBody: {
@@ -186,8 +173,6 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
     // Cloudflare's stream copy body: properties next to an `anyOf` that requires one of two.
     '/accounts/{account_id}/stream/copy': {
       post: {
-        'x-forge-group-name': 'stream',
-        'x-forge-method-name': 'copy',
         summary: 'Upload videos from a URL',
         parameters: [accountId],
         requestBody: {
@@ -211,8 +196,6 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
     // A body with nested objects: each object's properties are flags named after both (spec R17).
     '/accounts/{account_id}/pools': {
       post: {
-        'x-forge-group-name': 'pools',
-        'x-forge-method-name': 'create',
         summary: 'Create Pool',
         parameters: [accountId],
         requestBody: {
@@ -225,8 +208,6 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
     // A union body whose first member has a nested object: `--batch` conflicts with each of its flags.
     '/accounts/{account_id}/pools/preview': {
       post: {
-        'x-forge-group-name': 'pools',
-        'x-forge-method-name': 'preview',
         summary: 'Preview Pool',
         parameters: [accountId],
         requestBody: {
@@ -254,8 +235,6 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
     // Cloudflare's zone setting: `value` is a string for most settings, and an object for some.
     '/accounts/{account_id}/options/{option_id}': {
       patch: {
-        'x-forge-group-name': 'options',
-        'x-forge-method-name': 'edit',
         summary: 'Edit Option',
         parameters: [
           accountId,
@@ -324,13 +303,9 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
   },
 }, 'bodyPaths').paths
 
-/**
- * The `components` the body operations need. Untyped on purpose: the
- * OpenAPIV3 types do not allow `x-` keys on a schema, so the whole document
- * goes through {@link toDocumentObject} instead.
- */
+/** The `components` the body operations need. */
 const bodyComponents = {
-  ...forgeDocument.components,
+  ...d1Document.components,
   schemas: {
     NewDatabase: {
       type: 'object',
@@ -342,7 +317,7 @@ const bodyComponents = {
       properties: {
         name: { type: 'string', description: 'The name.' },
         primary_location_hint: { type: 'string', enum: ['weur', 'enam'] },
-        token: { type: 'string', description: 'A secret.', 'x-forge-sensitive': true },
+        token: { type: 'string', description: 'A secret.' },
         uuid: { type: 'string', readOnly: true },
         force: { type: 'boolean', description: 'Replace a database of the same name.' },
       },
@@ -364,13 +339,11 @@ const bodyComponents = {
         // Optional: `address` is required in it only when it is given.
         origin: {
           type: 'object',
-          'x-forge-property-name': 'source',
           required: ['address'],
           properties: {
             address: { type: 'string' },
-            key: { type: 'string', 'x-forge-sensitive': true },
-            // Fern's name, inside a flattened object: the enrichment defaults have it at `origin.weight`.
-            weight: { type: 'number', 'x-fern-property-name': 'load_weight' },
+            key: { type: 'string' },
+            weight: { type: 'number' },
             id: { type: 'string', readOnly: true },
             'v1.weight': { type: 'number' },
           },
@@ -378,8 +351,7 @@ const bodyComponents = {
         // A component that is a one-member allOf with a keyword next to the reference.
         code: { $ref: '#/components/schemas/PoolCode' },
         alias: { $ref: '#/components/schemas/PoolName' },
-        // Both names: Forge's wins over Fern's.
-        label: { type: 'string', 'x-forge-property-name': 'tag', 'x-fern-property-name': 'caption' },
+        label: { type: 'string' },
         // A map takes JSON, as does an object with no properties.
         headers: { type: 'object', additionalProperties: { type: 'string' } },
         // Four objects deep: the fourth takes JSON.
@@ -405,16 +377,52 @@ const bodyComponents = {
 const databases = '/accounts/{account_id}/d1/database'
 
 /**
- * The Forge-annotated document, with the body operations added. The body
- * `query` replaces Forge's `query`, which has no body.
+ * The D1 document, with the body operations added. The body `query`
+ * replaces its `query`, which has no body.
  */
 export const bodyDocument: OpenAPIV3.Document = toDocumentObject({
-  ...forgeDocument,
+  ...d1Document,
   paths: {
-    ...forgeDocument.paths,
+    ...d1Document.paths,
     ...bodyPaths,
-    // The trap: `d1 create` shares its path with Forge's `d1 list`. Merge the methods.
-    [databases]: { ...forgeDocument.paths[databases], ...bodyPaths[databases] },
+    // The trap: `d1 create` shares its path with `d1 list`. Merge the methods.
+    [databases]: { ...d1Document.paths[databases], ...bodyPaths[databases] },
   },
   components: bodyComponents,
 }, 'bodyDocument')
+
+const database = `${databases}/{database_id}`
+
+/**
+ * The settings of a project for {@link bodyDocument}: those of the D1
+ * document, then the group and the name of each body operation, and the
+ * names and the secrets of its body properties.
+ */
+export const bodySettings: Record<string, unknown> = withEdits(d1Settings, {
+  [databases]: {
+    post: { main: { group: 'd1', name: 'create', properties: { token: { sensitive: true } } } },
+  },
+  [`${database}/import`]: { post: { main: { group: 'd1', name: 'import' } } },
+  [`${database}/dump`]: { put: { main: { group: 'd1', name: 'upload' } } },
+  [`${database}/rename`]: { post: { main: { group: 'd1', name: 'rename' } } },
+  [`${database}/raw`]: { post: { main: { group: 'd1', name: 'raw' } } },
+  '/accounts/{account_id}/hyperdrive/configs': { post: { main: { group: 'hyperdrive', name: 'create' } } },
+  '/accounts/{account_id}/stream/copy': { post: { main: { group: 'stream', name: 'copy' } } },
+  '/accounts/{account_id}/pools': {
+    post: {
+      main: {
+        group: 'pools',
+        name: 'create',
+        properties: {
+          // The name of an object that is flattened starts the names of the options inside it.
+          origin: { name: 'source' },
+          'origin.key': { sensitive: true },
+          'origin.weight': { name: 'load_weight' },
+          label: { name: 'tag' },
+        },
+      },
+    },
+  },
+  '/accounts/{account_id}/pools/preview': { post: { main: { group: 'pools', name: 'preview' } } },
+  '/accounts/{account_id}/options/{option_id}': { patch: { main: { group: 'options', name: 'edit' } } },
+})

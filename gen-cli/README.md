@@ -100,6 +100,7 @@ The program, under `_generator`:
 | `description`       | The help text of the program, in place of `info.description`                                                                                             |
 | `contextParameters` | Parameters that each command fills from one global option, and then from one environment variable: `account_id` from `--account`, then `ACME_ACCOUNT_ID` |
 | `scopeParameters`   | A pair of path parameters that context parameters fill, such as `{account_or_zone}/{account_or_zone_id}`                                                 |
+| `groups`            | The help of each group, by its groups with a dot between them: `d1.time-travel`, with a `description` and an `epilogue`                                  |
 
 A command, under its path, its method and `main`:
 
@@ -109,13 +110,19 @@ A command, under its path, its method and `main`:
 | `hidden`, `availability`, `confirm`, `epilogue` | Its help and its question                                                                                                                                                                 |
 | `parameters`, `properties`                      | For a parameter or a body property: `name`, `short`, `description`, `default`, `hidden`, `required`, `choices`, `positional`, `fromFile`, `sensitive`, and for a property `option: false` |
 
-A run reads the settings only. It reads no key of the document's operations.
+With no `group` and no `name`, the method and the path name the command: `GET /databases/{id}` is `databases get`.
+
+An operation can be more than one command. Each key beside `main` is one more command, with the settings of its own key
+only: `main` with the name `pause` and `instances-resume` with the name `resume` give two commands that send the same
+request.
+
+The generator reads no vendor key of the document, such as `x-forge-*` or `x-fern-*`. A project that wants what such
+keys say writes it as these settings.
 
 ### The enrichment defaults
 
-`skmtc describe <project>` gives the defaults of each command, worked out from the document: its group and name, and a
-`name` for each option whose own name is taken (`--force-query` beside the built-in `--force`). The host writes them
-into `skmtc.config.json`.
+`skmtc describe <project>` gives the defaults of each command, worked out from its operation: a `name` for each option
+whose own name is taken (`--force-query` beside the built-in `--force`). The host writes them into `skmtc.config.json`.
 
 - The defaults read the settings of the program, because an option of the program is a name that no command option can
   have. Work them out with the `contextParameters` that the run has.

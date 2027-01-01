@@ -17,8 +17,6 @@ const partsDocument = toDocumentObject({
   paths: {
     '/values/{key_name}': {
       put: {
-        'x-forge-group-name': 'values',
-        'x-forge-method-name': 'put',
         parameters: [{ name: 'key_name', in: 'path', required: true, schema: { type: 'string' } }],
         requestBody: {
           required: true,
@@ -42,8 +40,6 @@ const partsDocument = toDocumentObject({
     // As Cloudflare's Workers script upload: a form, or the script as text (spec R20).
     '/scripts/{script_name}': {
       put: {
-        'x-forge-group-name': 'scripts',
-        'x-forge-method-name': 'put',
         parameters: [{ name: 'script_name', in: 'path', required: true, schema: { type: 'string' } }],
         requestBody: {
           required: true,
@@ -59,7 +55,13 @@ const partsDocument = toDocumentObject({
   components: { schemas: { Value: { type: 'string', format: 'binary' } } },
 }, 'partsDocument')
 
-const generated = run({ document: partsDocument })
+const generated = run({
+  document: partsDocument,
+  enrichments: {
+    '/values/{key_name}': { put: { main: { group: 'values', name: 'put' } } },
+    '/scripts/{script_name}': { put: { main: { group: 'scripts', name: 'put' } } },
+  },
+})
 const { deno, cli, project } = await writeProject(generated.artifacts, 'gen-cli-parts-')
 
 await Deno.writeTextFile(join(project, 'value.txt'), 'hello')

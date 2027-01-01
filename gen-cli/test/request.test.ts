@@ -4,19 +4,19 @@
  * URL and the credentials are the SDK's.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { forgeDocument } from './settingsFixtures.ts'
-import { run } from './run.ts'
+import { d1Document, d1Settings } from './settingsFixtures.ts'
+import { run, withEdits } from './run.ts'
 import { toDocumentObject, toFormatted } from './support.ts'
 
-const forge = run({
-  document: forgeDocument,
-  enrichments: {
+const d1 = run({
+  document: d1Document,
+  enrichments: withEdits(d1Settings, {
     _generator: { contextParameters: { account_id: { option: 'account', env: 'FIXTURE_API_ACCOUNT_ID' } } },
-  },
+  }),
 })
 
 Deno.test('the request and the credentials are the SDK\'s: a command imports them, and writes no api file', () => {
-  const list = forge.artifacts['src/cli/d1/list.generated.ts']
+  const list = d1.artifacts['src/cli/d1/list.generated.ts']
 
   assertStringIncludes(
     list,
@@ -24,12 +24,12 @@ Deno.test('the request and the credentials are the SDK\'s: a command imports the
   )
   assertStringIncludes(list, `import {api} from '@/sdk/api.generated.ts'`)
   assertStringIncludes(list, `import {buildRequest, sendRequest} from '@/sdk/lib/request.ts'`)
-  assertEquals(forge.artifacts['src/cli/api.generated.ts'], undefined)
-  assertStringIncludes(forge.artifacts['src/sdk/api.generated.ts'], '"env": "FIXTURE_API_TOKEN"')
+  assertEquals(d1.artifacts['src/cli/api.generated.ts'], undefined)
+  assertStringIncludes(d1.artifacts['src/sdk/api.generated.ts'], '"env": "FIXTURE_API_TOKEN"')
 })
 
 Deno.test('a command ends in an action that checks its values, gets the request from the SDK, and sends it', async () => {
-  const list = forge.artifacts['src/cli/d1/list.generated.ts']
+  const list = d1.artifacts['src/cli/d1/list.generated.ts']
 
   assertEquals(
     // `command` makes the chain's last call an expression that the formatter reads.
@@ -59,7 +59,7 @@ Deno.test('a command ends in an action that checks its values, gets the request 
 })
 
 Deno.test('an option takes the attribute name commander gives its value', () => {
-  const restore = forge.artifacts['src/cli/d1/time-travel/restore.generated.ts']
+  const restore = d1.artifacts['src/cli/d1/time-travel/restore.generated.ts']
 
   // The trap: `--force-query` is `forceQuery` to commander, not `force-query`.
   assertStringIncludes(restore, `force: options.forceQuery, 'cf-version': options.cfVersion`)
@@ -75,18 +75,17 @@ Deno.test('an option takes the attribute name commander gives its value', () => 
 Deno.test('an operation with no parameters and no body calls the request function with no argument', () => {
   const open = run({
     document: toDocumentObject({
-      ...forgeDocument,
+      ...d1Document,
       paths: {
         '/ping': {
           get: {
-            'x-forge-group-name': 'd1',
-            'x-forge-method-name': 'ping',
             security: [],
             responses: { '200': { description: 'OK' } },
           },
         },
       },
     }, 'open'),
+    enrichments: { '/ping': { get: { main: { group: 'd1', name: 'ping' } } } },
   })
   const ping = open.artifacts['src/cli/d1/ping.generated.ts']
 
@@ -98,9 +97,9 @@ Deno.test('an operation with no parameters and no body calls the request functio
 })
 
 Deno.test('the program has a global --base-url, and every command and group overrides the exit code', () => {
-  assertStringIncludes(forge.artifacts['src/cli/index.generated.ts'], `.option('--base-url <value>'`)
+  assertStringIncludes(d1.artifacts['src/cli/index.generated.ts'], `.option('--base-url <value>'`)
 
-  for (const [path, content] of Object.entries(forge.artifacts)) {
+  for (const [path, content] of Object.entries(d1.artifacts)) {
     if (path.startsWith('src/cli/')) {
       assertStringIncludes(content, '.exitOverride(exitOnCommanderError)', path)
     }

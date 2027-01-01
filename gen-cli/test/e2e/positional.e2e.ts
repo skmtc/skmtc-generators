@@ -1,5 +1,5 @@
 /**
- * End to end: a body property made positional by `x-forge-params` (spec
+ * End to end: a body property made positional by its `positional` setting (spec
  * R17d), as cf's `ai-search search <instance-id> [query]` and `registrar
  * registrations check <domains...>`. Needs to spawn `deno`: `deno task test:e2e`.
  */
@@ -22,7 +22,6 @@ const positionalDocument = toDocumentObject({
   paths: {
     '/instances/{id}/search': {
       post: {
-        'x-forge-params': { query: { positional: true, description: 'The text to search for.' } },
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         requestBody: jsonBody({ query: { type: 'string' }, limit: { type: 'integer' } }, []),
         responses: ok,
@@ -30,9 +29,6 @@ const positionalDocument = toDocumentObject({
     },
     '/domains/check': {
       post: {
-        'x-forge-group-name': 'domains',
-        'x-forge-method-name': 'check',
-        'x-forge-params': { domains: { positional: true } },
         requestBody: jsonBody({ domains: { type: 'array', items: { type: 'string' } } }, ['domains']),
         responses: ok,
       },
@@ -40,7 +36,17 @@ const positionalDocument = toDocumentObject({
   },
 }, 'positionalDocument')
 
-const generated = run({ document: positionalDocument })
+const generated = run({
+  document: positionalDocument,
+  enrichments: {
+    '/instances/{id}/search': {
+      post: { main: { properties: { query: { positional: true, description: 'The text to search for.' } } } },
+    },
+    '/domains/check': {
+      post: { main: { group: 'domains', name: 'check', properties: { domains: { positional: true } } } },
+    },
+  },
+})
 const { deno, cli } = await writeProject(generated.artifacts, 'gen-cli-positional-')
 
 Deno.test('the CLI with body positionals type-checks', async () => {

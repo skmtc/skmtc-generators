@@ -18,7 +18,6 @@ const document = toDocumentObject({
     '/alpha/items': { get: { summary: 'List alpha items', responses: ok } },
     '/beta/items': { get: { summary: 'List beta items', responses: ok } },
   },
-  'x-forge-group-info': {},
 }, 'lazy document')
 
 const generated = run({ document })

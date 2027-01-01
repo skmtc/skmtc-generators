@@ -5,30 +5,20 @@ import { ApiDocument } from '@skmtc/gen-sdk'
 import invariant from 'tiny-invariant'
 import denoJson from '../deno.json' with { type: 'json' }
 import { CliWords } from './CliWords.ts'
-import {
-  type ContextParameter,
-  generatorEnrichmentSchema,
-  type GroupHelp,
-  type ScopeParameter,
-} from './enrichments.ts'
+import { type ContextParameter, generatorEnrichmentSchema, type GroupHelp, type ScopeParameter } from './enrichments.ts'
 
 /** Arguments for {@link ProgramDocument} and {@link ProgramSettings}. */
 type ProgramSettingsArgs = {
   context: GenerateContextType
 }
 
-/**
- * What the document says about the program: its `info` and its root
- * extensions.
- */
+/** What the document says about the program: its `info`. */
 class ProgramDocument {
   /** `info.title`. */
   name: string
   /** `info.version`. */
   version: string
   description: Maybe<string>
-  /** The document root's extensions, for `x-forge-commands` and `x-forge-group-info`. */
-  extensionFields: Readonly<Record<string, unknown>>
 
   constructor({ context }: ProgramSettingsArgs) {
     // The entry is an OpenAPI operation entry, so the document is always OpenAPI.
@@ -39,7 +29,6 @@ class ProgramDocument {
     this.name = document.info.title
     this.version = document.info.version
     this.description = document.info.description
-    this.extensionFields = document.extensionFields
   }
 }
 
@@ -64,10 +53,8 @@ export class ProgramSettings {
   contextParameters: Record<string, ContextParameter>
   /** By the wire name of the path parameter that takes the scope's value (spec R8a). */
   scopeParameters: Record<string, ScopeParameter>
-  /** By dotted group path. */
-  groups: Maybe<Record<string, GroupHelp>>
-  /** The document root's extensions, for `x-forge-commands` and `x-forge-group-info`. */
-  extensionFields: Readonly<Record<string, unknown>>
+  /** The help of each group (spec R37), by dotted group path. */
+  groups: Record<string, GroupHelp>
 
   constructor({ context }: ProgramSettingsArgs) {
     const enrichment = toGeneratorEnrichment(context, denoJson.name, generatorEnrichmentSchema)
@@ -92,8 +79,7 @@ export class ProgramSettings {
       } that are not in contextParameters`,
     )
 
-    this.groups = enrichment.map(({ groups }) => groups)
-    this.extensionFields = document.extensionFields
+    this.groups = enrichment.map(({ groups }) => groups).valueOr({})
   }
 
   /** The scope parameters of a path: those whose two parameters are both in it (spec R8a). */

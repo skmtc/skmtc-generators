@@ -11,7 +11,7 @@ import { type BodyMedia, BodyMediaTypes } from '@skmtc/gen-sdk'
 import { match } from 'ts-pattern'
 import type { CliPropertyField } from './CliField.ts'
 import type { CliOption } from './CliOption.ts'
-import { type CliContainer, PropertyOptions } from './PropertyFields.ts'
+import { PropertyOptions } from './PropertyFields.ts'
 import type { PropertyOverride } from './enrichments.ts'
 
 /** One property of a body schema: its name and its schema. */
@@ -223,8 +223,6 @@ export class CliRequestBody {
   fields: CliPropertyField[]
   /** Those options, in the order that the command has them. */
   options: CliOption[]
-  /** Each object or union that is flattened (spec R17, R17b). The enrichment defaults read the name that the document gives each. */
-  containers: CliContainer[]
   /** The multipart form a raw body can also be sent as, with its parts as field options (spec R19a). `nothing` when there is no such form. */
   parts: Maybe<CliRawParts>
   /** The schema of the default media type, for the body check (spec R36). `nothing` for a raw body or none. */
@@ -267,7 +265,6 @@ export class CliRequestBody {
     this.fieldOptions = new List(content.properties, '\n  ')
     this.fields = content.properties.flatMap(({ fields }) => fields)
     this.options = content.properties.flatMap(({ options }) => options)
-    this.containers = content.properties.flatMap(({ containers }) => containers)
     this.parts = content.parts
   }
 }

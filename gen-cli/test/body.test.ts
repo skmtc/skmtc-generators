@@ -4,17 +4,20 @@
  * media type (spec R16 to R20).
  */
 import { assertEquals, assertObjectMatch, assertStringIncludes } from '@std/assert'
-import { bodyDocument } from './bodyFixtures.ts'
-import { id, run } from './run.ts'
+import { bodyDocument, bodySettings } from './bodyFixtures.ts'
+import { id, run, withEdits } from './run.ts'
 import { toDocumentObject, toResultTypes } from './support.ts'
 
 const contextParameters = { account_id: { option: 'account', env: 'FIXTURE_API_ACCOUNT_ID' } }
 
-const bodies = run({ document: bodyDocument, enrichments: { _generator: { contextParameters } } })
+const bodies = run({
+  document: bodyDocument,
+  enrichments: withEdits(bodySettings, { _generator: { contextParameters } }),
+})
 
 const enriched = run({
   document: bodyDocument,
-  enrichments: {
+  enrichments: withEdits(bodySettings, {
     _generator: { contextParameters },
     '/accounts/{account_id}/d1/database': {
       post: {
@@ -28,7 +31,7 @@ const enriched = run({
         },
       },
     },
-  },
+  }),
 })
 
 const jsonHelp =
@@ -47,7 +50,7 @@ Deno.test('each top-level property of a JSON body is a field option, and readOnl
   assertEquals(create.includes('makeOptionMandatory'), false)
 })
 
-Deno.test('a property whose name is taken gets the -body suffix, and x-forge-sensitive masks it', () => {
+Deno.test('a property whose name is taken gets the -body suffix, and the sensitive setting masks it', () => {
   const create = bodies.artifacts['src/cli/d1/create.generated.ts']
 
   // `force` is a built-in option name (spec R15).
@@ -313,7 +316,7 @@ Deno.test('a nested object in the body is flattened: each of its properties is a
     create,
     `location: bodyGroup('location', {lat: requiredField(bodyOption('location-lat', options.locationLat)), long: bodyOption('location-long', options.locationLong)})`,
   )
-  // The object's x-forge-property-name names the flag; the body keeps the property name.
+  // The object's `name` setting names the flag; the body keeps the property name.
   assertStringIncludes(
     create,
     `origin: bodyGroup('source', {address: bodyOption('source-address', options.sourceAddress),`,
@@ -356,7 +359,7 @@ const anyOfUnknown = run({
   settings: {
     basePath: './src',
     system: { anyOf: 'unknown' },
-    enrichments: { [id]: { _generator: { contextParameters } } },
+    enrichments: { [id]: withEdits(bodySettings, { _generator: { contextParameters } }) },
   },
 })
 
@@ -376,12 +379,12 @@ Deno.test('a union option with a string member also takes text that is not JSON 
   assertStringIncludes(edit, `.addOption(new Option('--mode <value>', "").argParser(parseJsonOrText))`)
 })
 
-Deno.test("a property's name falls back to x-fern-property-name, after the override and x-forge-property-name (spec R0)", () => {
+Deno.test("the name setting of a property names its option, after the words of the object it is in (spec R0)", () => {
   const create = bodies.artifacts['src/cli/pools/create.generated.ts']
 
   assertStringIncludes(create, `weight: bodyOption('source-load-weight', options.sourceLoadWeight)`)
   assertStringIncludes(create, `label: bodyOption('tag', options.tag)`)
-  assertEquals(create.includes('--caption'), false)
+  assertEquals(create.includes('--label '), false)
   assertEquals(create.includes('--source-weight '), false)
 })
 

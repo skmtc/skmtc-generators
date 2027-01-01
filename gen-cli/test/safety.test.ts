@@ -3,8 +3,8 @@
  * sends, and has `-f, --force` (spec R21, R22).
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
-import { forgeDocument } from './settingsFixtures.ts'
-import { run } from './run.ts'
+import { d1Document, d1Settings } from './settingsFixtures.ts'
+import { run, withEdits } from './run.ts'
 import { toDocumentObject } from './support.ts'
 
 const ok = { '200': { description: 'OK' } }
@@ -12,21 +12,16 @@ const accountId = { name: 'account_id', in: 'path', required: true, schema: { ty
 
 const safety = run({
   document: toDocumentObject({
-    ...forgeDocument,
+    ...d1Document,
     paths: {
-      ...forgeDocument.paths,
+      ...d1Document.paths,
       '/accounts/{account_id}/d1/bookmarks': {
         delete: {
-          'x-forge-group-name': 'd1',
-          'x-forge-method-name': 'clear',
           summary: 'Clear the bookmarks',
           parameters: [accountId],
           responses: ok,
         },
         post: {
-          'x-forge-group-name': 'd1',
-          'x-forge-method-name': 'reset',
-          'x-forge-require-confirmation': '',
           summary: 'Reset the bookmarks',
           parameters: [accountId],
           responses: ok,
@@ -34,6 +29,12 @@ const safety = run({
       },
     },
   }, 'safety'),
+  enrichments: withEdits(d1Settings, {
+    '/accounts/{account_id}/d1/bookmarks': {
+      delete: { main: { group: 'd1', name: 'clear' } },
+      post: { main: { group: 'd1', name: 'reset', confirm: '' } },
+    },
+  }),
 })
 
 const force = `.option('-f, --force', 'Skip the confirmation question.')`
