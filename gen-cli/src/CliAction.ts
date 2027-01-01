@@ -4,7 +4,6 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import { API_FILE, LIB_REQUEST as SDK_REQUEST, OperationArgs } from '@skmtc/gen-sdk'
 import { List } from '@skmtc/core/List'
 import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
-import invariant from 'tiny-invariant'
 import { match } from 'ts-pattern'
 import { RawBodyRead, SchemaBodyRead } from './ActionBody.ts'
 import { ContentTypeChoice, RawParts, type RequestExpression, SdkRequestCall, SecretValues } from './ActionRequest.ts'
@@ -15,6 +14,44 @@ import type { CommandInputs } from './CommandInputs.ts'
 import { LIB_OUTPUT, LIB_PROGRESS, LIB_PROMPT, LIB_RUN } from './paths.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
+
+/** Arguments for {@link MaskedBodyPaths}. */
+type MaskedBodyPathsArgs = {
+  context: GenerateContextType
+  /** The path in the body of each sensitive property that has an option: `[['token'], ['origin', 'key']]`. */
+  paths: string[][]
+}
+
+/** `, sensitiveBodyPaths: [["token"]]`: what `printDryRun` masks in the body (spec R23), after the request. */
+class MaskedBodyPaths extends TsSnippet {
+  paths: string[][]
+
+  constructor({ context, paths }: MaskedBodyPathsArgs) {
+    super({ context })
+
+    this.paths = paths
+  }
+
+  override toString(): string {
+    return `, sensitiveBodyPaths: ${JSON.stringify(this.paths)}`
+  }
+}
+
+/** Arguments for {@link TextOutput}. */
+type TextOutputArgs = {
+  context: GenerateContextType
+}
+
+/** `, {text: options.text === true}`: what `printResponse` takes after the response, for a command with `--text`. */
+class TextOutput extends TsSnippet {
+  constructor({ context }: TextOutputArgs) {
+    super({ context })
+  }
+
+  override toString(): string {
+    return `, {text: options.text === true}`
+  }
+}
 
 /** Arguments for {@link CliAction}. */
 type CliActionArgs = {
@@ -61,8 +98,8 @@ export class CliAction extends TsSnippet {
   rawBody: Maybe<RawBodyRead>
   /** The SDK's request, with what the command line changes in it. */
   request: RequestExpression
-  /** The path in the body of each sensitive property that has an option: `[['token'], ['origin', 'key']]`. */
-  sensitiveBodyPaths: string[][]
+  /** The sensitive properties of the body that have an option. `nothing` when there is none. */
+  masked: Maybe<MaskedBodyPaths>
   /** The confirmation sentence: `''` when the command asks with none, `nothing` when it does not ask. */
   confirm: Maybe<string>
   /** `POST /accounts/{account_id}/d1/database`: what the progress line shows. */
@@ -70,8 +107,8 @@ export class CliAction extends TsSnippet {
   method: string
   /** The path template of the operation. */
   path: string
-  /** Whether the command has `--text`. */
-  text: boolean
+  /** `nothing` unless the command has `--text`. */
+  text: Maybe<TextOutput>
 
   constructor(
     {
@@ -92,52 +129,54 @@ export class CliAction extends TsSnippet {
     const at = { context, destinationPath }
     const sdkArgs = new OperationArgs({ operation })
     const sdkBody = sdkArgs.body
+    const { required } = sdkBody
     const values = new CommandValues({ ...at, inputs, program })
     const bodyOptions = inputs.options.filter(({ field }) => field.location === 'body')
+    const sensitivePaths = bodyOptions.filter(({ field }) => field.sensitive).map(({ field }) => field.wirePath)
     const sensitive = inputs.sent.filter((field) => field.sensitive).map((field) => field.wireName)
     // `--content-type` names one of these, or one that the SDK's request function sends itself.
-    const sent = [sdkBody.media?.mediaType, sdkBody.raw?.mediaType]
+    const sent = [sdkBody.media, sdkBody.raw].flatMap((media) => media.map(({ mediaType }) => [mediaType]).valueOr([]))
     const others = requestBody.mediaTypes.filter(({ mediaType }) => !sent.includes(mediaType))
 
     this.scopes = new List(values.scopes, '\n')
     this.args = operation.toParams(['path', 'query', 'header']).length === 0
       ? nothing
       : new ArgsCheck({ ...at, operation, identifier, given: values.given })
-    this.body = match(sdkBody)
-      .returnType<CliAction['body']>()
-      .with({ media: undefined }, () => nothing)
-      .with({ media: { kind: 'raw' } }, ({ media, required }) => new RawBodyRead({ ...at, ...media, required }))
-      .otherwise(({ schema, required }) => {
-        invariant(schema !== undefined, `no schema for the body of ${operation.method} ${operation.path}`)
-
-        return new SchemaBodyRead({ ...at, inputs, requestBody, schema, required, identifier })
-      })
-    this.rawBody = sdkBody.raw === undefined
-      ? nothing
-      : new RawBodyRead({ ...at, ...sdkBody.raw, required: sdkBody.required })
+    this.body = sdkBody.media.map((media) =>
+      match(media)
+        .returnType<CliAction['body']>()
+        .with({ kind: 'raw' }, (raw) => new RawBodyRead({ ...at, ...raw, required }))
+        // A body with a media type has a schema.
+        .otherwise(() =>
+          sdkBody.schema.map((schema) =>
+            new SchemaBodyRead({ ...at, inputs, requestBody, schema, required, identifier })
+          )
+        )
+    )
+    this.rawBody = sdkBody.raw.map((raw) => new RawBodyRead({ ...at, ...raw, required }))
 
     const call = new SdkRequestCall({
       context,
       functionName: requestFunction,
       sdkArgs,
-      body: sdkBody.media === undefined ? undefined : {
+      body: sdkBody.media.map(({ kind }) => ({
         context,
         // The SDK takes a raw body as bytes when its schema is a file, else as text.
-        text: sdkBody.media.kind === 'raw' && !new ValueShape({ schema: sdkBody.schema }).file,
-        required: sdkBody.required,
-      },
+        text: kind === 'raw' && !sdkBody.schema.map((schema) => new ValueShape({ schema }).file).valueOr(false),
+        required,
+      })),
     })
-    const form = requestBody.parts === undefined
-      ? call
-      : new RawParts({ ...at, request: call, payload: requestBody.parts.payload, options: bodyOptions })
+    const form = requestBody.parts
+      .map(({ payload }): RequestExpression => new RawParts({ ...at, request: call, payload, options: bodyOptions }))
+      .valueOr(call)
     const encoded = others.length === 0 ? form : new ContentTypeChoice({ ...at, request: form, others })
 
     this.request = sensitive.length === 0 ? encoded : new SecretValues({ ...at, request: encoded, names: sensitive })
-    this.sensitiveBodyPaths = bodyOptions.filter(({ field }) => field.sensitive).map(({ field }) => field.wirePath)
+    this.masked = sensitivePaths.length === 0 ? nothing : new MaskedBodyPaths({ context, paths: sensitivePaths })
     this.confirm = confirm
     this.method = operation.method.toUpperCase()
     this.path = operation.path
-    this.text = binaryOutput
+    this.text = binaryOutput ? new TextOutput({ context }) : nothing
 
     this.register({
       imports: {
@@ -160,9 +199,6 @@ export class CliAction extends TsSnippet {
     const body = this.body.map((read) => `const body = ${rawChoice}${read}`)
     // What the progress line shows: the method and the path template.
     const requestLine = `${this.method} ${this.path}`
-    const masked = this.sensitiveBodyPaths.length === 0
-      ? ''
-      : `, sensitiveBodyPaths: ${JSON.stringify(this.sensitiveBodyPaths)}`
     const confirmation = this.confirm.map((sentence) =>
       `await confirmRequest({sentence: ${
         toStringLiteral(sentence)
@@ -180,13 +216,13 @@ export class CliAction extends TsSnippet {
       const request = buildRequest(client, ${this.request})
 
       if (options.dryRun === true) {
-        printDryRun({request${masked}})
+        printDryRun({request${this.masked}})
       }
 
       ${confirmation}
       const response = await withProgress(${toStringLiteral(requestLine)}, () => sendRequest(request))
 
-      process.exitCode = await printResponse(response${this.text ? `, {text: options.text === true}` : ''})
+      process.exitCode = await printResponse(response${this.text})
     })
   })`
   }

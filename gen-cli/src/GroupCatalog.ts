@@ -56,7 +56,9 @@ class CommandNodeHelp {
     const own = node.description.map((description): [string, GroupHelp][] => {
       const { group } = new GroupChain({ names: names.flatMap((name) => name.split('.')) })
 
-      return group === undefined ? [] : [[group.key, { description, epilogue: node['x-forge-epilogue'] }]]
+      return group
+        .map(({ key }): [string, GroupHelp][] => [[key, { description, epilogue: node['x-forge-epilogue'] }]])
+        .valueOr([])
     })
     const inside = Object.entries(node.groups).flatMap(([name, child]) =>
       new CommandNodeHelp({ names: [...names, name], node: child }).entries
@@ -103,7 +105,9 @@ export class GroupCatalog {
             .map((description): [string, GroupHelp][] => {
               const { group } = new GroupChain({ names: [...top.split('.'), ...path.split('.')] })
 
-              return group === undefined ? [] : [[group.key, { description, epilogue: info['x-forge-epilogue'] }]]
+              return group
+                .map(({ key }): [string, GroupHelp][] => [[key, { description, epilogue: info['x-forge-epilogue'] }]])
+                .valueOr([])
             })
             .valueOr([])
         ),
@@ -112,7 +116,7 @@ export class GroupCatalog {
     const fromEnrichment = Object.entries(groups.valueOr({})).flatMap(([path, help]): [string, GroupHelp][] => {
       const { group } = new GroupChain({ names: path.split('.') })
 
-      return group === undefined ? [] : [[group.key, help]]
+      return group.map(({ key }): [string, GroupHelp][] => [[key, help]]).valueOr([])
     })
 
     // Later entries win in a Map, so the sources go in lowest first.

@@ -21,7 +21,7 @@ export type CliLocation = 'path' | 'query' | 'header' | 'body'
 type CliFieldValues = {
   wireName: string
   wirePath: string[]
-  group: string | undefined
+  group: Maybe<string>
   location: CliLocation
   name: CliWords
   named: boolean
@@ -57,9 +57,9 @@ export class CliField {
    * For a body option inside a nested object, the words of that object's
    * options (`location` for `--location-lat`), so a missing one is reported
    * as cf does: `--location-lat is required when any --location-* flag is
-   * set`. `undefined` for a top-level body option and a parameter.
+   * set`. `nothing` for a top-level body option and a parameter.
    */
-  group: string | undefined
+  group: Maybe<string>
   location: CliLocation
   name: CliWords
   /** Whether the name came from an override, so a clash is an error (spec R15). */
@@ -120,8 +120,8 @@ type CliFieldNameArgs = {
   wire: string
   /** The name an override gives. */
   rename: Maybe<string>
-  /** The flag words of the object a nested body property is in: `location`. */
-  prefix: CliWords | undefined
+  /** The flag words of the object a nested body property is in: `location`. `nothing` for a parameter and a top-level property. */
+  prefix: Maybe<CliWords>
 }
 
 /**
@@ -139,7 +139,7 @@ export class CliFieldName {
 
     this.words = new CliWords({
       // A `-` is between two words, as a space is.
-      text: prefix === undefined ? own : `${prefix.kebab}-${own}`,
+      text: prefix.map(({ kebab }) => `${kebab}-${own}`).valueOr(own),
       split: rename.isNothing() ? 'flag' : 'forge',
     })
     this.named = !rename.isNothing()
@@ -229,14 +229,14 @@ export class CliParameterField extends CliField {
     const name = new CliFieldName({
       wire: parameter.name,
       rename: override.name,
-      prefix: undefined,
+      prefix: nothing,
     })
     const required = override.required.valueOr(document.required)
 
     super({
       wireName: parameter.name,
       wirePath: [parameter.name],
-      group: undefined,
+      group: nothing,
       location: document.location,
       name: name.words,
       named: name.named,
@@ -263,7 +263,7 @@ export class CliParameterField extends CliField {
 
 /** Arguments for {@link ValueShape}. */
 type ValueShapeArgs = {
-  schema: OasSchema | OasRef<'schema'> | CustomValue | undefined
+  schema: OasSchema | OasRef<'schema'> | CustomValue
 }
 
 /**
@@ -277,7 +277,7 @@ export class ValueShape {
   positional: boolean
 
   constructor({ schema }: ValueShapeArgs) {
-    const resolved = schema?.resolve()
+    const resolved = schema.resolve()
     const item = match(resolved)
       .with({ type: 'array' }, ({ items }) => items.resolve())
       .otherwise(() => resolved)
@@ -302,7 +302,7 @@ type CliPropertyFieldArgs = {
   /** The path as one name: `location.lat`. It is the key of the property's override. */
   wire: string
   /** The flag words of the object the property is in, for a nested one: `location`. */
-  prefix: CliWords | undefined
+  prefix: Maybe<CliWords>
   /** The property's schema, resolved. */
   schema: OasSchema
   /** Whether the body schema lists the property in `required`. */
@@ -336,7 +336,7 @@ export class CliPropertyField extends CliField {
     super({
       wireName: wire,
       wirePath: path,
-      group: prefix?.kebab,
+      group: prefix.map(({ kebab }) => kebab),
       location: 'body',
       name: name.words,
       named: name.named,

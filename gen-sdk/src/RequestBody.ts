@@ -1,5 +1,5 @@
 import { List } from '@skmtc/core/List'
-import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
@@ -13,7 +13,7 @@ type RequestBodyArgs = {
   destinationPath: WorkspacePath
   media: BodyMedia
   /** The raw media type that bytes are sent as, when the body has one next to `media`. */
-  raw: BodyMedia | undefined
+  raw: Maybe<BodyMedia>
 }
 
 /**
@@ -30,7 +30,7 @@ export class RequestBody extends TsSnippet {
 
     const value = new BodyCall({ context, destinationPath, media })
 
-    this.value = Maybe.fromUndefined(raw)
+    this.value = raw
       .map((bytes): BodyCall | BytesOrValue =>
         new BytesOrValue({ context, bytes: new BodyCall({ context, destinationPath, media: bytes }), value })
       )

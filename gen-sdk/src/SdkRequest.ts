@@ -1,6 +1,6 @@
 import { CustomValue } from '@skmtc/core/CustomValue'
 import { List } from '@skmtc/core/List'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { OasObject } from '@skmtc/core/OasObject'
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
@@ -64,14 +64,18 @@ export class SdkRequest extends SdkRequestBase {
         }),
       OasObject.empty(),
     )
-    const schema = body.schema === undefined ? parameters : parameters.addProperty({
-      name: BODY_ARG,
-      schema: new CustomValue({
-        context,
-        value: new ArgsBody({ context, destinationPath, schema: body.schema, bytes: body.raw !== undefined }),
-      }),
-      required: body.required,
-    })
+    const schema = body.schema
+      .map((bodySchema) =>
+        parameters.addProperty({
+          name: BODY_ARG,
+          schema: new CustomValue({
+            context,
+            value: new ArgsBody({ context, destinationPath, schema: bodySchema, bytes: !body.raw.isNothing() }),
+          }),
+          required: body.required,
+        })
+      )
+      .valueOr(parameters)
 
     this.args = isEmpty ? nothing : new ArgsParameter({
       context,
@@ -86,9 +90,7 @@ export class SdkRequest extends SdkRequestBase {
           ? nothing
           : new RequestValues({ context, destinationPath, key: 'headers', parameters: headers }),
         new RequestSecurity({ context, destinationPath, operation }),
-        Maybe.fromUndefined(body.media).map((media) =>
-          new RequestBody({ context, destinationPath, media, raw: body.raw })
-        ),
+        body.media.map((media) => new RequestBody({ context, destinationPath, media, raw: body.raw })),
       ],
       ',\n  ',
     )

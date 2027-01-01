@@ -61,6 +61,83 @@ class FieldPrompt extends TsSnippet {
   }
 }
 
+/** Arguments for {@link BodyOptionCall}. */
+type BodyOptionCallArgs = {
+  context: GenerateContextType
+  /** The option's long name, or the positional's name. */
+  cliName: string
+  source: ValueSource
+}
+
+/** `bodyOption('name', options.name)`: one property of the body, with where the command line gives it. */
+class BodyOptionCall extends TsSnippet {
+  cliName: string
+  source: ValueSource
+
+  constructor({ context, cliName, source }: BodyOptionCallArgs) {
+    super({ context })
+
+    this.cliName = cliName
+    this.source = source
+  }
+
+  override toString(): string {
+    return `bodyOption(${toStringLiteral(this.cliName)}, ${this.source})`
+  }
+}
+
+/** A property of the body, with the marks it has so far. */
+type BodyField = BodyOptionCall | MarkedField | AskedField
+
+/** Arguments for {@link MarkedField}. */
+type MarkedFieldArgs = {
+  context: GenerateContextType
+  /** The base-file function that marks the field. */
+  mark: 'requiredField' | 'fileField'
+  field: BodyField
+}
+
+/** `requiredField(<field>)`, `fileField(<field>)`: a field that the API requires, or whose value is the path of a file. */
+class MarkedField extends TsSnippet {
+  mark: 'requiredField' | 'fileField'
+  field: BodyField
+
+  constructor({ context, mark, field }: MarkedFieldArgs) {
+    super({ context })
+
+    this.mark = mark
+    this.field = field
+  }
+
+  override toString(): string {
+    return `${this.mark}(${this.field})`
+  }
+}
+
+/** Arguments for {@link AskedField}. */
+type AskedFieldArgs = {
+  context: GenerateContextType
+  field: BodyField
+  prompt: FieldPrompt
+}
+
+/** `askedField(<field>, askText('The name.'))`: a field that the CLI asks for when it is missing. */
+class AskedField extends TsSnippet {
+  field: BodyField
+  prompt: FieldPrompt
+
+  constructor({ context, field, prompt }: AskedFieldArgs) {
+    super({ context })
+
+    this.field = field
+    this.prompt = prompt
+  }
+
+  override toString(): string {
+    return `askedField(${this.field}, ${this.prompt})`
+  }
+}
+
 /** Arguments for {@link BodyFieldOption}. */
 type BodyFieldOptionArgs = {
   context: GenerateContextType
@@ -82,20 +159,19 @@ type BodyFieldOptionArgs = {
  * what the body base file needs to know about it.
  */
 class BodyFieldOption extends TsSnippet {
-  cliName: string
-  source: ValueSource
-  required: boolean
-  prompt: Maybe<FieldPrompt>
-  file: boolean
+  /** The option, inside each mark that applies: required, then asked, then file. */
+  field: BodyField
 
   constructor({ context, destinationPath, cliName, source, required, prompt, file }: BodyFieldOptionArgs) {
     super({ context })
 
-    this.cliName = cliName
-    this.source = source
-    this.required = required
-    this.prompt = prompt
-    this.file = file
+    const option = new BodyOptionCall({ context, cliName, source })
+    const needed = required ? new MarkedField({ context, mark: 'requiredField', field: option }) : option
+    const asked = prompt
+      .map((given): BodyField => new AskedField({ context, field: needed, prompt: given }))
+      .valueOr(needed)
+
+    this.field = file ? new MarkedField({ context, mark: 'fileField', field: asked }) : asked
 
     const marks = [
       ...(required ? ['requiredField'] : []),
@@ -107,11 +183,7 @@ class BodyFieldOption extends TsSnippet {
   }
 
   override toString(): string {
-    const option = `bodyOption(${toStringLiteral(this.cliName)}, ${this.source})`
-    const required = this.required ? `requiredField(${option})` : option
-    const asked = this.prompt.map((prompt) => `askedField(${required}, ${prompt})`).valueOr(required)
-
-    return this.file ? `fileField(${asked})` : asked
+    return `${this.field}`
   }
 }
 
@@ -136,7 +208,8 @@ class BodyFieldGroup extends TsSnippet {
     super({ context })
 
     // The options directly in the object name it. With none, no message needs the name.
-    this.name = property.children.flatMap(({ field }) => field.map(({ group }) => [group ?? '']).valueOr([])).at(0) ?? ''
+    this.name =
+      property.children.flatMap(({ field }) => field.map(({ group }) => [group.valueOr('')]).valueOr([])).at(0) ?? ''
     this.fields = new BodyFields({ context, destinationPath, properties: property.children, positionals })
 
     this.register({ imports: { [LIB_BODY]: ['bodyGroup'] }, destinationPath })

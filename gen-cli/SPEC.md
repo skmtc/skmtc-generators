@@ -971,10 +971,10 @@ Built in M0 and M1:
 | `CliLazyChild` | snippet | The call of one top-level child in the program: its name, its help line and a loader (R42) | `.addLazyChild({ name: "d1", summary: "...", hidden: false, load: async () => (await import('...')).d1Group })` |
 | `CliCommand` | projection | Builds the parts in §7.2 as fields | a template literal of the fields, one call on each line |
 | `CliArgument` | snippet | `CliUsage`, description and value | `.addArgument(new Argument('<database-id>', "..."))` |
-| `CliOption` | snippet | `CliFlags`, the help text (`CliOptionHelp`), the value, and the calls on `new Option(...)`. `.default()` is written from a field of the option, when it has a default to send. `.makeOptionMandatory()` and `.hideHelp()` each depend on one yes or no of the field. All three are lines of the option's template. Holds a `CliNegation`, which gives `''` unless the option is a boolean whose default is `true` | `.addOption(new Option('--page <value>', "...").argParser(parseInteger))` |
+| `CliOption` | snippet | `CliFlags`, the help text (`CliOptionHelp`), the value, and the calls on `new Option(...)`. The fields `mandatory`, `defaultValue` and `hidden` are each a `Maybe` of a producer: `CliMandatory` (`.makeOptionMandatory()`), `CliDefault` (`.default(...)`, when the option has a default to send) and `CliHideHelp` (`.hideHelp()`). The template writes the three fields. The field `negation` is a `Maybe` of a `CliNegation`: `nothing` unless the option is a boolean whose default is `true` | `.addOption(new Option('--page <value>', "...").argParser(parseInteger))` |
 | `CliFlags` | snippet | The long name, the short letter if there is one, and whether the option takes a value | `-z, --zone <value>` |
-| `CliCalls` snippets | snippets | `CliSummary`, `CliDescription`, `CliHelpAfter`, `CliExitOverride`, `CliGlobalOption`. The calls that are always there (`new Command(...)`, `.version(...)`, `.configureHelp(...)`, `--dry-run`, `--schema`) are lines in the template of their owner, and `--text` and `--force` are ternaries there | one call each |
-| `CliBuiltInOptions` | snippet | `--dry-run` (R23), `--text` (R33a), `-f, --force` (R22) and `--schema` (R39) | a template literal of the calls |
+| `CliCalls` snippets | snippets | `CliSummary`, `CliDescription`, `CliHelpAfter`, `CliExitOverride`, `CliGlobalOption`. The calls that are always there (`new Command(...)`, `.version(...)`, `.configureHelp(...)`, `--dry-run`, `--schema`) are lines in the template of their owner | one call each |
+| `CliBuiltInOptions` | snippet | `--dry-run` (R23), `--text` (R33a), `-f, --force` (R22) and `--schema` (R39). The fields `text` and `force` are each a `Maybe` of a producer (`CliTextOption`, `CliForceOption`): `nothing` unless the output is binary, and unless the command asks | a template literal of the calls |
 | `CliSchemaHandler` | snippet | The handler builds the `--schema` data from the `CliArgument` and `CliOption` producers and registers `printSchema` | `.on('option:schema', () => printSchema({...}))` |
 | `CliHelpText` | snippet | The epilogue, one line for each scope parameter (R8a), the request line and the `--schema` hint (R38) | a template literal of `.addHelpText('after', ...)` calls |
 
@@ -982,7 +982,7 @@ Built in M2:
 
 | Class | Kind | The constructor | `toString` renders |
 | --- | --- | --- | --- |
-| `CliAction` | snippet | Holds the parts of the action: the scopes, the `ArgsCheck`, the body read, the request, the paths of the sensitive body properties (R23) and the confirmation sentence (R21). Selects the body read by the kind of the body that the SDK sends. Registers `runAction`, `withProgress`, `printDryRun`, `printResponse`, `confirmRequest` when the command asks, and the SDK's `api`, `buildRequest` and `sendRequest` | `.action(function () { return runAction(async () => { ... }) })` |
+| `CliAction` | snippet | Holds the parts of the action: the scopes, the `ArgsCheck`, the body read, the request, the paths of the sensitive body properties (`masked`, a `Maybe` of `MaskedBodyPaths`, R23), the `--text` argument of `printResponse` (`text`, a `Maybe` of `TextOutput`) and the confirmation sentence (R21). Selects the body read by the kind of the body that the SDK sends. Registers `runAction`, `withProgress`, `printDryRun`, `printResponse`, `confirmRequest` when the command asks, and the SDK's `api`, `buildRequest` and `sendRequest` | `.action(function () { return runAction(async () => { ... }) })` |
 | `CommandValues` | value class | Where the command gets the value of each parameter: a positional, an option or a scope's value (`ValueSource`; `ScopeChoice`, R8a), or a context parameter (`ContextValue`, R8) | not rendered |
 | `ArgsCheck` | snippet | Inserts the gen-zod params schema (R36). Holds the values and the name of each on the command line | `const args = checkArgs({schema: Params, values: {...}, names: {...}})` |
 | `SdkRequestCall` | snippet | The checked values by location, as the SDK's `OperationArgs` gives them, and the body | `getApiDatabasesRequest({path: {...}, query: {...}, body})` |
@@ -1001,7 +1001,9 @@ Built in M3:
 
 `SchemaBodyRead` writes how the action reads a JSON, form or multipart body:
 `readBody` with the field options in the shape of the body (`BodyFieldGroup`,
-`BodyFieldOption`) and the gen-zod schema of the body. The
+`BodyFieldOption`) and the gen-zod schema of the body. A `BodyFieldOption`
+holds one field: a `BodyOptionCall`, inside a `MarkedField` or an
+`AskedField` for each mark that applies. The
 schema is the one of the SDK's `OperationBody`, so the checked body has the
 type that the request function takes. `RawBodyRead` writes `readRawBody` for a
 raw body. `CliSchemaHandler` adds the media types and `required` to

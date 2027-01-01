@@ -1,6 +1,6 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { List } from '@skmtc/core/List'
-import { Maybe } from '@skmtc/core/Nothing'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import { type BodyMedia, LIB_REQUEST as SDK_REQUEST, type OperationArgs } from '@skmtc/gen-sdk'
 import { handleKey, handlePropertyName, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
@@ -47,8 +47,8 @@ type SdkRequestCallArgs = {
   functionName: string
   /** What the SDK's request function takes. */
   sdkArgs: OperationArgs
-  /** How the body is given, or `undefined` when the command reads none. */
-  body: BodyValueArgs | undefined
+  /** How the body is given, or `nothing` when the command reads none. */
+  body: Maybe<BodyValueArgs>
 }
 
 /**
@@ -71,7 +71,7 @@ export class SdkRequestCall extends TsSnippet {
     this.isEmpty = sdkArgs.isEmpty
     this.values = new List<ParameterValues | BodyValue>([
       ...sdkArgs.groups.map(({ name, parameters }) => new ParameterValues({ context, name, parameters })),
-      Maybe.fromUndefined(body).map((given) => new BodyValue(given)),
+      body.map((given) => new BodyValue(given)),
     ])
   }
 

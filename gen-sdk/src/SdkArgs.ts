@@ -33,7 +33,7 @@ export class OperationArgs {
   path: OasParameter[]
   query: OasParameter[]
   headers: OasParameter[]
-  /** The body in `args`. Its `media` is `undefined` when `args` has no body. */
+  /** The body in `args`. Its `media` is `nothing` when `args` has no body. */
   body: OperationBody
   /** The kinds of parameter that the operation has, in the order of `args`, each with the object of its parameters. */
   groups: ArgsGroup[]
@@ -59,6 +59,6 @@ export class OperationArgs {
       { name: HEADER_ARGS, parameters: this.headers, schema: headers },
     ].filter(({ parameters }) => parameters.length > 0)
     this.body = new OperationBody({ operation })
-    this.isEmpty = this.body.media === undefined && this.groups.length === 0
+    this.isEmpty = this.body.media.isNothing() && this.groups.length === 0
   }
 }

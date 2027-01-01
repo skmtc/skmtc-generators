@@ -57,8 +57,8 @@ type CliSchemaHandlerArgs = {
   /** The confirmation sentence, or `nothing` when the command does not ask. */
   confirm: Maybe<string>
   availability: Maybe<string>
-  /** The body of the request description, or `null` when the operation has none. */
-  body: SchemaBodySource | null
+  /** The body of the request description, or `nothing` when the operation has none. */
+  body: Maybe<SchemaBodySource>
 }
 
 /**
@@ -94,10 +94,13 @@ export class CliSchemaHandler extends TsSnippet {
         required: field.required,
         kind: value.kind,
       })),
-      body: body === null ? null : {
-        mediaTypes: body.mediaTypes.map(({ mediaType }) => mediaType),
-        required: body.required,
-      },
+      // `--schema` prints `null` for no body.
+      body: body
+        .map(({ mediaTypes, required }): SchemaBody => ({
+          mediaTypes: mediaTypes.map(({ mediaType }) => mediaType),
+          required,
+        }))
+        .valueOr(null),
       confirm: confirm.valueOr(null),
       availability: availability.valueOr(null),
     }

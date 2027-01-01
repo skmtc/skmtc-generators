@@ -1,3 +1,4 @@
+import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { capitalize } from '@skmtc/core/strings'
@@ -151,11 +152,10 @@ export class ScopeChoice extends TsSnippet {
 
     this.name = name
     // `ProgramSettings` checks that each scope names a context parameter.
-    this.options = new List(scopes.flatMap((scope) => {
-      const parameter = contextParameters[scope.context]
-
-      return parameter === undefined ? [] : [new ScopeOption({ context, scope, parameter })]
-    }))
+    this.options = new List(scopes.map((scope) =>
+      Maybe.fromUndefined(contextParameters[scope.context])
+        .map((parameter) => new ScopeOption({ context, scope, parameter }))
+    ))
 
     this.register({ imports: { [LIB_VALUES]: ['chooseScope'] }, destinationPath })
   }
@@ -169,8 +169,8 @@ export class ScopeChoice extends TsSnippet {
 type Given = {
   wire: string
   source: ValueSource | ContextValue
-  /** `undefined` for a scope's own value, which no option gives. */
-  name: string | undefined
+  /** `nothing` for a scope's own value, which no option gives. */
+  name: Maybe<string>
 }
 
 /** Arguments for {@link CommandValues}. */
@@ -206,41 +206,43 @@ export class CommandValues {
 
     const fromScopes = scoped.flatMap(({ wire, id, scopes, name }): Given[] => {
       // A scope's id is named by the option of its default scope.
-      const option = contextParameters[scopes[0].context]?.option
+      const option = Maybe.fromUndefined(contextParameters[scopes[0].context]).map(({ option }) => `--${option}`)
 
       return [
-        { wire, source: new ValueSource({ context, source: { from: 'scope', name, part: 'value' } }), name: undefined },
+        { wire, source: new ValueSource({ context, source: { from: 'scope', name, part: 'value' } }), name: nothing },
         {
           wire: id,
           source: new ValueSource({ context, source: { from: 'scope', name, part: 'id' } }),
-          name: option === undefined ? undefined : `--${option}`,
+          name: option,
         },
       ]
     })
     const filled = new Set(fromScopes.map(({ wire }) => wire))
 
     // As cf, the program fills path parameters only: a query `zone_id` is the command's own `--zone-id`.
-    const fromContext = inputs.sent.flatMap((field): Given[] => {
-      const parameter = contextParameters[field.wireName]
-
-      return field.location !== 'path' || filled.has(field.wireName) || parameter === undefined ? [] : [{
-        wire: field.wireName,
-        source: new ContextValue({ context, destinationPath, parameter }),
-        name: `--${parameter.option}`,
-      }]
-    })
+    const fromContext = inputs.sent
+      .filter((field) => field.location === 'path' && !filled.has(field.wireName))
+      .flatMap((field) =>
+        Maybe.fromUndefined(contextParameters[field.wireName])
+          .map((parameter): Given[] => [{
+            wire: field.wireName,
+            source: new ContextValue({ context, destinationPath, parameter }),
+            name: new Present(`--${parameter.option}`),
+          }])
+          .valueOr([])
+      )
     const fromPositionals = inputs.positionals.flatMap(({ field }, index): Given[] =>
       field.location === 'body' ? [] : [{
         wire: field.wireName,
         source: new ValueSource({ context, source: { from: 'positional', index } }),
-        name: toPlaceholder(field.name.kebab),
+        name: new Present(toPlaceholder(field.name.kebab)),
       }]
     )
     const fromOptions = inputs.options.flatMap(({ field, cliName }): Given[] =>
       field.location === 'body' ? [] : [{
         wire: field.wireName,
         source: new ValueSource({ context, source: { from: 'option', cliName } }),
-        name: `--${cliName}`,
+        name: new Present(`--${cliName}`),
       }]
     )
 
@@ -286,8 +288,8 @@ export class ArgsCheck extends TsSnippet {
       given.map(({ wire, source }) => new ObjectEntry({ context, key: handleKey(wire), value: source })),
     )
     this.names = new List(
-      given.flatMap(({ wire, name }) =>
-        name === undefined ? [] : [new ObjectEntry({ context, key: handleKey(wire), value: toStringLiteral(name) })]
+      given.map(({ wire, name }) =>
+        name.map((text) => new ObjectEntry({ context, key: handleKey(wire), value: toStringLiteral(text) }))
       ),
     )
 

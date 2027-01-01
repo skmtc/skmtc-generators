@@ -86,7 +86,10 @@ export class CliCommand extends CliCommandBase {
     this.about = about.description.map((text) => new CliDescription({ context, text }))
     this.exitOverride = new CliExitOverride({ context, destinationPath })
     this.positionals = new List(inputs.positionals, '\n  ')
-    this.parameterOptions = new List(inputs.parameterOptions.flatMap((option) => [option, option.negation]), '\n  ')
+    this.parameterOptions = new List<CliOption | CliNegation>(
+      inputs.parameterOptions.flatMap((option) => [option, option.negation]),
+      '\n  ',
+    )
     this.bodyOptions = requestBody.fieldOptions
     // Spec R16 and R20: the whole body, and its media type when there is a choice.
     this.body = new CliBodyInput({ context, destinationPath, requestBody })
@@ -100,7 +103,8 @@ export class CliCommand extends CliCommandBase {
       confirm,
       availability,
       binaryOutput,
-      body: requestBody.present && requestBody.defaultMediaType !== undefined ? requestBody : null,
+      // A body has a default media type only when the operation has a body.
+      body: requestBody.defaultMediaType.map(() => requestBody),
     })
     this.help = new CliHelpText({
       context,

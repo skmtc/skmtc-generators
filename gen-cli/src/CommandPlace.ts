@@ -1,3 +1,4 @@
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { sanitizeIdentifier } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
@@ -7,8 +8,8 @@ import { CLI_ROOT } from './paths.ts'
 
 /** Arguments for {@link GroupPath}. */
 type GroupPathArgs = {
-  /** The group that this one is in. `undefined` for a group of the program. */
-  parent: GroupPath | undefined
+  /** The group that this one is in. `nothing` for a group of the program. */
+  parent: Maybe<GroupPath>
   /** The group's own name. */
   name: CliWords
 }
@@ -38,8 +39,8 @@ export class GroupPath {
 
   constructor({ parent, name }: GroupPathArgs) {
     this.name = name
-    this.key = parent === undefined ? name.kebab : `${parent.key}/${name.kebab}`
-    this.camel = parent === undefined ? name.camel : `${parent.camel}${name.pascal}`
+    this.key = parent.map((group) => `${group.key}/${name.kebab}`).valueOr(name.kebab)
+    this.camel = parent.map((group) => `${group.camel}${name.pascal}`).valueOr(name.camel)
     this.identifier = sanitizeIdentifier(`${this.camel}Group`)
     this.indexFile = `${CLI_ROOT}/${this.key}/index.generated.ts`
   }
@@ -59,15 +60,18 @@ type GroupChainArgs = {
 export class GroupChain {
   /** Each group, top level first. None for no names. */
   paths: GroupPath[]
-  /** The last group: the one that the names lead to. `undefined` for no names. */
-  group: GroupPath | undefined
+  /** The last group: the one that the names lead to. `nothing` for no names. */
+  group: Maybe<GroupPath>
 
   constructor({ names }: GroupChainArgs) {
     this.paths = names
       .filter((name) => name !== '')
       .map((text) => new CliWords({ text }))
-      .reduce<GroupPath[]>((paths, name) => [...paths, new GroupPath({ parent: paths.at(-1), name })], [])
-    this.group = this.paths.at(-1)
+      .reduce<GroupPath[]>(
+        (paths, name) => [...paths, new GroupPath({ parent: Maybe.fromUndefined(paths.at(-1)), name })],
+        [],
+      )
+    this.group = Maybe.fromUndefined(this.paths.at(-1))
   }
 }
 
@@ -160,8 +164,8 @@ export class CommandPlace {
 
     this.name = new CliWords({ text: name })
     this.groups = chain.paths
-    this.path = parent === undefined ? this.name.kebab : `${parent.key}/${this.name.kebab}`
+    this.path = parent.map((group) => `${group.key}/${this.name.kebab}`).valueOr(this.name.kebab)
     this.command = this.path.replaceAll('/', ' ')
-    this.camel = parent === undefined ? this.name.camel : `${parent.camel}${this.name.pascal}`
+    this.camel = parent.map((group) => `${group.camel}${this.name.pascal}`).valueOr(this.name.camel)
   }
 }

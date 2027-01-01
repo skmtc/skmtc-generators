@@ -1,4 +1,4 @@
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import { Maybe, Nothing, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { Availability, ParameterOverride, PropertyOverride } from './enrichments.ts'
 import invariant from 'tiny-invariant'
@@ -81,11 +81,15 @@ export class CommandDocument {
       // The command is the last name, so the key of the chain has each name of the command.
       const { group: command } = new GroupChain({ names: [...alias.group.valueOr([]), alias.name.valueOr('')] })
 
-      invariant(command !== undefined, 'an alias that is a command has a name')
+      invariant(!Nothing.is(command), 'an alias that is a command has a name')
 
-      return [command.key.replaceAll('/', '-'), alias]
+      return [command.inner.key.replaceAll('/', '-'), alias]
     })
 
-    this.variants = Object.fromEntries(main === undefined ? named : [['main', main], ...named])
+    this.variants = Object.fromEntries(
+      Maybe.fromUndefined(main)
+        .map((first): [string, CommandDocument][] => [['main', first], ...named])
+        .valueOr(named),
+    )
   }
 }

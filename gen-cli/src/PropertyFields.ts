@@ -8,7 +8,7 @@ import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { isEmpty } from '@skmtc/core/isEmpty'
-import { match, P } from 'ts-pattern'
+import { match } from 'ts-pattern'
 import { toDottedName } from './base.ts'
 import { CliFieldName, CliPropertyField, ValueShape } from './CliField.ts'
 import { type CliNegation, CliOption } from './CliOption.ts'
@@ -60,15 +60,15 @@ class PropertyOption {
   /** Whether its name can be a flag as the name of a file part. */
   fileName: boolean
   open: boolean
-  /** The property's schema, resolved. `undefined` when it has no option. */
-  schema: OasSchema | CustomValue | undefined
+  /** The property's schema, resolved. `nothing` when it has no option. */
+  schema: Maybe<OasSchema | CustomValue>
 
   constructor({ name, schema, override, fileParts }: PropertyOptionArgs) {
     this.fileName = fileParts && new ValueShape({ schema }).file && FILE_PART_NAME.test(name)
     this.open = !schema.isReadOnly() &&
       (this.fileName || !UNFLAGGABLE.test(name)) &&
       (override?.option.valueOr(true) ?? true)
-    this.schema = this.open ? schema.resolve() : undefined
+    this.schema = this.open ? new Present(schema.resolve()) : nothing
   }
 }
 
@@ -84,7 +84,7 @@ type PropertyOptionsArgs = {
   /** The path as one name: `location.lat`. It is the key of the property's override. */
   wire: string
   /** The flag words of the object the property is in, for a nested one. */
-  prefix: CliWords | undefined
+  prefix: Maybe<CliWords>
   schema: OasSchema | OasRef<'schema'> | CustomValue
   /** Whether the body requires the property: its object lists it, and every object above it is required too. */
   required: boolean
@@ -140,16 +140,22 @@ export class PropertyOptions extends TsSnippet {
       override: overrides[wire],
       fileParts: fileParts && path.length === 1,
     })
-    const flattened = match(open.schema)
-      .returnType<Maybe<OasObject>>()
-      .with({ type: 'object' }, (object) =>
-        flatten && !isEmpty(object.properties) && path.length <= MAX_NESTING ? new Present(object) : nothing)
-      .otherwise(() => nothing)
-    const single = match(open.schema)
-      .returnType<Maybe<OasSchema>>()
-      .with(P.union(undefined, { type: 'custom' }), () => nothing)
-      // A flattened object has no option of its own.
-      .otherwise((resolved) => flattened.isNothing() ? new Present(resolved) : nothing)
+    const flattened = open.schema.map((resolved) =>
+      match(resolved)
+        .returnType<Maybe<OasObject>>()
+        .with({ type: 'object' }, (object) =>
+          flatten && !isEmpty(object.properties) && path.length <= MAX_NESTING ? new Present(object) : nothing)
+        .otherwise(() =>
+          nothing
+        )
+    )
+    const single = open.schema.map((resolved) =>
+      match(resolved)
+        .returnType<Maybe<OasSchema>>()
+        .with({ type: 'custom' }, () => nothing)
+        // A flattened object has no option of its own.
+        .otherwise((schema) => flattened.isNothing() ? new Present(schema) : nothing)
+    )
 
     const children = flattened.map((object) => {
       // The same rule as the name of a field option: the override's name, else the wire name.
@@ -161,7 +167,7 @@ export class PropertyOptions extends TsSnippet {
           name: childName,
           path: [...path, childName],
           wire: toDottedName({ parent: wire, name: childName }),
-          prefix: words,
+          prefix: new Present(words),
           schema: child,
           required: required && object.required.includes(childName),
         })
@@ -182,14 +188,16 @@ export class PropertyOptions extends TsSnippet {
     )
     // A positional is an argument of the command, and the command writes it.
     const option = field.map((own): Maybe<CliOption> =>
-      own.positional ? nothing : new Present(new CliOption({ context, field: own, cliName: own.name.kebab, destinationPath }))
+      own.positional
+        ? nothing
+        : new Present(new CliOption({ context, field: own, cliName: own.name.kebab, destinationPath }))
     )
 
     this.name = name
     this.field = field
     this.option = option
     this.children = children
-    this.own = new List(option.map((own) => [own, own.negation]).valueOr([]), '\n  ')
+    this.own = new List<CliOption | CliNegation>(option.map((own) => [own, own.negation]).valueOr([]), '\n  ')
     this.inside = new List(children, '\n  ')
     this.fields = [...field.map((own) => [own]).valueOr([]), ...children.flatMap(({ fields }) => fields)]
     this.options = [...option.map((own) => [own]).valueOr([]), ...children.flatMap(({ options }) => options)]

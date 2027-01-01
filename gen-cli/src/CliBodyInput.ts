@@ -1,5 +1,5 @@
 import { List as Words } from '@skmtc/core/List'
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
@@ -90,8 +90,7 @@ class CliRawBodyOption extends CliBodyOption {
   constructor({ context, requestBody }: CliBodyArgs) {
     super({ context })
 
-    const parts = Maybe.fromUndefined(requestBody.parts)
-    const note = parts.map(({ payload }) => {
+    const note = requestBody.parts.map(({ payload }) => {
       const options = requestBody.fields
         .filter((field) => field.wireName !== payload)
         .map((field) => field.name.kebab)
@@ -113,8 +112,7 @@ class CliStructuredBodyOption extends CliBodyOption {
   constructor({ context, requestBody }: CliBodyArgs) {
     super({ context })
 
-    const note = Maybe.fromUndefined(requestBody.raw)
-      .map(({ mediaType }) => new CliRawTypeNote({ context, mediaType }))
+    const note = requestBody.raw.map(({ mediaType }) => new CliRawTypeNote({ context, mediaType }))
 
     this.help = new Words<string | CliPartsNote | CliRawTypeNote>([STRUCTURED_HELP, note, requestBody.description], ' ')
   }
@@ -172,13 +170,14 @@ export class CliBodyInput extends TsSnippet {
     const { mediaTypes, defaultMediaType } = requestBody
 
     // No option when the operation has no body that the CLI can build.
-    this.body = match(defaultMediaType?.kind)
-      .returnType<Maybe<CliBodyOption>>()
-      .with(undefined, () => nothing)
-      .with('raw', () => new CliRawBodyOption({ context, requestBody }))
-      .otherwise(() => new CliStructuredBodyOption({ context, requestBody }))
+    this.body = defaultMediaType.map(({ kind }) =>
+      match(kind)
+        .returnType<CliBodyOption>()
+        .with('raw', () => new CliRawBodyOption({ context, requestBody }))
+        .otherwise(() => new CliStructuredBodyOption({ context, requestBody }))
+    )
     // No option when the body has one media type or none.
-    this.contentType = Maybe.fromUndefined(defaultMediaType).map((sent) =>
+    this.contentType = defaultMediaType.map((sent) =>
       mediaTypes.length < 2 ? nothing : new CliContentTypeOption({
         context,
         destinationPath,

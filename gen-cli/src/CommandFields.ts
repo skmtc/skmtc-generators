@@ -1,3 +1,4 @@
+import { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { type CliField, CliParameterField } from './CliField.ts'
 import type { CliRequestBody } from './CliRequestBody.ts'
@@ -74,9 +75,8 @@ export class CommandFields {
     this.placeholders = [...operation.path.matchAll(/\{([^}]+)\}/g)].map(([, name]) => name)
 
     const filledIn = program.filledIn(this.placeholders)
-    const subject = cliName === 'list' || cliName.startsWith('bulk')
-      ? undefined
-      : this.placeholders.filter((name) => !filledIn.has(name)).at(-1)
+    const single = cliName !== 'list' && !cliName.startsWith('bulk')
+    const subject = Maybe.fromUndefined(this.placeholders.filter((name) => single && !filledIn.has(name)).at(-1))
 
     this.sent = operation.toParams(['path', 'query', 'header'])
       .filter((parameter) => !(parameter.location === 'header' && SET_BY_CLI.includes(parameter.name.toLowerCase())))
@@ -84,7 +84,7 @@ export class CommandFields {
         new CliParameterField({
           parameter,
           override: parameters[parameter.name],
-          subject: parameter.location === 'path' && parameter.name === subject,
+          subject: subject.map((name) => parameter.location === 'path' && parameter.name === name).valueOr(false),
         })
       )
     // As cf, the program fills path parameters only: a query `zone_id` is the command's own `--zone-id`.

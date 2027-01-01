@@ -153,7 +153,7 @@ class ClashNames {
       }
 
       // The setting of a nested property names the property alone: the words of its object come before it.
-      const own = field.group === undefined ? proposed : proposed.slice(field.group.length + 1)
+      const own = field.group.map((group) => proposed.slice(group.length + 1)).valueOr(proposed)
 
       return {
         taken: [...taken, `${proposed}-${field.location}`],
@@ -162,8 +162,12 @@ class ClashNames {
     }, { taken: fields.reserved, renamed: [] })
     const entries = renamed.map(({ field, name }): [CliField, [string, string]] => [field, [field.wireName, name]])
 
-    this.parameters = Object.fromEntries(entries.filter(([field]) => field.location !== 'body').map(([, entry]) => entry))
-    this.properties = Object.fromEntries(entries.filter(([field]) => field.location === 'body').map(([, entry]) => entry))
+    this.parameters = Object.fromEntries(
+      entries.filter(([field]) => field.location !== 'body').map(([, entry]) => entry),
+    )
+    this.properties = Object.fromEntries(
+      entries.filter(([field]) => field.location === 'body').map(([, entry]) => entry),
+    )
   }
 }
 
@@ -194,9 +198,7 @@ export class CommandDefaults {
 
     const named = {
       // `workflows.instances`, as the enrichment writes groups.
-      group: group.map(([top = '', ...inside]) =>
-        inside.reduce((parent, name) => toDottedName({ parent, name }), top)
-      ),
+      group: group.map(([top = '', ...inside]) => inside.reduce((parent, name) => toDottedName({ parent, name }), top)),
       name,
       hidden,
       availability,

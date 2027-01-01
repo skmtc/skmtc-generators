@@ -8,7 +8,7 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasRequestBody } from '@skmtc/core/OasRequestBody'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { type BodyMedia, BodyMediaTypes } from '@skmtc/gen-sdk'
-import { match, P } from 'ts-pattern'
+import { match } from 'ts-pattern'
 import type { CliPropertyField } from './CliField.ts'
 import type { CliOption } from './CliOption.ts'
 import { type CliContainer, PropertyOptions } from './PropertyFields.ts'
@@ -26,8 +26,8 @@ type BodyContent = {
   schema: Maybe<OasRef<'schema'>>
   /** The options of each property of the body, as the command writes them. */
   properties: PropertyOptions[]
-  /** The multipart form a raw body can also be sent as, with its parts as field options (spec R19a). */
-  parts: CliRawParts | undefined
+  /** The multipart form a raw body can also be sent as, with its parts as field options (spec R19a). `nothing` when there is no such form. */
+  parts: Maybe<CliRawParts>
 }
 
 /** Arguments for {@link SchemaBodyContent} and {@link RawBodyContent}. */
@@ -53,7 +53,7 @@ type BodyContentArgs = {
 class SchemaBodyContent {
   schema: Maybe<OasRef<'schema'>>
   properties: PropertyOptions[]
-  parts = undefined
+  parts = nothing
 
   constructor({ context, destinationPath, requestBody, media, parameterNames, overrides }: BodyContentArgs) {
     this.schema = requestBody.toSchema(media.mediaType)
@@ -77,7 +77,7 @@ class SchemaBodyContent {
           destinationPath,
           name,
           path: [name],
-          prefix: undefined,
+          prefix: nothing,
           schema: property,
           required: required.includes(name),
           wire: name,
@@ -106,15 +106,15 @@ type RawFormArgs = Omit<BodyContentArgs, 'context' | 'destinationPath' | 'parame
  * part (the same `$ref`). That part is the payload, which `--body` gives.
  */
 class RawForm {
-  /** `undefined` when the operation takes no such form. */
-  parts: CliRawParts | undefined
+  /** `nothing` when the operation takes no such form. */
+  parts: Maybe<CliRawParts>
   /** The form's other parts. None when there is no such form. */
   others: BodyProperty[]
 
   constructor({ requestBody, media, mediaTypes }: RawFormArgs) {
-    const multipart = mediaTypes.find(({ kind }) => kind === 'multipart')
+    const multipart = Maybe.fromUndefined(mediaTypes.find(({ kind }) => kind === 'multipart'))
     const rawSchema = requestBody.toSchema(media.mediaType)
-    const form: Maybe<OasRef<'schema'>> = multipart === undefined ? nothing : requestBody.toSchema(multipart.mediaType)
+    const form = multipart.map(({ mediaType }) => requestBody.toSchema(mediaType))
     const properties = form
       .map((ref) =>
         match(ref.resolve())
@@ -123,14 +123,16 @@ class RawForm {
           .otherwise(() => [])
       )
       .valueOr([])
-    const payload = properties.find(([, schema]) =>
-      rawSchema.map((raw) => schema.isRef() && schema.$ref === raw.$ref).valueOr(false)
-    )?.[0]
+    const payload = Maybe.fromUndefined(
+      properties.find(([, schema]) =>
+        rawSchema.map((raw) => schema.isRef() && schema.$ref === raw.$ref).valueOr(false)
+      ),
+    ).map(([name]) => name)
 
-    this.parts = multipart === undefined || payload === undefined
-      ? undefined
-      : { mediaType: multipart.mediaType, payload }
-    this.others = this.parts === undefined ? [] : properties.filter(([name]) => name !== payload)
+    this.parts = multipart.map(({ mediaType }) => payload.map((name): CliRawParts => ({ mediaType, payload: name })))
+    this.others = this.parts
+      .map(({ payload: part }) => properties.filter(([name]) => name !== part))
+      .valueOr([])
   }
 }
 
@@ -142,7 +144,7 @@ class RawForm {
 class RawBodyContent {
   schema = nothing
   properties: PropertyOptions[]
-  parts: CliRawParts | undefined
+  parts: Maybe<CliRawParts>
 
   constructor(
     { context, destinationPath, requestBody, media, mediaTypes, parameterNames, overrides }: BodyContentArgs,
@@ -160,7 +162,7 @@ class RawBodyContent {
           name,
           path: [name],
           wire: name,
-          prefix: undefined,
+          prefix: nothing,
           schema,
           required: false,
           overrides,
@@ -172,7 +174,7 @@ class RawBodyContent {
 }
 
 /** What the CLI builds for an operation with no body, or with none it can build. */
-const NO_CONTENT: BodyContent = { schema: nothing, properties: [], parts: undefined }
+const NO_CONTENT: BodyContent = { schema: nothing, properties: [], parts: nothing }
 
 /** Arguments for {@link CliRequestBody}. */
 type CliRequestBodyArgs = {
@@ -203,13 +205,14 @@ export class CliRequestBody {
    * other that is built from the same input, and `raw`.
    */
   mediaTypes: BodyMedia[]
-  defaultMediaType: BodyMedia | undefined
+  /** `nothing` when the operation has no body that the CLI can build. */
+  defaultMediaType: Maybe<BodyMedia>
   /**
    * The raw media type next to a default one that is not raw: with it in
-   * `--content-type`, `--body` is a file, sent as it is. `undefined` when the
+   * `--content-type`, `--body` is a file, sent as it is. `nothing` when the
    * body has none, or when the default type is raw itself.
    */
-  raw: BodyMedia | undefined
+  raw: Maybe<BodyMedia>
   required: boolean
   description: Maybe<string>
   /** The options of each property of the body, in the order of the document. */
@@ -222,8 +225,8 @@ export class CliRequestBody {
   options: CliOption[]
   /** Each object or union that is flattened (spec R17, R17b). The enrichment defaults read the name that the document gives each. */
   containers: CliContainer[]
-  /** The multipart form a raw body can also be sent as, with its parts as field options (spec R19a). */
-  parts: CliRawParts | undefined
+  /** The multipart form a raw body can also be sent as, with its parts as field options (spec R19a). `nothing` when there is no such form. */
+  parts: Maybe<CliRawParts>
   /** The schema of the default media type, for the body check (spec R36). `nothing` for a raw body or none. */
   schema: Maybe<OasRef<'schema'>>
 
@@ -239,21 +242,22 @@ export class CliRequestBody {
     // What the default media type gives, once. An operation with no body gives nothing.
     const content = media.requestBody
       .map((requestBody) =>
-        match(media.sent)
-          .returnType<BodyContent>()
-          .with({ kind: 'raw' }, (raw) => new RawBodyContent({ ...rest, requestBody, media: raw }))
-          .with(P.nonNullable, (sent) => new SchemaBodyContent({ ...rest, requestBody, media: sent }))
-          // A body with no media type the CLI can build.
-          .otherwise(() => NO_CONTENT)
+        media.sent.map((sent) =>
+          match(sent)
+            .returnType<BodyContent>()
+            .with({ kind: 'raw' }, (raw) => new RawBodyContent({ ...rest, requestBody, media: raw }))
+            .otherwise((schema) => new SchemaBodyContent({ ...rest, requestBody, media: schema }))
+        )
       )
+      // No body, or a body with no media type the CLI can build.
       .valueOr(NO_CONTENT)
 
     this.present = !media.requestBody.isNothing()
-    const rawDefault = media.sent?.kind === 'raw'
+    const rawDefault = media.sent.map(({ kind }) => kind === 'raw').valueOr(false)
 
     this.raw = media.raw
     this.mediaTypes = media.mediaTypes.filter(
-      (type) => type === media.raw || (type.kind === 'raw') === rawDefault,
+      (type) => media.raw.map((raw) => raw === type).valueOr(false) || (type.kind === 'raw') === rawDefault,
     )
     this.defaultMediaType = media.sent
     this.required = media.requestBody.map(({ required }) => required === true).valueOr(false)
