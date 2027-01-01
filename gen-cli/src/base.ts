@@ -34,18 +34,14 @@ type ToFieldWordsArgs = {
 }
 
 /**
- * The name of a field's option. A wire name splits as a name from the wire,
- * a rename as a name that a person wrote (see {@link CliWordsArgs.split}). A
- * nested body property adds its words to the object's: `--location-lat`.
+ * The name of a field's option: the rename, or else the wire name. A nested
+ * body property adds its words to the object's: `--location-lat`.
  */
 export const toFieldWords = ({ wire, rename, prefix }: ToFieldWordsArgs): CliWords => {
   const own = rename.valueOr(wire)
 
-  return new CliWords({
-    // A `-` is between two words, as a space is.
-    text: prefix.map(({ kebab }) => `${kebab}-${own}`).valueOr(own),
-    split: rename.isNothing() ? 'wire' : 'name',
-  })
+  // A `-` is between two words, as a space is.
+  return new CliWords({ text: prefix.map(({ kebab }) => `${kebab}-${own}`).valueOr(own) })
 }
 
 /** `<database-id>`: the name of a positional, as the help of a command and a message about it have it. */

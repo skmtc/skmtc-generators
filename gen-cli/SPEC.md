@@ -163,7 +163,7 @@ Other ideas from Forge:
 
 | Forge idea | Forge source | In this generator |
 | --- | --- | --- |
-| `Name` words | `src/name.rs` | `CliWords`: same splitting rules, kebab-case |
+| `Name` words | `src/name.rs` | `CliWords`: one splitting rule (R2), kebab-case |
 | Request rules | `rfcs/mcp.md`, "The request" | The same rules in the request base file (§6.2) |
 
 One difference: Forge drops an operation that has no group name or no method
@@ -175,10 +175,18 @@ name. This generator makes both from method and path (G4).
 
 - **R1** A command path is `<group words...> <command words>`. Each name is
   kebab-case.
-- **R2** Words split as in Forge `Name`: at `-`, `_`, other characters that
-  are not letters or digits, and changes of case. A digit stays with the word
-  before it. All words are lower case. `getByID` is `get-by-id`. `ipv4_cidr`
-  is `ipv4-cidr`.
+- **R2** One rule splits each name into words: a command, a group, an option
+  from a wire name and a rename. Words split at `-`, `_`, other characters
+  that are not letters or digits, and at two changes of case. One is where a
+  lower-case letter or a digit meets a capital: `getByID` is `get-by-id`,
+  `ipv4Cidr` is `ipv4-cidr`. The other is in a run of capitals, before a
+  capital that starts a word of three letters or more: `hideIPAddress` is
+  `hide-ip-address`. A shorter end stays with the run: `signedURLs` is
+  `signed-urls`, `IPv6` is `ipv6`. A digit stays with the word before it. All
+  words are lower case. This differs from Forge `Name`, which also splits
+  before a word of two letters (`signed-ur-ls`), and from cf's options, which
+  do not split after a digit or in a run of capitals (`ipv4cidr`,
+  `hide-ipaddress`).
 - **R3** The group path and the command name follow R0: the subject
   enrichment (`group`, `name`), then method and path (§5.2). `group` is a
   dotted string: `d1.time-travel`.

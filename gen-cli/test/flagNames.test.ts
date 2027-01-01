@@ -1,8 +1,6 @@
 /**
- * Flag names split as cf's generator splits them: a wire name only where a
- * lower-case letter meets a capital (its `kebab` in
- * `packages/cli/generator/plugin/js.ts`), a rename as Forge's `Name` splits
- * it, as cf's command names do.
+ * One rule splits a wire name and a rename into words (spec R2): a run of
+ * capitals splits only before a word of three letters or more.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { run } from './run.ts'
@@ -44,17 +42,19 @@ const { artifacts, manifest } = run({
 })
 const upload = artifacts['src/cli/images/create.generated.ts']
 
-Deno.test('a flag from a wire name keeps a run of capitals whole, and a digit with the next word, as cf does', () => {
+Deno.test('a flag from a wire name splits at a capital after a digit, and in a run of capitals before a word', () => {
   assertNoResultErrors(manifest)
 
-  assertStringIncludes(upload, `'--require-signed-urls'`)
-  assertStringIncludes(upload, `'--ipv4cidr <value>'`)
-  assertStringIncludes(upload, `'--http-config-max-urllength <value>'`)
+  assertStringIncludes(upload, `'--ipv4-cidr <value>'`)
+  assertStringIncludes(upload, `'--http-config-max-url-length <value>'`)
   assertStringIncludes(upload, `'--zone-id <value>'`)
-  // The trap: Forge's rule split `URLs` into `ur` and `ls`.
+})
+
+Deno.test('a plural of capitals stays one word', () => {
+  assertStringIncludes(upload, `'--require-signed-urls'`)
   assertEquals(upload.includes('--require-signed-ur-ls'), false)
 })
 
-Deno.test('a flag from a rename splits as Forge names it, as cf does', () => {
-  assertStringIncludes(upload, `'--signed-ur-ls <value>'`)
+Deno.test('a flag from a rename splits by the same rule', () => {
+  assertStringIncludes(upload, `'--signed-urls <value>'`)
 })

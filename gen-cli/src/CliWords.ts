@@ -4,25 +4,18 @@ import invariant from 'tiny-invariant'
 type CliWordsArgs = {
   /** The name as written: a path segment, a parameter name, a group name. */
   text: string
-  /**
-   * Where a change of case splits a word. `name`, the default, is for a name
-   * that a person wrote, such as a command, a group or a renamed option:
-   * where a lower-case letter or a digit meets a capital (`ipv4Cidr` is
-   * `ipv4 cidr`), and inside a run of capitals before a lower-case letter
-   * (`XMLDocument` is `xml document`). `wire` is for a name from the wire:
-   * only where a lower-case letter meets a capital (`requireSignedURLs` is
-   * `require signed urls`, `ipv4Cidr` is `ipv4cidr`).
-   */
-  split?: 'name' | 'wire'
 }
 
 /**
  * A name as lower-case words, so that it has one spelling in each casing.
  *
  * Words split at `-`, `_`, other characters that are not letters or digits,
- * and changes of case (see {@link CliWordsArgs.split}). A digit stays with
- * the word before it. `getByID` is `get by id`, `ipv4_cidr` is `ipv4 cidr`,
- * `x1b` is one word.
+ * and at two changes of case. One is where a lower-case letter or a digit
+ * meets a capital: `getByID` is `get by id`, `ipv4Cidr` is `ipv4 cidr`. The
+ * other is in a run of capitals, before a capital that starts a word of
+ * three letters or more: `hideIPAddress` is `hide ip address`. A shorter
+ * end stays with the run: `signedURLs` is `signed urls`, `IPv6` is `ipv6`.
+ * A digit stays with the word before it: `x1b` is one word.
  */
 export class CliWords {
   words: string[]
@@ -35,10 +28,8 @@ export class CliWords {
   /** `GET_BY_ID`: the spelling of an environment variable. */
   constant: string
 
-  constructor({ text, split = 'name' }: CliWordsArgs) {
-    const spaced = split === 'wire'
-      ? text.replace(/([a-z])([A-Z])/g, '$1 $2')
-      : text.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+  constructor({ text }: CliWordsArgs) {
+    const spaced = text.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z]{2,})/g, '$1 $2')
 
     // One `-` between two words, and none before the first or after the last.
     this.kebab = spaced.replace(/[^A-Za-z\d]+/g, '-').replace(/^-|-$/g, '').toLowerCase()
