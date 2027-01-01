@@ -110,7 +110,7 @@ export class CliAction extends TsSnippet {
       .otherwise(({ schema, required }) => {
         invariant(schema !== undefined, `no schema for the body of ${operation.method} ${operation.path}`)
 
-        return new SchemaBodyRead({ ...at, inputs, schema, required, identifier })
+        return new SchemaBodyRead({ ...at, inputs, requestBody, schema, required, identifier })
       })
     this.rawBody = sdkBody.raw === undefined
       ? nothing

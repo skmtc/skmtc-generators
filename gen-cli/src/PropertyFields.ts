@@ -1,5 +1,9 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
-import { nothing } from '@skmtc/core/Nothing'
+import { List } from '@skmtc/core/List'
+import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
+import { TsSnippet } from '@skmtc/lang-typescript'
 import type { OasObject } from '@skmtc/core/OasObject'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
@@ -7,6 +11,7 @@ import { isEmpty } from '@skmtc/core/isEmpty'
 import { match, P } from 'ts-pattern'
 import { toDottedName } from './base.ts'
 import { CliFieldName, CliPropertyField, ValueShape } from './CliField.ts'
+import { type CliNegation, CliOption } from './CliOption.ts'
 import type { CliWords } from './CliWords.ts'
 import type { PropertyOverride } from './enrichments.ts'
 
@@ -67,8 +72,11 @@ class PropertyOption {
   }
 }
 
-/** Arguments for {@link PropertyFields}. */
-type PropertyFieldsArgs = {
+/** Arguments for {@link PropertyOptions}. */
+type PropertyOptionsArgs = {
+  context: GenerateContextType
+  /** The command file. */
+  destinationPath: WorkspacePath
   /** The property's own name: `lat`. */
   name: string
   /** The property's path in the body, which ends with its name: `['location', 'lat']`. */
@@ -88,36 +96,78 @@ type PropertyFieldsArgs = {
   fileParts: boolean
 }
 
-/** The field options of some properties, and the objects that are flattened to give them. */
-type FieldOptions = {
-  fields: CliPropertyField[]
-  containers: CliContainer[]
-}
-
-/** A property with no option: it is set with `--body`. */
-const NO_OPTIONS: FieldOptions = { fields: [], containers: [] }
-
-/** Arguments for {@link SingleField}. */
-type SingleFieldArgs = PropertyFieldsArgs & {
-  /** The property's schema, resolved. */
-  resolved: OasSchema
-}
-
 /**
- * A property that is one option: a scalar, or a map, an array, a union or an
- * object at the depth limit, which takes JSON (spec R11).
+ * The options of one body property (spec R17), as lines of the command's
+ * chain. A property is one of three kinds:
+ *
+ * - One with no option ({@link PropertyOption}, or a custom value). It is
+ *   set with `--body`, and this writes nothing.
+ * - An object that is flattened: each property inside it has its options,
+ *   named after both (`--location-lat`), down to {@link MAX_NESTING}
+ *   objects deep.
+ * - One option: a scalar, or a map, an array, a union or an object at the
+ *   depth limit, which takes JSON (spec R11). The generator does not read
+ *   the members of a union. A positional has a field and no option.
  */
-class SingleField {
+export class PropertyOptions extends TsSnippet {
+  /** The property's own name in the body. */
+  name: string
+  /** The property's own field: that of its option, or of its positional. `nothing` for a flattened object and for a property with no option. */
+  field: Maybe<CliPropertyField>
+  /** The property's own option. `nothing` also for a positional. */
+  option: Maybe<CliOption>
+  /** The properties inside a flattened object. */
+  children: PropertyOptions[]
+  /** The property's own option, then its `--no-<name>`. Empty for a flattened object and for a property with no option. */
+  own: List<CliOption | CliNegation>
+  /** The options of each property inside a flattened object. */
+  inside: List<PropertyOptions>
+  /** The field of each option and positional: the property's own, or those inside it. */
   fields: CliPropertyField[]
-  containers: CliContainer[] = []
+  /** The options, in the order that the command has them. */
+  options: CliOption[]
+  /** Each object that is flattened: this one, and those inside it. */
+  containers: CliContainer[]
 
-  constructor({ name, path, wire, prefix, required, overrides, resolved }: SingleFieldArgs) {
-    // A hidden object hides each option inside it: `from` hides `--from-count`.
-    const hidden = path.some((_, index) =>
-      overrides[path.slice(0, index + 1).join('.')]?.hidden.valueOr(false) ?? false
-    )
+  constructor(args: PropertyOptionsArgs) {
+    const { context, destinationPath, name, path, wire, prefix, schema, required, overrides, flatten, fileParts } = args
 
-    this.fields = [
+    super({ context })
+
+    const open = new PropertyOption({
+      name,
+      schema,
+      override: overrides[wire],
+      fileParts: fileParts && path.length === 1,
+    })
+    const flattened = match(open.schema)
+      .returnType<Maybe<OasObject>>()
+      .with({ type: 'object' }, (object) =>
+        flatten && !isEmpty(object.properties) && path.length <= MAX_NESTING ? new Present(object) : nothing)
+      .otherwise(() => nothing)
+    const single = match(open.schema)
+      .returnType<Maybe<OasSchema>>()
+      .with(P.union(undefined, { type: 'custom' }), () => nothing)
+      // A flattened object has no option of its own.
+      .otherwise((resolved) => flattened.isNothing() ? new Present(resolved) : nothing)
+
+    const children = flattened.map((object) => {
+      // The same rule as the name of a field option: the override's name, else the wire name.
+      const { words } = new CliFieldName({ wire: name, rename: overrides[wire]?.name ?? nothing, prefix })
+
+      return Object.entries(object.properties).map(([childName, child]) =>
+        new PropertyOptions({
+          ...args,
+          name: childName,
+          path: [...path, childName],
+          wire: toDottedName({ parent: wire, name: childName }),
+          prefix: words,
+          schema: child,
+          required: required && object.required.includes(childName),
+        })
+      )
+    }).valueOr([])
+    const field = single.map((resolved) =>
       new CliPropertyField({
         name,
         path,
@@ -126,77 +176,30 @@ class SingleField {
         schema: resolved,
         required,
         override: overrides[wire],
-        hidden,
-      }),
-    ]
-  }
-}
-
-/** Arguments for {@link FlattenedObject}. */
-type FlattenedObjectArgs = PropertyFieldsArgs & {
-  /** The property's schema, resolved. */
-  object: OasObject
-}
-
-/**
- * An object property flattened: each of its properties is a field option
- * named after both (`--location-lat`), down to {@link MAX_NESTING} objects
- * deep.
- */
-class FlattenedObject {
-  fields: CliPropertyField[]
-  containers: CliContainer[]
-
-  constructor({ name, path, wire, prefix, required, overrides, flatten, fileParts, object }: FlattenedObjectArgs) {
-    // The same rule as the name of a field option: the override's name, else the wire name.
-    const { words } = new CliFieldName({ wire: name, rename: overrides[wire]?.name ?? nothing, prefix })
-    const children = Object.entries(object.properties).map(([childName, child]) =>
-      new PropertyFields({
-        name: childName,
-        path: [...path, childName],
-        wire: toDottedName({ parent: wire, name: childName }),
-        prefix: words,
-        schema: child,
-        required: required && object.required.includes(childName),
-        overrides,
-        flatten,
-        fileParts,
+        // A hidden object hides each option inside it: `from` hides `--from-count`.
+        hidden: path.some((_, index) => overrides[path.slice(0, index + 1).join('.')]?.hidden.valueOr(false) ?? false),
       })
     )
+    // A positional is an argument of the command, and the command writes it.
+    const option = field.map((own): Maybe<CliOption> =>
+      own.positional ? nothing : new Present(new CliOption({ context, field: own, cliName: own.name.kebab, destinationPath }))
+    )
 
-    this.fields = children.flatMap(({ fields }) => fields)
-    this.containers = [{ wire, schema: object }, ...children.flatMap(({ containers }) => containers)]
+    this.name = name
+    this.field = field
+    this.option = option
+    this.children = children
+    this.own = new List(option.map((own) => [own, own.negation]).valueOr([]), '\n  ')
+    this.inside = new List(children, '\n  ')
+    this.fields = [...field.map((own) => [own]).valueOr([]), ...children.flatMap(({ fields }) => fields)]
+    this.options = [...option.map((own) => [own]).valueOr([]), ...children.flatMap(({ options }) => options)]
+    this.containers = [
+      ...flattened.map((object): CliContainer[] => [{ wire, schema: object }]).valueOr([]),
+      ...children.flatMap(({ containers }) => containers),
+    ]
   }
-}
 
-/**
- * The field options of one body property (spec R17), by its kind: none
- * ({@link PropertyOption}, or a custom value), a flattened object, or one
- * option. A union is one option that takes JSON: the generator does not
- * read its members.
- */
-export class PropertyFields {
-  fields: CliPropertyField[]
-  containers: CliContainer[]
-
-  constructor(args: PropertyFieldsArgs) {
-    const { name, path, wire, schema, overrides, flatten, fileParts } = args
-    const option = new PropertyOption({
-      name,
-      schema,
-      override: overrides[wire],
-      fileParts: fileParts && path.length === 1,
-    })
-    const options = match(option.schema)
-      .returnType<FieldOptions>()
-      .with(P.union(undefined, { type: 'custom' }), () => NO_OPTIONS)
-      .with({ type: 'object' }, (object) =>
-        flatten && !isEmpty(object.properties) && path.length <= MAX_NESTING
-          ? new FlattenedObject({ ...args, object })
-          : new SingleField({ ...args, resolved: object }))
-      .otherwise((resolved) => new SingleField({ ...args, resolved }))
-
-    this.fields = options.fields
-    this.containers = options.containers
+  override toString(): string {
+    return `${this.own}${this.inside}`
   }
 }

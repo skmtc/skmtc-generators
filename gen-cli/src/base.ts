@@ -1,12 +1,9 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
-import { nothing } from '@skmtc/core/Nothing'
 import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { sanitizeIdentifier, toTsIndexBase, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
 import type { ExtensionProblem } from './CheckedExtensions.ts'
-import { CommandDefaults } from './CommandDefaults.ts'
-import { CommandDocument } from './CommandDocument.ts'
 import { CommandPlace, type ParentPath } from './CommandPlace.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { CLI_ROOT, PROGRAM_FILE, PROGRAM_IDENTIFIER } from './paths.ts'
@@ -89,21 +86,4 @@ export const CliCommandBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
 
     return toWorkspacePath(`${CLI_ROOT}/${place.path}.ts`)
   },
-
-  // What the document says about the command of a variant, as an enrichment
-  // (spec §4.1). It is the one place that reads the keys of an operation: a
-  // run reads the config only.
-  toEnrichmentDefaults({ operation, context, variant }): EnrichmentSchema | undefined {
-    const document = new CommandDocument({ operation, extensionFields: operation.extensionFields }).variants[variant]
-
-    if (document === undefined) {
-      return undefined
-    }
-
-    const defaults = new CommandDefaults({ context, operation, document })
-
-    defaults.problems.forEach((problem) => context.logger.warn(toIgnoredProblem(problem)))
-
-    return { subject: defaults.subject, generator: nothing, stack: undefined }
-  }
 })

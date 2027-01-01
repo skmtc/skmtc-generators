@@ -1,5 +1,8 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
+import { List } from '@skmtc/core/List'
 import { Maybe, nothing } from '@skmtc/core/Nothing'
+import type { GenerateContextType } from '@skmtc/core/generate'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasRequestBody } from '@skmtc/core/OasRequestBody'
@@ -7,7 +10,8 @@ import type { OasSchema } from '@skmtc/core/OasSchema'
 import { type BodyMedia, BodyMediaTypes } from '@skmtc/gen-sdk'
 import { match, P } from 'ts-pattern'
 import type { CliPropertyField } from './CliField.ts'
-import { type CliContainer, PropertyFields } from './PropertyFields.ts'
+import type { CliOption } from './CliOption.ts'
+import { type CliContainer, PropertyOptions } from './PropertyFields.ts'
 import type { PropertyOverride } from './enrichments.ts'
 
 /** One property of a body schema: its name and its schema. */
@@ -20,14 +24,17 @@ type BodyContent = {
    * for the body check (spec R36). `nothing` for a raw body or none.
    */
   schema: Maybe<OasRef<'schema'>>
-  fields: CliPropertyField[]
-  containers: CliContainer[]
+  /** The options of each property of the body, as the command writes them. */
+  properties: PropertyOptions[]
   /** The multipart form a raw body can also be sent as, with its parts as field options (spec R19a). */
   parts: CliRawParts | undefined
 }
 
 /** Arguments for {@link SchemaBodyContent} and {@link RawBodyContent}. */
 type BodyContentArgs = {
+  context: GenerateContextType
+  /** The command file. */
+  destinationPath: WorkspacePath
   requestBody: OasRequestBody
   /** The default media type. */
   media: BodyMedia
@@ -37,38 +44,37 @@ type BodyContentArgs = {
   overrides: Record<string, PropertyOverride>
 }
 
-/** Arguments for {@link BodyOptions}. */
-type BodyOptionsArgs = {
-  /** The body schema of the default media type, resolved. */
-  schema: OasSchema
-  /** The names of the operation's parameters. */
-  parameterNames: Set<string>
-  overrides: Record<string, PropertyOverride>
-  /** Whether an object property gets an option for each property inside it. */
-  flatten: boolean
-}
-
 /**
- * The field options of a body schema (spec R17): those of each property of
- * an object body. A body that is not an object, such as a union or an
+ * A JSON, form or multipart body: its schema, and the options of its
+ * properties (spec R17). A body that is not an object, such as a union or an
  * array, has none: it takes `--body` only. Spec R18: a property with the
  * name of a parameter has no option; it is set with `--body`.
  */
-class BodyOptions {
-  fields: CliPropertyField[]
-  containers: CliContainer[]
+class SchemaBodyContent {
+  schema: Maybe<OasRef<'schema'>>
+  properties: PropertyOptions[]
+  parts = undefined
 
-  constructor({ schema, parameterNames, overrides, flatten }: BodyOptionsArgs) {
-    const object = match(schema)
-      .with({ type: 'object' }, (found) => Maybe.fromUndefined(found))
-      .otherwise(() => nothing)
+  constructor({ context, destinationPath, requestBody, media, parameterNames, overrides }: BodyContentArgs) {
+    this.schema = requestBody.toSchema(media.mediaType)
+
+    const object = this.schema.map((ref) =>
+      match(ref.resolve())
+        .with({ type: 'object' }, (found) => Maybe.fromUndefined(found))
+        .otherwise(() => nothing)
+    )
     const required: readonly string[] = object.map((found) => found.required).valueOr([])
-    const properties = object
+    // Spec R19: a multipart part is not flattened.
+    const flatten = media.kind !== 'multipart'
+
+    this.properties = object
       .map((found): BodyProperty[] => Object.entries(found.properties))
       .valueOr([])
       .filter(([name]) => !parameterNames.has(name))
       .map(([name, property]) =>
-        new PropertyFields({
+        new PropertyOptions({
+          context,
+          destinationPath,
           name,
           path: [name],
           prefix: undefined,
@@ -80,34 +86,6 @@ class BodyOptions {
           fileParts: !flatten,
         })
       )
-
-    this.fields = properties.flatMap(({ fields }) => fields)
-    this.containers = properties.flatMap(({ containers }) => containers)
-  }
-}
-
-/** A JSON, form or multipart body: its schema, and the field options of its properties. */
-class SchemaBodyContent {
-  schema: Maybe<OasRef<'schema'>>
-  fields: CliPropertyField[]
-  containers: CliContainer[]
-  parts = undefined
-
-  constructor({ requestBody, media, parameterNames, overrides }: BodyContentArgs) {
-    this.schema = requestBody.toSchema(media.mediaType)
-
-    const options = this.schema.map((ref) =>
-      new BodyOptions({
-        schema: ref.resolve(),
-        parameterNames,
-        overrides,
-        // Spec R19: a multipart part is not flattened.
-        flatten: media.kind !== 'multipart',
-      })
-    )
-
-    this.fields = options.map(({ fields }) => fields).valueOr([])
-    this.containers = options.map(({ containers }) => containers).valueOr([])
   }
 }
 
@@ -120,7 +98,7 @@ export type CliRawParts = {
 }
 
 /** Arguments for {@link RawForm}. */
-type RawFormArgs = Omit<BodyContentArgs, 'parameterNames' | 'overrides'>
+type RawFormArgs = Omit<BodyContentArgs, 'context' | 'destinationPath' | 'parameterNames' | 'overrides'>
 
 /**
  * As cf (`kv keys put --metadata`): the `multipart/form-data` form that a raw
@@ -163,19 +141,22 @@ class RawForm {
  */
 class RawBodyContent {
   schema = nothing
-  fields: CliPropertyField[]
-  containers: CliContainer[] = []
+  properties: PropertyOptions[]
   parts: CliRawParts | undefined
 
-  constructor({ requestBody, media, mediaTypes, parameterNames, overrides }: BodyContentArgs) {
+  constructor(
+    { context, destinationPath, requestBody, media, mediaTypes, parameterNames, overrides }: BodyContentArgs,
+  ) {
     const form = new RawForm({ requestBody, media, mediaTypes })
 
     this.parts = form.parts
     // A part is text, so any value goes: JSON or text, as cf's `resolveFileToken` reads it.
-    this.fields = form.others
+    this.properties = form.others
       .filter(([name]) => !parameterNames.has(name))
-      .flatMap(([name, schema]) =>
-        new PropertyFields({
+      .map(([name, schema]) =>
+        new PropertyOptions({
+          context,
+          destinationPath,
           name,
           path: [name],
           wire: name,
@@ -185,16 +166,19 @@ class RawBodyContent {
           overrides,
           flatten: false,
           fileParts: false,
-        }).fields
+        })
       )
   }
 }
 
 /** What the CLI builds for an operation with no body, or with none it can build. */
-const NO_CONTENT: BodyContent = { schema: nothing, fields: [], containers: [], parts: undefined }
+const NO_CONTENT: BodyContent = { schema: nothing, properties: [], parts: undefined }
 
 /** Arguments for {@link CliRequestBody}. */
 type CliRequestBodyArgs = {
+  context: GenerateContextType
+  /** The command file. */
+  destinationPath: WorkspacePath
   operation: OasOperation
   /** Overrides by property name, from the `properties` enrichment. */
   overrides: Record<string, PropertyOverride>
@@ -207,7 +191,9 @@ type CliRequestBodyArgs = {
  * first, and it decides what the CLI builds: a schema body, a raw body, or
  * nothing.
  * Field options come from its schema when it is an object with properties,
- * without `readOnly` ones (R17). Pure.
+ * without `readOnly` ones (R17). It holds the producers of those options:
+ * the command writes them, and the other parts of the command read their
+ * fields.
  */
 export class CliRequestBody {
   /** Whether the operation has a body at all. */
@@ -226,7 +212,14 @@ export class CliRequestBody {
   raw: BodyMedia | undefined
   required: boolean
   description: Maybe<string>
+  /** The options of each property of the body, in the order of the document. */
+  properties: PropertyOptions[]
+  /** Those options as the command writes them: one line for each. */
+  fieldOptions: List<PropertyOptions>
+  /** The field of each of those options, and of each positional of the body. */
   fields: CliPropertyField[]
+  /** Those options, in the order that the command has them. */
+  options: CliOption[]
   /** Each object or union that is flattened (spec R17, R17b). The enrichment defaults read the name that the document gives each. */
   containers: CliContainer[]
   /** The multipart form a raw body can also be sent as, with its parts as field options (spec R19a). */
@@ -234,9 +227,11 @@ export class CliRequestBody {
   /** The schema of the default media type, for the body check (spec R36). `nothing` for a raw body or none. */
   schema: Maybe<OasRef<'schema'>>
 
-  constructor({ operation, overrides }: CliRequestBodyArgs) {
+  constructor({ context, destinationPath, operation, overrides }: CliRequestBodyArgs) {
     const media = new BodyMediaTypes({ operation })
     const rest = {
+      context,
+      destinationPath,
       mediaTypes: media.mediaTypes,
       parameterNames: new Set(operation.toParams(['path', 'query', 'header']).map(({ name }) => name)),
       overrides,
@@ -264,8 +259,11 @@ export class CliRequestBody {
     this.required = media.requestBody.map(({ required }) => required === true).valueOr(false)
     this.description = media.requestBody.map(({ description }) => description)
     this.schema = content.schema
-    this.fields = content.fields
-    this.containers = content.containers
+    this.properties = content.properties
+    this.fieldOptions = new List(content.properties, '\n  ')
+    this.fields = content.properties.flatMap(({ fields }) => fields)
+    this.options = content.properties.flatMap(({ options }) => options)
+    this.containers = content.properties.flatMap(({ containers }) => containers)
     this.parts = content.parts
   }
 }

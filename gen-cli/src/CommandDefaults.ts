@@ -1,6 +1,8 @@
 import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { GenerateContextType } from '@skmtc/core/generate'
+import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
+import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
 import invariant from 'tiny-invariant'
 import type { ExtensionProblem } from './CheckedExtensions.ts'
 import { CliRequestBody } from './CliRequestBody.ts'
@@ -18,12 +20,16 @@ import {
 import type { CliField } from './CliField.ts'
 import { CommandFields } from './CommandFields.ts'
 import { CommandPlace } from './CommandPlace.ts'
+import { CLI_ROOT } from './paths.ts'
 import { ProgramSettings } from './ProgramSettings.ts'
 import { toDottedName } from './base.ts'
 import { ParameterKeys, SchemaKeys } from './VendorExtensions.ts'
 
 /** Arguments for the classes that write what the document says about one command as an enrichment. */
 type DocumentDefaultsArgs = {
+  context: GenerateContextType
+  /** The command file. The options of the body are producers, and a producer names the file of its imports. */
+  destinationPath: WorkspacePath
   operation: OasOperation
   /** What the document says about the command: the `CommandDocument` of its variant. */
   document: CommandDocument
@@ -79,8 +85,8 @@ class PropertyDefaults {
   /** A sentence for each value of a key left out. */
   problems: ExtensionProblem[]
 
-  constructor({ operation, document }: DocumentDefaultsArgs) {
-    const body = new CliRequestBody({ operation, overrides: {} })
+  constructor({ context, destinationPath, operation, document }: DocumentDefaultsArgs) {
+    const body = new CliRequestBody({ context, destinationPath, operation, overrides: {} })
     const containers = body.containers.map(({ wire, schema }) => {
       const { name, problems } = new SchemaKeys({ extensionFields: schema.extensionFields })
 
@@ -186,9 +192,7 @@ export class CommandDefaults {
       `group name ${JSON.stringify(group)} has a dot in a name, so it cannot be a dotted group path`,
     )
 
-    const parameters = new ParameterDefaults({ operation, document })
-    const properties = new PropertyDefaults({ operation, document })
-    const described = {
+    const named = {
       // `workflows.instances`, as the enrichment writes groups.
       group: group.map(([top = '', ...inside]) =>
         inside.reduce((parent, name) => toDottedName({ parent, name }), top)
@@ -198,17 +202,30 @@ export class CommandDefaults {
       availability,
       confirm,
       epilogue,
-      parameters: parameters.overrides,
-      properties: properties.overrides,
     }
+    const place = new CommandPlace({
+      operation,
+      enrichment: Maybe.fromUndefined({ ...named, parameters: nothing, properties: nothing }),
+    })
+    // The options of the body are producers, and a producer names the file of its imports: the
+    // command's, as the group and the name of the document give it. The defaults write no file.
+    const destinationPath = normalizeWorkspacePath(`${CLI_ROOT}/${place.path}.ts`)
+    const parameters = new ParameterDefaults({ context, destinationPath, operation, document })
+    const properties = new PropertyDefaults({ context, destinationPath, operation, document })
+    const described = { ...named, parameters: parameters.overrides, properties: properties.overrides }
     // The fields of the command as a run with these settings has them, so each name that is taken shows here.
     const clashes = new ClashNames({
       fields: new CommandFields({
         operation,
         parameters: parameters.overrides.valueOr({}),
         program: new ProgramSettings({ context }),
-        requestBody: new CliRequestBody({ operation, overrides: properties.overrides.valueOr({}) }),
-        cliName: new CommandPlace({ operation, enrichment: Maybe.fromUndefined(described) }).name.kebab,
+        requestBody: new CliRequestBody({
+          context,
+          destinationPath,
+          operation,
+          overrides: properties.overrides.valueOr({}),
+        }),
+        cliName: place.name.kebab,
       }),
     })
     const subject = {

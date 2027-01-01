@@ -1,13 +1,15 @@
 import type { DeclaredProjection } from '@skmtc/core/DeclaredProjection'
 import type { Method } from '@skmtc/core/Method'
+import { nothing } from '@skmtc/core/Nothing'
 import { type OasOperationEntry, toOasOperationEntry } from '@skmtc/core/toOasOperationEntry'
 import { BodyMediaTypes, sdkProjections } from '@skmtc/gen-sdk'
 import denoJson from '../deno.json' with { type: 'json' }
-import { CliCommandBase } from './base.ts'
+import { toIgnoredProblem } from './base.ts'
 import { CliCommand } from './CliCommand.ts'
 import { CliGroup } from './CliGroup.ts'
 import type { CliParent } from './CliParent.ts'
 import { CliProgram } from './CliProgram.ts'
+import { CommandDefaults } from './CommandDefaults.ts'
 import { CommandDocument } from './CommandDocument.ts'
 import { CommandPlace } from './CommandPlace.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
@@ -52,7 +54,22 @@ export const commanderEntry: OasOperationEntry<EnrichmentSchema> =
 
       return Object.keys(document.variants)
     },
-    toEnrichmentDefaults: CliCommandBase.toEnrichmentDefaults,
+    // What the document says about the command of a variant, as an enrichment
+    // (spec §4.1). It is the one place that reads the keys of an operation: a
+    // run reads the config only.
+    toEnrichmentDefaults({ operation, context, variant }) {
+      const document = new CommandDocument({ operation, extensionFields: operation.extensionFields }).variants[variant]
+
+      if (document === undefined) {
+        return undefined
+      }
+
+      const defaults = new CommandDefaults({ context, operation, document })
+
+      defaults.problems.forEach((problem) => context.logger.warn(toIgnoredProblem(problem)))
+
+      return { subject: defaults.subject, generator: nothing, stack: undefined }
+    },
     transform({ context, operation, variant }) {
       const enrichments = commanderEntry.toEnrichments({ operation, context, variant })
       const { groups } = new CommandPlace({ operation, enrichment: enrichments.subject })

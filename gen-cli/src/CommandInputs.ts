@@ -42,6 +42,9 @@ export class CommandInputs {
    */
   sent: CliParameterField[]
   positionals: CliArgument[]
+  /** The options of the path, query and header parameters. */
+  parameterOptions: CliOption[]
+  /** Each option: those of the parameters, then those of the body (spec R17). */
   options: CliOption[]
   /** Whether the success response is binary, so that the command has `--text` (spec R33a). */
   binaryOutput: boolean
@@ -72,8 +75,9 @@ export class CommandInputs {
     )
 
     this.positionals = positionalFields.map((field) => new CliArgument({ context, field, destinationPath }))
-    this.options = optionFields.map((field) =>
-      new CliOption({ context, field, cliName: field.name.kebab, destinationPath })
-    )
+    this.parameterOptions = optionFields
+      .filter((field) => field.location !== 'body')
+      .map((field) => new CliOption({ context, field, cliName: field.name.kebab, destinationPath }))
+    this.options = [...this.parameterOptions, ...requestBody.options]
   }
 }

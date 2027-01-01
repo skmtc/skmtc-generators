@@ -10,6 +10,7 @@ import { CliDescription, CliExitOverride, CliSummary } from './CliCalls.ts'
 import { CliHelpText } from './CliHelpText.ts'
 import type { CliNegation, CliOption } from './CliOption.ts'
 import { CliRequestBody } from './CliRequestBody.ts'
+import type { PropertyOptions } from './PropertyFields.ts'
 import { CommandAbout } from './CommandAbout.ts'
 import { CommandInputs } from './CommandInputs.ts'
 import { CliCommandBase } from './base.ts'
@@ -35,8 +36,10 @@ export class CliCommand extends CliCommandBase {
   about: Maybe<CliDescription>
   exitOverride: CliExitOverride
   positionals: List<CliArgument>
-  /** The options of the parameters and body fields: each option, then its `--no-<name>` when it has one (spec R11). */
-  fieldOptions: List<CliOption | CliNegation>
+  /** The options of the parameters: each option, then its `--no-<name>` when it has one (spec R11). */
+  parameterOptions: List<CliOption | CliNegation>
+  /** The options of the body's properties (spec R17), as the body holds them. */
+  bodyOptions: List<PropertyOptions>
   body: CliBodyInput
   builtIns: CliBuiltInOptions
   help: CliHelpText
@@ -55,10 +58,10 @@ export class CliCommand extends CliCommandBase {
     const place = new CommandPlace({ operation, enrichment })
     const program = new ProgramSettings({ context })
     const destinationPath = settings.exportPath
+    const requestBody = new CliRequestBody({ context, destinationPath, operation, overrides: properties })
 
     const about = new CommandAbout({ operation, availability })
     const { command } = place
-    const requestBody = new CliRequestBody({ operation, overrides: properties })
     // Spec R21: a sentence, even `''`, or the method DELETE. `nothing` when the command does not ask.
     const confirm = enrichment
       .map(({ confirm }) => confirm)
@@ -83,7 +86,8 @@ export class CliCommand extends CliCommandBase {
     this.about = about.description.map((text) => new CliDescription({ context, text }))
     this.exitOverride = new CliExitOverride({ context, destinationPath })
     this.positionals = new List(inputs.positionals, '\n  ')
-    this.fieldOptions = new List(inputs.options.flatMap((option) => [option, option.negation]), '\n  ')
+    this.parameterOptions = new List(inputs.parameterOptions.flatMap((option) => [option, option.negation]), '\n  ')
+    this.bodyOptions = requestBody.fieldOptions
     // Spec R16 and R20: the whole body, and its media type when there is a choice.
     this.body = new CliBodyInput({ context, destinationPath, requestBody })
     this.builtIns = new CliBuiltInOptions({
@@ -129,7 +133,8 @@ export class CliCommand extends CliCommandBase {
   ${this.about}
   ${this.exitOverride}
   ${this.positionals}
-  ${this.fieldOptions}
+  ${this.parameterOptions}
+  ${this.bodyOptions}
   ${this.body}
   ${this.builtIns}
   ${this.help}

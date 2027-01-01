@@ -9,7 +9,10 @@ import { handleKey, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import { ValueSource } from './ActionValues.ts'
 import type { PromptKind } from './CliOption.ts'
+import type { CliArgument } from './CliArgument.ts'
+import type { CliRequestBody } from './CliRequestBody.ts'
 import type { CommandInputs } from './CommandInputs.ts'
+import type { PropertyOptions } from './PropertyFields.ts'
 import { ObjectEntry } from './ObjectEntry.ts'
 import { LIB_BODY } from './paths.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
@@ -112,23 +115,15 @@ class BodyFieldOption extends TsSnippet {
   }
 }
 
-/** One body option or body positional, with its path in the body. */
-type PlacedOption = {
-  path: string[]
-  /** The words of the options of the object it is in: `location`. `undefined` at the top of the body. */
-  group: string | undefined
-  option: BodyFieldOption
-}
-
-/** Arguments for {@link BodyFieldGroup} and {@link BodyFields}. */
+/** Arguments for {@link BodyFieldGroup}. */
 type BodyFieldGroupArgs = {
   context: GenerateContextType
   /** The command file. */
   destinationPath: WorkspacePath
-  /** The options inside the object. */
-  placed: PlacedOption[]
-  /** How many objects deep the object is. `0` for the body itself. */
-  depth: number
+  /** The object: a property that is flattened. */
+  property: PropertyOptions
+  /** The command's positionals, in their order on the command line. */
+  positionals: CliArgument[]
 }
 
 /** `bodyGroup('location', {lat: ..., long: ...})`: an object in the body whose properties have options. */
@@ -137,12 +132,12 @@ class BodyFieldGroup extends TsSnippet {
   name: string
   fields: BodyFields
 
-  constructor({ context, destinationPath, placed, depth }: BodyFieldGroupArgs) {
+  constructor({ context, destinationPath, property, positionals }: BodyFieldGroupArgs) {
     super({ context })
 
     // The options directly in the object name it. With none, no message needs the name.
-    this.name = placed.find(({ path }) => path.length === depth + 1)?.group ?? ''
-    this.fields = new BodyFields({ context, destinationPath, placed, depth })
+    this.name = property.children.flatMap(({ field }) => field.map(({ group }) => [group ?? '']).valueOr([])).at(0) ?? ''
+    this.fields = new BodyFields({ context, destinationPath, properties: property.children, positionals })
 
     this.register({ imports: { [LIB_BODY]: ['bodyGroup'] }, destinationPath })
   }
@@ -152,27 +147,80 @@ class BodyFieldGroup extends TsSnippet {
   }
 }
 
+/** Arguments for {@link BodyFields}. */
+type BodyFieldsArgs = {
+  context: GenerateContextType
+  /** The command file. */
+  destinationPath: WorkspacePath
+  /** The properties of the body, or of one object in it. */
+  properties: PropertyOptions[]
+  /** The command's positionals, in their order on the command line. */
+  positionals: CliArgument[]
+}
+
 /**
  * `name: bodyOption(...), location: bodyGroup('location', {...})`: the
- * options of a body, in the body's own shape (spec R17). Each property at
- * `depth` has its option, or its object of options. The owner writes the braces.
+ * options of a body, in the body's own shape (spec R17). Each property has
+ * its option, its positional (spec R17d), or its object of options. A
+ * property with none of them is not here. The owner writes the braces.
  */
 class BodyFields extends TsSnippet {
   entries: List<ObjectEntry<BodyFieldOption | BodyFieldGroup>>
 
-  constructor({ context, destinationPath, placed, depth }: BodyFieldGroupArgs) {
+  constructor({ context, destinationPath, properties, positionals }: BodyFieldsArgs) {
     super({ context })
 
-    this.entries = new List([...new Set(placed.map(({ path }) => path[depth]))].map((property) => {
-      const inside = placed.filter(({ path }) => path[depth] === property)
-      const [first] = inside
-      // An object with options has no option of its own, so one option at this depth is the property's.
-      const value = inside.length === 1 && first.path.length === depth + 1
-        ? first.option
-        : new BodyFieldGroup({ context, destinationPath, placed: inside, depth: depth + 1 })
+    const held = properties.filter(({ fields }) => fields.length > 0)
+    const isPositional = ({ field, option }: PropertyOptions): boolean => !field.isNothing() && option.isNothing()
 
-      return new ObjectEntry({ context, key: handleKey(property), value })
-    }))
+    // The options and the objects come first, then the positionals.
+    this.entries = new List([...held.filter((property) => !isPositional(property)), ...held.filter(isPositional)].map(
+      (property) => {
+        const fromOption = property.option.map((option) =>
+          new BodyFieldOption({
+            context,
+            destinationPath,
+            cliName: option.cliName,
+            source: new ValueSource({ context, source: { from: 'option', cliName: option.cliName } }),
+            required: option.field.required,
+            prompt: option.promptKind.map((kind) =>
+              new FieldPrompt({
+                context,
+                destinationPath,
+                kind,
+                question: `${option.field.description}`,
+                choices: option.value.choices ?? [],
+              })
+            ),
+            // An option that reads the file itself (`fromFile`) gives its content, not a path.
+            file: option.field.fromFile.isNothing() && option.field.file,
+          })
+        )
+        // Spec R17d: a body positional's value is the argument at its place.
+        const fromPositional = property.field.map((field) =>
+          new BodyFieldOption({
+            context,
+            destinationPath,
+            cliName: field.name.kebab,
+            source: new ValueSource({
+              context,
+              source: { from: 'positional', index: positionals.findIndex((positional) => positional.field === field) },
+            }),
+            required: false,
+            prompt: nothing,
+            file: false,
+          })
+        )
+
+        return new ObjectEntry({
+          context,
+          key: handleKey(property.name),
+          value: fromOption.or(fromPositional).valueOrElse(() =>
+            new BodyFieldGroup({ context, destinationPath, property, positionals })
+          ),
+        })
+      },
+    ))
   }
 
   override toString(): string {
@@ -186,6 +234,8 @@ type SchemaBodyReadArgs = {
   /** The command file. */
   destinationPath: WorkspacePath
   inputs: CommandInputs
+  /** The body, with the options of its properties. */
+  requestBody: CliRequestBody
   /** The schema of the body, as the SDK's request function takes it. */
   schema: OasSchema | OasRef<'schema'>
   required: boolean
@@ -207,51 +257,16 @@ export class SchemaBodyRead extends TsSnippet {
   /** The gen-zod schema of the body. */
   schemaName: string
 
-  constructor({ context, destinationPath, inputs, schema, required, identifier }: SchemaBodyReadArgs) {
+  constructor({ context, destinationPath, inputs, requestBody, schema, required, identifier }: SchemaBodyReadArgs) {
     super({ context })
 
-    const options = inputs.options.filter(({ field }) => field.location === 'body')
-    const fromOptions = options.map((option): PlacedOption => ({
-      path: option.field.wirePath,
-      group: option.field.group,
-      option: new BodyFieldOption({
-        context,
-        destinationPath,
-        cliName: option.cliName,
-        source: new ValueSource({ context, source: { from: 'option', cliName: option.cliName } }),
-        required: option.field.required,
-        prompt: option.promptKind.map((kind) =>
-          new FieldPrompt({
-            context,
-            destinationPath,
-            kind,
-            question: `${option.field.description}`,
-            choices: option.value.choices ?? [],
-          })
-        ),
-        // An option that reads the file itself (`fromFile`) gives its content, not a path.
-        file: option.field.fromFile.isNothing() && option.field.file,
-      }),
-    }))
-    // Spec R17d: a body positional's value is the argument at its place.
-    const fromPositionals = inputs.positionals.flatMap(({ field }, index): PlacedOption[] =>
-      field.location !== 'body' ? [] : [{
-        path: field.wirePath,
-        group: undefined,
-        option: new BodyFieldOption({
-          context,
-          destinationPath,
-          cliName: field.name.kebab,
-          source: new ValueSource({ context, source: { from: 'positional', index } }),
-          required: false,
-          prompt: nothing,
-          file: false,
-        }),
-      }]
-    )
-
     this.reader = required ? 'readBody' : 'readOptionalBody'
-    this.fields = new BodyFields({ context, destinationPath, placed: [...fromOptions, ...fromPositionals], depth: 0 })
+    this.fields = new BodyFields({
+      context,
+      destinationPath,
+      properties: requestBody.properties,
+      positionals: inputs.positionals,
+    })
     // The document's schema of a body is a model. One that the SDK gives in
     // its place has no component, so it gets a name from the command.
     this.schemaName = schema.isRef()
