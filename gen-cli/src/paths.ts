@@ -31,3 +31,12 @@ export const LIB_BODY = `${CLI_ROOT}/lib/body.ts`
 export const LIB_OUTPUT = `${CLI_ROOT}/lib/output.ts`
 export const LIB_PROGRESS = `${CLI_ROOT}/lib/progress.ts`
 export const LIB_PROMPT = `${CLI_ROOT}/lib/prompt.ts`
+export const LIB_DOCS = `${CLI_ROOT}/lib/docs.ts`
+
+/**
+ * The `docs` command (spec §5.11): the index of the docs pages, `docsCommand`,
+ * in `@/cli/docs.generated.ts`. `docs` is its name on the command line.
+ */
+export const DOCS_NAME = 'docs'
+export const DOCS_IDENTIFIER = 'docsCommand'
+export const DOCS_FILE = `${CLI_ROOT}/docs.generated.ts`

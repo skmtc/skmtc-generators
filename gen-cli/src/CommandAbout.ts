@@ -34,6 +34,8 @@ export class CommandAbout {
   description: Maybe<string>
   /** What the parent's help lists for the command. `''` when the command has no text. */
   listed: string
+  /** The operation's summary, else the first line of its description, with no label. `''` when it has neither. */
+  title: string
 
   constructor({ operation, availability }: CommandAboutArgs) {
     const { summary, description } = operation
@@ -43,6 +45,7 @@ export class CommandAbout {
     const firstLine = description.map((text) => text.split('\n')[0])
     const line = summary.or(firstLine)
 
+    this.title = line.valueOr('')
     this.description = description.or(summary)
     // The label and the line, with a space between the two that are present.
     this.listed = `${new List([label, line], ' ')}`

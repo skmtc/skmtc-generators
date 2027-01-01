@@ -5,7 +5,7 @@
   "exports": "./mod.ts",
   "tasks": {
     "test": "deno test --allow-env --allow-sys --allow-read --allow-run=deno",
-    "test:e2e": "deno test --allow-env --allow-sys --allow-read --allow-write --allow-run --allow-net test/e2e/cli.e2e.ts test/e2e/cycle.e2e.ts test/e2e/naming.e2e.ts test/e2e/lazy.e2e.ts test/e2e/scope.e2e.ts test/e2e/output.e2e.ts test/e2e/positional.e2e.ts test/e2e/parts.e2e.ts",
+    "test:e2e": "deno test --allow-env --allow-sys --allow-read --allow-write --allow-run --allow-net test/e2e/cli.e2e.ts test/e2e/cycle.e2e.ts test/e2e/naming.e2e.ts test/e2e/lazy.e2e.ts test/e2e/scope.e2e.ts test/e2e/output.e2e.ts test/e2e/positional.e2e.ts test/e2e/parts.e2e.ts test/e2e/docs.e2e.ts",
     "golden": "GOLDEN=write deno test --allow-env --allow-sys --allow-read --allow-write test/cakeShop.test.ts",
     "test:typecheck": "TYPECHECK=1 deno test --allow-env --allow-sys --allow-read --allow-write --allow-run=deno --allow-net test/typecheck.test.ts",
     "test:coverage": "deno test --allow-env --allow-sys --allow-read --allow-write --allow-run --allow-net --coverage=coverage test/ test/e2e/*.e2e.ts",

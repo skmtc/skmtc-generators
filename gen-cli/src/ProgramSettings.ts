@@ -5,7 +5,13 @@ import { ApiDocument } from '@skmtc/gen-sdk'
 import invariant from 'tiny-invariant'
 import denoJson from '../deno.json' with { type: 'json' }
 import { CliWords } from './CliWords.ts'
-import { type ContextParameter, generatorEnrichmentSchema, type GroupHelp, type ScopeParameter } from './enrichments.ts'
+import {
+  type ContextParameter,
+  type DocsSetting,
+  generatorEnrichmentSchema,
+  type GroupHelp,
+  type ScopeParameter,
+} from './enrichments.ts'
 
 /** Arguments for {@link ProgramDocument} and {@link ProgramSettings}. */
 type ProgramSettingsArgs = {
@@ -55,6 +61,8 @@ export class ProgramSettings {
   scopeParameters: Record<string, ScopeParameter>
   /** The help of each group (spec R37), by dotted group path. */
   groups: Record<string, GroupHelp>
+  /** Where the `docs` command reads the docs (spec §5.11). `nothing` when the program has no `docs` command. */
+  docs: Maybe<DocsSetting>
 
   constructor({ context }: ProgramSettingsArgs) {
     const enrichment = toGeneratorEnrichment(context, denoJson.name, generatorEnrichmentSchema)
@@ -67,6 +75,7 @@ export class ProgramSettings {
     this.description = enrichment.map(({ description }) => description).or(document.description)
     this.contextParameters = enrichment.map(({ contextParameters }) => contextParameters).valueOr({})
     this.scopeParameters = enrichment.map(({ scopeParameters }) => scopeParameters).valueOr({})
+    this.docs = enrichment.map(({ docs }) => docs)
 
     const contexts = Object.values(this.scopeParameters).flatMap(({ scopes }) => scopes.map(({ context }) => context))
     const missing = contexts.filter((wire) => this.contextParameters[wire] === undefined)

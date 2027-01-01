@@ -5,6 +5,7 @@ import { sdkProjections } from '@skmtc/gen-sdk'
 import denoJson from '../deno.json' with { type: 'json' }
 import { hasCommand } from './base.ts'
 import { CliCommand } from './CliCommand.ts'
+import { CliDocs } from './CliDocs.ts'
 import { CliGroup } from './CliGroup.ts'
 import type { CliParent } from './CliParent.ts'
 import { CliProgram } from './CliProgram.ts'
@@ -48,5 +49,10 @@ export const commanderEntry: OasOperationEntry<EnrichmentSchema> = toOasOperatio
     groups
       .reduce<CliParent>((parent, params) => parent.insert({ projection: CliGroup, params }).toValue(), program)
       .insert({ projection: CliCommand, operation, variant })
+
+    // Spec §5.11: with the `docs` setting, the command is also a page of the `docs` command.
+    program.docs.map(() =>
+      context.insert({ projection: CliDocs }).toValue().insert({ projection: CliCommand, operation, variant })
+    )
   },
 })

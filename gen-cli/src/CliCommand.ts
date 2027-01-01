@@ -31,6 +31,10 @@ export class CliCommand extends CliCommandBase {
   hidden: boolean
   /** The command's line in the root's help, for a command in no group (spec R42). */
   listed: string
+  /** `workflows instances pause`: the command with its groups, which the index of the docs pages reads (spec §5.11). */
+  command: string
+  /** The command's line in a list of docs pages: its text with no availability label. */
+  title: string
   summary: Maybe<CliSummary>
   // Not `description`: that field of a projection is the comment above its declaration.
   about: Maybe<CliDescription>
@@ -82,6 +86,8 @@ export class CliCommand extends CliCommandBase {
     this.cliName = place.name.kebab
     this.hidden = enrichment.map(({ hidden }) => hidden).valueOr(false)
     this.listed = about.listed
+    this.command = command
+    this.title = about.title
     this.summary = about.summary.map((text) => new CliSummary({ context, text }))
     this.about = about.description.map((text) => new CliDescription({ context, text }))
     this.exitOverride = new CliExitOverride({ context, destinationPath })

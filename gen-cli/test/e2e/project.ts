@@ -55,9 +55,10 @@ export const writeProject = async (artifacts: Record<string, string>, prefix: st
   await writeFile(join(project, 'deno.json'), JSON.stringify({ imports: baseFilesConfig.imports }))
   await writeFile(join(project, 'bin.ts'), await Deno.readTextFile(join(cliFiles, 'src/bin.ts')))
 
-  const deno = async (args: string[]): Promise<Output> => {
+  const deno = async (args: string[], env: Record<string, string> = {}): Promise<Output> => {
     const { code, stdout, stderr } = await new Deno.Command(Deno.execPath(), {
       args,
+      env,
       cwd: project,
       stdin: 'null',
       stdout: 'piped',
@@ -67,8 +68,9 @@ export const writeProject = async (artifacts: Record<string, string>, prefix: st
     return { code, stdout: new TextDecoder().decode(stdout), stderr: new TextDecoder().decode(stderr) }
   }
 
-  const cli = (args: string[]): Promise<Output> =>
-    deno(['run', '--quiet', '--allow-read', '--allow-env', '--allow-net', 'bin.ts', ...args])
+  /** Runs the CLI. `env` adds variables to those of this process. */
+  const cli = (args: string[], env: Record<string, string> = {}): Promise<Output> =>
+    deno(['run', '--quiet', '--allow-read', '--allow-env', '--allow-net', 'bin.ts', ...args], env)
 
   return { project, deno, cli }
 }

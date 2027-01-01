@@ -3,12 +3,14 @@ import type { Maybe } from '@skmtc/core/Nothing'
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { toStringLiteral } from '@skmtc/lang-typescript'
-import { CliBaseUrlOption, CliContextOption, CliDescription, CliExitOverride } from './CliCalls.ts'
+import { CliBaseUrlOption, CliContextOption, CliDescription, CliExitOverride, CliHelpAfter } from './CliCalls.ts'
+import { CliDocs } from './CliDocs.ts'
+import { CliDocsHint } from './CliHelpLines.ts'
 import { CliLazyChild } from './CliLazyChild.ts'
 import type { CliChild } from './base.ts'
 import { CliParent } from './CliParent.ts'
 import { GroupCatalog } from './GroupCatalog.ts'
-import { LIB_LAZY } from './paths.ts'
+import { DOCS_NAME, LIB_LAZY } from './paths.ts'
 import { ProgramSettings } from './ProgramSettings.ts'
 
 /**
@@ -36,6 +38,10 @@ export class CliProgram extends CliParent<undefined> {
   baseUrl: CliBaseUrlOption
   /** Spec R8: one global option for each context parameter. */
   contextOptions: List<CliContextOption>
+  /** The lines after the root's help: how to see a request, and with the `docs` setting, how to read the docs (spec §5.11). */
+  helpLines: List<CliHelpAfter | Maybe<CliDocsHint>>
+  /** The `docs` command, a lazy child as each other child is. `nothing` with no `docs` setting. */
+  docs: Maybe<CliLazyChild>
 
   constructor(args: IndexConstructorArgs) {
     const { context } = args
@@ -57,6 +63,38 @@ export class CliProgram extends CliParent<undefined> {
       '\n  ',
     )
 
+    // Spec §5.11: with the `docs` setting, the program has the `docs` command and a line about it in its help.
+    const docsIndex = context.toParamsContentSettings({ projection: CliDocs })
+
+    // Spec R40: the help text tells agents how to see a request.
+    this.helpLines = new List(
+      [
+        new CliHelpAfter({
+          context,
+          text: 'To see the request a command sends, without sending it, run the command with --schema.',
+        }),
+        settings.docs.map(() => new CliDocsHint({ context, bin: settings.bin })),
+      ],
+      '\n  ',
+    )
+    this.docs = settings.docs.map(() =>
+      new CliLazyChild({
+        context,
+        cliName: DOCS_NAME,
+        identifier: docsIndex.identifier.name,
+        exportPath: docsIndex.exportPath,
+        destinationPath,
+        hidden: false,
+        summary: 'Read the docs of the API',
+      })
+    )
+    // It is a child as each other one is. A command or a group of the API with its name is then an error, as two
+    // children with one name are (spec R6).
+    this.docs.map((child) => {
+      this.names.set(DOCS_NAME, docsIndex.identifier.name)
+      this.calls.push(child)
+    })
+
     this.register({ imports: { [LIB_LAZY]: ['LazyProgram'] } })
   }
 
@@ -73,12 +111,11 @@ export class CliProgram extends CliParent<undefined> {
   }
 
   override toString(): string {
-    // Spec R40: the help text tells agents how to see a request. Spec R37:
-    // help lists the children by name.
+    // Spec R37: help lists the children by name.
     return `new LazyProgram('${this.cliName}')
   .version(${toStringLiteral(this.version)})
   ${this.about}
-  .addHelpText('after', 'To see the request a command sends, without sending it, run the command with --schema.')
+  ${this.helpLines}
   .configureHelp({ sortSubcommands: true })
   ${this.exitOverride}
   ${this.baseUrl}
