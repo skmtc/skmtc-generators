@@ -36,33 +36,6 @@ export class CliNegation extends TsSnippet {
   }
 }
 
-/** Arguments for the calls on `new Option(...)` that have no argument. */
-type CliOptionCallArgs = {
-  context: GenerateContextType
-}
-
-/** `.makeOptionMandatory()`: commander requires the option. */
-class CliMandatory extends TsSnippet {
-  constructor({ context }: CliOptionCallArgs) {
-    super({ context })
-  }
-
-  override toString(): string {
-    return '.makeOptionMandatory()'
-  }
-}
-
-/** `.hideHelp()`: the option works, but help does not list it. */
-class CliHideHelp extends TsSnippet {
-  constructor({ context }: CliOptionCallArgs) {
-    super({ context })
-  }
-
-  override toString(): string {
-    return '.hideHelp()'
-  }
-}
-
 /** Arguments for {@link CliDefault}. */
 type CliDefaultArgs = {
   context: GenerateContextType
@@ -167,15 +140,15 @@ export class CliOption extends TsSnippet {
   help: CliOptionHelp
   /** How the option reads its value: its kind, and `.choices(...)` or `.argParser(...)` when it needs one. */
   value: CliValue
-  /** `nothing` unless commander requires the option. */
-  mandatory: Maybe<CliMandatory>
+  /** Whether commander requires the option: `.makeOptionMandatory()`. */
+  mandatory: boolean
   /**
    * The value the CLI sends when the option is not given. An override of
    * `null` is no default, as cf reads it: none is sent, and help shows none.
    */
   defaultValue: Maybe<CliDefault>
-  /** `nothing` unless help leaves the option out. */
-  hidden: Maybe<CliHideHelp>
+  /** Whether help leaves the option out: `.hideHelp()`. The option still works. */
+  hidden: boolean
   /**
    * `--no-<name>`: the command renders it as its own chain call after this
    * one. `nothing` unless the option is a boolean whose default is `true`.
@@ -192,11 +165,11 @@ export class CliOption extends TsSnippet {
     this.value = toCliValue({ context, destinationPath, field })
     this.flags = new CliFlags({ context, cliName, short: field.short, takesValue: this.value.takesValue })
     this.help = new CliOptionHelp({ context, field })
-    this.mandatory = field.mandatory ? new CliMandatory({ context }) : nothing
+    this.mandatory = field.mandatory
     this.defaultValue = field.sentDefault.map((
       value,
     ) => (value === null ? nothing : new CliDefault({ context, value })))
-    this.hidden = field.hidden ? new CliHideHelp({ context }) : nothing
+    this.hidden = field.hidden
     this.negation = this.value.kind === 'boolean' && field.shownDefault.valueOr(false) === true
       ? new CliNegation({ context, cliName })
       : nothing
@@ -213,6 +186,8 @@ export class CliOption extends TsSnippet {
   }
 
   override toString(): string {
-    return `.addOption(new Option('${this.flags}', ${this.help})${this.value.call}${this.mandatory}${this.defaultValue}${this.hidden})`
+    return `.addOption(new Option('${this.flags}', ${this.help})${this.value.call}${
+      this.mandatory ? '.makeOptionMandatory()' : ''
+    }${this.defaultValue}${this.hidden ? '.hideHelp()' : ''})`
   }
 }

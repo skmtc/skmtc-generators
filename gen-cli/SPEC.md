@@ -767,11 +767,17 @@ spinner) and `ci-info`.
 - Each call renders only itself, with no separator: `.description("...")`,
   never `\n  .description("...")`. The owner's `toString()` puts its fixed
   parts in order in a template literal, one call on each line.
-- A call that can be absent is a `Maybe` of its producer. The owner builds
-  it in its constructor and writes the field in `toString()`, with no test
-  there: `nothing` renders `''`. The empty line that it leaves in a template
-  is correct code, and the consumer formats the output. The tests compare
-  the output after `deno fmt` (`toFormatted`).
+- A call that can be absent and has data of its own is a `Maybe` of its
+  producer: `CliDefault` holds a value, `CliNegation` a name. The owner
+  builds it in its constructor and writes the field in `toString()`, with
+  no test there: `nothing` renders `''`.
+- A call that can be absent and is fixed text is a flag on its owner, and
+  one ternary in the owner's template: `.hideHelp()`,
+  `.makeOptionMandatory()`, `--text`, `--force`. A producer for text that
+  is the same in each file adds nothing.
+- The empty line that an absent call leaves in a template is correct code,
+  and the consumer formats the output. The tests compare the output after
+  `deno fmt` (`toFormatted`).
 - `List` is only for a real list: items of one kind, and the document sets
   how many. Build it in the constructor (`skmtc/tostring-purity`). An absent
   item in a real list can be `undefined`, which `List` drops.
@@ -898,10 +904,10 @@ Built in M0 and M1:
 | `CliLazyChild` | snippet | The call of one top-level child in the program: its name, its help line and a loader (R42) | `.addLazyChild({ name: "d1", summary: "...", hidden: false, load: async () => (await import('...')).d1Group })` |
 | `CliCommand` | projection | Builds the parts in §7.2 as fields | a template literal of the fields, one call on each line |
 | `CliArgument` | snippet | `CliUsage`, description and value | `.addArgument(new Argument('<database-id>', "..."))` |
-| `CliOption` | snippet | `CliFlags`, the help text (`CliOptionHelp`), the value, and the calls on `new Option(...)`. The fields `mandatory`, `defaultValue` and `hidden` are each a `Maybe` of a producer: `CliMandatory` (`.makeOptionMandatory()`), `CliDefault` (`.default(...)`, when the option has a default to send) and `CliHideHelp` (`.hideHelp()`). The template writes the three fields. The field `negation` is a `Maybe` of a `CliNegation`: `nothing` unless the option is a boolean whose default is `true` | `.addOption(new Option('--page <value>', "...").argParser(parseInteger))` |
+| `CliOption` | snippet | `CliFlags`, the help text (`CliOptionHelp`), the value, and the calls on `new Option(...)`. The field `defaultValue` is a `Maybe` of a `CliDefault` (`.default(...)`, when the option has a default to send). The fields `mandatory` and `hidden` are flags: the template writes `.makeOptionMandatory()` and `.hideHelp()` with one ternary each. The field `negation` is a `Maybe` of a `CliNegation`: `nothing` unless the option is a boolean whose default is `true` | `.addOption(new Option('--page <value>', "...").argParser(parseInteger))` |
 | `CliFlags` | snippet | The long name, the short letter if there is one, and whether the option takes a value | `-z, --zone <value>` |
 | `CliCalls` snippets | snippets | `CliSummary`, `CliDescription`, `CliHelpAfter`, `CliExitOverride`, `CliGlobalOption`. The calls that are always there (`new Command(...)`, `.version(...)`, `.configureHelp(...)`, `--dry-run`, `--schema`) are lines in the template of their owner | one call each |
-| `CliBuiltInOptions` | snippet | `--dry-run` (R23), `--text` (R33a), `-f, --force` (R22) and `--schema` (R39). The fields `text` and `force` are each a `Maybe` of a producer (`CliTextOption`, `CliForceOption`): `nothing` unless the output is binary, and unless the command asks | a template literal of the calls |
+| `CliBuiltInOptions` | snippet | `--dry-run` (R23), `--text` (R33a), `-f, --force` (R22) and `--schema` (R39). The fields `text` and `force` are flags: the output is binary, and the command asks. The template writes each option with one ternary | a template literal of the calls |
 | `CliSchemaHandler` | snippet | The handler builds the `--schema` data from the `CliArgument` and `CliOption` producers and registers `printSchema` | `.on('option:schema', () => printSchema({...}))` |
 | `CliHelpText` | snippet | The epilogue, one line for each scope parameter (R8a), the request line and the `--schema` hint (R38) | a template literal of `.addHelpText('after', ...)` calls |
 
@@ -909,7 +915,7 @@ Built in M2:
 
 | Class | Kind | The constructor | `toString` renders |
 | --- | --- | --- | --- |
-| `CliAction` | snippet | Holds the parts of the action: the scopes, the `ArgsCheck`, the body read, the request, the paths of the sensitive body properties (`masked`, a `Maybe` of `MaskedBodyPaths`, R23), the `--text` argument of `printResponse` (`text`, a `Maybe` of `TextOutput`) and the confirmation sentence (R21). Selects the body read by the kind of the body that the SDK sends. Registers `runAction`, `withProgress`, `printDryRun`, `printResponse`, `confirmRequest` when the command asks, and the SDK's `api`, `buildRequest` and `sendRequest` | `.action(function () { return runAction(async () => { ... }) })` |
+| `CliAction` | snippet | Holds the parts of the action: the scopes, the `ArgsCheck`, the body read, the request, the paths of the sensitive body properties (`masked`, a `Maybe` of `MaskedBodyPaths`, R23), the `--text` argument of `printResponse` (`text`, a flag) and the confirmation sentence (R21). Selects the body read by the kind of the body that the SDK sends. Registers `runAction`, `withProgress`, `printDryRun`, `printResponse`, `confirmRequest` when the command asks, and the SDK's `api`, `buildRequest` and `sendRequest` | `.action(function () { return runAction(async () => { ... }) })` |
 | `CommandValues` | value class | Where the command gets the value of each parameter: a positional, an option or a scope's value (`ValueSource`; `ScopeChoice`, R8a), or a context parameter (`ContextValue`, R8) | not rendered |
 | `ArgsCheck` | snippet | Inserts the gen-zod params schema (R36). Holds the values and the name of each on the command line | `const args = checkArgs({schema: Params, values: {...}, names: {...}})` |
 | `SdkRequestCall` | snippet | The checked values by location, as the SDK's `OperationArgs` gives them, and the body | `getApiDatabasesRequest({path: {...}, query: {...}, body})` |

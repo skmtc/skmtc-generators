@@ -37,22 +37,6 @@ class MaskedBodyPaths extends TsSnippet {
   }
 }
 
-/** Arguments for {@link TextOutput}. */
-type TextOutputArgs = {
-  context: GenerateContextType
-}
-
-/** `, {text: options.text === true}`: what `printResponse` takes after the response, for a command with `--text`. */
-class TextOutput extends TsSnippet {
-  constructor({ context }: TextOutputArgs) {
-    super({ context })
-  }
-
-  override toString(): string {
-    return `, {text: options.text === true}`
-  }
-}
-
 /** Arguments for {@link CliAction}. */
 type CliActionArgs = {
   context: GenerateContextType
@@ -107,8 +91,8 @@ export class CliAction extends TsSnippet {
   method: string
   /** The path template of the operation. */
   path: string
-  /** `nothing` unless the command has `--text`. */
-  text: Maybe<TextOutput>
+  /** Whether the command has `--text`: `printResponse` then takes it after the response. */
+  text: boolean
 
   constructor(
     {
@@ -176,7 +160,7 @@ export class CliAction extends TsSnippet {
     this.confirm = confirm
     this.method = operation.method.toUpperCase()
     this.path = operation.path
-    this.text = binaryOutput ? new TextOutput({ context }) : nothing
+    this.text = binaryOutput
 
     this.register({
       imports: {
@@ -222,7 +206,7 @@ export class CliAction extends TsSnippet {
       ${confirmation}
       const response = await withProgress(${toStringLiteral(requestLine)}, () => sendRequest(request))
 
-      process.exitCode = await printResponse(response${this.text})
+      process.exitCode = await printResponse(response${this.text ? ', {text: options.text === true}' : ''})
     })
   })`
   }

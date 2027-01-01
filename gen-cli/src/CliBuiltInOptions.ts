@@ -1,36 +1,9 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { type Maybe, nothing } from '@skmtc/core/Nothing'
+import type { Maybe } from '@skmtc/core/Nothing'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { CliSchemaHandler, type SchemaBodySource } from './CliSchema.ts'
 import type { CommandInputs } from './CommandInputs.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
-
-/** Arguments for {@link CliTextOption} and {@link CliForceOption}. */
-type CliFixedOptionArgs = {
-  context: GenerateContextType
-}
-
-/** `.option('--text', ...)`: the option of a command whose success response is binary (spec R33a), as cf's. */
-class CliTextOption extends TsSnippet {
-  constructor({ context }: CliFixedOptionArgs) {
-    super({ context })
-  }
-
-  override toString(): string {
-    return `.option('--text', 'Write the response as UTF-8 text, also to a terminal.')`
-  }
-}
-
-/** `.option('-f, --force', ...)`: the option of a command that asks before it runs (spec R22). */
-class CliForceOption extends TsSnippet {
-  constructor({ context }: CliFixedOptionArgs) {
-    super({ context })
-  }
-
-  override toString(): string {
-    return `.option('-f, --force', 'Skip the confirmation question.')`
-  }
-}
 
 /** Arguments for {@link CliBuiltInOptions}. */
 type CliBuiltInOptionsArgs = {
@@ -57,10 +30,10 @@ type CliBuiltInOptionsArgs = {
  * names are in `BUILT_IN_OPTIONS`, so no field option takes one.
  */
 export class CliBuiltInOptions extends TsSnippet {
-  /** `--text`. `nothing` unless the success response is binary. */
-  text: Maybe<CliTextOption>
-  /** `--force`. `nothing` unless the command asks before it runs. */
-  force: Maybe<CliForceOption>
+  /** Whether the command has `--text`: its success response is binary (spec R33a), as in cf. */
+  text: boolean
+  /** Whether the command has `-f, --force`: it asks before it runs (spec R22). */
+  force: boolean
   /** Prints the request when `--schema` is given. */
   schemaHandler: CliSchemaHandler
 
@@ -70,8 +43,8 @@ export class CliBuiltInOptions extends TsSnippet {
   ) {
     super({ context })
 
-    this.text = binaryOutput ? new CliTextOption({ context }) : nothing
-    this.force = confirm.map(() => new CliForceOption({ context }))
+    this.text = binaryOutput
+    this.force = !confirm.isNothing()
     this.schemaHandler = new CliSchemaHandler({
       context,
       destinationPath,
@@ -88,8 +61,8 @@ export class CliBuiltInOptions extends TsSnippet {
 
   override toString(): string {
     return `.option('--dry-run', 'Print the request and send nothing.')
-  ${this.text}
-  ${this.force}
+  ${this.text ? ".option('--text', 'Write the response as UTF-8 text, also to a terminal.')" : ''}
+  ${this.force ? ".option('-f, --force', 'Skip the confirmation question.')" : ''}
   .option('--schema', 'Print the request this command sends, and exit.')
   ${this.schemaHandler}`
   }
