@@ -1,12 +1,12 @@
 /**
- * cf's words for a problem the parameter or body check finds (spec R36).
+ * The words for a problem the parameter or body check finds (spec R36).
  *
- * A required option that is missing reads as in cf's generated commands
- * (`packages/cli/src/commands/_generated/*`): `--name is required (or pass
+ * A required option that is missing reads `--name is required (or pass
  * --body with this field set).`, or, inside a nested object, `--location-lat
- * is required when any --location-* flag is set`. A value that does not fit reads as in cf's
- * schema check (`packages/cli/src/lib/schema-flags.ts`): `--name must be at
- * least 3 characters`. A problem cf has no words for keeps zod's message.
+ * is required when any --location-* flag is set`. A value that does not fit
+ * reads `--name must be at least 3 characters`. A problem with no words
+ * here keeps zod's message.
+ *
  * Wording from cloudflare/cf, Copyright (c) 2020 Cloudflare, Inc. Licensed
  * under MIT or Apache-2.0.
  */
@@ -38,7 +38,7 @@ export type CheckIssue = {
  * closest to: the one with the fewest, the first of equals. A union with no
  * member problems (zod's discriminated union with an unknown key) stays one
  * problem, `must match an allowed shape`. So a union body names an option,
- * as cf's `.implies` does: `--tls-settings-cert-verification-mode is required
+ * and not the union: `--tls-settings-cert-verification-mode is required
  * when any --tls-settings-* option is set`.
  */
 export const toClosestIssues = (issues: CheckIssue[]): CheckIssue[] =>
@@ -62,7 +62,7 @@ type ToProblemArgs = {
   value: unknown
 }
 
-/** One line for one problem, in cf's words where cf has them. A missing body option: {@link toMissingOption}. */
+/** One line for one problem. A missing body option: {@link toMissingOption}. */
 export const toProblem = ({ name, issue, value }: ToProblemArgs): string => {
   if (value === undefined && issue.code === 'invalid_type') {
     return `${name} is required`
@@ -76,16 +76,15 @@ export const toProblem = ({ name, issue, value }: ToProblemArgs): string => {
 type ToMissingOptionArgs = {
   /** The option as typed: `--name`. */
   name: string
-  /** How cf would have asked for it; `undefined` when cf does not ask. */
+  /** How the CLI asks for it; `undefined` when it does not ask. */
   prompt: CliPrompt | undefined
   /** Whether `--body` was given, so nothing was asked. */
   fromBody: boolean
 }
 
 /**
- * A required body option that is missing, as cf says it. One cf asks for, when
- * it was not asked (no terminal, or a dry run), as cf's prompts say it with no
- * terminal: `--name is required. Pass --name <value> or run interactively.`,
+ * A required body option that is missing. One the CLI asks for, when it was
+ * not asked (no terminal, or a dry run): `--name is required. Pass --name <value> or run interactively.`,
  * with stdin for a sensitive one and the choices for an enum. Any other, or
  * one `--body` leaves out: `--name is required (or pass --body with this field set).`
  */
@@ -113,13 +112,13 @@ type ToGroupProblemArgs = {
 
 /**
  * The options a nested object requires that are missing, when another of its
- * options was given, in one line, as cf's generated commands say it:
+ * options was given, in one line:
  * `--location-lat, --location-long are required when any --location-* flag is set`.
  */
 export const toGroupProblem = ({ names, group }: ToGroupProblemArgs): string =>
   `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} required when any --${group}-* flag is set`
 
-/** What is wrong with a value that is there, as cf's schema check says it. */
+/** What is wrong with a value that is there. */
 const toValueProblem = (issue: CheckIssue): string | undefined => {
   switch (issue.code) {
     case 'invalid_type':
@@ -182,7 +181,7 @@ const toBoundProblem = ({ issue, bound, atMost }: ToBoundProblemArgs): string | 
   }
 }
 
-/** A type as cf names it: `an integer`, `a string`, `an object`. */
+/** A type as a message names it: `an integer`, `a string`, `an object`. */
 const toTypeName = (expected: string): string => {
   if (expected === 'int') {
     return 'an integer'
@@ -191,7 +190,7 @@ const toTypeName = (expected: string): string => {
   return /^[aeiou]/.test(expected) ? `an ${expected}` : `a ${expected}`
 }
 
-/** A value as cf writes it in a message: a string as it is, anything else as JSON. */
+/** A value as a message has it: a string as it is, anything else as JSON. */
 const toText = (value: unknown): string => (typeof value === 'string' ? value : JSON.stringify(value) ?? 'undefined')
 
 /** The pattern as written in the document: zod gives it as a regular expression literal, `/^[A-Z]+$/`. */

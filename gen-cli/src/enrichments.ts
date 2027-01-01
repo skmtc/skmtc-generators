@@ -35,8 +35,8 @@ const contextParameterSchema = v.object({
 export type ContextParameter = v.InferOutput<typeof contextParameterSchema>
 
 /**
- * A pair of path parameters that context parameters fill (spec R8a), as cf
- * fills `{account_or_zone}/{account_or_zone_id}`: one takes the name of a
+ * A pair of path parameters that context parameters fill (spec R8a), such
+ * as `{account_or_zone}/{account_or_zone_id}`: one takes the name of a
  * scope, the other the value of that scope's context parameter.
  */
 const scopeParameterSchema = v.object({
@@ -67,8 +67,8 @@ const scopeParameterSchema = v.object({
 })
 
 /**
- * A pair of path parameters that context parameters fill (spec R8a), as cf
- * fills `{account_or_zone}/{account_or_zone_id}`: one takes the name of a
+ * A pair of path parameters that context parameters fill (spec R8a), such
+ * as `{account_or_zone}/{account_or_zone_id}`: one takes the name of a
  * scope, the other the value of that scope's context parameter.
  */
 export type ScopeParameter = v.InferOutput<typeof scopeParameterSchema>
@@ -252,7 +252,7 @@ export const generatorEnrichmentSchema = setting(
       v.pipe(
         v.string(),
         v.description(
-          'The name of the program on the command line, for example `cf`. The default comes from the title of the API document.',
+          'The name of the program on the command line, for example `acme`. The default comes from the title of the API document.',
         ),
       ),
     ),

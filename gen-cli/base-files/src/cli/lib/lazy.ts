@@ -1,8 +1,9 @@
 /**
  * Top-level commands that load on demand (spec R42). Adapted from cf's
- * `src/lib/lazy-command.ts` (github.com/cloudflare/cf, packages/cli). cf
- * relies on yargs' async builders; commander has none, so the program adds
- * the called child before it parses.
+ * `src/lib/lazy-command.ts` (github.com/cloudflare/cf, packages/cli).
+ *
+ * commander has no async builders, so the program adds the called child
+ * before it parses.
  */
 import { Command } from 'commander'
 
@@ -31,10 +32,10 @@ export class LazyProgram extends Command {
   /**
    * Add the children before the program parses `args`: the child the
    * arguments call, loaded, and each other child as its name and help line
-   * only. So `cf --help` loads no child module, and `cf d1 list` loads only
-   * `d1`. The root's own options are parsed first, so an option value that
-   * equals a name (`--account d1`) is not taken for it. `help <name>` loads
-   * `<name>`.
+   * only. So `acme --help` loads no child module, and `acme widgets list`
+   * loads only `widgets`. The root's own options are parsed first, so an
+   * option value that equals a name (`--account widgets`) is not taken for
+   * it. `help <name>` loads `<name>`.
    */
   async loadCalled(args: string[]): Promise<void> {
     const [first, second] = this.parseOptions(args).operands

@@ -128,7 +128,7 @@ type SecretValuesArgs = {
   names: string[]
 }
 
-/** `withSecrets(<request>, ['cf-token'])`: the request, where the sensitive parameters print as `<redacted>` (spec R23). */
+/** `withSecrets(<request>, ['api-token'])`: the request, where the sensitive parameters print as `<redacted>` (spec R23). */
 export class SecretValues extends TsSnippet {
   request: RequestExpression
   names: string[]
@@ -232,7 +232,7 @@ type RawPartsArgs = {
 
 /**
  * `withParts(<request>, {payload: 'value', file: body, parts: {metadata: options.metadata}})`:
- * spec R19a, as cf's `kv keys put --metadata`. With a part option, the
+ * spec R19a, as in `kv keys put --metadata`. With a part option, the
  * request's body is a multipart form, and `--body` is its payload part.
  */
 export class RawParts extends TsSnippet {

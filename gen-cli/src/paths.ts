@@ -10,8 +10,8 @@ export const PROGRAM_FILE = `${CLI_ROOT}/index.generated.ts`
 
 /**
  * The base files the generated code imports (spec §6.2). They are not
- * generated: the project holds them, copied from `cf` and adapted. The
- * request itself is the SDK's: `@skmtc/gen-sdk` names its files.
+ * generated: the project holds them. The request itself is the SDK's:
+ * `@skmtc/gen-sdk` names its files.
  */
 export const LIB_PARSE = `${CLI_ROOT}/lib/parse.ts`
 export const LIB_SCHEMA = `${CLI_ROOT}/lib/schema.ts`

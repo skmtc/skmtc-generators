@@ -9,8 +9,9 @@
  *
  * Adapted from cloudflare/cf `packages/cli/src/lib/body-parser.ts` and
  * `input-validation.ts`. Copyright (c) 2020 Cloudflare, Inc. Licensed under
- * MIT or Apache-2.0. As in cf, `@path` reads a file, the way `curl -d @file`
- * does. Here `-` also reads stdin.
+ * MIT or Apache-2.0.
+ *
+ * `@path` reads a file, the way `curl -d @file` does, and `-` reads stdin.
  */
 import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
@@ -34,9 +35,9 @@ export type BodyField = {
   value: unknown
   /** Whether the API requires the value, its object and each object above it included. */
   required: boolean
-  /** How to ask for it when it is required and missing, as cf does. `undefined` when cf would not ask. */
+  /** How to ask for it when it is required and missing. `undefined` when the CLI does not ask. */
   prompt: CliPrompt | undefined
-  /** For an option of a union member: the wire names of the options that member requires as well (cf's `implies`). */
+  /** For an option of a union member: the wire names of the options that member requires as well. */
   implies: string[]
   /** Whether the value is a file path (`format: binary`), read into a `File` before the body is checked. */
   file: boolean
@@ -45,7 +46,7 @@ export type BodyField = {
 /** An object in the body whose properties have field options: `location`, for `--location-lat`. */
 export type BodyGroup = {
   kind: 'group'
-  /** The words of the object's options, for cf's message when one is missing: `location`. */
+  /** The words of the object's options, for the message when one is missing: `location`. */
   name: string
   fields: BodyFields
 }
@@ -75,7 +76,7 @@ export const requiredField = (field: BodyField): BodyField => ({ ...field, requi
 /** The same field, with how to ask for it when it is missing. */
 export const askedField = (field: BodyField, prompt: CliPrompt): BodyField => ({ ...field, prompt })
 
-/** The same field, which needs the fields with these wire names as well (cf's `implies`). */
+/** The same field, which needs the fields with these wire names as well. */
 export const implyingField = (field: BodyField, implies: string[]): BodyField => ({ ...field, implies })
 
 /** The same field, whose value is the path of a file to send (spec R19). */
@@ -117,7 +118,7 @@ type ReadBodyArgs<Body> = {
   fields: BodyFields
   /** The gen-zod schema of the body (spec R36). */
   schema: CheckSchema<Body>
-  /** `--dry-run`: as in cf, it asks for nothing. */
+  /** `--dry-run`: it asks for nothing. */
   dryRun: boolean
 }
 
@@ -150,7 +151,7 @@ const readSource = async (source: string): Promise<Uint8Array<ArrayBuffer>> => {
   return new TextEncoder().encode(source)
 }
 
-/** `--body` as JSON, the way cf's `parseBody` reads it. */
+/** `--body` as JSON. Text that is not JSON is a usage error. */
 const parseJson = (bytes: Uint8Array): unknown => {
   try {
     return JSON.parse(new TextDecoder().decode(bytes))
@@ -170,7 +171,7 @@ type ToAnswersArgs = {
 }
 
 /**
- * The required options cf would ask for that are missing, by wire name: asked
+ * The required options with a prompt that are missing, by wire name: asked
  * on the terminal one by one, or, with no terminal, a sensitive one read from
  * piped stdin (the first, as stdin is read once). One still missing is named
  * by the body check.
@@ -228,13 +229,13 @@ type ToBodyProblemsArgs = {
 }
 
 /**
- * The body's problems, one line each, in cf's words, named by the field
+ * The body's problems, one line each, named by the field
  * option when there is one, else by `--body`: `--name is required (or pass
  * --body with this field set).`, `--batch at 0.sql must be a string`.
  * Without `--body`, the options a nested object requires that are missing,
- * when another of its options was given, are one line for the object, as in
- * cf's generated commands: `--location-lat is required when any
- * --location-* flag is set`. It stands where the first of them would.
+ * when another of its options was given, are one line for the object:
+ * `--location-lat is required when any --location-* flag is set`. It stands
+ * where the first of them would.
  */
 const toBodyProblems = ({ fields, sent, issues, given, fromBody }: ToBodyProblemsArgs): string[] => {
   // A union body names the problems of the member it came closest to, not only `must match an allowed shape`.
@@ -260,7 +261,7 @@ const toBodyProblems = ({ fields, sent, issues, given, fromBody }: ToBodyProblem
     const group = groupOf(item)
 
     const isMissing = value === undefined && issue.code === 'invalid_type'
-    // A required object that is missing names the options it requires, as cf does: `--magic-mtu is required (…)`.
+    // A required object that is missing names the options it requires: `--magic-mtu is required (…)`.
     const required = isMissing ? toRequiredInside(fields, issue.path) : []
 
     if (required.length > 0) {
@@ -293,9 +294,9 @@ type ToImplicationsArgs = {
 
 /**
  * For each field option given, each option its union member requires as
- * well that the body leaves out, as yargs says it in cf's generated commands
- * (`.implies`): ` value-cf -> value-enabled`. yargs writes them on one line;
- * here each has its own.
+ * well that the body leaves out, in the words of yargs' `.implies`:
+ * ` value-mode -> value-enabled`. yargs writes them on one line; here each
+ * has its own.
  */
 const toImplications = ({ fields, given, sent }: ToImplicationsArgs): string[] =>
   given.flatMap((field) =>
@@ -346,7 +347,7 @@ const setPath = (value: Record<string, unknown>, path: string[], item: unknown):
   return { ...value, [key]: setPath(isObject(inner) ? inner : {}, rest, item) }
 }
 
-/** The file at `path`, with or without a leading `@`, as cf's dry run shows it. */
+/** The file at `path`, with or without a leading `@`, as a dry run shows it. */
 const toFile = async (path: string): Promise<File> => {
   const clean = path.replace(/^@/, '')
 
@@ -395,7 +396,7 @@ const toIssues = (schema: CheckSchema, value: unknown): CheckIssue[] => {
  * The body of an operation that requires one, as the command line gives it,
  * checked. No input at all is a usage error.
  *
- * `--body` is JSON, the whole body. As in cf, the field options are left out
+ * `--body` is JSON, the whole body. The field options are left out
  * when `--body` is given (spec R16); without it, the body is built from them
  * (R17).
  */
@@ -403,26 +404,26 @@ export const readBody = async <Body>({ source, fields, schema, dryRun }: ReadBod
   const placed = toFieldList(fields)
   // The field option values, by wire name (`location.lat` for a nested one).
   const values = Object.fromEntries(placed.map(({ wire, value }) => [wire, value]))
-  // As in cf: with no --body, the required options it can ask for are asked for first.
+  // With no --body, the required options it can ask for are asked for first.
   const answers = source === undefined && !dryRun ? await toAnswers({ fields: placed, values }) : {}
   const answered = { ...values, ...answers }
-  // Spec R17: each given field option, where it goes in the body. As in cf, `--body` is the
-  // whole body: the field options are left out when it is given ("bypasses individual flags").
+  // Spec R17: each given field option, where it goes in the body. `--body` is the
+  // whole body: the field options are left out when it is given.
   const given = source === undefined
     ? placed.map((field) => ({ field, value: answered[field.wire] })).filter(({ value }) => value !== undefined)
     : []
 
-  // A required body with required options goes on: the check names each missing one, as cf does.
+  // A required body with required options goes on: the check names each missing one.
   if (source === undefined && given.length === 0 && !placed.some((field) => field.required)) {
     throw new UsageError('The body is required. Give --body, or the body options.')
   }
 
-  // As cf: `--body` is sent as it is. Without it, the field options build the body.
+  // `--body` is sent as it is. Without it, the field options build the body.
   const built = source === undefined
     ? given.reduce<Record<string, unknown>>((body, { field, value }) => setPath(body, field.path, value), {})
     : parseJson(await readSource(source))
   const sent = await withFiles(built, placed)
-  // As cf: an option of a union member needs the others that member requires, before the body check.
+  // An option of a union member needs the others that member requires, before the body check.
   const implications = toImplications({ fields: placed, given: given.map(({ field }) => field), sent })
 
   if (implications.length > 0) {

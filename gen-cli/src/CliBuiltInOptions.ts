@@ -30,7 +30,7 @@ type CliBuiltInOptionsArgs = {
  * names are in `BUILT_IN_OPTIONS`, so no field option takes one.
  */
 export class CliBuiltInOptions extends TsSnippet {
-  /** Whether the command has `--text`: its success response is binary (spec R33a), as in cf. */
+  /** Whether the command has `--text`: its success response is binary (spec R33a). */
   text: boolean
   /** Whether the command has `-f, --force`: it asks before it runs (spec R22). */
   force: boolean

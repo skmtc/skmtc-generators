@@ -60,7 +60,7 @@ export class CliArgument extends TsSnippet {
     this.field = field
     this.value = toCliValue({ context, destinationPath, field })
 
-    // A list positional takes the rest of the arguments, as cf's `<domains...>`.
+    // A list positional takes the rest of the arguments: `<domains...>`.
     const variadic = this.value.kind === 'list'
 
     this.usage = new CliUsage({ context, cliName: field.name.kebab, required: field.required, variadic })

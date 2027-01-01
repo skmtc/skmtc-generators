@@ -5,9 +5,10 @@
  * Adapted from cloudflare/cf `packages/cli/src/lib/prompt.ts`
  * (`confirmDelete`, `promptForRequiredField`, `promptForRequiredEnumField`)
  * and `dialog.ts`. Copyright (c) 2020 Cloudflare, Inc. Licensed under MIT or
- * Apache-2.0. As in cf, only `--force` skips the confirmation: `--quiet` does
- * not, and the default answer is no. Here each outcome that is not a yes
- * exits with code 4, where cf exits with 1 or 130.
+ * Apache-2.0.
+ *
+ * Only `--force` skips the confirmation: `--quiet` does not, and the default
+ * answer is no. Each outcome that is not a yes exits with code 4.
  */
 import { confirm, isCancel, password, select, text } from '@clack/prompts'
 import process from 'node:process'
@@ -49,9 +50,9 @@ export const confirmRequest = async ({ sentence, requestLine, force }: ConfirmRe
 }
 
 /**
- * How the CLI asks for a required body option that is missing, as cf does:
- * text, masked text for a sensitive option, or one of a list. The generator
- * gives it to each required body option cf would ask for.
+ * How the CLI asks for a required body option that is missing: text, masked
+ * text for a sensitive option, or one of a list. The generator gives it to
+ * each required body option that the CLI asks for.
  */
 export type CliPrompt = {
   kind: 'text' | 'secret' | 'enum'
@@ -68,15 +69,14 @@ type AskForValueArgs = {
 }
 
 /**
- * Asks for a required body option that is missing, as cf's
- * `promptForRequiredField` and `promptForRequiredEnumField` do, on stderr.
- * An empty answer is refused. A cancel (ctrl+c, esc) exits 130, as in cf.
+ * Asks for a required body option that is missing, on stderr. An empty
+ * answer is refused. A cancel (ctrl+c, esc) exits 130.
  * Only for someone at the terminal: see {@link isNonInteractiveOrCI}.
  */
 export const askForValue = async ({ cli, prompt }: AskForValueArgs): Promise<string> => {
   const answer = await toAnswer({ cli, prompt })
 
-  // As in cf: clack's cancel is a symbol.
+  // clack's cancel is a symbol.
   if (isCancel(answer) || typeof answer !== 'string') {
     throw new CancelledError('Cancelled. Nothing was sent.')
   }
@@ -108,9 +108,9 @@ const toAnswer = ({ cli, prompt }: AskForValueArgs): Promise<string | symbol> =>
 }
 
 /**
- * A sensitive value piped on stdin, as cf reads one when there is no terminal
- * to ask on (`echo "$TOKEN" | cf …`), without its last newline. Empty when
- * stdin is a terminal: cf would wait for the keyboard there.
+ * A sensitive value piped on stdin, read when there is no terminal to ask on
+ * (`echo "$TOKEN" | acme …`), without its last newline. Empty when stdin is
+ * a terminal: a read would wait for the keyboard there.
  */
 export const readPipedValue = async (): Promise<string> => {
   if (process.stdin.isTTY) {

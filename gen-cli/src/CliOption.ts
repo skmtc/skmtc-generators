@@ -148,7 +148,7 @@ export class CliOption extends TsSnippet {
   mandatory: boolean
   /**
    * The value the CLI sends when the option is not given. An override of
-   * `null` is no default, as cf reads it: none is sent, and help shows none.
+   * `null` is no default: none is sent, and help shows none.
    */
   defaultValue: Maybe<CliDefault>
   /** Whether help leaves the option out: `.hideHelp()`. The option still works. */

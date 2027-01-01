@@ -219,7 +219,7 @@ export class CommandValues {
     })
     const filled = new Set(fromScopes.map(({ wire }) => wire))
 
-    // As cf, the program fills path parameters only: a query `zone_id` is the command's own `--zone-id`.
+    // The program fills path parameters only: a query `zone_id` is the command's own `--zone-id`.
     const fromContext = inputs.sent
       .filter((field) => field.location === 'path' && !filled.has(field.wireName))
       .flatMap((field) =>

@@ -21,7 +21,7 @@ type ScopeDefaultArgs = {
   target: ScopeTarget
 }
 
-/** `Runs against accounts: --account, else CLOUDFLARE_ACCOUNT_ID.`: the scope a command uses when no other is given. */
+/** `Runs against accounts: --account, else ACME_ACCOUNT_ID.`: the scope a command uses when no other is given. */
 class ScopeDefault extends TsSnippet {
   target: ScopeTarget
 
@@ -44,7 +44,7 @@ type ScopeAlternativesArgs = {
 }
 
 /**
- * `Give --zone to run against zones instead. CLOUDFLARE_ZONE_ID is not read.`:
+ * `Give --zone to run against zones instead. ACME_ZONE_ID is not read.`:
  * the other scopes of a command. Each is used only when its option is on the
  * command line.
  */
@@ -82,8 +82,8 @@ type CliScopeHelpArgs = {
  * `.addHelpText('after', "...")`: the help line of a command with a scope
  * parameter (spec R8a).
  *
- * `Runs against accounts: --account, else CLOUDFLARE_ACCOUNT_ID. Give --zone
- * to run against zones instead. CLOUDFLARE_ZONE_ID is not read.`
+ * `Runs against accounts: --account, else ACME_ACCOUNT_ID. Give --zone
+ * to run against zones instead. ACME_ZONE_ID is not read.`
  */
 export class CliScopeHelp extends TsSnippet {
   /** The sentence of the first scope, then that of the others when there are any. */

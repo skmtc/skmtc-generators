@@ -33,7 +33,7 @@ export class CliHelpText extends TsSnippet {
   method: string
   /** `/accounts/{account_id}/d1/database`. */
   path: string
-  /** The program's name on the command line: `cf`. */
+  /** The program's name on the command line: `acme`. */
   bin: string
   /** The command path below the program: `d1 list`. */
   command: string
@@ -55,7 +55,7 @@ export class CliHelpText extends TsSnippet {
   }
 
   override toString(): string {
-    // `Runs: GET /accounts/{account_id}/d1/database`, then `To see the request, run: cf d1 list --schema`.
+    // `Runs: GET /accounts/{account_id}/d1/database`, then `To see the request, run: acme widgets list --schema`.
     const request = `Runs: ${this.method} ${this.path}`
     const schemaHint = `To see the request, run: ${this.bin} ${this.command} --schema`
 

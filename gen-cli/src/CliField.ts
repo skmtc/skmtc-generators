@@ -56,7 +56,7 @@ export class CliField {
   /**
    * For a body option inside a nested object, the words of that object's
    * options (`location` for `--location-lat`), so a missing one is reported
-   * as cf does: `--location-lat is required when any --location-* flag is
+   * by that name: `--location-lat is required when any --location-* flag is
    * set`. `nothing` for a top-level body option and a parameter.
    */
   group: Maybe<string>
@@ -207,7 +207,7 @@ export class CliParameterField extends CliField {
       deprecated: document.deprecated,
       hidden: override.hidden.valueOr(false),
       sensitive: override.sensitive.valueOr(false),
-      // As cf: a default fills its path segment without a positional, so a parameter with one is an option.
+      // A default fills its path segment without a positional, so a parameter with one is an option.
       positional: override.default.isNothing() && override.positional.valueOr(subject),
       explode: document.explode,
       sentDefault: override.default,
@@ -233,7 +233,7 @@ type ValueShapeArgs = {
 export class ValueShape {
   /** Whether it is a file: `format: binary`, or a list of them. */
   file: boolean
-  /** Whether it can be a positional (spec R17d): a string, a number, or a list of them, as in cf. */
+  /** Whether it can be a positional (spec R17d): a string, a number, or a list of them. */
   positional: boolean
 
   constructor({ schema }: ValueShapeArgs) {
@@ -284,7 +284,7 @@ export class CliPropertyField extends CliField {
     const override = given.valueOr(NO_PROPERTY_OVERRIDE)
     const document = new SchemaDocument({ schema })
     const shape = new ValueShape({ schema })
-    // Spec R17d, as cf: only a top-level string, number or list of them can be a positional.
+    // Spec R17d: only a top-level string, number or list of them can be a positional.
     const positional = override.positional.valueOr(false) && path.length === 1 && shape.positional
 
     super({

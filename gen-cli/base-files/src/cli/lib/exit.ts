@@ -17,7 +17,7 @@ export const EXIT = {
   network: 3,
   /** Confirmation refused, or not possible. */
   confirmation: 4,
-  /** A question for a missing value was cancelled (ctrl+c or esc), as in cf. */
+  /** A question for a missing value was cancelled (ctrl+c or esc). */
   cancelled: 130,
 } as const
 
@@ -31,7 +31,7 @@ export class ConfirmationError extends Error {
   override name = 'ConfirmationError'
 }
 
-/** A question for a missing value was cancelled, so nothing was sent: exit code 130, as in cf. */
+/** A question for a missing value was cancelled, so nothing was sent: exit code 130. */
 export class CancelledError extends Error {
   override name = 'CancelledError'
 }

@@ -200,7 +200,7 @@ type BodyFieldGroupArgs = {
 
 /** `bodyGroup('location', {lat: ..., long: ...})`: an object in the body whose properties have options. */
 class BodyFieldGroup extends TsSnippet {
-  /** The words that its options share, for cf's message when one is missing: `location`. */
+  /** The words that its options share, for the message when one is missing: `location`. */
   name: string
   fields: BodyFields
 

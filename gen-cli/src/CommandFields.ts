@@ -11,7 +11,7 @@ const BUILT_IN_OPTIONS: readonly string[] = ['help', 'body', 'content-type', 'dr
 /** The options that only a command with binary output has (spec R33a). */
 const BINARY_OUTPUT_OPTIONS: readonly string[] = ['text']
 
-/** The media types cf reads as binary output (`deriveOutputKind` in cf's `generator/plugin/operation.ts`). */
+/** The media types of binary output. An image or audio type is binary as well. */
 const BINARY_OUTPUT: readonly string[] = [
   'application/octet-stream',
   'application/vnd.google.protobuf',
@@ -46,7 +46,7 @@ type CommandFieldsArgs = {
  * The fields of one command: the parameters it sends, and the fields it
  * takes on the command line, as positionals and as options, each in order.
  *
- * Spec R7, as in cf: the command's subject is the last path parameter that
+ * Spec R7: the command's subject is the last path parameter that
  * the program does not fill (spec R8, R8a). A `list` or `bulk…` command acts
  * on no single item, so it has none.
  */
@@ -61,12 +61,12 @@ export class CommandFields {
   /**
    * Spec R7: the positional path parameters (an override can make more than
    * the subject one) in the order of the path template, then the other
-   * positional parameters, then the body's (spec R17d, as cf).
+   * positional parameters, then the body's (spec R17d).
    */
   positionals: CliField[]
   /** The options: path, query and header parameters, then the field options of the body (spec R17). */
   options: CliField[]
-  /** Whether the success response is binary (spec R33a), as cf decides it. Such a command gets `--text`. */
+  /** Whether the success response is binary (spec R33a). Such a command gets `--text`. */
   binaryOutput: boolean
   /** The option names that no field can have: the built-in options, and those of the program's context parameters. */
   reserved: string[]
@@ -87,7 +87,7 @@ export class CommandFields {
           subject: subject.map((name) => parameter.location === 'path' && parameter.name === name).valueOr(false),
         })
       )
-    // As cf, the program fills path parameters only: a query `zone_id` is the command's own `--zone-id`.
+    // The program fills path parameters only: a query `zone_id` is the command's own `--zone-id`.
     const fields = this.sent.filter((field) => !(field.location === 'path' && filledIn.has(field.wireName)))
 
     this.positionals = [
@@ -101,7 +101,7 @@ export class CommandFields {
     this.options = [...fields, ...requestBody.fields]
       .filter((field) => !field.positional)
       .toSorted((a, b) => OPTION_ORDER.indexOf(a.location) - OPTION_ORDER.indexOf(b.location))
-    // One of the media types of the response is in cf's list, or is an image or audio type.
+    // One of the media types of the response is in the list, or is an image or audio type.
     this.binaryOutput = operation.toSuccessResponse()
       .map((response) => Object.keys(response.resolve().content))
       .valueOr([])
@@ -109,7 +109,7 @@ export class CommandFields {
       .some((type) => BINARY_OUTPUT.includes(type) || type.startsWith('image/') || type.startsWith('audio/'))
     this.reserved = [
       ...BUILT_IN_OPTIONS,
-      // As cf, `--text` only where the output is binary, so a `text` parameter elsewhere keeps its name.
+      // `--text` only where the output is binary, so a `text` parameter elsewhere keeps its name.
       ...BINARY_OUTPUT_OPTIONS.filter(() => this.binaryOutput),
       ...Object.values(program.contextParameters).map(({ option }) => option),
     ]

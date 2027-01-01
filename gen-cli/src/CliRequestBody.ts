@@ -101,9 +101,10 @@ export type CliRawParts = {
 type RawFormArgs = Omit<BodyContentArgs, 'context' | 'destinationPath' | 'parameterNames' | 'overrides'>
 
 /**
- * As cf (`kv keys put --metadata`): the `multipart/form-data` form that a raw
- * body can also be sent as, when the form has the raw body's schema as one
- * part (the same `$ref`). That part is the payload, which `--body` gives.
+ * The `multipart/form-data` form that a raw body can also be sent as, when
+ * the form has the raw body's schema as one part (the same `$ref`). That
+ * part is the payload, which `--body` gives. An example is
+ * `kv keys put --metadata`.
  */
 class RawForm {
   /** `nothing` when the operation takes no such form. */
@@ -152,7 +153,7 @@ class RawBodyContent {
     const form = new RawForm({ requestBody, media, mediaTypes })
 
     this.parts = form.parts
-    // A part is text, so any value goes: JSON or text, as cf's `resolveFileToken` reads it.
+    // A part is text, so any value goes: JSON or text.
     this.properties = form.others
       .filter(([name]) => !parameterNames.has(name))
       .map(([name, schema]) =>

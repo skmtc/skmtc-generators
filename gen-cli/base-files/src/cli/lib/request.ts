@@ -43,7 +43,7 @@ type WithPartsArgs = {
 }
 
 /**
- * Spec R19a, as cf's `kv keys put --metadata`: with a part option, the body
+ * Spec R19a, as in `kv keys put --metadata`: with a part option, the body
  * is a multipart form, and `--body` is its payload part. With none, the
  * request stays as it is.
  */

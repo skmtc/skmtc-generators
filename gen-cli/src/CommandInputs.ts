@@ -28,7 +28,7 @@ type CommandInputsArgs = {
  * The positionals and options of one command, from its parameters and the
  * field options of its body.
  *
- * Spec R7, as in cf: the command's subject is its one positional, the last
+ * Spec R7: the command's subject is its one positional, the last
  * path parameter that the program does not fill (spec R8, R8a). A `list` or
  * `bulk…` command acts on no single item, so it has none. The other path
  * parameters name the item's parents, as required options.

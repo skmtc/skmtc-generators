@@ -7,8 +7,8 @@
  * Cloudflare, Inc. Licensed under MIT or Apache-2.0. Not taken: colors, and
  * cf's envelope rule.
  *
- * A body prints as it is. An API that wraps each response, as Cloudflare's
- * does with `{ success, errors, result, result_info }`, needs its own rule:
+ * A body prints as it is. An API that wraps each response, for example in
+ * `{ success, errors, result, result_info }`, needs its own rule:
  * the project changes its copy of this file.
  */
 import process from 'node:process'
@@ -31,7 +31,7 @@ type PrintDryRunArgs = {
   request: BuiltRequest
   /**
    * The path of each body property that prints as `<redacted>`, as a generated
-   * command of cf names them: `[['token'], ['authenticate', 'password']]`.
+   * command names them: `[['token'], ['authenticate', 'password']]`.
    */
   sensitiveBodyPaths?: string[][]
 }
@@ -41,8 +41,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 /**
  * `value` with the property at `path` masked. In an array on the way, each
- * item is masked. Adapted from `redactDryRunBody` in cloudflare/cf
- * `packages/cli/src/lib/dry-run.ts`.
+ * item is masked.
  */
 const maskAt = (value: unknown, path: string[]): unknown => {
   const [key, ...rest] = path
@@ -124,7 +123,7 @@ export const printResponse = async (response: Response, { text }: PrintOptions =
     return EXIT.ok
   }
 
-  // As cf's `--text`: the bytes decoded as UTF-8.
+  // `--text`: the bytes decoded as UTF-8.
   if (contentType.startsWith('text/') || text) {
     process.stdout.write(await response.text())
 

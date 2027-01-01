@@ -34,9 +34,9 @@ type ToFieldWordsArgs = {
 }
 
 /**
- * The name of a field's option. As cf: a wire name splits as a flag, a rename
- * as Forge's names do. A nested body property adds its words to the
- * object's: `--location-lat`.
+ * The name of a field's option. A wire name splits as a name from the wire,
+ * a rename as a name that a person wrote (see {@link CliWordsArgs.split}). A
+ * nested body property adds its words to the object's: `--location-lat`.
  */
 export const toFieldWords = ({ wire, rename, prefix }: ToFieldWordsArgs): CliWords => {
   const own = rename.valueOr(wire)
@@ -44,7 +44,7 @@ export const toFieldWords = ({ wire, rename, prefix }: ToFieldWordsArgs): CliWor
   return new CliWords({
     // A `-` is between two words, as a space is.
     text: prefix.map(({ kebab }) => `${kebab}-${own}`).valueOr(own),
-    split: rename.isNothing() ? 'flag' : 'forge',
+    split: rename.isNothing() ? 'wire' : 'name',
   })
 }
 

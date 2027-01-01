@@ -11,7 +11,7 @@
 import process from 'node:process'
 import { ApiError, NetworkError, RequestError } from './errors.ts'
 
-/** What a secret prints as, as in cloudflare/cf (`packages/cli/src/lib/dry-run.ts`). */
+/** What a secret prints as. */
 export const REDACTED = '<redacted>'
 
 /** One way to authenticate, as `api.generated.ts` writes it. */
@@ -109,7 +109,7 @@ export const secret = <Sent extends QueryValue | HeaderValue>(sent: Sent): Sent 
 export const jsonBody = (value: unknown, contentType = 'application/json'): RequestBody | undefined =>
   value === undefined ? undefined : { init: JSON.stringify(value), contentType, printable: value }
 
-/** One value of a form as text. As in cf's client, an object or an array is written as JSON. */
+/** One value of a form as text. An object or an array is written as JSON. */
 const toFormText = (value: unknown): string =>
   typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)
 

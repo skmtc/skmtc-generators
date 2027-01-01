@@ -54,7 +54,7 @@ type GroupChainArgs = {
 
 /**
  * The groups from the program down to one group: `workflows`, then
- * `workflows instances`. Forge matches group names as names, so
+ * `workflows instances`. Group names match by their words, so
  * `time_travel` and `time-travel` are the same group.
  */
 export class GroupChain {

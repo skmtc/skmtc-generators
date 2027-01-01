@@ -1,6 +1,6 @@
 /**
  * Stand-in base file for the end-to-end test (spec §6.2). A project holds
- * its own copy, adapted from cf's `src/lib`. M2 replaces this stand-in.
+ * its own copy. M2 replaces this stand-in.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { InvalidArgumentError } from 'commander'
@@ -79,7 +79,7 @@ export const readFileText = (value: string): string => readFileSync(value.replac
  * A file path for a body property with `format: binary` (spec R19), with or
  * without a leading `@`. The body base file reads the file when it builds the
  * body, so `--dry-run` shows the path. A path that does not exist is a usage
- * error, as cf's `readFileForFlag` treats it.
+ * error.
  */
 export const parseFilePath = (value: string): string => {
   const path = value.replace(/^@/, '')

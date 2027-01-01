@@ -63,9 +63,6 @@ type CliActionArgs = {
  * secrets masked (`--dry-run`, R23, R24) or sends it and prints the response
  * (R31 to R35). Before it sends, it asks, where the command needs
  * confirmation (R21, R22).
- *
- * The flow follows the generated handlers of cloudflare/cf
- * (`packages/cli/src/commands/_generated/*`).
  */
 export class CliAction extends TsSnippet {
   /** One for each scope parameter of the path (spec R8a). */

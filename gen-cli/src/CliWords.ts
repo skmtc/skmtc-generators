@@ -5,15 +5,15 @@ type CliWordsArgs = {
   /** The name as written: a path segment, a parameter name, a group name. */
   text: string
   /**
-   * Where a change of case splits a word. `forge`, the default, as Forge's
-   * `Name`, which cf uses for command and group names: also inside a run of
-   * capitals before a lower-case letter (`XMLDocument` is `xml document`)
-   * and after a digit (`ipv4Cidr` is `ipv4 cidr`). `flag` as cf's generator
-   * names a flag or positional from its wire name: only where a lower-case
-   * letter meets a capital (`requireSignedURLs` is `require signed urls`,
-   * `ipv4Cidr` is `ipv4cidr`).
+   * Where a change of case splits a word. `name`, the default, is for a name
+   * that a person wrote, such as a command, a group or a renamed option:
+   * where a lower-case letter or a digit meets a capital (`ipv4Cidr` is
+   * `ipv4 cidr`), and inside a run of capitals before a lower-case letter
+   * (`XMLDocument` is `xml document`). `wire` is for a name from the wire:
+   * only where a lower-case letter meets a capital (`requireSignedURLs` is
+   * `require signed urls`, `ipv4Cidr` is `ipv4cidr`).
    */
-  split?: 'forge' | 'flag'
+  split?: 'name' | 'wire'
 }
 
 /**
@@ -35,8 +35,8 @@ export class CliWords {
   /** `GET_BY_ID`: the spelling of an environment variable. */
   constant: string
 
-  constructor({ text, split = 'forge' }: CliWordsArgs) {
-    const spaced = split === 'flag'
+  constructor({ text, split = 'name' }: CliWordsArgs) {
+    const spaced = split === 'wire'
       ? text.replace(/([a-z])([A-Z])/g, '$1 $2')
       : text.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
 

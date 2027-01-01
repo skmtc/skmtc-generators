@@ -87,7 +87,7 @@ type CliContextOptionArgs = {
 }
 
 /**
- * `.option('-a, --account <value>', "The account. (else CLOUDFLARE_ACCOUNT_ID)")`
+ * `.option('-a, --account <value>', "The account. (else ACME_ACCOUNT_ID)")`
  * on the program: one context parameter (spec R8).
  */
 export class CliContextOption extends TsSnippet {
@@ -113,7 +113,7 @@ type CliEnvNoteArgs = {
   env: string
 }
 
-/** `(else CLOUDFLARE_ACCOUNT_ID)`: where a global option's value comes from when the option is not given. */
+/** `(else ACME_ACCOUNT_ID)`: where a global option's value comes from when the option is not given. */
 class CliEnvNote extends TsSnippet {
   env: string
 

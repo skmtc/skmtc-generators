@@ -41,7 +41,7 @@ export type ChosenScope = {
 }
 
 /**
- * Spec R8a, as cf: the first scope, unless the option of another is on the
+ * Spec R8a: the first scope, unless the option of another is on the
  * command line. Only the first one reads its environment variable, so only
  * it can be missing.
  */
@@ -78,7 +78,7 @@ type CheckArgsArgs<Args> = {
 
 /**
  * The arguments of the command's request, checked (spec R36). Each problem
- * is reported by the value's name on the command line, in cf's words.
+ * is reported by the value's name on the command line.
  */
 export const checkArgs = <Args>({ schema, values, names }: CheckArgsArgs<Args>): Args => {
   const given = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined))
