@@ -193,7 +193,8 @@ export const zodEntry = toZodEntry({
 Each format that you set goes over its default in `src/formats.ts`.
 `@skmtc/gen-typescript` has `scalars` for the type of the same format. Set
 both, so that the schema and the type agree: `z.file()` needs
-`scalars: { binary: 'Blob' }`.
+`scalars: { binary: 'File' }`. The type `Blob` does not agree with it:
+`z.file()` refuses a `Blob` that is not a `File`.
 
 The format alone does not say that a value is a file. With this setting,
 a `binary` string in a JSON body or in a query parameter is a file too, and
