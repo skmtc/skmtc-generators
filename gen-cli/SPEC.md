@@ -119,6 +119,7 @@ of `parameters` or of `properties`.
 | Credential variables | `auth` (by scheme name, of `{ env?, usernameEnv?, passwordEnv? }`), a setting of `@skmtc/gen-sdk` | generator | R28 |
 | Security | `security` (alternatives of scheme names), a setting of `@skmtc/gen-sdk` | generator | R28: replaces every operation's |
 | Context parameters | `contextParameters` (by wire name, of `{ option, short?, env, description? }`) | generator | R8 |
+| Docs command | `docs` (of `{ api, revision? }`) | generator | R43 |
 | Scope parameters | `scopeParameters` (by wire name, of `{ id, scopes: [{ value, context }] }`) | generator | R8a |
 
 There is no setting to skip an operation. The consumer chooses the
@@ -694,6 +695,84 @@ export class LazyProgram extends Command {
 }
 ```
 
+### 5.11 The `docs` command
+
+The `docs` command reads the docs of the API from skmtc.dev, as
+[`stripe docs`](https://docs.stripe.com/cli/docs) reads Stripe's. The pages
+are fetched, and not written by the generator: skmtc.dev serves a Markdown
+page for each operation of an API that it has.
+
+- **R43** The generator enrichment `docs`, of `{ api, revision? }`, gives the
+  program the `docs` command. `api` is the account and the API on skmtc.dev
+  with a slash between them: `acme/cake-shop`. With no `docs` setting the
+  program has no `docs` command, and the output is the output without this
+  section.
+- **R44** The command is a lazy child of the program (R42), named `docs`. A
+  command or a group of the API with that name is an error, as two children
+  with one name are (R6).
+- **R45** `@/cli/docs.generated.ts` exports `docsCommand`, the index of the
+  docs pages: a `DocsProgram` from the base file `docs.ts`, with one
+  `.addPage({...})` for each command. A page has the command with its groups,
+  the method, the path, the key of its page, its summary with no availability
+  label, whether it is hidden, and a loader that imports the command's file.
+  The file imports no command.
+- **R46** The key of a page is the key that skmtc.dev gives the operation:
+  the path, with each `{name}` as `:name`, then the method in lower case.
+  `GET /cakes/{cakeId}` is `cakes/:cakeId/get`. A parameter with an RFC 6570
+  operator or a pattern keeps its name only. The rule is
+  `toOperationPathKey` of skmtc-hub (`packages/web-routes`). The generator
+  writes the key, so the base file has no copy of the rule.
+- **R47** Command help shows `Docs: <bin> docs <command>` after the `Runs:`
+  line (R38). Root help shows
+  `To read the docs of a command, run: <bin> docs <command>` after the line
+  of R40.
+- **R48** What the command prints:
+
+| Call | Output |
+| --- | --- |
+| `docs <command>` | The page of the command: `<site>/<account>/apis/<api>/docs/<key>.md`. With `revision`: `<site>/<account>/apis/<api>/revisions/<revision>/docs/<key>.md` |
+| `docs <METHOD> <path>` | The same page, for the command with that method and path template. The method is in any letter case. A command path comes first: `docs options list` is the command `options list`. When an operation is more than one command (R3a), the first one that is not hidden gives the section of R49, else the first |
+| `docs <group>` | No request. The commands under the group that are not hidden: the summary and `METHOD /path`, then `<bin> docs <command>` on the next line |
+| `docs` | The overview of the API: `<site>/<account>/apis/<api>.md` |
+
+  `<site>` is `https://skmtc.dev`, or `<PREFIX>_DOCS_URL` when it is set
+  (`<PREFIX>` as in R27).
+- **R49** Above the first `## ` heading of a page, the command adds a
+  section `## Command`: the usage line of the command, which it gets from
+  the loaded command, and how to see its options and its request. The
+  overview has no such section.
+- **R50** `--outline` prints the `## ` headings of the page, one on each
+  line, and then how to read one. `--section <text>` prints the first
+  section whose heading starts with the text, in any letter case, down to
+  the next `## ` heading. A `## ` line inside a fenced code block is not a
+  heading: a fence is as CommonMark has it, with backticks or tildes. A
+  heading is read with no backticks, so that a shell takes it as it is:
+  ``## Response `200` `` is `Response 200`, in the outline and for
+  `--section`. No such section is a usage error, and stderr lists the
+  headings.
+- **R51** The output is Markdown as the site sends it, with the section of
+  R49. It is the same on a terminal and in a pipe. The command reads no
+  variable that an agent sets.
+- **R52** Exit codes (R35): 2 for a target that is no command, no group and
+  no method with a path, and stderr names a command with the same first
+  word. 1 for an answer that is not 2xx, with the body on stderr. 1 too
+  when the site sends the request for a page to an address that is not a
+  docs page: skmtc.dev sends the page of an API that has a new name to the
+  overview of the API, which is not the page of the command. A page that
+  the site sends to another docs page is printed. 3 for no answer, and for
+  an answer that stops before its end.
+
+A hidden command has a page (R45), and `docs <group>` leaves it out. The
+command sends no credential, so it reads the pages of a public API only.
+
+A limit: two operations of one document can have one key by R46, as `/pets`
+and `/pets/` do. skmtc.dev then gives the second one a suffix, and the
+generator does not. The command of the second operation reads the page of
+the first.
+
+Not in v1: a search of the pages, a question to the docs, and styles, a
+pager and a search box on a terminal (skmtc-hub#5642, #5643, #5644).
+
 ## 6. Output layout
 
 ### 6.1 Generated files
@@ -704,6 +783,7 @@ each group. Each index file imports only its direct children.
 ```
 @/cli/
   index.generated.ts                    `cli`: the root command, with its global options, top-level groups and root commands
+  docs.generated.ts                     `docsCommand`: the `docs` command, with one page for each command (R45). Only with the `docs` setting
   d1/index.generated.ts                 group `d1`: its commands and subgroups
   d1/query.generated.ts                 command `d1 query`, with its gen-zod params schema
   d1/time-travel/index.generated.ts     group `d1 time-travel`
@@ -789,6 +869,7 @@ license notice.
 | `@/cli/lib/parse.ts` | Reads option values: numbers, repeatable lists, JSON and `@file` (R11). `parseJsonOrText` takes text that is not JSON as a string. A value that does not parse is a usage error. `parseFilePath` gives the path of a multipart file, and a path with no file is a usage error | a stand-in. `parseFilePath` follows `readFileForFlag` in `src/lib/input-validation.ts` |
 | `@/cli/lib/schema.ts` | `--schema` output (R39) | a stand-in |
 | `@/cli/lib/body.ts` | `readBody` reads `--body` (inline, `@file` or `-` for stdin), the whole body (R16). Without it, the field options build the body, each at its path (R17). It reads each file option into a file, and checks the body with its schema (R36). `readRawBody` reads a raw body from a file or stdin (R19). The SDK encodes the body. A required body with no input is a usage error | `src/lib/body-parser.ts`, `input-validation.ts` |
+| `@/cli/lib/docs.ts` | `DocsProgram`, the `docs` command (§5.11): finds the page of a target, fetches it, adds the command's section, and cuts it for `--outline` and `--section` | Not from `cf`. After `stripe docs` |
 | `@/cli/lib/prompt.ts` | Asks y/N before a command that needs confirmation sends its request (R21, R22). The action asks after the `--dry-run` check (R24). Asks for a required body option that is missing, or reads a sensitive one from piped stdin (R36) | `confirmDelete`, `promptForRequiredField` and `promptForRequiredEnumField` in `src/lib/prompt.ts`, `dialog.ts` |
 
 Generated code imports these from fixed paths, which are constants in the
@@ -898,12 +979,24 @@ program, each group inserted into the one above:
 transform({ context, operation, variant }) {
   const { groups } = new CommandPlace({ operation, enrichment: enrichments.subject })
   const program = context.insert({ projection: CliProgram }).toValue()
+  // With the `docs` setting: the `docs` command, a child of the program (R44).
+  const docs = new ProgramSettings({ context }).docs.map((docs) =>
+    program.insert({ projection: CliDocs, params: docs }).toValue()
+  )
 
   groups
     .reduce((parent, params) => parent.insert({ projection: CliGroup, params }).toValue(), program)
     .insert({ projection: CliCommand, operation, variant })
+
+  // The command is then also a page of the `docs` command (R45).
+  docs.map((index) => index.insert({ projection: CliCommand, operation, variant }))
 }
 ```
+
+`CliDocs` is an Index in the Index of the program: the program adds it as
+it adds a group, with `.addLazyChild({...})`, and refuses a command or a
+group of the API with its name (R6). A command is a member of two Indexes:
+its group, or the program, and `CliDocs`.
 
 The first insert of a group builds it, and each later one finds it. The
 engine writes the import of each child into the file of its group. A run
@@ -928,7 +1021,7 @@ parent.insert(CliCommand)
     CliSummary, CliDescription, CliExitOverride
     CliBodyInput                            --body (R16); --content-type for two or more media types (R20)
     CliBuiltInOptions                       --dry-run; --text for binary output; -f, --force when confirmation is needed; --schema and its handler
-    CliHelpText                             epilogue, scope lines (R8a), "Runs: METHOD /path", the --schema hint
+    CliHelpText                             epilogue, scope lines (R8a), "Runs: METHOD /path", the docs line (R47) in a Maybe, the --schema hint
     CliAction                               the action, as code:
       CommandValues, ArgsCheck              where each value comes from (R8, R8a); insert(ZodProjection, schema, name): the params schema (R36)
       SchemaBodyRead or RawBodyRead         the body, with its field options; insert(ZodProjection, ref): the body schema, which the parser makes a model (R36)
@@ -939,6 +1032,12 @@ parent.insert(CliCommand)
     GroupAbout                              the group's description and epilogue
   CliProgram constructor (once for each document)
     ProgramSettings, GroupCatalog           bin, version, context parameters, every group's help
+    CliDocsHint                             the help line about the docs (R47), in a Maybe: nothing with no `docs` setting
+  CliDocs constructor (once for each document, and only with the `docs` setting)
+    its params, ProgramSettings             the `docs` setting; bin and the prefix of the variables
+    its name, `docs`, and its help line     what the program reads of a child (R44)
+  CliDocs.addDefinition (once for each command)
+    adds the page of the command: a CliDocsPage, `.addPage({...})` with a loader
   CliParent.addDefinition (once for each child, after its constructor)
     refuses a name on the command line that another child has (R6)
     adds the call of the child: a CliChildRef, `.addCommand(...)`, in a group;
@@ -982,6 +1081,9 @@ Built in M0 and M1:
 | `CliParent` | Index base | Holds the `children` `List`, the catalog and the names of its children. `addDefinition` refuses a name that another child has (R6) and adds the call of the child | through the subclass |
 | `CliGroup`, `CliProgram` | Indexes | Hold their own calls as fields. The entry inserts each child into them | a template literal of the calls; the children follow, one call each: `.addCommand(...)` in a group, `.addLazyChild({...})` in the program (R42) |
 | `CliChildRef` | snippet | The call of one child in its group. The engine writes the import of the child | `.addCommand(d1QueryCommand)`, or `.addCommand(d1GetCommand, { hidden: true })` |
+| `CliDocs` | Index (its params are the `docs` setting) | The `docs` command: the program's name, where its docs are, and one page for each command (R45). The entry inserts it into the program, only with the `docs` setting, so it is an Index in an Index | `new DocsProgram({ bin: 'acme', api: 'acme/shop', envPrefix: 'ACME' }).addPage({...})` |
+| `CliDocsPage` | snippet | The page of one command in `CliDocs`: the command, its operation, the key of its page (R46) and a loader | `.addPage({ command: 'cakes get', method: 'GET', path: '/cakes/{cakeId}', page: 'cakes/:cakeId/get', summary: '...', hidden: false, load: async () => (await import('...')).cakesGetCommand })` |
+| `CliDocsLine`, `CliDocsHint` | snippets | The docs line after a command's help, and the one after the root's help (R47). Each is in a `Maybe` at the end of the line before it, and writes its own line break. So with no `docs` setting it leaves no empty line in the output | a line break, then `.addHelpText('after', 'Docs: acme docs d1 list')` |
 | `CliLazyChild` | snippet | The call of one top-level child in the program: its name, its help line and a loader (R42) | `.addLazyChild({ name: 'd1', summary: '...', hidden: false, load: async () => (await import('...')).d1Group })` |
 | `CliCommand` | projection | Builds the parts in §7.2 as fields | a template literal of the fields, one call on each line |
 | `CliArgument` | snippet | `CliUsage`, description and value | `.addArgument(new Argument('<database-id>', '...'))` |
@@ -990,7 +1092,7 @@ Built in M0 and M1:
 | `CliCalls` snippets | snippets | `CliSummary`, `CliDescription`, `CliHelpAfter`, `CliExitOverride`, `CliGlobalOption`. The calls that are always there (`new Command(...)`, `.version(...)`, `.configureHelp(...)`, `--dry-run`, `--schema`) are lines in the template of their owner | one call each |
 | `CliBuiltInOptions` | snippet | `--dry-run` (R23), `--text` (R33a), `-f, --force` (R22) and `--schema` (R39). The fields `text` and `force` are flags: the output is binary, and the command asks. The template writes each option with one ternary | a template literal of the calls |
 | `CliSchemaHandler` | snippet | The handler builds the `--schema` data from the `CliArgument` and `CliOption` producers and registers `printSchema` | `.on('option:schema', () => printSchema({...}))` |
-| `CliHelpText` | snippet | The epilogue, one line for each scope parameter (R8a), the request line and the `--schema` hint (R38) | a template literal of `.addHelpText('after', ...)` calls |
+| `CliHelpText` | snippet | The epilogue, one line for each scope parameter (R8a), the request line, the docs line (R47) in a `Maybe`, and the `--schema` hint (R38) | a template literal of `.addHelpText('after', ...)` calls |
 
 Built in M2:
 
@@ -1383,6 +1485,19 @@ subject (`context.insert({ projection }).toValue()`, then `add`).
    `@skmtc/gen-commander-fetch-zod`, after the stock pattern of library,
    transport and validator. The generator ID in `skmtc.config.json` is the
    package name.
+
+7. **The `docs` command has an index of the pages.** Decision 3 has
+   `--schema` on each command and no catalog of the commands. The index of
+   §5.11 lists each command, for two uses that `--docs` on each command
+   cannot give: a search result names an operation, and the program prints
+   it as a command; and a page shows its command. Each member is code with
+   a loader, as a lazy child of the program is (R42), and it builds no
+   command (decision 1). The owner agreed to the index on 2027-01-01, as
+   the design that is best for the users of the program.
+8. **The docs pages are fetched.** The program reads them from skmtc.dev
+   when it runs, as Stripe's CLI reads its pages. The generator does not
+   write them, and does not insert from `@skmtc/gen-md-docs`. The owner
+   decided this on 2027-01-01.
 
 ### Open
 

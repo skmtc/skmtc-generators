@@ -51,6 +51,7 @@ export const cakesPhotoUpdateCommand = new Command("update")
   )
 
   .addHelpText("after", "Runs: PUT /cakes/{cakeId}/photo")
+  .addHelpText("after", "Docs: cake-shop docs cakes photo update")
   .addHelpText("after", "To see the request, run: cake-shop cakes photo update --schema")
   .action(function () {
     return runAction(async () => {

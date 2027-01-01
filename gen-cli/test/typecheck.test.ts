@@ -38,7 +38,11 @@ Deno.test({
   name: 'typecheck - the Cake Shop CLI compiles with its base files and those of the SDK',
   ignore: Deno.env.get('TYPECHECK') !== '1',
   fn: async () => {
-    const { artifacts } = run({ document: cakeShopMainDocument })
+    // With the `docs` setting, as the Cake Shop folder has it, so that the `docs` command compiles too.
+    const { artifacts } = run({
+      document: cakeShopMainDocument,
+      enrichments: { _generator: { docs: { api: 'skmtc/cake-shop' } } },
+    })
     const baseFiles = { ...(await readBaseFiles(sdkBaseFiles)), ...(await readBaseFiles(cliBaseFiles)) }
 
     // A failed run renders no files, and nothing then fails the check.

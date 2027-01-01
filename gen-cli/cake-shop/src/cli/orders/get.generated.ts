@@ -38,6 +38,7 @@ export const ordersGetCommand = new Command("get")
   )
 
   .addHelpText("after", "Runs: GET /orders/{orderId}")
+  .addHelpText("after", "Docs: cake-shop docs orders get")
   .addHelpText("after", "To see the request, run: cake-shop orders get --schema")
   .action(function () {
     return runAction(async () => {

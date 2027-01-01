@@ -56,6 +56,7 @@ export const ipsListCommand = new Command('list')
 | `src/cli/<group>/<name>.generated.ts` | One command: its options, its check of the values, and its action                                    |
 | `src/cli/<group>/index.generated.ts`  | One group: its help, and its commands and groups, each loaded when it runs                           |
 | `src/cli/index.generated.ts`          | The program: its name, its global options and its groups                                             |
+| `src/cli/docs.generated.ts`           | The `docs` command, with one page for each command. Only with the `docs` setting                     |
 | `src/sdk/…`, `src/types/…`            | The request of each operation and the types it uses, which the command inserts from `@skmtc/gen-sdk` |
 
 A run writes only what a command inserts. Put the other three generators of the stack in `settings.skip`, so that they
@@ -163,6 +164,7 @@ export const cakesListCommand = new Command("list")
   )
 
   .addHelpText("after", "Runs: GET /cakes")
+  .addHelpText("after", "Docs: cake-shop docs cakes list")
   .addHelpText("after", "To see the request, run: cake-shop cakes list --schema")
   .action(function () {
     return runAction(async () => {
@@ -276,6 +278,7 @@ export const ordersCreateCommand = new Command("create")
   )
 
   .addHelpText("after", "Runs: POST /orders")
+  .addHelpText("after", "Docs: cake-shop docs orders create")
   .addHelpText("after", "To see the request, run: cake-shop orders create --schema")
   .action(function () {
     return runAction(async () => {
@@ -331,16 +334,40 @@ JSR.
 
 `SPEC.md` has each rule with its number.
 
+## The docs command
+
+With the `docs` setting, the program has a `docs` command. It reads the docs of the API from
+[skmtc.dev](https://skmtc.dev), and prints them as Markdown.
+
+```sh
+cake-shop docs cakes create                       # the page of the command `cakes create`
+cake-shop docs POST /cakes                        # the same page, by method and path
+cake-shop docs cakes create --outline             # the headings of the page
+cake-shop docs cakes create --section response    # one section, by the start of its heading
+cake-shop docs cakes                              # the commands of the group `cakes`
+cake-shop docs                                    # the overview of the API
+```
+
+- Each page has one section that the program adds, `## Command`, with the command that runs the operation.
+- The help of each command has a line `Docs: cake-shop docs cakes create`.
+- With a `revision` in the setting, the program reads the pages of that revision, so the docs agree with the document
+  that the program is made from.
+- The output is the same on a terminal and in a pipe.
+- The pages come from `https://skmtc.dev`. The variable `<PREFIX>_DOCS_URL` names another site, as `<PREFIX>_BASE_URL`
+  names another base URL.
+
+The API must be on skmtc.dev. The command reads public pages, and sends no credential.
+
 ## Base files
 
 The generated code imports hand-written files. They are in [`base-files/`](./base-files/), and a project copies them
 once, to the same paths under its `basePath`, with the base files of `@skmtc/gen-sdk`:
 
-| File               | What it has                                                                                                             |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `src/bin.ts`       | The entry of the program                                                                                                |
-| `src/cli/lib/*.ts` | What each command calls: the check of the values, the body input, the prompts, the progress, the output, the exit codes |
-| `deno.json`        | The imports that the generated code needs: `commander`, `zod`, `@clack/prompts`, `ci-info`                              |
+| File               | What it has                                                                                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/bin.ts`       | The entry of the program                                                                                                                                 |
+| `src/cli/lib/*.ts` | What each command calls: the check of the values, the body input, the prompts, the progress, the output, the exit codes. `docs.ts` is the `docs` command |
+| `deno.json`        | The imports that the generated code needs: `commander`, `zod`, `@clack/prompts`, `ci-info`                                                               |
 
 `output.ts` prints a response body as it is. An API with an envelope around each response has its own `output.ts` in its
 project.
@@ -360,6 +387,7 @@ The program, under `_generator`:
 | `contextParameters` | Parameters that each command fills from one global option, and then from one environment variable: `account_id` from `--account`, then `ACME_ACCOUNT_ID` |
 | `scopeParameters`   | A pair of path parameters that context parameters fill, such as `{account_or_zone}/{account_or_zone_id}`                                                 |
 | `groups`            | The help of each group, by its groups with a dot between them: `d1.time-travel`, with a `description` and an `epilogue`                                  |
+| `docs`              | Gives the program the `docs` command: `api`, the account and the API on skmtc.dev (`acme/cake-shop`), and optionally `revision`, the revision to read    |
 
 A command, under its path, its method and `main`:
 
@@ -405,6 +433,8 @@ keys say writes it as these settings.
   two commands whose parameters are the same words (`{asset_id}` and `{assetId}`), and three commands or more with one
   name where two of them lack the same parameter (skmtc/skmtc-generators#339).
 - `readOnly` with `required`, and which string is a file: as in `@skmtc/gen-sdk`.
+- The `docs` command reads the page of the first of two operations that have one page key on skmtc.dev, as `/pets` and
+  `/pets/` do. It reads public pages only.
 
 ## Change what it writes
 

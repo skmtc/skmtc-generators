@@ -40,6 +40,7 @@ export const cakesDeleteCommand = new Command("delete")
   )
 
   .addHelpText("after", "Runs: DELETE /cakes/{cakeId}")
+  .addHelpText("after", "Docs: cake-shop docs cakes delete")
   .addHelpText("after", "To see the request, run: cake-shop cakes delete --schema")
   .action(function () {
     return runAction(async () => {

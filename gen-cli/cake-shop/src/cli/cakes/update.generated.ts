@@ -111,6 +111,7 @@ export const cakesUpdateCommand = new Command("update")
   )
 
   .addHelpText("after", "Runs: PUT /cakes/{cakeId}")
+  .addHelpText("after", "Docs: cake-shop docs cakes update")
   .addHelpText("after", "To see the request, run: cake-shop cakes update --schema")
   .action(function () {
     return runAction(async () => {

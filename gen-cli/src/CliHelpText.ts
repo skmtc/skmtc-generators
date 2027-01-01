@@ -4,6 +4,7 @@ import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { CliHelpAfter } from './CliCalls.ts'
+import { CliDocsLine } from './CliHelpLines.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'
 import { CliScopeHelp } from './ScopeHelp.ts'
 
@@ -37,6 +38,8 @@ export class CliHelpText extends TsSnippet {
   bin: string
   /** The command path below the program: `d1 list`. */
   command: string
+  /** `Docs: acme docs d1 list`, after the `Runs:` line (spec R47). `nothing` when the program has no `docs` command. */
+  docs: Maybe<CliDocsLine>
 
   constructor({ context, operation, program, epilogue, placeholders, command }: CliHelpTextArgs) {
     super({ context })
@@ -52,16 +55,16 @@ export class CliHelpText extends TsSnippet {
     this.path = operation.path
     this.bin = program.bin
     this.command = command
+    this.docs = program.docs.map(() => new CliDocsLine({ context, bin: program.bin, command }))
   }
 
   override toString(): string {
-    // `Runs: GET /accounts/{account_id}/d1/database`, then `To see the request, run: acme widgets list --schema`.
     const request = `Runs: ${this.method} ${this.path}`
     const schemaHint = `To see the request, run: ${this.bin} ${this.command} --schema`
 
     return `${this.epilogue}
   ${this.scopes}
-  .addHelpText('after', ${toStringLiteral(request)})
+  .addHelpText('after', ${toStringLiteral(request)})${this.docs}
   .addHelpText('after', ${toStringLiteral(schemaHint)})`
   }
 }

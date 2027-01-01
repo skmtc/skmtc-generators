@@ -84,6 +84,26 @@ const groupHelpSchema = v.object({
   ),
 })
 
+/** Where the `docs` command reads the docs of the API (spec §4, `docs`). */
+const docsSchema = v.object({
+  api: v.pipe(
+    v.string(),
+    v.regex(/^[^/\s]+\/[^/\s]+$/),
+    v.description('The account and the API on skmtc.dev, with a slash between them, for example `acme/cake-shop`.'),
+  ),
+  revision: setting(
+    v.pipe(
+      v.string(),
+      v.description(
+        'The revision of the API document that the program is made from, for example `cd5e8999815d`. With it, the `docs` command reads the pages of that revision. Without it, the command reads the latest pages.',
+      ),
+    ),
+  ),
+})
+
+/** Where the `docs` command reads the docs of the API (spec §4, `docs`). */
+export type DocsSetting = v.InferOutput<typeof docsSchema>
+
 /** A group's help text (spec §4, `groups`). */
 export type GroupHelp = v.InferOutput<typeof groupHelpSchema>
 
@@ -286,6 +306,12 @@ export const generatorEnrichmentSchema = setting(
         groupHelpSchema,
       ),
       v.description('The help text of each group, by its groups with a dot between them: `d1.time-travel`.'),
+    )),
+    docs: setting(v.pipe(
+      docsSchema,
+      v.description(
+        'Gives the program a `docs` command, which reads the docs of the API from skmtc.dev. Without this setting the program has no `docs` command.',
+      ),
     )),
   }),
 )

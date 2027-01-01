@@ -4,6 +4,7 @@ import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
 import { toStringLiteral } from '@skmtc/lang-typescript'
 import { CliBaseUrlOption, CliContextOption, CliDescription, CliExitOverride } from './CliCalls.ts'
+import { CliDocsHint } from './CliHelpLines.ts'
 import { CliLazyChild } from './CliLazyChild.ts'
 import type { CliChild } from './base.ts'
 import { CliParent } from './CliParent.ts'
@@ -36,6 +37,8 @@ export class CliProgram extends CliParent<undefined> {
   baseUrl: CliBaseUrlOption
   /** Spec R8: one global option for each context parameter. */
   contextOptions: List<CliContextOption>
+  /** The line of the root's help about the `docs` command (spec R47). `nothing` with no `docs` setting. */
+  docsHint: Maybe<CliDocsHint>
 
   constructor(args: IndexConstructorArgs) {
     const { context } = args
@@ -57,6 +60,9 @@ export class CliProgram extends CliParent<undefined> {
       '\n  ',
     )
 
+    // Spec R40: the help text tells agents how to see a request.
+    this.docsHint = settings.docs.map(() => new CliDocsHint({ context, bin: settings.bin }))
+
     this.register({ imports: { [LIB_LAZY]: ['LazyProgram'] } })
   }
 
@@ -73,12 +79,11 @@ export class CliProgram extends CliParent<undefined> {
   }
 
   override toString(): string {
-    // Spec R40: the help text tells agents how to see a request. Spec R37:
-    // help lists the children by name.
+    // Spec R37: help lists the children by name.
     return `new LazyProgram('${this.cliName}')
   .version(${toStringLiteral(this.version)})
   ${this.about}
-  .addHelpText('after', 'To see the request a command sends, without sending it, run the command with --schema.')
+  .addHelpText('after', 'To see the request a command sends, without sending it, run the command with --schema.')${this.docsHint}
   .configureHelp({ sortSubcommands: true })
   ${this.exitOverride}
   ${this.baseUrl}

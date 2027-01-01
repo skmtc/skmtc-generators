@@ -12,7 +12,11 @@ import { run } from './run.ts'
 const directory = fromFileUrl(new URL('../cake-shop/', import.meta.url))
 
 Deno.test('Cake Shop Main - the output is the output in the repository', async () => {
-  const { artifacts } = run({ document: cakeShopMainDocument })
+  // With the `docs` setting, so that the folder shows the `docs` command. Cake Shop is `skmtc/cake-shop` on skmtc.dev.
+  const { artifacts } = run({
+    document: cakeShopMainDocument,
+    enrichments: { _generator: { docs: { api: 'skmtc/cake-shop' } } },
+  })
 
   assertEquals(await toGoldenDifferences({ artifacts, directory }), [])
 })

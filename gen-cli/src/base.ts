@@ -14,8 +14,16 @@ import {
 import denoJson from '../deno.json' with { type: 'json' }
 import { CliWords } from './CliWords.ts'
 import { CommandPlace, type ParentPath } from './CommandPlace.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
-import { CLI_ROOT, DEFAULT_PLACES_FILE, DEFAULT_PLACES_IDENTIFIER, PROGRAM_FILE, PROGRAM_IDENTIFIER } from './paths.ts'
+import type { DocsSetting, EnrichmentSchema } from './enrichments.ts'
+import {
+  CLI_ROOT,
+  DEFAULT_PLACES_FILE,
+  DEFAULT_PLACES_IDENTIFIER,
+  DOCS_FILE,
+  DOCS_IDENTIFIER,
+  PROGRAM_FILE,
+  PROGRAM_IDENTIFIER,
+} from './paths.ts'
 
 /** The methods a command can be named for (spec §5.2). */
 const commandMethods: readonly Method[] = ['get', 'post', 'put', 'patch', 'delete', 'head']
@@ -111,6 +119,68 @@ export const CliParentBase = toTsIndexBase<CliChild, ParentPath>({
 
   toExportPath: ({ params, toWorkspacePath }) => toWorkspacePath(params?.indexFile ?? PROGRAM_FILE),
 })
+
+/**
+ * What the index of the docs pages reads of a command (spec §5.11). It is
+ * what `CliCommand` gives, and not the class: that class extends a base of
+ * this file.
+ */
+export type CliDocsMember = GeneratedValue & {
+  /** `workflows instances pause`: the command with its groups, as the command line has them. */
+  command: string
+  /** The operation's summary, else the first line of its description. `''` when it has neither. */
+  title: string
+  /** Whether a list of commands leaves the command out. Its page can still be read. */
+  hidden: boolean
+  operation: OasOperation
+  /** The command's identifier and file. */
+  settings: ContentSettings<unknown>
+}
+
+/**
+ * The base of the index of the docs pages: an Index of the commands, in
+ * `@/cli/docs.generated.ts`. Its params are the `docs` setting, which says
+ * where the docs are. A run has one setting, so it has one such Index. Its code
+ * loads a command with an `import()` at run time, so its file imports no
+ * member.
+ */
+export const CliDocsBase = toTsIndexBase<CliDocsMember, DocsSetting>({
+  id: denoJson.name,
+
+  toIdentifierName: () => DOCS_IDENTIFIER,
+
+  toIdentifierType: () => ({ type: 'variable' }),
+
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(DOCS_FILE),
+
+  importsMembers: false,
+})
+
+/** Arguments for {@link toDocsPageKey}. */
+type ToDocsPageKeyArgs = {
+  method: string
+  /** The path template: `/cakes/{cakeId}`. */
+  path: string
+}
+
+/**
+ * `cakes/:cakeId/get`: the key of an operation's page on skmtc.dev (spec
+ * §5.11). The rule is the hub's `toOperationPathKey`: the path, with each
+ * `{name}` as `:name`, then the method in lower case. A parameter with an
+ * RFC 6570 operator or a pattern, `{+parent}` or `{name=projects/*}`, keeps
+ * its name only. The operation on `/` has the method alone.
+ */
+export const toDocsPageKey = ({ method, path }: ToDocsPageKeyArgs): string => {
+  const named = path.replace(
+    /\{([^}]*)\}/g,
+    (_match, raw: string) => `:${raw.replace(/^[+#./;?&]/, '').split('=')[0] || 'param'}`,
+  )
+  // One `/` between two segments, and none at the start or the end.
+  const segments = named.replace(/\/+/g, '/').replace(/^\/|\/$/g, '')
+  const verb = method.toLowerCase()
+
+  return segments === '' ? verb : `${segments}/${verb}`
+}
 
 /**
  * The base of a command. A command's identifier and file come

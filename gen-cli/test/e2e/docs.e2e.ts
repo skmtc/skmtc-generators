@@ -1,0 +1,323 @@
+/**
+ * End to end: the `docs` command (spec §5.11) reads its pages from a site,
+ * which `<PREFIX>_DOCS_URL` names. Needs to spawn `deno`: `deno task test:e2e`.
+ */
+import { assertEquals, assertStringIncludes } from '@std/assert'
+import { cakeShopMainDocument } from '@skmtc/test-support'
+import { run } from '../run.ts'
+import { assertNoResultErrors, toDocumentObject } from '../support.ts'
+import { writeProject } from './project.ts'
+
+const pinned = run({
+  document: cakeShopMainDocument,
+  enrichments: { _generator: { docs: { api: 'acme/cake-shop', revision: 'r1' } } },
+})
+const latest = run({ document: cakeShopMainDocument, enrichments: { _generator: { docs: { api: 'acme/cake-shop' } } } })
+
+const pinnedProject = await writeProject(pinned.artifacts, 'gen-cli-docs-')
+const latestProject = await writeProject(latest.artifacts, 'gen-cli-docs-latest-')
+
+const page = `---
+title: "Add a cake."
+method: POST
+path: "/cakes"
+---
+
+# Add a cake.
+
+\`POST /cakes\`
+
+## Request
+
+- Base URL: \`https://eu.cakeshop.example/v1\`
+
+## Request body
+
+\`\`\`md
+## Not a heading
+\`\`\`
+
+A fence on one line does not open a block: \`\`\`json\`\`\`
+
+~~~md
+## Not a heading in a tilde fence
+\`\`\`
+~~~
+
+- \`\`\`sh
+  ## Not a heading in a list item
+  \`\`\`
+
+A fence whose lines end in CRLF:\r
+\`\`\`sh\r
+## Not a heading after a CRLF\r
+\`\`\`\r
+
+## Response \`201\`
+
+The cake that the shop added.
+`
+
+const overview = '# Cake Shop\n\nThe API of a cake shop.\n'
+
+/** The path of each request, in the order the site got them. */
+const requested: string[] = []
+
+const pages: Record<string, string> = {
+  '/acme/apis/cake-shop.md': overview,
+  '/acme/apis/cake-shop/revisions/r1/docs/cakes/post.md': page,
+  '/acme/apis/cake-shop/docs/cakes/post.md': page,
+}
+
+const server = Deno.serve({ hostname: '127.0.0.1', port: 0, onListen: () => {} }, (request) => {
+  const url = new URL(request.url)
+  // The site can be under a path of its own, as `<PREFIX>_DOCS_URL` names it: here `/docs`.
+  const prefix = url.pathname.startsWith('/docs/acme/') ? '/docs' : ''
+  const pathname = url.pathname.slice(prefix.length)
+
+  requested.push(pathname)
+
+  // The site sends the page of an API that has a new name to its overview.
+  if (pathname.endsWith('/docs/orders/post.md')) {
+    return Response.redirect(new URL(`${prefix}/acme/apis/cake-shop.md`, request.url), 302)
+  }
+
+  // The site sends the page of an operation that moved to its new page.
+  if (pathname.endsWith('/docs/categories/get.md')) {
+    return Response.redirect(new URL('/acme/apis/cake-shop/docs/cakes/post.md', request.url), 301)
+  }
+
+  const body = pages[pathname]
+
+  return body === undefined
+    ? new Response(`No page at \`${pathname}\`.\n`, { status: 404, headers: { 'content-type': 'text/markdown' } })
+    : new Response(body, { headers: { 'content-type': 'text/markdown' } })
+})
+
+const site = { CAKE_SHOP_DOCS_URL: `http://127.0.0.1:${server.addr.port}` }
+
+/** The tests that use the site leave its listener open between them. */
+const withServer = { sanitizeOps: false, sanitizeResources: false }
+
+Deno.test('the CLI with the docs command type-checks', async () => {
+  assertNoResultErrors(pinned.manifest)
+
+  const check = await pinnedProject.deno(['check', '--quiet', 'bin.ts'])
+
+  assertEquals(check.stderr, '')
+  assertEquals(check.code, 0)
+})
+
+Deno.test({
+  ...withServer,
+  name: 'docs <command> prints the page of its revision, with the command above the first section',
+  fn: async () => {
+    const { code, stdout, stderr } = await pinnedProject.cli(['docs', 'cakes', 'create'], site)
+
+    assertEquals(stderr, '')
+    assertEquals(code, 0)
+    assertEquals(requested.at(-1), '/acme/apis/cake-shop/revisions/r1/docs/cakes/post.md')
+    assertStringIncludes(stdout, '# Add a cake.\n\n`POST /cakes`\n\n## Command\n\n    cake-shop cakes create [options]')
+    assertStringIncludes(stdout, 'Options: `cake-shop cakes create --help`.')
+    // The command section is above the sections of the site, and the page is whole.
+    assertEquals(stdout.indexOf('## Command') < stdout.indexOf('## Request'), true)
+    assertEquals(stdout.endsWith('The cake that the shop added.\n'), true)
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name: 'docs <METHOD> <path> prints the same page, and the method is in any case',
+  fn: async () => {
+    const byCommand = await pinnedProject.cli(['docs', 'cakes', 'create'], site)
+    const byOperation = await pinnedProject.cli(['docs', 'post', '/cakes'], site)
+
+    assertEquals(byOperation.code, 0)
+    assertEquals(byOperation.stdout, byCommand.stdout)
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name: 'with no revision setting, docs reads the latest page',
+  fn: async () => {
+    const { code } = await latestProject.cli(['docs', 'cakes', 'create'], site)
+
+    assertEquals(code, 0)
+    assertEquals(requested.at(-1), '/acme/apis/cake-shop/docs/cakes/post.md')
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name: '--outline prints the headings, and a heading inside a code block is not one',
+  fn: async () => {
+    const { code, stdout } = await pinnedProject.cli(['docs', 'cakes', 'create', '--outline'], site)
+
+    assertEquals(code, 0)
+    assertEquals(
+      stdout,
+      // A heading has no backticks here, so that a shell takes it as it is.
+      'Command\nRequest\nRequest body\nResponse 201\nRead one: cake-shop docs cakes create --section "<heading>"\n',
+    )
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name: '--section prints one section, by the start of its heading in any case',
+  fn: async () => {
+    const { code, stdout } = await pinnedProject.cli(['docs', 'cakes', 'create', '--section', 'response'], site)
+
+    assertEquals(code, 0)
+    assertEquals(stdout, '## Response `201`\n\nThe cake that the shop added.\n')
+
+    // The heading as the outline prints it, and as the page has it.
+    const plain = await pinnedProject.cli(['docs', 'cakes', 'create', '--section', 'Response 201'], site)
+    const ticked = await pinnedProject.cli(['docs', 'cakes', 'create', '--section', 'Response `201`'], site)
+
+    assertEquals(plain.stdout, stdout)
+    assertEquals(ticked.stdout, stdout)
+
+    // The trap: `request` is the start of two headings. The first one wins.
+    const request = await pinnedProject.cli(['docs', 'cakes', 'create', '--section', 'REQUEST'], site)
+
+    assertEquals(request.stdout, '## Request\n\n- Base URL: `https://eu.cakeshop.example/v1`\n')
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name: '--section with no such heading exits 2 and lists the headings',
+  fn: async () => {
+    const { code, stdout, stderr } = await pinnedProject.cli(['docs', 'cakes', 'create', '--section', 'errors'], site)
+
+    assertEquals(code, 2)
+    assertEquals(stdout, '')
+    assertStringIncludes(stderr, "The page has no section 'errors'.")
+    assertStringIncludes(stderr, '  Request body\n')
+  },
+})
+
+Deno.test('docs <group> lists the commands of the group with no request', async () => {
+  const before = requested.length
+  const { code, stdout } = await pinnedProject.cli(['docs', 'orders'], site)
+
+  assertEquals(code, 0)
+  assertEquals(requested.length, before)
+  assertStringIncludes(stdout, 'POST /orders\n  cake-shop docs orders create\n')
+  assertEquals(stdout.includes('cakes'), false)
+})
+
+Deno.test({
+  ...withServer,
+  name: 'docs with no target prints the overview of the API, with no command section',
+  fn: async () => {
+    const { code, stdout } = await pinnedProject.cli(['docs'], site)
+
+    assertEquals(code, 0)
+    assertEquals(requested.at(-1), '/acme/apis/cake-shop.md')
+    assertEquals(stdout, overview)
+  },
+})
+
+Deno.test('a target that is no command, group or operation exits 2 and names a near command', async () => {
+  const { code, stderr } = await pinnedProject.cli(['docs', 'cakes', 'bake'], site)
+
+  assertEquals(code, 2)
+  assertStringIncludes(stderr, "'cakes bake' is not a command, a group, or a method and a path of this program.")
+  assertStringIncludes(stderr, 'Did you mean: cake-shop docs cakes ')
+})
+
+Deno.test({
+  ...withServer,
+  name: 'a page that the site does not have exits 1 with the answer of the site on stderr',
+  fn: async () => {
+    const { code, stdout, stderr } = await pinnedProject.cli(['docs', 'cakes', 'list'], site)
+
+    assertEquals(code, 1)
+    assertEquals(stdout, '')
+    assertStringIncludes(stderr, 'No page at `/acme/apis/cake-shop/revisions/r1/docs/cakes/get.md`.')
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name: 'a page that the site sends to another address exits 1: it is not the page of the command',
+  fn: async () => {
+    const { code, stdout, stderr } = await pinnedProject.cli(['docs', 'orders', 'create'], site)
+
+    assertEquals(code, 1)
+    assertEquals(stdout, '')
+    assertStringIncludes(stderr, 'is not there. The site sent ')
+
+    // The trap: `/docs` in the path of the site itself is not the `/docs/` of a docs page.
+    const under = await pinnedProject.cli(['docs', 'orders', 'create'], {
+      CAKE_SHOP_DOCS_URL: `${site.CAKE_SHOP_DOCS_URL}/docs`,
+    })
+
+    assertEquals(under.code, 1)
+    assertEquals(under.stdout, '')
+
+    // The trap: a page that moved to another docs page is the page of the command, and it prints.
+    const moved = await pinnedProject.cli(['docs', 'categories', 'list'], site)
+
+    assertEquals(moved.code, 0)
+    assertStringIncludes(moved.stdout, '# Add a cake.')
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name:
+    'a command whose group has the name of a method is read as a command, and a hidden command does not give the page of an operation',
+  fn: async () => {
+    const ok = { '200': { description: 'OK' } }
+    const generated = run({
+      document: toDocumentObject({
+        openapi: '3.0.3',
+        info: { title: 'Cake Shop', version: '1' },
+        paths: { '/options': { get: { summary: 'List the options.', responses: ok } } },
+      }, 'options'),
+      enrichments: {
+        _generator: { docs: { api: 'acme/cake-shop' } },
+        // One operation, two commands: the first one is hidden.
+        '/options': { get: { main: { name: 'all', hidden: true }, shown: { name: 'list' } } },
+      },
+    })
+
+    assertNoResultErrors(generated.manifest)
+
+    const { cli } = await writeProject(generated.artifacts, 'gen-cli-docs-options-')
+    const byCommand = await cli(['docs', 'options', 'list'], site)
+
+    // The trap: `options` is a method, and `docs options list` was read as the method OPTIONS and the path `list`.
+    assertEquals(byCommand.code, 1)
+    assertEquals(requested.at(-1), '/acme/apis/cake-shop/docs/options/get.md')
+
+    const group = await cli(['docs', 'options'], site)
+
+    assertEquals(group.stdout, 'List the options.  GET /options\n  cake-shop docs options list\n')
+  },
+})
+
+Deno.test('a site that does not answer exits 3', async () => {
+  const { code, stderr } = await pinnedProject.cli(['docs', 'cakes', 'create'], {
+    CAKE_SHOP_DOCS_URL: 'http://127.0.0.1:9',
+  })
+
+  assertEquals(code, 3)
+  assertStringIncludes(
+    stderr,
+    'No response from http://127.0.0.1:9/acme/apis/cake-shop/revisions/r1/docs/cakes/post.md',
+  )
+})
+
+Deno.test('each command names its docs command in its help, and the program names the docs command', async () => {
+  const command = await pinnedProject.cli(['cakes', 'create', '--help'])
+  const program = await pinnedProject.cli(['--help'])
+
+  assertStringIncludes(command.stdout, 'Runs: POST /cakes\nDocs: cake-shop docs cakes create\n')
+  assertStringIncludes(program.stdout, 'To read the docs of a command, run: cake-shop docs <command>')
+  assertStringIncludes(program.stdout, 'docs ')
+})

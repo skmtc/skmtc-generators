@@ -104,6 +104,7 @@ export const cakesCreateCommand = new Command("create")
   )
 
   .addHelpText("after", "Runs: POST /cakes")
+  .addHelpText("after", "Docs: cake-shop docs cakes create")
   .addHelpText("after", "To see the request, run: cake-shop cakes create --schema")
   .action(function () {
     return runAction(async () => {
