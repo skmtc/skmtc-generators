@@ -33,8 +33,8 @@ export class TsString extends TsSnippet {
     const literals = this.enums.map(enums => enums.map(value => `'${value}'`).join(' | '))
 
     // Look up the scalar map for the given format. Built-in OpenAPI
-    // formats default to `string`; unknown formats (custom GraphQL
-    // scalars) default to `unknown` so the user notices and configures.
+    // formats default to `string`; unknown formats default to `unknown`
+    // so the user notices and configures.
     const scalar = this.format.map(format => scalarTypes.get(format))
 
     return applyModifiers(literals.or(scalar).valueOr('string'), this.modifiers)

@@ -42,6 +42,10 @@ jobs:
           - gen-erlang-json
           - gen-express
           - gen-fetch-example
+          - gen-cli
+          - gen-cli-typescript
+          - gen-cli-zod
+          - gen-sdk
           - gen-csharp-http
           - gen-csharp-stj
           - gen-go-http
@@ -340,6 +344,10 @@ jobs:
           - gen-erlang-json
           - gen-express
           - gen-fetch-example
+          - gen-cli
+          - gen-cli-typescript
+          - gen-cli-zod
+          - gen-sdk
           - gen-csharp-http
           - gen-csharp-stj
           - gen-go-http

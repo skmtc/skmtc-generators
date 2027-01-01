@@ -9,8 +9,7 @@ type ToOpenApiDocumentArgs = {
 
 /**
  * The document that the generator reads. Its entry is an OpenAPI operation
- * entry, so the document is always OpenAPI: a GraphQL document never reaches
- * it.
+ * entry, so the document is always OpenAPI.
  */
 export const toOpenApiDocument = ({ context }: ToOpenApiDocumentArgs): OasDocument => {
   const { document } = context

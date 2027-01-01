@@ -4,7 +4,9 @@
   "license": "MIT",
   "exports": "./mod.ts",
   "tasks": {
-    "test": "deno test --allow-env --allow-sys --allow-read --allow-run=deno"
+    "test": "deno test --allow-env --allow-sys --allow-read --allow-run=deno",
+    "test:coverage": "deno test --allow-env --allow-sys --allow-read --allow-run=deno --coverage=coverage",
+    "coverage:report": "deno coverage coverage --lcov --output=coverage.lcov"
   },
   "imports": {
     "@skmtc/core": "jsr:@skmtc/core@0.87.0",

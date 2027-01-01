@@ -1,16 +1,13 @@
 /**
  * Scalar / format → TypeScript type mapping for `gen-typescript`.
  *
- * The mapping is keyed on the `format` field of an `OasString`. Both the
- * OpenAPI side (where `format` is `'date-time'`, `'email'`, etc.) and the
- * GraphQL side (where the SKMTC GraphQL parser puts the scalar's name in
- * `format`, e.g. `'DateTime'`, `'JSON'`) flow through the same map.
+ * The mapping is keyed on the `format` field of an `OasString`, such as
+ * `'date-time'` or `'email'`.
  *
  * Defaults preserve historical OpenAPI behavior — every well-known
  * format-keyed string still resolves to `string`. Unknown format keys
- * (which is how custom GraphQL scalars arrive) resolve to `unknown` so
- * users get a type-checking nudge to configure the mapping rather than
- * silently emitting plain `string`.
+ * resolve to `unknown` so users get a type-checking nudge to configure
+ * the mapping rather than silently emitting plain `string`.
  *
  * The map is module-level mutable state. Code generators are typically
  * invoked once per process so this is safe; if you need parallel
@@ -35,8 +32,7 @@ const defaults: Record<string, string> = {
   'binary': 'Blob',
   'byte': 'string',
   'password': 'string',
-  // SKMTC GraphQL parser uses these for built-in scalars that map to
-  // string at the wire level.
+  // Not a format that OpenAPI defines; kept so `format: id` stays `string`.
   'id': 'string'
 }
 
@@ -54,9 +50,8 @@ export class ScalarTypes {
   #byFormat: Record<string, string> = { ...defaults }
 
   /**
-   * The type of a `format`. A format that is not in the map is `unknown`:
-   * a custom GraphQL scalar arrives so, and `unknown` asks the user to
-   * configure it.
+   * The type of a `format`. A format that is not in the map is `unknown`,
+   * which asks the user to configure it.
    */
   get(format: string): string {
     // `in` would match a key of `Object.prototype`, such as `toString`.
