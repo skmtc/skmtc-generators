@@ -1,5 +1,5 @@
 {
-  "core": "jsr:@skmtc/core@0.81.0",
+  "core": "jsr:@skmtc/core@0.87.0",
   "generators": {
     "gen-arktype": {
       "language": "typescript",
@@ -63,6 +63,34 @@
           "mintlify-llms/specs/docs-munsit-com.json": 0,
           "mintlify-llms/specs/docs-nomos-energy.json": 29
         }
+      }
+    },
+    "gen-cli": {
+      "language": "typescript",
+      "inserts": [
+        "gen-sdk",
+        "gen-typescript",
+        "gen-zod"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 68,
+        "buckets": {
+          "'…' has no letters or digits to name a command with": 1,
+          "'…' is already a command or group here. Rename one of the two with the '…' or '…' setting of its command.": 64,
+          "the option name '…' of '…' is already taken. Give it another name": 22
+        }
+      },
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
+        "fallbackTypes": null
       }
     },
     "gen-csharp-http": {
@@ -1259,6 +1287,29 @@
         "failed": {},
         "fixture": [],
         "compile": [],
+        "fallbackTypes": null
+      }
+    },
+    "gen-sdk": {
+      "language": "typescript",
+      "inserts": [
+        "gen-typescript",
+        "gen-zod"
+      ],
+      "run": {
+        "documents": 119,
+        "failed": 0,
+        "buckets": {}
+      },
+      "compile": null,
+      "coverage": {
+        "subjects": 5,
+        "skipped": [],
+        "rendered": 5,
+        "fallback": [],
+        "failed": {},
+        "fixture": [],
+        "compile": null,
         "fallbackTypes": null
       }
     },

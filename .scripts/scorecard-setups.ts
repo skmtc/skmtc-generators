@@ -219,6 +219,13 @@ export const setups: Record<string, Setup> = {
   'gen-java-http': { settings: java, check: 'java', baseFiles: 'gen-java-http/base-files' },
   // A type is written by the generator that writes the document that links to it.
   'gen-md-types': { standalone: false },
+  // A first run needs no settings. No checker, as for the other TypeScript generators of operations: the output
+  // imports hand-written files in folders (`sdk/lib/`), and a checker copies base files to one folder only.
+  'gen-sdk': {},
+  // It inserts from gen-sdk, which the imports of its `deno.json` name, so it runs alone. A run of the scorecard has
+  // no config, so the run stage also counts each document whose names clash without the enrichment defaults that a
+  // host writes. No checker, as for gen-sdk.
+  'gen-cli': {},
   // `CsStjUnknown` and `CsStjUnion` write `JsonElement`, and a record has it for the keys with no property. A C# text is in double quotes only.
   'gen-csharp-stj': {
     settings: csharp,
