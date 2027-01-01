@@ -1253,33 +1253,24 @@ subject (`context.insert({ projection }).toValue()`, then `add`).
    with the module text a header import gets (`toRenderedModule`). R42 uses
    it for the program's children. `deno check bin.ts` still type-checks
    every child: it follows a dynamic import whose module is a string.
-2. **The project clones gen-zod for request checks.** Stock gen-zod keeps
-   `readOnly` properties, so a required one would refuse a correct request.
-   A request option in gen-zod cannot reach a schema that a generator
-   builds: the schema form of `insert` takes no caller options.
-   So the project clones gen-zod (`.skmtc/cli/gen-zod`, from 0.2.12) and
-   tweaks it for request checks only:
-   - It leaves out `readOnly` properties.
-   - A reference renders `z.lazy(...)` when it is a reference back or
-     inside a cycle, so models that refer to each other across files load
-     in any order. A model referenced back is typed `z.ZodType<T>`, with `T`
-     from the gen-typescript clone. Stock gen-zod crashes the CLI at startup
-     on Cloudflare's recursive schemas, and names TypeScript types that no
-     generator writes.
-   - It targets zod 4. A union renders `z.discriminatedUnion` only when
-     core's `OasUnion.isDiscriminable()` says the discriminator picks each
-     member, and no member renders `.and(z.record(...))`, a `readOnly`
-     discriminator or `z.lazy(...)` (whose type has no discriminator, so
-     `deno check` fails). Else it renders `z.union`.
+2. **The request check uses stock gen-zod and gen-typescript.** The
+   generator inserts the schema of a body from `@skmtc/gen-zod`, and its
+   type from `@skmtc/gen-typescript`. It does not keep clones of them.
+   - A file: `@skmtc/gen-sdk` sets the format `binary` to `z.file()` in
+     gen-zod and to `Blob` in gen-typescript. Each of the two keeps its
+     formats in one map for the process, so the setting applies to each
+     generator of the run. skmtc/skmtc#806 has the change that makes the
+     parser decide which string is a file.
+   - Names: two `refName`s that get one name in camelCase
+     (`stream_watermarkAtUpload`, `stream_watermark_at_upload`) are in one
+     file, and the engine gives the second a counter.
 
-   - A model's name keeps the `refName`'s `_`, and joins words camel style
-     only across `-` and `.`: `aaa_account-id` is `aaa_accountId`. Its file
-     is the `refName` itself. Upstream's camelCase gave 4 pairs of
-     Cloudflare `refName`s one name (`stream_watermarkAtUpload`,
-     `stream_watermark_at_upload`), and 2 commands failed with
-     `Registered definition mismatch`.
+   Open: gen-zod writes one schema for a model, with its `readOnly`
+   properties. A `readOnly` property that is also in `required` refuses a
+   correct request. The command has no option for such a property, so the
+   user cannot send it. skmtc/skmtc#807 has the change: a request form and a
+   response form of a model.
 
-   Open (to examine): whether these choices belong upstream as options.
    A union body that matches no member names the closest member's problems
    (R36, `3578eac`).
 3. **One operation, several commands.** `x-forge-aliases` needs more than one

@@ -1,6 +1,6 @@
 import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
-import { ZodProjection } from '@skmtc/gen-cli-zod'
+import { ZodProjection } from '@skmtc/gen-zod'
 import { ARGS, LIB_REQUEST, SdkCallBase } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { SdkRequest } from './SdkRequest.ts'

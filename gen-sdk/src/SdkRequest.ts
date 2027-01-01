@@ -3,7 +3,7 @@ import { List } from '@skmtc/core/List'
 import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import { OasObject } from '@skmtc/core/OasObject'
 import type { OasOperationProjectionConstructorArgs } from '@skmtc/core/oasOperationTypes'
-import { toTsValue, TsProjection } from '@skmtc/gen-cli-typescript'
+import { toTsValue, TsProjection } from '@skmtc/gen-typescript'
 import { ArgsBody } from './ArgsBody.ts'
 import { ARGS, BODY_ARG, LIB_REQUEST, SdkRequestBase, toArgsName } from './base.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
@@ -50,7 +50,7 @@ export class SdkRequest extends SdkRequestBase {
       )
     // A schema that a generator builds holds no object inside an object. So
     // each kind of parameter, and the body, is in `args` as the type that the
-    // gen-typescript clone writes for it, in place.
+    // gen-typescript writes for it, in place.
     const parameters = groups.reduce<OasObject>(
       (schema, group) =>
         schema.addProperty({

@@ -14,8 +14,8 @@ const { deno, cli } = await writeProject(generated.artifacts, 'gen-cli-naming-')
 Deno.test('the CLI of awkward refNames type-checks', async () => {
   assertNoResultErrors(generated.manifest)
 
-  // The trap: upstream gen-typescript wrote `export type 2fa`, and a file
-  // name with `<` or `:` cannot be written on Windows.
+  // The trap: a type named `2fa` does not compile, and a file name with `<`
+  // or `:` cannot be written on Windows.
   const check = await deno(['check', '--quiet', 'bin.ts'])
 
   assertEquals(check.stderr, '')

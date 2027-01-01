@@ -1,6 +1,6 @@
 /**
- * Body models with awkward refNames, for the model naming of the project's
- * gen-zod and gen-typescript clones. Each model is a union that holds a list
+ * Body models with awkward refNames, for the names that gen-zod and
+ * gen-typescript give them. Each model is a union that holds a list
  * of itself, with no object property on the way, so it renders `z.lazy` and
  * gets both a zod schema and gen-typescript's type for the `z.ZodType<…>`
  * annotation.
@@ -33,25 +33,21 @@ const toNamingDocument = (refNames: string[], name: string): OpenAPIV3.Document 
     },
   }, name)
 
-/** Each refName with the file, schema name and type name the clones give it. */
-export const namedModels = [
-  // A name cannot start with a digit; the type gets `Type`, as capitalizing
-  // changes nothing and the schema and type share one file.
-  { refName: '2fa', file: '2fa', schema: '_2fa', type: '_2faType' },
-  { refName: '_user', file: '_user', schema: '_user', type: '_userType' },
+/** The refNames of the document. */
+const refNames = [
+  // A name cannot start with a digit.
+  '2fa',
+  '_user',
   // A reserved word.
-  { refName: 'class', file: 'class', schema: 'classValue', type: 'Class' },
-  // Both in Cloudflare's document: upstream's camelCase gave them one name.
-  { refName: 'stream_watermarkAtUpload', file: 'stream_watermarkAtUpload', schema: 'stream_watermarkAtUpload', type: 'Stream_watermarkAtUpload' },
-  { refName: 'stream_watermark_at_upload', file: 'stream_watermark_at_upload', schema: 'stream_watermark_at_upload', type: 'Stream_watermark_at_upload' },
+  'class',
+  // Both in Cloudflare's document: camelCase gives them one name, and the engine gives the second a counter.
+  'stream_watermarkAtUpload',
+  'stream_watermark_at_upload',
   // Outside what OpenAPI allows in a component name, but found in documents.
-  { refName: 'Pet<T>', file: 'Pet_T_', schema: 'petT', type: 'PetT' },
-  { refName: 'with:colon', file: 'with_colon', schema: 'withColon', type: 'WithColon' },
-  { refName: 'Foo Bar', file: 'Foo_Bar', schema: 'fooBar', type: 'FooBar' },
-  { refName: 'größe', file: 'größe', schema: 'größe', type: 'Größe' },
+  'Pet<T>',
+  'with:colon',
+  'Foo Bar',
+  'größe',
 ]
 
-export const namingDocument = toNamingDocument(namedModels.map(({ refName }) => refName), 'namingDocument')
-
-/** Two refNames whose files differ only in case. */
-export const caseClashDocument = toNamingDocument(['Foo', 'foo'], 'caseClashDocument')
+export const namingDocument = toNamingDocument(refNames, 'namingDocument')

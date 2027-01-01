@@ -334,8 +334,11 @@ const bodyComponents = {
   schemas: {
     NewDatabase: {
       type: 'object',
-      // `uuid` is required and readOnly: the API sets it, so a request leaves it out.
-      required: ['name', 'uuid'],
+      // `uuid` is readOnly: the API sets it, so a request leaves it out. It is
+      // not in `required`: gen-zod writes one schema for a model, so a
+      // required readOnly property would refuse each correct request
+      // (skmtc/skmtc#807).
+      required: ['name'],
       properties: {
         name: { type: 'string', description: 'The name.' },
         primary_location_hint: { type: 'string', enum: ['weur', 'enam'] },

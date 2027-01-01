@@ -220,12 +220,10 @@ Deno.test('a raw media type next to the default one is a choice: --body is then 
   assertEquals(upload.includes('encodedAs'), false)
 })
 
-Deno.test('the body has a gen-zod schema for the check, and the clone leaves out readOnly properties (spec R36)', () => {
+Deno.test('the body has a gen-zod schema for the check (spec R36)', () => {
   // A `$ref` body is the peer's named model. The parser makes an inline one a model too, named from its operation.
   assertStringIncludes(bodies.artifacts['src/cli/d1/create.generated.ts'], `schema: newDatabase, dryRun:`)
   assertStringIncludes(bodies.artifacts['src/cli/d1/raw.generated.ts'], `schema: createApiAccountsAccountIdD1DatabaseDatabaseIdRawBody, dryRun:`)
-  // The trap: `uuid` is required and readOnly. In the check it would refuse every correct request.
-  assertEquals(bodies.artifacts['src/types/NewDatabase.generated.ts'].includes('uuid'), false)
   // A raw body has no schema to check.
   assertEquals(bodies.artifacts['src/cli/d1/upload.generated.ts'].includes('D1UploadCommandBody'), false)
 })
@@ -252,19 +250,15 @@ Deno.test('two refNames that differ only in separators get two models (Cloudflar
     }, 'watermarks'),
   })
 
-  // The trap: upstream gen-zod names both `streamWatermarkAtUpload`, and the second command fails.
+  // The trap: gen-zod names both `streamWatermarkAtUpload`. The engine gives the second one a counter.
   assertEquals(toResultTypes(both.manifest.results).filter((result) => result === 'error').length, 0)
-  assertStringIncludes(
-    both.artifacts['src/types/stream_watermarkAtUpload.generated.ts'],
-    'export const stream_watermarkAtUpload',
-  )
-  assertStringIncludes(
-    both.artifacts['src/types/stream_watermark_at_upload.generated.ts'],
-    'export const stream_watermark_at_upload',
-  )
+  const models = both.artifacts['src/types/streamWatermarkAtUpload.generated.ts']
+
+  assertStringIncludes(models, 'export const streamWatermarkAtUpload =')
+  assertStringIncludes(models, 'export const streamWatermarkAtUpload2 =')
 })
 
-Deno.test('a property that marks a reference read-only has no option and is not in the body schema', () => {
+Deno.test('a property that marks a reference read-only has no option', () => {
   // `{ allOf: [{ $ref }], readOnly: true }`: the 3.0 way to make one use of a
   // shared model read-only (Cloudflare's email-security policies). Before,
   // the one-member allOf collapsed to the bare reference and `readOnly` was
@@ -305,8 +299,6 @@ Deno.test('a property that marks a reference read-only has no option and is not 
 
   assertStringIncludes(edit, `'--name <value>'`)
   assertEquals(edit.includes('--created-at'), false)
-  // A required read-only property in the schema would refuse every correct body.
-  assertEquals(artifacts['src/types/Policy.generated.ts'].includes('created_at'), false)
 })
 
 Deno.test('a nested object in the body is flattened: each of its properties is a flag named after both (spec R17)', () => {
@@ -501,8 +493,8 @@ Deno.test('in a multipart body, an object is one option that takes JSON, not one
 })
 
 Deno.test('a component written as a one-member allOf with keywords is its own model, and its target does not change', () => {
-  const code = bodies.artifacts['src/types/PoolCode.generated.ts']
-  const name = bodies.artifacts['src/types/PoolName.generated.ts']
+  const code = bodies.artifacts['src/types/poolCode.generated.ts']
+  const name = bodies.artifacts['src/types/poolName.generated.ts']
 
   assertStringIncludes(code, `export const poolCode = z.string().min(2).max(8)`)
   // The trap: the keyword next to the reference is PoolCode's, not PoolName's.

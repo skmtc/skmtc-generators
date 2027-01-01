@@ -511,7 +511,7 @@ Deno.test({
   fn: async () => {
     received.length = 0
 
-    // `name` is required. The trap: `uuid` is required too, but readOnly, so its absence is fine.
+    // `name` is required.
     const noName = await cli(['d1', 'create', 'acc', '--token', 't0', '--base-url', baseUrl], token)
     const wrongType = await cli(['d1', 'create', 'acc', '--body', '{"name":5}', '--base-url', baseUrl], token)
     // A union body that matches no member, from --body.

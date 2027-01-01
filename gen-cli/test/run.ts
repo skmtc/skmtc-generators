@@ -1,8 +1,8 @@
 import { type ClientSettings, StackTrail, toArtifacts, toEnrichmentDefaults } from '@skmtc/core'
 import type { OpenAPIV3 } from 'openapi-types'
 import sdkEntry from '@skmtc/gen-sdk'
-import typescriptEntry from '@skmtc/gen-cli-typescript'
-import zodEntry from '@skmtc/gen-cli-zod'
+import typescriptEntry from '@skmtc/gen-typescript'
+import zodEntry from '@skmtc/gen-zod'
 import commanderEntry from '../mod.ts'
 
 export const id = '@skmtc/gen-cli'

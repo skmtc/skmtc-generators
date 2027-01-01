@@ -39,8 +39,9 @@ const document = toDocumentObject({
           type: literal('group'),
           operator: { type: 'string', enum: ['and', 'or'] },
           conditions: { type: 'array', items: { $ref: '#/components/schemas/Condition' } },
-          // Keywords next to a reference that add a property: both clones
-          // render the site inline, or Group's z.ZodType<Group> does not check.
+          // Keywords next to a reference that add a property: gen-zod and
+          // gen-typescript both write the model by name, so Group's
+          // z.ZodType<Group> checks.
           owner: {
             allOf: [{ $ref: '#/components/schemas/Owner' }],
             required: ['email'],
@@ -64,9 +65,6 @@ const { deno, cli } = await writeProject(generated.artifacts, 'gen-cli-cycle-')
 
 Deno.test('the cycle CLI type-checks', async () => {
   assertNoResultErrors(generated.manifest)
-  // gen-typescript types the site as gen-zod renders it: the model by name,
-  // with the properties the site adds.
-  assertStringIncludes(generated.artifacts['src/types/Group.generated.ts'], `owner?: Owner & {email: string} | undefined`)
 
   const check = await deno(['check', '--quiet', 'bin.ts'])
 

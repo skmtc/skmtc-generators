@@ -1,7 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { TypeSystemValue } from '@skmtc/core/TypeSystem'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
-import { toTsValue } from '@skmtc/gen-cli-typescript'
+import { toTsValue } from '@skmtc/gen-typescript'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import type { BodySchema } from './OperationBody.ts'
 
@@ -16,7 +16,7 @@ type ArgsBodyArgs = {
 
 /**
  * The type of `body` in `args`: what the schema of the body says, as the
- * gen-typescript clone writes it. When the body has a raw media type as
+ * gen-typescript writes it. When the body has a raw media type as
  * well, a caller can give bytes in its place: `NewScript | Blob`.
  */
 export class ArgsBody extends TsSnippet {

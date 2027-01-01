@@ -50,14 +50,14 @@ Deno.test('every operation with no body, or a body the SDK can encode, has a fil
     'src/sdk/updateApiDatabasesDatabaseIdLabels.generated.ts',
     'src/sdk/updateApiDatabasesDatabaseIdNote.generated.ts',
     // The parser makes each inline object of a body or a response a model, named from its operation.
-    'src/types/CreateApiDatabasesDatabaseIdImportBody.generated.ts',
-    'src/types/CreateApiTokensBody.generated.ts',
-    'src/types/CreateApiTokensRefreshBody.generated.ts',
-    'src/types/Database.generated.ts',
-    'src/types/GetApiDatabasesResponse.generated.ts',
-    'src/types/NewDatabase.generated.ts',
-    'src/types/PatchApiDatabasesDatabaseIdNameBody.generated.ts',
-    'src/types/UpdateApiDatabasesDatabaseIdLabelsBody.generated.ts',
+    'src/types/createApiDatabasesDatabaseIdImportBody.generated.ts',
+    'src/types/createApiTokensBody.generated.ts',
+    'src/types/createApiTokensRefreshBody.generated.ts',
+    'src/types/database.generated.ts',
+    'src/types/getApiDatabasesResponse.generated.ts',
+    'src/types/newDatabase.generated.ts',
+    'src/types/patchApiDatabasesDatabaseIdNameBody.generated.ts',
+    'src/types/updateApiDatabasesDatabaseIdLabelsBody.generated.ts',
   ])
   assertEquals(JSON.stringify(manifest.results).includes('"error"'), false)
 })
@@ -67,7 +67,7 @@ Deno.test('a multipart body is a form, and a binary property of it is a Blob', a
 
   assertStringIncludes(upload, `body: CreateApiDatabasesDatabaseIdImportBody`)
   assertStringIncludes(
-    await toFormatted(artifacts['src/types/CreateApiDatabasesDatabaseIdImportBody.generated.ts']),
+    await toFormatted(artifacts['src/types/createApiDatabasesDatabaseIdImportBody.generated.ts']),
     `export type CreateApiDatabasesDatabaseIdImportBody = { file: Blob; label?: string | undefined }`,
   )
   assertStringIncludes(upload, `body: multipartBody(args.body),`)
@@ -172,7 +172,7 @@ Deno.test('a body that the document gives no schema is sent: any value as JSON, 
   assertStringIncludes(ping, `body: jsonBody(args.body),`)
   assertStringIncludes(
     await toFormatted(loose.artifacts['src/sdk/createApiPoke.generated.ts']),
-    `export type CreateApiPokeRequestArgs = { body: Record<string, unknown> }`,
+    `export type CreateApiPokeRequestArgs = { body: { [key: string]: unknown } }`,
   )
 })
 
@@ -181,7 +181,7 @@ Deno.test('with several media types the JSON one is sent, also when it is not th
 
   assertStringIncludes(refresh, `body: CreateApiTokensRefreshBody`)
   assertStringIncludes(
-    await toFormatted(artifacts['src/types/CreateApiTokensRefreshBody.generated.ts']),
+    await toFormatted(artifacts['src/types/createApiTokensRefreshBody.generated.ts']),
     `export type CreateApiTokensRefreshBody = { json_token?: string | undefined }`,
   )
   assertStringIncludes(refresh, `body: jsonBody(args.body),`)
@@ -192,7 +192,7 @@ Deno.test('a response the document names is read with the model of that name', a
     await toFile('getApiDatabasesDatabaseId'),
     `import { type ApiClient, type ApiRequest, buildRequest, readJson, segment, sendRequest } from '@/sdk/lib/request.ts'
 import { api } from '@/sdk/api.generated.ts'
-import { database } from '@/types/Database.generated.ts'
+import { database } from '@/types/database.generated.ts'
 
 export type GetApiDatabasesDatabaseIdRequestArgs = { path: { database_id: string } }
 
@@ -217,9 +217,9 @@ Deno.test('query and header parameters keep their style, and an inline response 
 
   assertStringIncludes(file, `query: [joined('tag', args.query.tag), exploded('page', args.query.page)],`)
   assertStringIncludes(file, `headers: [header('X-Trace-Id', args.headers['X-Trace-Id'])],`)
-  assertStringIncludes(file, `import { getApiDatabasesResponse } from '@/types/GetApiDatabasesResponse.generated.ts'`)
+  assertStringIncludes(file, `import { getApiDatabasesResponse } from '@/types/getApiDatabasesResponse.generated.ts'`)
   assertStringIncludes(
-    await toFormatted(artifacts['src/types/GetApiDatabasesResponse.generated.ts']),
+    await toFormatted(artifacts['src/types/getApiDatabasesResponse.generated.ts']),
     `export const getApiDatabasesResponse = z.object({ result: z.array(database) })`,
   )
   assertStringIncludes(file, `return getApiDatabasesResponse.parse(await readJson(response))`)
