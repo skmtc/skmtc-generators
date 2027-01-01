@@ -1,6 +1,6 @@
 {
-  "functions": 55,
-  "mean": 2.4,
+  "functions": 59,
+  "mean": 2.34,
   "max": 7,
   "over": 0,
   "router": {
@@ -8,7 +8,7 @@
     "score": 17
   },
   "outsideClass": {
-    "allowed": 8,
+    "allowed": 9,
     "other": [
       "Zod.ts: appliesDefaults",
       "Zod.ts: toDefaultValue",
@@ -19,6 +19,9 @@
       "deferred.ts: isCyclic",
       "deferred.ts: isDeferred",
       "discriminated.ts: isTypedAsOption",
+      "formats.ts: getFormatSchema",
+      "formats.ts: resetCustomFormats",
+      "formats.ts: setCustomFormats",
       "withNullable.ts: withNullable",
       "withOptional.ts: withOptional"
     ]

@@ -11,4 +11,5 @@ export * from "./src/ZodInteger.ts";
 export * from "./src/ZodBoolean.ts";
 export * from "./src/ZodVoid.ts";
 export * from "./src/ZodUnknown.ts";
-export { zodEntry as default, zodProjections } from "./src/mod.ts";
+export { zodEntry as default, toZodEntry, zodProjections, type ZodEntryOptions } from "./src/mod.ts";
+export { resetCustomFormats, setCustomFormats } from "./src/formats.ts";
