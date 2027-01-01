@@ -10,11 +10,18 @@ type CliWordsArgs = {
  * A name as lower-case words, so that it has one spelling in each casing.
  *
  * Words split at `-`, `_`, other characters that are not letters or digits,
- * and at two changes of case. One is where a lower-case letter or a digit
- * meets a capital: `getByID` is `get by id`, `ipv4Cidr` is `ipv4 cidr`. The
- * other is in a run of capitals, before a capital that starts a word of
- * three letters or more: `hideIPAddress` is `hide ip address`. A shorter
- * end stays with the run: `signedURLs` is `signed urls`, `IPv6` is `ipv6`.
+ * and at three changes of case:
+ *
+ * - Where a lower-case letter meets a capital: `getByID` is `get by id`.
+ * - Where a digit meets a capital that starts a word: `ipv4Cidr` is
+ *   `ipv4 cidr`. A capital with no lower-case letter after it stays:
+ *   `require2FA` is `require2fa`.
+ * - After a run of two capitals or more, before a capital that starts a
+ *   word: `hideIPAddress` is `hide ip address`, `getDNSByName` is
+ *   `get dns by name`. One capital is not a run: `OAuth` is `oauth`. A
+ *   plural and a version are not words: `signedURLs` is `signed urls`,
+ *   `TLSv1` is `tlsv1`.
+ *
  * A digit stays with the word before it: `x1b` is one word.
  */
 export class CliWords {
@@ -29,7 +36,11 @@ export class CliWords {
   constant: string
 
   constructor({ text }: CliWordsArgs) {
-    const spaced = text.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z]{2,})/g, '$1 $2')
+    const spaced = text
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/(\d)([A-Z][a-z])/g, '$1 $2')
+      // Not before a plural (`URLs`) or a version (`TLSv1`).
+      .replace(/([A-Z]{2,})([A-Z](?!s(?![a-z])|v\d)[a-z])/g, '$1 $2')
 
     // One `-` between two words, and none before the first or after the last.
     this.kebab = spaced.replace(/[^A-Za-z\d]+/g, '-').replace(/^-|-$/g, '').toLowerCase()

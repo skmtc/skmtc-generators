@@ -177,16 +177,23 @@ name. This generator makes both from method and path (G4).
   kebab-case.
 - **R2** One rule splits each name into words: a command, a group, an option
   from a wire name and a rename. Words split at `-`, `_`, other characters
-  that are not letters or digits, and at two changes of case. One is where a
-  lower-case letter or a digit meets a capital: `getByID` is `get-by-id`,
-  `ipv4Cidr` is `ipv4-cidr`. The other is in a run of capitals, before a
-  capital that starts a word of three letters or more: `hideIPAddress` is
-  `hide-ip-address`. A shorter end stays with the run: `signedURLs` is
-  `signed-urls`, `IPv6` is `ipv6`. A digit stays with the word before it. All
-  words are lower case. This differs from Forge `Name`, which also splits
-  before a word of two letters (`signed-ur-ls`), and from cf's options, which
-  do not split after a digit or in a run of capitals (`ipv4cidr`,
-  `hide-ipaddress`).
+  that are not letters or digits, and at three changes of case:
+  - Where a lower-case letter meets a capital: `getByID` is `get-by-id`.
+  - Where a digit meets a capital that starts a word: `ipv4Cidr` is
+    `ipv4-cidr`. A capital with no lower-case letter after it stays:
+    `require2FA` is `require2fa`.
+  - After a run of two capitals or more, before a capital that starts a
+    word: `hideIPAddress` is `hide-ip-address`, `getDNSByName` is
+    `get-dns-by-name`. One capital is not a run: `OAuth` is `oauth`, `ETag`
+    is `etag`. A plural and a version are not words: `signedURLs` is
+    `signed-urls`, `TLSv1` is `tlsv1`.
+
+  A digit stays with the word before it. All words are lower case. This
+  differs from Forge `Name`, which splits a plural (`signed-ur-ls`) and after
+  one capital (`o-auth`), and from cf's options, which do not split after a
+  digit or in a run of capitals (`ipv4cidr`, `hide-ipaddress`). A name that
+  the rule cannot know takes a `name` setting: `matchSNItoHost` is
+  `match-sn-ito-host` by the rule.
 - **R3** The group path and the command name follow R0: the subject
   enrichment (`group`, `name`), then method and path (§5.2). `group` is a
   dotted string: `d1.time-travel`.
@@ -1242,8 +1249,8 @@ subject (`context.insert({ projection }).toValue()`, then `add`).
    and one has four (`workflows instances pause`, `resume`, `terminate`,
    `restart`, each with its own `status`).
 4. **Variants.** CLI names come from words, not from identifiers. So a second
-   variant of an operation has the same command path as `main` and fails
-   (R5). v1 supports the `main` variant only.
+   variant with no `name` and no `group` of its own has the same command
+   path as `main`, and the run fails (R5).
 
 ## 9. Milestones
 

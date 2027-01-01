@@ -1,6 +1,5 @@
 /**
- * One rule splits a wire name and a rename into words (spec R2): a run of
- * capitals splits only before a word of three letters or more.
+ * One rule splits a wire name and a rename into words (spec R2).
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { run } from './run.ts'
@@ -23,6 +22,10 @@ const document = toDocumentObject({
                 properties: {
                   requireSignedURLs: { type: 'boolean' },
                   ipv4Cidr: { type: 'string' },
+                  enableOAuth: { type: 'boolean' },
+                  require2FA: { type: 'boolean' },
+                  findByIDOrName: { type: 'string' },
+                  TLSv1: { type: 'boolean' },
                   httpConfig: { type: 'object', properties: { maxURLLength: { type: 'integer' } } },
                   signed: { type: 'string' },
                 },
@@ -53,6 +56,16 @@ Deno.test('a flag from a wire name splits at a capital after a digit, and in a r
 Deno.test('a plural of capitals stays one word', () => {
   assertStringIncludes(upload, `'--require-signed-urls'`)
   assertEquals(upload.includes('--require-signed-ur-ls'), false)
+})
+
+Deno.test('one capital is not a run, and a capital after a digit with no lower-case letter stays', () => {
+  assertStringIncludes(upload, `'--enable-oauth'`)
+  assertStringIncludes(upload, `'--require2fa'`)
+})
+
+Deno.test('a word of two letters after a run of capitals is a word, and a version is not', () => {
+  assertStringIncludes(upload, `'--find-by-id-or-name <value>'`)
+  assertStringIncludes(upload, `'--tlsv1'`)
 })
 
 Deno.test('a flag from a rename splits by the same rule', () => {

@@ -199,8 +199,6 @@ type CliRequestBodyArgs = {
  * fields.
  */
 export class CliRequestBody {
-  /** Whether the operation has a body at all. */
-  present: boolean
   /**
    * The media types the command can send (spec R20): the default one, each
    * other that is built from the same input, and `raw`.
@@ -251,7 +249,6 @@ export class CliRequestBody {
       // No body, or a body with no media type the CLI can build.
       .valueOr(NO_CONTENT)
 
-    this.present = !media.requestBody.isNothing()
     const rawDefault = media.sent.map(({ kind }) => kind === 'raw').valueOr(false)
 
     this.raw = media.raw

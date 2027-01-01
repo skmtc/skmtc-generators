@@ -17,7 +17,11 @@ const bucket = '/accounts/{account_id}/r2/buckets/{bucket_name}'
 const keyedDocument = toDocumentObject({
   openapi: '3.0.3',
   info: { title: 'Keyed fixture', version: '1' },
-  'x-forge-commands': { r2: { description: 'R2 from a key.' } },
+  'x-forge-commands': {
+    r2: { description: 'R2 from a key.' },
+    'accounts.r2': { description: 'R2 from a key.' },
+    'accounts r2': { description: 'R2 from a key.' },
+  },
   paths: {
     [buckets]: {
       get: {
@@ -117,9 +121,11 @@ Deno.test('a run reads no key of the document: with no settings, method and path
 
   // The trap: each key below would change its command if a run read it.
   assertEquals(artifacts['src/cli/accounts/r2/buckets/index.generated.ts'].includes('hidden: true'), false)
-  assertEquals(artifacts['src/cli/accounts/r2/index.generated.ts'].includes('R2 from a key.'), false)
+  assertEquals(Object.values(artifacts).some((text) => text.includes('R2 from a key.')), false)
   assertStringIncludes(list, "new Command('list')")
-  assertEquals(create.includes('--force,'), false)
+  // A confirmation would add the prompt and the option `-f, --force`.
+  assertEquals(create.includes('confirmRequest'), false)
+  assertEquals(create.includes('-f, --force'), false)
   assertStringIncludes(create, `'--jurisdiction <value>'`)
   assertStringIncludes(remove, `'<bucket-name>'`)
   assertEquals(remove.includes('withSecrets'), false)
