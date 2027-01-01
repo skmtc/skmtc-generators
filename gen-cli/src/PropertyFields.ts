@@ -9,8 +9,8 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import { match } from 'ts-pattern'
-import { toDottedName } from './base.ts'
-import { CliFieldName, CliPropertyField, ValueShape } from './CliField.ts'
+import { toDottedName, toFieldWords } from './base.ts'
+import { CliPropertyField, ValueShape } from './CliField.ts'
 import { type CliNegation, CliOption } from './CliOption.ts'
 import type { CliWords } from './CliWords.ts'
 import type { PropertyOverride } from './enrichments.ts'
@@ -147,7 +147,7 @@ export class PropertyOptions extends TsSnippet {
 
     const children = flattened.map((object) => {
       // The same rule as the name of a field option: the override's name, else the wire name.
-      const { words } = new CliFieldName({ wire: name, rename: override.map(({ name }) => name), prefix })
+      const words = toFieldWords({ wire: name, rename: override.map(({ name }) => name), prefix })
 
       return Object.entries(object.properties).map(([childName, child]) =>
         new PropertyOptions({

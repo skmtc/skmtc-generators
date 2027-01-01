@@ -893,7 +893,7 @@ Built in M0 and M1:
 | `ProgramSettings` | value class | Applies the generator enrichment over `ProgramDocument`: the `info`. `<PREFIX>` comes from `ApiDocument` of `@skmtc/gen-sdk` | not rendered |
 | `GroupCatalog` | value class | Every group's help, by the key of its `GroupPath`, from the `groups` enrichment (R37). Built once, by the program | not rendered |
 | `CommandAbout`, `GroupAbout` | value classes | The summary, the description and the line in the parent's help of a command; the description and epilogue of a group. Each text is `''` when there is none | not rendered |
-| `CliField` | value class | One field with its overrides (R0): `CliParameterField` over `ParameterDocument`, or `CliPropertyField`. `SchemaDocument` reads the field's schema, and `CliFieldName` its option name | not rendered |
+| `CliField` | value class | One field with its overrides (R0): `CliParameterField` over `ParameterDocument`, or `CliPropertyField`. `SchemaDocument` reads the field's schema. The option name is `toFieldWords` of `base.ts` | not rendered |
 | `CommandInputs` | value class | The command's parameters, less the ones that the program fills (R8, R8a); the check that no option name is taken two times (R15); the positionals (R7) and the options (R10 to R13, R17) | not rendered |
 | `CommandFields` | value class | The fields of a command, in order, and the option names that no field can have. The enrichment defaults and a run both read it | not rendered |
 | `ClashNames` | value class | The `name` that the enrichment defaults give to each option whose own name is taken (R15) | not rendered |

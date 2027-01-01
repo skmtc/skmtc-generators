@@ -1,8 +1,10 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
+import type { Maybe } from '@skmtc/core/Nothing'
 import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { sanitizeIdentifier, toTsIndexBase, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
+import { CliWords } from './CliWords.ts'
 import { CommandPlace, type ParentPath } from './CommandPlace.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { CLI_ROOT, PROGRAM_FILE, PROGRAM_IDENTIFIER } from './paths.ts'
@@ -20,6 +22,31 @@ type ToDottedNameArgs = {
  * levels.
  */
 export const toDottedName = ({ parent, name }: ToDottedNameArgs): string => `${parent}.${name}`
+
+/** Arguments for {@link toFieldWords}. */
+type ToFieldWordsArgs = {
+  /** The name on the wire: a parameter's name, or a body property's own name. */
+  wire: string
+  /** The name an override gives. */
+  rename: Maybe<string>
+  /** The flag words of the object a nested body property is in: `location`. `nothing` for a parameter and a top-level property. */
+  prefix: Maybe<CliWords>
+}
+
+/**
+ * The name of a field's option. As cf: a wire name splits as a flag, a rename
+ * as Forge's names do. A nested body property adds its words to the
+ * object's: `--location-lat`.
+ */
+export const toFieldWords = ({ wire, rename, prefix }: ToFieldWordsArgs): CliWords => {
+  const own = rename.valueOr(wire)
+
+  return new CliWords({
+    // A `-` is between two words, as a space is.
+    text: prefix.map(({ kebab }) => `${kebab}-${own}`).valueOr(own),
+    split: rename.isNothing() ? 'flag' : 'forge',
+  })
+}
 
 /** `<database-id>`: the name of a positional, as the help of a command and a message about it have it. */
 export const toPlaceholder = (name: string): string => `<${name}>`

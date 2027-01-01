@@ -4,7 +4,8 @@ import type { CustomValue } from '@skmtc/core/CustomValue'
 import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { match, P } from 'ts-pattern'
-import { CliWords } from './CliWords.ts'
+import { toFieldWords } from './base.ts'
+import type { CliWords } from './CliWords.ts'
 import {
   type FromFile,
   NO_PARAMETER_OVERRIDE,
@@ -110,35 +111,6 @@ export class CliField {
   }
 }
 
-/** Arguments for {@link CliFieldName}. */
-type CliFieldNameArgs = {
-  /** The name on the wire: a parameter's name, or a body property's own name. */
-  wire: string
-  /** The name an override gives. */
-  rename: Maybe<string>
-  /** The flag words of the object a nested body property is in: `location`. `nothing` for a parameter and a top-level property. */
-  prefix: Maybe<CliWords>
-}
-
-/**
- * The name of a field's option. As cf: a wire name splits as a flag, a rename
- * as Forge's names do. A nested body property adds its words to the
- * object's: `--location-lat`.
- */
-export class CliFieldName {
-  words: CliWords
-
-  constructor({ wire, rename, prefix }: CliFieldNameArgs) {
-    const own = rename.valueOr(wire)
-
-    this.words = new CliWords({
-      // A `-` is between two words, as a space is.
-      text: prefix.map(({ kebab }) => `${kebab}-${own}`).valueOr(own),
-      split: rename.isNothing() ? 'flag' : 'forge',
-    })
-  }
-}
-
 /** Arguments for {@link SchemaDocument}. */
 type SchemaDocumentArgs = {
   /** A parameter's or a body property's schema, resolved. */
@@ -220,11 +192,6 @@ export class CliParameterField extends CliField {
   constructor({ parameter, override: given, subject }: CliParameterFieldArgs) {
     const override = given.valueOr(NO_PARAMETER_OVERRIDE)
     const document = new ParameterDocument({ parameter })
-    const name = new CliFieldName({
-      wire: parameter.name,
-      rename: override.name,
-      prefix: nothing,
-    })
     const required = override.required.valueOr(document.required)
 
     super({
@@ -232,7 +199,7 @@ export class CliParameterField extends CliField {
       wirePath: [parameter.name],
       group: nothing,
       location: document.location,
-      name: name.words,
+      name: toFieldWords({ wire: parameter.name, rename: override.name, prefix: nothing }),
       short: override.short,
       description: override.description.or(document.description),
       required,
@@ -317,11 +284,6 @@ export class CliPropertyField extends CliField {
     const override = given.valueOr(NO_PROPERTY_OVERRIDE)
     const document = new SchemaDocument({ schema })
     const shape = new ValueShape({ schema })
-    const name = new CliFieldName({
-      wire: own,
-      rename: override.name,
-      prefix,
-    })
     // Spec R17d, as cf: only a top-level string, number or list of them can be a positional.
     const positional = override.positional.valueOr(false) && path.length === 1 && shape.positional
 
@@ -330,7 +292,7 @@ export class CliPropertyField extends CliField {
       wirePath: path,
       group: prefix.map(({ kebab }) => kebab),
       location: 'body',
-      name: name.words,
+      name: toFieldWords({ wire: own, rename: override.name, prefix }),
       short: override.short,
       description: override.description.or(document.description),
       required: override.required.valueOr(required),
