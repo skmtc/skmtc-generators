@@ -18,6 +18,8 @@
  *   valid JSON Schema `uuid`.
  * - `duration`, `uri-template`, `uri-reference`: arktype has no keyword for
  *   them.
+ * - `binary`: the content of a file, which gen-zod checks with `z.file()`.
+ *   It is not a string, so no `string` keyword checks it.
  *
  * Each keyword here is in arktype 2.2.3, the arktype the typecheck task holds.
  *

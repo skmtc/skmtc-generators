@@ -1,3 +1,3 @@
 import { z } from "zod";
 
-export const getApiCakesCakeIdPhotoResponse = z.string();
+export const getApiCakesCakeIdPhotoResponse = z.file();

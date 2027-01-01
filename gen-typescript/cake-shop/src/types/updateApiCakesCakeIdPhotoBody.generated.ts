@@ -1,1 +1,1 @@
-export type UpdateApiCakesCakeIdPhotoBody = { file: string; caption?: string | undefined };
+export type UpdateApiCakesCakeIdPhotoBody = { file: Blob; caption?: string | undefined };

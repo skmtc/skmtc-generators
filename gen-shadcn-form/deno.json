@@ -1,11 +1,11 @@
 {
   "name": "@skmtc/gen-shadcn-form",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "imports": {
-    "@skmtc/gen-shadcn-select": "jsr:@skmtc/gen-shadcn-select@0.7.1",
-    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.5.1",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.5.1",
-    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.9.1",
+    "@skmtc/gen-shadcn-select": "jsr:@skmtc/gen-shadcn-select@0.8.0",
+    "@skmtc/gen-tanstack-query-supabase-zod": "jsr:@skmtc/gen-tanstack-query-supabase-zod@0.6.0",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.6.0",
+    "@skmtc/gen-zod": "jsr:@skmtc/gen-zod@0.10.0",
     "@skmtc/core": "jsr:@skmtc/core@0.87.0",
     "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.23.0"
   },

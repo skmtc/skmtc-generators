@@ -4,8 +4,9 @@
  * The mapping is keyed on the `format` field of an `OasString`, such as
  * `'date-time'` or `'email'`.
  *
- * Defaults preserve historical OpenAPI behavior — every well-known
- * format-keyed string still resolves to `string`. Unknown format keys
+ * By default every well-known format-keyed string resolves to `string`,
+ * but for `binary`: that is the content of a file, so it resolves to
+ * `Blob`, which a `File` also is. Unknown format keys
  * resolve to `unknown` so users get a type-checking nudge to configure
  * the mapping rather than silently emitting plain `string`.
  *
@@ -29,7 +30,8 @@ const defaults: Record<string, string> = {
   'hostname': 'string',
   'ipv4': 'string',
   'ipv6': 'string',
-  'binary': 'string',
+  // The content of a file. gen-zod checks it with `z.file()`.
+  'binary': 'Blob',
   'byte': 'string',
   'password': 'string',
   // Not a format that OpenAPI defines; kept so `format: id` stays `string`.

@@ -1,10 +1,10 @@
 {
   "name": "@skmtc/gen-express",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "exports": "./mod.ts",
   "imports": {
-    "@skmtc/gen-valibot": "jsr:@skmtc/gen-valibot@0.6.1",
-    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.5.1",
+    "@skmtc/gen-valibot": "jsr:@skmtc/gen-valibot@0.7.0",
+    "@skmtc/gen-typescript": "jsr:@skmtc/gen-typescript@0.6.0",
     "@skmtc/core": "jsr:@skmtc/core@0.87.0",
     "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.23.0"
   },

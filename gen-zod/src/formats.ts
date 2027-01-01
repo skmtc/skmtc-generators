@@ -15,6 +15,12 @@
  * | `uuid`      | `z.guid()`                          |
  * | `ipv4`      | `z.ipv4()`                          |
  * | `ipv6`      | `z.ipv6()`                          |
+ * | `binary`    | `z.file()`                          |
+ *
+ * `binary` is the content of a file, and not a string: `z.file()` takes a
+ * `File`, which gen-typescript types as a `Blob`. It refuses a `Blob` that
+ * is not a `File`, such as the result of `response.blob()`. The other three
+ * generators leave it a string.
  *
  * Every other format stays `z.string()`. Some of them on purpose:
  *
@@ -42,4 +48,5 @@ export const formatSchemas: ReadonlyMap<string, string> = new Map([
   ['uuid', 'z.guid()'],
   ['ipv4', 'z.ipv4()'],
   ['ipv6', 'z.ipv6()'],
+  ['binary', 'z.file()'],
 ])

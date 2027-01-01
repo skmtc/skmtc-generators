@@ -309,18 +309,19 @@ with no keyword next to the `oneOf` that changes it. `Animal` is then
 ### String formats
 
 A string with one of these formats is `string`: `date-time`, `date`, `time`,
-`email`, `uri`, `url`, `uuid`, `hostname`, `ipv4`, `ipv6`, `binary`, `byte`,
-`password` and `id`. A string with any other format, such as `duration`, is
+`email`, `uri`, `url`, `uuid`, `hostname`, `ipv4`, `ipv6`, `byte`,
+`password` and `id`. A string with the format `binary` is the content of a
+file, so it is `Blob`. A string with any other format, such as `duration`, is
 `unknown`, so that you see it and choose its type.
 
 To choose the type of a format,
 [clone the generator](#change-what-it-writes) and give `scalars` to the entry
-in `src/mod.ts`. For example, this makes a file upload a `Blob` and a date a
-`Date`:
+in `src/mod.ts`. For example, this makes a date a `Date` and a duration a
+`string`:
 
 ```ts
 export const typescriptEntry = toTypescriptEntry({
-  scalars: { binary: 'Blob', 'date-time': 'Date', duration: 'string' }
+  scalars: { 'date-time': 'Date', duration: 'string' }
 })
 ```
 

@@ -19,6 +19,13 @@ Deno.test('scalars - well-known OpenAPI formats default to string', () => {
   assertEquals(getCustomScalar('id'), 'string')
 })
 
+// gen-zod checks `binary` with `z.file()`, and a `File` is a `Blob`.
+Deno.test('scalars - binary is the content of a file, so it defaults to Blob', () => {
+  resetCustomScalars()
+  assertEquals(getCustomScalar('binary'), 'Blob')
+  assertEquals(getCustomScalar('byte'), 'string')
+})
+
 Deno.test('scalars - unknown format defaults to unknown', () => {
   resetCustomScalars()
   assertEquals(getCustomScalar('TotallyMadeUp'), 'unknown')

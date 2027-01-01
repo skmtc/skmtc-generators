@@ -16,6 +16,9 @@
  *
  * - `duration`: valibot has no check for it.
  * - `uri-template`, `uri-reference`: valibot has no check for them.
+ * - `binary`: the content of a file, which gen-zod checks with `z.file()`
+ *   and gen-typescript types as a `Blob`. `v.file()` is a schema and not an
+ *   action on a string, so it has no place in this list.
  *
  * `date-time` is `v.isoTimestamp()`, not `v.isoDateTime()`: RFC 3339 has
  * seconds and an offset (`2024-05-01T10:00:00Z`), and `v.isoDateTime()`

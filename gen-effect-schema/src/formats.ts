@@ -12,6 +12,10 @@
  * `Ipv4AddressFromString`) decode the value into another type, and
  * gen-typescript types it as a string.
  *
+ * `binary` stays `Schema.String` too. It is the content of a file, which
+ * gen-zod checks with `z.file()` and gen-typescript types as a `Blob`, and
+ * no check on a string says that.
+ *
  * `uuid` is `Schema.isGUID()`, not `Schema.isUUID()`: JSON Schema's `uuid` is
  * the RFC 4122 layout of hex digits, and `Schema.isUUID()` also checks RFC
  * 9562's version digits, so it refuses an id such as

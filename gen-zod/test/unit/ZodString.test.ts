@@ -208,6 +208,8 @@ const mappedFormats: Array<[string, string]> = [
   ["uuid", "z.guid()"],
   ["ipv4", "z.ipv4()"],
   ["ipv6", "z.ipv6()"],
+  // The content of a file, and not a string.
+  ["binary", "z.file()"],
 ];
 
 for (const [format, expected] of mappedFormats) {

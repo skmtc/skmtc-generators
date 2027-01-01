@@ -1,1 +1,1 @@
-export type GetApiCakesCakeIdPhotoResponse = string;
+export type GetApiCakesCakeIdPhotoResponse = Blob;
