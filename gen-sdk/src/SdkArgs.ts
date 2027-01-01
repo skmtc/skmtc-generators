@@ -1,0 +1,64 @@
+import type { OasObject } from '@skmtc/core/OasObject'
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { OasParameter } from '@skmtc/core/OasParameter'
+import { HEADER_ARGS, PATH_ARGS, QUERY_ARGS } from './base.ts'
+import { OperationBody } from './OperationBody.ts'
+
+/** One kind of parameter in `args`: the property that holds it, its parameters, and the object of them. */
+export type ArgsGroup = {
+  name: string
+  parameters: OasParameter[]
+  schema: OasObject
+}
+
+/**
+ * OpenAPI: the definition of a header parameter with one of these names is
+ * ignored. The security requirements give `Authorization`, and the body and
+ * the response give the other two.
+ */
+const ignoredHeaders = ['accept', 'content-type', 'authorization']
+
+/** Arguments for {@link OperationArgs}. */
+type OperationArgsArgs = {
+  operation: OasOperation
+}
+
+/**
+ * What the document says a caller gives an operation: its path parameters,
+ * its query parameters, its header parameters and its body. Each is a
+ * property of one object, and a kind that the operation does not have is
+ * left out.
+ */
+export class OperationArgs {
+  path: OasParameter[]
+  query: OasParameter[]
+  headers: OasParameter[]
+  /** The body in `args`. Its `media` is `nothing` when `args` has no body. */
+  body: OperationBody
+  /** The kinds of parameter that the operation has, in the order of `args`, each with the object of its parameters. */
+  groups: ArgsGroup[]
+  /** Whether the operation takes nothing: no parameter and no body. */
+  isEmpty: boolean
+
+  constructor({ operation }: OperationArgsArgs) {
+    this.path = operation.toParams(['path'])
+    this.query = operation.toParams(['query'])
+    const declared = operation.toParams(['header'])
+    const ignored = declared.filter(({ name }) => ignoredHeaders.includes(name.toLowerCase()))
+
+    this.headers = declared.filter((header) => !ignored.includes(header))
+
+    // Core's parameters object: a parameter is always sent, so no property of it is `readOnly`.
+    const headers = ignored.reduce<OasObject>(
+      (group, { name }) => group.removeProperty(name),
+      operation.toParametersObject(['header']),
+    )
+    this.groups = [
+      { name: PATH_ARGS, parameters: this.path, schema: operation.toParametersObject(['path']) },
+      { name: QUERY_ARGS, parameters: this.query, schema: operation.toParametersObject(['query']) },
+      { name: HEADER_ARGS, parameters: this.headers, schema: headers },
+    ].filter(({ parameters }) => parameters.length > 0)
+    this.body = new OperationBody({ operation })
+    this.isEmpty = this.body.media.isNothing() && this.groups.length === 0
+  }
+}

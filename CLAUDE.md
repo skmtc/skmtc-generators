@@ -118,6 +118,12 @@ supports (`@skmtc/cake-shop` on JSR, `cakeShopMainDocument` in
   itself, and `gen-arktype` fails the run for a recursive model.
 - `gen-kotlin-jackson` and `gen-kotlin-spring` have no Cake Shop output.
   They are private packages.
+- `gen-sdk` and `gen-cli` are private packages too, and have the output.
+  `test/run.ts` of each builds the run. `gen-cli` shows `listCakes` and
+  `createOrder` as the commands `cakes list` and `orders create`, and its
+  folder has the request functions that it inserts from `gen-sdk`. Their
+  `deno.json` has `cake-shop/` in the `exclude` of `fmt`: the output has
+  the format of `oxfmt`, and not that of `deno fmt`.
 - `gen-md-docs` has the folder and the test, and no README block: the
   package has no README. `gen-md-types` has no Cake Shop output. Alone it
   writes no file, and its types are in the output of `gen-md-docs`.
@@ -142,6 +148,12 @@ output with real tools:
   `gen-express` and `gen-supabase-hono` have typed stubs of the services
   and the middleware that a project writes by hand, in
   `test/handwritten.ts`.
+- TypeScript output with the real base files: `gen-sdk` and `gen-cli`.
+  Each compiles its output for Cake Shop Main together with the files of
+  its `base-files/`, and not with stubs. `gen-sdk` also loads each file.
+  `gen-cli` adds the base files of `gen-sdk`, reads its imports from
+  `base-files/deno.json`, and is compile only: `@clack/prompts` reads
+  `TERM` when it loads. Its `deno task test:e2e` runs a generated program.
 - TSX output, compile only: `gen-shadcn-form`, `gen-shadcn-select` and
   `gen-shadcn-table`. `react` maps to `npm:@types/react`, which has
   types and no code to load, and their hooks use TanStack Query, which
@@ -662,6 +674,8 @@ The repository uses Deno workspaces with the following generators:
 - `gen-scala-sttp` - Scala 3 SDK on sttp client 4: a service for each tag, with a method for each operation. It uses gen-scala-circe's router
 - `gen-ruby-data` - Ruby `Data` class for each object and module for each enum, in the module `Models` (`@skmtc/lang-ruby`)
 - `gen-ruby-faraday` - Ruby SDK on Faraday 2: a service for each tag, with a method for each operation (uses gen-ruby-data's router)
+- `gen-sdk` - TypeScript SDK: a request function for each operation (inserts gen-zod and gen-typescript). A private package
+- `gen-cli` - commander CLI: a command for each operation, in groups (inserts gen-sdk, gen-zod and gen-typescript). A private package
 
 ### Generator Pattern
 
