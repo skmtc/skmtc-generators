@@ -131,7 +131,7 @@ type CliOptionArgs = {
 }
 
 /**
- * `.addOption(new Option('-z, --zone <value>', "..."))`: one option, for one
+ * `.addOption(new Option('-z, --zone <value>', '...'))`: one option, for one
  * parameter or body field (spec R10). The constructor selects the value kind
  * once.
  */

@@ -29,21 +29,21 @@ abstract class CliTextCall extends TsSnippet {
   }
 }
 
-/** `.description("...")`: the command's full help text. */
+/** `.description('...')`: the command's full help text. */
 export class CliDescription extends CliTextCall {
   override toString(): string {
     return `.description(${toStringLiteral(this.text)})`
   }
 }
 
-/** `.summary("...")`: the one line that the parent's help lists. */
+/** `.summary('...')`: the one line that the parent's help lists. */
 export class CliSummary extends CliTextCall {
   override toString(): string {
     return `.summary(${toStringLiteral(this.text)})`
   }
 }
 
-/** `.addHelpText('after', "...")`: text after the generated help. */
+/** `.addHelpText('after', '...')`: text after the generated help. */
 export class CliHelpAfter extends CliTextCall {
   override toString(): string {
     return `.addHelpText('after', ${toStringLiteral(this.text)})`
@@ -87,7 +87,7 @@ type CliContextOptionArgs = {
 }
 
 /**
- * `.option('-a, --account <value>', "The account. (else ACME_ACCOUNT_ID)")`
+ * `.option('-a, --account <value>', 'The account. (else ACME_ACCOUNT_ID)')`
  * on the program: one context parameter (spec R8).
  */
 export class CliContextOption extends TsSnippet {
@@ -135,7 +135,7 @@ type CliBaseUrlOptionArgs = {
   envPrefix: string
 }
 
-/** `.option('--base-url <value>', "...")` on the program: where the requests go. */
+/** `.option('--base-url <value>', '...')` on the program: where the requests go. */
 export class CliBaseUrlOption extends TsSnippet {
   envPrefix: string
 

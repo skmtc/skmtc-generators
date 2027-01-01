@@ -79,7 +79,7 @@ type CliScopeHelpArgs = {
 }
 
 /**
- * `.addHelpText('after', "...")`: the help line of a command with a scope
+ * `.addHelpText('after', '...')`: the help line of a command with a scope
  * parameter (spec R8a).
  *
  * `Runs against accounts: --account, else ACME_ACCOUNT_ID. Give --zone

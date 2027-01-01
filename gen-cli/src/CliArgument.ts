@@ -44,7 +44,7 @@ type CliArgumentArgs = {
 }
 
 /**
- * `.addArgument(new Argument('<database-id>', "..."))`: one positional. A
+ * `.addArgument(new Argument('<database-id>', '...'))`: one positional. A
  * path parameter is required. A query parameter made positional by its
  * override is optional unless it is required.
  */

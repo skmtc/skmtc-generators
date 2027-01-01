@@ -666,7 +666,7 @@ import {d1GetCommand} from '@/cli/d1/get.generated.ts'
 import {d1TimeTravelGroup} from '@/cli/d1/time-travel/index.generated.ts'
 
 export const d1Group = new Command('d1')
-  .description("D1 databases.")
+  .description('D1 databases.')
   .configureHelp({ sortSubcommands: true })
   .addCommand(d1ListCommand)
   .addCommand(d1GetCommand, { hidden: true })
@@ -692,16 +692,16 @@ import {z} from 'zod'
 export const D1ListCommandParams = z.object({account_id: z.string(), name: z.string().optional(), page: z.number().int().optional(), ...});
 
 export const d1ListCommand = new Command('list')
-  .summary("[beta] List D1 Databases")
-  .description("List D1 Databases")
-  .addArgument(new Argument('<account-id>', ""))
-  .addOption(new Option('--name <value>', "A database name to search for."))
-  .addOption(new Option('--page <value>', "Page number. (default: 1)").argParser(parseInteger))
-  .addOption(new Option('--order <value>', "Sort order.").choices(["asc","desc"]))
+  .summary('[beta] List D1 Databases')
+  .description('List D1 Databases')
+  .addArgument(new Argument('<account-id>', ''))
+  .addOption(new Option('--name <value>', 'A database name to search for.'))
+  .addOption(new Option('--page <value>', 'Page number. (default: 1)').argParser(parseInteger))
+  .addOption(new Option('--order <value>', 'Sort order.').choices(["asc","desc"]))
   .option('--dry-run', 'Print the request and send nothing.')
   .option('--schema', 'Print the request this command sends, and exit.')
   .on('option:schema', () => printSchema({"command":"d1 list","method":"GET",...}))
-  .addHelpText('after', "\nRuns: GET /accounts/{account_id}/d1/database\nTo see the request, run: fixture-api d1 list --schema");
+  .addHelpText('after', '\nRuns: GET /accounts/{account_id}/d1/database\nTo see the request, run: fixture-api d1 list --schema');
 ```
 
 Commands and groups are added in the order they arrive (document order).
@@ -779,8 +779,8 @@ spinner) and `ci-info`.
   `ts-pattern`, or for a schema the router `toCliValue`. Use
   subclasses only when the kinds have different fields or behavior. When the
   only difference is one fact (`<name>` or `[name]`), use a field.
-- Each call renders only itself, with no separator: `.description("...")`,
-  never `\n  .description("...")`. The owner's `toString()` puts its fixed
+- Each call renders only itself, with no separator: `.description('...')`,
+  never `\n  .description('...')`. The owner's `toString()` puts its fixed
   parts in order in a template literal, one call on each line.
 - A call that can be absent and has data of its own is a `Maybe` of its
   producer: `CliDefault` holds a value, `CliNegation` a name. The owner
@@ -917,10 +917,10 @@ Built in M0 and M1:
 | `CliParent` | Index base | Holds the `children` `List`, the catalog and the names of its children. `addDefinition` refuses a name that another child has (R6) and adds the call of the child | through the subclass |
 | `CliGroup`, `CliProgram` | Indexes | Hold their own calls as fields. The entry inserts each child into them | a template literal of the calls; the children follow, one call each: `.addCommand(...)` in a group, `.addLazyChild({...})` in the program (R42) |
 | `CliChildRef` | snippet | The call of one child in its group. The engine writes the import of the child | `.addCommand(d1QueryCommand)`, or `.addCommand(d1GetCommand, { hidden: true })` |
-| `CliLazyChild` | snippet | The call of one top-level child in the program: its name, its help line and a loader (R42) | `.addLazyChild({ name: "d1", summary: "...", hidden: false, load: async () => (await import('...')).d1Group })` |
+| `CliLazyChild` | snippet | The call of one top-level child in the program: its name, its help line and a loader (R42) | `.addLazyChild({ name: 'd1', summary: '...', hidden: false, load: async () => (await import('...')).d1Group })` |
 | `CliCommand` | projection | Builds the parts in §7.2 as fields | a template literal of the fields, one call on each line |
-| `CliArgument` | snippet | `CliUsage`, description and value | `.addArgument(new Argument('<database-id>', "..."))` |
-| `CliOption` | snippet | `CliFlags`, the help text (`CliOptionHelp`), the value, and the calls on `new Option(...)`. The field `defaultValue` is a `Maybe` of a `CliDefault` (`.default(...)`, when the option has a default to send). The fields `mandatory` and `hidden` are flags: the template writes `.makeOptionMandatory()` and `.hideHelp()` with one ternary each. The field `negation` is a `Maybe` of a `CliNegation`: `nothing` unless the option is a boolean whose default is `true` | `.addOption(new Option('--page <value>', "...").argParser(parseInteger))` |
+| `CliArgument` | snippet | `CliUsage`, description and value | `.addArgument(new Argument('<database-id>', '...'))` |
+| `CliOption` | snippet | `CliFlags`, the help text (`CliOptionHelp`), the value, and the calls on `new Option(...)`. The field `defaultValue` is a `Maybe` of a `CliDefault` (`.default(...)`, when the option has a default to send). The fields `mandatory` and `hidden` are flags: the template writes `.makeOptionMandatory()` and `.hideHelp()` with one ternary each. The field `negation` is a `Maybe` of a `CliNegation`: `nothing` unless the option is a boolean whose default is `true` | `.addOption(new Option('--page <value>', '...').argParser(parseInteger))` |
 | `CliFlags` | snippet | The long name, the short letter if there is one, and whether the option takes a value | `-z, --zone <value>` |
 | `CliCalls` snippets | snippets | `CliSummary`, `CliDescription`, `CliHelpAfter`, `CliExitOverride`, `CliGlobalOption`. The calls that are always there (`new Command(...)`, `.version(...)`, `.configureHelp(...)`, `--dry-run`, `--schema`) are lines in the template of their owner | one call each |
 | `CliBuiltInOptions` | snippet | `--dry-run` (R23), `--text` (R33a), `-f, --force` (R22) and `--schema` (R39). The fields `text` and `force` are flags: the output is binary, and the command asks. The template writes each option with one ternary | a template literal of the calls |
