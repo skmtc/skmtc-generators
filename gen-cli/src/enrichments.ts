@@ -94,27 +94,24 @@ const scalarSchema: v.GenericSchema<Scalar> = v.union([v.string(), v.number(), v
 
 const fromFileSchema: v.GenericSchema<FromFile> = v.picklist(['binary', 'base64', 'json'])
 
-const parameterOverrideSchema = v.object({
-  name: setting(
-    v.pipe(
-      v.string(),
-      v.description(
-        'The name of the option or the positional, in place of the name of the parameter. For example `zone` gives `--zone`.',
-      ),
-    ),
-  ),
+/** The descriptions of the settings that a parameter and a body property both have, where the two differ. */
+type FieldOverrideTexts = {
+  name: string
+  description: string
+  hidden: string
+  positional: string
+}
+
+/** The settings that a parameter and a body property both have (spec §4). */
+const toFieldOverrideEntries = ({ name, description, hidden, positional }: FieldOverrideTexts) => ({
+  name: setting(v.pipe(v.string(), v.description(name))),
   short: setting(
     v.pipe(
       v.pipe(v.string(), v.length(1)),
       v.description('One letter for a short option, for example `z` gives `-z`. The default is no short option.'),
     ),
   ),
-  description: setting(
-    v.pipe(
-      v.string(),
-      v.description('The help text, in place of the description of the parameter in the API document.'),
-    ),
-  ),
+  description: setting(v.pipe(v.string(), v.description(description))),
   default: setting(
     v.pipe(
       v.nullable(scalarSchema),
@@ -123,12 +120,7 @@ const parameterOverrideSchema = v.object({
       ),
     ),
   ),
-  hidden: setting(
-    v.pipe(
-      v.boolean(),
-      v.description('With `true`, help does not list the option. It still works. The default is `false`.'),
-    ),
-  ),
+  hidden: setting(v.pipe(v.boolean(), v.description(hidden))),
   required: setting(
     v.pipe(
       v.boolean(),
@@ -141,20 +133,7 @@ const parameterOverrideSchema = v.object({
       v.description('The values that the option takes, in place of the `enum` of the schema.'),
     ),
   ),
-  array: setting(
-    v.pipe(
-      v.boolean(),
-      v.description('With `true`, the option can be given more than one time, and the command sends a list.'),
-    ),
-  ),
-  positional: setting(
-    v.pipe(
-      v.boolean(),
-      v.description(
-        'With `true`, the value is a positional argument. With `false`, it is an option. The default: the last path parameter is the one positional, and each other parameter is an option.',
-      ),
-    ),
-  ),
+  positional: setting(v.pipe(v.boolean(), v.description(positional))),
   fromFile: setting(
     v.pipe(
       fromFileSchema,
@@ -173,74 +152,32 @@ const parameterOverrideSchema = v.object({
   ),
 })
 
+const parameterOverrideSchema = v.object({
+  ...toFieldOverrideEntries({
+    name:
+      'The name of the option or the positional, in place of the name of the parameter. For example `zone` gives `--zone`.',
+    description: 'The help text, in place of the description of the parameter in the API document.',
+    hidden: 'With `true`, help does not list the option. It still works. The default is `false`.',
+    positional:
+      'With `true`, the value is a positional argument. With `false`, it is an option. The default: the last path parameter is the one positional, and each other parameter is an option.',
+  }),
+  array: setting(
+    v.pipe(
+      v.boolean(),
+      v.description('With `true`, the option can be given more than one time, and the command sends a list.'),
+    ),
+  ),
+})
+
 const propertyOverrideSchema = v.object({
-  name: setting(
-    v.pipe(v.string(), v.description('The name of the option, in place of the name of the body property.')),
-  ),
-  short: setting(
-    v.pipe(
-      v.pipe(v.string(), v.length(1)),
-      v.description('One letter for a short option. The default is no short option.'),
-    ),
-  ),
-  description: setting(
-    v.pipe(
-      v.string(),
-      v.description('The help text, in place of the description of the property in the API document.'),
-    ),
-  ),
-  default: setting(
-    v.pipe(
-      v.nullable(scalarSchema),
-      v.description(
-        'The value that the command sends when the option is not given. A default of the API document is not sent. `null` means no default: none is sent, and help shows none.',
-      ),
-    ),
-  ),
-  hidden: setting(
-    v.pipe(
-      v.boolean(),
-      v.description(
-        'With `true`, help does not list the option. On an object, each option inside it is hidden. The default is `false`.',
-      ),
-    ),
-  ),
-  required: setting(
-    v.pipe(
-      v.boolean(),
-      v.description('With `true`, the command needs the value, also when the API document says it is optional.'),
-    ),
-  ),
-  choices: setting(
-    v.pipe(
-      v.array(scalarSchema),
-      v.description('The values that the option takes, in place of the `enum` of the schema.'),
-    ),
-  ),
-  fromFile: setting(
-    v.pipe(
-      fromFileSchema,
-      v.description(
-        'The value is read from a file, given as `@path`: `binary` sends the bytes, `base64` sends them as base64 text, `json` sends the parsed JSON.',
-      ),
-    ),
-  ),
-  sensitive: setting(
-    v.pipe(
-      v.boolean(),
-      v.description(
-        'With `true`, the value is a secret: `--dry-run` and error output show `<redacted>` in its place. The default is `false`.',
-      ),
-    ),
-  ),
-  positional: setting(
-    v.pipe(
-      v.boolean(),
-      v.description(
-        'With `true`, a top-level property that is a string, a number or a list of them is a positional argument, after those of the parameters.',
-      ),
-    ),
-  ),
+  ...toFieldOverrideEntries({
+    name: 'The name of the option, in place of the name of the body property.',
+    description: 'The help text, in place of the description of the property in the API document.',
+    hidden:
+      'With `true`, help does not list the option. On an object, each option inside it is hidden. The default is `false`.',
+    positional:
+      'With `true`, a top-level property that is a string, a number or a list of them is a positional argument, after those of the parameters.',
+  }),
   option: setting(
     v.pipe(
       v.boolean(),
