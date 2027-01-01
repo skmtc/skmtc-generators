@@ -824,8 +824,8 @@ spinner) and `ci-info`.
   No function returns target code.
 - A snippet is a part that can be absent, that repeats, that has kinds, or
   that registers an import. A call that is always there is a line in the
-  template of its owner. A call that depends on one yes or no is a ternary
-  there.
+  template of its owner. A part of a call that is one of two texts (`<name>` or
+  `[name]`) is a ternary there.
 - A producer is one unit of the output that a reader can name: a command's
   summary, its options, its action. Each field is a thing in the output's
   domain, not a store of all the parts (`chain`).
@@ -836,12 +836,11 @@ spinner) and `ci-info`.
 - Each call renders only itself, with no separator: `.description("...")`,
   never `\n  .description("...")`. The owner's `toString()` puts its fixed
   parts in order in a template literal, one call on each line.
-- A call that can be absent holds its condition in its own constructor, and
-  renders `''` when it is absent. The owner always builds it. The empty line
-  that it leaves is correct code, and the consumer formats the output. The
-  tests compare the output after `deno fmt` (`toFormatted`). This rule stays
-  until core has a value for absence; that work is in progress (owner,
-  2026-11-10).
+- A call that can be absent is a `Maybe` of its producer. The owner builds
+  it in its constructor and writes the field in `toString()`, with no test
+  there: `nothing` renders `''`. The empty line that it leaves in a template
+  is correct code, and the consumer formats the output. The tests compare
+  the output after `deno fmt` (`toFormatted`).
 - `List` is only for a real list: items of one kind, and the document sets
   how many. Build it in the constructor (`skmtc/tostring-purity`). An absent
   item in a real list can be `undefined`, which `List` drops.
