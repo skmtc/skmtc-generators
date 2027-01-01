@@ -371,10 +371,19 @@ commands are at the root.
   as a suffix: `--force-query`, `--accept-header`. When a header option
   has the name of a query option, the header option gets `-header`. The
   defaults write a `name` only for an option whose own name is taken. A run
-  chooses no name: an option whose name is still taken is a failure of that
-  command, recorded in the manifest, and the message names the setting to
-  change. The defaults read the program's settings, so they must be worked
-  out with the `contextParameters` that the run has.
+  chooses no name: an option whose name is still taken stops the run, and
+  the run writes no file. The message names the command, the option and
+  the setting to change. The defaults read the program's settings, so they
+  must be worked out with the `contextParameters` that the run has.
+
+  The defaults settle the usual case only. They do not check that the name
+  they make is free, and they look at the fields in document order. So a
+  query `force-query` before a query `force`, or two names that differ only
+  in case or separator (`foo_bar`, `foo-bar`), still stop the run, and the
+  consumer sets a `name`. One case has no setting: two parameters with the
+  same name in two locations (a query `id` and a header `id`). The
+  `parameters` setting has one entry for a name, so both get the same
+  `name` (skmtc/skmtc-generators#338).
 
 ### 5.5 Request body
 
@@ -429,7 +438,7 @@ commands are at the root.
   property no option, and no option to anything inside it. Its value goes
   in `--body`. The key is the property's path: `rule` or
   `recording_config.storage_config.bucket`. The types and the body check do
-  not change. The Cloudflare harness sets these overrides to read
+  not change. A project for Cloudflare's API sets these overrides to read
   properties next to a `oneOf` (edge case U10) as `cf` does. At the top of
   a body, the properties of the members get no option. Inside a property,
   the properties next to the `oneOf` get no option. The members' properties
@@ -767,7 +776,7 @@ license notice.
 | `@/cli/lib/problems.ts` | Writes each problem the params or body check finds in cf's words (R36) | the messages of cf's generated commands, and `src/lib/schema-flags.ts` |
 | `@/cli/lib/request.ts` | Changes the SDK's request for the command line: `withSecrets` masks the sensitive parameters (R23), `encodedAs` writes the body in the media type of `--content-type` (R20), `withParts` puts a raw body in a form with its part options (R19a) | a stand-in |
 | `@/sdk/lib/request.ts` | The SDK's base file, which `@skmtc/gen-sdk` names. Fills the path (R9), writes the query, adds headers and credentials from the environment (R28 to R30), keeps a masked copy for `--dry-run`, sends | `src/api/client.ts`, `fetch.ts`, `path.ts` |
-| `@/cli/lib/output.ts` | JSON output, indented on a TTY (R31 to R34), with cf's Cloudflare envelope rule | `src/lib/output.ts`, `src/api/fetch.ts` (`unwrapEnvelope`) |
+| `@/cli/lib/output.ts` | JSON output, indented on a TTY (R31 to R34). A body is printed as it is | `src/lib/output.ts` |
 | `@/cli/lib/exit.ts` | Exit codes (R35), and `exitOnCommanderError` for commander's usage errors | `src/lib/cli-exit.ts` |
 | `@/cli/lib/progress.ts`, `osc-progress.ts`, `interactive.ts`, `args.ts` | The spinner with a timer on stderr, OSC 9;4 terminal progress, the TTY and CI check, `--quiet` | the same files in `src/lib/` |
 | `@/cli/lib/parse.ts` | Reads option values: numbers, repeatable lists, JSON and `@file` (R11). `parseJsonOrText` takes text that is not JSON as a string. A value that does not parse is a usage error. `parseFilePath` gives the path of a multipart file, and a path with no file is a usage error | a stand-in. `parseFilePath` follows `readFileForFlag` in `src/lib/input-validation.ts` |
@@ -821,7 +830,7 @@ spinner) and `ci-info`.
   summary, its options, its action. Each field is a thing in the output's
   domain, not a store of all the parts (`chain`).
 - A variation is a subclass. One router function selects it once, with
-  `ts-pattern` (`toCliValue`, `toBodyContent`, `toPropertyFields`). Use
+  `ts-pattern`, or for a schema the router `toCliValue`. Use
   subclasses only when the kinds have different fields or behavior. When the
   only difference is one fact (`<name>` or `[name]`), use a field.
 - Each call renders only itself, with no separator: `.description("...")`,
@@ -985,7 +994,7 @@ Built in M3:
 | Class | Kind | The constructor | `toString` renders |
 | --- | --- | --- | --- |
 | `BodyMediaTypes`, of `@skmtc/gen-sdk` | value class | The media types of the body that the SDK can encode, each with its kind (R19), the default type, the first JSON type (R20), and the raw type next to it, if any. `supported` is `false` when the operation has a body and the SDK can encode none of its media types. It reads no schema, so `isSupported` of the entry asks it | not rendered |
-| `CliRequestBody` | value class | The body of the operation: the SDK's `BodyMediaTypes`, `required`, and what the router `toBodyContent` selects for the default type. `toSchemaBodyContent` gives the schema and its field options (`BodyOptions`). `toRawBodyContent` gives a raw body, and the parts of its `RawForm` as field options (R19a). An operation with no body gives nothing. A property with a parameter's name gives no field option, and a body that is not an object gives none (R18). A media type of no known kind makes the operation unsupported | not rendered |
+| `CliRequestBody` | value class | The body of the operation: the SDK's `BodyMediaTypes`, `required`, and the content of the default type. `SchemaBodyContent` has the schema and its field options, one `PropertyOptions` for each property. `RawBodyContent` has a raw body, and the parts of its `RawForm` as field options (R19a). An operation with no body gives nothing. A property with a parameter's name gives no field option, and a body that is not an object gives none (R18). A media type of no known kind makes the operation unsupported | not rendered |
 | `PropertyOptions` | snippet | The options of one body property, as lines of the command: none (`PropertyOption` decides if a property can have options: not `readOnly`, a name that can be a flag segment, and no `option: false`, R17e), those of each property inside a flattened object (to four levels, R17), or one option. A union is one option (R17a). It holds the fields, the options and the flattened objects (`containers`) for the other parts of the command and for the enrichment defaults. The defaults build it too, in the file that the group and the name of the document give the command: they write no file. The action reads the same tree for the body that it builds (`BodyFields`) | lines of `.addOption(...)` |
 | `CliPropertyField` | value class | One property as a field, with its path in the body (`wirePath`). The `properties` override (R0) gives its name and `sensitive`. A field option is never mandatory, because `--body` can carry its value | not rendered |
 | `CliBodyInput` | snippet | Holds `CliBodyOption`, with the `--body` help for the body kind, and `CliContentTypeOption`, with the media types and the default. Each gives `''` when the operation has no body that the CLI can build, or one media type only | `.option('--body <value>', ...)`, `.addOption(new Option('--content-type <value>', ...).choices([...]).default(...))` |
@@ -1289,7 +1298,7 @@ subject (`context.insert({ projection }).toValue()`, then `add`).
    writes the projection's name and path from the `CommandPlace` of the
    variant. This needs a core with `toVariants` (after 0.85.1). A command
    of an operation without aliases is the variant `main`, and gets its
-   `CommandPlace` and its settings the same way. Done (R3a). On the harness release 44 operations have one
+   `CommandPlace` and its settings the same way. Done (R3a). In Cloudflare's document (release `8340c3b1`) 44 operations have one
    alias and one has four (`workflows instances pause`, `resume`,
    `terminate`, `restart`, each with its own `status`).
 4. **Variants.** CLI names come from words, not from identifiers. So a second

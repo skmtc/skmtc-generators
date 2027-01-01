@@ -145,7 +145,10 @@ Deno.test('an enrichment wins over the extension, setting by setting', () => {
   assertStringIncludes(runQuery, 'To see the request, run: cf d1 run-query --schema')
 
   // The `groups` enrichment wins over x-forge-commands.
-  assertStringIncludes(enriched.artifacts['src/cli/d1/index.generated.ts'], '.description("D1 from skmtc.config.json.")')
+  assertStringIncludes(
+    enriched.artifacts['src/cli/d1/index.generated.ts'],
+    '.description("D1 from skmtc.config.json.")',
+  )
   assertStringIncludes(enriched.artifacts['src/cli/index.generated.ts'], "new LazyProgram('cf')")
 })
 
@@ -246,10 +249,10 @@ Deno.test('the enrichment defaults name an option whose own name is taken, and n
   assertEquals(parameters['cf-version'], undefined)
 })
 
-Deno.test('a run does not choose a name for an option whose name is taken: it fails and names the setting', () => {
+Deno.test('a run does not choose a name for an option whose name is taken: it writes no file and names the setting', () => {
   const { artifacts, logs } = run({ document: forgeDocument, seed: false })
 
-  assertEquals(artifacts['src/cli/d1/time-travel/restore.generated.ts'], undefined)
+  assertEquals(artifacts, {})
   assertStringIncludes(
     JSON.stringify(logs),
     "the option name '--force' of 'force' is already taken. Give it another name: the 'name' setting of the parameter",
