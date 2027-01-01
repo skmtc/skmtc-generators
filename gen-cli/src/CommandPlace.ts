@@ -3,7 +3,6 @@ import type { OasOperation } from '@skmtc/core/OasOperation'
 import { sanitizeIdentifier } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import { CliWords } from './CliWords.ts'
-import type { CommandEnrichment } from './enrichments.ts'
 import { CLI_ROOT } from './paths.ts'
 
 /** Arguments for {@link GroupPath}. */
@@ -100,6 +99,8 @@ type PathNamingArgs = {
 class PathNaming {
   group: string[]
   name: string
+  /** Whether the command is an action. */
+  action: boolean
 
   constructor({ operation }: PathNamingArgs) {
     const segments = operation.path.split('/').filter((segment) => segment !== '')
@@ -109,6 +110,7 @@ class PathNaming {
     const isAction = operation.method === 'post' && last !== '' && !endsWithParameter &&
       (segments.at(-2) ?? '').startsWith('{')
 
+    this.action = isAction
     this.group = isAction ? statics.slice(0, -1) : statics
     this.name = match({ isAction, method: operation.method, endsWithParameter })
       .with({ isAction: true }, () => last)
@@ -118,12 +120,19 @@ class PathNaming {
   }
 }
 
+/** The two settings of a command that place it (spec R3). */
+type PlaceSettings = {
+  /** The groups, with a dot between them. */
+  group: Maybe<string>
+  name: Maybe<string>
+}
+
 /** Arguments for {@link CommandPlace}. */
 type CommandPlaceArgs = {
   /** The operation the command calls. */
   operation: OasOperation
   /** What `skmtc.config.json` sets for the command: the subject enrichment of its variant. */
-  enrichment: CommandEnrichment
+  enrichment: Maybe<PlaceSettings>
 }
 
 /**
@@ -146,6 +155,8 @@ export class CommandPlace {
   command: string
   /** `workflowsInstancesPause`: the same names as one identifier. */
   camel: string
+  /** Whether method and path make the command an action (spec §5.2). A `name` setting does not change it. */
+  action: boolean
 
   constructor({ operation, enrichment }: CommandPlaceArgs) {
     const path = new PathNaming({ operation })
@@ -162,6 +173,7 @@ export class CommandPlace {
     const chain = new GroupChain({ names: groups })
     const parent = chain.group
 
+    this.action = path.action
     this.name = new CliWords({ text: name })
     this.groups = chain.paths
     this.path = parent.map((group) => `${group.key}/${this.name.kebab}`).valueOr(this.name.kebab)

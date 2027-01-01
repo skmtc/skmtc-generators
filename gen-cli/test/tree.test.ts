@@ -9,7 +9,8 @@ import { clashDocument, treeDocument } from './fixtures.ts'
 import { id, run } from './run.ts'
 
 const tree = run({ document: treeDocument })
-const clash = run({ document: clashDocument })
+// A config with no settings: the enrichment defaults would settle this clash (spec §4.1).
+const clash = run({ document: clashDocument, seed: false })
 
 const treeFiles = [
   'src/cli/databases/create.generated.ts',

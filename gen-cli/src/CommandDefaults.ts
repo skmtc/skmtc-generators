@@ -1,4 +1,4 @@
-import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { normalizeWorkspacePath } from '@skmtc/core/normalizeWorkspacePath'
@@ -13,7 +13,7 @@ import {
 } from './enrichments.ts'
 import type { CliField } from './CliField.ts'
 import { CommandFields } from './CommandFields.ts'
-import { CommandPlace } from './CommandPlace.ts'
+import { DefaultPlace, DefaultPlaces } from './DefaultPlaces.ts'
 import { CLI_ROOT } from './paths.ts'
 import { ProgramSettings } from './ProgramSettings.ts'
 
@@ -87,17 +87,21 @@ type CommandDefaultsArgs = {
 
 /**
  * The enrichment defaults of one command, which `skmtc describe` reports
- * (spec §4.1): a `name` for each option whose own name is taken. They come
- * from the operation and the settings of the program. No key of the
- * document is read.
+ * (spec §4.1): a `group` and a `name` when the place that method and path
+ * give the command is taken, and a `name` for each option whose own name is
+ * taken. They come from the operations and the settings of the program. No
+ * key of the document is read.
  */
 export class CommandDefaults {
-  /** `nothing` when no option name is taken. */
+  /** `nothing` when no name is taken. */
   subject: CommandEnrichment
 
   constructor({ context, operation }: CommandDefaultsArgs) {
-    // Where method and path put the command (spec §5.2), as a run with no settings does.
-    const place = new CommandPlace({ operation, enrichment: nothing })
+    const places = context.insert({ projection: DefaultPlaces }).toValue()
+    // Where the defaults put the command. An operation that `places` leaves out has a path that names no command,
+    // and its own place says so.
+    const { place, group, name } = Maybe.fromUndefined(places.byOperation.get(operation))
+      .valueOrElse(() => new DefaultPlace({ operation, group: nothing, name: nothing }))
     // The options of the body are producers, and a producer names the file of its imports: the
     // command's. The defaults write no file.
     const destinationPath = normalizeWorkspacePath(`${CLI_ROOT}/${place.path}.ts`)
@@ -111,15 +115,17 @@ export class CommandDefaults {
       }),
     })
 
-    this.subject = parameters.isNothing() && properties.isNothing() ? nothing : new Present({
-      group: nothing,
-      name: nothing,
-      hidden: nothing,
-      availability: nothing,
-      confirm: nothing,
-      epilogue: nothing,
-      parameters,
-      properties,
-    })
+    this.subject = [group, name, parameters, properties].every((setting) => setting.isNothing())
+      ? nothing
+      : new Present({
+        group,
+        name,
+        hidden: nothing,
+        availability: nothing,
+        confirm: nothing,
+        epilogue: nothing,
+        parameters,
+        properties,
+      })
   }
 }

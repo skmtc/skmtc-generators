@@ -1,13 +1,34 @@
 import type { ContentSettings } from '@skmtc/core/ContentSettings'
 import type { Maybe } from '@skmtc/core/Nothing'
 import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
+import type { Method } from '@skmtc/core/Method'
+import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
-import { sanitizeIdentifier, toTsIndexBase, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
+import { BodyMediaTypes } from '@skmtc/gen-sdk'
+import {
+  sanitizeIdentifier,
+  toTsIndexBase,
+  toTsOasOperationProjectionBase,
+  toTsParamsProjectionBase,
+} from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
 import { CliWords } from './CliWords.ts'
 import { CommandPlace, type ParentPath } from './CommandPlace.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
-import { CLI_ROOT, PROGRAM_FILE, PROGRAM_IDENTIFIER } from './paths.ts'
+import { CLI_ROOT, DEFAULT_PLACES_FILE, DEFAULT_PLACES_IDENTIFIER, PROGRAM_FILE, PROGRAM_IDENTIFIER } from './paths.ts'
+
+/** The methods a command can be named for (spec §5.2). */
+const commandMethods: readonly Method[] = ['get', 'post', 'put', 'patch', 'delete', 'head']
+
+/**
+ * Whether an operation can have a command, by its structure only. Which of
+ * them to generate is the consumer's choice, in `skmtc.config.json`
+ * `include` or `skip`.
+ */
+export const hasCommand = (operation: OasOperation): boolean =>
+  commandMethods.includes(operation.method) &&
+  // Spec R19: an operation whose body has no media type the CLI can build has no command.
+  new BodyMediaTypes({ operation }).supported
 
 /** Arguments for {@link toDottedName}. */
 type ToDottedNameArgs = {
@@ -22,6 +43,17 @@ type ToDottedNameArgs = {
  * levels.
  */
 export const toDottedName = ({ parent, name }: ToDottedNameArgs): string => `${parent}.${name}`
+
+/** Arguments for {@link toNameByParameter}. */
+type ToNameByParameterArgs = {
+  /** The name that two commands have. */
+  name: string
+  /** A path parameter that only one of them has, as words. */
+  parameter: string
+}
+
+/** `get-by-code`: the default name of a command whose own name another command keeps (spec §4.1). */
+export const toNameByParameter = ({ name, parameter }: ToNameByParameterArgs): string => `${name}-by-${parameter}`
 
 /** Arguments for {@link toFieldWords}. */
 type ToFieldWordsArgs = {
@@ -105,4 +137,20 @@ export const CliCommandBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
 
     return toWorkspacePath(`${CLI_ROOT}/${place.path}.ts`)
   },
+})
+
+/**
+ * The base of `DefaultPlaces`. It has no subject and no params: the document
+ * has one. The engine builds it on the first insert and finds it on each
+ * later one, so the enrichment defaults read the operations of the document
+ * one time.
+ */
+export const DefaultPlacesBase = toTsParamsProjectionBase({
+  id: denoJson.name,
+
+  toIdentifierName: () => DEFAULT_PLACES_IDENTIFIER,
+
+  toIdentifierType: () => ({ type: 'variable' }),
+
+  toExportPath: ({ toWorkspacePath }) => toWorkspacePath(DEFAULT_PLACES_FILE),
 })

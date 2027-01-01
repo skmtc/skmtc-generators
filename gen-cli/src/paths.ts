@@ -9,6 +9,13 @@ export const PROGRAM_IDENTIFIER = 'cli'
 export const PROGRAM_FILE = `${CLI_ROOT}/index.generated.ts`
 
 /**
+ * The identity of `DefaultPlaces`, which the engine keeps one of for a
+ * document. No run inserts it, so the file is never written.
+ */
+export const DEFAULT_PLACES_IDENTIFIER = 'defaultPlaces'
+export const DEFAULT_PLACES_FILE = `${CLI_ROOT}/default-places.ts`
+
+/**
  * The base files the generated code imports (spec §6.2). They are not
  * generated: the project holds them. The request itself is the SDK's:
  * `@skmtc/gen-sdk` names its files.
