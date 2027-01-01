@@ -67,32 +67,59 @@ export type PageParts = {
 }
 
 /**
+ * The fence that is open after `line`: `''` for none, else the run of
+ * backticks or tildes that opened it. The rules are those of CommonMark. A
+ * fence opens with three or more of one character, after at most three
+ * spaces, and the line of a backtick fence has no other backtick. It closes
+ * with a run of the same character that is at least as long, with no text
+ * after it.
+ */
+const toOpenFence = (fence: string, line: string): string => {
+  const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+
+  if (marker === null) {
+    return fence
+  }
+
+  const [, run, rest] = marker
+
+  if (fence === '') {
+    return run.startsWith('`') && rest.includes('`') ? '' : run
+  }
+
+  return run[0] === fence[0] && run.length >= fence.length && rest.trim() === '' ? '' : fence
+}
+
+/**
  * The parts of a page. A `## ` line inside a fenced code block is not a
- * heading.
+ * heading. A heading is kept with no backticks, so that it can be typed in a
+ * shell: ``Response `200` `` is `Response 200`.
  */
 export const toPageParts = (markdown: string): PageParts =>
   markdown.split('\n').reduce<PageScan>(
-    ({ head, sections, fenced }, line) => {
-      const inFence = line.startsWith('```') ? !fenced : fenced
-      const heading = inFence ? null : /^## (.+)$/.exec(line)
+    ({ head, sections, fence }, line) => {
+      const open = toOpenFence(fence, line)
+      const heading = fence === '' && open === '' ? /^## (.+)$/.exec(line) : null
       const last = sections.at(-1)
 
       if (heading !== null) {
-        return { head, sections: [...sections, { heading: heading[1].trim(), lines: [line] }], fenced: inFence }
+        const section = { heading: heading[1].replaceAll('`', '').trim(), lines: [line] }
+
+        return { head, sections: [...sections, section], fence: open }
       }
 
       if (last === undefined) {
-        return { head: [...head, line], sections, fenced: inFence }
+        return { head: [...head, line], sections, fence: open }
       }
 
-      return { head, sections: [...sections.slice(0, -1), { ...last, lines: [...last.lines, line] }], fenced: inFence }
+      return { head, sections: [...sections.slice(0, -1), { ...last, lines: [...last.lines, line] }], fence: open }
     },
-    { head: [], sections: [], fenced: false },
+    { head: [], sections: [], fence: '' },
   )
 
-/** The parts read so far, and whether the next line is inside a fenced code block. */
+/** The parts read so far, and the fence that is open before the next line: `''` for none. */
 type PageScan = PageParts & {
-  fenced: boolean
+  fence: string
 }
 
 /** Arguments for {@link toCommandSection}. */
@@ -117,8 +144,9 @@ export const toCommandSection = ({ bin, command, usage }: ToCommandSectionArgs):
   ],
 })
 
-/** Whether `heading` starts with `text`, in any letter case. */
-const startsWith = (heading: string, text: string): boolean => heading.toLowerCase().startsWith(text.toLowerCase())
+/** Whether `heading` starts with `text`, in any letter case. A backtick in `text` does not count. */
+const startsWith = (heading: string, text: string): boolean =>
+  heading.toLowerCase().startsWith(text.replaceAll('`', '').trim().toLowerCase())
 
 /** Each character that changes how an address parses, escaped. The rule is the hub's `safeKey`. */
 const toSafeKey = (key: string): string => key.replace(/[%?#$\s\\]/g, (character) => encodeURIComponent(character))
@@ -190,17 +218,24 @@ export class DocsProgram extends Command {
     process.stdout.write(`${this.#toList(members)}\n`)
   }
 
-  /** The page of a command path, or of a method and a path template. */
+  /**
+   * The page of a command path, else of a method and a path template. A
+   * command comes first, so `docs options list` reads the command
+   * `options list`. An operation can be more than one command: the first
+   * one that is not hidden gives the page, else the first.
+   */
   #findPage(target: string[]): DocsPage | undefined {
+    const command = target.join(' ')
+    const byCommand = this.#pages.find((page) => page.command === command)
     const [first, second] = target
 
-    if (target.length === 2 && METHODS.includes(first.toLowerCase())) {
-      return this.#pages.find(({ method, path }) => method === first.toUpperCase() && path === second)
+    if (byCommand !== undefined || target.length !== 2 || !METHODS.includes(first.toLowerCase())) {
+      return byCommand
     }
 
-    const command = target.join(' ')
+    const ofOperation = this.#pages.filter(({ method, path }) => method === first.toUpperCase() && path === second)
 
-    return this.#pages.find((page) => page.command === command)
+    return ofOperation.find(({ hidden }) => !hidden) ?? ofOperation[0]
   }
 
   /** Each page on two lines: its summary and operation, then its docs command. */
@@ -221,13 +256,17 @@ export class DocsProgram extends Command {
   }
 
   async #print({ address, options, target, page }: PrintArgs): Promise<void> {
-    const response = await fetch(address, { headers: { accept: 'text/markdown' } }).catch((error: unknown) => {
+    // No answer, or an answer that stops before its end.
+    const noResponse = (error: unknown): never => {
       throw new NetworkError(`No response from ${address}: ${error instanceof Error ? error.message : String(error)}`)
-    })
-    const body = await response.text()
+    }
+    const response = await fetch(address, { headers: { accept: 'text/markdown' } }).catch(noResponse)
+    const body = await response.text().catch(noResponse)
+    // The site sends the page of an API that has a new name to the overview of the API, which is not the page of the
+    // command. It sends the page of an operation that moved to its new page, which is.
+    const elsewhere = page !== undefined && !new URL(response.url).pathname.includes('/docs/')
 
-    // An address that the site sends elsewhere is not the page that was asked for.
-    if (!response.ok || new URL(response.url).pathname !== new URL(address).pathname) {
+    if (!response.ok || elsewhere) {
       process.stderr.write(
         response.ok ? `${address} is not there. The site sent ${response.url}\n` : `${body.trimEnd()}\n`,
       )

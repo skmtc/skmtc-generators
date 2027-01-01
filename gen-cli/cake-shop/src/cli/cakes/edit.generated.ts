@@ -72,6 +72,7 @@ export const cakesEditCommand = new Command("edit")
   )
 
   .addHelpText("after", "Runs: PATCH /cakes/{cakeId}")
+  .addHelpText("after", "Docs: cake-shop docs cakes edit")
   .addHelpText("after", "To see the request, run: cake-shop cakes edit --schema")
   .action(function () {
     return runAction(async () => {

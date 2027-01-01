@@ -38,6 +38,7 @@ export const cakesPhotoListCommand = new Command("list")
   )
 
   .addHelpText("after", "Runs: GET /cakes/{cakeId}/photo")
+  .addHelpText("after", "Docs: cake-shop docs cakes photo list")
   .addHelpText("after", "To see the request, run: cake-shop cakes photo list --schema")
   .action(function () {
     return runAction(async () => {

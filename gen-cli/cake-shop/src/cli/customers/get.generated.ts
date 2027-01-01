@@ -38,6 +38,7 @@ export const customersGetCommand = new Command("get")
   )
 
   .addHelpText("after", "Runs: GET /customers/{customerId}")
+  .addHelpText("after", "Docs: cake-shop docs customers get")
   .addHelpText("after", "To see the request, run: cake-shop customers get --schema")
   .action(function () {
     return runAction(async () => {

@@ -31,6 +31,7 @@ export const categoriesListCommand = new Command("list")
   )
 
   .addHelpText("after", "Runs: GET /categories")
+  .addHelpText("after", "Docs: cake-shop docs categories list")
   .addHelpText("after", "To see the request, run: cake-shop categories list --schema")
   .action(function () {
     return runAction(async () => {

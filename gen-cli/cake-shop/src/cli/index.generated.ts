@@ -10,6 +10,7 @@ export const cli = new LazyProgram("cake-shop")
     "after",
     "To see the request a command sends, without sending it, run the command with --schema.",
   )
+  .addHelpText("after", "To read the docs of a command, run: cake-shop docs <command>")
   .configureHelp({ sortSubcommands: true })
   .exitOverride(exitOnCommanderError)
   .option(
@@ -17,6 +18,12 @@ export const cli = new LazyProgram("cake-shop")
     "The API's base URL (else CAKE_SHOP_BASE_URL, else the document's first server)",
   )
 
+  .addLazyChild({
+    name: "docs",
+    summary: "Read the docs of the API",
+    hidden: false,
+    load: async () => (await import("@/cli/docs.generated.ts")).docsCommand,
+  })
   .addLazyChild({
     name: "cakes",
     summary: "",

@@ -56,6 +56,7 @@ export const ordersCancelCommand = new Command("cancel")
   )
 
   .addHelpText("after", "Runs: POST /orders/{orderId}/cancel")
+  .addHelpText("after", "Docs: cake-shop docs orders cancel")
   .addHelpText("after", "To see the request, run: cake-shop orders cancel --schema")
   .action(function () {
     return runAction(async () => {

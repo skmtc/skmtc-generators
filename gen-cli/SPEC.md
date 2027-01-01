@@ -731,7 +731,7 @@ page for each operation of an API that it has.
 | Call | Output |
 | --- | --- |
 | `docs <command>` | The page of the command: `<site>/<account>/apis/<api>/docs/<key>.md`. With `revision`: `<site>/<account>/apis/<api>/revisions/<revision>/docs/<key>.md` |
-| `docs <METHOD> <path>` | The same page, for the command with that method and path template. The method is in any letter case |
+| `docs <METHOD> <path>` | The same page, for the command with that method and path template. The method is in any letter case. A command path comes first: `docs options list` is the command `options list`. When an operation is more than one command (R3a), the first one that is not hidden gives the section of R49, else the first |
 | `docs <group>` | No request. The commands under the group that are not hidden: the summary and `METHOD /path`, then `<bin> docs <command>` on the next line |
 | `docs` | The overview of the API: `<site>/<account>/apis/<api>.md` |
 
@@ -745,18 +745,30 @@ page for each operation of an API that it has.
   line, and then how to read one. `--section <text>` prints the first
   section whose heading starts with the text, in any letter case, down to
   the next `## ` heading. A `## ` line inside a fenced code block is not a
-  heading. No such section is a usage error, and stderr lists the headings.
+  heading: a fence is as CommonMark has it, with backticks or tildes. A
+  heading is read with no backticks, so that a shell takes it as it is:
+  ``## Response `200` `` is `Response 200`, in the outline and for
+  `--section`. No such section is a usage error, and stderr lists the
+  headings.
 - **R51** The output is Markdown as the site sends it, with the section of
   R49. It is the same on a terminal and in a pipe. The command reads no
   variable that an agent sets.
 - **R52** Exit codes (R35): 2 for a target that is no command, no group and
   no method with a path, and stderr names a command with the same first
   word. 1 for an answer that is not 2xx, with the body on stderr. 1 too
-  when the site sends the request to another address: that page is not the
-  page of the command. 3 for no answer.
+  when the site sends the request for a page to an address that is not a
+  docs page: skmtc.dev sends the page of an API that has a new name to the
+  overview of the API, which is not the page of the command. A page that
+  the site sends to another docs page is printed. 3 for no answer, and for
+  an answer that stops before its end.
 
 A hidden command has a page (R45), and `docs <group>` leaves it out. The
 command sends no credential, so it reads the pages of a public API only.
+
+A limit: two operations of one document can have one key by R46, as `/pets`
+and `/pets/` do. skmtc.dev then gives the second one a suffix, and the
+generator does not. The command of the second operation reads the page of
+the first.
 
 Not in v1: a search of the pages, a question to the docs, and styles, a
 pager and a search box on a terminal (skmtc-hub#5642, #5643, #5644).
@@ -1008,6 +1020,12 @@ parent.insert(CliCommand)
     GroupAbout                              the group's description and epilogue
   CliProgram constructor (once for each document)
     ProgramSettings, GroupCatalog           bin, version, context parameters, every group's help
+    CliDocsHint, CliLazyChild               with the `docs` setting: the help line about the docs, and the `docs` child (R44, R47)
+  insert(CliDocs), then insert(CliCommand) into it   with the `docs` setting: the command is a page of the `docs` command (R45)
+  CliDocs constructor (once for each document)
+    ProgramSettings                         bin, the `docs` setting, the prefix of the variables
+  CliDocs.addDefinition (once for each command)
+    adds the page of the command: a CliDocsPage, `.addPage({...})` with a loader
   CliParent.addDefinition (once for each child, after its constructor)
     refuses a name on the command line that another child has (R6)
     adds the call of the child: a CliChildRef, `.addCommand(...)`, in a group;
@@ -1051,6 +1069,10 @@ Built in M0 and M1:
 | `CliParent` | Index base | Holds the `children` `List`, the catalog and the names of its children. `addDefinition` refuses a name that another child has (R6) and adds the call of the child | through the subclass |
 | `CliGroup`, `CliProgram` | Indexes | Hold their own calls as fields. The entry inserts each child into them | a template literal of the calls; the children follow, one call each: `.addCommand(...)` in a group, `.addLazyChild({...})` in the program (R42) |
 | `CliChildRef` | snippet | The call of one child in its group. The engine writes the import of the child | `.addCommand(d1QueryCommand)`, or `.addCommand(d1GetCommand, { hidden: true })` |
+| `CliDocs` | Index (no params) | The `docs` command: the program's name, where its docs are, and one page for each command (R45). The entry inserts it only with the `docs` setting | `new DocsProgram({ bin: 'acme', api: 'acme/shop', envPrefix: 'ACME' }).addPage({...})` |
+| `CliDocsPage` | snippet | The page of one command in `CliDocs`: the command, its operation, the key of its page (R46) and a loader | `.addPage({ command: 'cakes get', method: 'GET', path: '/cakes/{cakeId}', page: 'cakes/:cakeId/get', summary: '...', hidden: false, load: async () => (await import('...')).cakesGetCommand })` |
+| `CliRunsLine`, `CliDocsLine`, `CliSchemaLine` | snippets | The lines after a command's help (R38, R47). `CliHelpText` holds them in one list, so that the docs line, which is absent with no `docs` setting, leaves no empty line in the output | `.addHelpText('after', 'Docs: acme docs d1 list')` |
+| `CliDocsHint` | snippet | The line after the root's help about the `docs` command (R47) | `.addHelpText('after', 'To read the docs of a command, run: acme docs <command>')` |
 | `CliLazyChild` | snippet | The call of one top-level child in the program: its name, its help line and a loader (R42) | `.addLazyChild({ name: 'd1', summary: '...', hidden: false, load: async () => (await import('...')).d1Group })` |
 | `CliCommand` | projection | Builds the parts in §7.2 as fields | a template literal of the fields, one call on each line |
 | `CliArgument` | snippet | `CliUsage`, description and value | `.addArgument(new Argument('<database-id>', '...'))` |

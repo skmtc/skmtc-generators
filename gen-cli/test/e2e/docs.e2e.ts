@@ -5,7 +5,7 @@
 import { assertEquals, assertStringIncludes } from '@std/assert'
 import { cakeShopMainDocument } from '@skmtc/test-support'
 import { run } from '../run.ts'
-import { assertNoResultErrors } from '../support.ts'
+import { assertNoResultErrors, toDocumentObject } from '../support.ts'
 import { writeProject } from './project.ts'
 
 const pinned = run({
@@ -37,6 +37,13 @@ path: "/cakes"
 ## Not a heading
 \`\`\`
 
+A fence on one line does not open a block: \`\`\`json\`\`\`
+
+~~~md
+## Not a heading in a tilde fence
+\`\`\`
+~~~
+
 ## Response \`201\`
 
 The cake that the shop added.
@@ -61,6 +68,11 @@ const server = Deno.serve({ hostname: '127.0.0.1', port: 0, onListen: () => {} }
   // The site sends the page of an API that has a new name to its overview.
   if (pathname.endsWith('/docs/orders/post.md')) {
     return Response.redirect(new URL('/acme/apis/cake-shop.md', request.url), 302)
+  }
+
+  // The site sends the page of an operation that moved to its new page.
+  if (pathname.endsWith('/docs/categories/get.md')) {
+    return Response.redirect(new URL('/acme/apis/cake-shop/docs/cakes/post.md', request.url), 301)
   }
 
   const body = pages[pathname]
@@ -133,7 +145,8 @@ Deno.test({
     assertEquals(code, 0)
     assertEquals(
       stdout,
-      'Command\nRequest\nRequest body\nResponse `201`\nRead one: cake-shop docs cakes create --section "<heading>"\n',
+      // A heading has no backticks here, so that a shell takes it as it is.
+      'Command\nRequest\nRequest body\nResponse 201\nRead one: cake-shop docs cakes create --section "<heading>"\n',
     )
   },
 })
@@ -146,6 +159,13 @@ Deno.test({
 
     assertEquals(code, 0)
     assertEquals(stdout, '## Response `201`\n\nThe cake that the shop added.\n')
+
+    // The heading as the outline prints it, and as the page has it.
+    const plain = await pinnedProject.cli(['docs', 'cakes', 'create', '--section', 'Response 201'], site)
+    const ticked = await pinnedProject.cli(['docs', 'cakes', 'create', '--section', 'Response `201`'], site)
+
+    assertEquals(plain.stdout, stdout)
+    assertEquals(ticked.stdout, stdout)
 
     // The trap: `request` is the start of two headings. The first one wins.
     const request = await pinnedProject.cli(['docs', 'cakes', 'create', '--section', 'REQUEST'], site)
@@ -218,6 +238,46 @@ Deno.test({
     assertEquals(code, 1)
     assertEquals(stdout, '')
     assertStringIncludes(stderr, 'is not there. The site sent ')
+
+    // The trap: a page that moved to another docs page is the page of the command, and it prints.
+    const moved = await pinnedProject.cli(['docs', 'categories', 'list'], site)
+
+    assertEquals(moved.code, 0)
+    assertStringIncludes(moved.stdout, '# Add a cake.')
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name:
+    'a command whose group has the name of a method is read as a command, and a hidden command does not give the page of an operation',
+  fn: async () => {
+    const ok = { '200': { description: 'OK' } }
+    const generated = run({
+      document: toDocumentObject({
+        openapi: '3.0.3',
+        info: { title: 'Cake Shop', version: '1' },
+        paths: { '/options': { get: { summary: 'List the options.', responses: ok } } },
+      }, 'options'),
+      enrichments: {
+        _generator: { docs: { api: 'acme/cake-shop' } },
+        // One operation, two commands: the first one is hidden.
+        '/options': { get: { main: { name: 'all', hidden: true }, shown: { name: 'list' } } },
+      },
+    })
+
+    assertNoResultErrors(generated.manifest)
+
+    const { cli } = await writeProject(generated.artifacts, 'gen-cli-docs-options-')
+    const byCommand = await cli(['docs', 'options', 'list'], site)
+
+    // The trap: `options` is a method, and `docs options list` was read as the method OPTIONS and the path `list`.
+    assertEquals(byCommand.code, 1)
+    assertEquals(requested.at(-1), '/acme/apis/cake-shop/docs/options/get.md')
+
+    const group = await cli(['docs', 'options'], site)
+
+    assertEquals(group.stdout, 'List the options.  GET /options\n  cake-shop docs options list\n')
   },
 })
 
