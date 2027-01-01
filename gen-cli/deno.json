@@ -8,7 +8,7 @@
     "test:e2e": "deno test --allow-env --allow-sys --allow-read --allow-write --allow-run --allow-net test/e2e/cli.e2e.ts test/e2e/cycle.e2e.ts test/e2e/naming.e2e.ts test/e2e/lazy.e2e.ts test/e2e/scope.e2e.ts test/e2e/output.e2e.ts test/e2e/positional.e2e.ts test/e2e/parts.e2e.ts",
     "real": "deno run --allow-env --allow-sys --allow-read --allow-write --allow-run --allow-net scripts/cloudflare.ts",
     "test:coverage": "deno test --allow-env --allow-sys --allow-read --allow-write --allow-run --allow-net --coverage=coverage test/ test/e2e/*.e2e.ts",
-    "coverage:report": "deno coverage coverage --lcov --output=coverage.lcov",
+    "coverage:report": "deno coverage coverage --lcov --output=coverage.lcov --include='/gen-cli/'",
     "publish": "deno publish --allow-slow-types --allow-dirty"
   },
   "imports": {

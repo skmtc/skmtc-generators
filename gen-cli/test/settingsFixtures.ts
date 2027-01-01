@@ -23,6 +23,8 @@ export const forgeDocument: OpenAPIV3.Document = toDocumentObject({
   security: [{ bearerAuth: [] }],
   'x-forge-commands': {
     d1: { description: 'D1 databases.', groups: { 'time-travel': { description: 'Point-in-time backups.' } } },
+    // An entry with no description gives no help, so its name is not read: one with no letter does not stop the run.
+    '*': {},
   },
   'x-forge-group-info': {
     d1: { time_travel: { description: 'Restore a database from a bookmark.', 'x-forge-epilogue': 'See the D1 docs.' } },

@@ -74,7 +74,7 @@ export class ApiDocument {
         url.replaceAll(
           /\{([^{}]+)\}/g,
           (placeholder, name: string) =>
-            Maybe.fromUndefined(variables[name]).map((variable) => variable.default).valueOr(placeholder),
+            Object.hasOwn(variables, name) ? variables[name].default : placeholder,
         )
       )
       .valueOr('')

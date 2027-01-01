@@ -1,5 +1,12 @@
 import * as v from 'valibot'
-import { toIgnoredProblem } from './base.ts'
+
+/** A value of the document that is left out. The run logs it as a warning. */
+export type ExtensionProblem = {
+  /** The key of the document. */
+  key: string
+  /** What is wrong with its value. */
+  message: string
+}
 
 /** Arguments for {@link CheckedExtensions}. */
 type CheckedExtensionsArgs<TEntries extends v.ObjectEntries> = {
@@ -19,8 +26,8 @@ type CheckedExtensionsArgs<TEntries extends v.ObjectEntries> = {
 export class CheckedExtensions<TEntries extends v.ObjectEntries> {
   /** The values that passed their checks. */
   values: v.InferOutput<v.ObjectSchema<TEntries, undefined>>
-  /** A sentence for each fault of a value that did not. */
-  problems: string[]
+  /** Each fault of a value that did not. */
+  problems: ExtensionProblem[]
 
   constructor({ schema, fields }: CheckedExtensionsArgs<TEntries>) {
     const entries: v.ObjectEntries = schema.entries
@@ -31,7 +38,7 @@ export class CheckedExtensions<TEntries extends v.ObjectEntries> {
 
     this.values = v.parse(schema, Object.fromEntries(valid))
     this.problems = read.flatMap(({ key, result }) =>
-      (result.issues ?? []).map(({ message }) => toIgnoredProblem({ key, message }))
+      (result.issues ?? []).map(({ message }) => ({ key, message }))
     )
   }
 }

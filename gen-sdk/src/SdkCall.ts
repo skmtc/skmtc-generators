@@ -33,6 +33,8 @@ export class SdkCall extends SdkCallBase {
     const request = this.insert({ projection: SdkRequest, operation, variant: settings.variant })
     const { args } = request.toValue()
 
+    this.register({ imports: { [LIB_REQUEST]: [{ name: 'ApiClient', type: 'type' }] } })
+
     this.parameters = new List<Stringable>(['client: ApiClient', args])
     this.passed = args.map(() => ARGS)
     this.requestName = request.toName()
@@ -42,9 +44,7 @@ export class SdkCall extends SdkCallBase {
       .map((schema): ResponseRead | ResponseStatus => new ResponseRead({ context, destinationPath, schema }))
       .valueOrElse(() => new ResponseStatus({ context, destinationPath }))
 
-    this.register({
-      imports: { [LIB_REQUEST]: [{ name: 'ApiClient', type: 'type' }, 'buildRequest', 'sendRequest'] },
-    })
+    this.register({ imports: { [LIB_REQUEST]: ['buildRequest', 'sendRequest'] } })
   }
 
   override toString(): string {

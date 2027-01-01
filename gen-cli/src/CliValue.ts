@@ -1,4 +1,4 @@
-import { Maybe, nothing } from '@skmtc/core/Nothing'
+import { Maybe, Nothing, nothing } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import type { CliField } from './CliField.ts'
@@ -180,9 +180,8 @@ export const toCliValue = ({ context, destinationPath, field }: ToCliValueArgs):
   const choices = field.choices.map((values): CliValue => new CliEnumValue({ context, values }))
   const override = fromFile.or(choices)
 
-  if (!override.isNothing()) {
-    // The test above leaves the fallback with no use.
-    return override.valueOr(STRING_VALUE)
+  if (!Nothing.is(override)) {
+    return override.inner
   }
 
   if (field.array) {

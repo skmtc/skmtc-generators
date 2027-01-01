@@ -1,7 +1,7 @@
 import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { setting } from '@skmtc/core/setting'
 import * as v from 'valibot'
-import { CheckedExtensions } from './CheckedExtensions.ts'
+import { CheckedExtensions, type ExtensionProblem } from './CheckedExtensions.ts'
 import { type Availability, availabilitySchema, type ParameterOverride } from './enrichments.ts'
 
 /** An `x-forge-params` entry, as Forge writes it: `fromFile` is `false` or `{ format }`. */
@@ -82,7 +82,7 @@ export class ForgeExtensions {
   /** `x-forge-aliases`: the keys of each alias (spec R3a). `nothing` when the operation has no such key. */
   aliases: Maybe<Record<string, unknown>[]>
   /** A sentence for each value left out. */
-  problems: string[]
+  problems: ExtensionProblem[]
 
   constructor({ extensionFields }: ForgeExtensionsArgs) {
     const { values: extensions, problems } = new CheckedExtensions({ schema: forgeOperationSchema, fields: extensionFields })
@@ -112,7 +112,7 @@ const forgeParameterKeysSchema = v.object({ 'x-forge-parameter-name': setting(v.
 export class ForgeParameterExtensions {
   name: Maybe<string>
   /** A sentence for each value left out. */
-  problems: string[]
+  problems: ExtensionProblem[]
 
   constructor({ extensionFields }: ExtensionFieldsArgs) {
     const { values, problems } = new CheckedExtensions({ schema: forgeParameterKeysSchema, fields: extensionFields })
@@ -134,7 +134,7 @@ export class ForgeSchemaExtensions {
   name: Maybe<string>
   sensitive: Maybe<boolean>
   /** A sentence for each value left out. */
-  problems: string[]
+  problems: ExtensionProblem[]
 
   constructor({ extensionFields }: ExtensionFieldsArgs) {
     const { values: keys, problems } = new CheckedExtensions({ schema: forgeSchemaKeysSchema, fields: extensionFields })

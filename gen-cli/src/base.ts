@@ -4,6 +4,7 @@ import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { sanitizeIdentifier, toTsIndexBase, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
+import type { ExtensionProblem } from './CheckedExtensions.ts'
 import { CommandDefaults } from './CommandDefaults.ts'
 import { CommandDocument } from './CommandDocument.ts'
 import { CommandPlace, type ParentPath } from './CommandPlace.ts'
@@ -27,16 +28,8 @@ export const toDottedName = ({ parent, name }: ToDottedNameArgs): string => `${p
 /** `<database-id>`: the name of a positional, as the help of a command and a message about it have it. */
 export const toPlaceholder = (name: string): string => `<${name}>`
 
-/** Arguments for {@link toIgnoredProblem}. */
-type ToIgnoredProblemArgs = {
-  /** The key of the document. */
-  key: string
-  /** What is wrong with its value. */
-  message: string
-}
-
 /** The sentence for a key of the document whose value is left out. The run logs it as a warning. */
-export const toIgnoredProblem = ({ key, message }: ToIgnoredProblemArgs): string => `${key} is ignored: ${message}`
+export const toIgnoredProblem = ({ key, message }: ExtensionProblem): string => `${key} is ignored: ${message}`
 
 /**
  * What a parent holds: a command or a subgroup. It is what a parent reads of
@@ -109,7 +102,7 @@ export const CliCommandBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
 
     const defaults = new CommandDefaults({ operation, document })
 
-    defaults.problems.forEach((problem) => context.logger.warn(problem))
+    defaults.problems.forEach((problem) => context.logger.warn(toIgnoredProblem(problem)))
 
     return { subject: defaults.subject, generator: nothing, stack: undefined }
   }

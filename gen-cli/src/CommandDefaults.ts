@@ -1,6 +1,7 @@
 import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import invariant from 'tiny-invariant'
+import type { ExtensionProblem } from './CheckedExtensions.ts'
 import { CliRequestBody } from './CliRequestBody.ts'
 import type { CommandDocument } from './CommandDocument.ts'
 import {
@@ -31,7 +32,7 @@ class ParameterDefaults {
   /** `nothing` when the document gives none. */
   overrides: Maybe<Record<string, ParameterOverride>>
   /** A sentence for each value of a key left out. */
-  problems: string[]
+  problems: ExtensionProblem[]
 
   constructor({ operation, document }: CommandDefaultsArgs) {
     const read = operation.toParams(['path', 'query', 'header']).map((parameter) => {
@@ -62,7 +63,7 @@ class PropertyDefaults {
   /** `nothing` when the document gives none. */
   overrides: Maybe<Record<string, PropertyOverride>>
   /** A sentence for each value of a key left out. */
-  problems: string[]
+  problems: ExtensionProblem[]
 
   constructor({ operation, document }: CommandDefaultsArgs) {
     const body = new CliRequestBody({ operation, overrides: {} })
@@ -103,7 +104,7 @@ export class CommandDefaults {
    * A sentence for each value of the document's keys left out. The document
    * is external data, so such a value is a warning and not an error.
    */
-  problems: string[]
+  problems: ExtensionProblem[]
 
   constructor({ operation, document }: CommandDefaultsArgs) {
     const { group, name, hidden, availability, confirm, epilogue } = document

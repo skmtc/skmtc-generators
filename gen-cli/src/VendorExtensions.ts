@@ -15,6 +15,7 @@ import type { Maybe } from '@skmtc/core/Nothing'
 import { setting } from '@skmtc/core/setting'
 import * as v from 'valibot'
 import { CheckedExtensions } from './CheckedExtensions.ts'
+import type { ExtensionProblem } from './CheckedExtensions.ts'
 import { type Availability, availabilitySchema } from './enrichments.ts'
 import {
   type ExtensionFieldsArgs,
@@ -60,7 +61,7 @@ export class ParameterKeys {
   /** `x-forge-parameter-name`, else `x-fern-parameter-name`. */
   name: Maybe<string>
   /** A sentence for each `x-forge-*` value left out. */
-  problems: string[]
+  problems: ExtensionProblem[]
 
   constructor({ extensionFields }: ExtensionFieldsArgs) {
     const forge = new ForgeParameterExtensions({ extensionFields })
@@ -103,7 +104,7 @@ export class SchemaKeys {
   /** `x-forge-sensitive`, else `x-sensitive`. */
   sensitive: Maybe<boolean>
   /** A sentence for each `x-forge-*` value left out. */
-  problems: string[]
+  problems: ExtensionProblem[]
 
   constructor({ extensionFields }: ExtensionFieldsArgs) {
     const forge = new ForgeSchemaExtensions({ extensionFields })

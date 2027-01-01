@@ -2,6 +2,7 @@ import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { Availability, ParameterOverride, PropertyOverride } from './enrichments.ts'
 import invariant from 'tiny-invariant'
+import type { ExtensionProblem } from './CheckedExtensions.ts'
 import { GroupChain } from './CommandPlace.ts'
 import { ForgeExtensions } from './ForgeExtensions.ts'
 import { OperationVendorExtensions } from './VendorExtensions.ts'
@@ -45,7 +46,7 @@ export class CommandDocument {
    */
   variants: Record<string, CommandDocument>
   /** A sentence for each value left out: the command logs it as a warning. */
-  problems: string[]
+  problems: ExtensionProblem[]
 
   constructor({ operation, extensionFields }: CommandDocumentArgs) {
     const forge = new ForgeExtensions({ extensionFields })
