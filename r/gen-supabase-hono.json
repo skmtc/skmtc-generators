@@ -4,13 +4,13 @@
   "type": "registry:item",
   "title": "@skmtc/gen-supabase-hono",
   "registryDependencies": [
-    "@skmtc/gen-zod@0.9.1"
+    "@skmtc/gen-zod@0.9.2"
   ],
   "dependencies": [],
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-supabase-hono",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "imports": {
         "@skmtc/core": "jsr:@skmtc/core@0.87.0",
         "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.23.0"
@@ -22,7 +22,7 @@
       "path": "gen-supabase-hono/deno.json",
       "type": "registry:file",
       "target": "~/gen-supabase-hono/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-supabase-hono\",\n  \"version\": \"0.5.1\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-supabase-hono\",\n  \"version\": \"0.5.2\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-supabase-hono/LICENSE",

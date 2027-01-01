@@ -4,7 +4,7 @@
   "type": "registry:item",
   "title": "@skmtc/gen-shadcn-select",
   "registryDependencies": [
-    "@skmtc/gen-tanstack-query-supabase-zod@0.5.1",
+    "@skmtc/gen-tanstack-query-supabase-zod@0.5.2",
     "@skmtc/gen-typescript@0.5.1"
   ],
   "dependencies": [
@@ -14,7 +14,7 @@
   "meta": {
     "skmtc": {
       "id": "@skmtc/gen-shadcn-select",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "imports": {
         "@skmtc/core": "jsr:@skmtc/core@0.87.0",
         "@skmtc/lang-typescript": "jsr:@skmtc/lang-typescript@0.23.0",
@@ -28,7 +28,7 @@
       "path": "gen-shadcn-select/deno.json",
       "type": "registry:file",
       "target": "~/gen-shadcn-select/deno.json",
-      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-select\",\n  \"version\": \"0.7.1\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
+      "content": "{\n  \"name\": \"@skmtc/gen-shadcn-select\",\n  \"version\": \"0.7.2\",\n  \"exports\": \"./mod.ts\",\n  \"lint\": {\n    \"plugins\": [\n      \"jsr:@skmtc/lint-plugin@0.1.4\"\n    ],\n    \"rules\": {\n      \"exclude\": [\n        \"no-slow-types\",\n        \"skmtc/single-dispatch\"\n      ]\n    }\n  }\n}\n"
     },
     {
       "path": "gen-shadcn-select/LICENSE",
