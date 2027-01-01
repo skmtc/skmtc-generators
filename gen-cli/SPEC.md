@@ -364,12 +364,17 @@ commands are at the root.
   - `Content-Type` is an option with choices only when the body has more than
     one media type.
   - Cookie parameters are ignored.
-- **R15** Name clashes. When an option name is the same as a built-in option
-  (`--help`, `--body`, `--dry-run`, `--force`, `--base-url`, a context
-  option), the option gets a location suffix: `--force-query`,
-  `--accept-header`. When a header option has the name of a query option,
-  the header option gets `-header`. A `name` override that clashes is a
-  failure of that command, recorded in the manifest.
+- **R15** Name clashes. The names are settled before generation, in the
+  enrichment defaults (§4.1). When an option name is the same as a built-in
+  option (`--help`, `--body`, `--dry-run`, `--force`, `--base-url`, a
+  context option), the defaults give the option a `name` with its location
+  as a suffix: `--force-query`, `--accept-header`. When a header option
+  has the name of a query option, the header option gets `-header`. The
+  defaults write a `name` only for an option whose own name is taken. A run
+  chooses no name: an option whose name is still taken is a failure of that
+  command, recorded in the manifest, and the message names the setting to
+  change. The defaults read the program's settings, so they must be worked
+  out with the `contextParameters` that the run has.
 
 ### 5.5 Request body
 
@@ -944,8 +949,9 @@ Built in M0 and M1:
 | `GroupCatalog` | value class | Every group's help, by the key of its `GroupPath`: the `groups` enrichment, then `x-forge-group-info`, then `x-forge-commands` (R37). Built once, by the program | not rendered |
 | `CommandAbout`, `GroupAbout` | value classes | The summary, the description and the line in the parent's help of a command; the description and epilogue of a group. Each text is `''` when there is none | not rendered |
 | `CliField` | value class | One field with its overrides (R0): `CliParameterField` over `ParameterDocument`, or `CliPropertyField`. `SchemaDocument` reads the field's schema, and `CliFieldName` its option name | not rendered |
-| `CommandInputs` | value class | The command's parameters, less the ones that the program fills (R8, R8a); the option names (`OptionNames`, R15); the positionals (R7) and the options (R10 to R13, R17) | not rendered |
-| `OptionNames` | value class | Applies the R15 clash rules | not rendered |
+| `CommandInputs` | value class | The command's parameters, less the ones that the program fills (R8, R8a); the check that no option name is taken two times (R15); the positionals (R7) and the options (R10 to R13, R17) | not rendered |
+| `CommandFields` | value class | The fields of a command, in order, and the option names that no field can have. The enrichment defaults and a run both read it | not rendered |
+| `ClashNames` | value class | The `name` that the enrichment defaults give to each option whose own name is taken (R15) | not rendered |
 | `toCliValue` | router function | Selects the value kind once (R11) | not rendered |
 | `CliValue` subclasses | snippets | Kind, and whether the option takes a value. `CliParsedValue` registers its base-file parser | `.choices([...])`, `.argParser(parseInteger)`, or `''` for a string or a flag |
 | `CliParent` | Index base | Holds the `children` `List`, the catalog and the names of its children. `addDefinition` refuses a name that another child has (R6) and adds the call of the child | through the subclass |

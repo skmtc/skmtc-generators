@@ -1,5 +1,6 @@
 import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
+import type { GenerateContextType } from '@skmtc/core/generate'
 import invariant from 'tiny-invariant'
 import type { ExtensionProblem } from './CheckedExtensions.ts'
 import { CliRequestBody } from './CliRequestBody.ts'
@@ -11,13 +12,26 @@ import {
   NO_PROPERTY_OVERRIDE,
   type ParameterOverride,
   type PropertyOverride,
+  toNamedOverrides,
   toSetOverrides,
 } from './enrichments.ts'
+import type { CliField } from './CliField.ts'
+import { CommandFields } from './CommandFields.ts'
+import { CommandPlace } from './CommandPlace.ts'
+import { ProgramSettings } from './ProgramSettings.ts'
 import { toDottedName } from './base.ts'
 import { ParameterKeys, SchemaKeys } from './VendorExtensions.ts'
 
 /** Arguments for the classes that write what the document says about one command as an enrichment. */
+type DocumentDefaultsArgs = {
+  operation: OasOperation
+  /** What the document says about the command: the `CommandDocument` of its variant. */
+  document: CommandDocument
+}
+
+/** Arguments for {@link CommandDefaults}. */
 type CommandDefaultsArgs = {
+  context: GenerateContextType
   operation: OasOperation
   /** What the document says about the command: the `CommandDocument` of its variant. */
   document: CommandDocument
@@ -34,7 +48,7 @@ class ParameterDefaults {
   /** A sentence for each value of a key left out. */
   problems: ExtensionProblem[]
 
-  constructor({ operation, document }: CommandDefaultsArgs) {
+  constructor({ operation, document }: DocumentDefaultsArgs) {
     const read = operation.toParams(['path', 'query', 'header']).map((parameter) => {
       const keys = new ParameterKeys({ extensionFields: parameter.extensionFields })
       const schemaKeys = new SchemaKeys({ extensionFields: parameter.toSchema().resolve().extensionFields })
@@ -65,7 +79,7 @@ class PropertyDefaults {
   /** A sentence for each value of a key left out. */
   problems: ExtensionProblem[]
 
-  constructor({ operation, document }: CommandDefaultsArgs) {
+  constructor({ operation, document }: DocumentDefaultsArgs) {
     const body = new CliRequestBody({ operation, overrides: {} })
     const containers = body.containers.map(({ wire, schema }) => {
       const { name, problems } = new SchemaKeys({ extensionFields: schema.extensionFields })
@@ -90,6 +104,63 @@ class PropertyDefaults {
   }
 }
 
+/** An option with the name that the defaults give it. */
+type OptionName = {
+  field: CliField
+  /** The field's `name` setting. */
+  name: string
+}
+
+/** The names of a command's options, as far as they are settled. */
+type SettledNames = {
+  /** The names that no later option can have. */
+  taken: readonly string[]
+  /** The options whose own name was taken. */
+  renamed: OptionName[]
+}
+
+/** Arguments for {@link ClashNames}. */
+type ClashNamesArgs = {
+  /** The fields of the command, with what the document says about them. */
+  fields: CommandFields
+}
+
+/**
+ * The name of each option whose own name is taken (spec R15): it gets its
+ * location as a suffix, `--force-query`, `--accept-header`. The options are
+ * read in their order on the command, so a header that has the name of a
+ * query option gets `-header`. A name that the document gives is not
+ * changed: when it is taken, the run fails and names it.
+ */
+class ClashNames {
+  /** The `name` setting of each such parameter, by its name in the document. */
+  parameters: Record<string, string>
+  /** The `name` setting of each such body property, by its path in the body. */
+  properties: Record<string, string>
+
+  constructor({ fields }: ClashNamesArgs) {
+    const { renamed } = fields.options.reduce<SettledNames>(({ taken, renamed }, field) => {
+      const proposed = field.name.kebab
+
+      if (field.named || !taken.includes(proposed)) {
+        return { taken: [...taken, proposed], renamed }
+      }
+
+      // The setting of a nested property names the property alone: the words of its object come before it.
+      const own = field.group === undefined ? proposed : proposed.slice(field.group.length + 1)
+
+      return {
+        taken: [...taken, `${proposed}-${field.location}`],
+        renamed: [...renamed, { field, name: `${own}-${field.location}` }],
+      }
+    }, { taken: fields.reserved, renamed: [] })
+    const entries = renamed.map(({ field, name }): [CliField, [string, string]] => [field, [field.wireName, name]])
+
+    this.parameters = Object.fromEntries(entries.filter(([field]) => field.location !== 'body').map(([, entry]) => entry))
+    this.properties = Object.fromEntries(entries.filter(([field]) => field.location === 'body').map(([, entry]) => entry))
+  }
+}
+
 /**
  * What the document says about one command, as its subject enrichment: the
  * enrichment defaults that `skmtc describe` reports (spec §4.1). The host
@@ -106,7 +177,7 @@ export class CommandDefaults {
    */
   problems: ExtensionProblem[]
 
-  constructor({ operation, document }: CommandDefaultsArgs) {
+  constructor({ context, operation, document }: CommandDefaultsArgs) {
     const { group, name, hidden, availability, confirm, epilogue } = document
 
     // The enrichment's group is a dotted string, so a name with a dot in it cannot be written there.
@@ -117,7 +188,7 @@ export class CommandDefaults {
 
     const parameters = new ParameterDefaults({ operation, document })
     const properties = new PropertyDefaults({ operation, document })
-    const subject = {
+    const described = {
       // `workflows.instances`, as the enrichment writes groups.
       group: group.map(([top = '', ...inside]) =>
         inside.reduce((parent, name) => toDottedName({ parent, name }), top)
@@ -129,6 +200,29 @@ export class CommandDefaults {
       epilogue,
       parameters: parameters.overrides,
       properties: properties.overrides,
+    }
+    // The fields of the command as a run with these settings has them, so each name that is taken shows here.
+    const clashes = new ClashNames({
+      fields: new CommandFields({
+        operation,
+        parameters: parameters.overrides.valueOr({}),
+        program: new ProgramSettings({ context }),
+        requestBody: new CliRequestBody({ operation, overrides: properties.overrides.valueOr({}) }),
+        cliName: new CommandPlace({ operation, enrichment: Maybe.fromUndefined(described) }).name.kebab,
+      }),
+    })
+    const subject = {
+      ...described,
+      parameters: toNamedOverrides({
+        overrides: parameters.overrides,
+        names: clashes.parameters,
+        none: NO_PARAMETER_OVERRIDE,
+      }),
+      properties: toNamedOverrides({
+        overrides: properties.overrides,
+        names: clashes.properties,
+        none: NO_PROPERTY_OVERRIDE,
+      }),
     }
 
     this.subject = isSet(subject) ? Maybe.fromUndefined(subject) : nothing

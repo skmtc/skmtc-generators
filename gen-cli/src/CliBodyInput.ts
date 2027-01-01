@@ -4,7 +4,6 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import type { CliRequestBody } from './CliRequestBody.ts'
-import type { OptionNames } from './OptionNames.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** How to give a JSON, form or multipart body. */
@@ -18,8 +17,6 @@ const RAW_HELP = 'The body: @file, or - for stdin.'
 type CliBodyArgs = {
   context: GenerateContextType
   requestBody: CliRequestBody
-  /** The long name of each option field, after the clash rules (spec R15). */
-  names: OptionNames
 }
 
 /** Arguments for {@link CliPartsNote}. */
@@ -90,14 +87,14 @@ abstract class CliBodyOption extends TsSnippet {
 class CliRawBodyOption extends CliBodyOption {
   help: Words<string | CliPartsNote | CliRawTypeNote>
 
-  constructor({ context, requestBody, names }: CliBodyArgs) {
+  constructor({ context, requestBody }: CliBodyArgs) {
     super({ context })
 
     const parts = Maybe.fromUndefined(requestBody.parts)
     const note = parts.map(({ payload }) => {
       const options = requestBody.fields
         .filter((field) => field.wireName !== payload)
-        .map((field) => names.byField.get(field) ?? field.name.kebab)
+        .map((field) => field.name.kebab)
 
       return options.length === 0 ? nothing : new CliPartsNote({ context, options, payload })
     })
@@ -169,7 +166,7 @@ export class CliBodyInput extends TsSnippet {
   body: Maybe<CliBodyOption>
   contentType: Maybe<CliContentTypeOption>
 
-  constructor({ context, destinationPath, requestBody, names }: CliBodyInputArgs) {
+  constructor({ context, destinationPath, requestBody }: CliBodyInputArgs) {
     super({ context })
 
     const { mediaTypes, defaultMediaType } = requestBody
@@ -178,8 +175,8 @@ export class CliBodyInput extends TsSnippet {
     this.body = match(defaultMediaType?.kind)
       .returnType<Maybe<CliBodyOption>>()
       .with(undefined, () => nothing)
-      .with('raw', () => new CliRawBodyOption({ context, requestBody, names }))
-      .otherwise(() => new CliStructuredBodyOption({ context, requestBody, names }))
+      .with('raw', () => new CliRawBodyOption({ context, requestBody }))
+      .otherwise(() => new CliStructuredBodyOption({ context, requestBody }))
     // No option when the body has one media type or none.
     this.contentType = Maybe.fromUndefined(defaultMediaType).map((sent) =>
       mediaTypes.length < 2 ? nothing : new CliContentTypeOption({

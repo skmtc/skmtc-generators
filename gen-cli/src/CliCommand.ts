@@ -17,16 +17,6 @@ import { CommandPlace } from './CommandPlace.ts'
 import type { EnrichmentSchema, ParameterOverride, PropertyOverride } from './enrichments.ts'
 import { ProgramSettings } from './ProgramSettings.ts'
 
-/** The media types cf reads as binary output (`deriveOutputKind` in cf's `generator/plugin/operation.ts`). */
-const BINARY_OUTPUT: readonly string[] = [
-  'application/octet-stream',
-  'application/vnd.google.protobuf',
-  'application/zip',
-  'application/pdf',
-  'application/vnd.tcpdump.pcap',
-  'multipart/form-data',
-]
-
 /**
  * One operation as one commander `Command`, in its own file: one chain of
  * calls, one per line, ending in the action that sends the request. The
@@ -69,12 +59,6 @@ export class CliCommand extends CliCommandBase {
     const about = new CommandAbout({ operation, availability })
     const { command } = place
     const requestBody = new CliRequestBody({ operation, overrides: properties })
-    // Spec R33a, as cf decides it: a media type of the success response is in cf's list, or is an image or audio type.
-    const binaryOutput = operation.toSuccessResponse()
-      .map((response) => Object.keys(response.resolve().content))
-      .valueOr([])
-      .map((mediaType) => mediaType.split(';')[0].trim().toLowerCase())
-      .some((type) => BINARY_OUTPUT.includes(type) || type.startsWith('image/') || type.startsWith('audio/'))
     // Spec R21: a sentence, even `''`, or the method DELETE. `nothing` when the command does not ask.
     const confirm = enrichment
       .map(({ confirm }) => confirm)
@@ -87,9 +71,10 @@ export class CliCommand extends CliCommandBase {
       program,
       requestBody,
       cliName: place.name.kebab,
-      binaryOutput,
       destinationPath,
     })
+
+    const { binaryOutput } = inputs
 
     this.cliName = place.name.kebab
     this.hidden = enrichment.map(({ hidden }) => hidden).valueOr(false)
@@ -100,7 +85,7 @@ export class CliCommand extends CliCommandBase {
     this.positionals = new List(inputs.positionals, '\n  ')
     this.fieldOptions = new List(inputs.options.flatMap((option) => [option, option.negation]), '\n  ')
     // Spec R16 and R20: the whole body, and its media type when there is a choice.
-    this.body = new CliBodyInput({ context, destinationPath, requestBody, names: inputs.names })
+    this.body = new CliBodyInput({ context, destinationPath, requestBody })
     this.builtIns = new CliBuiltInOptions({
       context,
       destinationPath,

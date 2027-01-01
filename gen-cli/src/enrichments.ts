@@ -401,3 +401,31 @@ export const toSetOverrides = <Override extends Record<string, Maybe<unknown>>>(
 
   return set.length > 0 ? Maybe.fromUndefined(Object.fromEntries(set)) : nothing
 }
+
+/** An override that can name its field. */
+type NamedOverride = Record<string, Maybe<unknown>> & { name: Maybe<string> }
+
+/** Arguments for {@link toNamedOverrides}. */
+type ToNamedOverridesArgs<Override extends NamedOverride> = {
+  /** The overrides so far, by name. */
+  overrides: Maybe<Record<string, Override>>
+  /** The `name` setting to write, by the name of its override. */
+  names: Record<string, string>
+  /** The override that sets nothing. */
+  none: Override
+}
+
+/** The overrides with each of `names` written as the `name` setting of its override. */
+export const toNamedOverrides = <Override extends NamedOverride>(
+  { overrides, names, none }: ToNamedOverridesArgs<Override>,
+): Maybe<Record<string, Override>> => {
+  const current: Record<string, Override> = overrides.valueOr({})
+
+  return toSetOverrides(
+    [...new Set([...Object.keys(current), ...Object.keys(names)])].map((key): [string, Override] => {
+      const override = current[key] ?? none
+
+      return [key, { ...override, name: Maybe.fromUndefined(names[key]).or(override.name) }]
+    }),
+  )
+}

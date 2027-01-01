@@ -100,7 +100,7 @@ export const CliCommandBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
       return undefined
     }
 
-    const defaults = new CommandDefaults({ operation, document })
+    const defaults = new CommandDefaults({ context, operation, document })
 
     defaults.problems.forEach((problem) => context.logger.warn(toIgnoredProblem(problem)))
 

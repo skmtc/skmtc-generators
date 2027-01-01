@@ -238,7 +238,30 @@ let start = performance.now()
 // has no names from Fern.
 // `anyOf: unknown` as cf reads it: an `anyOf` gets no flags, and the properties next to it do.
 const parse: ParseSettings = { allOf: 'latestWins', not: 'unknown', anyOf: 'unknown' }
-const seed = defaults({ document, settings: { parse } }) ?? {}
+// The settings of the program. The seed reads them too: an option of the program, such as
+// `--account`, is a name that no option of a command can have.
+const program = {
+  bin: 'cf',
+  // The document's info.description is a welcome for its docs site.
+  description: 'Commands for the Cloudflare API.',
+  envPrefix: 'CLOUDFLARE',
+  // As cf and wrangler read the token. The document's security needs all three schemes at
+  // once on 1,079 operations; the API takes the token, or the email and the key.
+  auth: { api_token: { env: 'CLOUDFLARE_API_TOKEN' } },
+  security: [['api_token'], ['api_email', 'api_key']],
+  contextParameters: {
+    account_id: { option: 'account', env: 'CLOUDFLARE_ACCOUNT_ID' },
+    zone_id: { option: 'zone', env: 'CLOUDFLARE_ZONE_ID' },
+  },
+  // As cf's account-or-zone commands: the account, unless --zone is given.
+  scopeParameters: {
+    account_or_zone: {
+      id: 'account_or_zone_id',
+      scopes: [{ value: 'accounts', context: 'account_id' }, { value: 'zones', context: 'zone_id' }],
+    },
+  },
+}
+const seed = defaults({ document, settings: { parse, enrichments: { [id]: { _generator: program } } } }) ?? {}
 
 // The seed with the U10 overrides folded in, at path → method → main → properties.
 const enriched = unionOverrides.reduce<Record<string, unknown>>((all, { path, method, overrides }) => {
@@ -261,27 +284,7 @@ const settings = v.parse(clientSettings, {
   enrichments: {
     [id]: {
       ...enriched,
-      _generator: {
-        bin: 'cf',
-        // The document's info.description is a welcome for its docs site.
-        description: 'Commands for the Cloudflare API.',
-        envPrefix: 'CLOUDFLARE',
-        // As cf and wrangler read the token. The document's security needs all three schemes at
-        // once on 1,079 operations; the API takes the token, or the email and the key.
-        auth: { api_token: { env: 'CLOUDFLARE_API_TOKEN' } },
-        security: [['api_token'], ['api_email', 'api_key']],
-        contextParameters: {
-          account_id: { option: 'account', env: 'CLOUDFLARE_ACCOUNT_ID' },
-          zone_id: { option: 'zone', env: 'CLOUDFLARE_ZONE_ID' },
-        },
-        // As cf's account-or-zone commands: the account, unless --zone is given.
-        scopeParameters: {
-          account_or_zone: {
-            id: 'account_or_zone_id',
-            scopes: [{ value: 'accounts', context: 'account_id' }, { value: 'zones', context: 'zone_id' }],
-          },
-        },
-      },
+      _generator: program,
     },
   },
   include: [{ [id]: include }],

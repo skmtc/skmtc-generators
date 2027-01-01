@@ -1,0 +1,117 @@
+import type { OasOperation } from '@skmtc/core/OasOperation'
+import { type CliField, CliParameterField } from './CliField.ts'
+import type { CliRequestBody } from './CliRequestBody.ts'
+import type { ParameterOverride } from './enrichments.ts'
+import type { ProgramSettings } from './ProgramSettings.ts'
+
+/** The option names every command, or the program, already uses (spec R15). */
+const BUILT_IN_OPTIONS: readonly string[] = ['help', 'body', 'content-type', 'dry-run', 'force', 'schema', 'base-url']
+
+/** The options that only a command with binary output has (spec R33a). */
+const BINARY_OUTPUT_OPTIONS: readonly string[] = ['text']
+
+/** The media types cf reads as binary output (`deriveOutputKind` in cf's `generator/plugin/operation.ts`). */
+const BINARY_OUTPUT: readonly string[] = [
+  'application/octet-stream',
+  'application/vnd.google.protobuf',
+  'application/zip',
+  'application/pdf',
+  'application/vnd.tcpdump.pcap',
+  'multipart/form-data',
+]
+
+/**
+ * Header parameters the command has no option for (spec R14). As OpenAPI
+ * says, the SDK leaves their definitions out: the security requirements give
+ * `Authorization`, and the body and the response give the other two.
+ */
+const SET_BY_CLI: readonly string[] = ['accept', 'authorization', 'content-type']
+
+/** The order of a command's options, by where each value is sent (spec R17): the field options of the body come last. */
+const OPTION_ORDER: readonly string[] = ['path', 'query', 'header', 'body']
+
+/** Arguments for {@link CommandFields}. */
+type CommandFieldsArgs = {
+  operation: OasOperation
+  /** The `parameters` setting of the command: the overrides, by the name of the parameter in the document. */
+  parameters: Record<string, ParameterOverride>
+  program: ProgramSettings
+  requestBody: CliRequestBody
+  /** The command's own name, in kebab-case. */
+  cliName: string
+}
+
+/**
+ * The fields of one command: the parameters it sends, and the fields it
+ * takes on the command line, as positionals and as options, each in order.
+ *
+ * Spec R7, as in cf: the command's subject is the last path parameter that
+ * the program does not fill (spec R8, R8a). A `list` or `bulk…` command acts
+ * on no single item, so it has none.
+ */
+export class CommandFields {
+  /** The names in the path template, in order. */
+  placeholders: string[]
+  /**
+   * Every parameter the CLI sends. Context and scope path parameters (spec
+   * R8, R8a) are sent too, but they are no positional or option of this command.
+   */
+  sent: CliParameterField[]
+  /**
+   * Spec R7: the positional path parameters (an override can make more than
+   * the subject one) in the order of the path template, then the other
+   * positional parameters, then the body's (spec R17d, as cf).
+   */
+  positionals: CliField[]
+  /** The options: path, query and header parameters, then the field options of the body (spec R17). */
+  options: CliField[]
+  /** Whether the success response is binary (spec R33a), as cf decides it. Such a command gets `--text`. */
+  binaryOutput: boolean
+  /** The option names that no field can have: the built-in options, and those of the program's context parameters. */
+  reserved: string[]
+
+  constructor({ operation, parameters, program, requestBody, cliName }: CommandFieldsArgs) {
+    this.placeholders = [...operation.path.matchAll(/\{([^}]+)\}/g)].map(([, name]) => name)
+
+    const filledIn = program.filledIn(this.placeholders)
+    const subject = cliName === 'list' || cliName.startsWith('bulk')
+      ? undefined
+      : this.placeholders.filter((name) => !filledIn.has(name)).at(-1)
+
+    this.sent = operation.toParams(['path', 'query', 'header'])
+      .filter((parameter) => !(parameter.location === 'header' && SET_BY_CLI.includes(parameter.name.toLowerCase())))
+      .map((parameter) =>
+        new CliParameterField({
+          parameter,
+          override: parameters[parameter.name],
+          subject: parameter.location === 'path' && parameter.name === subject,
+        })
+      )
+    // As cf, the program fills path parameters only: a query `zone_id` is the command's own `--zone-id`.
+    const fields = this.sent.filter((field) => !(field.location === 'path' && filledIn.has(field.wireName)))
+
+    this.positionals = [
+      ...fields
+        .filter((field) => field.positional && field.location === 'path')
+        .toSorted((a, b) => this.placeholders.indexOf(a.wireName) - this.placeholders.indexOf(b.wireName)),
+      ...fields.filter((field) => field.positional && field.location !== 'path'),
+      ...requestBody.fields.filter((field) => field.positional),
+    ]
+    // The sort keeps the order of the document inside each location.
+    this.options = [...fields, ...requestBody.fields]
+      .filter((field) => !field.positional)
+      .toSorted((a, b) => OPTION_ORDER.indexOf(a.location) - OPTION_ORDER.indexOf(b.location))
+    // One of the media types of the response is in cf's list, or is an image or audio type.
+    this.binaryOutput = operation.toSuccessResponse()
+      .map((response) => Object.keys(response.resolve().content))
+      .valueOr([])
+      .map((mediaType) => mediaType.split(';')[0].trim().toLowerCase())
+      .some((type) => BINARY_OUTPUT.includes(type) || type.startsWith('image/') || type.startsWith('audio/'))
+    this.reserved = [
+      ...BUILT_IN_OPTIONS,
+      // As cf, `--text` only where the output is binary, so a `text` parameter elsewhere keeps its name.
+      ...BINARY_OUTPUT_OPTIONS.filter(() => this.binaryOutput),
+      ...Object.values(program.contextParameters).map(({ option }) => option),
+    ]
+  }
+}

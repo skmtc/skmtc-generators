@@ -2,93 +2,13 @@ import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import invariant from 'tiny-invariant'
 import { CliArgument } from './CliArgument.ts'
-import { type CliField, CliParameterField } from './CliField.ts'
+import type { CliParameterField } from './CliField.ts'
 import { CliOption } from './CliOption.ts'
 import type { CliRequestBody } from './CliRequestBody.ts'
 import type { ParameterOverride } from './enrichments.ts'
-import { BUILT_IN_OPTIONS, OptionNames } from './OptionNames.ts'
+import { CommandFields } from './CommandFields.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
-
-/**
- * Header parameters the command has no option for (spec R14). As OpenAPI
- * says, the SDK leaves their definitions out: the security requirements give
- * `Authorization`, and the body and the response give the other two.
- */
-const SET_BY_CLI: readonly string[] = ['accept', 'authorization', 'content-type']
-
-/** The order of a command's options, by where each value is sent (spec R17): the field options of the body come last. */
-const OPTION_ORDER: readonly string[] = ['path', 'query', 'header', 'body']
-
-/** Arguments for {@link CommandFields}. */
-type CommandFieldsArgs = {
-  operation: OasOperation
-  /** The `parameters` setting of the command: the overrides, by the name of the parameter in the document. */
-  parameters: Record<string, ParameterOverride>
-  program: ProgramSettings
-  requestBody: CliRequestBody
-  /** The command's own name, in kebab-case. */
-  cliName: string
-}
-
-/**
- * The fields of one command: the parameters it sends, and the fields it
- * takes on the command line, as positionals and as options, each in order.
- *
- * Spec R7, as in cf: the command's subject is the last path parameter that
- * the program does not fill (spec R8, R8a). A `list` or `bulk…` command acts
- * on no single item, so it has none.
- */
-class CommandFields {
-  /** The names in the path template, in order. */
-  placeholders: string[]
-  /**
-   * Every parameter the CLI sends. Context and scope path parameters (spec
-   * R8, R8a) are sent too, but they are no positional or option of this command.
-   */
-  sent: CliParameterField[]
-  /**
-   * Spec R7: the positional path parameters (an override can make more than
-   * the subject one) in the order of the path template, then the other
-   * positional parameters, then the body's (spec R17d, as cf).
-   */
-  positionals: CliField[]
-  /** The options: path, query and header parameters, then the field options of the body (spec R17). */
-  options: CliField[]
-
-  constructor({ operation, parameters, program, requestBody, cliName }: CommandFieldsArgs) {
-    this.placeholders = [...operation.path.matchAll(/\{([^}]+)\}/g)].map(([, name]) => name)
-
-    const filledIn = program.filledIn(this.placeholders)
-    const subject = cliName === 'list' || cliName.startsWith('bulk')
-      ? undefined
-      : this.placeholders.filter((name) => !filledIn.has(name)).at(-1)
-
-    this.sent = operation.toParams(['path', 'query', 'header'])
-      .filter((parameter) => !(parameter.location === 'header' && SET_BY_CLI.includes(parameter.name.toLowerCase())))
-      .map((parameter) =>
-        new CliParameterField({
-          parameter,
-          override: parameters[parameter.name],
-          subject: parameter.location === 'path' && parameter.name === subject,
-        })
-      )
-    // As cf, the program fills path parameters only: a query `zone_id` is the command's own `--zone-id`.
-    const fields = this.sent.filter((field) => !(field.location === 'path' && filledIn.has(field.wireName)))
-
-    this.positionals = [
-      ...fields
-        .filter((field) => field.positional && field.location === 'path')
-        .toSorted((a, b) => this.placeholders.indexOf(a.wireName) - this.placeholders.indexOf(b.wireName)),
-      ...fields.filter((field) => field.positional && field.location !== 'path'),
-      ...requestBody.fields.filter((field) => field.positional),
-    ]
-    // The sort keeps the order of the document inside each location.
-    this.options = [...fields, ...requestBody.fields]
-      .filter((field) => !field.positional)
-      .toSorted((a, b) => OPTION_ORDER.indexOf(a.location) - OPTION_ORDER.indexOf(b.location))
-  }
-}
 
 /** Arguments for {@link CommandInputs}. */
 type CommandInputsArgs = {
@@ -100,8 +20,6 @@ type CommandInputsArgs = {
   requestBody: CliRequestBody
   /** The command's own name, in kebab-case. */
   cliName: string
-  /** Whether the success response is binary, so that the command has `--text` (spec R33a). */
-  binaryOutput: boolean
   /** The command file. */
   destinationPath: WorkspacePath
 }
@@ -125,11 +43,11 @@ export class CommandInputs {
   sent: CliParameterField[]
   positionals: CliArgument[]
   options: CliOption[]
-  /** The long name of each option field, after the clash rules (spec R15). */
-  names: OptionNames
+  /** Whether the success response is binary, so that the command has `--text` (spec R33a). */
+  binaryOutput: boolean
 
   constructor(
-    { context, operation, parameters, program, requestBody, cliName, binaryOutput, destinationPath }: CommandInputsArgs,
+    { context, operation, parameters, program, requestBody, cliName, destinationPath }: CommandInputsArgs,
   ) {
     const fields = new CommandFields({ operation, parameters, program, requestBody, cliName })
     const { positionals: positionalFields, options: optionFields } = fields
@@ -137,23 +55,25 @@ export class CommandInputs {
     this.placeholders = fields.placeholders
     this.sent = fields.sent
 
-    this.names = new OptionNames({
-      fields: optionFields,
-      reserved: [
-        ...BUILT_IN_OPTIONS,
-        // Spec R33a: as cf, `--text` only where the output is binary, so a `text` parameter elsewhere keeps its name.
-        ...(binaryOutput ? ['text'] : []),
-        ...Object.values(program.contextParameters).map(({ option }) => option),
-      ],
-    })
+    this.binaryOutput = fields.binaryOutput
+
+    // Spec R15: the name of an option is its own. The enrichment defaults give another name to one
+    // whose name is taken, so a name that is still taken is one that the config must settle.
+    const taken = [...fields.reserved, ...optionFields.map((field) => field.name.kebab)]
+    const clash = optionFields.find((field, index) =>
+      taken.indexOf(field.name.kebab) < fields.reserved.length + index
+    )
+
+    invariant(
+      clash === undefined,
+      `the option name '--${clash?.name.kebab}' of '${clash?.wireName}' is already taken. Give it another name: the 'name' setting of the ${
+        clash?.location === 'body' ? 'property' : 'parameter'
+      }, in 'properties' or 'parameters' of the command`,
+    )
 
     this.positionals = positionalFields.map((field) => new CliArgument({ context, field, destinationPath }))
-    this.options = optionFields.map((field) => {
-      const name = this.names.byField.get(field)
-
-      invariant(name !== undefined, `no option name for parameter '${field.wireName}'`)
-
-      return new CliOption({ context, field, cliName: name, destinationPath })
-    })
+    this.options = optionFields.map((field) =>
+      new CliOption({ context, field, cliName: field.name.kebab, destinationPath })
+    )
   }
 }

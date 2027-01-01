@@ -234,3 +234,24 @@ Deno.test('a subject with a default is an option, not a positional, as in cf (sp
   assertEquals(search.includes('new Argument('), false)
   assertStringIncludes(search, `new Option('--name <value>', "").makeOptionMandatory().default("default")`)
 })
+
+Deno.test('the enrichment defaults name an option whose own name is taken, and no other (spec R15)', () => {
+  const restore = '/accounts/{account_id}/d1/database/{database_id}/time_travel/restore'
+  const seeded = JSON.parse(JSON.stringify(defaults({ document: forgeDocument })))
+  const { parameters } = seeded[restore].post.main
+
+  // `--force` is a built-in option, so the query parameter `force` gets its location.
+  assertEquals(parameters.force, { name: 'force-query' })
+  // `cf-version` keeps its own name, so the defaults say nothing about it.
+  assertEquals(parameters['cf-version'], undefined)
+})
+
+Deno.test('a run does not choose a name for an option whose name is taken: it fails and names the setting', () => {
+  const { artifacts, logs } = run({ document: forgeDocument, seed: false })
+
+  assertEquals(artifacts['src/cli/d1/time-travel/restore.generated.ts'], undefined)
+  assertStringIncludes(
+    JSON.stringify(logs),
+    "the option name '--force' of 'force' is already taken. Give it another name: the 'name' setting of the parameter",
+  )
+})
