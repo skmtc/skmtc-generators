@@ -1,11 +1,13 @@
 /**
- * A generated CLI written to a temporary project, with the sandbox's base
+ * A generated CLI written to a temporary project, with the base
  * files and import map, and a way to run `deno` in it.
  */
 import { dirname, fromFileUrl, join } from '@std/path'
 
-// The app that this project generates into: `sandbox` in this package.
-const sandbox = fromFileUrl(new URL('../../sandbox/', import.meta.url))
+// The base files of a generated CLI, and its import map: `base-files` in this package.
+const cliFiles = fromFileUrl(new URL('../../base-files/', import.meta.url))
+// The base files of the SDK that the commands call: those of `@skmtc/gen-sdk`.
+const sdkFiles = fromFileUrl(new URL('../../../gen-sdk/base-files/', import.meta.url))
 
 /** The output of one `deno` call in the project. */
 export type Output = {
@@ -14,12 +16,12 @@ export type Output = {
   stderr: string
 }
 
-/** The part of the sandbox's `deno.json` that the project needs. */
-type SandboxConfig = {
+/** The part of the `deno.json` of the base files that the project needs. */
+type BaseFilesConfig = {
   imports: Record<string, string>
 }
 
-const isSandboxConfig = (value: unknown): value is SandboxConfig =>
+const isBaseFilesConfig = (value: unknown): value is BaseFilesConfig =>
   typeof value === 'object' && value !== null && 'imports' in value
 
 const writeFile = async (path: string, content: string): Promise<void> => {
@@ -36,22 +38,22 @@ export const writeProject = async (artifacts: Record<string, string>, prefix: st
   }
 
   // The base files of the CLI, and those of the SDK that its commands call.
-  for (const lib of ['src/cli/lib', 'src/sdk/lib']) {
-    for await (const entry of Deno.readDir(join(sandbox, lib))) {
+  for (const [from, lib] of [[cliFiles, 'src/cli/lib'], [sdkFiles, 'src/sdk/lib']]) {
+    for await (const entry of Deno.readDir(join(from, lib))) {
       if (entry.isFile) {
-        await writeFile(join(project, lib, entry.name), await Deno.readTextFile(join(sandbox, lib, entry.name)))
+        await writeFile(join(project, lib, entry.name), await Deno.readTextFile(join(from, lib, entry.name)))
       }
     }
   }
 
-  const sandboxConfig: unknown = JSON.parse(await Deno.readTextFile(join(sandbox, 'deno.json')))
+  const baseFilesConfig: unknown = JSON.parse(await Deno.readTextFile(join(cliFiles, 'deno.json')))
 
-  if (!isSandboxConfig(sandboxConfig)) {
-    throw new Error(`${sandbox}deno.json has no imports`)
+  if (!isBaseFilesConfig(baseFilesConfig)) {
+    throw new Error(`${cliFiles}deno.json has no imports`)
   }
 
-  await writeFile(join(project, 'deno.json'), JSON.stringify({ imports: sandboxConfig.imports }))
-  await writeFile(join(project, 'bin.ts'), await Deno.readTextFile(join(sandbox, 'src/bin.ts')))
+  await writeFile(join(project, 'deno.json'), JSON.stringify({ imports: baseFilesConfig.imports }))
+  await writeFile(join(project, 'bin.ts'), await Deno.readTextFile(join(cliFiles, 'src/bin.ts')))
 
   const deno = async (args: string[]): Promise<Output> => {
     const { code, stdout, stderr } = await new Deno.Command(Deno.execPath(), {

@@ -9,9 +9,10 @@ import { assertNoResultErrors } from '../support.ts'
 import { bodyDocument } from '../bodyFixtures.ts'
 import { run } from '../run.ts'
 
-// The app that this project generates into: `sandbox` in this package. Its
-// base files (spec §6.2) and its import map are the project's.
-const sandbox = fromFileUrl(new URL('../../sandbox/', import.meta.url))
+// The base files of a generated CLI (spec §6.2), and its import map: `base-files` in this package.
+const cliFiles = fromFileUrl(new URL('../../base-files/', import.meta.url))
+// The base files of the SDK that the commands call: those of `@skmtc/gen-sdk`.
+const sdkFiles = fromFileUrl(new URL('../../../gen-sdk/base-files/', import.meta.url))
 
 /** The output of one `deno` call in the project. */
 type Output = {
@@ -20,12 +21,12 @@ type Output = {
   stderr: string
 }
 
-/** The part of the sandbox's `deno.json` that the temporary project needs. */
-type SandboxConfig = {
+/** The part of the `deno.json` of the base files that the temporary project needs. */
+type BaseFilesConfig = {
   imports: Record<string, string>
 }
 
-const isSandboxConfig = (value: unknown): value is SandboxConfig =>
+const isBaseFilesConfig = (value: unknown): value is BaseFilesConfig =>
   typeof value === 'object' && value !== null && 'imports' in value
 
 const project = await Deno.makeTempDir({ prefix: 'gen-cli-e2e-' })
@@ -45,22 +46,22 @@ for (const [path, content] of Object.entries(artifacts)) {
 }
 
 // The base files of the CLI, and those of the SDK that its commands call.
-for (const lib of ['src/cli/lib', 'src/sdk/lib']) {
-  for await (const entry of Deno.readDir(join(sandbox, lib))) {
+for (const [from, lib] of [[cliFiles, 'src/cli/lib'], [sdkFiles, 'src/sdk/lib']]) {
+  for await (const entry of Deno.readDir(join(from, lib))) {
     if (entry.isFile) {
-      await writeFile(join(project, lib, entry.name), await Deno.readTextFile(join(sandbox, lib, entry.name)))
+      await writeFile(join(project, lib, entry.name), await Deno.readTextFile(join(from, lib, entry.name)))
     }
   }
 }
 
-const sandboxConfig: unknown = JSON.parse(await Deno.readTextFile(join(sandbox, 'deno.json')))
+const baseFilesConfig: unknown = JSON.parse(await Deno.readTextFile(join(cliFiles, 'deno.json')))
 
-if (!isSandboxConfig(sandboxConfig)) {
-  throw new Error(`${sandbox}deno.json has no imports`)
+if (!isBaseFilesConfig(baseFilesConfig)) {
+  throw new Error(`${cliFiles}deno.json has no imports`)
 }
 
-await writeFile(join(project, 'deno.json'), JSON.stringify({ imports: sandboxConfig.imports }))
-await writeFile(join(project, 'bin.ts'), await Deno.readTextFile(join(sandbox, 'src/bin.ts')))
+await writeFile(join(project, 'deno.json'), JSON.stringify({ imports: baseFilesConfig.imports }))
+await writeFile(join(project, 'bin.ts'), await Deno.readTextFile(join(cliFiles, 'src/bin.ts')))
 
 /** Arguments for {@link deno}. */
 type DenoArgs = {
@@ -190,7 +191,7 @@ type ReceivedBody = {
 
 const receivedBodies: ReceivedBody[] = []
 
-/** The mock API: Cloudflare-style envelopes, as the sandbox's `output.ts` expects them. */
+/** The mock API. */
 const server = Deno.serve({ hostname: '127.0.0.1', port: 0, onListen: () => {} }, async (request) => {
   const url = new URL(request.url)
   const hasBody = request.method === 'POST' || request.method === 'PUT' || request.method === 'PATCH'
@@ -210,15 +211,15 @@ const server = Deno.serve({ hostname: '127.0.0.1', port: 0, onListen: () => {} }
   }
 
   if (request.headers.get('authorization') !== 'Bearer secret') {
-    return Response.json({ success: false, errors: [{ message: 'Unauthorized' }] }, { status: 401 })
+    return Response.json({ errors: [{ message: 'Unauthorized' }] }, { status: 401 })
   }
 
   if (url.pathname === '/client/v4/accounts/acc/d1/database' && request.method === 'GET') {
-    return Response.json({ success: true, errors: [], result: [{ uuid: 'db1' }], result_info: { page: 2 } })
+    return Response.json([{ uuid: 'db1' }])
   }
 
   if (url.pathname === '/client/v4/accounts/acc/d1/database/refused/query') {
-    return Response.json({ success: false, errors: [{ message: 'Query refused' }] })
+    return Response.json({ errors: [{ message: 'Query refused' }] }, { status: 422 })
   }
 
   const accepts = url.pathname.startsWith('/client/v4/accounts/acc/d1/database') ||
@@ -226,14 +227,14 @@ const server = Deno.serve({ hostname: '127.0.0.1', port: 0, onListen: () => {} }
     url.pathname === '/client/v4/accounts/acc/hyperdrive/configs'
 
   if (hasBody && accepts) {
-    return Response.json({ success: true, errors: [], result: { accepted: true } })
+    return Response.json({ accepted: true })
   }
 
   if (request.method === 'DELETE' && url.pathname === '/client/v4/accounts/acc/d1/database/db1') {
-    return Response.json({ success: true, errors: [], result: { deleted: 'db1' } })
+    return Response.json({ deleted: 'db1' })
   }
 
-  return Response.json({ success: false, errors: [{ message: 'Not found' }] }, { status: 404 })
+  return Response.json({ errors: [{ message: 'Not found' }] }, { status: 404 })
 })
 
 const baseUrl = `http://127.0.0.1:${server.addr.port}/client/v4`
@@ -254,9 +255,8 @@ Deno.test({
     assertEquals(received, [
       { method: 'GET', url: '/client/v4/accounts/acc/d1/database?page=2&order=asc', authorization: 'Bearer secret' },
     ])
-    // Not a terminal, so one line. The Cloudflare envelope is unwrapped to its result.
+    // Not a terminal, so one line.
     assertEquals(list.stdout, '[{"uuid":"db1"}]\n')
-    assertStringIncludes(list.stderr, 'result_info: {"page":2}')
   },
 })
 
@@ -281,7 +281,7 @@ Deno.test({
 Deno.test({
   ...withServer,
   name:
-    'a status that is not 2xx, or a Cloudflare body with success: false, exits 1 with the body on stderr (spec R34)',
+    'a status that is not 2xx exits 1 with the body on stderr (spec R34)',
   fn: async () => {
     const missing = await cli(['d1', 'get', 'nope', '--account-id', 'acc', '--base-url', baseUrl], token)
 

@@ -778,18 +778,20 @@ license notice.
 Generated code imports these from fixed paths, which are constants in the
 generator's `src/paths.ts`. To change a path, clone the generator.
 
-The base files live in the sandbox that holds this generator, at
-`cli-sandbox/src/cli/lib/`, and the end-to-end test copies them from there.
+The base files are in `base-files/src/cli/lib/` of this package, and those of
+the SDK in `base-files/src/sdk/lib/` of `@skmtc/gen-sdk`. A project copies
+them, and the end-to-end test copies them from there.
 Each copy keeps cf's MIT notice and names the cf file it comes from.
 
-**The Cloudflare envelope.** Each Cloudflare API response has the shape
-`{ success, errors, messages, result, result_info }`. cf prints `result`,
+**A response envelope.** `output.ts` prints a response body as it is. An
+API that wraps each response needs its own rule, and that rule is the
+project's: the project changes its copy of `output.ts`. Cloudflare's API is
+one: each response has the shape
+`{ success, errors, messages, result, result_info }`, and cf prints `result`,
 keeps `result_info` for lists, and treats `success: false` as a failure even
-with a 2xx status. The sandbox targets the Cloudflare API, so its `output.ts`
-keeps that rule. A body without the envelope prints as it is. A project for
-another API removes the rule from its own copy.
+with a 2xx status.
 
-**Not taken from cf:** telemetry, retries and timeouts, cf's session banner,
+**Not taken from cf:** the response envelope, telemetry, retries and timeouts, cf's session banner,
 colors in JSON output, and the auth profiles of `cf auth`.
 
 ### 6.3 Runtime

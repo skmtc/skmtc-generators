@@ -8,7 +8,6 @@
     "zod": "npm:zod@^4.6.7"
   },
   "tasks": {
-    "generate": "skmtc generate cli --json",
     "check": "deno check src/bin.ts",
     "cli": "deno run --allow-read --allow-env --allow-net src/bin.ts"
   },

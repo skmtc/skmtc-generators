@@ -4,14 +4,14 @@
  *
  * Adapted from cloudflare/cf `packages/cli/src/lib/output.ts` and the
  * response reading in `packages/cli/src/api/fetch.ts`. Copyright (c) 2020
- * Cloudflare, Inc. Licensed under MIT or Apache-2.0. Not taken: colors.
+ * Cloudflare, Inc. Licensed under MIT or Apache-2.0. Not taken: colors, and
+ * cf's envelope rule.
  *
- * This sandbox targets the Cloudflare API, so it keeps cf's envelope rule: a
- * body of `{ success, errors, result, result_info }` prints `result`. A body
- * without that envelope prints as it is.
+ * A body prints as it is. An API that wraps each response, as Cloudflare's
+ * does with `{ success, errors, result, result_info }`, needs its own rule:
+ * the project changes its copy of this file.
  */
 import process from 'node:process'
-import { hasQuietFlag } from './args.ts'
 import { EXIT } from './exit.ts'
 import { type BuiltRequest, REDACTED } from '@/sdk/lib/request.ts'
 
@@ -85,32 +85,6 @@ const readBody = async (response: Response): Promise<unknown> => {
   }
 }
 
-/** What a body prints: the payload on stdout, and list metadata on stderr. */
-type Unwrapped =
-  | { ok: true; payload: unknown; resultInfo: unknown }
-  | { ok: false }
-
-/**
- * cf's `unwrapEnvelope`: a Cloudflare body with `success: false` is a
- * failure even with a 2xx status. A successful one prints its `result`, and
- * a list keeps its `result_info`. A body without the envelope is the payload.
- */
-const unwrapEnvelope = (body: unknown): Unwrapped => {
-  if (body === null || typeof body !== 'object' || Array.isArray(body) || !('success' in body)) {
-    return { ok: true, payload: body, resultInfo: undefined }
-  }
-
-  if (body.success === false) {
-    return { ok: false }
-  }
-
-  if (!('result' in body)) {
-    return { ok: true, payload: body, resultInfo: undefined }
-  }
-
-  return { ok: true, payload: body.result, resultInfo: 'result_info' in body ? body.result_info : undefined }
-}
-
 /** How {@link printResponse} writes a body. */
 export type PrintOptions = {
   /** `--text` (spec R33a): a binary body as UTF-8 text. */
@@ -120,14 +94,12 @@ export type PrintOptions = {
 /**
  * Writes the body of a response and returns the exit code:
  *
- * - 2xx with JSON: the payload to stdout (R31), and a list's `result_info`
- *   to stderr unless `--quiet`. 2xx with no body or a `null` result: nothing
- *   (R32).
+ * - 2xx with JSON: the body to stdout (R31). 2xx with no body or a `null`
+ *   body: nothing (R32).
  * - 2xx text: stdout as it is. 2xx binary: bytes to stdout, but not to a
  *   terminal, which exits 2 (R33). With `--text`, UTF-8 text to stdout,
  *   also to a terminal (R33a).
- * - Any other status, or a Cloudflare body with `success: false`:
- *   `{ status, body }` to stderr, exit 1 (R34).
+ * - Any other status: `{ status, body }` to stderr, exit 1 (R34).
  */
 export const printResponse = async (response: Response, { text }: PrintOptions = { text: false }): Promise<number> => {
   if (!response.ok) {
@@ -144,24 +116,9 @@ export const printResponse = async (response: Response, { text }: PrintOptions =
 
   if (isJson(contentType) || contentType === '') {
     const body = await readBody(response)
-    const unwrapped = unwrapEnvelope(body)
 
-    if (!unwrapped.ok) {
-      printJson({ status: response.status, body }, process.stderr)
-
-      return EXIT.api
-    }
-
-    const { payload, resultInfo } = unwrapped
-
-    if (
-      typeof resultInfo === 'object' && resultInfo !== null && Object.keys(resultInfo).length > 0 && !hasQuietFlag()
-    ) {
-      process.stderr.write(`result_info: ${JSON.stringify(resultInfo)}\n`)
-    }
-
-    if (payload !== undefined && payload !== null) {
-      printJson(payload)
+    if (body !== undefined && body !== null) {
+      printJson(body)
     }
 
     return EXIT.ok

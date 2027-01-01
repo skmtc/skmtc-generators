@@ -25,6 +25,9 @@
     "lineWidth": 120
   },
   "lint": {
+    "exclude": [
+      "base-files/"
+    ],
     "plugins": [
       "jsr:@skmtc/lint-plugin@0.1.4"
     ],
