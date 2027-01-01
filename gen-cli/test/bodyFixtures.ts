@@ -242,7 +242,11 @@ export const bodyPaths: OpenAPIV3.PathsObject = toDocumentObject({
           // A parameter with no type: text that is not JSON is the string.
           { name: 'tag', in: 'query', schema: {} },
           // Cloudflare's organizations `parent.id`: an ID, or the string `null` for no parent.
-          { name: 'parent_id', in: 'query', schema: { anyOf: [{ type: 'string' }, { type: 'string', enum: ['null'] }] } },
+          {
+            name: 'parent_id',
+            in: 'query',
+            schema: { anyOf: [{ type: 'string' }, { type: 'string', enum: ['null'] }] },
+          },
           // Two string enums: one option, with the values of both as choices.
           {
             name: 'scope',

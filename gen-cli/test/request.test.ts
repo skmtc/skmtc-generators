@@ -15,7 +15,7 @@ const d1 = run({
   }),
 })
 
-Deno.test('the request and the credentials are the SDK\'s: a command imports them, and writes no api file', () => {
+Deno.test("the request and the credentials are the SDK's: a command imports them, and writes no api file", () => {
   const list = d1.artifacts['src/cli/d1/list.generated.ts']
 
   assertStringIncludes(

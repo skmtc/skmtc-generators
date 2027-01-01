@@ -105,6 +105,8 @@ Deno.test('a command whose name clashes with a group fails the run, and the erro
   // The trap: a CLI with one command quietly missing looked complete. A
   // generate error is a bug or a clash to resolve, so nothing is written.
   assertEquals(clash.artifacts, {})
-  const errors = clash.logs.filter(({ level }) => level === 'ERROR').map(({ error, message }) => error?.message ?? message)
+  const errors = clash.logs.filter(({ level }) => level === 'ERROR').map(({ error, message }) =>
+    error?.message ?? message
+  )
   assertStringIncludes(errors.join('\n'), `'tables' is already a command or group here. Rename one of the two`)
 })

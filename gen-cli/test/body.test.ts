@@ -226,7 +226,10 @@ Deno.test('a raw media type next to the default one is a choice: --body is then 
 Deno.test('the body has a gen-zod schema for the check (spec R36)', () => {
   // A `$ref` body is the peer's named model. The parser makes an inline one a model too, named from its operation.
   assertStringIncludes(bodies.artifacts['src/cli/d1/create.generated.ts'], `schema: newDatabase, dryRun:`)
-  assertStringIncludes(bodies.artifacts['src/cli/d1/raw.generated.ts'], `schema: createApiAccountsAccountIdD1DatabaseDatabaseIdRawBody, dryRun:`)
+  assertStringIncludes(
+    bodies.artifacts['src/cli/d1/raw.generated.ts'],
+    `schema: createApiAccountsAccountIdD1DatabaseDatabaseIdRawBody, dryRun:`,
+  )
   // A raw body has no schema to check.
   assertEquals(bodies.artifacts['src/cli/d1/upload.generated.ts'].includes('D1UploadCommandBody'), false)
 })
@@ -379,7 +382,7 @@ Deno.test('a union option with a string member also takes text that is not JSON 
   assertStringIncludes(edit, `.addOption(new Option('--mode <value>', '').argParser(parseJsonOrText))`)
 })
 
-Deno.test("the name setting of a property names its option, after the words of the object it is in (spec R0)", () => {
+Deno.test('the name setting of a property names its option, after the words of the object it is in (spec R0)', () => {
   const create = bodies.artifacts['src/cli/pools/create.generated.ts']
 
   assertStringIncludes(create, `weight: bodyOption('source-load-weight', options.sourceLoadWeight)`)

@@ -247,7 +247,18 @@ Deno.test({
   fn: async () => {
     received.length = 0
 
-    const list = await cli(['d1', 'list', '--account-id', 'acc', '--page', '2', '--order', 'asc', '--base-url', baseUrl], token)
+    const list = await cli([
+      'd1',
+      'list',
+      '--account-id',
+      'acc',
+      '--page',
+      '2',
+      '--order',
+      'asc',
+      '--base-url',
+      baseUrl,
+    ], token)
 
     assertEquals(list.code, 0, list.stderr)
     assertEquals(received, [
@@ -264,7 +275,10 @@ Deno.test({
   fn: async () => {
     received.length = 0
 
-    const dryRun = await cli(['d1', 'list', '--account-id', 'acc', '--page', '2', '--dry-run', '--base-url', baseUrl], token)
+    const dryRun = await cli(
+      ['d1', 'list', '--account-id', 'acc', '--page', '2', '--dry-run', '--base-url', baseUrl],
+      token,
+    )
 
     assertEquals(dryRun.code, 0, dryRun.stderr)
     assertEquals(JSON.parse(dryRun.stdout), {
@@ -278,8 +292,7 @@ Deno.test({
 
 Deno.test({
   ...withServer,
-  name:
-    'a status that is not 2xx exits 1 with the body on stderr (spec R34)',
+  name: 'a status that is not 2xx exits 1 with the body on stderr (spec R34)',
   fn: async () => {
     const missing = await cli(['d1', 'get', 'nope', '--account-id', 'acc', '--base-url', baseUrl], token)
 
@@ -371,7 +384,17 @@ Deno.test({
   fn: async () => {
     receivedBodies.length = 0
 
-    const fromFile = await cli(['d1', 'query', 'db1', '--account-id', 'acc', '--body', '@query.json', '--base-url', baseUrl], token)
+    const fromFile = await cli([
+      'd1',
+      'query',
+      'db1',
+      '--account-id',
+      'acc',
+      '--body',
+      '@query.json',
+      '--base-url',
+      baseUrl,
+    ], token)
     const fromStdin = await cli(
       ['d1', 'query', 'db1', '--account-id', 'acc', '--body', '-', '--base-url', baseUrl],
       token,
@@ -444,7 +467,10 @@ Deno.test({
   fn: async () => {
     receivedBodies.length = 0
 
-    const dump = await cli(['d1', 'upload', 'db1', '--account-id', 'acc', '--body', '@dump.sql', '--base-url', baseUrl], token)
+    const dump = await cli(
+      ['d1', 'upload', 'db1', '--account-id', 'acc', '--body', '@dump.sql', '--base-url', baseUrl],
+      token,
+    )
 
     assertEquals(dump.code, 0, dump.stderr)
     assertEquals(receivedBodies, [{
@@ -453,7 +479,17 @@ Deno.test({
       text: 'create table t (id integer);\n',
     }])
 
-    const inline = await cli(['d1', 'upload', 'db1', '--account-id', 'acc', '--body', 'create table', '--base-url', baseUrl], token)
+    const inline = await cli([
+      'd1',
+      'upload',
+      'db1',
+      '--account-id',
+      'acc',
+      '--body',
+      'create table',
+      '--base-url',
+      baseUrl,
+    ], token)
 
     assertEquals(inline.code, 2, inline.stderr)
     assertStringIncludes(inline.stderr, '--body @file or --body -')
@@ -492,7 +528,17 @@ Deno.test({
 
     const missing = await cli(['d1', 'create', 'acc', '--base-url', baseUrl], token)
     const badJson = await cli(['d1', 'create', 'acc', '--body', '{', '--base-url', baseUrl], token)
-    const noFile = await cli(['d1', 'import', 'db1', '--account-id', 'acc', '--file', 'nope.sql', '--base-url', baseUrl], token)
+    const noFile = await cli([
+      'd1',
+      'import',
+      'db1',
+      '--account-id',
+      'acc',
+      '--file',
+      'nope.sql',
+      '--base-url',
+      baseUrl,
+    ], token)
 
     assertEquals([missing.code, badJson.code, noFile.code], [2, 2, 2])
     // As cf: the body's required option is named, as its prompt says it with no terminal.
@@ -570,7 +616,10 @@ Deno.test({
   fn: async () => {
     received.length = 0
 
-    const noLat = await cli(['pools', 'create', 'acc', '--name', 'p1', '--location-long', '2', '--base-url', baseUrl], token)
+    const noLat = await cli(
+      ['pools', 'create', 'acc', '--name', 'p1', '--location-long', '2', '--base-url', baseUrl],
+      token,
+    )
     // --location-lat is left out next to --body, so the body check finds `location` is not an object.
     const notObject = await cli(
       ['pools', 'create', 'acc', '--body', '{"name":"p1","location":5}', '--location-lat', '1', '--base-url', baseUrl],
@@ -586,21 +635,50 @@ Deno.test({
     // `location` is required and none of its options is given: its required option is named, as cf does.
     const noLocation = await cli(['pools', 'create', 'acc', '--name', 'p1', '--base-url', baseUrl], token)
     // With --body, cf's generated commands check no group: the missing option is named on its own.
-    const noLatInBody = await cli(['pools', 'create', 'acc', '--body', '{"name":"p1","location":{}}', '--base-url', baseUrl], token)
+    const noLatInBody = await cli([
+      'pools',
+      'create',
+      'acc',
+      '--body',
+      '{"name":"p1","location":{}}',
+      '--base-url',
+      baseUrl,
+    ], token)
     // A value given through --body is still named by its option.
     const wrongLat = await cli(
       ['pools', 'create', 'acc', '--body', '{"name":"p1","location":{"lat":"north"}}', '--base-url', baseUrl],
       token,
     )
     // PoolCode is PoolName (minLength 2) with maxLength 8.
-    const shortCode = await cli(['pools', 'create', 'acc', '--name', 'p1', '--location-lat', '1', '--code', 'a', '--base-url', baseUrl], token)
+    const shortCode = await cli([
+      'pools',
+      'create',
+      'acc',
+      '--name',
+      'p1',
+      '--location-lat',
+      '1',
+      '--code',
+      'a',
+      '--base-url',
+      baseUrl,
+    ], token)
     const longCode = await cli(
       ['pools', 'create', 'acc', '--name', 'p1', '--location-lat', '1', '--code', 'abcdefghij', '--base-url', baseUrl],
       token,
     )
 
     assertEquals(
-      [noLat.code, notObject.code, noAddress.code, noLocation.code, noLatInBody.code, wrongLat.code, shortCode.code, longCode.code],
+      [
+        noLat.code,
+        notObject.code,
+        noAddress.code,
+        noLocation.code,
+        noLatInBody.code,
+        wrongLat.code,
+        shortCode.code,
+        longCode.code,
+      ],
       [2, 2, 2, 2, 2, 2, 2, 2],
     )
     assertEquals(noLocation.stderr.trim(), '--location-lat is required (or pass --body with this field set).')
@@ -705,7 +783,10 @@ Deno.test({
 
 Deno.test('no response is a network error: exit code 3 (spec R35)', async () => {
   // Nothing listens on port 9 on the loopback address.
-  const unreachable = await cli(['d1', 'list', '--account-id', 'acc', '--base-url', 'http://127.0.0.1:9/client/v4'], token)
+  const unreachable = await cli(
+    ['d1', 'list', '--account-id', 'acc', '--base-url', 'http://127.0.0.1:9/client/v4'],
+    token,
+  )
 
   assertEquals(unreachable.code, 3, unreachable.stderr)
   assertStringIncludes(unreachable.stderr, 'No response from GET')

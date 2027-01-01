@@ -46,7 +46,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** `edits` written over `config`, key by key at each level, as a person edits a config file. */
-export const withEdits = (config: Record<string, unknown>, edits: Record<string, unknown>): Record<string, unknown> => ({
+export const withEdits = (
+  config: Record<string, unknown>,
+  edits: Record<string, unknown>,
+): Record<string, unknown> => ({
   ...config,
   ...Object.fromEntries(
     Object.entries(edits).map(([key, edit]) => {
@@ -82,8 +85,11 @@ export const run = ({ document, enrichments, sdk, settings, seed = true }: RunAr
     settings: withPeersSkipped({ ...given, enrichments: { ...given.enrichments, [id]: config } }),
     stackTrail: new StackTrail([]),
     silent: true,
-    // @ts-expect-error - the map is generic over the enrichment type; one entry is not
-    toGeneratorConfigMap: (): ReturnType<ToArtifactsArgs['toGeneratorConfigMap']> => ({ [id]: commanderEntry, ...peers }),
+    toGeneratorConfigMap: (): ReturnType<ToArtifactsArgs['toGeneratorConfigMap']> => ({
+      // @ts-expect-error - the map is generic over the enrichment type; one entry is not
+      [id]: commanderEntry,
+      ...peers,
+    }),
   })
 }
 
