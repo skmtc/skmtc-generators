@@ -980,7 +980,9 @@ transform({ context, operation, variant }) {
   const { groups } = new CommandPlace({ operation, enrichment: enrichments.subject })
   const program = context.insert({ projection: CliProgram }).toValue()
   // With the `docs` setting: the `docs` command, a child of the program (R44).
-  const docs = new ProgramSettings({ context }).docs.map(() => program.insert({ projection: CliDocs }).toValue())
+  const docs = new ProgramSettings({ context }).docs.map((docs) =>
+    program.insert({ projection: CliDocs, params: docs }).toValue()
+  )
 
   groups
     .reduce((parent, params) => parent.insert({ projection: CliGroup, params }).toValue(), program)
@@ -1032,7 +1034,7 @@ parent.insert(CliCommand)
     ProgramSettings, GroupCatalog           bin, version, context parameters, every group's help
     CliDocsHint                             the help line about the docs (R47), in a Maybe: nothing with no `docs` setting
   CliDocs constructor (once for each document, and only with the `docs` setting)
-    ProgramSettings                         bin, the `docs` setting, the prefix of the variables
+    its params, ProgramSettings             the `docs` setting; bin and the prefix of the variables
     its name, `docs`, and its help line     what the program reads of a child (R44)
   CliDocs.addDefinition (once for each command)
     adds the page of the command: a CliDocsPage, `.addPage({...})` with a loader
@@ -1079,7 +1081,7 @@ Built in M0 and M1:
 | `CliParent` | Index base | Holds the `children` `List`, the catalog and the names of its children. `addDefinition` refuses a name that another child has (R6) and adds the call of the child | through the subclass |
 | `CliGroup`, `CliProgram` | Indexes | Hold their own calls as fields. The entry inserts each child into them | a template literal of the calls; the children follow, one call each: `.addCommand(...)` in a group, `.addLazyChild({...})` in the program (R42) |
 | `CliChildRef` | snippet | The call of one child in its group. The engine writes the import of the child | `.addCommand(d1QueryCommand)`, or `.addCommand(d1GetCommand, { hidden: true })` |
-| `CliDocs` | Index (no params) | The `docs` command: the program's name, where its docs are, and one page for each command (R45). The entry inserts it into the program, only with the `docs` setting, so it is an Index in an Index | `new DocsProgram({ bin: 'acme', api: 'acme/shop', envPrefix: 'ACME' }).addPage({...})` |
+| `CliDocs` | Index (its params are the `docs` setting) | The `docs` command: the program's name, where its docs are, and one page for each command (R45). The entry inserts it into the program, only with the `docs` setting, so it is an Index in an Index | `new DocsProgram({ bin: 'acme', api: 'acme/shop', envPrefix: 'ACME' }).addPage({...})` |
 | `CliDocsPage` | snippet | The page of one command in `CliDocs`: the command, its operation, the key of its page (R46) and a loader | `.addPage({ command: 'cakes get', method: 'GET', path: '/cakes/{cakeId}', page: 'cakes/:cakeId/get', summary: '...', hidden: false, load: async () => (await import('...')).cakesGetCommand })` |
 | `CliDocsLine`, `CliDocsHint` | snippets | The docs line after a command's help, and the one after the root's help (R47). Each is in a `Maybe` at the end of the line before it, and writes its own line break. So with no `docs` setting it leaves no empty line in the output | a line break, then `.addHelpText('after', 'Docs: acme docs d1 list')` |
 | `CliLazyChild` | snippet | The call of one top-level child in the program: its name, its help line and a loader (R42) | `.addLazyChild({ name: 'd1', summary: '...', hidden: false, load: async () => (await import('...')).d1Group })` |

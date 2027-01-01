@@ -40,7 +40,7 @@ class CliDocsRevision extends TsSnippet {
  * is the base file `docs.ts`: what the document changes is the program's
  * name, where its docs are, and the pages.
  *
- * The entry inserts it only when the program has the `docs` setting.
+ * The entry inserts it only when the program has the `docs` setting, which is its params.
  */
 export class CliDocs extends CliDocsBase {
   /** The name of the program's binary, which a page and a list name in their commands. */
@@ -62,41 +62,28 @@ export class CliDocs extends CliDocsBase {
   /** The pages, one call each. It reads `entries` when the file is written. */
   pages: List<CliDocsPage>
 
-  constructor(args: IndexConstructorArgs) {
+  constructor(args: IndexConstructorArgs<DocsSetting>) {
     super(args)
 
-    const { context } = args
+    const { context, params: docs } = args
     const settings = new ProgramSettings({ context })
-    const docs: Maybe<DocsSetting> = settings.docs
 
     this.bin = settings.bin
     this.cliName = DOCS_NAME
     this.hidden = false
     this.listed = 'Read the docs of the API'
     this.envPrefix = settings.envPrefix
-    // The entry inserts this Index only with the setting.
-    this.api = docs.map(({ api }) => api).valueOrElse(() => {
-      throw new Error('The docs command needs the docs setting of @skmtc/gen-cli')
-    })
-    this.revision = docs
-      .map(({ revision }) => revision)
-      .map((revision) => new CliDocsRevision({ context, revision }))
+    this.api = docs.api
+    this.revision = docs.revision.map((revision) => new CliDocsRevision({ context, revision }))
     this.entries = []
     this.pages = new List(this.entries, '\n  ')
 
     this.register({ imports: { [LIB_DOCS]: ['DocsProgram'] } })
   }
 
-  /** Adds the page of a command, one time for each command. */
+  /** Adds the page of a command. The entry inserts each command one time. */
   override addDefinition(definition: DefinitionBase<CliDocsMember>): void {
-    const held = this.definitions.length
-
     super.addDefinition(definition)
-
-    // The engine calls this again for each insert of a member with a file of its own.
-    if (this.definitions.length === held) {
-      return
-    }
 
     const { value, identifier } = definition
 

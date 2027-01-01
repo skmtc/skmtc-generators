@@ -47,7 +47,9 @@ export const commanderEntry: OasOperationEntry<EnrichmentSchema> = toOasOperatio
     const { groups } = new CommandPlace({ operation, enrichment: enrichments.subject })
     const program = context.insert({ projection: CliProgram }).toValue()
     // Spec §5.11: with the `docs` setting, the `docs` command is a child of the program.
-    const docs = new ProgramSettings({ context }).docs.map(() => program.insert({ projection: CliDocs }).toValue())
+    const docs = new ProgramSettings({ context }).docs.map((docs) =>
+      program.insert({ projection: CliDocs, params: docs }).toValue()
+    )
 
     groups
       .reduce<CliParent>((parent, params) => parent.insert({ projection: CliGroup, params }).toValue(), program)

@@ -14,7 +14,7 @@ import {
 import denoJson from '../deno.json' with { type: 'json' }
 import { CliWords } from './CliWords.ts'
 import { CommandPlace, type ParentPath } from './CommandPlace.ts'
-import type { EnrichmentSchema } from './enrichments.ts'
+import type { DocsSetting, EnrichmentSchema } from './enrichments.ts'
 import {
   CLI_ROOT,
   DEFAULT_PLACES_FILE,
@@ -139,11 +139,12 @@ export type CliDocsMember = GeneratedValue & {
 
 /**
  * The base of the index of the docs pages: an Index of the commands, in
- * `@/cli/docs.generated.ts`. A run has one, so it has no params. Its code
+ * `@/cli/docs.generated.ts`. Its params are the `docs` setting, which says
+ * where the docs are. A run has one setting, so it has one such Index. Its code
  * loads a command with an `import()` at run time, so its file imports no
  * member.
  */
-export const CliDocsBase = toTsIndexBase<CliDocsMember>({
+export const CliDocsBase = toTsIndexBase<CliDocsMember, DocsSetting>({
   id: denoJson.name,
 
   toIdentifierName: () => DOCS_IDENTIFIER,
