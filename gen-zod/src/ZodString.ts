@@ -6,7 +6,7 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import type { GeneratorKey } from '@skmtc/core/GeneratorKeys'
 import type { OasString } from '@skmtc/core/OasString'
 import { ZodConstraint } from "./ZodConstraints.ts";
-import { formatSchemas } from "./formats.ts";
+import { getFormatSchema } from "./formats.ts";
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 type ZodStringArgs = {
@@ -37,7 +37,7 @@ export class ZodString extends TsSnippet {
     this.format = stringSchema.format;
     // A format Zod 4 has no check for stays a plain string.
     this.base = this.format
-      .map((format) => formatSchemas.get(format) ?? nothing)
+      .map((format) => getFormatSchema(format) ?? nothing)
       .valueOr("z.string()");
 
     // `.min(0)` checks nothing.

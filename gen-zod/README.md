@@ -178,6 +178,28 @@ Edit the source in `.skmtc/<project>/gen-zod/src/`, then run
 [Clone a generator to change the code it writes](https://docs.skmtc.dev/docs/clone-a-generator)
 has each step.
 
+### The schema of a string format
+
+To choose the Zod schema of a string format, clone the generator and give
+`formats` to the entry in `src/mod.ts`. For example, this makes a string with
+the format `binary` a file:
+
+```ts
+export const zodEntry = toZodEntry({
+  formats: { binary: 'z.file()' }
+})
+```
+
+Each format that you set goes over its default in `src/formats.ts`.
+`@skmtc/gen-typescript` has `scalars` for the type of the same format. Set
+both, so that the schema and the type agree: `z.file()` needs
+`scalars: { binary: 'File' }`. The type `Blob` does not agree with it:
+`z.file()` refuses a `Blob` that is not a `File`.
+
+The format alone does not say that a value is a file. With this setting,
+a `binary` string in a JSON body or in a query parameter is a file too, and
+that is text when the request runs.
+
 ## Usage Examples
 
 <details>
