@@ -129,11 +129,56 @@ checks structure only.
 
 The generator's `toEnrichmentDefaults` gives each supported operation its
 enrichment defaults, as the subject enrichment of `main`. They come from
-the operation and the settings of the program: a `name` for each option
-whose own name is taken (R15), and nothing else. Method and path name the
-command (§5.2), so the defaults write no `group` and no `name`.
+the operations and the settings of the program: a `name` for each option
+whose own name is taken (R15), a `group` and a `name` for a command whose
+default place is taken (below), and nothing else.
 `skmtc describe --json` reports them as `enrichmentDefaults`. The host
 writes them into `skmtc.config.json`, and the consumer edits them there.
+
+Method and path name a command (§5.2). In many documents they give two
+commands one place, or give a command the name of a group, and a run
+stops for each (R5, R6). The defaults settle the two usual shapes, in
+this order. A command whose default place is free gets no `group` and no
+`name`.
+
+1. An action whose word is also a group. `POST /customers/{id}/wallets` is
+   the command `customers wallets` by the action rule, and
+   `GET /customers/{id}/wallets` makes `customers wallets` a group. The
+   POST is `create` in that group: `group: 'customers.wallets'`,
+   `name: 'create'`. The defaults write each group as its words, with a dot
+   between the groups.
+2. Commands with one name in one group, after step 1. Their paths have the
+   same words and different parameters. The command with the fewest path
+   parameters keeps its name. Of two with the same number, the first in
+   the document keeps it. Each other command gets
+   `name: '<name>-by-<parameter>'`: its last path parameter that the keeper
+   does not have, as words.
+
+   | Operations | The second command |
+   | --- | --- |
+   | `GET /assets/{id}`, `GET /assets/{code}` | `assets get-by-code` |
+   | `POST /links`, `POST /links/{linkId}` | `links create-by-link-id` |
+   | `GET /monitors/changes`, `GET /monitors/{monitor_id}/changes` | `monitors changes list-by-monitor-id` |
+
+   A name with a parameter is not `list`, so the command takes its subject
+   as a positional (R7): `monitors changes list-by-monitor-id <monitor-id>`.
+
+The defaults settle these two shapes only, and they do not check that a
+name they make is free. A run chooses no name: a place that is still taken
+stops the run (R5, R6), and the consumer sets a `group` or a `name`. These
+shapes stay for the consumer:
+
+- two paths that are the same words (`/items` and `/items/`,
+  `/changeSource` and `/change_source`);
+- a path segment that is a method word (`GET /funnels/list` beside
+  `GET /funnels`);
+- a parameter segment with text beside the parameter (`{id}.json`);
+- two commands whose parameters are the same words (`{asset_id}` and
+  `{assetId}`).
+
+The defaults read every operation that can have a command. They do not
+read `include` or `skip`, so a command can get a name that settles a clash
+with an operation that the run leaves out.
 
 A parameter override (`parameters.<wire>`) has these optional keys:
 
@@ -212,11 +257,15 @@ name. This generator makes both from method and path (G4).
 - **R4** Never read `operationId`.
 - **R5** When two operations give the same command path, the second one is an
   error, so the run fails (§7.5). The manifest records which command failed.
-  To fix it, add a `group` or `name` enrichment.
+  To fix it, add a `group` or `name` enrichment. The enrichment defaults
+  write that `name` for commands whose paths differ in their parameters
+  (§4.1).
 - **R6** When a group name is the same as a command name in the same parent
   group, the second one to arrive is an error, so the run fails (§7.5). The
   parent checks this when the child is inserted into it (§7.2), and the
-  error says how to rename one of the two.
+  error says how to rename one of the two. The enrichment defaults write
+  the `group` and the `name` of an action whose word is also a group
+  (§4.1).
 
 ### 5.2 Names from method and path
 
@@ -845,12 +894,14 @@ transform({ context, operation, variant }) {
 ```
 
 The first insert of a group builds it, and each later one finds it. The
-engine writes the import of each child into the file of its group. Nothing
-reads the document's operation list or the file list:
+engine writes the import of each child into the file of its group. A run
+does not read the document's operation list or the file list. The
+enrichment defaults read the operation list one time:
 
 ```
 toEnrichmentDefaults (for `skmtc describe`, once for each operation)
-  CommandDefaults, ClashNames               a `name` for each option whose own name is taken, as the enrichment of `main` (§4.1, R15)
+  insert(DefaultPlaces)                     the default place of each command, with the usual clashes settled (§4.1). The first insert builds it from the operation list, and each later one finds it
+  CommandDefaults, ClashNames               the `group` and the `name` of its `DefaultPlace`, and a `name` for each option whose own name is taken, as the enrichment of `main` (§4.1, R15)
 transform (once for each variant in the config)
   CommandPlace                              where the command sits, from the enrichment of the variant: its groups and its name (R3, R3a, §4, §5.2)
 insert(CliProgram), then insert(CliGroup) for each group of the command, top level first, each into the one above
@@ -901,9 +952,11 @@ Built in M0 and M1:
 | Class | Kind | The constructor | `toString` renders |
 | --- | --- | --- | --- |
 | `CliWords` | value class | Splits text into lower-case words (R2). Sets `kebab`, `camel`, `pascal` | not rendered |
-| `CommandDefaults` | value class | The enrichment defaults of one command, as its subject enrichment (§4.1): the names of `ClashNames`. It builds the fields of the command as a run with no settings has them | not rendered |
-| `CommandPlace` | value class | Where a command sits: its groups and its name. One constructor applies R0 to each of the two: the enrichment, then `PathNaming` (§5.2). Sets the name, the groups, and the names of the groups and the command together as a file path, as the words of the command line and as an identifier. The base writes the identifier and the file from these, and the entry inserts each of its groups | not rendered |
-| `PathNaming` | value class | The groups and the name that method and path give (§5.2). The method names are a table, `METHOD_NAMES` | not rendered |
+| `CommandDefaults` | value class | The enrichment defaults of one command, as its subject enrichment (§4.1): the `group` and the `name` of its `DefaultPlace`, and the names of `ClashNames`. It builds the fields of the command as a run with only those two settings has them | not rendered |
+| `DefaultPlaces` | projection with no params | The `DefaultPlace` of each operation that can have a command (`hasCommand` of `base.ts`), with the two usual clashes settled (§4.1). It is a projection so that the engine builds it one time for a document. Only the enrichment defaults insert it, and they write no file | `''`: it is never written |
+| `DefaultPlace` | value class | Where the defaults put one command: the `group` and the `name` that they write for it, the `CommandPlace` of those two settings, and the parameters of the path as words | not rendered |
+| `CommandPlace` | value class | Where a command sits: its groups and its name. One constructor applies R0 to each of the two: the enrichment, then `PathNaming` (§5.2). Sets the name, the groups, and the names of the groups and the command together as a file path, as the words of the command line and as an identifier. It also says whether the path makes the command an action. The base writes the identifier and the file from these, and the entry inserts each of its groups | not rendered |
+| `PathNaming` | value class | The groups and the name that method and path give, and whether the command is an action (§5.2). The method names are a table, `METHOD_NAMES` | not rendered |
 | `GroupPath`, `GroupChain` | value classes | A group's name, identifier, index file and catalog key, each made from the group above it. It is the params of `CliGroup`. `GroupChain` is the groups from the program down to one group. The program has no params: a run has one, and its identifier and file are constants in `paths.ts` | not rendered |
 | `ProgramSettings` | value class | Applies the generator enrichment over `ProgramDocument`: the `info`. `<PREFIX>` comes from `ApiDocument` of `@skmtc/gen-sdk` | not rendered |
 | `GroupCatalog` | value class | Every group's help, by the key of its `GroupPath`, from the `groups` enrichment (R37). Built once, by the program | not rendered |
@@ -1276,6 +1329,8 @@ subject (`context.insert({ projection }).toValue()`, then `add`).
     paths. No generated file holds code from a base file.
   - Unsupported operations are absent, not failed. An R5 or R6 collision
     fails the run, and the manifest records which command failed.
+  - The enrichment defaults settle each of the two usual collisions
+    (§4.1), and a run with them in its config writes each command.
   - Each setting in §4 changes the output from its enrichment.
   - R0: the defaults and a run read no vendor key of the document.
 - **Golden output** for one small fixture, as pinned strings.

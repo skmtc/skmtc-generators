@@ -369,7 +369,9 @@ A command, under its path, its method and `main`:
 | `hidden`, `availability`, `confirm`, `epilogue` | Its help and its question                                                                                                                                                                 |
 | `parameters`, `properties`                      | For a parameter or a body property: `name`, `short`, `description`, `default`, `hidden`, `required`, `choices`, `positional`, `fromFile`, `sensitive`, and for a property `option: false` |
 
-With no `group` and no `name`, the method and the path name the command: `GET /databases/{id}` is `databases get`.
+With no `group` and no `name`, the method and the path name the command: `GET /databases/{id}` is `databases get`. Two
+commands with one name in one group stop the run, and so does a command with the name of a group. The message says which
+name is taken. The enrichment defaults settle the usual cases.
 
 An operation can be more than one command. Each key beside `main` is one more command, with the settings of its own key
 only: `main` with the name `pause` and `instances-resume` with the name `resume` give two commands that send the same
@@ -380,18 +382,27 @@ keys say writes it as these settings.
 
 ### The enrichment defaults
 
-`skmtc describe <project>` gives the defaults of each command, worked out from its operation: a `name` for each option
-whose own name is taken (`--force-query` beside the built-in `--force`). The host writes them into `skmtc.config.json`.
+`skmtc describe <project>` gives the defaults of each command, as `enrichmentDefaults`. The host writes them into
+`skmtc.config.json`, and you change them there. `skmtc generate` does not write them: copy them into
+`settings.enrichments` yourself. A command gets a default only for a name that is taken:
+
+| What is taken                                                                                                   | The default                                                                                       |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| The name of an option: a query parameter `force` beside the built-in `--force`                                  | `name: 'force-query'` for the parameter                                                           |
+| The name of an action, by a group: `POST /customers/{id}/wallets` beside `GET /customers/{id}/wallets`          | `group: 'customers.wallets'` and `name: 'create'`: the command is `customers wallets create`      |
+| The name of a command, by a command whose path has other parameters: `GET /assets/{code}` beside `/assets/{id}` | `name: 'get-by-code'`. The command with the fewest path parameters keeps its name, then the first |
 
 - The defaults read the settings of the program, because an option of the program is a name that no command option can
   have. Work them out with the `contextParameters` that the run has.
-- A run chooses no name. An option whose name is still taken stops the run, and the message names the option and the
-  `name` setting to change.
+- A run chooses no name. A name that is still taken stops the run, and the message names the setting to change.
 
 ## Limits
 
 - The defaults settle the usual clash of names only. Two parameters with one name in two locations cannot be named apart
   (skmtc/skmtc-generators#338).
+- The defaults do not name these commands apart, so set a `group` or a `name` for one of the two: two paths that are the
+  same words (`/items` and `/items/`), a path segment that is a method word (`GET /funnels/list` beside `GET /funnels`),
+  and two commands whose parameters are the same words (`{asset_id}` and `{assetId}`).
 - `readOnly` with `required`, and which string is a file: as in `@skmtc/gen-sdk`.
 
 ## Change what it writes
