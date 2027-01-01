@@ -163,6 +163,12 @@ this order. A command whose default place is free gets no `group` and no
    A name with a parameter is not `list`, so the command takes its subject
    as a positional (R7): `monitors changes list-by-monitor-id <monitor-id>`.
 
+   The parameter in the name is not always the positional. The positional
+   is the last path parameter (R7), and the name has the last one that the
+   keeper lacks. `DELETE /agents/{agent_id}/metrics/{metric_id}` beside
+   `DELETE /agents/metrics/{metric_id}` is
+   `agents metrics delete-by-agent-id <metric-id> --agent-id <value>`.
+
 The defaults settle these two shapes only, and they do not check that a
 name they make is free. A run chooses no name: a place that is still taken
 stops the run (R5, R6), and the consumer sets a `group` or a `name`. These
@@ -174,7 +180,11 @@ shapes stay for the consumer:
   `GET /funnels`);
 - a parameter segment with text beside the parameter (`{id}.json`);
 - two commands whose parameters are the same words (`{asset_id}` and
-  `{assetId}`).
+  `{assetId}`);
+- three commands or more with one name, where two of them lack the same
+  parameter of the keeper. Step 2 compares each command with the keeper
+  only, so both get one new name (`/flows/{t}/workers/{w}/done` and
+  `/flows/workers/{w}/done` beside `/flows/{t}/workers/done`).
 
 The defaults read every operation that can have a command. They do not
 read `include` or `skip`, so a command can get a name that settles a clash
@@ -231,7 +241,9 @@ name. This generator makes both from method and path (G4).
     word: `hideIPAddress` is `hide-ip-address`, `getDNSByName` is
     `get-dns-by-name`. One capital is not a run: `OAuth` is `oauth`, `ETag`
     is `etag`. A plural and a version are not words: `signedURLs` is
-    `signed-urls`, `TLSv1` is `tlsv1`.
+    `signed-urls`, `TLSv1` is `tlsv1`. A plural is a capital and an `s`
+    with no lower-case letter after it, so the words `As`, `Is` and `Us`
+    read as one too: `JSONAsText` is `jsonas-text`.
 
   A digit stays with the word before it. All words are lower case. This
   differs from Forge `Name`, which splits a plural (`signed-ur-ls`) and after

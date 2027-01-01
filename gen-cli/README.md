@@ -402,7 +402,8 @@ keys say writes it as these settings.
   (skmtc/skmtc-generators#338).
 - The defaults do not name these commands apart, so set a `group` or a `name` for one of the two: two paths that are the
   same words (`/items` and `/items/`), a path segment that is a method word (`GET /funnels/list` beside `GET /funnels`),
-  and two commands whose parameters are the same words (`{asset_id}` and `{assetId}`).
+  two commands whose parameters are the same words (`{asset_id}` and `{assetId}`), and three commands or more with one
+  name where two of them lack the same parameter (skmtc/skmtc-generators#339).
 - `readOnly` with `required`, and which string is a file: as in `@skmtc/gen-sdk`.
 
 ## Change what it writes
