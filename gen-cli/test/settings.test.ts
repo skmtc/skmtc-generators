@@ -218,7 +218,7 @@ Deno.test('a subject with a default is an option, not a positional, as in cf (sp
 
   // The trap: a positional with a default cannot be left out before other positionals.
   assertEquals(search.includes('new Argument('), false)
-  assertStringIncludes(search, `new Option('--name <value>', '').makeOptionMandatory().default("default")`)
+  assertStringIncludes(search, `new Option('--name <value>', '').makeOptionMandatory().default('default')`)
 })
 
 Deno.test('the enrichment defaults name an option whose own name is taken, and no other (spec R15)', () => {

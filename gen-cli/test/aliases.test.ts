@@ -111,9 +111,9 @@ Deno.test('a variant sets and hides body properties with its own overrides', () 
   // Each command sends its own status, and help does not list the option.
   assertStringIncludes(
     pause,
-    `'--status <value>', '(required in the body)').choices(["pause","restart"]).default("pause").hideHelp()`,
+    `'--status <value>', '(required in the body)').choices(["pause","restart"]).default('pause').hideHelp()`,
   )
-  assertStringIncludes(restart, `.default("restart").hideHelp()`)
+  assertStringIncludes(restart, `.default('restart').hideHelp()`)
   // A hidden object hides each option inside it.
   assertStringIncludes(pause, `'--from-count <value>', '').argParser(parseInteger).hideHelp()`)
   assertStringIncludes(pause, `'--from-name <value>', '').hideHelp()`)

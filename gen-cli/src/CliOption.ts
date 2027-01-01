@@ -42,7 +42,11 @@ type CliDefaultArgs = {
   value: Scalar
 }
 
-/** `.default(5)`: a value the CLI sends when the option is not given (spec R12). */
+/**
+ * `.default(5)` or `.default('pause')`: a value the CLI sends when the option
+ * is not given (spec R12). A string is a literal in single quotes, as each
+ * other string of the output.
+ */
 class CliDefault extends TsSnippet {
   value: Scalar
 
@@ -53,7 +57,7 @@ class CliDefault extends TsSnippet {
   }
 
   override toString(): string {
-    return `.default(${JSON.stringify(this.value)})`
+    return `.default(${typeof this.value === 'string' ? toStringLiteral(this.value) : JSON.stringify(this.value)})`
   }
 }
 
