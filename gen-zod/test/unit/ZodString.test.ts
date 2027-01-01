@@ -7,6 +7,7 @@ import { toGeneratorOnlyKey } from "@skmtc/core/GeneratorKeys";
 import type { Modifiers } from "@skmtc/core/Modifiers";
 import { nothing, Present } from "@skmtc/core/Nothing";
 import { formatSchemas, resetCustomFormats, setCustomFormats } from "../../src/formats.ts";
+import { toZodEntry, zodEntry } from "../../src/mod.ts";
 import { fillers } from '@skmtc/core/testing'
 
 Deno.test("ZodString - basic string type", () => {
@@ -248,6 +249,18 @@ Deno.test("ZodString - a format that a project sets goes over the default, and a
 
   assertEquals(toZodString(binary).toString(), "z.string()");
   assertEquals(toZodString(email).toString(), "z.email()");
+});
+
+Deno.test("ZodString - the formats of toZodEntry go over the defaults", () => {
+  const binary = new OasString({ ...fillers.OasString, format: new Present("binary") });
+  const entry = toZodEntry({ formats: { binary: "z.file()" } });
+
+  try {
+    assertEquals(entry.id, zodEntry.id);
+    assertEquals(toZodString(binary).toString(), "z.file()");
+  } finally {
+    resetCustomFormats();
+  }
 });
 
 Deno.test("ZodString - a format keeps its length checks and modifiers", () => {
