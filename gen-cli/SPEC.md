@@ -119,6 +119,7 @@ of `parameters` or of `properties`.
 | Credential variables | `auth` (by scheme name, of `{ env?, usernameEnv?, passwordEnv? }`), a setting of `@skmtc/gen-sdk` | generator | R28 |
 | Security | `security` (alternatives of scheme names), a setting of `@skmtc/gen-sdk` | generator | R28: replaces every operation's |
 | Context parameters | `contextParameters` (by wire name, of `{ option, short?, env, description? }`) | generator | R8 |
+| Docs command | `docs` (of `{ api, revision? }`) | generator | R43 |
 | Scope parameters | `scopeParameters` (by wire name, of `{ id, scopes: [{ value, context }] }`) | generator | R8a |
 
 There is no setting to skip an operation. The consumer chooses the
@@ -694,6 +695,72 @@ export class LazyProgram extends Command {
 }
 ```
 
+### 5.11 The `docs` command
+
+The `docs` command reads the docs of the API from skmtc.dev, as
+[`stripe docs`](https://docs.stripe.com/cli/docs) reads Stripe's. The pages
+are fetched, and not written by the generator: skmtc.dev serves a Markdown
+page for each operation of an API that it has.
+
+- **R43** The generator enrichment `docs`, of `{ api, revision? }`, gives the
+  program the `docs` command. `api` is the account and the API on skmtc.dev
+  with a slash between them: `acme/cake-shop`. With no `docs` setting the
+  program has no `docs` command, and the output is the output without this
+  section.
+- **R44** The command is a lazy child of the program (R42), named `docs`. A
+  command or a group of the API with that name is an error, as two children
+  with one name are (R6).
+- **R45** `@/cli/docs.generated.ts` exports `docsCommand`, the index of the
+  docs pages: a `DocsProgram` from the base file `docs.ts`, with one
+  `.addPage({...})` for each command. A page has the command with its groups,
+  the method, the path, the key of its page, its summary with no availability
+  label, whether it is hidden, and a loader that imports the command's file.
+  The file imports no command.
+- **R46** The key of a page is the key that skmtc.dev gives the operation:
+  the path, with each `{name}` as `:name`, then the method in lower case.
+  `GET /cakes/{cakeId}` is `cakes/:cakeId/get`. A parameter with an RFC 6570
+  operator or a pattern keeps its name only. The rule is
+  `toOperationPathKey` of skmtc-hub (`packages/web-routes`). The generator
+  writes the key, so the base file has no copy of the rule.
+- **R47** Command help shows `Docs: <bin> docs <command>` after the `Runs:`
+  line (R38). Root help shows
+  `To read the docs of a command, run: <bin> docs <command>` after the line
+  of R40.
+- **R48** What the command prints:
+
+| Call | Output |
+| --- | --- |
+| `docs <command>` | The page of the command: `<site>/<account>/apis/<api>/docs/<key>.md`. With `revision`: `<site>/<account>/apis/<api>/revisions/<revision>/docs/<key>.md` |
+| `docs <METHOD> <path>` | The same page, for the command with that method and path template. The method is in any letter case |
+| `docs <group>` | No request. The commands under the group that are not hidden: the summary and `METHOD /path`, then `<bin> docs <command>` on the next line |
+| `docs` | The overview of the API: `<site>/<account>/apis/<api>.md` |
+
+  `<site>` is `https://skmtc.dev`, or `<PREFIX>_DOCS_URL` when it is set
+  (`<PREFIX>` as in R27).
+- **R49** Above the first `## ` heading of a page, the command adds a
+  section `## Command`: the usage line of the command, which it gets from
+  the loaded command, and how to see its options and its request. The
+  overview has no such section.
+- **R50** `--outline` prints the `## ` headings of the page, one on each
+  line, and then how to read one. `--section <text>` prints the first
+  section whose heading starts with the text, in any letter case, down to
+  the next `## ` heading. A `## ` line inside a fenced code block is not a
+  heading. No such section is a usage error, and stderr lists the headings.
+- **R51** The output is Markdown as the site sends it, with the section of
+  R49. It is the same on a terminal and in a pipe. The command reads no
+  variable that an agent sets.
+- **R52** Exit codes (R35): 2 for a target that is no command, no group and
+  no method with a path, and stderr names a command with the same first
+  word. 1 for an answer that is not 2xx, with the body on stderr. 1 too
+  when the site sends the request to another address: that page is not the
+  page of the command. 3 for no answer.
+
+A hidden command has a page (R45), and `docs <group>` leaves it out. The
+command sends no credential, so it reads the pages of a public API only.
+
+Not in v1: a search of the pages, a question to the docs, and styles, a
+pager and a search box on a terminal (skmtc-hub#5642, #5643, #5644).
+
 ## 6. Output layout
 
 ### 6.1 Generated files
@@ -704,6 +771,7 @@ each group. Each index file imports only its direct children.
 ```
 @/cli/
   index.generated.ts                    `cli`: the root command, with its global options, top-level groups and root commands
+  docs.generated.ts                     `docsCommand`: the `docs` command, with one page for each command (R45). Only with the `docs` setting
   d1/index.generated.ts                 group `d1`: its commands and subgroups
   d1/query.generated.ts                 command `d1 query`, with its gen-zod params schema
   d1/time-travel/index.generated.ts     group `d1 time-travel`
@@ -789,6 +857,7 @@ license notice.
 | `@/cli/lib/parse.ts` | Reads option values: numbers, repeatable lists, JSON and `@file` (R11). `parseJsonOrText` takes text that is not JSON as a string. A value that does not parse is a usage error. `parseFilePath` gives the path of a multipart file, and a path with no file is a usage error | a stand-in. `parseFilePath` follows `readFileForFlag` in `src/lib/input-validation.ts` |
 | `@/cli/lib/schema.ts` | `--schema` output (R39) | a stand-in |
 | `@/cli/lib/body.ts` | `readBody` reads `--body` (inline, `@file` or `-` for stdin), the whole body (R16). Without it, the field options build the body, each at its path (R17). It reads each file option into a file, and checks the body with its schema (R36). `readRawBody` reads a raw body from a file or stdin (R19). The SDK encodes the body. A required body with no input is a usage error | `src/lib/body-parser.ts`, `input-validation.ts` |
+| `@/cli/lib/docs.ts` | `DocsProgram`, the `docs` command (§5.11): finds the page of a target, fetches it, adds the command's section, and cuts it for `--outline` and `--section` | Not from `cf`. After `stripe docs` |
 | `@/cli/lib/prompt.ts` | Asks y/N before a command that needs confirmation sends its request (R21, R22). The action asks after the `--dry-run` check (R24). Asks for a required body option that is missing, or reads a sensitive one from piped stdin (R36) | `confirmDelete`, `promptForRequiredField` and `promptForRequiredEnumField` in `src/lib/prompt.ts`, `dialog.ts` |
 
 Generated code imports these from fixed paths, which are constants in the
@@ -1383,6 +1452,19 @@ subject (`context.insert({ projection }).toValue()`, then `add`).
    `@skmtc/gen-commander-fetch-zod`, after the stock pattern of library,
    transport and validator. The generator ID in `skmtc.config.json` is the
    package name.
+
+7. **The `docs` command has an index of the pages.** Decision 3 has
+   `--schema` on each command and no catalog of the commands. The index of
+   §5.11 lists each command, for two uses that `--docs` on each command
+   cannot give: a search result names an operation, and the program prints
+   it as a command; and a page shows its command. Each member is code with
+   a loader, as a lazy child of the program is (R42), and it builds no
+   command (decision 1). The owner agreed to the index on 2027-01-01, as
+   the design that is best for the users of the program.
+8. **The docs pages are fetched.** The program reads them from skmtc.dev
+   when it runs, as Stripe's CLI reads its pages. The generator does not
+   write them, and does not insert from `@skmtc/gen-md-docs`. The owner
+   decided this on 2027-01-01.
 
 ### Open
 
