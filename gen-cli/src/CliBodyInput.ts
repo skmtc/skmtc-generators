@@ -1,7 +1,7 @@
 import { List as Words } from '@skmtc/core/List'
 import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { TsSnippet } from '@skmtc/lang-typescript'
+import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import type { CliRequestBody } from './CliRequestBody.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
@@ -79,7 +79,7 @@ abstract class CliBodyOption extends TsSnippet {
   abstract help: Words<string | CliPartsNote | CliRawTypeNote>
 
   override toString(): string {
-    return `.option('--body <value>', ${JSON.stringify(this.help.toString())})`
+    return `.option('--body <value>', ${toStringLiteral(this.help.toString())})`
   }
 }
 
@@ -144,9 +144,9 @@ export class CliContentTypeOption extends TsSnippet {
   }
 
   override toString(): string {
-    return `.addOption(new Option('--content-type <value>', "The media type of the body.").choices(${
+    return `.addOption(new Option('--content-type <value>', 'The media type of the body.').choices(${
       JSON.stringify(this.mediaTypes)
-    }).default(${JSON.stringify(this.defaultMediaType)}))`
+    }).default(${toStringLiteral(this.defaultMediaType)}))`
   }
 }
 

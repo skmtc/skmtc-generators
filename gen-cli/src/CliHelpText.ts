@@ -2,7 +2,7 @@ import { List } from '@skmtc/core/List'
 import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { TsSnippet } from '@skmtc/lang-typescript'
+import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { CliHelpAfter } from './CliCalls.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'
 import { CliScopeHelp } from './ScopeHelp.ts'
@@ -61,7 +61,7 @@ export class CliHelpText extends TsSnippet {
 
     return `${this.epilogue}
   ${this.scopes}
-  .addHelpText('after', ${JSON.stringify(request)})
-  .addHelpText('after', ${JSON.stringify(schemaHint)})`
+  .addHelpText('after', ${toStringLiteral(request)})
+  .addHelpText('after', ${toStringLiteral(schemaHint)})`
   }
 }

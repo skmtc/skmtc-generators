@@ -1,7 +1,7 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { List } from '@skmtc/core/List'
 import type { Maybe } from '@skmtc/core/Nothing'
-import { TsSnippet } from '@skmtc/lang-typescript'
+import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { CliFlags } from './CliFlags.ts'
 import { LIB_EXIT } from './paths.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
@@ -32,21 +32,21 @@ abstract class CliTextCall extends TsSnippet {
 /** `.description("...")`: the command's full help text. */
 export class CliDescription extends CliTextCall {
   override toString(): string {
-    return `.description(${JSON.stringify(this.text)})`
+    return `.description(${toStringLiteral(this.text)})`
   }
 }
 
 /** `.summary("...")`: the one line that the parent's help lists. */
 export class CliSummary extends CliTextCall {
   override toString(): string {
-    return `.summary(${JSON.stringify(this.text)})`
+    return `.summary(${toStringLiteral(this.text)})`
   }
 }
 
 /** `.addHelpText('after', "...")`: text after the generated help. */
 export class CliHelpAfter extends CliTextCall {
   override toString(): string {
-    return `.addHelpText('after', ${JSON.stringify(this.text)})`
+    return `.addHelpText('after', ${toStringLiteral(this.text)})`
   }
 }
 
@@ -103,7 +103,7 @@ export class CliContextOption extends TsSnippet {
   }
 
   override toString(): string {
-    return `.option('${this.flags}', ${JSON.stringify(this.help.toString())})`
+    return `.option('${this.flags}', ${toStringLiteral(this.help.toString())})`
   }
 }
 
@@ -148,6 +148,6 @@ export class CliBaseUrlOption extends TsSnippet {
   override toString(): string {
     const help = `The API's base URL (else ${this.envPrefix}_BASE_URL, else the document's first server)`
 
-    return `.option('--base-url <value>', ${JSON.stringify(help)})`
+    return `.option('--base-url <value>', ${toStringLiteral(help)})`
   }
 }

@@ -1,7 +1,7 @@
 import { List } from '@skmtc/core/List'
 import { Maybe, nothing } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { TsSnippet } from '@skmtc/lang-typescript'
+import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import type { CliField } from './CliField.ts'
 import { CliFlags } from './CliFlags.ts'
@@ -32,7 +32,7 @@ export class CliNegation extends TsSnippet {
   override toString(): string {
     const help = `Turn off --${this.cliName}.`
 
-    return `.addOption(new Option('--no-${this.cliName}', ${JSON.stringify(help)}))`
+    return `.addOption(new Option('--no-${this.cliName}', ${toStringLiteral(help)}))`
   }
 }
 
@@ -136,7 +136,7 @@ class CliOptionHelp extends TsSnippet {
   }
 
   override toString(): string {
-    return JSON.stringify(`${this.text}`)
+    return toStringLiteral(`${this.text}`)
   }
 }
 

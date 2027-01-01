@@ -1,6 +1,6 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
-import { TsDynamicImport, TsSnippet } from '@skmtc/lang-typescript'
+import { toStringLiteral, TsDynamicImport, TsSnippet } from '@skmtc/lang-typescript'
 
 /** Arguments for {@link CliLazyChild}. */
 type CliLazyChildArgs = {
@@ -44,8 +44,8 @@ export class CliLazyChild extends TsSnippet {
   }
 
   override toString(): string {
-    const name = JSON.stringify(this.cliName)
-    const summary = JSON.stringify(this.summary)
+    const name = toStringLiteral(this.cliName)
+    const summary = toStringLiteral(this.summary)
     const load = `async () => (await ${this.module}).${this.identifier}`
 
     return `.addLazyChild({ name: ${name}, summary: ${summary}, hidden: ${this.hidden}, load: ${load} })`

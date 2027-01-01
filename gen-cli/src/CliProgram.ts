@@ -2,6 +2,7 @@ import { List } from '@skmtc/core/List'
 import type { Maybe } from '@skmtc/core/Nothing'
 import type { DefinitionBase } from '@skmtc/core/Definition'
 import type { IndexConstructorArgs } from '@skmtc/core/toIndexBase'
+import { toStringLiteral } from '@skmtc/lang-typescript'
 import { CliBaseUrlOption, CliContextOption, CliDescription, CliExitOverride } from './CliCalls.ts'
 import { CliLazyChild } from './CliLazyChild.ts'
 import type { CliChild } from './base.ts'
@@ -75,9 +76,9 @@ export class CliProgram extends CliParent<undefined> {
     // Spec R40: the help text tells agents how to see a request. Spec R37:
     // help lists the children by name.
     return `new LazyProgram('${this.cliName}')
-  .version(${JSON.stringify(this.version)})
+  .version(${toStringLiteral(this.version)})
   ${this.about}
-  .addHelpText('after', "To see the request a command sends, without sending it, run the command with --schema.")
+  .addHelpText('after', 'To see the request a command sends, without sending it, run the command with --schema.')
   .configureHelp({ sortSubcommands: true })
   ${this.exitOverride}
   ${this.baseUrl}

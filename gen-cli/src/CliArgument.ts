@@ -1,5 +1,5 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { TsSnippet } from '@skmtc/lang-typescript'
+import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import type { CliField } from './CliField.ts'
 import { type CliValue, toCliValue } from './CliValue.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
@@ -70,7 +70,7 @@ export class CliArgument extends TsSnippet {
 
   override toString(): string {
     return `.addArgument(new Argument('${this.usage}', ${
-      JSON.stringify(`${this.field.description}`)
+      toStringLiteral(`${this.field.description}`)
     })${this.value.call})`
   }
 }

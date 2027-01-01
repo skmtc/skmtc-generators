@@ -35,14 +35,14 @@ const enriched = run({
 })
 
 const jsonHelp =
-  `.option('--body <value>', "The whole body as JSON: inline, @file, or - for stdin. The body options are left out when it is given.")`
+  `.option('--body <value>', 'The whole body as JSON: inline, @file, or - for stdin. The body options are left out when it is given.')`
 
 Deno.test('each top-level property of a JSON body is a field option, and readOnly properties are not', () => {
   const create = bodies.artifacts['src/cli/d1/create.generated.ts']
 
-  assertStringIncludes(create, `.addOption(new Option('--name <value>', "The name. (required in the body)"))`)
-  assertStringIncludes(create, `.addOption(new Option('--primary-location-hint <value>', "").choices(["weur","enam"]))`)
-  assertStringIncludes(create, `.addOption(new Option('--token <value>', "A secret."))`)
+  assertStringIncludes(create, `.addOption(new Option('--name <value>', 'The name. (required in the body)'))`)
+  assertStringIncludes(create, `.addOption(new Option('--primary-location-hint <value>', '').choices(["weur","enam"]))`)
+  assertStringIncludes(create, `.addOption(new Option('--token <value>', 'A secret.'))`)
   assertStringIncludes(create, jsonHelp)
   // `uuid` is readOnly: the API sets it, so the CLI does not send it (spec R17).
   assertEquals(create.includes('--uuid'), false)
@@ -54,7 +54,7 @@ Deno.test('a property whose name is taken gets the -body suffix, and the sensiti
   const create = bodies.artifacts['src/cli/d1/create.generated.ts']
 
   // `force` is a built-in option name (spec R15).
-  assertStringIncludes(create, `.addOption(new Option('--force-body', "Replace a database of the same name."))`)
+  assertStringIncludes(create, `.addOption(new Option('--force-body', 'Replace a database of the same name.'))`)
   assertStringIncludes(
     create,
     `fields: {name: askedField(requiredField(bodyOption('name', options.name)), askText('The name.')), primary_location_hint: bodyOption('primary-location-hint', options.primaryLocationHint), token: bodyOption('token', options.token), force: bodyOption('force-body', options.forceBody)}`,
@@ -67,7 +67,7 @@ Deno.test('the property override renames, hides, requires and masks a field opti
 
   assertStringIncludes(
     create,
-    `.addOption(new Option('-n, --database-name <value>', "The new name. (required in the body)"))`,
+    `.addOption(new Option('-n, --database-name <value>', 'The new name. (required in the body)'))`,
   )
   assertStringIncludes(
     create,
@@ -75,14 +75,14 @@ Deno.test('the property override renames, hides, requires and masks a field opti
   )
   assertStringIncludes(
     create,
-    `.addOption(new Option('--primary-location-hint <value>', "").choices(["weur","enam"]).hideHelp())`,
+    `.addOption(new Option('--primary-location-hint <value>', '').choices(["weur","enam"]).hideHelp())`,
   )
   assertStringIncludes(create, `"name":"force-body","in":"body","wire":"force","required":true`)
   assertStringIncludes(create, `force: requiredField(bodyOption('force-body', options.forceBody))`)
   assertStringIncludes(create, `sensitiveBodyPaths: [["token"],["force"]]`)
   assertEquals(create.includes(`'--name <value>'`), false)
   // `fromFile` replaces the kind: the value is a path, read as text.
-  assertStringIncludes(create, `.addOption(new Option('--token <value>', "A secret.").argParser(readFileText))`)
+  assertStringIncludes(create, `.addOption(new Option('--token <value>', 'A secret.').argParser(readFileText))`)
 })
 
 Deno.test('two media types add --content-type, with the first JSON type as the default (spec R20)', () => {
@@ -90,14 +90,14 @@ Deno.test('two media types add --content-type, with the first JSON type as the d
 
   assertStringIncludes(
     query,
-    `.addOption(new Option('--content-type <value>', "The media type of the body.").choices(["application/json","application/x-www-form-urlencoded"]).default("application/json"))`,
+    `.addOption(new Option('--content-type <value>', 'The media type of the body.').choices(["application/json","application/x-www-form-urlencoded"]).default('application/json'))`,
   )
   // The SDK's request function sends JSON. The other media type encodes the same body.
   assertStringIncludes(
     query,
     `body}), options.contentType, {'application/x-www-form-urlencoded': () => formBody(body)}))`,
   )
-  assertStringIncludes(query, `.addOption(new Option('--params <value>', "").argParser(collectStrings))`)
+  assertStringIncludes(query, `.addOption(new Option('--params <value>', '').argParser(collectStrings))`)
   // One media type: nothing to choose.
   assertEquals(bodies.artifacts['src/cli/d1/create.generated.ts'].includes('--content-type'), false)
 })
@@ -106,7 +106,7 @@ Deno.test('a multipart binary property takes a file path, and the body reads it 
   const upload = bodies.artifacts['src/cli/d1/import.generated.ts']
 
   assertStringIncludes(upload, `import {parseFilePath} from '@/cli/lib/parse.ts'`)
-  assertStringIncludes(upload, `.addOption(new Option('--file <value>', "The SQL file.").argParser(parseFilePath))`)
+  assertStringIncludes(upload, `.addOption(new Option('--file <value>', 'The SQL file.').argParser(parseFilePath))`)
   assertStringIncludes(upload, `file: fileField(bodyOption('file', options.file))`)
   assertStringIncludes(
     bodies.artifacts['src/sdk/createApiAccountsAccountIdD1DatabaseDatabaseIdImport.generated.ts'],
@@ -117,7 +117,7 @@ Deno.test('a multipart binary property takes a file path, and the body reads it 
 Deno.test('a raw body takes --body only, with no field options (spec R19)', () => {
   const dump = bodies.artifacts['src/cli/d1/upload.generated.ts']
 
-  assertStringIncludes(dump, `.option('--body <value>', "The body: @file, or - for stdin.")`)
+  assertStringIncludes(dump, `.option('--body <value>', 'The body: @file, or - for stdin.')`)
   assertStringIncludes(
     dump,
     `const body = await readRawBody({source: options.body, mediaType: 'application/octet-stream'})`,
@@ -210,7 +210,7 @@ Deno.test('a raw media type next to the default one is a choice: --body is then 
   })
   const upload = scripts.artifacts['src/cli/scripts/update.generated.ts']
 
-  assertStringIncludes(upload, `.choices(["multipart/form-data","text/javascript"]).default("multipart/form-data")`)
+  assertStringIncludes(upload, `.choices(["multipart/form-data","text/javascript"]).default('multipart/form-data')`)
   assertStringIncludes(
     upload,
     `With --content-type text/javascript, the body is sent as it is: @file, or - for stdin.`,
@@ -309,9 +309,9 @@ Deno.test('a nested object in the body is flattened: each of its properties is a
 
   assertStringIncludes(
     create,
-    `.addOption(new Option('--location-lat <value>', "Latitude. (required in the body)").argParser(parseNumber))`,
+    `.addOption(new Option('--location-lat <value>', 'Latitude. (required in the body)').argParser(parseNumber))`,
   )
-  assertStringIncludes(create, `.addOption(new Option('--location-long <value>', "").argParser(parseNumber))`)
+  assertStringIncludes(create, `.addOption(new Option('--location-long <value>', '').argParser(parseNumber))`)
   assertStringIncludes(
     create,
     `location: bodyGroup('location', {lat: requiredField(bodyOption('location-lat', options.locationLat)), long: bodyOption('location-long', options.locationLong)})`,
@@ -322,7 +322,7 @@ Deno.test('a nested object in the body is flattened: each of its properties is a
     `origin: bodyGroup('source', {address: bodyOption('source-address', options.sourceAddress),`,
   )
   // The trap: `address` is required in `origin`, but `origin` is optional, so the flag is not required.
-  assertStringIncludes(create, `.addOption(new Option('--source-address <value>', ""))`)
+  assertStringIncludes(create, `.addOption(new Option('--source-address <value>', ''))`)
   assertStringIncludes(create, `sensitiveBodyPaths: [["origin","key"]]`)
   // An object takes no flag of its own once it is flattened.
   assertEquals(create.includes(`'--location <value>'`), false)
@@ -334,22 +334,22 @@ Deno.test('a nested object in the body is flattened: each of its properties is a
 Deno.test('a map, and an object four levels down, take JSON in one flag (spec R11, R17)', () => {
   const create = bodies.artifacts['src/cli/pools/create.generated.ts']
 
-  assertStringIncludes(create, `.addOption(new Option('--headers <value>', "").argParser(parseJson))`)
-  assertStringIncludes(create, `.addOption(new Option('--settings-a-b-c <value>', "").argParser(parseJson))`)
-  assertStringIncludes(create, `.addOption(new Option('--settings-a-b-e <value>', ""))`)
+  assertStringIncludes(create, `.addOption(new Option('--headers <value>', '').argParser(parseJson))`)
+  assertStringIncludes(create, `.addOption(new Option('--settings-a-b-c <value>', '').argParser(parseJson))`)
+  assertStringIncludes(create, `.addOption(new Option('--settings-a-b-e <value>', ''))`)
   assertEquals(create.includes('--settings-a-b-c-d'), false)
 })
 
 Deno.test('a union option with no string member takes JSON only (spec R11)', () => {
   const edit = bodies.artifacts['src/cli/options/edit.generated.ts']
 
-  assertStringIncludes(edit, `.addOption(new Option('--ttl <value>', "").argParser(parseJson))`)
+  assertStringIncludes(edit, `.addOption(new Option('--ttl <value>', '').argParser(parseJson))`)
 })
 
 Deno.test('a parameter with no type takes text that is not JSON as the string (spec R11)', () => {
   const edit = bodies.artifacts['src/cli/options/edit.generated.ts']
 
-  assertStringIncludes(edit, `.addOption(new Option('--tag <value>', "").argParser(parseJsonOrText))`)
+  assertStringIncludes(edit, `.addOption(new Option('--tag <value>', '').argParser(parseJsonOrText))`)
   // The trap: zod 4 refuses a missing key whose value is a bare `z.unknown()`, so the CLI said `--tag is required`.
   assertStringIncludes(edit, 'tag: z.unknown().optional()')
 })
@@ -367,16 +367,16 @@ Deno.test('under system.anyOf unknown, the properties next to an anyOf keep thei
   const copy = anyOfUnknown.artifacts['src/cli/stream/copy.generated.ts']
 
   // As cf: `stream videos copy` has --input, --url and --creator, and requires neither --input nor --url.
-  assertStringIncludes(copy, `.addOption(new Option('--input <value>', "The video URL."))`)
-  assertStringIncludes(copy, `.addOption(new Option('--url <value>', "The video URL (deprecated)."))`)
-  assertStringIncludes(copy, `.addOption(new Option('--creator <value>', ""))`)
+  assertStringIncludes(copy, `.addOption(new Option('--input <value>', 'The video URL.'))`)
+  assertStringIncludes(copy, `.addOption(new Option('--url <value>', 'The video URL (deprecated).'))`)
+  assertStringIncludes(copy, `.addOption(new Option('--creator <value>', ''))`)
 })
 
 Deno.test('a union option with a string member also takes text that is not JSON as the string (spec R11)', () => {
   const edit = bodies.artifacts['src/cli/options/edit.generated.ts']
 
   // The trap: with `parseJson`, `--mode auto` was "Not JSON", and only `--mode '"auto"'` worked.
-  assertStringIncludes(edit, `.addOption(new Option('--mode <value>', "").argParser(parseJsonOrText))`)
+  assertStringIncludes(edit, `.addOption(new Option('--mode <value>', '').argParser(parseJsonOrText))`)
 })
 
 Deno.test("the name setting of a property names its option, after the words of the object it is in (spec R0)", () => {
@@ -556,16 +556,16 @@ Deno.test('a union body has no field options: it takes --body only', () => {
 Deno.test('a union in a body property is one option that takes JSON, and text with a string member (spec R11)', () => {
   const create = unions.artifacts['src/cli/owners/create.generated.ts']
 
-  assertStringIncludes(create, `new Option('--pet <value>', "").argParser(parseJson))`)
-  assertStringIncludes(create, `new Option('--mode <value>', "").argParser(parseJsonOrText))`)
+  assertStringIncludes(create, `new Option('--pet <value>', '').argParser(parseJson))`)
+  assertStringIncludes(create, `new Option('--mode <value>', '').argParser(parseJsonOrText))`)
   assertEquals(create.includes('--pet-name'), false)
   // The property next to them keeps its option.
-  assertStringIncludes(create, `new Option('--age <value>', "").argParser(parseInteger))`)
+  assertStringIncludes(create, `new Option('--age <value>', '').argParser(parseInteger))`)
 })
 
 Deno.test('a body property with no type is one option that takes JSON, or text that is not JSON (spec R11)', () => {
   assertStringIncludes(
     unions.artifacts['src/cli/owners/create.generated.ts'],
-    `new Option('--extra <value>', "").argParser(parseJsonOrText))`,
+    `new Option('--extra <value>', '').argParser(parseJsonOrText))`,
   )
 })

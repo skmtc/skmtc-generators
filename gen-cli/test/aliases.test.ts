@@ -111,17 +111,17 @@ Deno.test('a variant sets and hides body properties with its own overrides', () 
   // Each command sends its own status, and help does not list the option.
   assertStringIncludes(
     pause,
-    `'--status <value>', "(required in the body)").choices(["pause","restart"]).default("pause").hideHelp()`,
+    `'--status <value>', '(required in the body)').choices(["pause","restart"]).default("pause").hideHelp()`,
   )
   assertStringIncludes(restart, `.default("restart").hideHelp()`)
   // A hidden object hides each option inside it.
-  assertStringIncludes(pause, `'--from-count <value>', "").argParser(parseInteger).hideHelp()`)
-  assertStringIncludes(pause, `'--from-name <value>', "").hideHelp()`)
-  assertStringIncludes(pause, `new Option('--rollback', ""))\n`)
+  assertStringIncludes(pause, `'--from-count <value>', '').argParser(parseInteger).hideHelp()`)
+  assertStringIncludes(pause, `'--from-name <value>', '').hideHelp()`)
+  assertStringIncludes(pause, `new Option('--rollback', ''))\n`)
   // The other variant hides other properties.
-  assertStringIncludes(restart, `new Option('--rollback', "").hideHelp()`)
-  assertStringIncludes(restart, `'--from-name <value>', ""))\n`)
-  assertStringIncludes(pause, `new Argument('<id>', "The instance.")`)
+  assertStringIncludes(restart, `new Option('--rollback', '').hideHelp()`)
+  assertStringIncludes(restart, `'--from-name <value>', ''))\n`)
+  assertStringIncludes(pause, `new Argument('<id>', 'The instance.')`)
 })
 
 Deno.test('a property override sets the help and the choices of its option, and a null default sends none', () => {
@@ -140,9 +140,9 @@ Deno.test('a property override sets the help and the choices of its option, and 
   const edit = artifacts['src/cli/a/edit.generated.ts']
 
   assertNoResultErrors(manifest)
-  assertStringIncludes(edit, `'--status <value>', "What to do. (required in the body)").choices(["pause"]))\n`)
-  assertStringIncludes(edit, `new Option('--rollback', "").hideHelp()`)
-  assertStringIncludes(edit, `'--from-count <value>', "").argParser(parseInteger))\n`)
+  assertStringIncludes(edit, `'--status <value>', 'What to do. (required in the body)').choices(["pause"]))\n`)
+  assertStringIncludes(edit, `new Option('--rollback', '').hideHelp()`)
+  assertStringIncludes(edit, `'--from-count <value>', '').argParser(parseInteger))\n`)
 })
 
 Deno.test('a variant name can have several words', () => {

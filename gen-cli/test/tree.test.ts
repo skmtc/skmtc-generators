@@ -72,13 +72,13 @@ Deno.test('the program loads its top-level groups on demand, and imports none of
 import {LazyProgram} from '@/cli/lib/lazy.ts'
 
 export const cli = new LazyProgram('fixture-api')
-  .version("1.2.3")
-  .description("A fixture for the command tree.")
-  .addHelpText('after', "To see the request a command sends, without sending it, run the command with --schema.")
+  .version('1.2.3')
+  .description('A fixture for the command tree.')
+  .addHelpText('after', 'To see the request a command sends, without sending it, run the command with --schema.')
   .configureHelp({ sortSubcommands: true })
   .exitOverride(exitOnCommanderError)
-  .option('--base-url <value>', "The API's base URL (else FIXTURE_API_BASE_URL, else the document's first server)")
-  .addLazyChild({ name: "databases", summary: "", hidden: false, load: async () => (await import('@/cli/databases/index.generated.ts')).databasesGroup });
+  .option('--base-url <value>', 'The API\\'s base URL (else FIXTURE_API_BASE_URL, else the document\\'s first server)')
+  .addLazyChild({ name: 'databases', summary: '', hidden: false, load: async () => (await import('@/cli/databases/index.generated.ts')).databasesGroup });
 `),
   )
 })

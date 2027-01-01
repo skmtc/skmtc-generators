@@ -58,18 +58,18 @@ Deno.test('a key of the document does not leave an operation out: the consumer c
 })
 
 Deno.test('the groups setting gives a group its description and its epilogue (spec R37)', () => {
-  assertStringIncludes(d1.artifacts['src/cli/d1/index.generated.ts'], '.description("D1 databases.")')
+  assertStringIncludes(d1.artifacts['src/cli/d1/index.generated.ts'], ".description('D1 databases.')")
 
   // The key `d1.time_travel` is the group `d1 time-travel`.
   const timeTravel = d1.artifacts['src/cli/d1/time-travel/index.generated.ts']
 
-  assertStringIncludes(timeTravel, '.description("Restore a database from a bookmark.")')
-  assertStringIncludes(timeTravel, `.addHelpText('after', "See the D1 docs.")`)
+  assertStringIncludes(timeTravel, ".description('Restore a database from a bookmark.')")
+  assertStringIncludes(timeTravel, `.addHelpText('after', 'See the D1 docs.')`)
 })
 
 Deno.test('hidden, availability and confirmation settings shape the command', () => {
   assertStringIncludes(d1.artifacts['src/cli/d1/index.generated.ts'], '.addCommand(d1GetCommand, { hidden: true })')
-  assertStringIncludes(d1.artifacts['src/cli/d1/list.generated.ts'], '.summary("[beta] List D1 Databases")')
+  assertStringIncludes(d1.artifacts['src/cli/d1/list.generated.ts'], ".summary('[beta] List D1 Databases')")
 
   const remove = d1.artifacts['src/cli/d1/delete.generated.ts']
 
@@ -83,13 +83,13 @@ Deno.test('hidden, availability and confirmation settings shape the command', ()
 Deno.test('query parameters become options, with their value kind and help', () => {
   const list = d1.artifacts['src/cli/d1/list.generated.ts']
 
-  assertStringIncludes(list, `.addOption(new Option('--name <value>', "A database name to search for."))`)
+  assertStringIncludes(list, `.addOption(new Option('--name <value>', 'A database name to search for.'))`)
   // The schema default is shown, not sent: no .default() call (spec R12).
   assertStringIncludes(
     list,
-    `.addOption(new Option('--page <value>', "Page number. (default: 1)").argParser(parseInteger))`,
+    `.addOption(new Option('--page <value>', 'Page number. (default: 1)').argParser(parseInteger))`,
   )
-  assertStringIncludes(list, `.addOption(new Option('--order <value>', "Sort order.").choices(["asc","desc"]))`)
+  assertStringIncludes(list, `.addOption(new Option('--order <value>', 'Sort order.').choices(["asc","desc"]))`)
   assertStringIncludes(list, `import {parseInteger} from '@/cli/lib/parse.ts'`)
   // Auth is global (spec R14): the Authorization header is no option.
   assertEquals(list.toLowerCase().includes('--authorization'), false)
@@ -99,12 +99,12 @@ Deno.test('a parameter whose name is taken gets its location as a suffix, and ov
   const restore = d1.artifacts['src/cli/d1/time-travel/restore.generated.ts']
 
   // `force` is a built-in option name (spec R15).
-  assertStringIncludes(restore, `.addOption(new Option('--force-query', "Restore over newer data."))`)
-  assertStringIncludes(restore, `.addOption(new Option('--cf-version <value>', "API version."))`)
+  assertStringIncludes(restore, `.addOption(new Option('--force-query', 'Restore over newer data.'))`)
+  assertStringIncludes(restore, `.addOption(new Option('--cf-version <value>', 'API version.'))`)
   // The `required` setting of the parameter.
   assertStringIncludes(
     restore,
-    `.addOption(new Option('--bookmark <value>', "A bookmark to restore to.").makeOptionMandatory())`,
+    `.addOption(new Option('--bookmark <value>', 'A bookmark to restore to.').makeOptionMandatory())`,
   )
 })
 
@@ -124,13 +124,13 @@ Deno.test('a setting changes its command only, and the others keep theirs', () =
   const runQuery = enriched.artifacts['src/cli/d1/run-query.generated.ts']
 
   assertStringIncludes(runQuery, "new Command('run-query')")
-  assertStringIncludes(runQuery, `.addArgument(new Argument('<db>', "D1 database identifier (UUID)."))`)
+  assertStringIncludes(runQuery, `.addArgument(new Argument('<db>', 'D1 database identifier (UUID).'))`)
   assertStringIncludes(runQuery, 'To see the request, run: cf d1 run-query --schema')
 
   // The edit of the `groups` setting replaces the help of `d1`.
   assertStringIncludes(
     enriched.artifacts['src/cli/d1/index.generated.ts'],
-    '.description("D1 from skmtc.config.json.")',
+    ".description('D1 from skmtc.config.json.')",
   )
   assertStringIncludes(enriched.artifacts['src/cli/index.generated.ts'], "new LazyProgram('cf')")
 })
@@ -143,13 +143,13 @@ Deno.test('a context parameter is no positional on any command (spec R8)', () =>
   // Without the enrichment, account_id is an ordinary parent: a required option (R7).
   assertStringIncludes(
     d1.artifacts['src/cli/d1/list.generated.ts'],
-    `.addOption(new Option('--account-id <value>', "").makeOptionMandatory())`,
+    `.addOption(new Option('--account-id <value>', '').makeOptionMandatory())`,
   )
 
   // Instead, the program has one global option for it.
   assertStringIncludes(
     enriched.artifacts['src/cli/index.generated.ts'],
-    `.option('--account <value>', "(else CLOUDFLARE_ACCOUNT_ID)")`,
+    `.option('--account <value>', '(else CLOUDFLARE_ACCOUNT_ID)')`,
   )
 })
 
@@ -164,8 +164,8 @@ Deno.test('the description enrichment replaces info.description in the program h
       enrichments: description === undefined ? undefined : { _generator: { description } },
     }).artifacts['src/cli/index.generated.ts']
 
-  assertStringIncludes(program(), '.description("Welcome to our API documentation site.")')
-  assertStringIncludes(program('Cloudflare API commands.'), '.description("Cloudflare API commands.")')
+  assertStringIncludes(program(), ".description('Welcome to our API documentation site.')")
+  assertStringIncludes(program('Cloudflare API commands.'), ".description('Cloudflare API commands.')")
   // The trap: the document's text must not show as well.
   assertEquals(program('Cloudflare API commands.').includes('Welcome'), false)
 })
@@ -190,11 +190,11 @@ Deno.test('only the subject is a positional: parents are required options, and a
   const list = nested.artifacts['src/cli/tunnels/connectors/list.generated.ts']
 
   assertStringIncludes(get, `.addArgument(new Argument('<connector-id>'`)
-  assertStringIncludes(get, `new Option('--tunnel-id <value>', "").makeOptionMandatory()`)
+  assertStringIncludes(get, `new Option('--tunnel-id <value>', '').makeOptionMandatory()`)
   // The trap: positionals for every level made the order of ids the user's problem.
   assertEquals(get.includes(`'<tunnel-id>'`), false)
   assertEquals(list.includes('new Argument('), false)
-  assertStringIncludes(list, `new Option('--tunnel-id <value>', "").makeOptionMandatory()`)
+  assertStringIncludes(list, `new Option('--tunnel-id <value>', '').makeOptionMandatory()`)
 })
 
 Deno.test('a subject with a default is an option, not a positional, as in cf (spec R7)', () => {
@@ -218,7 +218,7 @@ Deno.test('a subject with a default is an option, not a positional, as in cf (sp
 
   // The trap: a positional with a default cannot be left out before other positionals.
   assertEquals(search.includes('new Argument('), false)
-  assertStringIncludes(search, `new Option('--name <value>', "").makeOptionMandatory().default("default")`)
+  assertStringIncludes(search, `new Option('--name <value>', '').makeOptionMandatory().default("default")`)
 })
 
 Deno.test('the enrichment defaults name an option whose own name is taken, and no other (spec R15)', () => {

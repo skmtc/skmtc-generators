@@ -138,7 +138,7 @@ Deno.test('the settings of a project give the commands their groups, names and o
       'src/cli/r2/index.generated.ts',
     ],
   )
-  assertStringIncludes(artifacts['src/cli/r2/index.generated.ts'], '.description("R2 storage.")')
+  assertStringIncludes(artifacts['src/cli/r2/index.generated.ts'], ".description('R2 storage.')")
   assertStringIncludes(artifacts['src/cli/r2/buckets/list.generated.ts'], '[beta]')
   // A sensitive parameter is masked, and a parameter takes the name of its setting.
   assertStringIncludes(

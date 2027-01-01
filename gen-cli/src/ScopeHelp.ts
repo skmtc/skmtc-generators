@@ -2,7 +2,7 @@ import { List } from '@skmtc/core/List'
 import type { Maybe } from '@skmtc/core/Nothing'
 import { nothing } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { TsSnippet } from '@skmtc/lang-typescript'
+import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import invariant from 'tiny-invariant'
 import type { ContextParameter, Scope } from './enrichments.ts'
 
@@ -65,7 +65,9 @@ class ScopeAlternatives extends TsSnippet {
   }
 
   override toString(): string {
-    return `Give --${this.options} to run against ${this.values} instead. ${this.envs} ${this.single ? 'is' : 'are'} not read.`
+    return `Give --${this.options} to run against ${this.values} instead. ${this.envs} ${
+      this.single ? 'is' : 'are'
+    } not read.`
   }
 }
 
@@ -107,6 +109,6 @@ export class CliScopeHelp extends TsSnippet {
   }
 
   override toString(): string {
-    return `.addHelpText('after', ${JSON.stringify(this.sentences.toString())})`
+    return `.addHelpText('after', ${toStringLiteral(this.sentences.toString())})`
   }
 }
