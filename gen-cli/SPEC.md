@@ -979,12 +979,22 @@ program, each group inserted into the one above:
 transform({ context, operation, variant }) {
   const { groups } = new CommandPlace({ operation, enrichment: enrichments.subject })
   const program = context.insert({ projection: CliProgram }).toValue()
+  // With the `docs` setting: the `docs` command, a child of the program (R44).
+  const docs = new ProgramSettings({ context }).docs.map(() => program.insert({ projection: CliDocs }).toValue())
 
   groups
     .reduce((parent, params) => parent.insert({ projection: CliGroup, params }).toValue(), program)
     .insert({ projection: CliCommand, operation, variant })
+
+  // The command is then also a page of the `docs` command (R45).
+  docs.map((index) => index.insert({ projection: CliCommand, operation, variant }))
 }
 ```
+
+`CliDocs` is an Index in the Index of the program: the program adds it as
+it adds a group, with `.addLazyChild({...})`, and refuses a command or a
+group of the API with its name (R6). A command is a member of two Indexes:
+its group, or the program, and `CliDocs`.
 
 The first insert of a group builds it, and each later one finds it. The
 engine writes the import of each child into the file of its group. A run
@@ -1009,7 +1019,7 @@ parent.insert(CliCommand)
     CliSummary, CliDescription, CliExitOverride
     CliBodyInput                            --body (R16); --content-type for two or more media types (R20)
     CliBuiltInOptions                       --dry-run; --text for binary output; -f, --force when confirmation is needed; --schema and its handler
-    CliHelpText                             epilogue, scope lines (R8a), "Runs: METHOD /path", the --schema hint
+    CliHelpText                             epilogue, scope lines (R8a), "Runs: METHOD /path", the docs line (R47) in a Maybe, the --schema hint
     CliAction                               the action, as code:
       CommandValues, ArgsCheck              where each value comes from (R8, R8a); insert(ZodProjection, schema, name): the params schema (R36)
       SchemaBodyRead or RawBodyRead         the body, with its field options; insert(ZodProjection, ref): the body schema, which the parser makes a model (R36)
@@ -1020,10 +1030,10 @@ parent.insert(CliCommand)
     GroupAbout                              the group's description and epilogue
   CliProgram constructor (once for each document)
     ProgramSettings, GroupCatalog           bin, version, context parameters, every group's help
-    CliDocsHint, CliLazyChild               with the `docs` setting: the help line about the docs, and the `docs` child (R44, R47)
-  insert(CliDocs), then insert(CliCommand) into it   with the `docs` setting: the command is a page of the `docs` command (R45)
-  CliDocs constructor (once for each document)
+    CliDocsHint                             the help line about the docs (R47), in a Maybe: nothing with no `docs` setting
+  CliDocs constructor (once for each document, and only with the `docs` setting)
     ProgramSettings                         bin, the `docs` setting, the prefix of the variables
+    its name, `docs`, and its help line     what the program reads of a child (R44)
   CliDocs.addDefinition (once for each command)
     adds the page of the command: a CliDocsPage, `.addPage({...})` with a loader
   CliParent.addDefinition (once for each child, after its constructor)
@@ -1069,10 +1079,9 @@ Built in M0 and M1:
 | `CliParent` | Index base | Holds the `children` `List`, the catalog and the names of its children. `addDefinition` refuses a name that another child has (R6) and adds the call of the child | through the subclass |
 | `CliGroup`, `CliProgram` | Indexes | Hold their own calls as fields. The entry inserts each child into them | a template literal of the calls; the children follow, one call each: `.addCommand(...)` in a group, `.addLazyChild({...})` in the program (R42) |
 | `CliChildRef` | snippet | The call of one child in its group. The engine writes the import of the child | `.addCommand(d1QueryCommand)`, or `.addCommand(d1GetCommand, { hidden: true })` |
-| `CliDocs` | Index (no params) | The `docs` command: the program's name, where its docs are, and one page for each command (R45). The entry inserts it only with the `docs` setting | `new DocsProgram({ bin: 'acme', api: 'acme/shop', envPrefix: 'ACME' }).addPage({...})` |
+| `CliDocs` | Index (no params) | The `docs` command: the program's name, where its docs are, and one page for each command (R45). The entry inserts it into the program, only with the `docs` setting, so it is an Index in an Index | `new DocsProgram({ bin: 'acme', api: 'acme/shop', envPrefix: 'ACME' }).addPage({...})` |
 | `CliDocsPage` | snippet | The page of one command in `CliDocs`: the command, its operation, the key of its page (R46) and a loader | `.addPage({ command: 'cakes get', method: 'GET', path: '/cakes/{cakeId}', page: 'cakes/:cakeId/get', summary: '...', hidden: false, load: async () => (await import('...')).cakesGetCommand })` |
-| `CliRunsLine`, `CliDocsLine`, `CliSchemaLine` | snippets | The lines after a command's help (R38, R47). `CliHelpText` holds them in one list, so that the docs line, which is absent with no `docs` setting, leaves no empty line in the output | `.addHelpText('after', 'Docs: acme docs d1 list')` |
-| `CliDocsHint` | snippet | The line after the root's help about the `docs` command (R47) | `.addHelpText('after', 'To read the docs of a command, run: acme docs <command>')` |
+| `CliDocsLine`, `CliDocsHint` | snippets | The docs line after a command's help, and the one after the root's help (R47). Each is in a `Maybe` at the end of the line before it, and writes its own line break. So with no `docs` setting it leaves no empty line in the output | a line break, then `.addHelpText('after', 'Docs: acme docs d1 list')` |
 | `CliLazyChild` | snippet | The call of one top-level child in the program: its name, its help line and a loader (R42) | `.addLazyChild({ name: 'd1', summary: '...', hidden: false, load: async () => (await import('...')).d1Group })` |
 | `CliCommand` | projection | Builds the parts in §7.2 as fields | a template literal of the fields, one call on each line |
 | `CliArgument` | snippet | `CliUsage`, description and value | `.addArgument(new Argument('<database-id>', '...'))` |
@@ -1081,7 +1090,7 @@ Built in M0 and M1:
 | `CliCalls` snippets | snippets | `CliSummary`, `CliDescription`, `CliHelpAfter`, `CliExitOverride`, `CliGlobalOption`. The calls that are always there (`new Command(...)`, `.version(...)`, `.configureHelp(...)`, `--dry-run`, `--schema`) are lines in the template of their owner | one call each |
 | `CliBuiltInOptions` | snippet | `--dry-run` (R23), `--text` (R33a), `-f, --force` (R22) and `--schema` (R39). The fields `text` and `force` are flags: the output is binary, and the command asks. The template writes each option with one ternary | a template literal of the calls |
 | `CliSchemaHandler` | snippet | The handler builds the `--schema` data from the `CliArgument` and `CliOption` producers and registers `printSchema` | `.on('option:schema', () => printSchema({...}))` |
-| `CliHelpText` | snippet | The epilogue, one line for each scope parameter (R8a), the request line and the `--schema` hint (R38) | a template literal of `.addHelpText('after', ...)` calls |
+| `CliHelpText` | snippet | The epilogue, one line for each scope parameter (R8a), the request line, the docs line (R47) in a `Maybe`, and the `--schema` hint (R38) | a template literal of `.addHelpText('after', ...)` calls |
 
 Built in M2:
 

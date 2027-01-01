@@ -2,9 +2,9 @@ import { List } from '@skmtc/core/List'
 import type { Maybe } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { GenerateContextType } from '@skmtc/core/generate'
-import { TsSnippet } from '@skmtc/lang-typescript'
+import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { CliHelpAfter } from './CliCalls.ts'
-import { CliDocsLine, CliRunsLine, CliSchemaLine } from './CliHelpLines.ts'
+import { CliDocsLine } from './CliHelpLines.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'
 import { CliScopeHelp } from './ScopeHelp.ts'
 
@@ -38,12 +38,8 @@ export class CliHelpText extends TsSnippet {
   bin: string
   /** The command path below the program: `d1 list`. */
   command: string
-  /**
-   * `Runs: GET /accounts/{account_id}/d1/database`, then `Docs: acme docs d1 list`
-   * when the program has the `docs` command (spec §5.11), then
-   * `To see the request, run: acme d1 list --schema`.
-   */
-  lines: List<CliRunsLine | Maybe<CliDocsLine> | CliSchemaLine>
+  /** `Docs: acme docs d1 list`, after the `Runs:` line (spec R47). `nothing` when the program has no `docs` command. */
+  docs: Maybe<CliDocsLine>
 
   constructor({ context, operation, program, epilogue, placeholders, command }: CliHelpTextArgs) {
     super({ context })
@@ -59,19 +55,16 @@ export class CliHelpText extends TsSnippet {
     this.path = operation.path
     this.bin = program.bin
     this.command = command
-    this.lines = new List(
-      [
-        new CliRunsLine({ context, method: this.method, path: this.path }),
-        program.docs.map(() => new CliDocsLine({ context, bin: program.bin, command })),
-        new CliSchemaLine({ context, bin: program.bin, command }),
-      ],
-      '\n  ',
-    )
+    this.docs = program.docs.map(() => new CliDocsLine({ context, bin: program.bin, command }))
   }
 
   override toString(): string {
+    const request = `Runs: ${this.method} ${this.path}`
+    const schemaHint = `To see the request, run: ${this.bin} ${this.command} --schema`
+
     return `${this.epilogue}
   ${this.scopes}
-  ${this.lines}`
+  .addHelpText('after', ${toStringLiteral(request)})${this.docs}
+  .addHelpText('after', ${toStringLiteral(schemaHint)})`
   }
 }

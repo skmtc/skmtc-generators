@@ -68,14 +68,15 @@ export type PageParts = {
 
 /**
  * The fence that is open after `line`: `''` for none, else the run of
- * backticks or tildes that opened it. The rules are those of CommonMark. A
- * fence opens with three or more of one character, after at most three
- * spaces, and the line of a backtick fence has no other backtick. It closes
- * with a run of the same character that is at least as long, with no text
- * after it.
+ * backticks or tildes that opened it. The rules follow CommonMark. A fence
+ * opens with three or more of one character, and the line of a backtick
+ * fence has no other backtick. It closes with a run of the same character
+ * that is at least as long, with no text after it. The indent of a fence is
+ * not read, so a fence in a list item opens and closes one too.
  */
 const toOpenFence = (fence: string, line: string): string => {
-  const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+  // A fence can also open after the marker of a list item, and then it closes after the indent of that item.
+  const marker = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}|~{3,})(.*)$/.exec(line)
 
   if (marker === null) {
     return fence
@@ -96,7 +97,8 @@ const toOpenFence = (fence: string, line: string): string => {
  * shell: ``Response `200` `` is `Response 200`.
  */
 export const toPageParts = (markdown: string): PageParts =>
-  markdown.split('\n').reduce<PageScan>(
+  // A page can have lines that end in CRLF: the description of an operation is as the document has it.
+  markdown.split(/\r?\n/).reduce<PageScan>(
     ({ head, sections, fence }, line) => {
       const open = toOpenFence(fence, line)
       const heading = fence === '' && open === '' ? /^## (.+)$/.exec(line) : null
@@ -188,10 +190,14 @@ export class DocsProgram extends Command {
 
   /** `https://skmtc.dev/acme/apis/cake-shop`: the address of the API, with no `/` at its end. */
   get #apiAddress(): string {
-    const site = (process.env[`${this.#envPrefix}_DOCS_URL`] ?? DOCS_SITE).replace(/\/+$/, '')
     const [account, slug] = this.#api.split('/')
 
-    return `${site}/${account}/apis/${slug}`
+    return `${this.#site}/${account}/apis/${slug}`
+  }
+
+  /** `https://skmtc.dev`, or the site that `<PREFIX>_DOCS_URL` names, with no `/` at its end. */
+  get #site(): string {
+    return (process.env[`${this.#envPrefix}_DOCS_URL`] ?? DOCS_SITE).replace(/\/+$/, '')
   }
 
   async #read(target: string[], options: DocsOptions): Promise<void> {
@@ -264,7 +270,9 @@ export class DocsProgram extends Command {
     const body = await response.text().catch(noResponse)
     // The site sends the page of an API that has a new name to the overview of the API, which is not the page of the
     // command. It sends the page of an operation that moved to its new page, which is.
-    const elsewhere = page !== undefined && !new URL(response.url).pathname.includes('/docs/')
+    // The part of the address after the site counts: the site itself can have `/docs/` in its own path.
+    const site = new URL(this.#site).pathname.length
+    const elsewhere = page !== undefined && !new URL(response.url).pathname.slice(site).includes('/docs/')
 
     if (!response.ok || elsewhere) {
       process.stderr.write(

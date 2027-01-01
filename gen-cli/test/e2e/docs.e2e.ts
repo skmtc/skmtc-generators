@@ -44,6 +44,15 @@ A fence on one line does not open a block: \`\`\`json\`\`\`
 \`\`\`
 ~~~
 
+- \`\`\`sh
+  ## Not a heading in a list item
+  \`\`\`
+
+A fence whose lines end in CRLF:\r
+\`\`\`sh\r
+## Not a heading after a CRLF\r
+\`\`\`\r
+
 ## Response \`201\`
 
 The cake that the shop added.
@@ -61,13 +70,16 @@ const pages: Record<string, string> = {
 }
 
 const server = Deno.serve({ hostname: '127.0.0.1', port: 0, onListen: () => {} }, (request) => {
-  const { pathname } = new URL(request.url)
+  const url = new URL(request.url)
+  // The site can be under a path of its own, as `<PREFIX>_DOCS_URL` names it: here `/docs`.
+  const prefix = url.pathname.startsWith('/docs/acme/') ? '/docs' : ''
+  const pathname = url.pathname.slice(prefix.length)
 
   requested.push(pathname)
 
   // The site sends the page of an API that has a new name to its overview.
   if (pathname.endsWith('/docs/orders/post.md')) {
-    return Response.redirect(new URL('/acme/apis/cake-shop.md', request.url), 302)
+    return Response.redirect(new URL(`${prefix}/acme/apis/cake-shop.md`, request.url), 302)
   }
 
   // The site sends the page of an operation that moved to its new page.
@@ -238,6 +250,14 @@ Deno.test({
     assertEquals(code, 1)
     assertEquals(stdout, '')
     assertStringIncludes(stderr, 'is not there. The site sent ')
+
+    // The trap: `/docs` in the path of the site itself is not the `/docs/` of a docs page.
+    const under = await pinnedProject.cli(['docs', 'orders', 'create'], {
+      CAKE_SHOP_DOCS_URL: `${site.CAKE_SHOP_DOCS_URL}/docs`,
+    })
+
+    assertEquals(under.code, 1)
+    assertEquals(under.stdout, '')
 
     // The trap: a page that moved to another docs page is the page of the command, and it prints.
     const moved = await pinnedProject.cli(['docs', 'categories', 'list'], site)

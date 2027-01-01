@@ -343,7 +343,7 @@ With the `docs` setting, the program has a `docs` command. It reads the docs of 
 cake-shop docs cakes create                       # the page of the command `cakes create`
 cake-shop docs POST /cakes                        # the same page, by method and path
 cake-shop docs cakes create --outline             # the headings of the page
-cake-shop docs cakes create --section responses   # one section, by the start of its heading
+cake-shop docs cakes create --section response    # one section, by the start of its heading
 cake-shop docs cakes                              # the commands of the group `cakes`
 cake-shop docs                                    # the overview of the API
 ```
@@ -433,6 +433,8 @@ keys say writes it as these settings.
   two commands whose parameters are the same words (`{asset_id}` and `{assetId}`), and three commands or more with one
   name where two of them lack the same parameter (skmtc/skmtc-generators#339).
 - `readOnly` with `required`, and which string is a file: as in `@skmtc/gen-sdk`.
+- The `docs` command reads the page of the first of two operations that have one page key on skmtc.dev, as `/pets` and
+  `/pets/` do. It reads public pages only.
 
 ## Change what it writes
 

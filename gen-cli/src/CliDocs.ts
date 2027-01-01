@@ -7,7 +7,7 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import { CliDocsBase, type CliDocsMember } from './base.ts'
 import { CliDocsPage } from './CliDocsPage.ts'
 import type { DocsSetting } from './enrichments.ts'
-import { LIB_DOCS } from './paths.ts'
+import { DOCS_NAME, LIB_DOCS } from './paths.ts'
 import { ProgramSettings } from './ProgramSettings.ts'
 
 /** Arguments for {@link CliDocsRevision}. */
@@ -34,7 +34,9 @@ class CliDocsRevision extends TsSnippet {
 /**
  * The `docs` command, `docsCommand`, in `@/cli/docs.generated.ts` (spec
  * §5.11). It is an Index of the commands: the entry inserts each command
- * into it, and it writes one `.addPage({...})` for each. The command itself
+ * into it, and it writes one `.addPage({...})` for each. It is also a
+ * member of the program, which is an Index too: the entry inserts it there,
+ * and the program adds it as a lazy child (spec R44). The command itself
  * is the base file `docs.ts`: what the document changes is the program's
  * name, where its docs are, and the pages.
  *
@@ -43,9 +45,15 @@ class CliDocsRevision extends TsSnippet {
 export class CliDocs extends CliDocsBase {
   /** The name of the program's binary, which a page and a list name in their commands. */
   bin: string
+  /** The command's name on the command line. The program holds it as a child, as it holds a group (spec R44). */
+  cliName: string
+  /** The root's help lists the command. */
+  hidden: boolean
+  /** The command's line in the root's help. */
+  listed: string
   /** `<PREFIX>` of the variables that replace the hosts of the docs. */
   envPrefix: string
-  /** `acme/cake-shop`: the account and the API on skmtc.dev. `''` with no `docs` setting, when no run inserts this Index. */
+  /** `acme/cake-shop`: the account and the API on skmtc.dev. */
   api: string
   /** The revision whose pages the command reads. `nothing` for the latest pages. */
   revision: Maybe<CliDocsRevision>
@@ -62,8 +70,14 @@ export class CliDocs extends CliDocsBase {
     const docs: Maybe<DocsSetting> = settings.docs
 
     this.bin = settings.bin
+    this.cliName = DOCS_NAME
+    this.hidden = false
+    this.listed = 'Read the docs of the API'
     this.envPrefix = settings.envPrefix
-    this.api = docs.map(({ api }) => api).valueOr('')
+    // The entry inserts this Index only with the setting.
+    this.api = docs.map(({ api }) => api).valueOrElse(() => {
+      throw new Error('The docs command needs the docs setting of @skmtc/gen-cli')
+    })
     this.revision = docs
       .map(({ revision }) => revision)
       .map((revision) => new CliDocsRevision({ context, revision }))

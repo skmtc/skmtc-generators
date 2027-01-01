@@ -2,36 +2,13 @@ import type { GenerateContextType } from '@skmtc/core/generate'
 import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { DOCS_NAME } from './paths.ts'
 
-/** Arguments for {@link CliRunsLine}. */
-type CliRunsLineArgs = {
-  context: GenerateContextType
-  /** `GET`. */
-  method: string
-  /** `/accounts/{account_id}/d1/database`. */
-  path: string
-}
+// The two help lines of the `docs` command (spec R47). Each is in a `Maybe`
+// at the end of the line before it, and writes its own line break. So with
+// no `docs` setting it leaves no empty line, and the output is the output
+// without the `docs` command.
 
-/** `Runs: GET /accounts/{account_id}/d1/database`, after a command's help (spec R38). */
-export class CliRunsLine extends TsSnippet {
-  method: string
-  path: string
-
-  constructor({ context, method, path }: CliRunsLineArgs) {
-    super({ context })
-
-    this.method = method
-    this.path = path
-  }
-
-  override toString(): string {
-    const text = `Runs: ${this.method} ${this.path}`
-
-    return `.addHelpText('after', ${toStringLiteral(text)})`
-  }
-}
-
-/** Arguments for a line that names a command of the program. */
-type CliCommandLineArgs = {
+/** Arguments for {@link CliDocsLine}. */
+type CliDocsLineArgs = {
   context: GenerateContextType
   /** The program's name on the command line: `acme`. */
   bin: string
@@ -39,34 +16,22 @@ type CliCommandLineArgs = {
   command: string
 }
 
-/** A line after a command's help that names the command. */
-abstract class CliCommandLine extends TsSnippet {
+/** `Docs: acme docs d1 list`, on a line of its own after the `Runs:` line of a command's help. */
+export class CliDocsLine extends TsSnippet {
   bin: string
   command: string
 
-  constructor({ context, bin, command }: CliCommandLineArgs) {
+  constructor({ context, bin, command }: CliDocsLineArgs) {
     super({ context })
 
     this.bin = bin
     this.command = command
   }
-}
 
-/** `To see the request, run: acme d1 list --schema`, the last line of a command's help (spec R38). */
-export class CliSchemaLine extends CliCommandLine {
-  override toString(): string {
-    const text = `To see the request, run: ${this.bin} ${this.command} --schema`
-
-    return `.addHelpText('after', ${toStringLiteral(text)})`
-  }
-}
-
-/** `Docs: acme docs d1 list`, after a command's help when the program has the `docs` command (spec §5.11). */
-export class CliDocsLine extends CliCommandLine {
   override toString(): string {
     const text = `Docs: ${this.bin} ${DOCS_NAME} ${this.command}`
 
-    return `.addHelpText('after', ${toStringLiteral(text)})`
+    return `\n  .addHelpText('after', ${toStringLiteral(text)})`
   }
 }
 
@@ -77,7 +42,7 @@ type CliDocsHintArgs = {
   bin: string
 }
 
-/** The line after the root's help that says how to read the docs of a command (spec §5.11). */
+/** How to read the docs of a command, on a line of its own after the line about `--schema` in the root's help. */
 export class CliDocsHint extends TsSnippet {
   bin: string
 
@@ -90,6 +55,6 @@ export class CliDocsHint extends TsSnippet {
   override toString(): string {
     const text = `To read the docs of a command, run: ${this.bin} ${DOCS_NAME} <command>`
 
-    return `.addHelpText('after', ${toStringLiteral(text)})`
+    return `\n  .addHelpText('after', ${toStringLiteral(text)})`
   }
 }

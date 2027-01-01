@@ -11,6 +11,7 @@ import type { CliParent } from './CliParent.ts'
 import { CliProgram } from './CliProgram.ts'
 import { CommandDefaults } from './CommandDefaults.ts'
 import { CommandPlace } from './CommandPlace.ts'
+import { ProgramSettings } from './ProgramSettings.ts'
 import { type EnrichmentSchema, toEnrichmentSchema } from './enrichments.ts'
 
 /**
@@ -45,14 +46,14 @@ export const commanderEntry: OasOperationEntry<EnrichmentSchema> = toOasOperatio
     const enrichments = commanderEntry.toEnrichments({ operation, context, variant })
     const { groups } = new CommandPlace({ operation, enrichment: enrichments.subject })
     const program = context.insert({ projection: CliProgram }).toValue()
+    // Spec §5.11: with the `docs` setting, the `docs` command is a child of the program.
+    const docs = new ProgramSettings({ context }).docs.map(() => program.insert({ projection: CliDocs }).toValue())
 
     groups
       .reduce<CliParent>((parent, params) => parent.insert({ projection: CliGroup, params }).toValue(), program)
       .insert({ projection: CliCommand, operation, variant })
 
-    // Spec §5.11: with the `docs` setting, the command is also a page of the `docs` command.
-    program.docs.map(() =>
-      context.insert({ projection: CliDocs }).toValue().insert({ projection: CliCommand, operation, variant })
-    )
+    // The command is then also a page of the `docs` command.
+    docs.map((index) => index.insert({ projection: CliCommand, operation, variant }))
   },
 })
