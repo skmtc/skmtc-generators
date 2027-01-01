@@ -1,6 +1,6 @@
 import type { CustomValue } from '@skmtc/core/CustomValue'
 import { List } from '@skmtc/core/List'
-import { type Maybe, nothing, Present } from '@skmtc/core/Nothing'
+import { Maybe, nothing, Present } from '@skmtc/core/Nothing'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { TsSnippet } from '@skmtc/lang-typescript'
@@ -33,7 +33,8 @@ type PropertyOptionArgs = {
   /** The property's own name. */
   name: string
   schema: OasSchema | OasRef<'schema'> | CustomValue
-  override: PropertyOverride | undefined
+  /** The property's override, if it has one. */
+  override: Maybe<PropertyOverride>
   /** Whether a file keeps its option when its name has a `.`: a top-level part of a multipart body (spec R19). */
   fileParts: boolean
 }
@@ -55,7 +56,7 @@ class PropertyOption {
     this.fileName = fileParts && new ValueShape({ schema }).file && FILE_PART_NAME.test(name)
     this.open = !schema.isReadOnly() &&
       (this.fileName || !UNFLAGGABLE.test(name)) &&
-      (override?.option.valueOr(true) ?? true)
+      override.map(({ option }) => option).valueOr(true)
     this.schema = this.open ? new Present(schema.resolve()) : nothing
   }
 }
@@ -120,10 +121,11 @@ export class PropertyOptions extends TsSnippet {
 
     super({ context })
 
+    const override = Maybe.fromUndefined(overrides[wire])
     const open = new PropertyOption({
       name,
       schema,
-      override: overrides[wire],
+      override,
       fileParts: fileParts && path.length === 1,
     })
     const flattened = open.schema.map((resolved) =>
@@ -145,7 +147,7 @@ export class PropertyOptions extends TsSnippet {
 
     const children = flattened.map((object) => {
       // The same rule as the name of a field option: the override's name, else the wire name.
-      const { words } = new CliFieldName({ wire: name, rename: overrides[wire]?.name ?? nothing, prefix })
+      const { words } = new CliFieldName({ wire: name, rename: override.map(({ name }) => name), prefix })
 
       return Object.entries(object.properties).map(([childName, child]) =>
         new PropertyOptions({
@@ -167,9 +169,11 @@ export class PropertyOptions extends TsSnippet {
         prefix,
         schema: resolved,
         required,
-        override: overrides[wire],
+        override,
         // A hidden object hides each option inside it: `from` hides `--from-count`.
-        hidden: path.some((_, index) => overrides[path.slice(0, index + 1).join('.')]?.hidden.valueOr(false) ?? false),
+        hidden: path.some((_, index) =>
+          Maybe.fromUndefined(overrides[path.slice(0, index + 1).join('.')]).map(({ hidden }) => hidden).valueOr(false)
+        ),
       })
     )
     // A positional is an argument of the command, and the command writes it.

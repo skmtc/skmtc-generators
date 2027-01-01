@@ -207,7 +207,7 @@ class ParameterDocument {
 type CliParameterFieldArgs = {
   parameter: OasParameter
   /** The override for this parameter (spec §4), if any. */
-  override: ParameterOverride | undefined
+  override: Maybe<ParameterOverride>
   /** Whether it is the command's subject, a positional unless an override says otherwise (spec R7). */
   subject: boolean
 }
@@ -217,7 +217,8 @@ type CliParameterFieldArgs = {
  * document says (see {@link ParameterDocument}).
  */
 export class CliParameterField extends CliField {
-  constructor({ parameter, override = NO_PARAMETER_OVERRIDE, subject }: CliParameterFieldArgs) {
+  constructor({ parameter, override: given, subject }: CliParameterFieldArgs) {
+    const override = given.valueOr(NO_PARAMETER_OVERRIDE)
     const document = new ParameterDocument({ parameter })
     const name = new CliFieldName({
       wire: parameter.name,
@@ -300,7 +301,7 @@ type CliPropertyFieldArgs = {
   /** Whether the body schema lists the property in `required`. */
   required: boolean
   /** The property's override (spec §4), if any. */
-  override: PropertyOverride | undefined
+  override: Maybe<PropertyOverride>
   /** Whether help leaves the option out: the override says so, or that of an object the property is inside. */
   hidden: boolean
 }
@@ -312,9 +313,8 @@ type CliPropertyFieldArgs = {
  * over what the schema says.
  */
 export class CliPropertyField extends CliField {
-  constructor(
-    { name: own, path, wire, prefix, schema, required, override = NO_PROPERTY_OVERRIDE, hidden }: CliPropertyFieldArgs,
-  ) {
+  constructor({ name: own, path, wire, prefix, schema, required, override: given, hidden }: CliPropertyFieldArgs) {
+    const override = given.valueOr(NO_PROPERTY_OVERRIDE)
     const document = new SchemaDocument({ schema })
     const shape = new ValueShape({ schema })
     const name = new CliFieldName({

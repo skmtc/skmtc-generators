@@ -83,7 +83,7 @@ export class CommandFields {
       .map((parameter) =>
         new CliParameterField({
           parameter,
-          override: parameters[parameter.name],
+          override: Maybe.fromUndefined(parameters[parameter.name]),
           subject: subject.map((name) => parameter.location === 'path' && parameter.name === name).valueOr(false),
         })
       )

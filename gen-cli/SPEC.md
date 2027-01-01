@@ -783,8 +783,9 @@ spinner) and `ci-info`.
   item in a real list can be `undefined`, which `List` drops.
 - Read the document in one value class, and apply the overrides over it with
   one statement for each setting (`ParameterDocument`, `SchemaDocument`).
-  Check an optional input one time: give it a default, such as
-  `override = {}`.
+  An override that the enrichment can leave out is a `Maybe`: make it one
+  time (`Maybe.fromUndefined(overrides[wire])`), and read it with `map` and
+  `valueOr`.
 - Keep the cyclomatic complexity of each function at 10 or less.
 - Each schema in the output is a gen-zod definition, from `insert`. Never
   render a schema by hand.
