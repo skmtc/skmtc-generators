@@ -43,3 +43,34 @@ export const formatSchemas: ReadonlyMap<string, string> = new Map([
   ['ipv4', 'z.ipv4()'],
   ['ipv6', 'z.ipv6()'],
 ])
+
+/**
+ * The formats that a project sets: each with the Zod 4 schema to write for
+ * it. They go over {@link formatSchemas}.
+ *
+ * Every entry shares this map, as gen-typescript's `scalars` map is shared:
+ * {@link toZodEntry} writes its `formats` to it when called. A process
+ * that runs two generations with different formats calls
+ * {@link resetCustomFormats} and then {@link setCustomFormats} before each
+ * run, and does not overlap the runs.
+ */
+const customFormats = new Map<string, string>()
+
+/** The Zod 4 schema for `format`: the one a project set, or the one of {@link formatSchemas}. */
+export const getFormatSchema = (format: string): string | undefined =>
+  customFormats.get(format) ?? formatSchemas.get(format)
+
+/**
+ * Sets the Zod 4 schema to write for a format, over the defaults.
+ *
+ * @example
+ * setCustomFormats({ binary: 'z.file()' })
+ */
+export const setCustomFormats = (formats: Record<string, string>): void => {
+  Object.entries(formats).forEach(([format, schema]) => customFormats.set(format, schema))
+}
+
+/** Removes the formats that a project set. Mostly for tests. */
+export const resetCustomFormats = (): void => {
+  customFormats.clear()
+}
