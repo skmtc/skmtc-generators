@@ -2,7 +2,7 @@ import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { List } from '@skmtc/core/List'
 import { handlePropertyName, TsSnippet } from '@skmtc/lang-typescript'
-import { API_NAME } from './base.ts'
+import { API_AUTH } from './base.ts'
 import { ApiDocument, SdkApi } from './SdkApi.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
@@ -14,7 +14,7 @@ type RequestSecurityArgs = {
 }
 
 /**
- * `security: [[api.auth.bearerAuth]],`: the `security` setting, else the
+ * `security: [[api.auth.bearerAuth]]`: the `security` setting, else the
  * operation's security requirements, else the document's. Each is one
  * alternative: the schemes sent together. An empty alternative, and `[]` as
  * a whole, send no credentials. A scheme is read from `api`, so one that the
@@ -46,7 +46,7 @@ export class RequestSecurity extends TsSnippet {
   }
 
   override toString(): string {
-    return `security: [${this.alternatives}],`
+    return `security: [${this.alternatives}]`
   }
 }
 
@@ -64,7 +64,7 @@ class SecurityAlternative extends TsSnippet {
   constructor({ context, names }: SecurityAlternativeArgs) {
     super({ context })
 
-    this.schemes = new List(names.map((name) => handlePropertyName(name, `${API_NAME}.auth`)))
+    this.schemes = new List(names.map((name) => handlePropertyName(name, API_AUTH)))
   }
 
   override toString(): string {

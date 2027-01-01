@@ -2,7 +2,7 @@ import type { OasParameter } from '@skmtc/core/OasParameter'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { handlePropertyName, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
-import { ARGS, HEADER_ARGS, LIB_REQUEST, PATH_ARGS, QUERY_ARGS } from './base.ts'
+import { HEADER_ARGS, LIB_REQUEST, PATH_ARGS, QUERY_ARGS, toArgsProperty } from './base.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
 /** Arguments for {@link RequestValue}. */
@@ -22,7 +22,7 @@ export class RequestValue extends TsSnippet {
   name: string
   /** A query parameter is `a=1&a=2` (`exploded`), or `a=1,2` (`joined`) when the document sets `explode: false`. */
   encoder: 'segment' | 'exploded' | 'joined' | 'header'
-  /** The property of `args` that holds the value. */
+  /** The property of `args` that holds the value, as the generated code reads it: `args.query`. */
   group: string
 
   constructor({ context, destinationPath, parameter }: RequestValueArgs) {
@@ -38,12 +38,12 @@ export class RequestValue extends TsSnippet {
 
     this.name = parameter.name
     this.encoder = encoder
-    this.group = group
+    this.group = toArgsProperty(group)
 
     this.register({ imports: { [LIB_REQUEST]: [this.encoder] }, destinationPath })
   }
 
   override toString(): string {
-    return `${this.encoder}(${toStringLiteral(this.name)}, ${handlePropertyName(this.name, `${ARGS}.${this.group}`)})`
+    return `${this.encoder}(${toStringLiteral(this.name)}, ${handlePropertyName(this.name, this.group)})`
   }
 }

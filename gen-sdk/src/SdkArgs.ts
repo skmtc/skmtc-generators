@@ -18,8 +18,6 @@ export type ArgsGroup = {
  */
 const ignoredHeaders = ['accept', 'content-type', 'authorization']
 
-const isIgnored = ({ name }: OasParameter): boolean => ignoredHeaders.includes(name.toLowerCase())
-
 /** Arguments for {@link OperationArgs}. */
 type OperationArgsArgs = {
   operation: OasOperation
@@ -45,10 +43,13 @@ export class OperationArgs {
   constructor({ operation }: OperationArgsArgs) {
     this.path = operation.toParams(['path'])
     this.query = operation.toParams(['query'])
-    this.headers = operation.toParams(['header']).filter((header) => !isIgnored(header))
+    const declared = operation.toParams(['header'])
+    const ignored = declared.filter(({ name }) => ignoredHeaders.includes(name.toLowerCase()))
+
+    this.headers = declared.filter((header) => !ignored.includes(header))
 
     // Core's parameters object: a parameter is always sent, so no property of it is `readOnly`.
-    const headers = operation.toParams(['header']).filter(isIgnored).reduce<OasObject>(
+    const headers = ignored.reduce<OasObject>(
       (group, { name }) => group.removeProperty(name),
       operation.toParametersObject(['header']),
     )

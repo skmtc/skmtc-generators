@@ -19,8 +19,14 @@ export const API_FILE = `${SDK_ROOT}/api.generated.ts`
 /** The variable in {@link API_FILE}. */
 export const API_NAME = 'api'
 
+/** The object in {@link API_NAME} that holds each security scheme by its name: `api.auth`. */
+export const API_AUTH = `${API_NAME}.auth`
+
 /** The name of the argument that every generated function reads its values from. */
 export const ARGS = 'args'
+
+/** A property of {@link ARGS}, as the generated code reads it: `args.path`. */
+export const toArgsProperty = (name: string): string => `${ARGS}.${name}`
 
 /**
  * The properties of `args`. Each kind of value has its own, so a query
@@ -31,6 +37,9 @@ export const PATH_ARGS = 'path'
 export const QUERY_ARGS = 'query'
 export const HEADER_ARGS = 'headers'
 export const BODY_ARG = 'body'
+
+/** The body, as the generated code reads it: `args.body`. */
+export const BODY_VALUE = toArgsProperty(BODY_ARG)
 
 /** Arguments for {@link toFunctionName}. */
 type ToFunctionNameArgs = {
@@ -98,7 +107,7 @@ export const toConstantName = (text: string): string =>
     .replaceAll(/([a-z0-9])([A-Z])/g, '$1 $2')
     // A run of capitals before a word: `XMLDocument` gives `XML_DOCUMENT`.
     .replaceAll(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
-    .split(/[^A-Za-z0-9]+/)
-    .filter((word) => word !== '')
-    .join('_')
+    // One `_` between two words, and none before the first or after the last.
+    .replaceAll(/[^A-Za-z0-9]+/g, '_')
+    .replaceAll(/^_|_$/g, '')
     .toUpperCase()

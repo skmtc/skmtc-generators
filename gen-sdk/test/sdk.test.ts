@@ -199,7 +199,6 @@ export type GetApiDatabasesDatabaseIdRequestArgs = { path: { database_id: string
 export const getApiDatabasesDatabaseIdRequest = (args: GetApiDatabasesDatabaseIdRequestArgs): ApiRequest => ({
   method: 'GET',
   path: \`/databases/\${segment('database_id', args.path.database_id)}\`,
-
   security: [[api.auth.bearerAuth]],
 })
 
@@ -279,7 +278,6 @@ Deno.test('an operation with no parameter and no body takes no args', async () =
 export const getApiHealthRequest = (): ApiRequest => ({
   method: 'GET',
   path: \`/health\`,
-
   security: [],
 })
 

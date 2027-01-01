@@ -17,16 +17,6 @@ export type BodyMedia = {
   kind: BodyKind
 }
 
-/** The kind of one media type, or `undefined` when the SDK cannot encode it. */
-const toBodyKind = (mediaType: string): BodyKind | undefined =>
-  match(mediaType.toLowerCase())
-    .returnType<BodyKind | undefined>()
-    .with(P.when((type) => /^application\/(.+\+)?json$/.test(type)), () => 'json')
-    .with('application/x-www-form-urlencoded', () => 'form')
-    .with('multipart/form-data', () => 'multipart')
-    .with('application/octet-stream', P.string.startsWith('text/'), () => 'raw')
-    .otherwise(() => undefined)
-
 /** Arguments for {@link BodyMediaTypes} and {@link OperationBody}. */
 type OperationBodyArgs = {
   operation: OasOperation
@@ -53,14 +43,19 @@ export class BodyMediaTypes {
 
   constructor({ operation }: OperationBodyArgs) {
     this.requestBody = operation.requestBody.map((body) => body.resolve())
+    // A media type that the SDK cannot encode is left out.
     this.mediaTypes = this.requestBody
       .map(({ content }) => Object.keys(content))
       .valueOr([])
-      .flatMap((mediaType) => {
-        const kind = toBodyKind(mediaType)
-
-        return kind === undefined ? [] : [{ mediaType, kind }]
-      })
+      .flatMap((mediaType) =>
+        match(mediaType.toLowerCase())
+          .returnType<BodyMedia[]>()
+          .with(P.when((type) => /^application\/(.+\+)?json$/.test(type)), () => [{ mediaType, kind: 'json' }])
+          .with('application/x-www-form-urlencoded', () => [{ mediaType, kind: 'form' }])
+          .with('multipart/form-data', () => [{ mediaType, kind: 'multipart' }])
+          .with('application/octet-stream', P.string.startsWith('text/'), () => [{ mediaType, kind: 'raw' }])
+          .otherwise(() => [])
+      )
     this.sent = this.mediaTypes.find(({ kind }) => kind === 'json') ?? this.mediaTypes.at(0)
     this.raw = this.sent?.kind === 'raw' ? undefined : this.mediaTypes.find(({ kind }) => kind === 'raw')
     this.supported = this.requestBody.isNothing() || this.sent !== undefined

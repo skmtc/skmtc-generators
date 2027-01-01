@@ -94,7 +94,7 @@ Deno.test('an operation with no parameters and no body calls the request functio
   // Nothing to check.
   assertEquals(ping.includes('checkArgs'), false)
   // `security: []` sends no credentials, whatever the document says. The SDK's request holds it.
-  assertStringIncludes(open.artifacts['src/sdk/getApiPing.generated.ts'], 'security: [],')
+  assertStringIncludes(open.artifacts['src/sdk/getApiPing.generated.ts'], 'security: []')
 })
 
 Deno.test('the program has a global --base-url, and every command and group overrides the exit code', () => {

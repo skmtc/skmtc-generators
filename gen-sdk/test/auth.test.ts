@@ -39,9 +39,9 @@ Deno.test('without the settings, the default variable names and the document sec
   assertStringIncludes(api, `"name": "X-Auth-Key",\n      "env": "CLOUDFLARE_API_KEY"`)
   assertStringIncludes(
     plain.artifacts['src/sdk/getApiZones.generated.ts'],
-    `security: [[api.auth.api_email, api.auth.api_key, api.auth.api_token]],`,
+    `security: [[api.auth.api_email, api.auth.api_key, api.auth.api_token]]`,
   )
-  assertStringIncludes(plain.artifacts['src/sdk/getApiUser.generated.ts'], `security: [],`)
+  assertStringIncludes(plain.artifacts['src/sdk/getApiUser.generated.ts'], `security: []`)
 })
 
 Deno.test('auth names a variable in place of its default, scheme by scheme', () => {
@@ -68,7 +68,7 @@ Deno.test('security replaces the security of every operation, security: [] inclu
   for (const file of files) {
     assertStringIncludes(
       replaced.artifacts[file],
-      `security: [[api.auth.api_token], [api.auth.api_email, api.auth.api_key]],`,
+      `security: [[api.auth.api_token], [api.auth.api_email, api.auth.api_key]]`,
       file,
     )
   }

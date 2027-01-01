@@ -1,7 +1,7 @@
 import type { OasParameter } from '@skmtc/core/OasParameter'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { handlePropertyName, toPathTemplate, TsSnippet } from '@skmtc/lang-typescript'
-import { ARGS, PATH_ARGS } from './base.ts'
+import { PATH_ARGS, toArgsProperty } from './base.ts'
 import { RequestValue } from './RequestValue.ts'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 
@@ -28,10 +28,11 @@ export class RequestPath extends TsSnippet {
   }
 
   override toString(): string {
+    const holder = toArgsProperty(PATH_ARGS)
     // `toPathTemplate` writes each value as `${args.path.<name>}`. It has no way to wrap a value, so each one is replaced.
     const template = this.values.reduce(
-      (text, value) => text.replaceAll(`\${${handlePropertyName(value.name, `${ARGS}.${PATH_ARGS}`)}}`, `\${${value}}`),
-      toPathTemplate(this.path, `${ARGS}.${PATH_ARGS}`),
+      (text, value) => text.replaceAll(`\${${handlePropertyName(value.name, holder)}}`, `\${${value}}`),
+      toPathTemplate(this.path, holder),
     )
 
     return `\`${template}\``
