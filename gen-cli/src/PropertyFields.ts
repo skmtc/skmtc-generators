@@ -5,7 +5,8 @@ import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { isEmpty } from '@skmtc/core/isEmpty'
 import { match, P } from 'ts-pattern'
-import { CliFieldName, CliPropertyField } from './CliField.ts'
+import { toDottedName } from './base.ts'
+import { CliFieldName, CliPropertyField, ValueShape } from './CliField.ts'
 import type { CliWords } from './CliWords.ts'
 import type { PropertyOverride } from './enrichments.ts'
 
@@ -22,18 +23,6 @@ const UNFLAGGABLE = /[/~.[\]{}()]/
  */
 const FILE_PART_NAME = /^[_.]*[A-Za-z0-9][A-Za-z0-9._-]*$/
 
-/** Whether a schema is a file: `format: binary`, or a list of them. */
-export const isFileSchema = (schema: OasSchema | OasRef<'schema'> | CustomValue | undefined): boolean =>
-  match(schema?.resolve())
-    .returnType<boolean>()
-    .with({ type: 'string', format: { inner: 'binary' } }, () => true)
-    .with({ type: 'array' }, ({ items }) =>
-      match(items.resolve())
-        .returnType<boolean>()
-        .with({ type: 'string', format: { inner: 'binary' } }, () => true)
-        .otherwise(() => false))
-    .otherwise(() => false)
-
 /**
  * A body property that is flattened: an object whose properties are the
  * options (spec R17). It has no option itself. Its `name` override starts the
@@ -46,32 +35,36 @@ export type CliContainer = {
   schema: OasSchema
 }
 
-/** Arguments for {@link toOptionSchema}. */
-type PropertyOptionSchemaArgs = {
+/** Arguments for {@link PropertyOption}. */
+type PropertyOptionArgs = {
   /** The property's own name. */
   name: string
   schema: OasSchema | OasRef<'schema'> | CustomValue
   override: PropertyOverride | undefined
-  /** Whether it is a top-level part of a multipart body: a file part keeps its option (spec R19). */
-  multipartPart: boolean
+  /** Whether a file keeps its option when its name has a `.`: a top-level part of a multipart body (spec R19). */
+  fileParts: boolean
 }
 
 /**
- * The resolved schema of a body property that can have options, or
- * `undefined` when it has none and is set with `--body`: a `readOnly`
- * property (`isReadOnly()` reads it on a reference too), one whose name
- * cannot be a flag segment, and one the enrichment gives `option: false`
- * (spec R17e), with all inside it.
+ * Whether a body property can have options. One that cannot is set with
+ * `--body`: a `readOnly` property (`isReadOnly()` reads it on a reference
+ * too), one whose name cannot be a flag segment, and one the enrichment
+ * gives `option: false` (spec R17e), with all inside it.
  */
-export const toOptionSchema = (
-  { name, schema, override, multipartPart }: PropertyOptionSchemaArgs,
-): OasSchema | CustomValue | undefined => {
-  const fileName = multipartPart && isFileSchema(schema) && FILE_PART_NAME.test(name)
-  const open = !schema.isReadOnly() &&
-    (fileName || !UNFLAGGABLE.test(name)) &&
-    (override?.option.valueOr(true) ?? true)
+class PropertyOption {
+  /** Whether its name can be a flag as the name of a file part. */
+  fileName: boolean
+  open: boolean
+  /** The property's schema, resolved. `undefined` when it has no option. */
+  schema: OasSchema | CustomValue | undefined
 
-  return open ? schema.resolve() : undefined
+  constructor({ name, schema, override, fileParts }: PropertyOptionArgs) {
+    this.fileName = fileParts && new ValueShape({ schema }).file && FILE_PART_NAME.test(name)
+    this.open = !schema.isReadOnly() &&
+      (this.fileName || !UNFLAGGABLE.test(name)) &&
+      (override?.option.valueOr(true) ?? true)
+    this.schema = this.open ? schema.resolve() : undefined
+  }
 }
 
 /** Arguments for {@link PropertyFields}. */
@@ -80,6 +73,8 @@ type PropertyFieldsArgs = {
   name: string
   /** The property's path in the body, which ends with its name: `['location', 'lat']`. */
   path: string[]
+  /** The path as one name: `location.lat`. It is the key of the property's override. */
+  wire: string
   /** The flag words of the object the property is in, for a nested one. */
   prefix: CliWords | undefined
   schema: OasSchema | OasRef<'schema'> | CustomValue
@@ -89,6 +84,8 @@ type PropertyFieldsArgs = {
   overrides: Record<string, PropertyOverride>
   /** Whether an object gets an option for each property inside it. Not in a multipart body: it is one part, as JSON. */
   flatten: boolean
+  /** Whether the property is a part of a multipart body, so that a file keeps its option when its name has a `.` (spec R19). */
+  fileParts: boolean
 }
 
 /** The field options of some properties, and the objects that are flattened to give them. */
@@ -114,7 +111,7 @@ class SingleField {
   fields: CliPropertyField[]
   containers: CliContainer[] = []
 
-  constructor({ name, path, prefix, required, overrides, resolved }: SingleFieldArgs) {
+  constructor({ name, path, wire, prefix, required, overrides, resolved }: SingleFieldArgs) {
     // A hidden object hides each option inside it: `from` hides `--from-count`.
     const hidden = path.some((_, index) =>
       overrides[path.slice(0, index + 1).join('.')]?.hidden.valueOr(false) ?? false
@@ -124,10 +121,11 @@ class SingleField {
       new CliPropertyField({
         name,
         path,
+        wire,
         prefix,
         schema: resolved,
         required,
-        override: overrides[path.join('.')],
+        override: overrides[wire],
         hidden,
       }),
     ]
@@ -149,19 +147,20 @@ class FlattenedObject {
   fields: CliPropertyField[]
   containers: CliContainer[]
 
-  constructor({ name, path, prefix, required, overrides, flatten, object }: FlattenedObjectArgs) {
-    const wire = path.join('.')
+  constructor({ name, path, wire, prefix, required, overrides, flatten, fileParts, object }: FlattenedObjectArgs) {
     // The same rule as the name of a field option: the override's name, else the wire name.
     const { words } = new CliFieldName({ wire: name, rename: overrides[wire]?.name ?? nothing, prefix })
     const children = Object.entries(object.properties).map(([childName, child]) =>
       new PropertyFields({
         name: childName,
         path: [...path, childName],
+        wire: toDottedName({ parent: wire, name: childName }),
         prefix: words,
         schema: child,
         required: required && object.required.includes(childName),
         overrides,
         flatten,
+        fileParts,
       })
     )
 
@@ -172,7 +171,7 @@ class FlattenedObject {
 
 /**
  * The field options of one body property (spec R17), by its kind: none
- * ({@link toOptionSchema}, or a custom value), a flattened object, or one
+ * ({@link PropertyOption}, or a custom value), a flattened object, or one
  * option. A union is one option that takes JSON: the generator does not
  * read its members.
  */
@@ -181,14 +180,14 @@ export class PropertyFields {
   containers: CliContainer[]
 
   constructor(args: PropertyFieldsArgs) {
-    const { name, path, schema, overrides, flatten } = args
-    const option = toOptionSchema({
+    const { name, path, wire, schema, overrides, flatten, fileParts } = args
+    const option = new PropertyOption({
       name,
       schema,
-      override: overrides[path.join('.')],
-      multipartPart: !flatten && path.length === 1,
+      override: overrides[wire],
+      fileParts: fileParts && path.length === 1,
     })
-    const options = match(option)
+    const options = match(option.schema)
       .returnType<FieldOptions>()
       .with(P.union(undefined, { type: 'custom' }), () => NO_OPTIONS)
       .with({ type: 'object' }, (object) =>

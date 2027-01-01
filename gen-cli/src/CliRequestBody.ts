@@ -6,8 +6,8 @@ import type { OasRequestBody } from '@skmtc/core/OasRequestBody'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { type BodyMedia, BodyMediaTypes } from '@skmtc/gen-sdk'
 import { match, P } from 'ts-pattern'
-import { CliPropertyField } from './CliField.ts'
-import { type CliContainer, PropertyFields, toOptionSchema } from './PropertyFields.ts'
+import type { CliPropertyField } from './CliField.ts'
+import { type CliContainer, PropertyFields } from './PropertyFields.ts'
 import type { PropertyOverride } from './enrichments.ts'
 
 /** One property of a body schema: its name and its schema. */
@@ -74,8 +74,10 @@ class BodyOptions {
           prefix: undefined,
           schema: property,
           required: required.includes(name),
+          wire: name,
           overrides,
           flatten,
+          fileParts: !flatten,
         })
       )
 
@@ -169,30 +171,22 @@ class RawBodyContent {
     const form = new RawForm({ requestBody, media, mediaTypes })
 
     this.parts = form.parts
-    this.fields = form.others.flatMap(([name, schema]) => {
-      const option = parameterNames.has(name) ? undefined : toOptionSchema({
-        name,
-        schema,
-        override: overrides[name],
-        multipartPart: false,
-      })
-
-      // A part is text, so any value goes: JSON or text, as cf's `resolveFileToken` reads it.
-      return match(option)
-        .returnType<CliPropertyField[]>()
-        .with(P.union(undefined, { type: 'custom' }), () => [])
-        .otherwise((resolved) => [
-          new CliPropertyField({
-            name,
-            path: [name],
-            prefix: undefined,
-            schema: resolved,
-            required: false,
-            override: overrides[name],
-            hidden: overrides[name]?.hidden.valueOr(false) ?? false,
-          }),
-        ])
-    })
+    // A part is text, so any value goes: JSON or text, as cf's `resolveFileToken` reads it.
+    this.fields = form.others
+      .filter(([name]) => !parameterNames.has(name))
+      .flatMap(([name, schema]) =>
+        new PropertyFields({
+          name,
+          path: [name],
+          wire: name,
+          prefix: undefined,
+          schema,
+          required: false,
+          overrides,
+          flatten: false,
+          fileParts: false,
+        }).fields
+      )
   }
 }
 

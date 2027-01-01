@@ -1,7 +1,8 @@
 import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import type { Availability, ParameterOverride, PropertyOverride } from './enrichments.ts'
-import { CliWords } from './CliWords.ts'
+import invariant from 'tiny-invariant'
+import { GroupChain } from './CommandPlace.ts'
 import { ForgeExtensions } from './ForgeExtensions.ts'
 import { OperationVendorExtensions } from './VendorExtensions.ts'
 
@@ -75,10 +76,14 @@ export class CommandDocument {
     const [main, ...others] = this.aliases.valueOr([this])
     // The words of the command's full name, in kebab-case, as the command line has them. The document
     // author writes the names, and a variant name is a key of the config: `createToken` is `create-token`.
-    const named = others.map((alias): [string, CommandDocument] => [
-      new CliWords({ text: [...alias.group.valueOr([]), alias.name.valueOr('')].join(' ') }).kebab,
-      alias,
-    ])
+    const named = others.map((alias): [string, CommandDocument] => {
+      // The command is the last name, so the key of the chain has each name of the command.
+      const { group: command } = new GroupChain({ names: [...alias.group.valueOr([]), alias.name.valueOr('')] })
+
+      invariant(command !== undefined, 'an alias that is a command has a name')
+
+      return [command.key.replaceAll('/', '-'), alias]
+    })
 
     this.variants = Object.fromEntries(main === undefined ? named : [['main', main], ...named])
   }

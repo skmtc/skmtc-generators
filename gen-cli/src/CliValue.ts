@@ -1,5 +1,4 @@
 import { Maybe, nothing } from '@skmtc/core/Nothing'
-import type { OasSchema } from '@skmtc/core/OasSchema'
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { TsSnippet } from '@skmtc/lang-typescript'
 import type { CliField } from './CliField.ts'
@@ -169,42 +168,32 @@ type ToCliValueArgs = {
 }
 
 /**
- * How one field takes its value (spec R11). The overrides `fromFile`,
- * `choices` and `array` come first, then the schema decides
- * ({@link toSchemaValue}).
+ * The router of value kinds: how the value of one field is read on the
+ * command line (spec R11). The overrides `fromFile`, `choices` and `array`
+ * come first. Then the type of the field's schema decides.
  */
 export const toCliValue = ({ context, destinationPath, field }: ToCliValueArgs): CliValue => {
   const at = { context, destinationPath }
+  const { schema } = field
+
   const fromFile = field.fromFile.map((format): CliValue => new CliParsedValue({ ...at, ...FROM_FILE[format] }))
   const choices = field.choices.map((values): CliValue => new CliEnumValue({ context, values }))
+  const override = fromFile.or(choices)
 
-  return fromFile.or(choices).valueOrElse(() =>
-    field.array
-      ? new CliParsedValue({ ...at, kind: 'list', parser: 'collectStrings' })
-      : toSchemaValue({ ...at, schema: field.schema, inBody: field.location === 'body' })
-  )
-}
+  if (!override.isNothing()) {
+    // The test above leaves the fallback with no use.
+    return override.valueOr(STRING_VALUE)
+  }
 
-/** Arguments for {@link toSchemaValue}. */
-type ToSchemaValueArgs = {
-  context: GenerateContextType
-  /** The command file. */
-  destinationPath: WorkspacePath
-  /** The field's schema, resolved. */
-  schema: OasSchema
-  /** Whether the field is a body property: a binary one then takes a file path (spec R19). */
-  inBody: boolean
-}
-
-/** The router of value kinds: how a value of one schema type is read on the command line (spec R11). */
-const toSchemaValue = ({ context, destinationPath, schema, inBody }: ToSchemaValueArgs): CliValue => {
-  const at = { context, destinationPath }
+  if (field.array) {
+    return new CliParsedValue({ ...at, kind: 'list', parser: 'collectStrings' })
+  }
 
   switch (schema.type) {
     case 'string': {
       // Spec R19: a `format: binary` body property takes `@path`. The body base
       // file reads it, so `--dry-run` can show the path without reading.
-      const binary = inBody && schema.format.map((format) => format === 'binary').valueOr(false)
+      const binary = field.location === 'body' && schema.format.map((format) => format === 'binary').valueOr(false)
 
       return schema.enums
         .map((values): CliValue => new CliEnumValue({ context, values }))

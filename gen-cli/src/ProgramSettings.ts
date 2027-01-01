@@ -5,7 +5,6 @@ import { ApiDocument } from '@skmtc/gen-sdk'
 import invariant from 'tiny-invariant'
 import denoJson from '../deno.json' with { type: 'json' }
 import { CliWords } from './CliWords.ts'
-import { toOpenApiDocument } from './OpenApiDocument.ts'
 import {
   type ContextParameter,
   generatorEnrichmentSchema,
@@ -32,7 +31,10 @@ class ProgramDocument {
   extensionFields: Readonly<Record<string, unknown>>
 
   constructor({ context }: ProgramSettingsArgs) {
-    const document = toOpenApiDocument({ context })
+    // The entry is an OpenAPI operation entry, so the document is always OpenAPI.
+    invariant(context.document.type === 'oas', 'gen-cli reads an OpenAPI document only')
+
+    const document = context.document.value
 
     this.name = document.info.title
     this.version = document.info.version

@@ -9,7 +9,6 @@ import { handleKey, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
 import { ValueSource } from './ActionValues.ts'
 import type { PromptKind } from './CliOption.ts'
-import { isFileSchema } from './PropertyFields.ts'
 import type { CommandInputs } from './CommandInputs.ts'
 import { ObjectEntry } from './ObjectEntry.ts'
 import { LIB_BODY } from './paths.ts'
@@ -231,7 +230,7 @@ export class SchemaBodyRead extends TsSnippet {
           })
         ),
         // An option that reads the file itself (`fromFile`) gives its content, not a path.
-        file: option.field.fromFile.isNothing() && isFileSchema(option.field.schema),
+        file: option.field.fromFile.isNothing() && option.field.file,
       }),
     }))
     // Spec R17d: a body positional's value is the argument at its place.

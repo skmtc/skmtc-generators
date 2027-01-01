@@ -4,12 +4,39 @@ import type { GeneratedValue } from '@skmtc/core/GeneratedValue'
 import type { WorkspacePath } from '@skmtc/core/WorkspacePath'
 import { sanitizeIdentifier, toTsIndexBase, toTsOasOperationProjectionBase } from '@skmtc/lang-typescript'
 import denoJson from '../deno.json' with { type: 'json' }
-import { CliWords } from './CliWords.ts'
 import { CommandDefaults } from './CommandDefaults.ts'
 import { CommandDocument } from './CommandDocument.ts'
 import { CommandPlace, type ParentPath } from './CommandPlace.ts'
 import type { EnrichmentSchema } from './enrichments.ts'
 import { CLI_ROOT, PROGRAM_FILE, PROGRAM_IDENTIFIER } from './paths.ts'
+
+/** Arguments for {@link toDottedName}. */
+type ToDottedNameArgs = {
+  /** The dotted name of what the name is in. */
+  parent: string
+  name: string
+}
+
+/**
+ * `location.lat`: a name inside another, as a key of `skmtc.config.json`
+ * has it. A body property has its path so, and a group the names of its
+ * levels.
+ */
+export const toDottedName = ({ parent, name }: ToDottedNameArgs): string => `${parent}.${name}`
+
+/** `<database-id>`: the name of a positional, as the help of a command and a message about it have it. */
+export const toPlaceholder = (name: string): string => `<${name}>`
+
+/** Arguments for {@link toIgnoredProblem}. */
+type ToIgnoredProblemArgs = {
+  /** The key of the document. */
+  key: string
+  /** What is wrong with its value. */
+  message: string
+}
+
+/** The sentence for a key of the document whose value is left out. The run logs it as a warning. */
+export const toIgnoredProblem = ({ key, message }: ToIgnoredProblemArgs): string => `${key} is ignored: ${message}`
 
 /**
  * What a parent holds: a command or a subgroup. It is what a parent reads of
@@ -56,11 +83,8 @@ export const CliCommandBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
   // name, so its own identifier and file: the variant is not in the name.
   toIdentifierName({ operation, enrichments }): string {
     const place = new CommandPlace({ operation, enrichment: enrichments.subject })
-    const words = new CliWords({
-      text: place.fullName.flatMap(name => name.words).join(' ')
-    })
 
-    return sanitizeIdentifier(`${words.camel}Command`)
+    return sanitizeIdentifier(`${place.camel}Command`)
   },
 
   toIdentifierType: () => ({ type: 'variable' }),
@@ -70,7 +94,7 @@ export const CliCommandBase = toTsOasOperationProjectionBase<EnrichmentSchema>({
   toExportPath({ operation, enrichments, toWorkspacePath }): WorkspacePath {
     const place = new CommandPlace({ operation, enrichment: enrichments.subject })
 
-    return toWorkspacePath(`${CLI_ROOT}/${place.fullName.map(name => name.kebab).join('/')}.ts`)
+    return toWorkspacePath(`${CLI_ROOT}/${place.path}.ts`)
   },
 
   // What the document says about the command of a variant, as an enrichment

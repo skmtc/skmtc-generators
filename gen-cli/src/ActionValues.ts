@@ -5,6 +5,7 @@ import { List } from '@skmtc/core/List'
 import { ZodProjection } from '@skmtc/gen-zod'
 import { handleKey, handlePropertyName, toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
 import { match } from 'ts-pattern'
+import { toPlaceholder } from './base.ts'
 import { CliWords } from './CliWords.ts'
 import type { CommandInputs } from './CommandInputs.ts'
 import type { ContextParameter, Scope } from './enrichments.ts'
@@ -232,7 +233,7 @@ export class CommandValues {
       field.location === 'body' ? [] : [{
         wire: field.wireName,
         source: new ValueSource({ context, source: { from: 'positional', index } }),
-        name: `<${field.name.kebab}>`,
+        name: toPlaceholder(field.name.kebab),
       }]
     )
     const fromOptions = inputs.options.flatMap(({ field, cliName }): Given[] =>

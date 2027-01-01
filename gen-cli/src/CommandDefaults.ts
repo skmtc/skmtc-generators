@@ -5,11 +5,14 @@ import { CliRequestBody } from './CliRequestBody.ts'
 import type { CommandDocument } from './CommandDocument.ts'
 import {
   type CommandEnrichment,
+  isSet,
   NO_PARAMETER_OVERRIDE,
   NO_PROPERTY_OVERRIDE,
   type ParameterOverride,
   type PropertyOverride,
+  toSetOverrides,
 } from './enrichments.ts'
+import { toDottedName } from './base.ts'
 import { ParameterKeys, SchemaKeys } from './VendorExtensions.ts'
 
 /** Arguments for the classes that write what the document says about one command as an enrichment. */
@@ -17,19 +20,6 @@ type CommandDefaultsArgs = {
   operation: OasOperation
   /** What the document says about the command: the `CommandDocument` of its variant. */
   document: CommandDocument
-}
-
-/** Whether an override or an enrichment sets a value. A key that it does not set is `nothing`, which JSON drops. */
-const isSet = (settings: Record<string, Maybe<unknown>>): boolean =>
-  Object.values(settings).some((value) => !value.isNothing())
-
-/** The overrides that set a value, by name. `nothing` when there are none. */
-const toOverrides = <Override extends Record<string, Maybe<unknown>>>(
-  entries: [string, Override][],
-): Maybe<Record<string, Override>> => {
-  const set = entries.filter(([, override]) => isSet(override))
-
-  return set.length > 0 ? Maybe.fromUndefined(Object.fromEntries(set)) : nothing
 }
 
 /**
@@ -56,7 +46,7 @@ class ParameterDefaults {
       return { name: parameter.name, override, problems: [...keys.problems, ...schemaKeys.problems] }
     })
 
-    this.overrides = toOverrides(read.map(({ name, override }) => [name, override]))
+    this.overrides = toSetOverrides(read.map(({ name, override }) => [name, override]))
     this.problems = read.flatMap(({ problems }) => problems)
   }
 }
@@ -91,7 +81,7 @@ class PropertyDefaults {
     const paths = [...new Set([...Object.keys(schemaKeys), ...Object.keys(document.properties)])]
 
     // An `x-forge-params` entry has no name and no `sensitive`: the schema's keys give the two.
-    this.overrides = toOverrides(paths.map((path): [string, PropertyOverride] => [
+    this.overrides = toSetOverrides(paths.map((path): [string, PropertyOverride] => [
       path,
       { ...(document.properties[path] ?? NO_PROPERTY_OVERRIDE), ...schemaKeys[path] },
     ]))
@@ -127,7 +117,10 @@ export class CommandDefaults {
     const parameters = new ParameterDefaults({ operation, document })
     const properties = new PropertyDefaults({ operation, document })
     const subject = {
-      group: group.map((levels) => levels.join('.')),
+      // `workflows.instances`, as the enrichment writes groups.
+      group: group.map(([top = '', ...inside]) =>
+        inside.reduce((parent, name) => toDottedName({ parent, name }), top)
+      ),
       name,
       hidden,
       availability,

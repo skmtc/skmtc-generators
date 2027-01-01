@@ -40,16 +40,14 @@ export class CliWords {
       ? text.replace(/([a-z])([A-Z])/g, '$1 $2')
       : text.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
 
-    this.words = spaced
-      .split(/[^A-Za-z\d]+/)
-      .filter((word) => word !== '')
-      .map((word) => word.toLowerCase())
+    // One `-` between two words, and none before the first or after the last.
+    this.kebab = spaced.replace(/[^A-Za-z\d]+/g, '-').replace(/^-|-$/g, '').toLowerCase()
 
-    invariant(this.words.length > 0, `'${text}' has no letters or digits to name a command with`)
+    invariant(this.kebab !== '', `'${text}' has no letters or digits to name a command with`)
 
-    this.kebab = this.words.join('-')
-    this.pascal = this.words.map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`).join('')
+    this.words = this.kebab.split('-')
+    this.pascal = this.kebab.replace(/(?:^|-)(.)/g, (_, first: string) => first.toUpperCase())
     this.camel = `${this.pascal.charAt(0).toLowerCase()}${this.pascal.slice(1)}`
-    this.constant = this.words.join('_').toUpperCase()
+    this.constant = this.kebab.replaceAll('-', '_').toUpperCase()
   }
 }

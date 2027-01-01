@@ -1,5 +1,7 @@
 import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import type { OasParameter } from '@skmtc/core/OasParameter'
+import type { CustomValue } from '@skmtc/core/CustomValue'
+import type { OasRef } from '@skmtc/core/OasRef'
 import type { OasSchema } from '@skmtc/core/OasSchema'
 import { match, P } from 'ts-pattern'
 import { CliWords } from './CliWords.ts'
@@ -37,6 +39,7 @@ type CliFieldValues = {
   choices: Maybe<Scalar[]>
   array: boolean
   fromFile: Maybe<FromFile>
+  file: boolean
   schema: OasSchema
 }
 
@@ -81,6 +84,8 @@ export class CliField {
   choices: Maybe<Scalar[]>
   array: boolean
   fromFile: Maybe<FromFile>
+  /** Whether the value is a file: `format: binary`, or a list of them. */
+  file: boolean
   schema: OasSchema
 
   constructor(values: CliFieldValues) {
@@ -104,6 +109,7 @@ export class CliField {
     this.choices = values.choices
     this.array = values.array
     this.fromFile = values.fromFile
+    this.file = values.file
     this.schema = values.schema
   }
 }
@@ -132,7 +138,8 @@ export class CliFieldName {
     const own = rename.valueOr(wire)
 
     this.words = new CliWords({
-      text: prefix === undefined ? own : `${prefix.kebab} ${own}`,
+      // A `-` is between two words, as a space is.
+      text: prefix === undefined ? own : `${prefix.kebab}-${own}`,
       split: rename.isNothing() ? 'flag' : 'forge',
     })
     this.named = !rename.isNothing()
@@ -248,22 +255,43 @@ export class CliParameterField extends CliField {
       choices: override.choices,
       array: override.array.valueOr(false),
       fromFile: override.fromFile,
+      file: new ValueShape({ schema: document.schema }).file,
       schema: document.schema,
     })
   }
 }
 
-/** Whether a body property's kind can be a positional (spec R17d): a string, a number, or a list of them, as in cf. */
-const fitsPositional = (schema: OasSchema): boolean =>
-  match(schema)
-    .returnType<boolean>()
-    .with({ type: P.union('string', 'number', 'integer') }, () => true)
-    .with({ type: 'array' }, ({ items }) =>
-      match(items.resolve())
-        .returnType<boolean>()
-        .with({ type: P.union('string', 'number', 'integer') }, () => true)
-        .otherwise(() => false))
-    .otherwise(() => false)
+/** Arguments for {@link ValueShape}. */
+type ValueShapeArgs = {
+  schema: OasSchema | OasRef<'schema'> | CustomValue | undefined
+}
+
+/**
+ * The shape of the value of a schema, for what the CLI asks of it. A list
+ * has the shape of its items: a list of files is sent as files.
+ */
+export class ValueShape {
+  /** Whether it is a file: `format: binary`, or a list of them. */
+  file: boolean
+  /** Whether it can be a positional (spec R17d): a string, a number, or a list of them, as in cf. */
+  positional: boolean
+
+  constructor({ schema }: ValueShapeArgs) {
+    const resolved = schema?.resolve()
+    const item = match(resolved)
+      .with({ type: 'array' }, ({ items }) => items.resolve())
+      .otherwise(() => resolved)
+
+    this.file = match(item)
+      .returnType<boolean>()
+      .with({ type: 'string', format: { inner: 'binary' } }, () => true)
+      .otherwise(() => false)
+    this.positional = match(item)
+      .returnType<boolean>()
+      .with({ type: P.union('string', 'number', 'integer') }, () => true)
+      .otherwise(() => false)
+  }
+}
 
 /** Arguments for {@link CliPropertyField}. */
 type CliPropertyFieldArgs = {
@@ -271,6 +299,8 @@ type CliPropertyFieldArgs = {
   name: string
   /** The property's path in the body, which ends with its name: `['location', 'lat']` for a nested one (spec R17). */
   path: string[]
+  /** The path as one name: `location.lat`. It is the key of the property's override. */
+  wire: string
   /** The flag words of the object the property is in, for a nested one: `location`. */
   prefix: CliWords | undefined
   /** The property's schema, resolved. */
@@ -291,19 +321,20 @@ type CliPropertyFieldArgs = {
  */
 export class CliPropertyField extends CliField {
   constructor(
-    { name: wire, path, prefix, schema, required, override = NO_PROPERTY_OVERRIDE, hidden }: CliPropertyFieldArgs,
+    { name: own, path, wire, prefix, schema, required, override = NO_PROPERTY_OVERRIDE, hidden }: CliPropertyFieldArgs,
   ) {
     const document = new SchemaDocument({ schema })
+    const shape = new ValueShape({ schema })
     const name = new CliFieldName({
-      wire,
+      wire: own,
       rename: override.name,
       prefix,
     })
     // Spec R17d, as cf: only a top-level string, number or list of them can be a positional.
-    const positional = override.positional.valueOr(false) && path.length === 1 && fitsPositional(schema)
+    const positional = override.positional.valueOr(false) && path.length === 1 && shape.positional
 
     super({
-      wireName: path.join('.'),
+      wireName: wire,
       wirePath: path,
       group: prefix?.kebab,
       location: 'body',
@@ -323,6 +354,7 @@ export class CliPropertyField extends CliField {
       choices: override.choices,
       array: false,
       fromFile: override.fromFile,
+      file: shape.file,
       schema,
     })
   }

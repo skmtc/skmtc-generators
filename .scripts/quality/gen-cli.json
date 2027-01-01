@@ -1,0 +1,25 @@
+{
+  "functions": 174,
+  "mean": 1.9,
+  "max": 9,
+  "over": 0,
+  "router": {
+    "name": "CliValue.ts: toCliValue",
+    "score": 15
+  },
+  "outsideClass": {
+    "allowed": 18,
+    "other": []
+  },
+  "concatenation": {
+    "plus": 0,
+    "plusEquals": 0,
+    "join": 0,
+    "push": 0
+  },
+  "templates": 0,
+  "imports": {
+    "barrel": 0,
+    "ownPath": 120
+  }
+}

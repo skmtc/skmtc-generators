@@ -14,7 +14,7 @@
 import type { Maybe } from '@skmtc/core/Nothing'
 import { setting } from '@skmtc/core/setting'
 import * as v from 'valibot'
-import { checkExtensions } from './checkExtensions.ts'
+import { CheckedExtensions } from './CheckedExtensions.ts'
 import { type Availability, availabilitySchema } from './enrichments.ts'
 import {
   type ExtensionFieldsArgs,
@@ -44,7 +44,7 @@ export class OperationVendorExtensions {
   availability: Maybe<Availability>
 
   constructor({ extensionFields }: ExtensionFieldsArgs) {
-    const keys = checkExtensions(operationVendorSchema, extensionFields).values
+    const keys = new CheckedExtensions({ schema: operationVendorSchema, fields: extensionFields }).values
 
     this.group = keys['x-fern-sdk-group-name']
     this.name = keys['x-fern-sdk-method-name']
@@ -65,7 +65,7 @@ export class ParameterKeys {
   constructor({ extensionFields }: ExtensionFieldsArgs) {
     const forge = new ForgeParameterExtensions({ extensionFields })
 
-    const vendor = checkExtensions(parameterVendorSchema, extensionFields).values
+    const vendor = new CheckedExtensions({ schema: parameterVendorSchema, fields: extensionFields }).values
 
     this.name = forge.name.or(vendor['x-fern-parameter-name'])
     this.problems = forge.problems
@@ -86,7 +86,7 @@ class SchemaVendorExtensions {
   sensitive: Maybe<boolean>
 
   constructor({ extensionFields }: ExtensionFieldsArgs) {
-    const keys = checkExtensions(schemaVendorSchema, extensionFields).values
+    const keys = new CheckedExtensions({ schema: schemaVendorSchema, fields: extensionFields }).values
 
     this.name = keys['x-fern-property-name']
     this.sensitive = keys['x-sensitive']

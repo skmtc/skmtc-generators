@@ -1,47 +1,73 @@
 import type { OasOperation } from '@skmtc/core/OasOperation'
 import { sanitizeIdentifier } from '@skmtc/lang-typescript'
-import invariant from 'tiny-invariant'
 import { match } from 'ts-pattern'
 import { CliWords } from './CliWords.ts'
 import type { CommandEnrichment } from './enrichments.ts'
-import { toGroupKey } from './GroupCatalog.ts'
 import { CLI_ROOT } from './paths.ts'
 
 /** Arguments for {@link GroupPath}. */
 type GroupPathArgs = {
-  /** One name for each level of the group, top level first. */
-  levels: CliWords[]
+  /** The group that this one is in. `undefined` for a group of the program. */
+  parent: GroupPath | undefined
+  /** The group's own name. */
+  name: CliWords
 }
 
 /**
  * A group's place in the command tree, and where the group is written.
- * Pure: the name and file follow from the levels alone, so the entry can
- * insert a group before any of its commands is built.
+ * Pure: the names and the file follow from the group's own name and the
+ * group above it, so the entry can insert a group before any of its
+ * commands is built.
  */
 export class GroupPath {
   readonly kind = 'group'
-  levels: CliWords[]
-  /** The group's own name: its last level. */
+  /** The group's own name. */
   name: CliWords
-  /** `databases.tables`: the key of the group's help in the `GroupCatalog`. */
+  /**
+   * `databases/time-travel`: the group's folder below the CLI's, with one
+   * folder for each level. It is also the key of the group's help in the
+   * `GroupCatalog`.
+   */
   key: string
-  /** `databasesTablesGroup`: the group's identifier in its index file. */
+  /** `databasesTimeTravel`: the names of each level as one identifier. */
+  camel: string
+  /** `databasesTimeTravelGroup`: the group's identifier in its index file. */
   identifier: string
-  /** `@/cli/databases/tables/index.generated.ts`. */
+  /** `@/cli/databases/time-travel/index.generated.ts`. */
   indexFile: string
 
-  constructor({ levels }: GroupPathArgs) {
-    const name = levels.at(-1)
-
-    invariant(name !== undefined, 'a group has at least one level')
-
-    this.levels = levels
+  constructor({ parent, name }: GroupPathArgs) {
     this.name = name
-    this.key = toGroupKey(levels.map((level) => level.kebab))
-    this.identifier = sanitizeIdentifier(
-      `${new CliWords({ text: levels.flatMap((level) => level.words).join(' ') }).camel}Group`,
-    )
-    this.indexFile = `${CLI_ROOT}/${levels.map((level) => level.kebab).join('/')}/index.generated.ts`
+    this.key = parent === undefined ? name.kebab : `${parent.key}/${name.kebab}`
+    this.camel = parent === undefined ? name.camel : `${parent.camel}${name.pascal}`
+    this.identifier = sanitizeIdentifier(`${this.camel}Group`)
+    this.indexFile = `${CLI_ROOT}/${this.key}/index.generated.ts`
+  }
+}
+
+/** Arguments for {@link GroupChain}. */
+type GroupChainArgs = {
+  /** One name for each level, top level first. An empty name is no level. */
+  names: string[]
+}
+
+/**
+ * The groups from the program down to one group: `workflows`, then
+ * `workflows instances`. Forge matches group names as names, so
+ * `time_travel` and `time-travel` are the same group.
+ */
+export class GroupChain {
+  /** Each group, top level first. None for no names. */
+  paths: GroupPath[]
+  /** The last group: the one that the names lead to. `undefined` for no names. */
+  group: GroupPath | undefined
+
+  constructor({ names }: GroupChainArgs) {
+    this.paths = names
+      .filter((name) => name !== '')
+      .map((text) => new CliWords({ text }))
+      .reduce<GroupPath[]>((paths, name) => [...paths, new GroupPath({ parent: paths.at(-1), name })], [])
+    this.group = this.paths.at(-1)
   }
 }
 
@@ -108,10 +134,14 @@ type CommandPlaceArgs = {
 export class CommandPlace {
   /** The command's own name: `pause`. */
   name: CliWords
-  /** The names of its groups, top level first, then its own: `workflows instances pause`. */
-  fullName: CliWords[]
   /** Each group the command is in, top level first: `workflows`, then `workflows instances`. None for a root command. */
   groups: GroupPath[]
+  /** `workflows/instances/pause`: the command's file below the CLI's folder, with one folder for each group. */
+  path: string
+  /** `workflows instances pause`: the names of its groups, then its own, as the command line has them. */
+  command: string
+  /** `workflowsInstancesPause`: the same names as one identifier. */
+  camel: string
 
   constructor({ operation, enrichment }: CommandPlaceArgs) {
     const path = new PathNaming({ operation })
@@ -125,10 +155,13 @@ export class CommandPlace {
     const groups = written.length > 0 ? written : path.group
     const name = enrichment.map(({ name }) => name).valueOr(path.name)
 
-    const levels = groups.map((text) => new CliWords({ text }))
+    const chain = new GroupChain({ names: groups })
+    const parent = chain.group
 
     this.name = new CliWords({ text: name })
-    this.fullName = [...levels, this.name]
-    this.groups = levels.map((_, index) => new GroupPath({ levels: levels.slice(0, index + 1) }))
+    this.groups = chain.paths
+    this.path = parent === undefined ? this.name.kebab : `${parent.key}/${this.name.kebab}`
+    this.command = this.path.replaceAll('/', ' ')
+    this.camel = parent === undefined ? this.name.camel : `${parent.camel}${this.name.pascal}`
   }
 }

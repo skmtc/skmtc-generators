@@ -1,7 +1,7 @@
 import { type Maybe, nothing } from '@skmtc/core/Nothing'
 import { setting } from '@skmtc/core/setting'
 import * as v from 'valibot'
-import { checkExtensions } from './checkExtensions.ts'
+import { CheckedExtensions } from './CheckedExtensions.ts'
 import { type Availability, availabilitySchema, type ParameterOverride } from './enrichments.ts'
 
 /** An `x-forge-params` entry, as Forge writes it: `fromFile` is `false` or `{ format }`. */
@@ -85,7 +85,7 @@ export class ForgeExtensions {
   problems: string[]
 
   constructor({ extensionFields }: ForgeExtensionsArgs) {
-    const { values: extensions, problems } = checkExtensions(forgeOperationSchema, extensionFields)
+    const { values: extensions, problems } = new CheckedExtensions({ schema: forgeOperationSchema, fields: extensionFields })
 
     this.problems = problems
 
@@ -115,7 +115,7 @@ export class ForgeParameterExtensions {
   problems: string[]
 
   constructor({ extensionFields }: ExtensionFieldsArgs) {
-    const { values, problems } = checkExtensions(forgeParameterKeysSchema, extensionFields)
+    const { values, problems } = new CheckedExtensions({ schema: forgeParameterKeysSchema, fields: extensionFields })
 
     this.name = values['x-forge-parameter-name']
     this.problems = problems
@@ -137,7 +137,7 @@ export class ForgeSchemaExtensions {
   problems: string[]
 
   constructor({ extensionFields }: ExtensionFieldsArgs) {
-    const { values: keys, problems } = checkExtensions(forgeSchemaKeysSchema, extensionFields)
+    const { values: keys, problems } = new CheckedExtensions({ schema: forgeSchemaKeysSchema, fields: extensionFields })
 
     this.name = keys['x-forge-property-name']
     this.sensitive = keys['x-forge-sensitive']

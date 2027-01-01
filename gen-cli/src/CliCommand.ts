@@ -9,7 +9,6 @@ import { CliBuiltInOptions } from './CliBuiltInOptions.ts'
 import { CliDescription, CliExitOverride, CliSummary } from './CliCalls.ts'
 import { CliHelpText } from './CliHelpText.ts'
 import type { CliNegation, CliOption } from './CliOption.ts'
-import { isBinaryOutput } from './CliOutputKind.ts'
 import { CliRequestBody } from './CliRequestBody.ts'
 import { CommandAbout } from './CommandAbout.ts'
 import { CommandInputs } from './CommandInputs.ts'
@@ -17,6 +16,16 @@ import { CliCommandBase } from './base.ts'
 import { CommandPlace } from './CommandPlace.ts'
 import type { EnrichmentSchema, ParameterOverride, PropertyOverride } from './enrichments.ts'
 import { ProgramSettings } from './ProgramSettings.ts'
+
+/** The media types cf reads as binary output (`deriveOutputKind` in cf's `generator/plugin/operation.ts`). */
+const BINARY_OUTPUT: readonly string[] = [
+  'application/octet-stream',
+  'application/vnd.google.protobuf',
+  'application/zip',
+  'application/pdf',
+  'application/vnd.tcpdump.pcap',
+  'multipart/form-data',
+]
 
 /**
  * One operation as one commander `Command`, in its own file: one chain of
@@ -58,9 +67,14 @@ export class CliCommand extends CliCommandBase {
     const destinationPath = settings.exportPath
 
     const about = new CommandAbout({ operation, availability })
-    const command = place.fullName.map((name) => name.kebab).join(' ')
+    const { command } = place
     const requestBody = new CliRequestBody({ operation, overrides: properties })
-    const binaryOutput = isBinaryOutput({ operation })
+    // Spec R33a, as cf decides it: a media type of the success response is in cf's list, or is an image or audio type.
+    const binaryOutput = operation.toSuccessResponse()
+      .map((response) => Object.keys(response.resolve().content))
+      .valueOr([])
+      .map((mediaType) => mediaType.split(';')[0].trim().toLowerCase())
+      .some((type) => BINARY_OUTPUT.includes(type) || type.startsWith('image/') || type.startsWith('audio/'))
     // Spec R21: a sentence, even `''`, or the method DELETE. `nothing` when the command does not ask.
     const confirm = enrichment
       .map(({ confirm }) => confirm)

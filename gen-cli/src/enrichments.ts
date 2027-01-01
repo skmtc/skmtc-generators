@@ -1,3 +1,4 @@
+import { Maybe, nothing } from '@skmtc/core/Nothing'
 import { setting } from '@skmtc/core/setting'
 import * as v from 'valibot'
 
@@ -387,3 +388,16 @@ export type CommandEnrichment = EnrichmentSchema['subject']
 export type GeneratorEnrichment = EnrichmentSchema['generator']
 
 export const toEnrichmentSchema = (): typeof enrichmentSchema => enrichmentSchema
+
+/** Whether an override or an enrichment sets a value. A key that it does not set is `nothing`, which JSON drops. */
+export const isSet = (settings: Record<string, Maybe<unknown>>): boolean =>
+  Object.values(settings).some((value) => !value.isNothing())
+
+/** The overrides that set a value, by name. `nothing` when there are none. */
+export const toSetOverrides = <Override extends Record<string, Maybe<unknown>>>(
+  entries: [string, Override][],
+): Maybe<Record<string, Override>> => {
+  const set = entries.filter(([, override]) => isSet(override))
+
+  return set.length > 0 ? Maybe.fromUndefined(Object.fromEntries(set)) : nothing
+}

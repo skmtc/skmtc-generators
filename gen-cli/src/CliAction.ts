@@ -10,7 +10,7 @@ import { RawBodyRead, SchemaBodyRead } from './ActionBody.ts'
 import { ContentTypeChoice, RawParts, type RequestExpression, SdkRequestCall, SecretValues } from './ActionRequest.ts'
 import { ArgsCheck, CommandValues, type ScopeChoice } from './ActionValues.ts'
 import type { CliRequestBody } from './CliRequestBody.ts'
-import { isFileSchema } from './PropertyFields.ts'
+import { ValueShape } from './CliField.ts'
 import type { CommandInputs } from './CommandInputs.ts'
 import { LIB_OUTPUT, LIB_PROGRESS, LIB_PROMPT, LIB_RUN } from './paths.ts'
 import type { ProgramSettings } from './ProgramSettings.ts'
@@ -123,7 +123,7 @@ export class CliAction extends TsSnippet {
       body: sdkBody.media === undefined ? undefined : {
         context,
         // The SDK takes a raw body as bytes when its schema is a file, else as text.
-        text: sdkBody.media.kind === 'raw' && !isFileSchema(sdkBody.schema),
+        text: sdkBody.media.kind === 'raw' && !new ValueShape({ schema: sdkBody.schema }).file,
         required: sdkBody.required,
       },
     })
