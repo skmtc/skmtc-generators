@@ -9,7 +9,7 @@
   },
   "tasks": {
     "check": "deno check src/bin.ts",
-    "cli": "deno run --allow-read --allow-env --allow-net src/bin.ts"
+    "cli": "deno run --allow-read --allow-env --allow-net --allow-run src/bin.ts"
   },
   "fmt": {
     "semiColons": false,

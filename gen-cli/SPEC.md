@@ -818,7 +818,9 @@ the first.
   focus also has the command and `METHOD /path`. With no text the box has
   each command, in the order of the index. With text it has the results of
   steps 1 and 2 of R54, and the last word of the text can be the start of a
-  word. Enter prints the page of the command, as `docs <command>` does.
+  word. The words can be in any order. Enter prints the page of the command
+  in focus, as `docs <command>` does. The focus stays on a command while the
+  text still matches it, as the prompt has it.
   Esc or ctrl+c exits 130 (R35).
 - **R58** In the terminal mode a page, and one section of a page, have
   styles. A style changes how a line looks and nothing else: no line is
@@ -833,17 +835,20 @@ the first.
 | `` `code` `` | With no backticks, in a color |
 | `[text](address)` to the page of an operation of this API, in any revision, that a command of the program has | `text`, then its docs command in brackets: `(<bin> docs <command>)` |
 | `[text](address)` to any other address | `text`, underlined, then the address in brackets, dim |
+| An image, `![text](address)` | As it is |
 | A table row, and any other line | As it is |
 
   `NO_COLOR` with a value turns the colors, the bold, the underline and the
   dim off. The rest of the table still applies. The base file
   `docs-styles.ts` has the styles, and imports nothing.
-- **R59** In the terminal mode, a page, a section or a list (R48) with more
-  lines than the terminal goes to the pager: the program that `PAGER` names,
-  else `less -R`. The command waits for the pager to close, and the exit
-  code of the pager is the exit code of the command. When the pager cannot
-  start, the text goes to stdout. The outline and search results never go to
-  the pager.
+- **R59** In the terminal mode, a page, a section or a list (R48) that takes
+  more rows than the terminal has goes to the pager: the program that
+  `PAGER` names, else `less -R`. A line that is longer than the terminal
+  counts as the rows that it takes. The command waits for the pager to
+  close, and the exit code of the pager is the exit code of the command.
+  Ctrl+c does not end the command before the pager ends. When the pager
+  cannot start, the text goes to stdout. The outline and search results
+  never go to the pager. On Deno the pager needs `--allow-run`.
 
 Not in v1: a question to the docs (skmtc-hub#5644).
 

@@ -115,3 +115,28 @@ Deno.test('no line is wrapped, padded or joined: each output line is one input l
     [],
   )
 })
+
+Deno.test('an address with brackets is whole, an image stays as it is, and code in two backticks keeps its backtick', () => {
+  const report = `${api}/docs/reports(:id)/get.md`
+  const toCommand = (address: string): string | undefined =>
+    address === report ? 'cake-shop docs reports get' : undefined
+
+  assertEquals(
+    toStyled(`[Get a report.](${report}) now`, { color: false, toDocsCommand: toCommand }),
+    'Get a report. (cake-shop docs reports get) now',
+  )
+  assertEquals(plain('![a cake](https://example.com/cake.png)'), '![a cake](https://example.com/cake.png)')
+  assertEquals(
+    plain('[![a cake](https://example.com/cake.png)](https://example.com)'),
+    '![a cake](https://example.com/cake.png) (https://example.com)',
+  )
+  assertEquals(styled('Type `` a`b `` here'), `Type ${code('a`b')} here`)
+})
+
+Deno.test('the text of a heading after a link is bold', () => {
+  // The trap: the code that ends dim also ends bold.
+  assertEquals(
+    styled('## See [the site](https://example.com) first'),
+    `\x1b[1mSee ${underline('the site')} \x1b[2m(https://example.com)\x1b[22m\x1b[1m first\x1b[22m`,
+  )
+})

@@ -49,8 +49,21 @@ export const toOpenFence = (fence: string, line: string): string => {
   return run[0] === fence[0] && run.length >= fence.length && rest.trim() === '' ? '' : fence
 }
 
-/** A code span, or a link whose text can have code spans. A code span comes first, so a link inside one is code. */
-const INLINE = /`([^`]+)`|\[((?:`[^`]*`|[^\]`])*)\]\(([^)\s]+)\)/g
+/** An address in a link: it can have one pair of brackets, as `/reports({id})` has. */
+const ADDRESS = String.raw`(?:[^()\s]|\([^()\s]*\))+`
+
+/** An image. It is not a link: it stays as it is. */
+const IMAGE = String.raw`!\[[^\]]*\]\(${ADDRESS}\)`
+
+/**
+ * In this order: a code span in two backticks, which can hold one; a code
+ * span; an image; a link, whose text can have code spans and an image. A
+ * code span comes first, so a link inside one is code.
+ */
+const INLINE = new RegExp(
+  String.raw`\`\`(.+?)\`\`|\`([^\`]+)\`|(${IMAGE})|\[((?:${IMAGE}|\`[^\`]*\`|[^\]\`])*)\]\((${ADDRESS})\)`,
+  'g',
+)
 
 /** The lines read so far, and the fence that is open before the next line: `''` for none. */
 type Scan = {
@@ -83,9 +96,15 @@ export const toStyled = (markdown: string, { color, toDocsCommand }: ToStyledArg
     color ? `${CODES[kind][0]}${text}${CODES[kind][1]}` : text
 
   const toInline = (line: string): string =>
-    line.replace(INLINE, (_match, code: string | undefined, text: string, address: string) => {
-      if (code !== undefined) {
-        return style('code', code)
+    line.replace(INLINE, (...groups: (string | undefined)[]) => {
+      const [, wide, code, image, text = '', address = ''] = groups
+
+      if (wide !== undefined || code !== undefined) {
+        return style('code', (wide ?? code ?? '').trim())
+      }
+
+      if (image !== undefined) {
+        return image
       }
 
       const command = toDocsCommand(address)
@@ -99,7 +118,8 @@ export const toStyled = (markdown: string, { color, toDocsCommand }: ToStyledArg
     const heading = /^##? (.+)$/.exec(line)
 
     if (heading !== null) {
-      return style('bold', toInline(heading[1]))
+      // The code that ends dim also ends bold, so bold starts again after it.
+      return style('bold', toInline(heading[1]).replaceAll(CODES.dim[1], `${CODES.dim[1]}${CODES.bold[0]}`))
     }
 
     return line.startsWith('|') ? line : toInline(line)

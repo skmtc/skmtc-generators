@@ -568,6 +568,48 @@ Deno.test({
   },
 })
 
+Deno.test('in the search box the last word can be the start of a word, and the order of the words does not count', async () => {
+  // The ranking of the box, with no terminal: the function that the box calls for each key.
+  const ranking = `import { Command } from 'commander'
+import { toLocalMatches } from '@/cli/lib/docs.ts'
+
+const load = () => Promise.resolve(new Command())
+const pages = [
+  ['orders get', 'Get an order.'],
+  ['orders cancel', 'Cancel an order.'],
+  ['cakes list', 'List the cakes.'],
+].map(([command, summary]) => ({ command, summary, method: 'GET', path: '/', page: '', hidden: false, load }))
+
+const [query, typing] = Deno.args
+
+console.log(toLocalMatches(pages, query, { typing: typing === 'typing' }).map(({ command }) => command).join(','))
+`
+
+  await Deno.writeTextFile(join(pinnedProject.project, 'ranking.ts'), ranking)
+
+  const rank = async (query: string, typing: string): Promise<string> => {
+    const { stdout } = await pinnedProject.deno([
+      'run',
+      '--quiet',
+      '--allow-read',
+      '--allow-env',
+      'ranking.ts',
+      query,
+      typing,
+    ])
+
+    return stdout.trim()
+  }
+
+  // A word that is not complete matches only while it is typed.
+  assertEquals(await rank('canc', 'typing'), 'orders cancel')
+  assertEquals(await rank('canc', 'whole'), '')
+  // The trap: only the last word can be a start, and the words can be in any order.
+  assertEquals(await rank('order canc', 'typing'), 'orders cancel')
+  assertEquals(await rank('canc order', 'typing'), '')
+  assertEquals(await rank('cancel order', 'typing'), 'orders cancel')
+})
+
 Deno.test({
   ...withServer,
   name: 'a generated CLI finds a command by the summary of its operation',

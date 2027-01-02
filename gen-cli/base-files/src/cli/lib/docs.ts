@@ -261,6 +261,14 @@ const toTarget = (command: string): string => CHILDREN.includes(command.split(' 
  */
 const isTerminal = ({ plain }: DocsOptions): boolean => plain !== true && !isNonInteractiveOrCI(process.stdout)
 
+/** The rows that a text takes on a terminal of `columns`: a line that is longer than the terminal takes more than one. */
+const toRows = (text: string, columns: number): number =>
+  text.split('\n').reduce(
+    // deno-lint-ignore no-control-regex
+    (rows, line) => rows + Math.max(1, Math.ceil(line.replace(/\x1b\[\d+m/g, '').length / columns)),
+    0,
+  )
+
 /**
  * Writes `text` to stdout. At a terminal, a text with more lines than the
  * terminal goes to the pager (spec R59): `PAGER`, else `less -R`. Resolves
@@ -269,24 +277,30 @@ const isTerminal = ({ plain }: DocsOptions): boolean => plain !== true && !isNon
  */
 const show = (text: string, terminal: boolean): Promise<void> =>
   new Promise((resolve) => {
-    const [command, ...args] = (process.env.PAGER || PAGER).trim().split(/\s+/)
+    const [command, ...args] = ((process.env.PAGER ?? '').trim() || PAGER).split(/\s+/)
 
-    if (!terminal || text.split('\n').length <= (process.stdout.rows ?? Infinity)) {
+    if (!terminal || toRows(text, process.stdout.columns ?? Infinity) <= (process.stdout.rows ?? Infinity)) {
       process.stdout.write(text)
 
       return resolve()
     }
 
     const pager = spawn(command, args, { stdio: ['pipe', 'inherit', 'inherit'] })
+    // ctrl+c goes to the pager too, which keeps the terminal. The program must not end before the pager does.
+    const ignore = (): void => {}
+
+    process.on('SIGINT', ignore)
 
     // The pager did not start: no such program.
     pager.once('error', () => {
       // Node also sends `close` then, with a code that is not the pager's.
       pager.removeAllListeners('close')
+      process.off('SIGINT', ignore)
       process.stdout.write(text)
       resolve()
     })
     pager.once('close', (code) => {
+      process.off('SIGINT', ignore)
       process.exitCode = code ?? process.exitCode
       resolve()
     })
@@ -406,6 +420,8 @@ export class DocsProgram extends Command {
     const answer = await autocomplete({
       message: `Search the ${this.#bin} docs`,
       maxItems: BOX_ROWS,
+      // The box has a filter of its own, which wants the text as one piece of a line. The ranking has filtered already.
+      filter: () => true,
       // A function, so the list has the order of the ranking. The box calls it for each key.
       options() {
         const matches = this.userInput.trim() === '' ? shown : toLocalMatches(shown, this.userInput, { typing: true })
