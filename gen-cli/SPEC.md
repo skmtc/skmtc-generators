@@ -69,7 +69,7 @@ from `cf`.
   prompt).
 - Auth profiles, keychains, OAuth login flows.
 - Automatic pagination (`--all`).
-- Command search. Shell completion.
+- Shell completion.
 - Response validation. Request body validation (see §8, gap 4).
 - Argument models that differ from the operation.
 - Loading a group only when it is called. It needs dynamic imports, which
@@ -761,6 +761,44 @@ page for each operation of an API that it has.
   overview of the API, which is not the page of the command. A page that
   the site sends to another docs page is printed. 3 for no answer, and for
   an answer that stops before its end.
+- **R53** `docs search <query>` finds the commands for a job. `search` is a
+  child of `docs`, so it comes before a command or a group of the API with
+  that name. `docs -- search` is that command or group, and an option of
+  `docs` comes before the `--`: `docs --outline -- search issues`. Each line
+  that names the docs command of such a command has the `--`: the line of
+  R47, a result (R56), a list (R48) and the hint of `--outline` (R50). After
+  the child, `--` starts the query: `docs search -- search engine`. `docs`
+  has no `help` child, so `docs help` is a command or a group of the API.
+- **R54** The results, in this order. A hidden command is in none of them,
+  and a command is a result once.
+
+  1. **Title matches.** Each command whose summary is the query. Letter case
+     and a full stop at the end do not count.
+  2. **Word matches.** Each command where each word of the query is a word
+     of the summary or of the command with its groups. A word is a run of
+     letters and digits, in lower case. A shorter summary comes first, and
+     equal ones keep the order of the index (R45).
+  3. **Hub matches.** The results of
+     `GET <api host>/v1/search/deep?q=<query>&api=<account>/<api>&limit=<limit>`,
+     in the order of the hub. A result is the first command with its
+     `method` and `path` that is not hidden. A result with no method or no
+     path, or with no such command, is left out.
+
+  Steps 1 and 2 send no request. The order has no weights and no score.
+  `<api host>` is `https://api.skmtc.dev`, or `<PREFIX>_DOCS_API_URL` when
+  it is set.
+- **R55** `--limit <n>` is the most results to print. The default is 10. A
+  value that is not a whole number from 1 is a usage error. The hub is not
+  asked when steps 1 and 2 fill the limit. There are no pages of results.
+- **R56** The output is the output of `docs <group>` (R48): for each
+  result, the summary and `METHOD /path`, then `<bin> docs <command>` on the
+  next line. With `--json` it is one array, as R31 prints JSON. Each item
+  has `command`, `method`, `path`, `summary`, `docs` (the docs command) and
+  `url` (the address of the page, as in R48). Exit codes: 0 with results
+  and with none. No result prints one line on stderr, and `[]` on stdout
+  with `--json`. When the hub does not answer in 10 seconds, or answers with
+  an error, the command prints the results of steps 1 and 2, and one line
+  about the hub on stderr. 2 for no query.
 
 A hidden command has a page (R45), and `docs <group>` leaves it out. The
 command sends no credential, so it reads the pages of a public API only.
@@ -770,8 +808,8 @@ and `/pets/` do. skmtc.dev then gives the second one a suffix, and the
 generator does not. The command of the second operation reads the page of
 the first.
 
-Not in v1: a search of the pages, a question to the docs, and styles, a
-pager and a search box on a terminal (skmtc-hub#5642, #5643, #5644).
+Not in v1: a question to the docs, and styles, a pager and a search box on a
+terminal (skmtc-hub#5643, #5644).
 
 ## 6. Output layout
 
@@ -869,7 +907,7 @@ license notice.
 | `@/cli/lib/parse.ts` | Reads option values: numbers, repeatable lists, JSON and `@file` (R11). `parseJsonOrText` takes text that is not JSON as a string. A value that does not parse is a usage error. `parseFilePath` gives the path of a multipart file, and a path with no file is a usage error | a stand-in. `parseFilePath` follows `readFileForFlag` in `src/lib/input-validation.ts` |
 | `@/cli/lib/schema.ts` | `--schema` output (R39) | a stand-in |
 | `@/cli/lib/body.ts` | `readBody` reads `--body` (inline, `@file` or `-` for stdin), the whole body (R16). Without it, the field options build the body, each at its path (R17). It reads each file option into a file, and checks the body with its schema (R36). `readRawBody` reads a raw body from a file or stdin (R19). The SDK encodes the body. A required body with no input is a usage error | `src/lib/body-parser.ts`, `input-validation.ts` |
-| `@/cli/lib/docs.ts` | `DocsProgram`, the `docs` command (§5.11): finds the page of a target, fetches it, adds the command's section, and cuts it for `--outline` and `--section` | Not from `cf`. After `stripe docs` |
+| `@/cli/lib/docs.ts` | `DocsProgram`, the `docs` command (§5.11): finds the page of a target, fetches it, adds the command's section, and cuts it for `--outline` and `--section`. `docs search` (R53 to R56) | Not from `cf`. After `stripe docs` |
 | `@/cli/lib/prompt.ts` | Asks y/N before a command that needs confirmation sends its request (R21, R22). The action asks after the `--dry-run` check (R24). Asks for a required body option that is missing, or reads a sensitive one from piped stdin (R36) | `confirmDelete`, `promptForRequiredField` and `promptForRequiredEnumField` in `src/lib/prompt.ts`, `dialog.ts` |
 
 Generated code imports these from fixed paths, which are constants in the

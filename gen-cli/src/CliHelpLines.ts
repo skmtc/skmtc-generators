@@ -1,6 +1,6 @@
 import type { GenerateContextType } from '@skmtc/core/generate'
 import { toStringLiteral, TsSnippet } from '@skmtc/lang-typescript'
-import { DOCS_NAME } from './paths.ts'
+import { DOCS_CHILDREN, DOCS_NAME } from './paths.ts'
 
 // The two help lines of the `docs` command (spec R47). Each is in a `Maybe`
 // at the end of the line before it, and writes its own line break. So with
@@ -16,20 +16,26 @@ type CliDocsLineArgs = {
   command: string
 }
 
-/** `Docs: acme docs d1 list`, on a line of its own after the `Runs:` line of a command's help. */
+/**
+ * `Docs: acme docs d1 list`, on a line of its own after the `Runs:` line of a command's help.
+ * `Docs: acme docs -- search issues` for a command that a child of `docs` hides (spec R53).
+ */
 export class CliDocsLine extends TsSnippet {
   bin: string
   command: string
+  /** Whether the first word of the command is a child of `docs`. */
+  afterDashes: boolean
 
   constructor({ context, bin, command }: CliDocsLineArgs) {
     super({ context })
 
     this.bin = bin
     this.command = command
+    this.afterDashes = DOCS_CHILDREN.includes(command.split(' ')[0])
   }
 
   override toString(): string {
-    const text = `Docs: ${this.bin} ${DOCS_NAME} ${this.command}`
+    const text = `Docs: ${this.bin} ${DOCS_NAME} ${this.afterDashes ? '-- ' : ''}${this.command}`
 
     return `\n  .addHelpText('after', ${toStringLiteral(text)})`
   }
