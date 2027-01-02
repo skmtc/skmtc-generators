@@ -140,3 +140,13 @@ Deno.test('the text of a heading after a link is bold', () => {
     `\x1b[1mSee ${underline('the site')} \x1b[2m(https://example.com)\x1b[22m\x1b[1m first\x1b[22m`,
   )
 })
+
+Deno.test('a fence closes only at a run of its own character that is as long, and a page of front matter alone is empty', () => {
+  // The trap: inside the tilde fence, the backtick run and the short tilde run are lines of the code.
+  const fenced = ['~~~~md', '```', '~~~', '## not a heading', '~~~~', '## A heading'].join('\n')
+
+  assertEquals(plain(fenced), ['```', '~~~', '## not a heading', 'A heading'].join('\n'))
+  // A backtick run with a backtick after it on its line opens no fence.
+  assertEquals(plain('```json```\n## A heading'), '`json`\nA heading')
+  assertEquals(plain('---\ntitle: "x"\n---\n\n'), '')
+})

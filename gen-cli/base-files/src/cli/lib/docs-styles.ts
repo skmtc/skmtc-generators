@@ -99,8 +99,10 @@ export const toStyled = (markdown: string, { color, toDocsCommand }: ToStyledArg
     line.replace(INLINE, (...groups: (string | undefined)[]) => {
       const [, wide, code, image, text = '', address = ''] = groups
 
-      if (wide !== undefined || code !== undefined) {
-        return style('code', (wide ?? code ?? '').trim())
+      const span = wide ?? code
+
+      if (span !== undefined) {
+        return style('code', span.trim())
       }
 
       if (image !== undefined) {
