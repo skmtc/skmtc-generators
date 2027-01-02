@@ -4,16 +4,24 @@
  * page for each command.
  *
  * The output is the markdown that skmtc.dev serves, with one section added:
- * the command of the page. It is the same on a terminal and in a pipe.
+ * the command of the page. A pipe gets that markdown as it is.
+ *
+ * At a terminal (spec R57 to R59) a page has styles and opens in the pager,
+ * and `docs` with no target opens a search box. `--plain` gives the output
+ * of a pipe.
  *
  * `docs search <query>` finds the commands for a job: first in the summaries
  * and the names of the commands, with no request, then in the search of the
  * hub.
  */
+import { autocomplete, isCancel } from '@clack/prompts'
 import { Command } from 'commander'
+import { spawn } from 'node:child_process'
 import process from 'node:process'
 import { NetworkError } from '@/sdk/lib/errors.ts'
-import { EXIT, exitOnCommanderError, UsageError } from './exit.ts'
+import { toOpenFence, toStyled } from './docs-styles.ts'
+import { CancelledError, EXIT, exitOnCommanderError, UsageError } from './exit.ts'
+import { isNonInteractiveOrCI } from './interactive.ts'
 import { printJson } from './output.ts'
 import { runAction } from './run.ts'
 
@@ -22,6 +30,12 @@ const DOCS_SITE = 'https://skmtc.dev'
 
 /** The host of the hub's API, which has the search. `<PREFIX>_DOCS_API_URL` replaces it. */
 const DOCS_API = 'https://api.skmtc.dev'
+
+/** The pager of a page that is longer than the terminal, when `PAGER` names none. `-R` keeps the styles. */
+const PAGER = 'less -R'
+
+/** The most commands that the search box shows at one time. */
+const BOX_ROWS = 10
 
 /** The most results that `docs search` prints when `--limit` is not given. */
 const SEARCH_LIMIT = 10
@@ -69,6 +83,7 @@ export type DocsProgramArgs = {
 type DocsOptions = {
   outline?: boolean
   section?: string
+  plain?: boolean
 }
 
 /** The options of one `docs search` call. */
@@ -107,31 +122,6 @@ export type Section = {
 export type PageParts = {
   head: string[]
   sections: Section[]
-}
-
-/**
- * The fence that is open after `line`: `''` for none, else the run of
- * backticks or tildes that opened it. The rules follow CommonMark. A fence
- * opens with three or more of one character, and the line of a backtick
- * fence has no other backtick. It closes with a run of the same character
- * that is at least as long, with no text after it. The indent of a fence is
- * not read, so a fence in a list item opens and closes one too.
- */
-const toOpenFence = (fence: string, line: string): string => {
-  // A fence can also open after the marker of a list item, and then it closes after the indent of that item.
-  const marker = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}|~{3,})(.*)$/.exec(line)
-
-  if (marker === null) {
-    return fence
-  }
-
-  const [, run, rest] = marker
-
-  if (fence === '') {
-    return run.startsWith('`') && rest.includes('`') ? '' : run
-  }
-
-  return run[0] === fence[0] && run.length >= fence.length && rest.trim() === '' ? '' : fence
 }
 
 /**
@@ -202,21 +192,29 @@ const toWords = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N
 /** A title as it compares: in lower case, with no full stop at its end. */
 const toTitle = (text: string): string => text.trim().toLowerCase().replace(/\.$/, '')
 
+/** How {@link toLocalMatches} reads a query. */
+type LocalMatchOptions = {
+  /** The query is being typed (the search box), so its last word can be the start of a word. */
+  typing?: boolean
+}
+
 /**
  * The pages that match a query with no request, hidden ones left out
  * (spec R54). First each page whose summary is the query. Then each page
  * where each word of the query is a word of the summary or of the command:
  * a shorter summary comes first, and equal ones keep the order of the index.
  */
-export const toLocalMatches = (pages: DocsPage[], query: string): DocsPage[] => {
+export const toLocalMatches = (pages: DocsPage[], query: string, { typing }: LocalMatchOptions = {}): DocsPage[] => {
   const shown = pages.filter(({ hidden }) => !hidden)
   const title = toTitle(query)
   const words = toWords(query)
   const titles = shown.filter(({ summary }) => title !== '' && toTitle(summary) === title)
   const hasEachWord = ({ summary, command }: DocsPage): boolean => {
-    const own = new Set([...toWords(summary), ...toWords(command)])
+    const own = [...toWords(summary), ...toWords(command)]
+    const isOwn = (word: string, index: number): boolean =>
+      typing === true && index === words.length - 1 ? own.some((one) => one.startsWith(word)) : own.includes(word)
 
-    return words.length > 0 && words.every((word) => own.has(word))
+    return words.length > 0 && words.every(isOwn)
   }
   const byWords = shown.filter((page) => !titles.includes(page) && hasEachWord(page))
 
@@ -256,6 +254,61 @@ const isAfterDashes = (name: string): boolean => {
 /** A command as `docs` takes it: `orders cancel`, and `-- search issues` for a command that a child of `docs` hides. */
 const toTarget = (command: string): string => CHILDREN.includes(command.split(' ')[0]) ? `-- ${command}` : command
 
+/**
+ * Whether the output is for a person at a terminal (spec R57): stdout and
+ * stdin are terminals, this is not CI, and `--plain` is not given. No
+ * variable of an agent is read.
+ */
+const isTerminal = ({ plain }: DocsOptions): boolean => plain !== true && !isNonInteractiveOrCI(process.stdout)
+
+/** The rows that a text takes on a terminal of `columns`: a line that is longer than the terminal takes more than one. */
+const toRows = (text: string, columns: number): number =>
+  text.split('\n').reduce(
+    // deno-lint-ignore no-control-regex
+    (rows, line) => rows + Math.max(1, Math.ceil(line.replace(/\x1b\[\d+m/g, '').length / columns)),
+    0,
+  )
+
+/**
+ * Writes `text` to stdout. At a terminal, a text with more lines than the
+ * terminal goes to the pager (spec R59): `PAGER`, else `less -R`. Resolves
+ * when the pager has closed, and the exit code of the pager is that of the
+ * program. When the pager cannot start, the text goes to stdout.
+ */
+const show = (text: string, terminal: boolean): Promise<void> =>
+  new Promise((resolve) => {
+    const [command, ...args] = ((process.env.PAGER ?? '').trim() || PAGER).split(/\s+/)
+
+    if (!terminal || toRows(text, process.stdout.columns ?? Infinity) <= (process.stdout.rows ?? Infinity)) {
+      process.stdout.write(text)
+
+      return resolve()
+    }
+
+    const pager = spawn(command, args, { stdio: ['pipe', 'inherit', 'inherit'] })
+    // ctrl+c goes to the pager too, which keeps the terminal. The program must not end before the pager does.
+    const ignore = (): void => {}
+
+    process.on('SIGINT', ignore)
+
+    // The pager did not start: no such program.
+    pager.once('error', () => {
+      // Node also sends `close` then, with a code that is not the pager's.
+      pager.removeAllListeners('close')
+      process.off('SIGINT', ignore)
+      process.stdout.write(text)
+      resolve()
+    })
+    pager.once('close', (code) => {
+      process.off('SIGINT', ignore)
+      process.exitCode = code ?? process.exitCode
+      resolve()
+    })
+    // A reader who leaves the pager before its end closes this pipe.
+    pager.stdin.on('error', () => {})
+    pager.stdin.end(text)
+  })
+
 /** The commander `Command` of `docs`. */
 export class DocsProgram extends Command {
   #pages: DocsPage[] = []
@@ -276,6 +329,7 @@ export class DocsProgram extends Command {
       .argument('[target...]', 'A command, a group of commands, or a method and a path')
       .option('--outline', 'Print the headings of the page.')
       .option('--section <heading>', 'Print one section of the page, by the start of its heading.')
+      .option('--plain', 'Print the page as a pipe gets it: no styles, no pager and no search box.')
       .addHelpText(
         'after',
         `Examples:\n  ${bin} docs <command>\n  ${bin} docs GET /path\n  ${bin} docs <command> --outline\n  ${bin} docs search "<job>"`,
@@ -333,14 +387,18 @@ export class DocsProgram extends Command {
   }
 
   async #read(target: string[], options: DocsOptions): Promise<void> {
-    if (target.length === 0) {
+    const terminal = isTerminal(options)
+
+    if (target.length === 0 && !terminal) {
       return await this.#print({ address: `${this.#apiAddress}.md`, options, target: '' })
     }
 
-    const page = this.#findPage(target)
+    const page = target.length === 0 ? await this.#pick() : this.#findPage(target)
 
     if (page !== undefined) {
-      return await this.#print({ address: this.#toPageAddress(page), options, target: target.join(' '), page })
+      const typed = target.length === 0 ? page.command : target.join(' ')
+
+      return await this.#print({ address: this.#toPageAddress(page), options, target: typed, page })
     }
 
     const group = target.join(' ')
@@ -350,7 +408,54 @@ export class DocsProgram extends Command {
       throw new UsageError(this.#unknownTarget(group))
     }
 
-    process.stdout.write(`${this.#toList(members)}\n`)
+    await show(`${this.#toList(members)}\n`, terminal)
+  }
+
+  /**
+   * The search box (spec R57): the commands that are not hidden, and the
+   * ranking of `docs search` with no request. A cancel (ctrl+c, esc) exits 130.
+   */
+  async #pick(): Promise<DocsPage> {
+    const shown = this.#pages.filter(({ hidden }) => !hidden)
+    const answer = await autocomplete({
+      message: `Search the ${this.#bin} docs`,
+      maxItems: BOX_ROWS,
+      // The box has a filter of its own, which wants the text as one piece of a line. The ranking has filtered already.
+      filter: () => true,
+      // A function, so the list has the order of the ranking. The box calls it for each key.
+      options() {
+        const matches = this.userInput.trim() === '' ? shown : toLocalMatches(shown, this.userInput, { typing: true })
+
+        return matches.map(({ command, summary, method, path }) => ({
+          value: command,
+          label: summary === '' ? command : summary,
+          hint: `${command} · ${method} ${path}`,
+        }))
+      },
+    })
+    const page = shown.find(({ command }) => command === answer)
+
+    // clack's cancel is a symbol.
+    if (isCancel(answer) || page === undefined) {
+      throw new CancelledError('Cancelled.')
+    }
+
+    return page
+  }
+
+  /**
+   * The docs command of the operation page at an address of this API, in any
+   * of its revisions: `cake-shop docs cakes get`.
+   */
+  #toDocsCommand(address: string): string | undefined {
+    const start = `${this.#apiAddress}/`
+    const key = /^(?:revisions\/[^/]+\/)?docs\/([^?#]+?)(?:\.md)?(?:[?#].*)?$/.exec(
+      address.startsWith(start) ? address.slice(start.length) : '',
+    )
+    const ofKey = this.#pages.filter(({ page }) => key !== null && (page === key[1] || toSafeKey(page) === key[1]))
+    const page = ofKey.find(({ hidden }) => !hidden) ?? ofKey[0]
+
+    return page === undefined ? undefined : `${this.#bin} docs ${toTarget(page.command)}`
   }
 
   /**
@@ -501,8 +606,21 @@ export class DocsProgram extends Command {
 
     const parts = toPageParts(body.trimEnd())
     const sections = page === undefined ? parts.sections : [await this.#toCommandSection(page), ...parts.sections]
+    const output = this.#toOutput({ head: parts.head, sections }, options, target)
 
-    process.stdout.write(`${this.#toOutput({ head: parts.head, sections }, options, target)}\n`)
+    // The outline is a list of headings to type, so it has no styles and no pager.
+    if (!isTerminal(options) || options.outline === true) {
+      process.stdout.write(`${output}\n`)
+
+      return
+    }
+
+    const styled = toStyled(output, {
+      color: (process.env.NO_COLOR ?? '') === '',
+      toDocsCommand: (address) => this.#toDocsCommand(address),
+    })
+
+    await show(`${styled}\n`, true)
   }
 
   async #toCommandSection(page: DocsPage): Promise<Section> {

@@ -368,9 +368,28 @@ Add a cake.  POST /cakes
 - The help of each command has a line `Docs: cake-shop docs cakes create`.
 - With a `revision` in the setting, the program reads the pages of that revision, so the docs agree with the document
   that the program is made from.
-- The output is the same on a terminal and in a pipe.
+- A pipe gets each page as the Markdown of the site, so an agent reads it as it is. `--plain` gives the same at a
+  terminal.
 - The pages come from `https://skmtc.dev`. The variable `<PREFIX>_DOCS_URL` names another site, as `<PREFIX>_BASE_URL`
   names another base URL.
+
+At a terminal, `cake-shop docs` with no target opens a search box. Enter opens the page of the command, and Esc leaves.
+
+```
+◆  Search the cake-shop docs
+│
+│  Search: order█
+│  ● Get an order. (orders get · GET /orders/{orderId})
+│  ○ Place an order.
+│  ○ Cancel an order.
+│  ↑/↓ to select • Enter: confirm • Type: to search
+└
+```
+
+- A page at a terminal has styles: a heading is bold, code has a color, and a link to another operation shows its docs
+  command. The variable `NO_COLOR` turns the colors off.
+- A page that is longer than the terminal opens in the pager: the program that `PAGER` names, else `less -R`.
+- In CI, and when stdin or stdout is not a terminal, there is no search box, no style and no pager.
 
 The API must be on skmtc.dev. The command reads public pages, and sends no credential.
 

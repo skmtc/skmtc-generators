@@ -733,7 +733,7 @@ page for each operation of an API that it has.
 | `docs <command>` | The page of the command: `<site>/<account>/apis/<api>/docs/<key>.md`. With `revision`: `<site>/<account>/apis/<api>/revisions/<revision>/docs/<key>.md` |
 | `docs <METHOD> <path>` | The same page, for the command with that method and path template. The method is in any letter case. A command path comes first: `docs options list` is the command `options list`. When an operation is more than one command (R3a), the first one that is not hidden gives the section of R49, else the first |
 | `docs <group>` | No request. The commands under the group that are not hidden: the summary and `METHOD /path`, then `<bin> docs <command>` on the next line |
-| `docs` | The overview of the API: `<site>/<account>/apis/<api>.md` |
+| `docs` | The overview of the API: `<site>/<account>/apis/<api>.md`. At a terminal, the search box (R57) |
 
   `<site>` is `https://skmtc.dev`, or `<PREFIX>_DOCS_URL` when it is set
   (`<PREFIX>` as in R27).
@@ -751,8 +751,8 @@ page for each operation of an API that it has.
   `--section`. No such section is a usage error, and stderr lists the
   headings.
 - **R51** The output is Markdown as the site sends it, with the section of
-  R49. It is the same on a terminal and in a pipe. The command reads no
-  variable that an agent sets.
+  R49. A pipe gets it as it is. A terminal gets it with styles (R58). The
+  command reads no variable that an agent sets.
 - **R52** Exit codes (R35): 2 for a target that is no command, no group and
   no method with a path, and stderr names a command with the same first
   word. 1 for an answer that is not 2xx, with the body on stderr. 1 too
@@ -808,8 +808,49 @@ and `/pets/` do. skmtc.dev then gives the second one a suffix, and the
 generator does not. The command of the second operation reads the page of
 the first.
 
-Not in v1: a question to the docs, and styles, a pager and a search box on a
-terminal (skmtc-hub#5643, #5644).
+- **R57** The terminal mode is on when stdout and stdin are terminals, this
+  is not CI, and `--plain` is not given. The check is `isNonInteractiveOrCI`
+  of the base file `interactive.ts`, with stdout. No other variable turns it
+  on or off. `--plain` is an option of each `docs` call, and gives the output
+  of a pipe. In the terminal mode, `docs` with no target opens a search box:
+  the `autocomplete` prompt of `@clack/prompts`, over the commands that are
+  not hidden. A line of the box is the summary of a command, and the line in
+  focus also has the command and `METHOD /path`. With no text the box has
+  each command, in the order of the index. With text it has the results of
+  steps 1 and 2 of R54, and the last word of the text can be the start of a
+  word. The words can be in any order. Enter prints the page of the command
+  in focus, as `docs <command>` does. The focus stays on a command while the
+  text still matches it, as the prompt has it.
+  Esc or ctrl+c exits 130 (R35).
+- **R58** In the terminal mode a page, and one section of a page, have
+  styles. A style changes how a line looks and nothing else: no line is
+  wrapped, padded or joined. The outline (R50), a list (R48) and search
+  results (R56) have no styles.
+
+| In the Markdown | At a terminal |
+| --- | --- |
+| The front matter, with the empty lines after it | Left out |
+| A `#` or `##` heading | Bold, with no `#` |
+| A fenced code block | As it is, with no fence lines |
+| `` `code` `` | With no backticks, in a color |
+| `[text](address)` to the page of an operation of this API, in any revision, that a command of the program has | `text`, then its docs command in brackets: `(<bin> docs <command>)` |
+| `[text](address)` to any other address | `text`, underlined, then the address in brackets, dim |
+| An image, `![text](address)` | As it is |
+| A table row, and any other line | As it is |
+
+  `NO_COLOR` with a value turns the colors, the bold, the underline and the
+  dim off. The rest of the table still applies. The base file
+  `docs-styles.ts` has the styles, and imports nothing.
+- **R59** In the terminal mode, a page, a section or a list (R48) that takes
+  more rows than the terminal has goes to the pager: the program that
+  `PAGER` names, else `less -R`. A line that is longer than the terminal
+  counts as the rows that it takes. The command waits for the pager to
+  close, and the exit code of the pager is the exit code of the command.
+  Ctrl+c does not end the command before the pager ends. When the pager
+  cannot start, the text goes to stdout. The outline and search results
+  never go to the pager. On Deno the pager needs `--allow-run`.
+
+Not in v1: a question to the docs (skmtc-hub#5644).
 
 ## 6. Output layout
 
@@ -907,7 +948,8 @@ license notice.
 | `@/cli/lib/parse.ts` | Reads option values: numbers, repeatable lists, JSON and `@file` (R11). `parseJsonOrText` takes text that is not JSON as a string. A value that does not parse is a usage error. `parseFilePath` gives the path of a multipart file, and a path with no file is a usage error | a stand-in. `parseFilePath` follows `readFileForFlag` in `src/lib/input-validation.ts` |
 | `@/cli/lib/schema.ts` | `--schema` output (R39) | a stand-in |
 | `@/cli/lib/body.ts` | `readBody` reads `--body` (inline, `@file` or `-` for stdin), the whole body (R16). Without it, the field options build the body, each at its path (R17). It reads each file option into a file, and checks the body with its schema (R36). `readRawBody` reads a raw body from a file or stdin (R19). The SDK encodes the body. A required body with no input is a usage error | `src/lib/body-parser.ts`, `input-validation.ts` |
-| `@/cli/lib/docs.ts` | `DocsProgram`, the `docs` command (§5.11): finds the page of a target, fetches it, adds the command's section, and cuts it for `--outline` and `--section`. `docs search` (R53 to R56) | Not from `cf`. After `stripe docs` |
+| `@/cli/lib/docs.ts` | `DocsProgram`, the `docs` command (§5.11): finds the page of a target, fetches it, adds the command's section, and cuts it for `--outline` and `--section`. `docs search` (R53 to R56). The search box and the pager of the terminal mode (R57, R59) | Not from `cf`. After `stripe docs` |
+| `@/cli/lib/docs-styles.ts` | The styles of a docs page at a terminal (R58). It imports nothing | Not from `cf` |
 | `@/cli/lib/prompt.ts` | Asks y/N before a command that needs confirmation sends its request (R21, R22). The action asks after the `--dry-run` check (R24). Asks for a required body option that is missing, or reads a sensitive one from piped stdin (R36) | `confirmDelete`, `promptForRequiredField` and `promptForRequiredEnumField` in `src/lib/prompt.ts`, `dialog.ts` |
 
 Generated code imports these from fixed paths, which are constants in the
@@ -933,9 +975,10 @@ colors in JSON output, and the auth profiles of `cf auth`.
 
 The generated code and the base files run on Node 22+ and Deno 2. They use
 web APIs (`fetch`, `URL`, `FormData`, `Blob`). They use `node:` modules only
-for files, stdin, the TTY and exit codes. The generated code depends on
+for files, stdin, the TTY, exit codes and the pager of the `docs` command
+(R59). The generated code depends on
 `commander` and `zod`. The base files also depend on `@clack/prompts` (the
-spinner) and `ci-info`.
+spinner, the prompts and the search box of `docs`) and `ci-info`.
 
 ## 7. Generator structure
 

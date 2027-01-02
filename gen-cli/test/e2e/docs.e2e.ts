@@ -256,6 +256,28 @@ Deno.test({
   },
 })
 
+Deno.test({
+  ...withServer,
+  name: '--plain gives the output of a pipe, and bare docs --plain prints the overview',
+  fn: async () => {
+    // A test has no terminal, so each call here is a pipe. The page is the markdown of the site, byte for byte.
+    const piped = await pinnedProject.cli(['docs', 'cakes', 'create'], site)
+    const plain = await pinnedProject.cli(['docs', 'cakes', 'create', '--plain'], site)
+    // The one change to a line: the page of the site has lines that end in CRLF, and the command prints LF.
+    const [head, rest] = page.trimEnd().replaceAll('\r\n', '\n').split('## Request\n')
+
+    assertEquals(plain.stdout, piped.stdout)
+    assertEquals(piped.stdout.startsWith(head), true)
+    assertEquals(piped.stdout.endsWith(`## Request\n${rest}\n`), true)
+    // No terminal code reaches a pipe.
+    assertEquals(piped.stdout.includes('\x1b'), false)
+
+    const bare = await pinnedProject.cli(['docs', '--plain'], site)
+
+    assertEquals(bare.stdout, overview)
+  },
+})
+
 Deno.test('a target that is no command, group or operation exits 2 and names a near command', async () => {
   const { code, stderr } = await pinnedProject.cli(['docs', 'cakes', 'bake'], site)
 
@@ -544,6 +566,48 @@ Deno.test({
 
     assertEquals(requested.at(-1), '/acme/apis/tracker/docs/help/get.md')
   },
+})
+
+Deno.test('in the search box the last word can be the start of a word, and the order of the words does not count', async () => {
+  // The ranking of the box, with no terminal: the function that the box calls for each key.
+  const ranking = `import { Command } from 'commander'
+import { toLocalMatches } from '@/cli/lib/docs.ts'
+
+const load = () => Promise.resolve(new Command())
+const pages = [
+  ['orders get', 'Get an order.'],
+  ['orders cancel', 'Cancel an order.'],
+  ['cakes list', 'List the cakes.'],
+].map(([command, summary]) => ({ command, summary, method: 'GET', path: '/', page: '', hidden: false, load }))
+
+const [query, typing] = Deno.args
+
+console.log(toLocalMatches(pages, query, { typing: typing === 'typing' }).map(({ command }) => command).join(','))
+`
+
+  await Deno.writeTextFile(join(pinnedProject.project, 'ranking.ts'), ranking)
+
+  const rank = async (query: string, typing: string): Promise<string> => {
+    const { stdout } = await pinnedProject.deno([
+      'run',
+      '--quiet',
+      '--allow-read',
+      '--allow-env',
+      'ranking.ts',
+      query,
+      typing,
+    ])
+
+    return stdout.trim()
+  }
+
+  // A word that is not complete matches only while it is typed.
+  assertEquals(await rank('canc', 'typing'), 'orders cancel')
+  assertEquals(await rank('canc', 'whole'), '')
+  // The trap: only the last word can be a start, and the words can be in any order.
+  assertEquals(await rank('order canc', 'typing'), 'orders cancel')
+  assertEquals(await rank('canc order', 'typing'), '')
+  assertEquals(await rank('cancel order', 'typing'), 'orders cancel')
 })
 
 Deno.test({
