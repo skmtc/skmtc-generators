@@ -346,7 +346,23 @@ cake-shop docs cakes create --outline             # the headings of the page
 cake-shop docs cakes create --section response    # one section, by the start of its heading
 cake-shop docs cakes                              # the commands of the group `cakes`
 cake-shop docs                                    # the overview of the API
+cake-shop docs search "add a cake"                # the commands for a job
 ```
+
+`docs search` prints each result as the next command to run:
+
+```
+$ cake-shop docs search "add a cake"
+Add a cake.  POST /cakes
+  cake-shop docs cakes create
+```
+
+- A command whose summary is the query comes first. Then come the commands whose summary or name has each word of the
+  query. These need no network.
+- After them come the results of the search of skmtc.dev. The variable `<PREFIX>_DOCS_API_URL` names another host for it
+  than `https://api.skmtc.dev`.
+- `--limit <n>` sets the most results, 10 by default. `--json` prints them as one array, with the address of each page.
+- `cake-shop docs -- search` reads the page of a command named `search`.
 
 - Each page has one section that the program adds, `## Command`, with the command that runs the operation.
 - The help of each command has a line `Docs: cake-shop docs cakes create`.

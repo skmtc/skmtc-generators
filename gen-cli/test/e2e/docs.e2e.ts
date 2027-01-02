@@ -3,6 +3,7 @@
  * which `<PREFIX>_DOCS_URL` names. Needs to spawn `deno`: `deno task test:e2e`.
  */
 import { assertEquals, assertStringIncludes } from '@std/assert'
+import { join } from '@std/path'
 import { cakeShopMainDocument } from '@skmtc/test-support'
 import { run } from '../run.ts'
 import { assertNoResultErrors, toDocumentObject } from '../support.ts'
@@ -69,8 +70,41 @@ const pages: Record<string, string> = {
   '/acme/apis/cake-shop/docs/cakes/post.md': page,
 }
 
+/** The query string of each search, in the order the hub got them. */
+const searches: string[] = []
+
+/**
+ * The answer of the hub's search to the query `create an issue`. Of its six
+ * results, the CLI adds one: `GET /labels`, once.
+ */
+const hubResults = {
+  items: [
+    // Already a result: its summary is the query.
+    { kind: 'operation', title: 'Create an issue.', method: 'post', path: '/issues' },
+    // The hub has sent an operation with no method and no path.
+    { kind: 'operation', title: 'Tracker API - realtime' },
+    { kind: 'schema', title: 'Issue', schemaName: 'Issue' },
+    { kind: 'operation', title: 'List the labels.', method: 'GET', path: '/labels' },
+    // No command of the program has this operation.
+    { kind: 'operation', title: 'Get the status.', method: 'GET', path: '/status' },
+    { kind: 'operation', title: 'List the labels.', method: 'GET', path: '/labels' },
+    // Its only command is hidden.
+    { kind: 'operation', title: 'Create an issue.', method: 'POST', path: '/issues/secret' },
+  ],
+  pagination: {},
+}
+
 const server = Deno.serve({ hostname: '127.0.0.1', port: 0, onListen: () => {} }, (request) => {
   const url = new URL(request.url)
+
+  if (url.pathname === '/v1/search/deep') {
+    searches.push(url.search)
+
+    return url.searchParams.get('q') === 'create an issue'
+      ? Response.json(hubResults)
+      : new Response('{"error":"unavailable"}', { status: 503 })
+  }
+
   // The site can be under a path of its own, as `<PREFIX>_DOCS_URL` names it: here `/docs`.
   const prefix = url.pathname.startsWith('/docs/acme/') ? '/docs' : ''
   const pathname = url.pathname.slice(prefix.length)
@@ -320,4 +354,200 @@ Deno.test('each command names its docs command in its help, and the program name
   assertStringIncludes(command.stdout, 'Runs: POST /cakes\nDocs: cake-shop docs cakes create\n')
   assertStringIncludes(program.stdout, 'To read the docs of a command, run: cake-shop docs <command>')
   assertStringIncludes(program.stdout, 'docs ')
+})
+
+/**
+ * `docs search` (spec R53 to R56) on a fixed list of members: a program that
+ * adds each page itself, in the project of the generated CLI.
+ */
+const members = `import { Command } from 'commander'
+import { DocsProgram } from '@/cli/lib/docs.ts'
+
+const pages = [
+  ['issues fields create', 'POST', '/issues/fields', 'Create an issue field.', false],
+  ['issues create', 'POST', '/issues', 'Create an issue.', false],
+  ['tickets create', 'POST', '/tickets', 'Create an issue', false],
+  ['issues secret-create', 'POST', '/issues/secret', 'Create an issue.', true],
+  ['labels list', 'GET', '/labels', 'All of them.', false],
+  ['issues get', 'GET', '/issues/{issueId}', 'Get an issue.', false],
+  ['search', 'GET', '/search', 'Find an issue by its text.', false],
+  ['help', 'GET', '/help', 'Get the help pages.', false],
+] as const
+
+const program = new DocsProgram({ bin: 'tracker', api: 'acme/tracker', envPrefix: 'TRACKER' })
+
+for (const [command, method, path, summary, hidden] of pages) {
+  const page = path.slice(1).replace('{issueId}', ':issueId') + '/' + method.toLowerCase()
+
+  program.addPage({ command, method, path, page, summary, hidden, load: () => Promise.resolve(new Command()) })
+}
+
+await program.parseAsync(Deno.args, { from: 'user' })
+`
+
+await Deno.writeTextFile(join(pinnedProject.project, 'tracker.ts'), members)
+
+const hub = { TRACKER_DOCS_API_URL: site.CAKE_SHOP_DOCS_URL, TRACKER_DOCS_URL: site.CAKE_SHOP_DOCS_URL }
+
+/** Runs `tracker docs` with `args`. */
+const tracker = (args: string[], env: Record<string, string> = hub) =>
+  pinnedProject.deno(['run', '--quiet', '--allow-read', '--allow-env', '--allow-net', 'tracker.ts', ...args], env)
+
+Deno.test('search puts each summary that is the query first, then the summaries that have its words', async () => {
+  const before = searches.length
+  // The limit is the number of matches in the program, so the hub is not asked.
+  const { code, stdout, stderr } = await tracker(['search', 'Create an issue', '--limit', '3'])
+
+  assertEquals(stderr, '')
+  assertEquals(code, 0)
+  assertEquals(searches.length, before)
+  assertEquals(
+    stdout,
+    [
+      // Two members with one title, in the order of the index. A full stop and the letter case do not count.
+      'Create an issue.  POST /issues\n  tracker docs issues create',
+      'Create an issue  POST /tickets\n  tracker docs tickets create',
+      // The trap: this one is first in the index, and it has each word of the query.
+      'Create an issue field.  POST /issues/fields\n  tracker docs issues fields create',
+      '',
+    ].join('\n'),
+  )
+})
+
+Deno.test('search matches a word of the command, puts a shorter summary first, and stops at the limit', async () => {
+  // `labels` and `list` are words of the command only.
+  const byCommand = await tracker(['search', 'list', 'labels', '--limit', '1'])
+
+  assertEquals(byCommand.stdout, 'All of them.  GET /labels\n  tracker docs labels list\n')
+
+  // Four summaries have the word `issue`. `issues` in a command is another word.
+  const short = await tracker(['search', 'issue', '--limit', '2'])
+
+  assertEquals(
+    short.stdout,
+    'Get an issue.  GET /issues/{issueId}\n  tracker docs issues get\nCreate an issue  POST /tickets\n  tracker docs tickets create\n',
+  )
+})
+
+Deno.test({
+  ...withServer,
+  name:
+    'search adds the results of the hub after its own, and leaves out a duplicate, a result with no method and a hidden command',
+  fn: async () => {
+    const { code, stdout, stderr } = await tracker(['search', 'create an issue'])
+
+    assertEquals(stderr, '')
+    assertEquals(code, 0)
+    assertEquals(searches.at(-1), '?q=create+an+issue&api=acme%2Ftracker&limit=10')
+    assertEquals(stdout.split('\n').filter((line) => line.startsWith('  ')), [
+      '  tracker docs issues create',
+      '  tracker docs tickets create',
+      '  tracker docs issues fields create',
+      '  tracker docs labels list',
+    ])
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name: 'search --json prints one array with six keys for each result',
+  fn: async () => {
+    const { code, stdout } = await tracker(['search', 'get an issue', '--json', '--limit', '1'])
+    const results: unknown = JSON.parse(stdout)
+
+    assertEquals(code, 0)
+    // In a pipe the array is on one line.
+    assertEquals(stdout.trimEnd().includes('\n'), false)
+    assertEquals(results, [{
+      command: 'issues get',
+      method: 'GET',
+      path: '/issues/{issueId}',
+      summary: 'Get an issue.',
+      docs: 'tracker docs issues get',
+      url: `${site.CAKE_SHOP_DOCS_URL}/acme/apis/tracker/docs/issues/:issueId/get.md`,
+    }])
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name: 'a hub that fails or does not answer gives the results of the program, one line on stderr and exit 0',
+  fn: async () => {
+    // The hub answers 503 to this query.
+    const failed = await tracker(['search', 'labels'])
+
+    assertEquals(failed.code, 0)
+    assertEquals(failed.stdout, 'All of them.  GET /labels\n  tracker docs labels list\n')
+    assertStringIncludes(failed.stderr, 'No results from the search of http://127.0.0.1:')
+    assertStringIncludes(failed.stderr, 'status 503')
+    assertEquals(failed.stderr.trimEnd().includes('\n'), false)
+
+    const silent = await tracker(['search', 'labels'], { TRACKER_DOCS_API_URL: 'http://127.0.0.1:9' })
+
+    assertEquals(silent.code, 0)
+    assertEquals(silent.stdout, failed.stdout)
+    assertStringIncludes(silent.stderr, 'No results from the search of http://127.0.0.1:9')
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name: 'search with no result prints nothing on stdout and exits 0, and a limit that is no number exits 2',
+  fn: async () => {
+    const none = await tracker(['search', 'refund'])
+
+    assertEquals(none.code, 0)
+    assertEquals(none.stdout, '')
+    assertStringIncludes(none.stderr, "No results for 'refund'.")
+
+    const asJson = await tracker(['search', 'refund', '--json'])
+
+    assertEquals(asJson.stdout, '[]\n')
+
+    const limit = await tracker(['search', 'issue', '--limit', 'many'])
+
+    assertEquals(limit.code, 2)
+    assertStringIncludes(limit.stderr, "--limit takes a whole number from 1. It got 'many'.")
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name: 'a command named search or help still has a page',
+  fn: async () => {
+    // The trap: `search` is a child of `docs`, so `docs search` alone is a search with no query.
+    const bare = await tracker(['search'])
+
+    assertEquals(bare.code, 2)
+    assertStringIncludes(bare.stderr, 'A search needs a query.')
+
+    await tracker(['--', 'search'])
+
+    assertEquals(requested.at(-1), '/acme/apis/tracker/docs/search/get.md')
+
+    // The trap: commander adds a `help` command to a command that has a child.
+    await tracker(['help'])
+
+    assertEquals(requested.at(-1), '/acme/apis/tracker/docs/help/get.md')
+  },
+})
+
+Deno.test({
+  ...withServer,
+  name: 'a generated CLI finds a command by the summary of its operation',
+  fn: async () => {
+    const { code, stdout } = await pinnedProject.cli(['docs', 'search', 'add a cake', '--limit', '1', '--json'], site)
+    const results: unknown = JSON.parse(stdout)
+
+    assertEquals(code, 0)
+    assertEquals(results, [{
+      command: 'cakes create',
+      method: 'POST',
+      path: '/cakes',
+      summary: 'Add a cake.',
+      docs: 'cake-shop docs cakes create',
+      // The page of the revision in the `docs` setting.
+      url: `${site.CAKE_SHOP_DOCS_URL}/acme/apis/cake-shop/revisions/r1/docs/cakes/post.md`,
+    }])
+  },
 })

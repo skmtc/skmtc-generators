@@ -5,15 +5,26 @@
  *
  * The output is the markdown that skmtc.dev serves, with one section added:
  * the command of the page. It is the same on a terminal and in a pipe.
+ *
+ * `docs search <query>` finds the commands for a job: first in the summaries
+ * and the names of the commands, with no request, then in the search of the
+ * hub.
  */
 import { Command } from 'commander'
 import process from 'node:process'
 import { NetworkError } from '@/sdk/lib/errors.ts'
 import { EXIT, exitOnCommanderError, UsageError } from './exit.ts'
+import { printJson } from './output.ts'
 import { runAction } from './run.ts'
 
 /** The site that serves the pages. `<PREFIX>_DOCS_URL` replaces it. */
 const DOCS_SITE = 'https://skmtc.dev'
+
+/** The host of the hub's API, which has the search. `<PREFIX>_DOCS_API_URL` replaces it. */
+const DOCS_API = 'https://api.skmtc.dev'
+
+/** The most results that `docs search` prints when `--limit` is not given. */
+const SEARCH_LIMIT = 10
 
 /** The first word of `docs <METHOD> <path>`. */
 const METHODS = ['get', 'put', 'post', 'delete', 'patch', 'head', 'options', 'trace']
@@ -52,6 +63,32 @@ export type DocsProgramArgs = {
 type DocsOptions = {
   outline?: boolean
   section?: string
+}
+
+/** The options of one `docs search` call. */
+type SearchOptions = {
+  /** As it was typed: commander does not read a number. */
+  limit: string
+  json?: boolean
+}
+
+/** One result of `docs search`, as `--json` prints it. */
+export type SearchResult = {
+  /** `orders cancel`. */
+  command: string
+  method: string
+  path: string
+  summary: string
+  /** `cake-shop docs orders cancel`: the command that prints the page. */
+  docs: string
+  /** The address of the page. */
+  url: string
+}
+
+/** The method and the path of one result of the hub's search. */
+type Operation = {
+  method: string
+  path: string
 }
 
 /** One `## ` section of a page: its heading, and its lines with the heading line first. */
@@ -153,6 +190,62 @@ const startsWith = (heading: string, text: string): boolean =>
 /** Each character that changes how an address parses, escaped. The rule is the hub's `safeKey`. */
 const toSafeKey = (key: string): string => key.replace(/[%?#$\s\\]/g, (character) => encodeURIComponent(character))
 
+/** The words of a text: each run of letters and digits, in lower case. */
+const toWords = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+
+/** A title as it compares: in lower case, with no full stop at its end. */
+const toTitle = (text: string): string => text.trim().toLowerCase().replace(/\.$/, '')
+
+/**
+ * The pages that match a query with no request, hidden ones left out
+ * (spec R54). First each page whose summary is the query. Then each page
+ * where each word of the query is a word of the summary or of the command:
+ * a shorter summary comes first, and equal ones keep the order of the index.
+ */
+export const toLocalMatches = (pages: DocsPage[], query: string): DocsPage[] => {
+  const shown = pages.filter(({ hidden }) => !hidden)
+  const title = toTitle(query)
+  const words = toWords(query)
+  const titles = shown.filter(({ summary }) => title !== '' && toTitle(summary) === title)
+  const hasEachWord = ({ summary, command }: DocsPage): boolean => {
+    const own = new Set([...toWords(summary), ...toWords(command)])
+
+    return words.length > 0 && words.every((word) => own.has(word))
+  }
+  const byWords = shown.filter((page) => !titles.includes(page) && hasEachWord(page))
+
+  return [...titles, ...byWords.sort((a, b) => a.summary.length - b.summary.length)]
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/**
+ * The operations in an answer of the hub's `/v1/search/deep`, in its order.
+ * A result with no method or no path is left out: a result can be a schema,
+ * and the hub has sent an operation without them.
+ */
+export const toOperations = (answer: unknown): Operation[] => {
+  const items: unknown[] = isRecord(answer) && Array.isArray(answer.items) ? answer.items : []
+
+  return items.flatMap((item) =>
+    isRecord(item) && typeof item.method === 'string' && typeof item.path === 'string'
+      ? [{ method: item.method.toUpperCase(), path: item.path }]
+      : []
+  )
+}
+
+/**
+ * Whether `name` was typed after `--`. It is then a command of the API, and
+ * not the child of `docs` with that name. Commander drops the `--` before it
+ * finds the child, so this reads the arguments of the process.
+ */
+const isAfterDashes = (name: string): boolean => {
+  const dashes = process.argv.indexOf('--')
+
+  return dashes !== -1 && process.argv[dashes + 1] === name
+}
+
 /** The commander `Command` of `docs`. */
 export class DocsProgram extends Command {
   #pages: DocsPage[] = []
@@ -175,10 +268,24 @@ export class DocsProgram extends Command {
       .option('--section <heading>', 'Print one section of the page, by the start of its heading.')
       .addHelpText(
         'after',
-        `Examples:\n  ${bin} docs <command>\n  ${bin} docs GET /path\n  ${bin} docs <command> --outline`,
+        `Examples:\n  ${bin} docs <command>\n  ${bin} docs GET /path\n  ${bin} docs <command> --outline\n  ${bin} docs search "<job>"`,
       )
       .exitOverride(exitOnCommanderError)
+      // Commander adds a `help` command to a command that has a child. A group of the API can have that name.
+      .helpCommand(false)
       .action((target: string[], options: DocsOptions) => runAction(() => this.#read(target, options)))
+
+    // A child, so `docs search` is never the page of a command named `search`. `docs -- search` is.
+    this.command('search')
+      .description('Find the commands for a job')
+      .argument('[query...]', 'The job, or the title of an operation')
+      .option('--limit <n>', 'The most results to print.', String(SEARCH_LIMIT))
+      .option('--json', 'Print the results as JSON.')
+      .action((query: string[], options: SearchOptions) =>
+        runAction(() =>
+          isAfterDashes('search') ? this.#read(['search', ...query], {}) : this.#search(query.join(' '), options)
+        )
+      )
   }
 
   /** Adds the page of one command. */
@@ -200,6 +307,18 @@ export class DocsProgram extends Command {
     return (process.env[`${this.#envPrefix}_DOCS_URL`] ?? DOCS_SITE).replace(/\/+$/, '')
   }
 
+  /** `https://api.skmtc.dev`, or the host that `<PREFIX>_DOCS_API_URL` names, with no `/` at its end. */
+  get #apiHost(): string {
+    return (process.env[`${this.#envPrefix}_DOCS_API_URL`] ?? DOCS_API).replace(/\/+$/, '')
+  }
+
+  /** The address of the page of a command, in the revision of the `docs` setting. */
+  #toPageAddress(page: DocsPage): string {
+    const revision = this.#revision === undefined ? '' : `/revisions/${this.#revision}`
+
+    return `${this.#apiAddress}${revision}/docs/${toSafeKey(page.page)}.md`
+  }
+
   async #read(target: string[], options: DocsOptions): Promise<void> {
     if (target.length === 0) {
       return await this.#print({ address: `${this.#apiAddress}.md`, options, target: '' })
@@ -208,10 +327,7 @@ export class DocsProgram extends Command {
     const page = this.#findPage(target)
 
     if (page !== undefined) {
-      const revision = this.#revision === undefined ? '' : `/revisions/${this.#revision}`
-      const address = `${this.#apiAddress}${revision}/docs/${toSafeKey(page.page)}.md`
-
-      return await this.#print({ address, options, target: target.join(' '), page })
+      return await this.#print({ address: this.#toPageAddress(page), options, target: target.join(' '), page })
     }
 
     const group = target.join(' ')
@@ -222,6 +338,80 @@ export class DocsProgram extends Command {
     }
 
     process.stdout.write(`${this.#toList(members)}\n`)
+  }
+
+  /**
+   * `docs search` (spec R53 to R56). The hub is not asked when the summaries
+   * and the names of the commands fill the limit.
+   */
+  async #search(query: string, { limit: typed, json }: SearchOptions): Promise<void> {
+    const limit = Number(typed)
+
+    if (query === '') {
+      throw new UsageError(`A search needs a query. Run: ${this.#bin} docs search "<job>"`)
+    }
+
+    if (!Number.isInteger(limit) || limit < 1) {
+      throw new UsageError(`--limit takes a whole number from 1. It got '${typed}'.`)
+    }
+
+    const local = toLocalMatches(this.#pages, query)
+    const fromHub = local.length >= limit ? [] : await this.#toHubMatches(query, limit, local)
+    const pages = [...local, ...fromHub].slice(0, limit)
+
+    if (pages.length === 0) {
+      process.stderr.write(`No results for '${query}'.\n`)
+    }
+
+    if (json === true) {
+      return printJson(pages.map((page) => this.#toResult(page)))
+    }
+
+    if (pages.length > 0) {
+      process.stdout.write(`${this.#toList(pages)}\n`)
+    }
+  }
+
+  /**
+   * The pages of the operations that the hub's search finds, in its order,
+   * without those in `listed`. A result is the first command of its method
+   * and path that is not hidden. A hub that does not answer, or answers with
+   * an error, gives none and one line on stderr.
+   */
+  async #toHubMatches(query: string, limit: number, listed: DocsPage[]): Promise<DocsPage[]> {
+    const host = this.#apiHost
+    const search = new URLSearchParams({ q: query, api: this.#api, limit: String(limit) })
+    const operations = await fetch(`${host}/v1/search/deep?${search}`, { headers: { accept: 'application/json' } })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`status ${response.status}`)
+        }
+
+        const answer: unknown = await response.json()
+
+        return toOperations(answer)
+      })
+      .catch((error: unknown) => {
+        const cause = error instanceof Error ? error.message : String(error)
+
+        process.stderr.write(
+          `No results from the search of ${host}: ${cause}. The results are from the summaries and the names of the commands only.\n`,
+        )
+
+        return []
+      })
+
+    return operations.reduce<DocsPage[]>((matches, { method, path }) => {
+      const page = this.#pages.find((page) => !page.hidden && page.method === method && page.path === path)
+
+      return page === undefined || listed.includes(page) || matches.includes(page) ? matches : [...matches, page]
+    }, [])
+  }
+
+  #toResult(page: DocsPage): SearchResult {
+    const { command, method, path, summary } = page
+
+    return { command, method, path, summary, docs: `${this.#bin} docs ${command}`, url: this.#toPageAddress(page) }
   }
 
   /**
