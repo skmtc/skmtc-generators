@@ -68,6 +68,7 @@ const pages: Record<string, string> = {
   '/acme/apis/cake-shop.md': overview,
   '/acme/apis/cake-shop/revisions/r1/docs/cakes/post.md': page,
   '/acme/apis/cake-shop/docs/cakes/post.md': page,
+  '/acme/apis/tracker/docs/search/tags/get.md': '# Find a tag.\n',
 }
 
 /** The query string of each search, in the order the hub got them. */
@@ -371,6 +372,7 @@ const pages = [
   ['labels list', 'GET', '/labels', 'All of them.', false],
   ['issues get', 'GET', '/issues/{issueId}', 'Get an issue.', false],
   ['search', 'GET', '/search', 'Find an issue by its text.', false],
+  ['search tags', 'GET', '/search/tags', 'Find a tag.', false],
   ['help', 'GET', '/help', 'Get the help pages.', false],
 ] as const
 
@@ -524,6 +526,18 @@ Deno.test({
     await tracker(['--', 'search'])
 
     assertEquals(requested.at(-1), '/acme/apis/tracker/docs/search/get.md')
+
+    // A group named `search`, and an option of `docs` before the `--`.
+    const outline = await tracker(['--outline', '--', 'search', 'tags'])
+
+    assertEquals(requested.at(-1), '/acme/apis/tracker/docs/search/tags/get.md')
+    assertEquals(outline.stdout, 'Command\nRead one: tracker docs --section "<heading>" -- search tags\n')
+
+    // The trap: after the child, `--` starts the query, and `search` is a word of it.
+    const query = await tracker(['search', '--limit', '1', '--', 'find', 'a', 'tag'])
+
+    // Each line that names such a command has the `--`, so it runs as it is printed.
+    assertEquals(query.stdout, 'Find a tag.  GET /search/tags\n  tracker docs -- search tags\n')
 
     // The trap: commander adds a `help` command to a command that has a child.
     await tracker(['help'])

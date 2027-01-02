@@ -142,6 +142,20 @@ Deno.test('with the docs setting, a group of the API named docs fails the run an
   assertStringIncludes(errors.join('\n'), `'docs' is already a command or group here. Rename one of the two`)
 })
 
+Deno.test('the docs line of a command that a child of docs hides has the command after two dashes', () => {
+  const ok = { '200': { description: 'OK' } }
+  const document = toDocumentObject({
+    openapi: '3.0.3',
+    info: { title: 'finder', version: '1' },
+    paths: { '/search': { get: { responses: ok } }, '/searches': { get: { responses: ok } } },
+  }, 'finder')
+  const { artifacts } = run({ document, enrichments: { _generator: { docs: { api: 'acme/finder' } } } })
+  const lines = Object.values(artifacts).flatMap((file) => file.match(/'Docs: [^']+'/g) ?? [])
+
+  // The trap: `searches` only starts with the name of the child.
+  assertEquals(lines.toSorted(), ["'Docs: finder docs -- search list'", "'Docs: finder docs searches list'"])
+})
+
 Deno.test('the key of a page is the key that skmtc.dev gives the operation', () => {
   // The cases of `toOperationPathKey` in skmtc-hub `packages/web-routes/src/index.test.ts`.
   const cases: [string, string, string][] = [

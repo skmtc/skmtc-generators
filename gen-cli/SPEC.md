@@ -763,8 +763,12 @@ page for each operation of an API that it has.
   an answer that stops before its end.
 - **R53** `docs search <query>` finds the commands for a job. `search` is a
   child of `docs`, so it comes before a command or a group of the API with
-  that name. `docs -- search` is that command or group. `docs` has no `help`
-  child, so `docs help` is a command or a group of the API.
+  that name. `docs -- search` is that command or group, and an option of
+  `docs` comes before the `--`: `docs --outline -- search issues`. Each line
+  that names the docs command of such a command has the `--`: the line of
+  R47, a result (R56), a list (R48) and the hint of `--outline` (R50). After
+  the child, `--` starts the query: `docs search -- search engine`. `docs`
+  has no `help` child, so `docs help` is a command or a group of the API.
 - **R54** The results, in this order. A hidden command is in none of them,
   and a command is a result once.
 
@@ -792,9 +796,9 @@ page for each operation of an API that it has.
   has `command`, `method`, `path`, `summary`, `docs` (the docs command) and
   `url` (the address of the page, as in R48). Exit codes: 0 with results
   and with none. No result prints one line on stderr, and `[]` on stdout
-  with `--json`. When the hub does not answer, or answers with an error, the
-  command prints the results of steps 1 and 2, and one line on stderr. 2
-  for no query.
+  with `--json`. When the hub does not answer in 10 seconds, or answers with
+  an error, the command prints the results of steps 1 and 2, and one line
+  about the hub on stderr. 2 for no query.
 
 A hidden command has a page (R45), and `docs <group>` leaves it out. The
 command sends no credential, so it reads the pages of a public API only.

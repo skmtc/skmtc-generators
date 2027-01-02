@@ -38,5 +38,12 @@ export const LIB_DOCS = `${CLI_ROOT}/lib/docs.ts`
  * in `@/cli/docs.generated.ts`. `docs` is its name on the command line.
  */
 export const DOCS_NAME = 'docs'
+
+/**
+ * The children of the `docs` command, as the base file `docs.ts` has them
+ * (spec R53). A command of the API whose first word is one of them is typed
+ * after `--`: `docs -- search issues`.
+ */
+export const DOCS_CHILDREN = ['search']
 export const DOCS_IDENTIFIER = 'docsCommand'
 export const DOCS_FILE = `${CLI_ROOT}/docs.generated.ts`

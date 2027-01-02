@@ -26,6 +26,12 @@ const DOCS_API = 'https://api.skmtc.dev'
 /** The most results that `docs search` prints when `--limit` is not given. */
 const SEARCH_LIMIT = 10
 
+/** How long `docs search` waits for the hub. After it, the results are those that need no request. */
+const SEARCH_TIMEOUT_MS = 10_000
+
+/** The children of `docs`. A command of the API whose first word is one of them is typed after `--`. */
+const CHILDREN = ['search']
+
 /** The first word of `docs <METHOD> <path>`. */
 const METHODS = ['get', 'put', 'post', 'delete', 'patch', 'head', 'options', 'trace']
 
@@ -241,10 +247,14 @@ export const toOperations = (answer: unknown): Operation[] => {
  * finds the child, so this reads the arguments of the process.
  */
 const isAfterDashes = (name: string): boolean => {
-  const dashes = process.argv.indexOf('--')
+  // The first one: in `docs search -- search engine`, the second `search` is a word of the query.
+  const first = process.argv.indexOf(name)
 
-  return dashes !== -1 && process.argv[dashes + 1] === name
+  return first > 0 && process.argv[first - 1] === '--'
 }
+
+/** A command as `docs` takes it: `orders cancel`, and `-- search issues` for a command that a child of `docs` hides. */
+const toTarget = (command: string): string => CHILDREN.includes(command.split(' ')[0]) ? `-- ${command}` : command
 
 /** The commander `Command` of `docs`. */
 export class DocsProgram extends Command {
@@ -283,7 +293,10 @@ export class DocsProgram extends Command {
       .option('--json', 'Print the results as JSON.')
       .action((query: string[], options: SearchOptions) =>
         runAction(() =>
-          isAfterDashes('search') ? this.#read(['search', ...query], {}) : this.#search(query.join(' '), options)
+          isAfterDashes('search')
+            // The options are those of `docs`: `docs --outline -- search`.
+            ? this.#read(['search', ...query], this.opts<DocsOptions>())
+            : this.#search(query.join(' ').trim(), options)
         )
       )
   }
@@ -381,7 +394,10 @@ export class DocsProgram extends Command {
   async #toHubMatches(query: string, limit: number, listed: DocsPage[]): Promise<DocsPage[]> {
     const host = this.#apiHost
     const search = new URLSearchParams({ q: query, api: this.#api, limit: String(limit) })
-    const operations = await fetch(`${host}/v1/search/deep?${search}`, { headers: { accept: 'application/json' } })
+    const operations = await fetch(`${host}/v1/search/deep?${search}`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+    })
       .then(async (response) => {
         if (!response.ok) {
           throw new Error(`status ${response.status}`)
@@ -392,7 +408,8 @@ export class DocsProgram extends Command {
         return toOperations(answer)
       })
       .catch((error: unknown) => {
-        const cause = error instanceof Error ? error.message : String(error)
+        // The message of an answer that is not JSON can have more than one line.
+        const [cause] = (error instanceof Error ? error.message : String(error)).split('\n')
 
         process.stderr.write(
           `No results from the search of ${host}: ${cause}. The results are from the summaries and the names of the commands only.\n`,
@@ -411,7 +428,14 @@ export class DocsProgram extends Command {
   #toResult(page: DocsPage): SearchResult {
     const { command, method, path, summary } = page
 
-    return { command, method, path, summary, docs: `${this.#bin} docs ${command}`, url: this.#toPageAddress(page) }
+    return {
+      command,
+      method,
+      path,
+      summary,
+      docs: `${this.#bin} docs ${toTarget(command)}`,
+      url: this.#toPageAddress(page),
+    }
   }
 
   /**
@@ -438,7 +462,7 @@ export class DocsProgram extends Command {
   #toList(pages: DocsPage[]): string {
     return pages
       .map(({ summary, method, path, command }) =>
-        `${`${summary}  ${method} ${path}`.trim()}\n  ${this.#bin} docs ${command}`
+        `${`${summary}  ${method} ${path}`.trim()}\n  ${this.#bin} docs ${toTarget(command)}`
       )
       .join('\n')
   }
@@ -446,7 +470,9 @@ export class DocsProgram extends Command {
   #unknownTarget(target: string): string {
     const [word] = target.split(' ')
     const near = this.#pages.find(({ command, hidden }) => !hidden && command.split(' ')[0] === word)
-    const hint = near === undefined ? `Run: ${this.#bin} --help` : `Did you mean: ${this.#bin} docs ${near.command}`
+    const hint = near === undefined
+      ? `Run: ${this.#bin} --help`
+      : `Did you mean: ${this.#bin} docs ${toTarget(near.command)}`
 
     return `'${target}' is not a command, a group, or a method and a path of this program. ${hint}`
   }
@@ -499,9 +525,12 @@ export class DocsProgram extends Command {
     }
 
     if (outline === true) {
-      const command = `${this.#bin} docs ${target}`.trimEnd()
+      // After `--` an option is a word of the target, so the option comes first there.
+      const command = toTarget(target) === target
+        ? `${`${this.#bin} docs ${target}`.trimEnd()} --section "<heading>"`
+        : `${this.#bin} docs --section "<heading>" ${toTarget(target)}`
 
-      return [...sections.map(({ heading }) => heading), `Read one: ${command} --section "<heading>"`].join('\n')
+      return [...sections.map(({ heading }) => heading), `Read one: ${command}`].join('\n')
     }
 
     return [...head, ...sections.flatMap(({ lines }) => lines)].join('\n').trimEnd()
