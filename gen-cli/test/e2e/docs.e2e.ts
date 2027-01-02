@@ -256,6 +256,28 @@ Deno.test({
   },
 })
 
+Deno.test({
+  ...withServer,
+  name: '--plain gives the output of a pipe, and bare docs --plain prints the overview',
+  fn: async () => {
+    // A test has no terminal, so each call here is a pipe. The page is the markdown of the site, byte for byte.
+    const piped = await pinnedProject.cli(['docs', 'cakes', 'create'], site)
+    const plain = await pinnedProject.cli(['docs', 'cakes', 'create', '--plain'], site)
+    // The one change to a line: the page of the site has lines that end in CRLF, and the command prints LF.
+    const [head, rest] = page.trimEnd().replaceAll('\r\n', '\n').split('## Request\n')
+
+    assertEquals(plain.stdout, piped.stdout)
+    assertEquals(piped.stdout.startsWith(head), true)
+    assertEquals(piped.stdout.endsWith(`## Request\n${rest}\n`), true)
+    // No terminal code reaches a pipe.
+    assertEquals(piped.stdout.includes('\x1b'), false)
+
+    const bare = await pinnedProject.cli(['docs', '--plain'], site)
+
+    assertEquals(bare.stdout, overview)
+  },
+})
+
 Deno.test('a target that is no command, group or operation exits 2 and names a near command', async () => {
   const { code, stderr } = await pinnedProject.cli(['docs', 'cakes', 'bake'], site)
 
